@@ -306,12 +306,19 @@ class RealEstateRepository {
   }
 
   Future<RealEstateAgentModel?> fetchMyAgentProfile() async {
-    final res = await _api.get('/properties/agents/me');
-    if (res == null) return null;
-    if (res is! Map<String, dynamic>) {
-      throw ApiException('Unexpected response while loading your agent profile');
+    try {
+      final res = await _api.get('/properties/agents/me');
+      if (res == null) return null;
+      if (res is! Map<String, dynamic>) {
+        throw ApiException(
+          'Unexpected response while loading your agent profile',
+        );
+      }
+      return RealEstateAgentModel.fromJson(res);
+    } on ApiException catch (e) {
+      if (e.statusCode == 404) return null;
+      rethrow;
     }
-    return RealEstateAgentModel.fromJson(res);
   }
 
   Future<RealEstateAgentModel> registerAgent({
