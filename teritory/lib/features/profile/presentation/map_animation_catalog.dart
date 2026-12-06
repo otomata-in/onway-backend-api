@@ -501,6 +501,7 @@ class MapTourEngine {
     required double dt,
     double halfCanvasW = 195.0,
     double halfCanvasH = 150.0,
+    bool preserveOrder = false,
   }) {
     final speed = settings.speedMultiplier;
 
@@ -516,8 +517,11 @@ class MapTourEngine {
       );
     }
 
-    final sortedFlags = [...flags]
-      ..sort((a, b) => a.coordinates.longitude.compareTo(b.coordinates.longitude));
+    final sortedFlags = preserveOrder
+        ? [...flags]
+        : ([...flags]
+          ..sort((a, b) =>
+              a.coordinates.longitude.compareTo(b.coordinates.longitude)));
 
     if (settings.transition == MapTourTransition.horizonSail) {
       return _tickHorizonSail(

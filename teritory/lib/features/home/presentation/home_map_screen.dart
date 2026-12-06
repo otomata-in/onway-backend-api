@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +22,7 @@ import '../../../core/services/teritory_repository.dart';
 import '../../../core/theme/flag_style_catalog.dart';
 import '../../../core/theme/teritory_theme.dart';
 import '../../../core/widgets/flag/teritory_flag.dart';
+import '../../../core/widgets/mode_selector_sheet.dart';
 import '../../../core/widgets/teritory_logo.dart';
 import '../../explore/application/explore_flags_provider.dart';
 import '../../explore/presentation/expedition_omni_search_sheet.dart';
@@ -29,6 +31,8 @@ import '../../flag/application/flag_queue_provider.dart';
 import '../../flag/presentation/drop_flag_modal.dart';
 import '../../flag/presentation/live_flag_detail_sheet.dart';
 import '../../profile/application/profile_providers.dart';
+import '../../profile/presentation/map_animation_catalog.dart';
+import '../../profile/presentation/map_animation_settings_screen.dart';
 import '../../notifications/presentation/notification_bell.dart';
 import '../../services/presentation/gear_service_sheet.dart';
 
@@ -40,8 +44,23 @@ class HomeMapScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeMapScreenState extends ConsumerState<HomeMapScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
+  static const Duration _tourResumeDelay = Duration(seconds: 3);
+
   late final MapController _mapController;
+  late final Ticker _tourTicker;
+  final ValueNotifier<double> _tourPulsePhase = ValueNotifier<double>(0.0);
+  final ValueNotifier<double> _cloudVeilOpacity = ValueNotifier<double>(0.0);
+  final MapTourEngine _tourEngine = MapTourEngine();
+
+  Duration _lastTourTick = Duration.zero;
+  bool _isMapReady = false;
+  bool _isTourPlaying = false;
+  bool _isTourTemporarilyPaused = false;
+  Timer? _tourResumeTimer;
+  String? _spotlightFlagId;
+  MapAnimationSettings _animSettings = const MapAnimationSettings();
+  List<ApiFlag> _latestVisibleFlags = const [];
 
   /// The last resolved fix, for use inside callbacks. [build] watches the same
   /// provider, so the payload and the pulsing pin always share one centre.
@@ -71,10 +90,158 @@ class _HomeMapScreenState extends ConsumerState<HomeMapScreen>
       vsync: this,
       duration: const Duration(seconds: 2),
     )..repeat();
+    _tourTicker = createTicker(_onTourTick)..start();
+    _loadTourSettings();
+  }
+
+  Future<void> _loadTourSettings() async {
+    final loaded = await MapAnimationSettings.load();
+    if (!mounted) return;
+    setState(() => _animSettings = loaded);
+  }
+
+  void _toggleExploreTour() {
+    HapticFeedback.lightImpact();
+    _tourResumeTimer?.cancel();
+    setState(() {
+      _isTourPlaying = !_isTourPlaying;
+      _isTourTemporarilyPaused = false;
+      if (_isTourPlaying && _isMapReady) {
+        _tourEngine.resetFromCamera(_mapController.camera);
+      } else {
+        _cloudVeilOpacity.value = 0.0;
+        _spotlightFlagId = null;
+      }
+    });
+  }
+
+  Future<void> _openExploreAnimationStudio() async {
+    HapticFeedback.mediumImpact();
+    _pauseTourTemporarily();
+    final updated = await Navigator.of(context).push<MapAnimationSettings>(
+      MaterialPageRoute(
+        builder: (_) => MapAnimationSettingsScreen(
+          initialSettings: _animSettings,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (updated != null) {
+      setState(() {
+        _animSettings = updated;
+        _isTourPlaying = true;
+        _isTourTemporarilyPaused = false;
+        if (_isMapReady) {
+          _tourEngine.resetFromCamera(_mapController.camera);
+        }
+      });
+    } else if (_isTourPlaying) {
+      _scheduleTourResume();
+    }
+  }
+
+  void _pauseTourTemporarily() {
+    _tourResumeTimer?.cancel();
+    if (_isTourPlaying) {
+      _isTourTemporarilyPaused = true;
+      _cloudVeilOpacity.value = 0.0;
+    }
+  }
+
+  void _scheduleTourResume() {
+    _tourResumeTimer?.cancel();
+    if (!_isTourPlaying) return;
+    _tourResumeTimer = Timer(_tourResumeDelay, () {
+      if (mounted && _isTourPlaying) {
+        if (_isMapReady) {
+          _tourEngine.resetFromCamera(_mapController.camera);
+        }
+        _isTourTemporarilyPaused = false;
+      }
+    });
+  }
+
+  List<ApiFlag> _orderFlagsByRadius(List<ApiFlag> flags, LatLng origin) {
+    if (flags.isEmpty) return const [];
+    const distance = Distance();
+    const double sameLocationThresholdMeters = 100.0;
+
+    final withDist = flags
+        .map((f) => (
+              flag: f,
+              meters: distance.as(LengthUnit.Meter, origin, f.coordinates),
+            ))
+        .toList()
+      ..sort((a, b) => a.meters.compareTo(b.meters));
+
+    final within6Km =
+        withDist.where((e) => e.meters <= 6000.0).map((e) => e.flag).toList();
+    final ordered =
+        within6Km.isNotEmpty ? within6Km : withDist.map((e) => e.flag).toList();
+
+    // Visit each physical location only once during the Explore animation.
+    final deduplicated = <ApiFlag>[];
+    for (final candidate in ordered) {
+      final isDuplicateLocation = deduplicated.any(
+        (kept) =>
+            distance.as(LengthUnit.Meter, kept.coordinates, candidate.coordinates) <
+            sameLocationThresholdMeters,
+      );
+      if (!isDuplicateLocation) {
+        deduplicated.add(candidate);
+      }
+    }
+    return deduplicated;
+  }
+
+  void _onTourTick(Duration elapsed) {
+    if (_lastTourTick == Duration.zero) {
+      _lastTourTick = elapsed;
+      return;
+    }
+    final dt = ((elapsed - _lastTourTick).inMicroseconds / 1000000.0)
+        .clamp(0.0, 0.1);
+    _lastTourTick = elapsed;
+
+    if (!mounted) return;
+    _tourPulsePhase.value = (elapsed.inMilliseconds % 1400) / 1400.0;
+
+    if (!_isMapReady ||
+        !_isTourPlaying ||
+        _isTourTemporarilyPaused ||
+        dt <= 0) {
+      return;
+    }
+
+    final size = MediaQuery.sizeOf(context);
+    final step = _tourEngine.tick(
+      camera: _mapController.camera,
+      flags: _latestVisibleFlags,
+      settings: _animSettings,
+      dt: dt,
+      halfCanvasW: (size.width * 0.46).clamp(160.0, 420.0),
+      halfCanvasH: (size.height * 0.36).clamp(140.0, 320.0),
+      preserveOrder: true,
+    );
+
+    if (step.spotlightFlagId != _spotlightFlagId) {
+      setState(() => _spotlightFlagId = step.spotlightFlagId);
+    }
+    _cloudVeilOpacity.value = step.cloudVeilOpacity;
+
+    _mapController.moveAndRotate(
+      LatLng(step.lat, step.lng),
+      step.zoom,
+      step.rotation,
+    );
   }
 
   @override
   void dispose() {
+    _tourResumeTimer?.cancel();
+    _tourTicker.dispose();
+    _tourPulsePhase.dispose();
+    _cloudVeilOpacity.dispose();
     _pulseController.dispose();
     _mapController.dispose();
     super.dispose();
@@ -763,63 +930,96 @@ class _HomeMapScreenState extends ConsumerState<HomeMapScreen>
       );
     }
 
+    _latestVisibleFlags = _orderFlagsByRadius(visible, center);
+
     return Scaffold(
       body: Stack(
         children: [
           // ── Interactive Map Canvas (100% Free OSM with Classic Dark Mode) ──
-          FlutterMap(
-            mapController: _mapController,
-            options: MapOptions(
-              initialCenter: center,
-              initialZoom: 12.0,
-              minZoom: 2.0,
-              maxZoom: 18.0,
-              interactionOptions: const InteractionOptions(
-                flags: InteractiveFlag.all,
+          Listener(
+            onPointerDown: (_) => _pauseTourTemporarily(),
+            onPointerUp: (_) => _scheduleTourResume(),
+            onPointerCancel: (_) => _scheduleTourResume(),
+            child: FlutterMap(
+              mapController: _mapController,
+              options: MapOptions(
+                initialCenter: center,
+                initialZoom: 12.0,
+                minZoom: 2.0,
+                maxZoom: 18.0,
+                interactionOptions: const InteractionOptions(
+                  flags: InteractiveFlag.all,
+                ),
+                onMapReady: () => _isMapReady = true,
+                onPositionChanged: (camera, hasGesture) {
+                  final z = camera.zoom;
+                  if ((z - _currentZoom).abs() >= 0.04) {
+                    setState(() => _currentZoom = z);
+                  }
+                },
               ),
-              onPositionChanged: (camera, hasGesture) {
-                final z = camera.zoom;
-                if ((z - _currentZoom).abs() >= 0.04) {
-                  setState(() => _currentZoom = z);
-                }
-              },
+              children: [
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.onway.teritory',
+                  tileBuilder: _isDarkTheme
+                      ? (context, tileWidget, tile) => ColorFiltered(
+                          colorFilter: const ColorFilter.matrix(<double>[
+                            -0.20,
+                            -0.15,
+                            -0.30,
+                            0.0,
+                            140,
+                            -0.45,
+                            0.20,
+                            -0.35,
+                            0.0,
+                            165,
+                            -0.55,
+                            0.05,
+                            -0.05,
+                            0.0,
+                            185,
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0,
+                            0,
+                          ]),
+                          child: tileWidget,
+                        )
+                      : null,
+                ),
+                // One wind clock for every pin on the map, never one per pin.
+                // `rotate: true` keeps flags and labels upright when the map turns.
+                FlagMotionHost(child: MarkerLayer(markers: markers, rotate: true)),
+              ],
             ),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.onway.teritory',
-                tileBuilder: _isDarkTheme
-                    ? (context, tileWidget, tile) => ColorFiltered(
-                        colorFilter: const ColorFilter.matrix(<double>[
-                          -0.20,
-                          -0.15,
-                          -0.30,
-                          0.0,
-                          140,
-                          -0.45,
-                          0.20,
-                          -0.35,
-                          0.0,
-                          165,
-                          -0.55,
-                          0.05,
-                          -0.05,
-                          0.0,
-                          185,
-                          0.0,
-                          0.0,
-                          0.0,
-                          1.0,
-                          0,
-                        ]),
-                        child: tileWidget,
-                      )
-                    : null,
+          ),
+
+          // ── Clash-style White Scouting Cloud Veil during Tour Zoom-Out ──
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ValueListenableBuilder<double>(
+                valueListenable: _cloudVeilOpacity,
+                builder: (context, opacity, _) {
+                  if (opacity <= 0.01) return const SizedBox.shrink();
+                  return DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: Alignment.center,
+                        radius: 1.05,
+                        colors: [
+                          Colors.white.withValues(
+                              alpha: (opacity * 0.92).clamp(0.0, 1.0)),
+                          Colors.white.withValues(alpha: opacity.clamp(0.0, 1.0)),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               ),
-              // One wind clock for every pin on the map, never one per pin.
-              // `rotate: true` keeps flags and labels upright when the map turns.
-              FlagMotionHost(child: MarkerLayer(markers: markers, rotate: true)),
-            ],
+            ),
           ),
 
           // ── Top Gradient Scrim for Readability ──
@@ -879,11 +1079,37 @@ class _HomeMapScreenState extends ConsumerState<HomeMapScreen>
                     ),
                     child: Row(
                       children: [
-                        TeritoryLogo(
-                          size: 34,
-                          showText: true,
-                          subtitle: 'FOOTPRINTS',
-                          isDark: _isDarkTheme,
+                        Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: () => ModeSelectorSheet.show(context),
+                            borderRadius: BorderRadius.circular(18),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 2,
+                                vertical: 2,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  TeritoryLogo(
+                                    size: 34,
+                                    showText: true,
+                                    subtitle: 'FOOTPRINTS',
+                                    isDark: _isDarkTheme,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Icon(
+                                    Icons.keyboard_arrow_down_rounded,
+                                    size: 18,
+                                    color: _isDarkTheme
+                                        ? Colors.white70
+                                        : TeritoryColors.textSecondary,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
                         const Spacer(),
                         // Omni-Search button: Search places, flags, clans, explorers
@@ -1066,6 +1292,15 @@ class _HomeMapScreenState extends ConsumerState<HomeMapScreen>
             bottom: MediaQuery.of(context).padding.bottom + 236,
             child: Column(
               children: [
+                OdysseyShipButton(
+                  size: 40,
+                  isPlaying: _isTourPlaying && !_isTourTemporarilyPaused,
+                  pulsePhase: _tourPulsePhase,
+                  accentColor: _animSettings.transition.accentColor,
+                  onTap: _toggleExploreTour,
+                  onLongPress: _openExploreAnimationStudio,
+                ),
+                const SizedBox(height: 8),
                 // Gear rental + nearby food (live /services endpoints)
                 FloatingActionButton.small(
                   heroTag: 'services_btn',
@@ -2490,7 +2725,9 @@ class _HomeMapScreenState extends ConsumerState<HomeMapScreen>
               ],
               Flexible(
                 child: Text(
-                  flag.authorName.split(' ').first,
+                  flag.isMajorFlag || flag.authorName.isEmpty
+                      ? flag.placeName
+                      : flag.authorName.split(' ').first,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.plusJakartaSans(

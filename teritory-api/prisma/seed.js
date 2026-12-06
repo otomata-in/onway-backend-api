@@ -1,4 +1,5 @@
 const { PrismaClient } = require('@prisma/client');
+const { seedMajorFlags } = require('./seed_major_flags');
 const prisma = new PrismaClient();
 
 async function main() {
@@ -1224,7 +1225,8 @@ async function main() {
   });
 
   console.log('🔔 Created notifications for Akhil V A.');
-  console.log('🎉 Database successfully seeded with rich Kazhakkoottam data!');
+  await seedMajorFlags(prisma);
+  console.log('🎉 Database successfully seeded with rich Kazhakkoottam, Kerala & All-India data!');
 }
 
 main()

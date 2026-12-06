@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../providers/app_mode_provider.dart';
+import 'mode_theme.dart';
 
 class TeritoryColors {
   // Brand Colors
@@ -44,13 +46,16 @@ class TeritoryColors {
 }
 
 class TeritoryTheme {
-  static ThemeData get lightTheme {
+  static ThemeData get lightTheme => themeForMode(TeritoryMode.explorer);
+
+  static ThemeData themeForMode(TeritoryMode mode) {
+    final modeTheme = TeritoryModeTheme.of(mode);
     return ThemeData(
       useMaterial3: true,
       scaffoldBackgroundColor: TeritoryColors.background,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: TeritoryColors.primary,
-        primary: TeritoryColors.primary,
+        seedColor: modeTheme.primary,
+        primary: modeTheme.primary,
         secondary: TeritoryColors.majorGold,
         surface: TeritoryColors.surface,
       ),

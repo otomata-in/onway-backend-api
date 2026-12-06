@@ -12,12 +12,15 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../core/models/api_flag.dart';
 import '../../../core/models/api_user.dart';
+import '../../../core/providers/app_mode_provider.dart';
 import '../../../core/providers/auth_provider.dart';
 import '../../../core/providers/flag_style_provider.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/theme/flag_style_catalog.dart';
+import '../../../core/theme/mode_theme.dart';
 import '../../../core/theme/teritory_theme.dart';
 import '../../../core/widgets/flag/teritory_flag.dart';
+import '../../../core/widgets/mode_top_bar.dart';
 import '../../flag/presentation/flag_studio_screen.dart';
 import '../../flag/presentation/live_flag_detail_sheet.dart';
 import '../../rankings/application/rankings_provider.dart';
@@ -164,6 +167,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       appBar: AppBar(
         title: Text(
           'Traveler Footprint',
+          overflow: TextOverflow.ellipsis,
           style: GoogleFonts.plusJakartaSans(
             fontWeight: FontWeight.w800,
             fontSize: 17,
@@ -264,6 +268,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         allFlags.where((flag) => flag.continent == continent).toList(),
     };
 
+    final appMode = ref.watch(appModeProvider);
+
     return RefreshIndicator(
       color: TeritoryColors.primary,
       onRefresh: () => _refresh(profile),
@@ -274,6 +280,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           _ProfileHeader(profile: profile),
           if (profile.id == ref.watch(currentUserProvider).id)
             const _SignatureFlagCard(),
+          if (appMode != TeritoryMode.explorer)
+            _ModeActivityBanner(mode: appMode),
           const SizedBox(height: 14),
           _StatsRow(profile: profile),
           const SizedBox(height: 12),
@@ -587,6 +595,169 @@ class _SignatureFlagCard extends ConsumerWidget {
                   ),
                 ],
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Active mode activity banner ────────────────────────────────────────────
+
+class _ModeActivityBanner extends StatelessWidget {
+  const _ModeActivityBanner({required this.mode});
+
+  final TeritoryMode mode;
+
+  String get _summary => switch (mode) {
+    TeritoryMode.explorer => '',
+    TeritoryMode.realEstate =>
+      'Browse verified property listings, manage your holdings, and track neighborhood market trends.',
+    TeritoryMode.jobsLabors =>
+      'Find nearby skilled workers, browse daily-wage openings, and manage your active jobs.',
+    TeritoryMode.constructions =>
+      'Explore active sites, connect with contractors, book equipment, and track project progress.',
+  };
+
+  List<({String route, IconData icon, String label})> get _quickLinks =>
+      switch (mode) {
+        TeritoryMode.explorer => const [],
+        TeritoryMode.realEstate => const [
+          (route: '/explore', icon: Icons.map_rounded, label: 'Map'),
+          (route: '/clans', icon: Icons.apartment_rounded, label: 'Listings'),
+          (
+            route: '/trips',
+            icon: Icons.home_work_rounded,
+            label: 'My Properties',
+          ),
+          (route: '/rankings', icon: Icons.analytics_rounded, label: 'Market'),
+        ],
+        TeritoryMode.jobsLabors => const [
+          (route: '/explore', icon: Icons.near_me_rounded, label: 'Nearby'),
+          (route: '/clans', icon: Icons.engineering_rounded, label: 'Workers'),
+          (route: '/trips', icon: Icons.work_rounded, label: 'Jobs Board'),
+          (route: '/rankings', icon: Icons.assignment_rounded, label: 'My Jobs'),
+        ],
+        TeritoryMode.constructions => const [
+          (route: '/explore', icon: Icons.location_city_rounded, label: 'Sites'),
+          (route: '/clans', icon: Icons.groups_rounded, label: 'Contractors'),
+          (
+            route: '/trips',
+            icon: Icons.construction_rounded,
+            label: 'Equipment',
+          ),
+          (
+            route: '/rankings',
+            icon: Icons.architecture_rounded,
+            label: 'Projects',
+          ),
+        ],
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final modeTheme = TeritoryModeTheme.of(mode);
+    final links = _quickLinks;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: modeTheme.primaryLight,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: modeTheme.primary.withValues(alpha: 0.35),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: modeTheme.activeDiscGradient,
+                    ),
+                  ),
+                  child: Icon(modeTheme.icon, size: 20, color: Colors.white),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'ACTIVE MODE · ${mode.topBarSubtitle}',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.8,
+                          color: modeTheme.primaryDark,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        mode.label,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: TeritoryColors.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const ModeSwitcherPill(),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              _summary,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 12.5,
+                height: 1.4,
+                color: TeritoryColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final item in links)
+                  ActionChip(
+                    avatar: Icon(
+                      item.icon,
+                      size: 15,
+                      color: modeTheme.primary,
+                    ),
+                    label: Text(
+                      item.label,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: modeTheme.primaryDark,
+                      ),
+                    ),
+                    backgroundColor: Colors.white,
+                    side: BorderSide(
+                      color: modeTheme.primary.withValues(alpha: 0.3),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    onPressed: () => context.go(item.route),
+                  ),
+              ],
             ),
           ],
         ),

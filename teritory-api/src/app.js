@@ -19,6 +19,10 @@ const servicesRoutes = require('./modules/services/services.routes');
 const notificationsRoutes = require('./modules/notifications/notifications.routes');
 const uploadRoutes = require('./modules/upload/upload.routes');
 const searchRoutes = require('./modules/search/search.routes');
+const propertiesRoutes = require('./modules/properties/properties.routes');
+const workersRoutes = require('./modules/workers/workers.routes');
+const jobsRoutes = require('./modules/jobs/jobs.routes');
+const constructionRoutes = require('./modules/construction/construction.routes');
 
 const app = express();
 
@@ -54,6 +58,10 @@ app.get(['/', '/health'], (req, res) => {
       services: '/v1/services',
       notifications: '/v1/notifications',
       upload: '/v1/upload',
+      properties: '/v1/properties',
+      workers: '/v1/workers',
+      jobs: '/v1/jobs',
+      construction: '/v1/construction',
     },
   });
 });
@@ -71,6 +79,10 @@ app.use('/v1/services', servicesRoutes);
 app.use('/v1/notifications', notificationsRoutes);
 app.use('/v1/upload', uploadRoutes);
 app.use('/v1/search', searchRoutes);
+app.use('/v1/properties', propertiesRoutes);
+app.use('/v1/workers', workersRoutes);
+app.use('/v1/jobs', jobsRoutes);
+app.use('/v1/construction', constructionRoutes);
 
 // 404 Route Handler
 app.use((req, res) => {

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../theme/mode_theme.dart';
 import '../theme/teritory_theme.dart';
 
 class SeaWaveNavItem {
@@ -15,6 +16,7 @@ class SeaWaveNavBar extends StatefulWidget {
   final ValueChanged<int> onTap;
   final List<SeaWaveNavItem> items;
   final bool isDark;
+  final ModeThemeData? modeTheme;
 
   const SeaWaveNavBar({
     super.key,
@@ -22,6 +24,7 @@ class SeaWaveNavBar extends StatefulWidget {
     required this.onTap,
     required this.items,
     this.isDark = false,
+    this.modeTheme,
   });
 
   @override
@@ -115,6 +118,8 @@ class _SeaWaveNavBarState extends State<SeaWaveNavBar>
                     activePosition: animVal,
                     wavePhase: wavePhase,
                     isDark: widget.isDark,
+                    waveTint: (widget.modeTheme ?? TeritoryModeTheme.explorer)
+                        .waveTint,
                     waveOverflow: waveOverflow,
                     bottomPadding: bottomPadding,
                   ),
@@ -173,9 +178,10 @@ class _SeaWaveNavBarState extends State<SeaWaveNavBar>
     bool isSelected,
     double waveProgress,
   ) {
+    final theme = widget.modeTheme ?? TeritoryModeTheme.explorer;
     final activeColor = widget.isDark
         ? const Color(0xFF38BDF8) // Bright Ocean Cyan
-        : TeritoryColors.primary; // Vibrant Nautical Coral
+        : theme.primary;
     final inactiveColor = widget.isDark
         ? const Color(0xFF94A3B8)
         : TeritoryColors.textMuted;
@@ -192,8 +198,8 @@ class _SeaWaveNavBarState extends State<SeaWaveNavBar>
               clipBehavior: Clip.none,
               children: [
                 // Continuous Expanding Sea Ripple Waves
-                _buildExpandingSeaRipple(waveProgress, 0.0),
-                _buildExpandingSeaRipple(waveProgress, 0.5),
+                _buildExpandingSeaRipple(waveProgress, 0.0, theme.waveTint),
+                _buildExpandingSeaRipple(waveProgress, 0.5, theme.waveTint),
 
                 // Active Elevated Disc on Wave Crest
                 Container(
@@ -206,14 +212,14 @@ class _SeaWaveNavBarState extends State<SeaWaveNavBar>
                       end: Alignment.bottomRight,
                       colors: widget.isDark
                           ? [const Color(0xFF1E3A8A), const Color(0xFF0C4A6E)]
-                          : [const Color(0xFFFF5330), const Color(0xFFFF7A50)],
+                          : theme.activeDiscGradient,
                     ),
                     boxShadow: [
                       BoxShadow(
                         color:
                             (widget.isDark
                                     ? const Color(0xFF0284C7)
-                                    : const Color(0xFFFF5330))
+                                    : theme.primary)
                                 .withValues(alpha: 0.45),
                         blurRadius: 14,
                         offset: const Offset(0, 4),
@@ -248,14 +254,16 @@ class _SeaWaveNavBarState extends State<SeaWaveNavBar>
   }
 
   /// Builds a gentle circular sea-water ripple radiating outwards from the active component
-  Widget _buildExpandingSeaRipple(double progress, double offset) {
+  Widget _buildExpandingSeaRipple(
+    double progress,
+    double offset,
+    Color tint,
+  ) {
     final effectiveProgress = (progress + offset) % 1.0;
     final size = 44.0 + (effectiveProgress * 16.0);
     final opacity = (1.0 - effectiveProgress).clamp(0.0, 0.65) * 0.45;
 
-    final rippleColor = widget.isDark
-        ? const Color(0xFF38BDF8)
-        : const Color(0xFF38BDF8);
+    final rippleColor = widget.isDark ? const Color(0xFF38BDF8) : tint;
 
     return Container(
       width: size,
@@ -277,12 +285,14 @@ class _SeaWavePainter extends CustomPainter {
   final double activePosition;
   final double wavePhase;
   final bool isDark;
+  final Color waveTint;
   final double waveOverflow;
   final double bottomPadding;
 
   // Cached paint and shader instances to eliminate 120 FPS GC pressure
   static Size? _cachedSize;
   static bool? _cachedIsDark;
+  static Color? _cachedWaveTint;
   static Paint? _cachedBgTidePaint;
   static Paint? _cachedMainWavePaint;
   static Paint? _cachedShadowPaint;
@@ -291,12 +301,16 @@ class _SeaWavePainter extends CustomPainter {
     ..strokeWidth = 2.2
     ..strokeCap = StrokeCap.round;
 
-  static void _ensurePaints(Size size, bool isDark) {
-    if (_cachedSize == size && _cachedIsDark == isDark && _cachedBgTidePaint != null) {
+  static void _ensurePaints(Size size, bool isDark, Color waveTint) {
+    if (_cachedSize == size &&
+        _cachedIsDark == isDark &&
+        _cachedWaveTint == waveTint &&
+        _cachedBgTidePaint != null) {
       return;
     }
     _cachedSize = size;
     _cachedIsDark = isDark;
+    _cachedWaveTint = waveTint;
     final w = size.width;
     final h = size.height;
 
@@ -310,8 +324,8 @@ class _SeaWavePainter extends CustomPainter {
                 const Color(0xFF0284C7).withValues(alpha: 0.05),
               ]
             : [
-                const Color(0xFF38BDF8).withValues(alpha: 0.38),
-                const Color(0xFFBAE6FD).withValues(alpha: 0.12),
+                waveTint.withValues(alpha: 0.38),
+                waveTint.withValues(alpha: 0.12),
               ],
       ).createShader(Rect.fromLTWH(0, 0, w, h))
       ..style = PaintingStyle.fill;
@@ -344,6 +358,7 @@ class _SeaWavePainter extends CustomPainter {
     required this.activePosition,
     required this.wavePhase,
     required this.isDark,
+    required this.waveTint,
     required this.waveOverflow,
     required this.bottomPadding,
   });
@@ -358,7 +373,7 @@ class _SeaWavePainter extends CustomPainter {
     // Baseline where flat nav bar begins
     final baseLineY = waveOverflow + 4.0;
 
-    _ensurePaints(size, isDark);
+    _ensurePaints(size, isDark, waveTint);
 
     // ── 1. Soft Flowing Background Tide Swell (Continuous Live Motion) ──
     final bgPath = Path();
@@ -457,11 +472,11 @@ class _SeaWavePainter extends CustomPainter {
               const Color(0xFF38BDF8).withValues(alpha: 0.10),
             ]
           : [
-              const Color(0xFF0284C7).withValues(alpha: 0.15),
-              const Color(0xFF38BDF8).withValues(alpha: 0.85),
-              const Color(0xFF60A5FA).withValues(alpha: 0.95),
-              const Color(0xFF38BDF8).withValues(alpha: 0.85),
-              const Color(0xFF0284C7).withValues(alpha: 0.15),
+              waveTint.withValues(alpha: 0.18),
+              waveTint.withValues(alpha: 0.85),
+              Color.lerp(waveTint, Colors.white, 0.25)!.withValues(alpha: 0.95),
+              waveTint.withValues(alpha: 0.85),
+              waveTint.withValues(alpha: 0.18),
             ],
       stops: const [0.0, 0.35, 0.5, 0.65, 1.0],
     ).createShader(Rect.fromLTWH(crestX - 80 + shimmerOffset, 0, 160, 24));
@@ -496,6 +511,7 @@ class _SeaWavePainter extends CustomPainter {
     return oldDelegate.activePosition != activePosition ||
         oldDelegate.wavePhase != wavePhase ||
         oldDelegate.isDark != isDark ||
+        oldDelegate.waveTint != waveTint ||
         oldDelegate.itemCount != itemCount;
   }
 }

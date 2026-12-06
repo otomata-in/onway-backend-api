@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../providers/app_mode_provider.dart';
 import '../providers/auth_provider.dart';
+import '../providers/preferences_provider.dart';
+import '../theme/mode_theme.dart';
 import '../widgets/sea_wave_nav_bar.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
@@ -22,6 +25,18 @@ import '../../features/trips/presentation/active_trip_screen.dart';
 import '../../features/trips/presentation/saved_plans_screen.dart';
 import '../../features/trips/presentation/trip_history_screen.dart';
 import '../../features/rankings/presentation/leaderboard_screen.dart';
+import '../../features/real_estate/presentation/property_map_screen.dart';
+import '../../features/real_estate/presentation/listings_screen.dart';
+import '../../features/real_estate/presentation/my_properties_screen.dart';
+import '../../features/real_estate/presentation/market_stats_screen.dart';
+import '../../features/jobs/presentation/labor_map_screen.dart';
+import '../../features/jobs/presentation/workers_directory_screen.dart';
+import '../../features/jobs/presentation/jobs_board_screen.dart';
+import '../../features/jobs/presentation/my_jobs_screen.dart';
+import '../../features/constructions/presentation/site_map_screen.dart';
+import '../../features/constructions/presentation/contractors_screen.dart';
+import '../../features/constructions/presentation/equipment_materials_screen.dart';
+import '../../features/constructions/presentation/project_tracker_screen.dart';
 import '../../features/profile/presentation/friends_list_screen.dart';
 import '../../features/profile/presentation/friend_profile_screen.dart';
 import '../../features/profile/presentation/friend_requests_screen.dart';
@@ -99,24 +114,24 @@ final routerProvider = Provider<GoRouter>((ref) {
           return _MainScaffold(navigationShell: navigationShell);
         },
         branches: [
-          // Tab 0: Explore
+          // Tab 0: Explore / Mode Home Map
           StatefulShellBranch(
             navigatorKey: _shellNavigatorExploreKey,
             routes: [
               GoRoute(
                 path: '/explore',
-                builder: (context, state) => const HomeMapScreen(),
+                builder: (context, state) => const _ModeHomeScreen(),
               ),
             ],
           ),
 
-          // Tab 1: Clans
+          // Tab 1: Clans / Mode Directory
           StatefulShellBranch(
             navigatorKey: _shellNavigatorClansKey,
             routes: [
               GoRoute(
                 path: '/clans',
-                builder: (context, state) => const ClanBrowserScreen(),
+                builder: (context, state) => const _ModeDirectoryScreen(),
                 routes: [
                   GoRoute(
                     path: ':clanId',
@@ -157,13 +172,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
 
-          // Tab 2: Trips
+          // Tab 2: Trips / Mode Workspace
           StatefulShellBranch(
             navigatorKey: _shellNavigatorTripsKey,
             routes: [
               GoRoute(
                 path: '/trips',
-                builder: (context, state) => const TripsHubScreen(),
+                builder: (context, state) => const _ModeWorkspaceScreen(),
                 routes: [
                   GoRoute(
                     path: 'planner',
@@ -199,13 +214,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
 
-          // Tab 3: Rankings
+          // Tab 3: Rankings / Mode Insights
           StatefulShellBranch(
             navigatorKey: _shellNavigatorRankingsKey,
             routes: [
               GoRoute(
                 path: '/rankings',
-                builder: (context, state) => const LeaderboardScreen(),
+                builder: (context, state) => const _ModeInsightsScreen(),
               ),
             ],
           ),
@@ -266,13 +281,71 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
 });
 
+// ─── Mode-switching branch roots ───────────────────────────────────────
+
+class _ModeHomeScreen extends ConsumerWidget {
+  const _ModeHomeScreen();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return switch (ref.watch(appModeProvider)) {
+      TeritoryMode.explorer => const HomeMapScreen(),
+      TeritoryMode.realEstate => const PropertyMapScreen(),
+      TeritoryMode.jobsLabors => const LaborMapScreen(),
+      TeritoryMode.constructions => const SiteMapScreen(),
+    };
+  }
+}
+
+class _ModeDirectoryScreen extends ConsumerWidget {
+  const _ModeDirectoryScreen();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return switch (ref.watch(appModeProvider)) {
+      TeritoryMode.explorer => const ClanBrowserScreen(),
+      TeritoryMode.realEstate => const ListingsScreen(),
+      TeritoryMode.jobsLabors => const WorkersDirectoryScreen(),
+      TeritoryMode.constructions => const ContractorsScreen(),
+    };
+  }
+}
+
+class _ModeWorkspaceScreen extends ConsumerWidget {
+  const _ModeWorkspaceScreen();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return switch (ref.watch(appModeProvider)) {
+      TeritoryMode.explorer => const TripsHubScreen(),
+      TeritoryMode.realEstate => const MyPropertiesScreen(),
+      TeritoryMode.jobsLabors => const JobsBoardScreen(),
+      TeritoryMode.constructions => const EquipmentMaterialsScreen(),
+    };
+  }
+}
+
+class _ModeInsightsScreen extends ConsumerWidget {
+  const _ModeInsightsScreen();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return switch (ref.watch(appModeProvider)) {
+      TeritoryMode.explorer => const LeaderboardScreen(),
+      TeritoryMode.realEstate => const MarketStatsScreen(),
+      TeritoryMode.jobsLabors => const MyJobsScreen(),
+      TeritoryMode.constructions => const ProjectTrackerScreen(),
+    };
+  }
+}
+
 // ─── Main scaffold with bottom nav ─────────────────────────────────────
 
-class _MainScaffold extends StatelessWidget {
+class _MainScaffold extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
   const _MainScaffold({required this.navigationShell});
 
-  static const _navItems = [
+  static const _explorerItems = [
     SeaWaveNavItem(icon: Icons.explore_rounded, label: 'Explore'),
     SeaWaveNavItem(icon: Icons.shield_rounded, label: 'Clans'),
     SeaWaveNavItem(icon: Icons.route_rounded, label: 'Trips'),
@@ -280,14 +353,52 @@ class _MainScaffold extends StatelessWidget {
     SeaWaveNavItem(icon: Icons.person_pin_rounded, label: 'Profile'),
   ];
 
+  static const _realEstateItems = [
+    SeaWaveNavItem(icon: Icons.map_rounded, label: 'Map'),
+    SeaWaveNavItem(icon: Icons.apartment_rounded, label: 'Listings'),
+    SeaWaveNavItem(icon: Icons.home_work_rounded, label: 'My Properties'),
+    SeaWaveNavItem(icon: Icons.analytics_rounded, label: 'Market'),
+    SeaWaveNavItem(icon: Icons.person_pin_rounded, label: 'Profile'),
+  ];
+
+  static const _jobsLaborsItems = [
+    SeaWaveNavItem(icon: Icons.near_me_rounded, label: 'Nearby'),
+    SeaWaveNavItem(icon: Icons.engineering_rounded, label: 'Workers'),
+    SeaWaveNavItem(icon: Icons.work_rounded, label: 'Jobs Board'),
+    SeaWaveNavItem(icon: Icons.assignment_rounded, label: 'My Jobs'),
+    SeaWaveNavItem(icon: Icons.person_pin_rounded, label: 'Profile'),
+  ];
+
+  static const _constructionsItems = [
+    SeaWaveNavItem(icon: Icons.location_city_rounded, label: 'Sites'),
+    SeaWaveNavItem(icon: Icons.groups_rounded, label: 'Contractors'),
+    SeaWaveNavItem(icon: Icons.construction_rounded, label: 'Equipment'),
+    SeaWaveNavItem(icon: Icons.architecture_rounded, label: 'Projects'),
+    SeaWaveNavItem(icon: Icons.person_pin_rounded, label: 'Profile'),
+  ];
+
+  static List<SeaWaveNavItem> _itemsFor(TeritoryMode mode) => switch (mode) {
+    TeritoryMode.explorer => _explorerItems,
+    TeritoryMode.realEstate => _realEstateItems,
+    TeritoryMode.jobsLabors => _jobsLaborsItems,
+    TeritoryMode.constructions => _constructionsItems,
+  };
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(appModeProvider);
+    final isDark = mode == TeritoryMode.explorer
+        ? ref.watch(mapThemeProvider) && navigationShell.currentIndex == 0
+        : false;
+
     return Scaffold(
       extendBody: true,
       body: navigationShell,
       bottomNavigationBar: SeaWaveNavBar(
         currentIndex: navigationShell.currentIndex,
-        items: _navItems,
+        items: _itemsFor(mode),
+        modeTheme: TeritoryModeTheme.of(mode),
+        isDark: isDark,
         onTap: (index) => navigationShell.goBranch(
           index,
           initialLocation: index == navigationShell.currentIndex,

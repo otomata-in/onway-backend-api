@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'core/providers/app_mode_provider.dart';
 import 'core/providers/preferences_provider.dart';
 import 'core/services/api_service.dart';
 import 'core/services/pending_flag_store.dart';
@@ -22,13 +23,14 @@ class TeritoryApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(appModeProvider);
     // No route shows the whole app, so the queue drains on reconnect and on
     // resume from here rather than from a screen.
     return FlagQueueSyncScope(
       child: MaterialApp.router(
         title: 'Teritory',
         debugShowCheckedModeBanner: false,
-        theme: TeritoryTheme.lightTheme,
+        theme: TeritoryTheme.themeForMode(mode),
         routerConfig: ref.watch(routerProvider),
       ),
     );

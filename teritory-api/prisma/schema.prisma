@@ -195,6 +195,25 @@ model User {
   notifications        Notification[]
   serviceInquiries     ServiceInquiry[]
 
+  // Multi-mode: Real Estate
+  properties           Property[]
+  savedProperties      SavedProperty[]
+  propertyInquiries    PropertyInquiry[]
+  realEstateAgent      RealEstateAgent?
+
+  // Multi-mode: Jobs & Labors
+  workerProfile        WorkerProfile?
+  jobsPosted           JobPost[]            @relation("JobPoster")
+  jobsAssigned         JobPost[]            @relation("JobAssignedWorker")
+  jobApplications      JobApplication[]
+  jobReviewsGiven      JobReview[]          @relation("JobReviewer")
+  jobReviewsReceived   JobReview[]          @relation("JobReviewTarget")
+
+  // Multi-mode: Constructions
+  constructionProvider ConstructionProvider?
+  constructionPosts    ConstructionPost[]
+  projects             Project[]
+
   @@index([handle])
   @@index([country, state, district])
   @@map("users")
@@ -685,4 +704,445 @@ model Notification {
   @@index([userId, createdAt])
   @@map("notifications")
 }
+
+// ─── MULTI-MODE: REAL ESTATE ────────────────────────────────────────
+
+enum PropertyType {
+  LAND
+  HOUSE
+  APARTMENT
+  VILLA
+  COMMERCIAL
+  FARM
+}
+
+enum PropertyStatus {
+  ACTIVE
+  SOLD
+  REMOVED
+}
+
+enum PropertyInquiryType {
+  CALL
+  CHAT
+  VISIT
+}
+
+model Property {
+  id                String         @id @default(uuid())
+  userId            String
+  type              PropertyType   @default(LAND)
+  title             String
+  description       String         @default("")
+  price             Float
+  area              Float
+  areaUnit          String         @default("cents")
+  facing            String?
+  roadAccess        Boolean        @default(true)
+  water             Boolean        @default(true)
+  electricity       Boolean        @default(true)
+  negotiable        Boolean        @default(true)
+  locality          String         @default("")
+  district          String         @default("")
+  lat               Float
+  lng               Float
+  boundary          Json           @default("[]")
+  photos            Json           @default("[]")
+  contactPreference String         @default("PHONE")
+  viewsCount        Int            @default(0)
+  status            PropertyStatus @default(ACTIVE)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  savedBy   SavedProperty[]
+  inquiries PropertyInquiry[]
+
+  @@index([lat, lng])
+  @@index([userId, status])
+  @@index([type, status])
+  @@map("properties")
+}
+
+model SavedProperty {
+  id         String   @id @default(uuid())
+  userId     String
+  propertyId String
+  savedAt    DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, propertyId])
+  @@index([userId])
+  @@map("saved_properties")
+}
+
+model PropertyInquiry {
+  id         String              @id @default(uuid())
+  fromUserId String
+  propertyId String
+  type       PropertyInquiryType @default(CALL)
+  message    String?
+  createdAt  DateTime            @default(now())
+
+  fromUser User     @relation(fields: [fromUserId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId, createdAt])
+  @@index([fromUserId, createdAt])
+  @@map("property_inquiries")
+}
+
+model RealEstateAgent {
+  id            String   @id @default(uuid())
+  userId        String   @unique
+  licenseNo     String?
+  agency        String   @default("")
+  locality      String   @default("")
+  bio           String   @default("")
+  rating        Float    @default(5.0)
+  listingsCount Int      @default(0)
+  isVerified    Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("real_estate_agents")
+}
+
+// ─── MULTI-MODE: JOBS & LABORS CONNECT ──────────────────────────────
+
+enum TradeCategory {
+  PLUMBER
+  ELECTRICIAN
+  PAINTER
+  CARPENTER
+  MASON
+  TILER
+  WELDER
+  AC_TECH
+  GARDENER
+  CLEANER
+  MECHANIC
+  CCTV_TECH
+  ALUMINIUM
+  WELL_BORING
+  PEST_CONTROL
+  SEPTIC
+  COCONUT_CLIMBER
+  AGRICULTURE
+  LOADER
+  TAILOR
+  COOK
+  EVENT_SETUP
+  GENERAL_HELPER
+}
+
+enum JobStatus {
+  OPEN
+  ASSIGNED
+  COMPLETED
+  CANCELLED
+}
+
+enum BudgetType {
+  DAILY
+  FIXED
+  DISCUSS
+}
+
+enum ApplicationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+model WorkerProfile {
+  id              String        @id @default(uuid())
+  userId          String        @unique
+  trade           TradeCategory
+  dailyRate       Float
+  experience      Int           @default(1)
+  serviceRadiusKm Float         @default(15)
+  isAvailable     Boolean       @default(true)
+  bio             String        @default("")
+  locality        String        @default("")
+  isVerified      Boolean       @default(false)
+  rating          Float         @default(5.0)
+  jobsCompleted   Int           @default(0)
+  lat             Float
+  lng             Float
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([lat, lng])
+  @@index([trade, isAvailable])
+  @@map("worker_profiles")
+}
+
+model JobPost {
+  id               String        @id @default(uuid())
+  posterId         String
+  trade            TradeCategory
+  title            String        @default("")
+  description      String
+  locality         String        @default("")
+  lat              Float
+  lng              Float
+  budget           Float?
+  budgetType       BudgetType    @default(DAILY)
+  neededDate       DateTime
+  photos           Json          @default("[]")
+  status           JobStatus     @default(OPEN)
+  assignedWorkerId String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  poster         User             @relation("JobPoster", fields: [posterId], references: [id], onDelete: Cascade)
+  assignedWorker User?            @relation("JobAssignedWorker", fields: [assignedWorkerId], references: [id], onDelete: SetNull)
+  applications   JobApplication[]
+  reviews        JobReview[]
+
+  @@index([lat, lng])
+  @@index([trade, status])
+  @@index([posterId, status])
+  @@map("job_posts")
+}
+
+model JobApplication {
+  id        String            @id @default(uuid())
+  jobId     String
+  workerId  String
+  message   String            @default("")
+  status    ApplicationStatus @default(PENDING)
+  createdAt DateTime          @default(now())
+
+  job    JobPost @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  worker User    @relation(fields: [workerId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, workerId])
+  @@index([workerId])
+  @@map("job_applications")
+}
+
+model JobReview {
+  id           String   @id @default(uuid())
+  jobId        String
+  reviewerId   String
+  targetUserId String
+  rating       Int
+  comment      String   @default("")
+  createdAt    DateTime @default(now())
+
+  job        JobPost @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  reviewer   User    @relation("JobReviewer", fields: [reviewerId], references: [id], onDelete: Cascade)
+  targetUser User    @relation("JobReviewTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, reviewerId])
+  @@index([targetUserId])
+  @@map("job_reviews")
+}
+
+// ─── MULTI-MODE: CONSTRUCTIONS ──────────────────────────────────────
+
+enum ConstructionCategory {
+  BUILDING_CONTRACTOR
+  CONCRETE
+  STEEL
+  EARTHWORK
+  JCB_EXCAVATOR
+  TIPPER_LORRY
+  SOIL_SAND_GRAVEL
+  BRICK_BLOCK
+  CEMENT_MATERIALS
+  CARPENTRY
+  PLUMBING_CONTRACTOR
+  ELECTRICAL_CONTRACTOR
+  PAINTING_CONTRACTOR
+  TILE_GRANITE
+  WELDING_FAB
+  ALUMINIUM_GLASS
+  ROOFING
+  CRANE_LIFTING
+  SURVEYOR_ARCHITECT
+  WORKFORCE_SUPPLIER
+}
+
+enum ConstructionPostStatus {
+  OPEN
+  QUOTED
+  ASSIGNED
+  COMPLETED
+}
+
+enum ProjectStatus {
+  PLANNING
+  ACTIVE
+  COMPLETED
+}
+
+enum MilestoneStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
+model ConstructionProvider {
+  id                String               @id @default(uuid())
+  userId            String               @unique
+  companyName       String
+  type              ConstructionCategory
+  services          Json                 @default("[]")
+  description       String               @default("")
+  locality          String               @default("")
+  gallery           Json                 @default("[]")
+  rating            Float                @default(5.0)
+  projectsCompleted Int                  @default(0)
+  isVerified        Boolean              @default(false)
+  lat               Float
+  lng               Float
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  equipment EquipmentListing[]
+  materials MaterialListing[]
+  quotes    ConstructionQuote[]
+
+  @@index([lat, lng])
+  @@index([type])
+  @@map("construction_providers")
+}
+
+model EquipmentListing {
+  id          String   @id @default(uuid())
+  providerId  String
+  name        String
+  category    String
+  rateType    String   @default("HOURLY")
+  rate        Float
+  description String   @default("")
+  isAvailable Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  provider ConstructionProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@index([providerId])
+  @@map("equipment_listings")
+}
+
+model MaterialListing {
+  id                String   @id @default(uuid())
+  providerId        String
+  name              String
+  category          String
+  unitPrice         Float
+  unit              String   @default("unit")
+  minOrder          String   @default("1 load")
+  deliveryAvailable Boolean  @default(true)
+  createdAt         DateTime @default(now())
+
+  provider ConstructionProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@index([providerId])
+  @@map("material_listings")
+}
+
+model ConstructionPost {
+  id          String                 @id @default(uuid())
+  posterId    String
+  category    ConstructionCategory
+  subType     String                 @default("")
+  description String
+  locality    String                 @default("")
+  lat         Float
+  lng         Float
+  budgetMin   Float?
+  budgetMax   Float?
+  timeline    String                 @default("This week")
+  photos      Json                   @default("[]")
+  status      ConstructionPostStatus @default(OPEN)
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+
+  poster User                @relation(fields: [posterId], references: [id], onDelete: Cascade)
+  quotes ConstructionQuote[]
+
+  @@index([lat, lng])
+  @@index([category, status])
+  @@map("construction_posts")
+}
+
+model ConstructionQuote {
+  id         String            @id @default(uuid())
+  postId     String
+  providerId String
+  amount     Float
+  notes      String            @default("")
+  status     ApplicationStatus @default(PENDING)
+  createdAt  DateTime          @default(now())
+
+  post     ConstructionPost     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  provider ConstructionProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, providerId])
+  @@index([providerId])
+  @@map("construction_quotes")
+}
+
+model Project {
+  id          String        @id @default(uuid())
+  userId      String
+  name        String
+  description String        @default("")
+  locality    String        @default("")
+  lat         Float
+  lng         Float
+  status      ProjectStatus @default(ACTIVE)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  milestones ProjectMilestone[]
+  expenses   ProjectExpense[]
+
+  @@index([userId])
+  @@map("projects")
+}
+
+model ProjectMilestone {
+  id         String          @id @default(uuid())
+  projectId  String
+  title      String
+  status     MilestoneStatus @default(PENDING)
+  date       DateTime?
+  notes      String          @default("")
+  photos     Json            @default("[]")
+  orderIndex Int             @default(0)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, orderIndex])
+  @@map("project_milestones")
+}
+
+model ProjectExpense {
+  id          String   @id @default(uuid())
+  projectId   String
+  description String
+  amount      Float
+  category    String   @default("Materials")
+  date        DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@map("project_expenses")
+}
+
 
