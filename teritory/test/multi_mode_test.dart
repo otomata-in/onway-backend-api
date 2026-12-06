@@ -35,6 +35,7 @@ void main() {
         TeritoryMode.realEstate,
         TeritoryMode.jobsLabors,
         TeritoryMode.constructions,
+        TeritoryMode.med,
         TeritoryMode.explorer,
       ]) {
         await notifier.setMode(mode);
@@ -77,16 +78,16 @@ void main() {
   });
 
   group('TeritoryModeTheme', () {
-    test('returns distinct primary and waveTint colors for all 4 modes', () {
+    test('returns distinct primary and waveTint colors for all 5 modes', () {
       final themes = TeritoryMode.values.map(TeritoryModeTheme.of).toList();
 
       final primaries = themes.map((t) => t.primary).toSet();
       final waveTints = themes.map((t) => t.waveTint).toSet();
       final icons = themes.map((t) => t.icon).toSet();
 
-      expect(primaries.length, 4);
-      expect(waveTints.length, 4);
-      expect(icons.length, 4);
+      expect(primaries.length, 5);
+      expect(waveTints.length, 5);
+      expect(icons.length, 5);
 
       expect(
         TeritoryModeTheme.of(TeritoryMode.explorer),
@@ -104,11 +105,15 @@ void main() {
         TeritoryModeTheme.of(TeritoryMode.constructions),
         same(TeritoryModeTheme.constructions),
       );
+      expect(
+        TeritoryModeTheme.of(TeritoryMode.med),
+        same(TeritoryModeTheme.med),
+      );
     });
   });
 
   group('ModeSelectorSheet', () {
-    testWidgets('renders all 4 modes and switches appModeProvider on tap', (
+    testWidgets('renders all 5 modes and switches appModeProvider on tap', (
       tester,
     ) async {
       SharedPreferences.setMockInitialValues({});

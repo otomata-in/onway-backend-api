@@ -122,6 +122,14 @@ enum NotificationType {
   WAYPOINT_VALIDATED
   ACHIEVEMENT
   SYSTEM
+  MED_APPOINTMENT_CONFIRMED
+  MED_APPOINTMENT_REMINDER
+  MED_DOCTOR_DELAY
+  MED_TOKEN_NEAR
+  MED_SLOT_OPENED
+  MED_PRESCRIPTION_READY
+  MED_RX_QUOTED
+  MED_BLOOD_SOS
 }
 
 // ─── USER & AUTH ───────────────────────────────────────────────────
@@ -213,6 +221,18 @@ model User {
   constructionProvider ConstructionProvider?
   constructionPosts    ConstructionPost[]
   projects             Project[]
+
+  // Multi-mode: Teritory Med
+  medFacilitiesOwned   MedicalFacility[]      @relation("MedFacilityOwner")
+  medDoctorProfiles    MedicalDoctor[]        @relation("MedDoctorUser")
+  patientMembers       PatientMember[]
+  clinicAppointments   ClinicAppointment[]
+  appointmentWaitlists AppointmentWaitlist[]
+  medReviews           MedFacilityReview[]
+  savedMedFacilities   SavedMedFacility[]
+  medServiceOrders     MedServiceOrder[]
+  bloodDonorProfile    BloodDonorProfile?
+  bloodSosRequests     BloodSosRequest[]
 
   @@index([handle])
   @@index([country, state, district])
@@ -1143,6 +1163,418 @@ model ProjectExpense {
 
   @@index([projectId])
   @@map("project_expenses")
+}
+
+// ─── MULTI-MODE: TERITORY MED ───────────────────────────────────────
+
+enum MedFacilityType {
+  CLINIC
+  POLYCLINIC
+  DENTAL_CLINIC
+  EYE_CARE
+  AYUSH_CENTER
+  DIAGNOSTIC_LAB
+  SCAN_CENTER
+  PHARMACY
+  EMERGENCY_CENTER
+  VETERINARY_CLINIC
+  HOME_CARE_AGENCY
+  MEDICAL_EQUIPMENT
+}
+
+enum MedSpecialty {
+  GENERAL_PHYSICIAN
+  ENT
+  DENTAL
+  PEDIATRICS
+  GYNECOLOGY
+  DERMATOLOGY
+  OPHTHALMOLOGY
+  ORTHOPEDICS
+  CARDIOLOGY
+  DIABETOLOGY
+  PULMONOLOGY
+  GASTROENTEROLOGY
+  NEUROLOGY
+  PSYCHIATRY
+  UROLOGY
+  PHYSIOTHERAPY
+  AYURVEDA
+  HOMEOPATHY
+  DIAGNOSTIC_LAB
+  SCAN_IMAGING
+  PHARMACY
+  EMERGENCY_CARE
+  HOME_CARE
+  NUTRITION
+  AUDIOLOGY
+  VETERINARY
+}
+
+enum MedBookingMode {
+  TIME_SLOT
+  TOKEN_QUEUE
+  BOTH
+}
+
+enum MedSessionPeriod {
+  MORNING
+  AFTERNOON
+  EVENING
+  NIGHT
+}
+
+enum MedAppointmentStatus {
+  PENDING
+  CONFIRMED
+  CHECKED_IN
+  IN_CONSULTATION
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+  RESCHEDULED
+}
+
+enum MedServiceOrderType {
+  LAB_TEST
+  PHARMACY_RX
+  EQUIPMENT_RENTAL
+  HOME_CARE
+}
+
+enum MedServiceOrderStatus {
+  REQUESTED
+  QUOTED
+  CONFIRMED
+  IN_PROGRESS
+  READY_OR_COMPLETED
+  CANCELLED
+}
+
+enum BloodGroup {
+  A_POS
+  A_NEG
+  B_POS
+  B_NEG
+  AB_POS
+  AB_NEG
+  O_POS
+  O_NEG
+}
+
+model MedicalFacility {
+  id                 String          @id @default(uuid())
+  ownerId            String
+  name               String
+  facilityType       MedFacilityType @default(CLINIC)
+  primarySpecialty   MedSpecialty    @default(GENERAL_PHYSICIAN)
+  specialties        Json            @default("[]")
+  registrationNo     String?
+  description        String          @default("")
+  address            String          @default("")
+  locality           String          @default("")
+  district           String          @default("")
+  timezone           String          @default("Asia/Kolkata")
+  lat                Float
+  lng                Float
+  phone              String?
+  whatsappPhone      String?
+  photos             Json            @default("[]")
+  amenities          Json            @default("[]")
+  is24x7             Boolean         @default(false)
+  emergencySupported Boolean         @default(false)
+  homeVisitSupported Boolean         @default(false)
+  isOpenOverride     Boolean?
+  isVerified         Boolean         @default(false)
+  rating             Float           @default(5.0)
+  reviewCount        Int             @default(0)
+  appointmentsCount  Int             @default(0)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  owner         User                    @relation("MedFacilityOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  doctors       MedicalDoctor[]
+  appointments  ClinicAppointment[]
+  reviews       MedFacilityReview[]
+  savedBy       SavedMedFacility[]
+  labCatalog    DiagnosticTestCatalog[]
+  serviceOrders MedServiceOrder[]
+
+  @@index([lat, lng])
+  @@index([primarySpecialty, facilityType])
+  @@index([ownerId])
+  @@map("medical_facilities")
+}
+
+model MedicalDoctor {
+  id                  String         @id @default(uuid())
+  facilityId          String
+  userId              String?
+  name                String
+  qualification       String         @default("")
+  specialty           MedSpecialty
+  councilRegNo        String?
+  experienceYears     Int            @default(1)
+  consultationFee     Float          @default(300)
+  followUpFee         Float?
+  followUpValidDays   Int            @default(7)
+  languages           Json           @default("[\"Malayalam\",\"English\"]")
+  bookingMode         MedBookingMode @default(TIME_SLOT)
+  slotDurationMin     Int            @default(15)
+  currentServingToken Int            @default(0)
+  delayMinutes        Int            @default(0)
+  delayUpdatedAt      DateTime?
+  isAvailableToday    Boolean        @default(true)
+  avatarUrl           String?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  facility     MedicalFacility          @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  user         User?                    @relation("MedDoctorUser", fields: [userId], references: [id], onDelete: SetNull)
+  schedules    DoctorScheduleRule[]
+  overrides    DoctorScheduleOverride[]
+  appointments ClinicAppointment[]
+  waitlists    AppointmentWaitlist[]
+
+  @@index([facilityId])
+  @@index([specialty, isAvailableToday])
+  @@map("medical_doctors")
+}
+
+model DoctorScheduleRule {
+  id              String           @id @default(uuid())
+  doctorId        String
+  dayOfWeek       Int
+  session         MedSessionPeriod @default(MORNING)
+  startTime       String
+  endTime         String
+  slotDurationMin Int              @default(15)
+  maxTokens       Int              @default(25)
+  isActive        Boolean          @default(true)
+
+  doctor MedicalDoctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@unique([doctorId, dayOfWeek, session])
+  @@map("doctor_schedule_rules")
+}
+
+model DoctorScheduleOverride {
+  id              String  @id @default(uuid())
+  doctorId        String
+  dateStr         String
+  isClosed        Boolean @default(false)
+  customStartTime String?
+  customEndTime   String?
+  reason          String  @default("")
+
+  doctor MedicalDoctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@unique([doctorId, dateStr])
+  @@map("doctor_schedule_overrides")
+}
+
+model PatientMember {
+  id                String      @id @default(uuid())
+  userId            String
+  name              String
+  relation          String      @default("Self")
+  age               Int?
+  gender            String?
+  bloodGroup        BloodGroup?
+  phone             String?
+  allergies         String      @default("")
+  chronicConditions String      @default("")
+  isDefault         Boolean     @default(false)
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appointments ClinicAppointment[]
+
+  @@index([userId])
+  @@map("patient_members")
+}
+
+model ClinicAppointment {
+  id                String               @id @default(uuid())
+  bookingCode       String               @unique
+  facilityId        String
+  doctorId          String
+  userId            String?
+  patientMemberId   String?
+  isWalkIn          Boolean              @default(false)
+  patientName       String
+  patientPhone      String               @default("")
+  patientAge        Int?
+  patientGender     String?
+  appointmentDate   String
+  session           MedSessionPeriod     @default(MORNING)
+  slotStartTime     String
+  slotEndTime       String
+  bookingMode       MedBookingMode       @default(TIME_SLOT)
+  tokenNumber       Int?
+  activeSlotKey     String?              @unique
+  activeTokenKey    String?              @unique
+  symptomsNote      String               @default("")
+  consultationFee   Float                @default(300)
+  estimatedReachMin Int?
+  status            MedAppointmentStatus @default(CONFIRMED)
+  prescriptionUrl   String?
+  diagnosisSummary  String               @default("")
+  medicinesJson     Json                 @default("[]")
+  followUpDate      DateTime?
+  cancelReason      String?
+  checkedInAt       DateTime?
+  completedAt       DateTime?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  facility      MedicalFacility    @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  doctor        MedicalDoctor      @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  user          User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  patientMember PatientMember?     @relation(fields: [patientMemberId], references: [id], onDelete: SetNull)
+  review        MedFacilityReview?
+
+  @@index([userId, appointmentDate])
+  @@index([facilityId, appointmentDate, status])
+  @@index([doctorId, appointmentDate, status])
+  @@map("clinic_appointments")
+}
+
+model AppointmentWaitlist {
+  id               String            @id @default(uuid())
+  doctorId         String
+  userId           String
+  appointmentDate  String
+  preferredSession MedSessionPeriod?
+  isNotified       Boolean           @default(false)
+  createdAt        DateTime          @default(now())
+
+  doctor MedicalDoctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([doctorId, userId, appointmentDate])
+  @@map("appointment_waitlists")
+}
+
+model MedFacilityReview {
+  id               String   @id @default(uuid())
+  facilityId       String
+  appointmentId    String   @unique
+  userId           String
+  overallRating    Int
+  waitTimeAccuracy Int      @default(5)
+  cleanliness      Int      @default(5)
+  comment          String   @default("")
+  createdAt        DateTime @default(now())
+
+  facility    MedicalFacility   @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  appointment ClinicAppointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId, createdAt])
+  @@map("med_facility_reviews")
+}
+
+model SavedMedFacility {
+  id         String   @id @default(uuid())
+  userId     String
+  facilityId String
+  createdAt  DateTime @default(now())
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  facility MedicalFacility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, facilityId])
+  @@map("saved_med_facilities")
+}
+
+model DiagnosticTestCatalog {
+  id                      String   @id @default(uuid())
+  facilityId              String
+  testName                String
+  category                String   @default("BLOOD")
+  price                   Float
+  fastingRequired         Boolean  @default(false)
+  reportTurnaroundHours   Int      @default(6)
+  homeCollectionAvailable Boolean  @default(true)
+  homeCollectionFee       Float    @default(0)
+  createdAt               DateTime @default(now())
+
+  facility MedicalFacility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId])
+  @@index([testName])
+  @@map("diagnostic_test_catalogs")
+}
+
+model MedServiceOrder {
+  id                String                @id @default(uuid())
+  userId            String
+  facilityId        String
+  orderType         MedServiceOrderType
+  title             String
+  notes             String                @default("")
+  itemsJson         Json                  @default("[]")
+  attachments       Json                  @default("[]")
+  scheduledDate     String?
+  scheduledWindow   String?
+  isHomeService     Boolean               @default(false)
+  lat               Float?
+  lng               Float?
+  address           String                @default("")
+  quotedAmount      Float?
+  estimatedReadyMin Int?
+  resultUrl         String?
+  status            MedServiceOrderStatus @default(REQUESTED)
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  facility MedicalFacility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@index([userId, orderType])
+  @@index([facilityId, status])
+  @@map("med_service_orders")
+}
+
+model BloodDonorProfile {
+  id            String     @id @default(uuid())
+  userId        String     @unique
+  bloodGroup    BloodGroup
+  lastDonatedAt DateTime?
+  isAvailable   Boolean    @default(true)
+  radiusKm      Float      @default(10)
+  lat           Float?
+  lng           Float?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([bloodGroup, isAvailable])
+  @@map("blood_donor_profiles")
+}
+
+model BloodSosRequest {
+  id           String     @id @default(uuid())
+  requesterId  String
+  bloodGroup   BloodGroup
+  unitsNeeded  Int        @default(1)
+  hospitalName String
+  locality     String     @default("")
+  lat          Float
+  lng          Float
+  contactPhone String
+  urgency      String     @default("URGENT")
+  isActive     Boolean    @default(true)
+  expiresAt    DateTime
+  createdAt    DateTime   @default(now())
+
+  requester User @relation(fields: [requesterId], references: [id], onDelete: Cascade)
+
+  @@index([lat, lng, isActive])
+  @@map("blood_sos_requests")
 }
 
 

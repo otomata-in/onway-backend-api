@@ -13,6 +13,7 @@ import 'edit_profile_sheet.dart';
 import 'widgets/constructions_profile_body.dart';
 import 'widgets/explorer_profile_body.dart';
 import 'widgets/jobs_profile_body.dart';
+import 'widgets/med_profile_body.dart';
 import 'widgets/profile_shared_header.dart';
 import 'widgets/real_estate_profile_body.dart';
 
@@ -67,6 +68,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       TeritoryMode.realEstate => 'Property Profile',
       TeritoryMode.jobsLabors => 'Work & Labor Profile',
       TeritoryMode.constructions => 'Builder & Site Profile',
+      TeritoryMode.med => 'Medical & Care Profile',
     };
 
     return Scaffold(
@@ -134,6 +136,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               onRefreshProfile: () => _refreshProfile(profile),
             ),
           TeritoryMode.constructions => ConstructionsProfileBody(
+              profile: profile,
+              onRefreshProfile: () => _refreshProfile(profile),
+            ),
+          TeritoryMode.med => MedProfileBody(
               profile: profile,
               onRefreshProfile: () => _refreshProfile(profile),
             ),

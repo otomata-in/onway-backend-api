@@ -5,7 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../providers/app_mode_provider.dart';
 import '../theme/mode_theme.dart';
 
-/// A modal bottom sheet that lets the user switch between the four Teritory
+/// A modal bottom sheet that lets the user switch between the Teritory
 /// operational modes.
 class ModeSelectorSheet extends ConsumerWidget {
   const ModeSelectorSheet({super.key});
@@ -23,58 +23,73 @@ class ModeSelectorSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentMode = ref.watch(appModeProvider);
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.9;
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Drag handle
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFCBD5E1),
-                  borderRadius: BorderRadius.circular(2),
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      child: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Drag handle
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFCBD5E1),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                'Switch Teritory Mode',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF0F172A),
+                const SizedBox(height: 16),
+                Text(
+                  'Switch Teritory Mode',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF0F172A),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Each mode transforms the entire app experience',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 13,
-                  color: const Color(0xFF64748B),
+                const SizedBox(height: 6),
+                Text(
+                  'Each mode transforms the entire app experience',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13,
+                    color: const Color(0xFF64748B),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              ...TeritoryMode.values.map(
-                (mode) => _ModeOption(
-                  mode: mode,
-                  isSelected: mode == currentMode,
-                  onTap: () {
-                    HapticFeedback.lightImpact();
-                    ref.read(appModeProvider.notifier).setMode(mode);
-                    Navigator.of(context).pop();
-                  },
+                const SizedBox(height: 16),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: TeritoryMode.values
+                          .map(
+                            (mode) => _ModeOption(
+                              mode: mode,
+                              isSelected: mode == currentMode,
+                              onTap: () {
+                                HapticFeedback.lightImpact();
+                                ref
+                                    .read(appModeProvider.notifier)
+                                    .setMode(mode);
+                                Navigator.of(context).pop();
+                              },
+                            ),
+                          )
+                          .toList(),
+                    ),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

@@ -8,6 +8,7 @@ const { Server } = require('socket.io');
 const app = require('./app');
 const { initSocket } = require('./sockets');
 const { startCronJobs } = require('./jobs/tripExpiry.cron');
+const { startMedReminderCron } = require('./jobs/medReminders.cron');
 const prisma = require('./config/prisma');
 
 const PORT = process.env.PORT || 4000;
@@ -29,6 +30,7 @@ initSocket(io);
 
 // Start background cron jobs
 startCronJobs();
+startMedReminderCron();
 
 server.listen(PORT, () => {
   console.log(`\n🏴 ═══════════════════════════════════════════════════════`);

@@ -93,6 +93,21 @@ function initSocket(io) {
       }
     });
 
+    // Teritory Med Facility Room
+    socket.on('join_med_facility', (data) => {
+      const { facilityId } = data || {};
+      if (facilityId) {
+        socket.join(`facility:${facilityId}`);
+      }
+    });
+
+    socket.on('leave_med_facility', (data) => {
+      const { facilityId } = data || {};
+      if (facilityId) {
+        socket.leave(`facility:${facilityId}`);
+      }
+    });
+
     socket.on('disconnect', () => {
       if (user) {
         console.log(`🔌 Teritory Socket disconnected: ${user.displayName}`);

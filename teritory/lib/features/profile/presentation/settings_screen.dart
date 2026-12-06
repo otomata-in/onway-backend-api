@@ -130,6 +130,15 @@ class SettingsScreen extends ConsumerWidget {
                   onTap: () => context.go('/rankings'),
                 ),
               ],
+            TeritoryMode.med => [
+                _buildSettingsTile(
+                  context,
+                  icon: Icons.calendar_month_outlined,
+                  title: 'Appointments & Health Locker',
+                  subtitle: 'Booked clinics, prescriptions, and family profiles',
+                  onTap: () => context.go('/trips'),
+                ),
+              ],
           },
           _buildSettingsTile(
             context,

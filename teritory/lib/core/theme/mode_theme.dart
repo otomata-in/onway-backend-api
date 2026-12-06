@@ -64,12 +64,22 @@ class TeritoryModeTheme {
     icon: Icons.construction_rounded,
   );
 
+  static const ModeThemeData med = ModeThemeData(
+    primary: Color(0xFF0891B2), // Medical Cyan
+    primaryLight: Color(0xFFECFEFF),
+    primaryDark: Color(0xFF0E7490),
+    waveTint: Color(0xFF22D3EE),
+    activeDiscGradient: [Color(0xFF0891B2), Color(0xFF06B6D4)],
+    icon: Icons.local_hospital_rounded,
+  );
+
   /// Look up the theme for a mode.
   static ModeThemeData of(TeritoryMode mode) => switch (mode) {
         TeritoryMode.explorer => explorer,
         TeritoryMode.realEstate => realEstate,
         TeritoryMode.jobsLabors => jobsLabors,
         TeritoryMode.constructions => constructions,
+        TeritoryMode.med => med,
       };
 }
 

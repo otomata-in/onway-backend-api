@@ -37,6 +37,10 @@ import '../../features/constructions/presentation/site_map_screen.dart';
 import '../../features/constructions/presentation/contractors_screen.dart';
 import '../../features/constructions/presentation/equipment_materials_screen.dart';
 import '../../features/constructions/presentation/project_tracker_screen.dart';
+import '../../features/med/presentation/med_map_screen.dart';
+import '../../features/med/presentation/specialties_directory_screen.dart';
+import '../../features/med/presentation/appointments_hub_screen.dart';
+import '../../features/med/presentation/care_services_screen.dart';
 import '../../features/profile/presentation/friends_list_screen.dart';
 import '../../features/profile/presentation/friend_profile_screen.dart';
 import '../../features/profile/presentation/friend_requests_screen.dart';
@@ -293,6 +297,7 @@ class _ModeHomeScreen extends ConsumerWidget {
       TeritoryMode.realEstate => const PropertyMapScreen(),
       TeritoryMode.jobsLabors => const LaborMapScreen(),
       TeritoryMode.constructions => const SiteMapScreen(),
+      TeritoryMode.med => const MedMapScreen(),
     };
   }
 }
@@ -307,6 +312,7 @@ class _ModeDirectoryScreen extends ConsumerWidget {
       TeritoryMode.realEstate => const ListingsScreen(),
       TeritoryMode.jobsLabors => const WorkersDirectoryScreen(),
       TeritoryMode.constructions => const ContractorsScreen(),
+      TeritoryMode.med => const SpecialtiesDirectoryScreen(),
     };
   }
 }
@@ -321,6 +327,7 @@ class _ModeWorkspaceScreen extends ConsumerWidget {
       TeritoryMode.realEstate => const MyPropertiesScreen(),
       TeritoryMode.jobsLabors => const JobsBoardScreen(),
       TeritoryMode.constructions => const EquipmentMaterialsScreen(),
+      TeritoryMode.med => const AppointmentsHubScreen(),
     };
   }
 }
@@ -335,6 +342,7 @@ class _ModeInsightsScreen extends ConsumerWidget {
       TeritoryMode.realEstate => const MarketStatsScreen(),
       TeritoryMode.jobsLabors => const MyJobsScreen(),
       TeritoryMode.constructions => const ProjectTrackerScreen(),
+      TeritoryMode.med => const CareServicesScreen(),
     };
   }
 }
@@ -377,11 +385,20 @@ class _MainScaffold extends ConsumerWidget {
     SeaWaveNavItem(icon: Icons.person_pin_rounded, label: 'Profile'),
   ];
 
+  static const _medItems = [
+    SeaWaveNavItem(icon: Icons.local_hospital_rounded, label: 'Clinics'),
+    SeaWaveNavItem(icon: Icons.medical_services_rounded, label: 'Specialties'),
+    SeaWaveNavItem(icon: Icons.calendar_month_rounded, label: 'Appointments'),
+    SeaWaveNavItem(icon: Icons.biotech_rounded, label: 'Labs & Care'),
+    SeaWaveNavItem(icon: Icons.person_pin_rounded, label: 'Profile'),
+  ];
+
   static List<SeaWaveNavItem> _itemsFor(TeritoryMode mode) => switch (mode) {
     TeritoryMode.explorer => _explorerItems,
     TeritoryMode.realEstate => _realEstateItems,
     TeritoryMode.jobsLabors => _jobsLaborsItems,
     TeritoryMode.constructions => _constructionsItems,
+    TeritoryMode.med => _medItems,
   };
 
   @override

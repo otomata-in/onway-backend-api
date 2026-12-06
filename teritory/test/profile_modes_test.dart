@@ -18,6 +18,8 @@ import 'package:teritory/features/constructions/application/construction_provide
 import 'package:teritory/features/constructions/data/construction_models.dart';
 import 'package:teritory/features/jobs/application/jobs_provider.dart';
 import 'package:teritory/features/jobs/data/jobs_models.dart';
+import 'package:teritory/features/med/application/med_provider.dart';
+import 'package:teritory/features/med/data/med_models.dart';
 import 'package:teritory/features/profile/application/profile_providers.dart';
 import 'package:teritory/features/profile/presentation/edit_profile_sheet.dart';
 import 'package:teritory/features/profile/presentation/profile_screen.dart';
@@ -80,6 +82,31 @@ class _FakeMyConstructionProviderNotifier
 class _FakeProjectsNotifier extends ProjectsNotifier {
   @override
   Future<List<ProjectModel>> build() async => const [];
+}
+
+class _FakeMyMedFacilityNotifier extends MyMedFacilityNotifier {
+  @override
+  Future<MedFacilityModel?> build() async => null;
+}
+
+class _FakeMyMedAppointmentsNotifier extends MyMedAppointmentsNotifier {
+  @override
+  Future<MedAppointmentsSnapshot> build() async => const MedAppointmentsSnapshot();
+}
+
+class _FakeMyFamilyMembersNotifier extends MyFamilyMembersNotifier {
+  @override
+  Future<List<PatientMemberModel>> build() async => const [];
+}
+
+class _FakeMyHealthLockerNotifier extends MyHealthLockerNotifier {
+  @override
+  Future<HealthLockerSnapshot> build() async => const HealthLockerSnapshot();
+}
+
+class _FakeMyBloodDonorNotifier extends MyBloodDonorNotifier {
+  @override
+  Future<BloodDonorProfileModel?> build() async => null;
 }
 
 void main() {
@@ -185,6 +212,14 @@ void main() {
               submittedQuotes: <ConstructionQuoteModel>[],
             ),
           ),
+          myMedFacilityProvider.overrideWith(_FakeMyMedFacilityNotifier.new),
+          myMedAppointmentsProvider
+              .overrideWith(_FakeMyMedAppointmentsNotifier.new),
+          myFamilyMembersProvider
+              .overrideWith(_FakeMyFamilyMembersNotifier.new),
+          myHealthLockerProvider.overrideWith(_FakeMyHealthLockerNotifier.new),
+          myBloodDonorProvider.overrideWith(_FakeMyBloodDonorNotifier.new),
+          savedMedClinicsProvider.overrideWith((ref) async => const []),
           notificationsNotifierProvider
               .overrideWith(_FakeNotificationsNotifier.new),
           mapLocationProvider.overrideWith(
@@ -246,6 +281,17 @@ void main() {
 
       expect(find.text('Builder & Site Profile'), findsOneWidget);
       expect(find.text('Register as Contractor or Supplier'), findsOneWidget);
+
+      expect(find.text('MAJOR FLAGS'), findsNothing);
+      expect(find.text('Worldwide Flag Map'), findsNothing);
+    });
+
+    testWidgets('Med mode renders Medical & Care Profile & Register Your Clinic, Lab or Pharmacy',
+        (tester) async {
+      await pumpProfileForMode(tester, TeritoryMode.med);
+
+      expect(find.text('Medical & Care Profile'), findsOneWidget);
+      expect(find.text('Register Your Clinic, Lab or Pharmacy'), findsOneWidget);
 
       expect(find.text('MAJOR FLAGS'), findsNothing);
       expect(find.text('Worldwide Flag Map'), findsNothing);
@@ -343,6 +389,11 @@ void main() {
       await pumpSettings(TeritoryMode.constructions);
       expect(find.text('Current Mode'), findsOneWidget);
       expect(find.text('Construction Projects & Quotes'), findsOneWidget);
+      expect(find.text('Wishlist & Saved Expeditions'), findsNothing);
+
+      await pumpSettings(TeritoryMode.med);
+      expect(find.text('Current Mode'), findsOneWidget);
+      expect(find.text('Appointments & Health Locker'), findsOneWidget);
       expect(find.text('Wishlist & Saved Expeditions'), findsNothing);
     });
   });
