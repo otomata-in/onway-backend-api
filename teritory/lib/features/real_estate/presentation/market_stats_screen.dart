@@ -28,12 +28,7 @@ class _MarketStatsScreenState extends ConsumerState<MarketStatsScreen> {
   }
 
   Future<void> _openRegisterAgentSheet() async {
-    final created = await showModalBottomSheet<RealEstateAgentModel>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const _RegisterAgentSheet(),
-    );
+    final created = await RegisterAgentSheet.show(context);
     if (!mounted || created == null) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -949,15 +944,23 @@ class _ErrorCard extends StatelessWidget {
   }
 }
 
-class _RegisterAgentSheet extends ConsumerStatefulWidget {
-  const _RegisterAgentSheet();
+class RegisterAgentSheet extends ConsumerStatefulWidget {
+  const RegisterAgentSheet({super.key});
+
+  static Future<RealEstateAgentModel?> show(BuildContext context) {
+    return showModalBottomSheet<RealEstateAgentModel>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const RegisterAgentSheet(),
+    );
+  }
 
   @override
-  ConsumerState<_RegisterAgentSheet> createState() =>
-      _RegisterAgentSheetState();
+  ConsumerState<RegisterAgentSheet> createState() => _RegisterAgentSheetState();
 }
 
-class _RegisterAgentSheetState extends ConsumerState<_RegisterAgentSheet> {
+class _RegisterAgentSheetState extends ConsumerState<RegisterAgentSheet> {
   final _agencyCtrl = TextEditingController();
   final _licenseCtrl = TextEditingController();
   final _localityCtrl = TextEditingController();

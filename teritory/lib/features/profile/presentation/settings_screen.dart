@@ -5,11 +5,14 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/models/api_user.dart';
+import '../../../core/providers/app_mode_provider.dart';
 import '../../../core/providers/auth_provider.dart';
 import '../../../core/providers/preferences_provider.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/services/teritory_repository.dart';
+import '../../../core/theme/mode_theme.dart';
 import '../../../core/theme/teritory_theme.dart';
+import '../../../core/widgets/mode_selector_sheet.dart';
 import '../application/profile_providers.dart';
 import 'edit_profile_sheet.dart';
 
@@ -20,6 +23,9 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(myProfileProvider).valueOrNull;
     final isDarkMap = ref.watch(mapThemeProvider);
+    final mode = ref.watch(appModeProvider);
+    final modeTheme = TeritoryModeTheme.of(mode);
+    final isExplorer = mode == TeritoryMode.explorer;
 
     return Scaffold(
       appBar: AppBar(
@@ -75,24 +81,63 @@ class SettingsScreen extends ConsumerWidget {
           _buildSectionHeader('Preferences'),
           _buildSettingsTile(
             context,
-            icon: Icons.bookmark_border_rounded,
-            title: 'Wishlist & Saved Expeditions',
-            subtitle: 'Saved spots and trip itineraries',
-            onTap: () => context.push('/trips/saved'),
+            icon: modeTheme.icon,
+            title: 'Current Mode',
+            subtitle: '${mode.label} · ${mode.subtitle}',
+            onTap: () => ModeSelectorSheet.show(context),
           ),
-          _buildSettingsTile(
-            context,
-            icon: Icons.map_outlined,
-            title: 'Map Theme Default',
-            subtitle: isDarkMap ? 'Midnight Oceanic' : 'Daylight White',
-            onTap: () => _pickMapTheme(context, ref),
-          ),
+          ...switch (mode) {
+            TeritoryMode.explorer => [
+                _buildSettingsTile(
+                  context,
+                  icon: Icons.bookmark_border_rounded,
+                  title: 'Wishlist & Saved Expeditions',
+                  subtitle: 'Saved spots and trip itineraries',
+                  onTap: () => context.push('/trips/saved'),
+                ),
+                _buildSettingsTile(
+                  context,
+                  icon: Icons.map_outlined,
+                  title: 'Map Theme Default',
+                  subtitle: isDarkMap ? 'Midnight Oceanic' : 'Daylight White',
+                  onTap: () => _pickMapTheme(context, ref, modeTheme.primary),
+                ),
+              ],
+            TeritoryMode.realEstate => [
+                _buildSettingsTile(
+                  context,
+                  icon: Icons.bookmark_border_rounded,
+                  title: 'Saved Properties & Watchlist',
+                  subtitle: 'Shortlisted properties and buyer alerts',
+                  onTap: () => context.go('/trips'),
+                ),
+              ],
+            TeritoryMode.jobsLabors => [
+                _buildSettingsTile(
+                  context,
+                  icon: Icons.work_outline_rounded,
+                  title: 'My Jobs & Worker Status',
+                  subtitle: 'Posted jobs, applications, and availability',
+                  onTap: () => context.go('/rankings'),
+                ),
+              ],
+            TeritoryMode.constructions => [
+                _buildSettingsTile(
+                  context,
+                  icon: Icons.construction_outlined,
+                  title: 'Construction Projects & Quotes',
+                  subtitle: 'Active builds, requirements, and quotes',
+                  onTap: () => context.go('/rankings'),
+                ),
+              ],
+          },
           _buildSettingsTile(
             context,
             icon: Icons.notifications_none_rounded,
             title: 'Notification Settings',
             subtitle: 'Saved on this device',
-            onTap: () => _openNotificationSettings(context, ref),
+            onTap: () =>
+                _openNotificationSettings(context, ref, modeTheme.primary),
           ),
           _buildSettingsTile(
             context,
@@ -102,7 +147,9 @@ class SettingsScreen extends ConsumerWidget {
                 ? 'Loading…'
                 : (profile.isPrivate
                     ? 'Private profile'
-                    : 'Visible to other travelers'),
+                    : (isExplorer
+                        ? 'Visible to other travelers'
+                        : 'Visible to other users')),
             onTap: profile == null
                 ? null
                 : () => EditProfileSheet.show(context, profile),
@@ -186,7 +233,11 @@ class SettingsScreen extends ConsumerWidget {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _pickMapTheme(BuildContext context, WidgetRef ref) async {
+  Future<void> _pickMapTheme(
+    BuildContext context,
+    WidgetRef ref,
+    Color accentColor,
+  ) async {
     final selected = await showModalBottomSheet<bool>(
       context: context,
       builder: (sheetContext) {
@@ -202,8 +253,7 @@ class SettingsScreen extends ConsumerWidget {
                 title: const Text('Midnight Oceanic'),
                 subtitle: const Text('Dark map with blue accents'),
                 trailing: isDark
-                    ? const Icon(Icons.check_rounded,
-                        color: TeritoryColors.primary)
+                    ? Icon(Icons.check_rounded, color: accentColor)
                     : null,
                 onTap: () => Navigator.of(sheetContext).pop(true),
               ),
@@ -213,8 +263,7 @@ class SettingsScreen extends ConsumerWidget {
                 title: const Text('Daylight White'),
                 subtitle: const Text('Light map for daytime use'),
                 trailing: !isDark
-                    ? const Icon(Icons.check_rounded,
-                        color: TeritoryColors.primary)
+                    ? Icon(Icons.check_rounded, color: accentColor)
                     : null,
                 onTap: () => Navigator.of(sheetContext).pop(false),
               ),
@@ -240,6 +289,7 @@ class SettingsScreen extends ConsumerWidget {
   Future<void> _openNotificationSettings(
     BuildContext context,
     WidgetRef ref,
+    Color accentColor,
   ) async {
     await showModalBottomSheet<void>(
       context: context,
@@ -294,7 +344,7 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                     ),
                     value: prefs[entry.$1] ?? true,
-                    activeThumbColor: TeritoryColors.primary,
+                    activeThumbColor: accentColor,
                     onChanged: (value) => ref
                         .read(notificationPreferencesProvider.notifier)
                         .setEnabled(entry.$1, value),

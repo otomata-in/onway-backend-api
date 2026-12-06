@@ -424,10 +424,30 @@ class RealEstateAgentsNotifier
     final current = state.valueOrNull ?? const <RealEstateAgentModel>[];
     final filtered = current.where((a) => a.userId != created.userId).toList();
     state = AsyncData([created, ...filtered]);
+    ref.invalidate(myAgentProfileProvider);
     ref.invalidate(marketStatsProvider);
     return created;
   }
 }
+
+class MyAgentProfileNotifier extends AsyncNotifier<RealEstateAgentModel?> {
+  @override
+  Future<RealEstateAgentModel?> build() {
+    return RealEstateRepository.instance.fetchMyAgentProfile();
+  }
+
+  Future<void> refresh() async {
+    state = const AsyncLoading<RealEstateAgentModel?>().copyWithPrevious(state);
+    state = await AsyncValue.guard(
+      () => RealEstateRepository.instance.fetchMyAgentProfile(),
+    );
+  }
+}
+
+final myAgentProfileProvider =
+    AsyncNotifierProvider<MyAgentProfileNotifier, RealEstateAgentModel?>(
+      MyAgentProfileNotifier.new,
+    );
 
 final realEstateAgentsProvider =
     AsyncNotifierProvider<RealEstateAgentsNotifier, List<RealEstateAgentModel>>(

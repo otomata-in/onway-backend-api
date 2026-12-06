@@ -233,6 +233,23 @@ class ConstructionRepository {
         .toList();
   }
 
+  Future<({List<ConstructionPostModel> posted, List<ConstructionQuoteModel> submittedQuotes})>
+      fetchMyRequirements() async {
+    final res = await _api.get('/construction/requirements/my');
+    if (res is! Map<String, dynamic>) {
+      return (
+        posted: const <ConstructionPostModel>[],
+        submittedQuotes: const <ConstructionQuoteModel>[],
+      );
+    }
+    final postedRaw = _extractList(res, fallbackKey: 'posted');
+    final quotesRaw = _extractList(res, fallbackKey: 'submittedQuotes');
+    return (
+      posted: postedRaw.map(ConstructionPostModel.fromJson).toList(),
+      submittedQuotes: quotesRaw.map(ConstructionQuoteModel.fromJson).toList(),
+    );
+  }
+
   Future<ConstructionPostModel> fetchPostDetail(String postId) async {
     final res = await _api.get('/construction/posts/$postId');
     return ConstructionPostModel.fromJson(

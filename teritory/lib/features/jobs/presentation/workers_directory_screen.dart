@@ -35,12 +35,7 @@ class _WorkersDirectoryScreenState
   }
 
   Future<void> _openRegisterSheet(WorkerProfileModel? existing) async {
-    await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _RegisterWorkerSheet(existing: existing),
-    );
+    await RegisterWorkerSheet.show(context, existing: existing);
   }
 
   @override
@@ -743,17 +738,29 @@ class _WorkerDirectoryCard extends StatelessWidget {
 
 // ─── Register / Edit Worker Profile Sheet ────────────────────────────────
 
-class _RegisterWorkerSheet extends ConsumerStatefulWidget {
+class RegisterWorkerSheet extends ConsumerStatefulWidget {
   final WorkerProfileModel? existing;
 
-  const _RegisterWorkerSheet({this.existing});
+  const RegisterWorkerSheet({super.key, this.existing});
+
+  static Future<bool?> show(
+    BuildContext context, {
+    WorkerProfileModel? existing,
+  }) {
+    return showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => RegisterWorkerSheet(existing: existing),
+    );
+  }
 
   @override
-  ConsumerState<_RegisterWorkerSheet> createState() =>
+  ConsumerState<RegisterWorkerSheet> createState() =>
       _RegisterWorkerSheetState();
 }
 
-class _RegisterWorkerSheetState extends ConsumerState<_RegisterWorkerSheet> {
+class _RegisterWorkerSheetState extends ConsumerState<RegisterWorkerSheet> {
   final _formKey = GlobalKey<FormState>();
   late KeralaTrade _trade;
   late TextEditingController _rateController;

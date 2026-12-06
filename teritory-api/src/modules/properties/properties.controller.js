@@ -349,6 +349,19 @@ const getMyInquiries = async (req, res, next) => {
   }
 };
 
+// GET /v1/properties/agents/me
+const getMyAgentProfile = async (req, res, next) => {
+  try {
+    const agent = await prisma.realEstateAgent.findUnique({
+      where: { userId: req.user.id },
+      include: { user: { select: SAFE_USER_SELECT } },
+    });
+    return ApiResponse.success(res, agent);
+  } catch (err) {
+    next(err);
+  }
+};
+
 // GET /v1/properties/agents
 const listAgents = async (req, res, next) => {
   try {
@@ -959,6 +972,7 @@ module.exports = {
   getMyProperties,
   getSavedProperties,
   getMyInquiries,
+  getMyAgentProfile,
   listAgents,
   registerAgent,
   getMarketStats,

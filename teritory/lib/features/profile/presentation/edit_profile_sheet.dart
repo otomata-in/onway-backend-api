@@ -6,8 +6,10 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/models/api_user.dart';
+import '../../../core/providers/app_mode_provider.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/services/teritory_repository.dart';
+import '../../../core/theme/mode_theme.dart';
 import '../../../core/theme/teritory_theme.dart';
 import '../application/profile_providers.dart';
 
@@ -102,7 +104,7 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
     }
   }
 
-  void _showImageSourcePicker() {
+  void _showImageSourcePicker(Color accentColor) {
     showModalBottomSheet(
       context: context,
       backgroundColor: TeritoryColors.surface,
@@ -113,7 +115,7 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
         child: Wrap(
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_camera_rounded, color: TeritoryColors.primary),
+              leading: Icon(Icons.photo_camera_rounded, color: accentColor),
               title: Text('Take a photo', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
               onTap: () {
                 Navigator.pop(ctx);
@@ -121,7 +123,7 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library_rounded, color: TeritoryColors.primary),
+              leading: Icon(Icons.photo_library_rounded, color: accentColor),
               title: Text('Choose from gallery', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
               onTap: () {
                 Navigator.pop(ctx);
@@ -157,7 +159,8 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
         isPrivate: _isPrivate,
       );
 
-      if (_isTripMode != widget.profile.isTripMode) {
+      if (ref.read(appModeProvider) == TeritoryMode.explorer &&
+          _isTripMode != widget.profile.isTripMode) {
         await TeritoryRepository.instance.setTripMode(_isTripMode);
       }
 
@@ -182,6 +185,9 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final mode = ref.watch(appModeProvider);
+    final modeTheme = TeritoryModeTheme.of(mode);
+    final isExplorer = mode == TeritoryMode.explorer;
 
     return Container(
       constraints: BoxConstraints(
@@ -228,13 +234,15 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
               child: Stack(
                 children: [
                   GestureDetector(
-                    onTap: (_busy || _uploadingAvatar) ? null : _showImageSourcePicker,
+                    onTap: (_busy || _uploadingAvatar)
+                        ? null
+                        : () => _showImageSourcePicker(modeTheme.primary),
                     child: Container(
                       width: 84,
                       height: 84,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        border: Border.all(color: TeritoryColors.primary, width: 2),
+                        border: Border.all(color: modeTheme.primary, width: 2),
                         color: TeritoryColors.surfaceContainer,
                       ),
                       child: ClipOval(
@@ -277,11 +285,13 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
                     bottom: 0,
                     right: 0,
                     child: GestureDetector(
-                      onTap: (_busy || _uploadingAvatar) ? null : _showImageSourcePicker,
+                      onTap: (_busy || _uploadingAvatar)
+                          ? null
+                          : () => _showImageSourcePicker(modeTheme.primary),
                       child: Container(
                         padding: const EdgeInsets.all(6),
-                        decoration: const BoxDecoration(
-                          color: TeritoryColors.primary,
+                        decoration: BoxDecoration(
+                          color: modeTheme.primary,
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
@@ -296,21 +306,32 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
               ),
             ),
             const SizedBox(height: 16),
-            _field(_displayName, 'Display name', 'Arjun Nair'),
+            _field(_displayName, 'Display name', 'Arjun Nair',
+                accentColor: modeTheme.primary),
             const SizedBox(height: 12),
-            _field(_bio, 'Bio', 'Chasing coastlines', maxLines: 3, maxLength: 250),
+            _field(_bio, 'Bio', 'Chasing coastlines',
+                maxLines: 3, maxLength: 250, accentColor: modeTheme.primary),
             const SizedBox(height: 12),
-            _field(_avatarUrl, 'Avatar URL', 'https://…', keyboardType: TextInputType.url),
+            _field(_avatarUrl, 'Avatar URL', 'https://…',
+                keyboardType: TextInputType.url,
+                accentColor: modeTheme.primary),
             const SizedBox(height: 12),
             Row(
               children: [
-                Expanded(child: _field(_district, 'District', 'Kochi')),
+                Expanded(
+                  child: _field(_district, 'District', 'Kochi',
+                      accentColor: modeTheme.primary),
+                ),
                 const SizedBox(width: 10),
-                Expanded(child: _field(_state, 'State', 'Kerala')),
+                Expanded(
+                  child: _field(_state, 'State', 'Kerala',
+                      accentColor: modeTheme.primary),
+                ),
               ],
             ),
             const SizedBox(height: 12),
-            _field(_country, 'Country', 'India'),
+            _field(_country, 'Country', 'India',
+                accentColor: modeTheme.primary),
             const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -323,37 +344,41 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
                 ),
               ),
               subtitle: Text(
-                'Hide your footprint from travelers who are not friends.',
+                isExplorer
+                    ? 'Hide your footprint from travelers who are not friends.'
+                    : 'Hide your profile details from non-connections.',
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 11,
                   color: TeritoryColors.textSecondary,
                 ),
               ),
               value: _isPrivate,
-              activeThumbColor: TeritoryColors.primary,
+              activeThumbColor: modeTheme.primary,
               onChanged: _busy ? null : (value) => setState(() => _isPrivate = value),
             ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                'On a trip',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: TeritoryColors.textPrimary,
+            if (isExplorer)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  'On a trip',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: TeritoryColors.textPrimary,
+                  ),
                 ),
-              ),
-              subtitle: Text(
-                'Shows the “On a trip” badge on Explore and your profile.',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 11,
-                  color: TeritoryColors.textSecondary,
+                subtitle: Text(
+                  'Shows the “On a trip” badge on Explore and your profile.',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 11,
+                    color: TeritoryColors.textSecondary,
+                  ),
                 ),
+                value: _isTripMode,
+                activeThumbColor: modeTheme.primary,
+                onChanged:
+                    _busy ? null : (value) => setState(() => _isTripMode = value),
               ),
-              value: _isTripMode,
-              activeThumbColor: TeritoryColors.primary,
-              onChanged: _busy ? null : (value) => setState(() => _isTripMode = value),
-            ),
             if (_error != null) ...[
               const SizedBox(height: 8),
               Text(
@@ -392,10 +417,10 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
                   child: ElevatedButton(
                     onPressed: _busy ? null : _save,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: TeritoryColors.primary,
+                      backgroundColor: modeTheme.primary,
                       foregroundColor: Colors.white,
                       disabledBackgroundColor:
-                          TeritoryColors.primary.withValues(alpha: 0.4),
+                          modeTheme.primary.withValues(alpha: 0.4),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -434,6 +459,7 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
     int maxLines = 1,
     int? maxLength,
     TextInputType? keyboardType,
+    Color accentColor = TeritoryColors.primary,
   }) {
     return TextField(
       controller: controller,
@@ -457,7 +483,7 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: TeritoryColors.primary, width: 1.6),
+          borderSide: BorderSide(color: accentColor, width: 1.6),
         ),
       ),
     );

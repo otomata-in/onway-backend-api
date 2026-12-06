@@ -536,3 +536,11 @@ final projectsProvider =
     AsyncNotifierProvider<ProjectsNotifier, List<ProjectModel>>(
   ProjectsNotifier.new,
 );
+
+final myConstructionRequirementsProvider = FutureProvider.autoDispose<
+    ({
+      List<ConstructionPostModel> posted,
+      List<ConstructionQuoteModel> submittedQuotes,
+    })>((ref) {
+  return ConstructionRepository.instance.fetchMyRequirements();
+});

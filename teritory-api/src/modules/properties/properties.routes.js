@@ -9,6 +9,7 @@ router.get('/nearby', optionalAuthenticate, propertiesController.exploreProperti
 router.get('/my', authenticate, propertiesController.getMyProperties);
 router.get('/saved', authenticate, propertiesController.getSavedProperties);
 router.get('/inquiries', authenticate, propertiesController.getMyInquiries);
+router.get('/agents/me', authenticate, propertiesController.getMyAgentProfile);
 router.get('/agents', optionalAuthenticate, propertiesController.listAgents);
 router.post('/agents/register', authenticate, propertiesController.registerAgent);
 router.get('/market-stats', optionalAuthenticate, propertiesController.getMarketStats);
