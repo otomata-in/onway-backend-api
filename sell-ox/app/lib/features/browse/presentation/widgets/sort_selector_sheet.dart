@@ -3,9 +3,10 @@ import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
+import 'package:sellox/features/browse/domain/browse_p2_models.dart';
 import 'package:sellox/features/browse/presentation/browse_strings.dart';
 
-/// Modal bottom sheet for selecting Browse sort order (`08 §6.4 #5`).
+/// Modal bottom sheet for selecting Browse sort order (`08 §6.4 #5`, `P2-APP-02`).
 class SortSelectorSheet extends StatelessWidget {
   const SortSelectorSheet({
     super.key,
@@ -16,13 +17,8 @@ class SortSelectorSheet extends StatelessWidget {
   final SortOrder currentSort;
   final ValueChanged<SortOrder> onSelected;
 
-  static const List<SortOrder> supportedSorts = <SortOrder>[
-    SortOrder.newest,
-    SortOrder.nearest,
-    SortOrder.priceAsc,
-    SortOrder.priceDesc,
-    SortOrder.relevance,
-  ];
+  static const List<SortOrder> supportedSorts =
+      BrowseSortHelper.supportedSorts;
 
   static Future<SortOrder?> show(
     BuildContext context, {

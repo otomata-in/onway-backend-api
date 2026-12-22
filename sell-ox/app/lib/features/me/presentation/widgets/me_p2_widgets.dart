@@ -1,0 +1,461 @@
+import 'package:flutter/material.dart';
+import 'package:sellox/core/theme/sellox_colors.dart';
+import 'package:sellox/core/theme/sellox_typography.dart';
+import 'package:sellox/core/utils/inr_formatter.dart';
+
+/// Boost plan model aligned to `packages/contracts/src/dto/boosts.ts`
+/// (`P2-APP-09`).
+@immutable
+class BoostPlanOption {
+  const BoostPlanOption({
+    required this.planCode,
+    required this.nameEn,
+    required this.nameMl,
+    required this.durationDays,
+    required this.priceInr,
+    required this.features,
+    this.recommended = false,
+  });
+
+  final String planCode;
+  final String nameEn;
+  final String nameMl;
+  final int durationDays;
+  final int priceInr;
+  final List<String> features;
+  final bool recommended;
+
+  String localizedName(Locale locale) =>
+      locale.languageCode == 'ml' ? nameMl : nameEn;
+
+  static const List<BoostPlanOption> defaults = <BoostPlanOption>[
+    BoostPlanOption(
+      planCode: 'BOOST_3D',
+      nameEn: '3-Day Boost',
+      nameMl: '3 ദിവസത്തെ ബൂസ്റ്റ്',
+      durationDays: 3,
+      priceInr: 99,
+      features: <String>['Higher placement in browse & search'],
+    ),
+    BoostPlanOption(
+      planCode: 'BOOST_7D',
+      nameEn: '7-Day Boost',
+      nameMl: '7 ദിവസത്തെ ബൂസ്റ്റ്',
+      durationDays: 7,
+      priceInr: 199,
+      recommended: true,
+      features: <String>[
+        'Priority placement for 7 days',
+        'Promoted label on cards',
+      ],
+    ),
+    BoostPlanOption(
+      planCode: 'TOP_7D',
+      nameEn: 'Top Slot (7 Days)',
+      nameMl: 'ടോപ്പ് സ്ലോട്ട് (7 ദിവസം)',
+      durationDays: 7,
+      priceInr: 349,
+      features: <String>[
+        'Top sponsored slot rotation',
+        'Maximum local visibility',
+      ],
+    ),
+  ];
+}
+
+/// `"Promoted"` badge styled with Sell-Ox gold-amber tokens (`P2-APP-09`).
+class PromotedBadge extends StatelessWidget {
+  const PromotedBadge({
+    super.key,
+    this.locale = const Locale('en'),
+  });
+
+  /// Fairness cap shown alongside promoted placement copy.
+  static const int maxPerPage = 2;
+
+  static String pageCapNotice({Locale locale = const Locale('en')}) =>
+      locale.languageCode == 'ml'
+          ? 'ഓരോ പേജിലും പരമാവധി <= $maxPerPage പ്രമോട്ട് ചെയ്ത ലിസ്റ്റിംഗുകൾ മാത്രം.'
+          : 'Promoted listings are capped at <= $maxPerPage per page.';
+
+  final Locale locale;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark
+        ? SellOxColors.goldAmberSoftDark
+        : SellOxColors.goldAmberSoftLight;
+    final fg = isDark
+        ? SellOxColors.goldAmberTextDark
+        : SellOxColors.goldAmberTextLight;
+    final label = locale.languageCode == 'ml' ? 'പ്രമോട്ട്' : 'Promoted';
+    final type = SellOxTypography.forLocale(
+      locale,
+      inkPrimary: fg,
+      inkSecondary: fg,
+      inkMuted: fg,
+    );
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: SellOxSpacing.sm,
+        vertical: SellOxSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(SellOxRadius.pill),
+        border: Border.all(
+          color: SellOxColors.goldAmberRim.withValues(alpha: 0.65),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(Icons.campaign_outlined, size: 14, color: fg),
+          const SizedBox(width: SellOxSpacing.xs),
+          Text(
+            label,
+            style: type.badge.copyWith(color: fg),
+            textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Boost plan picker & checkout sheet (`BOOST_3D`, `BOOST_7D`, `TOP_7D`) with
+/// `"Promoted"` badge and `<= 2`/page cap notice (`P2-APP-09`).
+class BoostPlanPickerSheet extends StatefulWidget {
+  const BoostPlanPickerSheet({
+    super.key,
+    required this.listingTitle,
+    required this.onConfirm,
+    this.plans = BoostPlanOption.defaults,
+    this.initialPlanCode = 'BOOST_7D',
+    this.locale = const Locale('en'),
+  });
+
+  final String listingTitle;
+  final List<BoostPlanOption> plans;
+  final String initialPlanCode;
+  final ValueChanged<BoostPlanOption> onConfirm;
+  final Locale locale;
+
+  static Future<BoostPlanOption?> show(
+    BuildContext context, {
+    required String listingTitle,
+    List<BoostPlanOption> plans = BoostPlanOption.defaults,
+    String initialPlanCode = 'BOOST_7D',
+    Locale locale = const Locale('en'),
+  }) {
+    return showModalBottomSheet<BoostPlanOption>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => BoostPlanPickerSheet(
+        listingTitle: listingTitle,
+        plans: plans,
+        initialPlanCode: initialPlanCode,
+        locale: locale,
+        onConfirm: (plan) => Navigator.of(sheetContext).pop(plan),
+      ),
+    );
+  }
+
+  @override
+  State<BoostPlanPickerSheet> createState() => _BoostPlanPickerSheetState();
+}
+
+class _BoostPlanPickerSheetState extends State<BoostPlanPickerSheet> {
+  late String _selectedCode;
+
+  @override
+  void initState() {
+    super.initState();
+    final hasInitial =
+        widget.plans.any((p) => p.planCode == widget.initialPlanCode);
+    _selectedCode =
+        hasInitial ? widget.initialPlanCode : widget.plans.first.planCode;
+  }
+
+  BoostPlanOption get _selectedPlan =>
+      widget.plans.firstWhere((p) => p.planCode == _selectedCode);
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isMl = widget.locale.languageCode == 'ml';
+    final surface =
+        isDark ? SellOxColors.surfaceDark : SellOxColors.surfaceLight;
+    final border =
+        isDark ? SellOxColors.borderSubtleDark : SellOxColors.borderSubtleLight;
+    final type = SellOxTypography.forLocale(
+      widget.locale,
+      inkPrimary:
+          isDark ? SellOxColors.inkPrimaryDark : SellOxColors.inkPrimaryLight,
+      inkSecondary: isDark
+          ? SellOxColors.inkSecondaryDark
+          : SellOxColors.inkSecondaryLight,
+      inkMuted: isDark ? SellOxColors.inkMutedDark : SellOxColors.inkMutedLight,
+    );
+
+    return SafeArea(
+      child: Material(
+        color: surface,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(SellOxRadius.sheet),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(SellOxSpacing.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      isMl ? 'ലിസ്റ്റിംഗ് ബൂസ്റ്റ് ചെയ്യുക' : 'Boost listing',
+                      style: type.h2,
+                      textHeightBehavior:
+                          SellOxTypography.safeTextHeightBehavior,
+                    ),
+                  ),
+                  PromotedBadge(locale: widget.locale),
+                ],
+              ),
+              const SizedBox(height: SellOxSpacing.xs),
+              Text(
+                widget.listingTitle,
+                style: type.bodySm,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+              ),
+              const SizedBox(height: SellOxSpacing.xs),
+              Text(
+                PromotedBadge.pageCapNotice(locale: widget.locale),
+                style: type.caption,
+                textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+              ),
+              const SizedBox(height: SellOxSpacing.md),
+              for (final plan in widget.plans) ...<Widget>[
+                _BoostPlanTile(
+                  plan: plan,
+                  selected: plan.planCode == _selectedCode,
+                  border: border,
+                  locale: widget.locale,
+                  type: type,
+                  onTap: () => setState(() => _selectedCode = plan.planCode),
+                ),
+                const SizedBox(height: SellOxSpacing.sm),
+              ],
+              const SizedBox(height: SellOxSpacing.sm),
+              FilledButton(
+                onPressed: () => widget.onConfirm(_selectedPlan),
+                style: FilledButton.styleFrom(
+                  minimumSize:
+                      const Size(double.infinity, SellOxSpacing.touchMin),
+                ),
+                child: Text(
+                  isMl
+                      ? '${_selectedPlan.planCode} തിരഞ്ഞെടുക്കുക • ${InrFormatter.formatExact(_selectedPlan.priceInr, locale: widget.locale)}'
+                      : 'Continue with ${_selectedPlan.planCode} • ${InrFormatter.formatExact(_selectedPlan.priceInr, locale: widget.locale)}',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BoostPlanTile extends StatelessWidget {
+  const _BoostPlanTile({
+    required this.plan,
+    required this.selected,
+    required this.border,
+    required this.locale,
+    required this.type,
+    required this.onTap,
+  });
+
+  final BoostPlanOption plan;
+  final bool selected;
+  final Color border;
+  final Locale locale;
+  final SellOxTypography type;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const accent = SellOxColors.goldAmber;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(SellOxRadius.md),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: SellOxSpacing.touchMin),
+        padding: const EdgeInsets.all(SellOxSpacing.md),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(SellOxRadius.md),
+          border: Border.all(
+            color: selected ? accent : border,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Row(
+          children: <Widget>[
+            Icon(
+              selected
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.radio_button_off_rounded,
+              color: selected ? accent : type.caption.color,
+            ),
+            const SizedBox(width: SellOxSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    '${plan.localizedName(locale)} (${plan.planCode})',
+                    style: type.title,
+                    textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+                  ),
+                  if (plan.features.isNotEmpty)
+                    Text(
+                      plan.features.first,
+                      style: type.caption,
+                      textHeightBehavior:
+                          SellOxTypography.safeTextHeightBehavior,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: SellOxSpacing.sm),
+            Text(
+              InrFormatter.formatExact(plan.priceInr, locale: locale),
+              style: type.title.copyWith(fontFeatures: const <FontFeature>[
+                FontFeature.tabularFigures(),
+              ]),
+              textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Seller price-drop nudge card recommending a competitive price cut
+/// (`P2-APP-09`).
+class SellerPriceDropNudgeCard extends StatelessWidget {
+  const SellerPriceDropNudgeCard({
+    super.key,
+    required this.currentPriceInr,
+    required this.suggestedPriceInr,
+    required this.onApply,
+    this.onDismiss,
+    this.watchersCount = 0,
+    this.locale = const Locale('en'),
+  });
+
+  final int currentPriceInr;
+  final int suggestedPriceInr;
+  final VoidCallback onApply;
+  final VoidCallback? onDismiss;
+  final int watchersCount;
+  final Locale locale;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isMl = locale.languageCode == 'ml';
+    final bg = isDark
+        ? SellOxColors.greatDealSoftDark
+        : SellOxColors.greatDealSoftLight;
+    final fg = isDark
+        ? SellOxColors.greatDealTextDark
+        : SellOxColors.greatDealTextLight;
+    final type = SellOxTypography.forLocale(
+      locale,
+      inkPrimary: fg,
+      inkSecondary: fg,
+      inkMuted: fg,
+    );
+    final dropInr = currentPriceInr - suggestedPriceInr;
+    final formattedDrop =
+        InrFormatter.formatExact(dropInr > 0 ? dropInr : 0, locale: locale);
+    final formattedSuggested =
+        InrFormatter.formatExact(suggestedPriceInr, locale: locale);
+
+    return Container(
+      padding: const EdgeInsets.all(SellOxSpacing.lg),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(SellOxRadius.md),
+        border: Border.all(
+          color: SellOxColors.greatDeal.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(Icons.trending_down_rounded, color: fg, size: 20),
+              const SizedBox(width: SellOxSpacing.sm),
+              Expanded(
+                child: Text(
+                  isMl
+                      ? 'വില $formattedDrop കുറച്ചാൽ കൂടുതൽ വാങ്ങുന്നവർ എത്തും'
+                      : 'Lower price by $formattedDrop to reach more buyers',
+                  style: type.title,
+                  textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: SellOxSpacing.xs),
+          Text(
+            watchersCount > 0
+                ? (isMl
+                    ? 'നിർദേശിച്ച വില: $formattedSuggested • $watchersCount വാച്ചർമാർക്ക് അറിയിപ്പ് ലഭിക്കും.'
+                    : 'Suggested: $formattedSuggested • Notifies $watchersCount watchers.')
+                : (isMl
+                    ? 'നിർദേശിച്ച വില: $formattedSuggested'
+                    : 'Suggested price: $formattedSuggested'),
+            style: type.bodySm,
+            textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+          ),
+          const SizedBox(height: SellOxSpacing.md),
+          Row(
+            children: <Widget>[
+              FilledButton(
+                onPressed: onApply,
+                style: FilledButton.styleFrom(
+                  backgroundColor: SellOxColors.greatDeal,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(0, SellOxSpacing.touchMin),
+                ),
+                child: Text(isMl ? 'വില അപ്ഡേറ്റ് ചെയ്യുക' : 'Apply price drop'),
+              ),
+              if (onDismiss != null) ...<Widget>[
+                const SizedBox(width: SellOxSpacing.sm),
+                TextButton(
+                  onPressed: onDismiss,
+                  style: TextButton.styleFrom(
+                    foregroundColor: fg,
+                    minimumSize: const Size(0, SellOxSpacing.touchMin),
+                  ),
+                  child: Text(isMl ? 'വേണ്ട' : 'Dismiss'),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

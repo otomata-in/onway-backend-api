@@ -7,6 +7,12 @@ import {
   type PatTokenRepository,
 } from './auth/patAuth.js';
 import {
+  type OAuthRouter,
+  type OAuthRouterOptions,
+  type OAuthStore,
+  createOAuthRouter,
+} from './oauth/index.js';
+import {
   type McpQuotaMeterOptions,
   type McpRedisLike,
   McpQuotaMeter,
@@ -40,6 +46,12 @@ export interface CreateMcpServerOptions {
   readonly allowedOrigins?: readonly string[];
   readonly featureMcpWrites?: boolean;
   readonly mcpPublicBaseUrl?: string;
+  readonly oauthEnabled?: boolean;
+  readonly oauthRouter?: OAuthRouter;
+  readonly oauthStore?: OAuthStore;
+  readonly oauthIssuer?: string;
+  readonly resolveOAuthUserId?: OAuthRouterOptions['resolveUserId'];
+  readonly onOAuthTokensRevoked?: OAuthRouterOptions['onTokensRevoked'];
   readonly apiInternalBaseUrl?: string;
   readonly sseKeepaliveMs?: number;
   readonly sessionTtlSec?: number;
@@ -56,6 +68,7 @@ export interface McpServerInstance {
   readonly sessionStore: McpSessionStore;
   readonly quotaMeter: McpQuotaMeter;
   readonly patAuth: PatAuthenticator;
+  readonly oauthRouter?: OAuthRouter;
   readonly redis: McpRedisLike;
   listen(port?: number, host?: string): Promise<{ readonly url: string; readonly port: number; readonly host: string }>;
   close(): Promise<void>;
@@ -166,6 +179,23 @@ export function createMcpHttpServer(options: CreateMcpServerOptions): McpServerI
       : {}),
     ...(options.patCacheTtlSec !== undefined ? { cacheTtlSec: options.patCacheTtlSec } : {}),
   });
+
+  const oauthRouter =
+    options.oauthRouter ??
+    (options.oauthEnabled
+      ? createOAuthRouter({
+          mcpPublicBaseUrl: options.mcpPublicBaseUrl ?? 'http://localhost:4200',
+          redis,
+          ...(options.oauthIssuer !== undefined ? { issuer: options.oauthIssuer } : {}),
+          ...(options.oauthStore !== undefined ? { store: options.oauthStore } : {}),
+          ...(options.resolveOAuthUserId !== undefined
+            ? { resolveUserId: options.resolveOAuthUserId }
+            : {}),
+          ...(options.onOAuthTokensRevoked !== undefined
+            ? { onTokensRevoked: options.onOAuthTokensRevoked }
+            : {}),
+        })
+      : undefined);
 
   const transport = new StreamableHttpTransport({
     serverName: MCP_SERVER_NAME,
@@ -291,6 +321,10 @@ export function createMcpHttpServer(options: CreateMcpServerOptions): McpServerI
       return;
     }
 
+    if (oauthRouter && (await oauthRouter.handleRequest(req, res, pathname))) {
+      return;
+    }
+
     writeHttpErrorEnvelope(res, {
       statusCode: 404,
       code: 'NOT_FOUND',
@@ -395,6 +429,7 @@ export function createMcpHttpServer(options: CreateMcpServerOptions): McpServerI
     sessionStore,
     quotaMeter,
     patAuth,
+    ...(oauthRouter !== undefined ? { oauthRouter } : {}),
     redis,
     listen,
     close,

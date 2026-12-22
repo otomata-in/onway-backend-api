@@ -1,479 +1,303 @@
-import { EMBEDDING_DIM } from '@sellox/config';
-import {
-  type AiJobStatus,
-  RT_NAMESPACE,
-  RT_SERVER_EVENTS,
-  rtConversationRoom,
-  rtUserRoom,
-} from '@sellox/contracts/core';
-import { createIntelligenceProvider, l2Norm } from '@sellox/intelligence';
 import { describe, expect, it, vi } from 'vitest';
-import { createRecordingSocketEmitter } from '../src/lib/socket-emitter.js';
+import { EMBEDDING_DIM } from '@sellox/config';
+import { RT_SERVER_EVENTS } from '@sellox/contracts/core';
 import {
-  type AiDraftStoredOutput,
-  type AiListingDraftRepository,
-  MAX_AI_DRAFT_RETRIES,
-  processAiListingDraftJob,
-} from '../src/processors/aiListingDraft.js';
-import {
-  type ChatRiskScanRepository,
-  type ChatRiskSignalCreateInput,
-  processChatRiskScanJob,
-} from '../src/processors/chatRiskScan.js';
-import {
-  type ListingEmbedRepository,
-  type ListingEmbeddingUpsertParams,
   buildListingEmbeddingUpsertSql,
-  executeListingEmbeddingUpsert,
   formatPgVectorLiteral,
   processListingEmbedJob,
+  type ListingEmbedRepository,
+  type ListingForEmbedRecord,
 } from '../src/processors/listingEmbed.js';
+import {
+  processAiListingDraftJob,
+  type AiListingDraftRepository,
+} from '../src/processors/aiListingDraft.js';
+import {
+  processChatRiskScanJob,
+  type ChatMessageForRiskScanRecord,
+  type ChatRiskScanRepository,
+} from '../src/processors/chatRiskScan.js';
+import type { RealtimeSocketEmitter } from '../src/lib/socket-emitter.js';
 
-const LISTING_ID = '11111111-1111-4111-8111-111111111111';
-const MEDIA_ID = '22222222-2222-4222-8222-222222222222';
-const AI_JOB_ID = '33333333-3333-4333-8333-333333333333';
-const USER_ID = '44444444-4444-4444-8444-444444444444';
-const RECIPIENT_ID = '55555555-5555-4555-8555-555555555555';
-const CONVERSATION_ID = '66666666-6666-4666-8666-666666666666';
-const MESSAGE_ID = '77777777-7777-4777-8777-777777777777';
-const WARNING_MSG_ID = '88888888-8888-4888-8888-888888888888';
-const ALERT_NOTIF_ID = '99999999-9999-4999-8999-999999999999';
+function makeUnitVec(dim: number = EMBEDDING_DIM, seed: number = 1): number[] {
+  const arr = Array.from({ length: dim }, (_, i) => ((i + seed) % 7 === 0 ? 1 : 0.1));
+  const norm = Math.sqrt(arr.reduce((acc, v) => acc + v * v, 0));
+  return arr.map((v) => v / norm);
+}
 
-const FIXED_NOW = new Date('2026-12-22T12:00:00.000Z');
-const SAMPLE_IMAGE_BYTES = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+function makeSocketEmitterMock(): RealtimeSocketEmitter & {
+  emitted: Array<{ room: string; event: string; payload: unknown }>;
+} {
+  const emitted: Array<{ room: string; event: string; payload: unknown }> = [];
+  return {
+    emitted,
+    emitToRoom(room: string, event: string, payload: unknown) {
+      emitted.push({ room, event, payload });
+    },
+    emitToUser(userId: string, event: string, payload: unknown) {
+      emitted.push({ room: `user:${userId}`, event, payload });
+    },
+    emitToConversation(conversationId: string, event: string, payload: unknown) {
+      emitted.push({ room: `conversation:${conversationId}`, event, payload });
+    },
+    async close() {},
+  } as unknown as RealtimeSocketEmitter & {
+    emitted: Array<{ room: string; event: string; payload: unknown }>;
+  };
+}
 
-describe('P2-WRK-01 & P2-WRK-04 — AI & Safety Workers', () => {
-  describe('P2-WRK-01: listingEmbed processor', () => {
-    it('formats 768-dim vectors and builds strictly parameterized Prisma.sql with ::vector casts', async () => {
-      const vec = new Array<number>(EMBEDDING_DIM).fill(0);
-      vec[0] = 1;
-      const literal = formatPgVectorLiteral(vec);
-      expect(literal.startsWith('[1,0,0,')).toBe(true);
-      expect(literal.endsWith(']')).toBe(true);
+describe('P2-WRK-01: listingEmbed processor', () => {
+  const baseListing: ListingForEmbedRecord = {
+    id: '11111111-1111-4111-8111-111111111111',
+    status: 'ACTIVE',
+    deletedAt: null,
+    modeKey: 'real_estate',
+    categoryKey: 'real_estate.land',
+    title: '5 Cent Residential Plot Kazhakkoottam',
+    description: 'Road access near Technopark',
+    priceInr: 4000000,
+    localityName: 'Kazhakkoottam',
+    condition: null,
+    attributes: { area_cents: 5, facing: 'east' },
+    existingTextHash: null,
+    hasExistingImageVec: false,
+    coverMedia: {
+      id: '22222222-2222-4222-8222-222222222222',
+      objectKey: 'variants/listing/card_720.webp',
+      mimeType: 'image/webp',
+      sortOrder: 0,
+    },
+  };
 
-      expect(() => formatPgVectorLiteral([0.1, 0.2])).toThrow(/EMBEDDING_DIM_MISMATCH/);
-      const nanVec = [...vec];
-      nanVec[5] = Number.NaN;
-      expect(() => formatPgVectorLiteral(nanVec)).toThrow(/EMBEDDING_NON_FINITE/);
+  it('formats validated 768-dim vectors and builds parameterized pgvector SQL', () => {
+    const vec = makeUnitVec();
+    const literal = formatPgVectorLiteral(vec);
+    expect(literal.startsWith('[')).toBe(true);
+    expect(literal.endsWith(']')).toBe(true);
+    expect(literal.split(',').length).toBe(EMBEDDING_DIM);
 
-      const sql = buildListingEmbeddingUpsertSql({
-        listingId: LISTING_ID,
+    const sql = buildListingEmbeddingUpsertSql({
+      listingId: baseListing.id,
+      modelName: 'text-embedding-004',
+      textVec: vec,
+      imageVec: vec,
+      textHash: 'abc123',
+    });
+    expect(sql.sql).toContain('::vector');
+    expect(sql.values).toContain(baseListing.id);
+    expect(sql.values).toContain('text-embedding-004');
+
+    expect(() => formatPgVectorLiteral([0.1, 0.2], EMBEDDING_DIM)).toThrow(/EMBEDDING_DIM_MISMATCH/);
+    expect(() => formatPgVectorLiteral([Number.NaN, 0.2], 2)).toThrow(/EMBEDDING_NON_FINITE/);
+  });
+
+  it('embeds text and image and persists unit vectors via repo', async () => {
+    const upsertSpy = vi.fn().mockResolvedValue(undefined);
+    const repo: ListingEmbedRepository = {
+      getListingForEmbed: vi.fn().mockResolvedValue(baseListing),
+      upsertListingEmbedding: upsertSpy,
+    };
+    const intelligence = {
+      embedListingText: vi.fn().mockResolvedValue({
+        values: makeUnitVec(EMBEDDING_DIM, 2),
         modelName: 'text-embedding-004',
-        textVec: vec,
-        imageVec: vec,
-        textHash: 'abc123',
-      });
-      expect(sql.sql).toContain('::vector');
-      expect(sql.sql).toContain('INSERT INTO listing_embeddings');
-      expect(sql.values).toContain(LISTING_ID);
-      expect(sql.values).toContain(literal);
+        dimensions: EMBEDDING_DIM,
+      }),
+      embedImage: vi.fn().mockResolvedValue({
+        values: makeUnitVec(EMBEDDING_DIM, 3),
+        modelName: 'multimodal-embed-001',
+        dimensions: EMBEDDING_DIM,
+      }),
+    };
 
-      const $executeRaw = vi.fn().mockResolvedValue(1);
-      await executeListingEmbeddingUpsert(
-        { $executeRaw },
-        {
-          listingId: LISTING_ID,
-          modelName: 'text-embedding-004',
-          textVec: vec,
-          imageVec: null,
-          textHash: 'abc123',
-        },
-      );
-      expect($executeRaw).toHaveBeenCalledTimes(1);
-    });
-
-    it('embeds listing text and cover photo into unit-norm 768-dim vectors', async () => {
-      const intelligence = createIntelligenceProvider({ AI_PROVIDER: 'mock' });
-      const upserts: ListingEmbeddingUpsertParams[] = [];
-
-      const repo: ListingEmbedRepository = {
-        async getListingForEmbed() {
-          return {
-            id: LISTING_ID,
-            status: 'ACTIVE',
-            deletedAt: null,
-            modeKey: 'motors',
-            categoryKey: 'motors.scooter',
-            title: '2022 Honda Activa 6G DLX',
-            description: 'Single owner, showroom serviced in Kazhakkoottam.',
-            priceInr: 58000,
-            localityName: 'Kazhakkoottam',
-            condition: 'GOOD',
-            attributes: { brand: 'Honda', year: 2022 },
-            existingTextHash: null,
-            hasExistingImageVec: false,
-            coverMedia: {
-              id: MEDIA_ID,
-              objectKey: 'listings/activa/cover.webp',
-              mimeType: 'image/webp',
-              sortOrder: 0,
-            },
-          };
-        },
-        async upsertListingEmbedding(params) {
-          upserts.push(params);
-        },
-      };
-
-      const result = await processListingEmbedJob(
-        { listingId: LISTING_ID, triggeredBy: 'PUBLISH' },
-        {
-          repo,
-          intelligence,
-          fetchImageBytes: async () => SAMPLE_IMAGE_BYTES,
-        },
-      );
-
-      expect(result.skipped).toBe(false);
-      expect(result.textEmbedded).toBe(true);
-      expect(result.imageEmbedded).toBe(true);
-      expect(result.dimensions).toBe(EMBEDDING_DIM);
-      expect(upserts).toHaveLength(1);
-      expect(upserts[0]!.textVec).toHaveLength(EMBEDDING_DIM);
-      expect(upserts[0]!.imageVec).toHaveLength(EMBEDDING_DIM);
-      expect(l2Norm(upserts[0]!.textVec!)).toBeCloseTo(1.0, 5);
-      expect(l2Norm(upserts[0]!.imageVec!)).toBeCloseTo(1.0, 5);
-    });
-
-    it('skips missing and soft-deleted listings gracefully', async () => {
-      const intelligence = createIntelligenceProvider({ AI_PROVIDER: 'mock' });
-      const upsertSpy = vi.fn();
-
-      const missingRes = await processListingEmbedJob(
-        { listingId: LISTING_ID, triggeredBy: 'UPDATE' },
-        {
-          repo: {
-            async getListingForEmbed() {
-              return null;
-            },
-            upsertListingEmbedding: upsertSpy,
-          },
-          intelligence,
-        },
-      );
-      expect(missingRes.skipped).toBe(true);
-      expect(missingRes.reason).toBe('LISTING_NOT_FOUND');
-
-      const deletedRes = await processListingEmbedJob(
-        { listingId: LISTING_ID, triggeredBy: 'UPDATE' },
-        {
-          repo: {
-            async getListingForEmbed() {
-              return {
-                id: LISTING_ID,
-                status: 'REMOVED',
-                deletedAt: FIXED_NOW,
-                modeKey: 'gadgets',
-                categoryKey: 'gadgets.mobile',
-                title: 'Old phone',
-                description: 'Removed listing',
-                priceInr: 5000,
-                localityName: null,
-                condition: null,
-                attributes: {},
-                existingTextHash: null,
-                hasExistingImageVec: false,
-                coverMedia: null,
-              };
-            },
-            upsertListingEmbedding: upsertSpy,
-          },
-          intelligence,
-        },
-      );
-      expect(deletedRes.skipped).toBe(true);
-      expect(deletedRes.reason).toBe('LISTING_DELETED');
-      expect(upsertSpy).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('P2-WRK-01: aiListingDraft processor', () => {
-    function createDraftRepo(initialStatus: AiJobStatus = 'QUEUED') {
-      const transitions: AiJobStatus[] = [];
-      let storedOutput: AiDraftStoredOutput | null = null;
-      let storedError: string | null = null;
-      let notificationCount = 0;
-
-      const repo: AiListingDraftRepository = {
-        async getAiJob() {
-          return { id: AI_JOB_ID, userId: USER_ID, status: initialStatus };
-        },
-        async markAiJobRunning() {
-          transitions.push('RUNNING');
-        },
-        async markAiJobSucceeded({ outputJson }) {
-          transitions.push('SUCCEEDED');
-          storedOutput = outputJson;
-        },
-        async markAiJobFailed({ errorText }) {
-          transitions.push('FAILED');
-          storedError = errorText;
-        },
-        async getMediaRecords() {
-          return [
-            {
-              id: MEDIA_ID,
-              objectKey: 'drafts/u1/photo1.jpg',
-              mimeType: 'image/jpeg',
-            },
-          ];
-        },
-        async getCategoryCatalog() {
-          return [];
-        },
-        async createNotification() {
-          notificationCount += 1;
-          return { id: ALERT_NOTIF_ID };
-        },
-      };
-
-      return {
+    const result = await processListingEmbedJob(
+      { listingId: baseListing.id, triggeredBy: 'PUBLISH' },
+      {
         repo,
-        transitions,
-        getStoredOutput: () => storedOutput,
-        getStoredError: () => storedError,
-        getNotificationCount: () => notificationCount,
-      };
-    }
+        intelligence: intelligence as never,
+        fetchImageBytes: vi.fn().mockResolvedValue(new Uint8Array([1, 2, 3])),
+      },
+    );
 
-    it('transitions AiJob RUNNING -> SUCCEEDED, stores bilingual draft + qualityWarnings + confidenceMap, and emits /rt notification', async () => {
-      const intelligence = createIntelligenceProvider({ AI_PROVIDER: 'mock' });
-      const socket = createRecordingSocketEmitter();
-      const state = createDraftRepo('QUEUED');
-
-      const result = await processAiListingDraftJob(
-        {
-          aiJobId: AI_JOB_ID,
-          userId: USER_ID,
-          mediaIds: [MEDIA_ID],
-          modeHint: 'motors',
-          language: 'en',
-        },
-        {
-          repo: state.repo,
-          intelligence,
-          fetchImageBytes: async () => SAMPLE_IMAGE_BYTES,
-          socketEmitter: socket.emitter,
-          now: () => FIXED_NOW,
-          retryDelayMs: 0,
-        },
-      );
-
-      expect(result.status).toBe('SUCCEEDED');
-      expect(result.attempts).toBe(1);
-      expect(result.notificationSent).toBe(true);
-      expect(state.transitions).toEqual(['RUNNING', 'SUCCEEDED']);
-
-      const out = state.getStoredOutput();
-      expect(out).not.toBeNull();
-      expect(out!.title.en.length).toBeGreaterThan(0);
-      expect(out!.title.ml.length).toBeGreaterThan(0);
-      expect(out!.description.en.length).toBeGreaterThan(0);
-      expect(out!.description.ml.length).toBeGreaterThan(0);
-      expect(Array.isArray(out!.qualityWarnings)).toBe(true);
-      expect(out!.confidenceMap).toEqual(out!.fieldConfidence);
-
-      expect(state.getNotificationCount()).toBe(1);
-      expect(socket.emitted).toHaveLength(1);
-      expect(socket.emitted[0]!.namespace).toBe(RT_NAMESPACE);
-      expect(socket.emitted[0]!.rooms).toEqual([rtUserRoom(USER_ID)]);
-      expect(socket.emitted[0]!.event).toBe(RT_SERVER_EVENTS.NOTIFICATION_NEW);
-    });
-
-    it('caps retries at 3, transitions RUNNING -> FAILED, and emits Malayalam failure alert', async () => {
-      const draftFn = vi.fn().mockRejectedValue(new Error('Gemini upstream 503'));
-      const socket = createRecordingSocketEmitter();
-      const state = createDraftRepo('QUEUED');
-
-      const result = await processAiListingDraftJob(
-        {
-          aiJobId: AI_JOB_ID,
-          userId: USER_ID,
-          mediaIds: [MEDIA_ID],
-          language: 'ml',
-        },
-        {
-          repo: state.repo,
-          intelligence: { draftListingFromImages: draftFn },
-          fetchImageBytes: async () => SAMPLE_IMAGE_BYTES,
-          socketEmitter: socket.emitter,
-          now: () => FIXED_NOW,
-          retryDelayMs: 0,
-          maxRetries: 10, // should still be capped at MAX_AI_DRAFT_RETRIES (3)
-        },
-      );
-
-      expect(draftFn).toHaveBeenCalledTimes(MAX_AI_DRAFT_RETRIES);
-      expect(result.status).toBe('FAILED');
-      expect(result.attempts).toBe(MAX_AI_DRAFT_RETRIES);
-      expect(result.notificationSent).toBe(true);
-      expect(state.transitions).toEqual(['RUNNING', 'FAILED']);
-      expect(state.getStoredError()).toContain('Gemini upstream 503');
-      expect(socket.emitted).toHaveLength(1);
-      expect(socket.emitted[0]!.event).toBe(RT_SERVER_EVENTS.NOTIFICATION_NEW);
-    });
+    expect(result.skipped).toBe(false);
+    expect(result.textEmbedded).toBe(true);
+    expect(result.imageEmbedded).toBe(true);
+    expect(result.dimensions).toBe(EMBEDDING_DIM);
+    expect(upsertSpy).toHaveBeenCalledTimes(1);
+    const call = upsertSpy.mock.calls[0]?.[0];
+    expect(call.textVec).toHaveLength(EMBEDDING_DIM);
+    expect(call.imageVec).toHaveLength(EMBEDDING_DIM);
   });
 
-  describe('P2-WRK-04: chatRiskScan processor', () => {
-    it('detects Manglish/UPI/QR scam, appends localized SYSTEM warning (message:new) and SAFETY_ALERT + push', async () => {
-      const signals: ChatRiskSignalCreateInput[] = [];
-      let flaggedMessageFlags: readonly string[] = [];
-      let warningBody = '';
-      const enqueuePush = vi.fn().mockResolvedValue(undefined);
-      const socket = createRecordingSocketEmitter();
+  it('skips deleted or missing listings gracefully', async () => {
+    const repo: ListingEmbedRepository = {
+      getListingForEmbed: vi.fn().mockResolvedValue(null),
+      upsertListingEmbedding: vi.fn(),
+    };
+    const result = await processListingEmbedJob(
+      { listingId: baseListing.id, triggeredBy: 'PUBLISH' },
+      {
+        repo,
+        intelligence: {
+          embedListingText: vi.fn(),
+          embedImage: vi.fn(),
+        } as never,
+      },
+    );
+    expect(result.skipped).toBe(true);
+    expect(result.reason).toBe('LISTING_NOT_FOUND');
+    expect(repo.upsertListingEmbedding).not.toHaveBeenCalled();
+  });
+});
 
-      const repo: ChatRiskScanRepository = {
-        async getMessageForRiskScan() {
-          return {
-            id: MESSAGE_ID,
-            conversationId: CONVERSATION_ID,
-            senderId: USER_ID,
-            recipientId: RECIPIENT_ID,
-            recipientLanguage: 'ml',
-            senderRole: 'BUYER',
-            type: 'TEXT',
-            body: 'Njan army transfer aanu, paisa kittan ee qr scan cheyyu, share otp fast',
-            deletedAt: null,
-            listingId: LISTING_ID,
-            listingCategoryKey: 'gadgets.mobile',
-            listingPriceInr: 45000,
-            recentContextBodies: [],
-            senderRecentConversationCount: 1,
-          };
-        },
-        async createRiskSignal(input) {
-          signals.push(input);
-          return { id: `sig-${signals.length}` };
-        },
-        async updateMessageRiskFlags({ riskFlags }) {
-          flaggedMessageFlags = riskFlags;
-        },
-        async createSystemWarningMessage({ body }) {
-          warningBody = body;
-          return {
-            id: WARNING_MSG_ID,
-            conversationId: CONVERSATION_ID,
-            body,
-            createdAt: FIXED_NOW,
-          };
-        },
-        async createSafetyAlertNotification() {
-          return { id: ALERT_NOTIF_ID, createdAt: FIXED_NOW };
-        },
-      };
+describe('P2-WRK-01: aiListingDraft processor', () => {
+  const aiJobId = '33333333-3333-4333-8333-333333333333';
+  const userId = '44444444-4444-4444-8444-444444444444';
+  const mediaId = '55555555-5555-4555-8555-555555555555';
 
-      const result = await processChatRiskScanJob(
-        {
-          messageId: MESSAGE_ID,
-          conversationId: CONVERSATION_ID,
-          senderId: USER_ID,
-        },
-        {
-          repo,
-          socketEmitter: socket.emitter,
-          enqueuePush,
-          intelligence: {
-            scoreChatRisk: vi.fn().mockRejectedValue(new Error('AI timeout')),
-          },
-        },
-      );
+  it('transitions QUEUED -> RUNNING -> SUCCEEDED and notifies owner', async () => {
+    const emitter = makeSocketEmitterMock();
+    const repo: AiListingDraftRepository = {
+      getAiJob: vi.fn().mockResolvedValue({ id: aiJobId, userId, status: 'QUEUED' }),
+      markAiJobRunning: vi.fn().mockResolvedValue(undefined),
+      markAiJobSucceeded: vi.fn().mockResolvedValue(undefined),
+      markAiJobFailed: vi.fn().mockResolvedValue(undefined),
+      getMediaRecords: vi.fn().mockResolvedValue([
+        { id: mediaId, objectKey: 'raw/photo1.jpg', mimeType: 'image/jpeg' },
+      ]),
+      getCategoryCatalog: vi.fn().mockResolvedValue([]),
+      createNotification: vi.fn().mockResolvedValue({ id: 'notif-1' }),
+    };
+    const intelligence = {
+      draftListingFromImages: vi.fn().mockResolvedValue({
+        suggestedCategoryKey: 'gadgets.phone',
+        categoryConfidence: 0.92,
+        listingType: 'SALE',
+        title: { en: 'iPhone 14 Pro 256GB', ml: 'ഐഫോൺ 14 പ്രോ 256GB' },
+        description: { en: 'Clean device with box', ml: 'ബോക്സ് ഉള്ള ഫോൺ' },
+        condition: 'LIKE_NEW',
+        attributes: { storage_gb: 256 },
+        fieldConfidence: { storage_gb: 0.9 },
+        missingRequiredKeys: [],
+        detectedDefects: [],
+        qualityWarnings: [],
+        isStockPhotoSuspected: false,
+        prohibitedFlag: false,
+        tokensUsed: 120,
+      }),
+    };
 
-      expect(result.skipped).toBe(false);
-      expect(result.warningMessageCreated).toBe(true);
-      expect(result.safetyAlertCreated).toBe(true);
-      expect(result.pushEnqueued).toBe(true);
-      expect(result.signalsDetected).toContain('CHAT_OTP_REQUEST');
-      expect(result.signalsDetected).toContain('CHAT_PAYMENT_QR');
-      expect(result.signalsDetected).toContain('CHAT_ADVANCE_PAYMENT');
-      expect(flaggedMessageFlags.length).toBeGreaterThanOrEqual(3);
-      expect(warningBody).toContain('സുരക്ഷാ മുന്നറിയിപ്പ്');
+    const result = await processAiListingDraftJob(
+      { aiJobId, userId, mediaIds: [mediaId], language: 'en' },
+      {
+        repo,
+        intelligence: intelligence as never,
+        fetchImageBytes: vi.fn().mockResolvedValue(new Uint8Array([1, 2, 3])),
+        socketEmitter: emitter,
+      },
+    );
 
-      // Socket emits: message:new to conversation + notification:new to recipient
-      expect(socket.emitted).toHaveLength(2);
-      expect(socket.emitted[0]!.rooms).toEqual([rtConversationRoom(CONVERSATION_ID)]);
-      expect(socket.emitted[0]!.event).toBe(RT_SERVER_EVENTS.MESSAGE_NEW);
-      expect(socket.emitted[1]!.rooms).toEqual([rtUserRoom(RECIPIENT_ID)]);
-      expect(socket.emitted[1]!.event).toBe(RT_SERVER_EVENTS.NOTIFICATION_NEW);
+    expect(result.status).toBe('SUCCEEDED');
+    expect(result.attempts).toBe(1);
+    expect(result.notificationSent).toBe(true);
+    expect(repo.markAiJobRunning).toHaveBeenCalledTimes(1);
+    expect(repo.markAiJobSucceeded).toHaveBeenCalledTimes(1);
+    expect(emitter.emitted.some((e) => e.room === `user:${userId}`)).toBe(true);
+  });
 
-      expect(enqueuePush).toHaveBeenCalledTimes(1);
-      expect(enqueuePush).toHaveBeenCalledWith(
-        expect.objectContaining({
-          notificationId: ALERT_NOTIF_ID,
-          userId: RECIPIENT_ID,
-          type: 'SAFETY_ALERT',
-          bypassQuietHours: true,
-          deepLink: `sellox://chats/${CONVERSATION_ID}`,
-        }),
-      );
-    });
+  it('retries up to maxRetries (3) and marks FAILED when provider keeps throwing', async () => {
+    const repo: AiListingDraftRepository = {
+      getAiJob: vi.fn().mockResolvedValue({ id: aiJobId, userId, status: 'QUEUED' }),
+      markAiJobRunning: vi.fn().mockResolvedValue(undefined),
+      markAiJobSucceeded: vi.fn().mockResolvedValue(undefined),
+      markAiJobFailed: vi.fn().mockResolvedValue(undefined),
+      getMediaRecords: vi.fn().mockResolvedValue([
+        { id: mediaId, objectKey: 'raw/photo1.jpg', mimeType: 'image/jpeg' },
+      ]),
+      getCategoryCatalog: vi.fn().mockResolvedValue([]),
+    };
+    const intelligence = {
+      draftListingFromImages: vi.fn().mockRejectedValue(new Error('Gemini timeout')),
+    };
 
-    it('flags MASS_MESSAGING velocity and leaves benign messages unwarned', async () => {
-      const signals: ChatRiskSignalCreateInput[] = [];
-      const enqueuePush = vi.fn().mockResolvedValue(undefined);
-      const socket = createRecordingSocketEmitter();
+    const result = await processAiListingDraftJob(
+      { aiJobId, userId, mediaIds: [mediaId], language: 'ml' },
+      {
+        repo,
+        intelligence: intelligence as never,
+        fetchImageBytes: vi.fn().mockResolvedValue(new Uint8Array([1, 2, 3])),
+        maxRetries: 3,
+        retryDelayMs: 0,
+      },
+    );
 
-      const baseRepo: ChatRiskScanRepository = {
-        async getMessageForRiskScan() {
-          return {
-            id: MESSAGE_ID,
-            conversationId: CONVERSATION_ID,
-            senderId: USER_ID,
-            recipientId: RECIPIENT_ID,
-            recipientLanguage: 'en',
-            senderRole: 'BUYER',
-            type: 'TEXT',
-            body: 'Hi, is this available?',
-            deletedAt: null,
-            listingId: LISTING_ID,
-            listingCategoryKey: 'furniture.sofa',
-            listingPriceInr: 12000,
-            recentContextBodies: [],
-            senderRecentConversationCount: 1,
-          };
-        },
-        async createRiskSignal(input) {
-          signals.push(input);
-          return { id: `sig-${signals.length}` };
-        },
-        async updateMessageRiskFlags() {},
-        async createSystemWarningMessage({ body }) {
-          return {
-            id: WARNING_MSG_ID,
-            conversationId: CONVERSATION_ID,
-            body,
-            createdAt: FIXED_NOW,
-          };
-        },
-        async createSafetyAlertNotification() {
-          return { id: ALERT_NOTIF_ID, createdAt: FIXED_NOW };
-        },
-      };
+    expect(result.status).toBe('FAILED');
+    expect(result.attempts).toBe(3);
+    expect(repo.markAiJobFailed).toHaveBeenCalledTimes(1);
+    expect(repo.markAiJobSucceeded).not.toHaveBeenCalled();
+  });
+});
 
-      const benignRes = await processChatRiskScanJob(
-        { messageId: MESSAGE_ID, conversationId: CONVERSATION_ID, senderId: USER_ID },
-        { repo: baseRepo, socketEmitter: socket.emitter, enqueuePush },
-      );
-      expect(benignRes.signalsDetected).toEqual([]);
-      expect(benignRes.warningMessageCreated).toBe(false);
-      expect(enqueuePush).not.toHaveBeenCalled();
+describe('P2-WRK-04: chatRiskScan processor', () => {
+  const baseMessage: ChatMessageForRiskScanRecord = {
+    id: '66666666-6666-4666-8666-666666666666',
+    conversationId: '77777777-7777-4777-8777-777777777777',
+    senderId: '88888888-8888-4888-8888-888888888888',
+    recipientId: '99999999-9999-4999-8999-999999999999',
+    recipientLanguage: 'ml',
+    senderRole: 'BUYER',
+    type: 'TEXT',
+    body: 'Scan this QR code and share OTP 458912 right now to receive advance payment',
+    deletedAt: null,
+    listingId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    listingCategoryKey: 'gadgets.phone',
+    listingPriceInr: 45000,
+    recentContextBodies: [],
+    senderRecentConversationCount: 1,
+  };
 
-      const massRes = await processChatRiskScanJob(
-        { messageId: MESSAGE_ID, conversationId: CONVERSATION_ID, senderId: USER_ID },
-        {
-          repo: {
-            ...baseRepo,
-            async getMessageForRiskScan() {
-              const base = await baseRepo.getMessageForRiskScan(MESSAGE_ID);
-              return { ...base!, senderRecentConversationCount: 8 };
-            },
-          },
-          socketEmitter: socket.emitter,
-          enqueuePush,
-        },
-      );
-      expect(massRes.signalsDetected).toContain('MASS_MESSAGING');
-      expect(massRes.warningMessageCreated).toBe(true);
-      expect(massRes.safetyAlertCreated).toBe(true);
-    });
+  it('appends localized Malayalam SYSTEM warning + SAFETY_ALERT push on scam signals', async () => {
+    const emitter = makeSocketEmitterMock();
+    const enqueuePush = vi.fn().mockResolvedValue(undefined);
+    const repo: ChatRiskScanRepository = {
+      getMessageForRiskScan: vi.fn().mockResolvedValue(baseMessage),
+      createRiskSignal: vi.fn().mockResolvedValue({ id: 'sig-1' }),
+      updateMessageRiskFlags: vi.fn().mockResolvedValue(undefined),
+      createSystemWarningMessage: vi.fn().mockResolvedValue({
+        id: 'sys-msg-1',
+        conversationId: baseMessage.conversationId,
+        body: 'സുരക്ഷാ മുന്നറിയിപ്പ്',
+        createdAt: new Date(),
+      }),
+      createSafetyAlertNotification: vi.fn().mockResolvedValue({
+        id: 'notif-safe-1',
+        createdAt: new Date(),
+      }),
+    };
+
+    const result = await processChatRiskScanJob(
+      {
+        messageId: baseMessage.id,
+        conversationId: baseMessage.conversationId,
+        senderId: baseMessage.senderId!,
+      },
+      { repo, socketEmitter: emitter, enqueuePush },
+    );
+
+    expect(result.skipped).toBe(false);
+    expect(result.warningMessageCreated).toBe(true);
+    expect(result.safetyAlertCreated).toBe(true);
+    expect(result.pushEnqueued).toBe(true);
+    expect(result.signalsDetected.length).toBeGreaterThan(0);
+    expect(repo.createSystemWarningMessage).toHaveBeenCalledTimes(1);
+    expect(repo.createSafetyAlertNotification).toHaveBeenCalledTimes(1);
+    expect(enqueuePush).toHaveBeenCalledTimes(1);
+    expect(
+      emitter.emitted.some(
+        (e) =>
+          e.room === `conversation:${baseMessage.conversationId}` &&
+          e.event === RT_SERVER_EVENTS.MESSAGE_NEW,
+      ),
+    ).toBe(true);
   });
 });

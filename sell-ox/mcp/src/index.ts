@@ -18,9 +18,15 @@ import {
   type McpReadToolsDataSource,
   registerPhase1McpTools,
 } from './tools/registry.js';
+import { registerPhase2ReadTools } from './tools/p2ReadTools.js';
+import { registerPhase2WriteTools } from './tools/p2WriteTools.js';
+import { createInternalMcpBridgeClient } from './bridge/internalClient.js';
+import { registerSelloxResources } from './resources/index.js';
+import { registerSelloxPrompts } from './prompts/index.js';
 import { McpToolRegistry } from './transport/streamableHttp.js';
 
 export * from './auth/patAuth.js';
+export * from './oauth/index.js';
 export * from './ratelimit/quotaLua.js';
 export * from './transport/sessionStore.js';
 export * from './transport/streamableHttp.js';
@@ -28,7 +34,13 @@ export * from './server.js';
 export * from './audit/audit-writer.js';
 export * from './redact/dtoRedactor.js';
 export * from './redact/sanitizer.js';
+export * from './bridge/internalClient.js';
+export * from './elicitation/index.js';
+export * from './resources/index.js';
+export * from './prompts/index.js';
 export * from './tools/registry.js';
+export * from './tools/p2ReadTools.js';
+export * from './tools/p2WriteTools.js';
 
 /**
  * Creates a read-only Phase 1 `McpReadToolsDataSource` backed by `@sellox/config`
@@ -123,10 +135,26 @@ export async function bootstrapMcpRuntime(
   });
 
   const registry = new McpToolRegistry();
+  const dataSource = createPhase1McpDataSource();
   registerPhase1McpTools(registry, {
-    dataSource: createPhase1McpDataSource(),
+    dataSource,
     auditWriter,
   });
+
+  if (env.FEATURE_MCP_WRITES) {
+    registerPhase2ReadTools(registry, { dataSource, auditWriter });
+    registerSelloxResources(registry);
+    registerSelloxPrompts(registry);
+
+    const internalToken = rawEnv.INTERNAL_MCP_TOKEN ?? '';
+    if (env.API_INTERNAL_BASE_URL && internalToken) {
+      const bridgeClient = createInternalMcpBridgeClient({
+        baseUrl: env.API_INTERNAL_BASE_URL,
+        internalToken,
+      });
+      registerPhase2WriteTools(registry, { bridgeClient, auditWriter });
+    }
+  }
 
   const port = rawEnv.PORT ? Number.parseInt(rawEnv.PORT, 10) : env.MCP_PORT;
 
@@ -138,6 +166,7 @@ export async function bootstrapMcpRuntime(
     registry,
     allowedOrigins: env.CORS_ALLOWED_ORIGINS,
     featureMcpWrites: env.FEATURE_MCP_WRITES,
+    oauthEnabled: env.OAUTH_ENABLED,
     mcpPublicBaseUrl: env.MCP_PUBLIC_BASE_URL,
     apiInternalBaseUrl: env.API_INTERNAL_BASE_URL,
     dbHealthCheck: async () => {

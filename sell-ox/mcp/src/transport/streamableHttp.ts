@@ -86,6 +86,35 @@ export interface McpResourceDefinition {
   readonly mimeType?: string;
 }
 
+export interface McpResourceTemplateDefinition {
+  readonly uriTemplate: string;
+  readonly name: string;
+  readonly description: string;
+  readonly mimeType?: string;
+}
+
+export type McpResourceReader = (
+  uri: string,
+  ctx: { readonly language: Language; readonly principal: McpPrincipal },
+) => Promise<{
+  readonly contents: ReadonlyArray<{
+    readonly uri: string;
+    readonly mimeType: string;
+    readonly text: string;
+  }>;
+} | null>;
+
+export type McpPromptRenderer = (
+  name: string,
+  args: Readonly<Record<string, unknown>>,
+) => {
+  readonly description: string;
+  readonly messages: ReadonlyArray<{
+    readonly role: 'user' | 'assistant';
+    readonly content: { readonly type: 'text'; readonly text: string };
+  }>;
+} | null;
+
 export interface McpPromptArgumentDef {
   readonly name: string;
   readonly description?: string;
@@ -105,7 +134,10 @@ export interface McpPromptDefinition {
 export class McpToolRegistry {
   private readonly tools = new Map<string, McpToolDefinition<unknown>>();
   private readonly resources = new Map<string, McpResourceDefinition>();
+  private readonly resourceTemplates = new Map<string, McpResourceTemplateDefinition>();
   private readonly prompts = new Map<string, McpPromptDefinition>();
+  private resourceReader?: McpResourceReader;
+  private promptRenderer?: McpPromptRenderer;
 
   public registerTool<TArgs>(definition: McpToolDefinition<TArgs>): this {
     this.tools.set(definition.name, definition as McpToolDefinition<unknown>);
@@ -117,9 +149,45 @@ export class McpToolRegistry {
     return this;
   }
 
+  public registerResourceTemplate(template: McpResourceTemplateDefinition): this {
+    this.resourceTemplates.set(template.uriTemplate, template);
+    return this;
+  }
+
+  public setResourceReader(reader: McpResourceReader): this {
+    this.resourceReader = reader;
+    return this;
+  }
+
   public registerPrompt(prompt: McpPromptDefinition): this {
     this.prompts.set(prompt.name, prompt);
     return this;
+  }
+
+  public setPromptRenderer(renderer: McpPromptRenderer): this {
+    this.promptRenderer = renderer;
+    return this;
+  }
+
+  public async readResource(
+    uri: string,
+    ctx: { readonly language: Language; readonly principal: McpPrincipal },
+  ) {
+    if (!this.resourceReader) {
+      return null;
+    }
+    return this.resourceReader(uri, ctx);
+  }
+
+  public getPrompt(name: string, args: Readonly<Record<string, unknown>> = {}) {
+    if (!this.promptRenderer) {
+      return null;
+    }
+    return this.promptRenderer(name, args);
+  }
+
+  public listResourceTemplates(): readonly McpResourceTemplateDefinition[] {
+    return Array.from(this.resourceTemplates.values());
   }
 
   public getTool(name: string): McpToolDefinition<unknown> | undefined {
@@ -1024,7 +1092,34 @@ export class StreamableHttpTransport {
         return {
           jsonrpc: '2.0',
           id,
-          result: { resourceTemplates: [] },
+          result: { resourceTemplates: this.registry.listResourceTemplates() },
+        };
+      }
+
+      case 'resources/read': {
+        const parsed = z.object({ uri: z.string().min(1) }).safeParse(msg.params);
+        if (!parsed.success) {
+          return {
+            jsonrpc: '2.0',
+            id,
+            error: { code: -32602, message: 'Invalid resources/read params: uri is required' },
+          };
+        }
+        const readResult = await this.registry.readResource(parsed.data.uri, {
+          language: ctx.language,
+          principal: ctx.principal,
+        });
+        if (!readResult) {
+          return {
+            jsonrpc: '2.0',
+            id,
+            error: { code: -32002, message: `Resource not found: ${parsed.data.uri}` },
+          };
+        }
+        return {
+          jsonrpc: '2.0',
+          id,
+          result: readResult,
         };
       }
 
@@ -1034,6 +1129,35 @@ export class StreamableHttpTransport {
           jsonrpc: '2.0',
           id,
           result: { prompts },
+        };
+      }
+
+      case 'prompts/get': {
+        const parsed = z
+          .object({
+            name: z.string().min(1),
+            arguments: z.record(z.string(), z.unknown()).optional(),
+          })
+          .safeParse(msg.params);
+        if (!parsed.success) {
+          return {
+            jsonrpc: '2.0',
+            id,
+            error: { code: -32602, message: 'Invalid prompts/get params: name is required' },
+          };
+        }
+        const promptResult = this.registry.getPrompt(parsed.data.name, parsed.data.arguments ?? {});
+        if (!promptResult) {
+          return {
+            jsonrpc: '2.0',
+            id,
+            error: { code: -32602, message: `Prompt not found: ${parsed.data.name}` },
+          };
+        }
+        return {
+          jsonrpc: '2.0',
+          id,
+          result: promptResult,
         };
       }
 

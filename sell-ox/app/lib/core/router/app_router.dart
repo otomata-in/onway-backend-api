@@ -11,8 +11,10 @@ import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/widgets/sx_bottom_nav.dart';
+import 'package:sellox/features/agent_actions/agent_actions_routes.dart';
 import 'package:sellox/features/ai_connect/ai_connect_routes.dart';
 import 'package:sellox/features/alerts/alerts_routes.dart';
+import 'package:sellox/features/assistant/assistant_routes.dart';
 import 'package:sellox/features/auth/presentation/screens/login_screen.dart';
 import 'package:sellox/features/auth/presentation/screens/otp_verify_screen.dart';
 import 'package:sellox/features/auth/presentation/screens/splash_screen.dart';
@@ -323,26 +325,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // -----------------------------------------------------------------------
       // Phase 2+ Placeholder Routes (canonical 00 §12 paths)
       // -----------------------------------------------------------------------
-      GoRoute(
-        path: RoutePaths.agentActionsInbox,
-        name: 'agentActionsInbox',
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const _Phase2PlaceholderScreen(
-          routeLabel: RoutePaths.agentActionsInbox,
-          titleKey: 'agentActions',
-          icon: Icons.smart_toy_outlined,
-        ),
-      ),
-      GoRoute(
-        path: RoutePaths.assistant,
-        name: 'assistant',
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const _Phase2PlaceholderScreen(
-          routeLabel: RoutePaths.assistant,
-          titleKey: 'assistant',
-          icon: Icons.auto_awesome_rounded,
-        ),
-      ),
+      ...agentActionsRoutes
+          .whereType<GoRoute>()
+          .map(_onRootNavigator),
+      ...assistantRoutes
+          .whereType<GoRoute>()
+          .map(_onRootNavigator),
       GoRoute(
         path: RoutePaths.searchImage,
         name: 'searchImage',

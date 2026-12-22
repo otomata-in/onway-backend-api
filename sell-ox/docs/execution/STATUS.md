@@ -1,7 +1,7 @@
 # Sell-Ox — Live Execution Status Board (`STATUS.md`)
 
-> **Current Gate:** `Wave W6 Code/Integration Complete (87/90 DONE, 2 IN_REVIEW, 1 NOT_STARTED — host-unavailable checks explicitly logged)`  
-> **Active Wave:** `Wave W6 — Gate G1 External Checks Pending (k6, gitleaks CLI, oasdiff CLI, Patrol E2E, APK, goldens)`  
+> **Current Gate:** `Phase 0–1 MVP + Phase 2 W7/W8a Implemented & Verified (29/38 P2 WPs DONE; external/Gate G2 suites pending)`  
+> **Active Wave:** `Wave W8b — Phase 2 Gate G2 Evals/Red-Team/Load/Patrol & Runtime Wiring`  
 > **Last Updated:** `2026-12-22`  
 > **Authoritative Backlog:** [../15_WORK_BREAKDOWN.md](../15_WORK_BREAKDOWN.md)  
 > **Decision Ledger:** [./DECISIONS.md](./DECISIONS.md)  
@@ -181,3 +181,15 @@ The **Lead / Architect Agent** maintains this board at every wave kickoff and wa
 | `P1-SEC-01` | OWASP API Top-10, SQLi/BOLA/BFLA & Privacy Leak Security Suite | P1 | Application Security Engineer | `P1-API-11`, `P0-QA-01`, `P0-DB-04` | `DONE` | W6-API | [P1-SEC-01.md](./HANDOFFS/P1-SEC-01.md) | 9/9 PASS |
 | `P1-SEC-02` | MCP Phase 1 Security, Redaction, Session Hijack & Secret Scan Suite | P1 | AI / MCP Security Engineer | `P1-MCP-04`, `P0-QA-01` | `DONE` | W6-Wrk-MCP | [P1-SEC-02.md](./HANDOFFS/P1-SEC-02.md) | 4/4 PASS + `.gitleaks.toml` (CLI binary not installed) |
 | `P1-QA-09` | Phase 1 Load Smoke (`k6`) & MVP Release Gate Sign-Off Report | P1 | Performance / Release QA Lead | `P1-API-11`, `P1-WRK-06`, `P1-MCP-04`, `P1-DB-02`, `P1-APP-20` | `IN_REVIEW` | W6-Lead | [P1-QA-09.md](./HANDOFFS/P1-QA-09.md) | **Gate G1 Sign-Off Report** (`k6`, `gitleaks`, `oasdiff`, Patrol, goldens & APK pending CI/host) |
+
+
+---
+
+## 4. Phase 2 Progress Snapshot (`W7`–`W8a` Implemented & Verified)
+
+| Sub-Wave | Work Packages | Status | Handoffs / Verified Result |
+|---|---|---|---|
+| **`W7a` (6/6)** | `P2-CNTR-01`, `P2-DB-01`, `P2-DOM-01`, `P2-DOM-02`, `P2-INT-01`, `P2-INT-02` | `DONE` | Contracts `84/84`, DB `phase2_queries` `13/13`, Domain `263/263` (`98.38%` branch cov on new machines), Intelligence `96/96` (incl. `gemini_phase2.test.ts` `11/11`) |
+| **`W7b` (14/14)** | `P2-API-01..06`, `P2-WRK-01..05`, `P2-MCP-01..03` | `DONE` | API `81/81` (incl. `p2_core_apis` `8/8`, `p2_ai_hitl_boosts_apis` `6/6`), Workers `49/49`, MCP `56/56` (OAuth 2.1 PKCE `S256` `8/8`, P2 tools/resources/HITL `6/6`, zero Fastify/BullMQ imports) |
+| **`W8a` (9/11)** | `P2-APP-01..09` + `app_router.dart` (`/assistant`, `/inbox/agent-actions`) | `DONE` | Flutter `flutter analyze` `0` issues, `flutter test` `262/262` passed (`merge-arb.py --check --strict` `159` bilingual keys OK) |
+| **Remaining (`W8a`/`W8b`)** | `P2-CNTR-02` (`oasdiff`), `P2-APP-10` (P2 ARB extensions), `P2-QA-01..06`, `P2-SEC-01`, plus runtime wiring of P2 routes/schedulers in `api/src/modules/index.ts` & `workers/src/index.ts` | `NOT_STARTED` | Ready for next iteration; `k6`, `gitleaks`, `oasdiff`, and Patrol emulator remain host-unavailable |
