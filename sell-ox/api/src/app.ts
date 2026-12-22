@@ -116,6 +116,7 @@ import s3Plugin, {
   createInMemoryS3Service,
   validatePresignMediaConstraints,
 } from './plugins/s3.js';
+import { attachRealtimeServer } from './realtime/socket-server.js';
 import zodPlugin, { extractValidationDetails, isRequestValidationError } from './plugins/zod.js';
 
 declare module 'fastify' {
@@ -161,6 +162,8 @@ export interface BuildAppOptions {
   readonly openapi?: OpenApiPluginOptions;
   readonly auth?: AuthRoutesOptions;
   readonly phase1Modules?: Phase1ModulesOptions;
+  /** Attach the Socket.IO `/rt` gateway (on for the real server process). */
+  readonly realtime?: boolean;
   readonly disableDefaultRoutes?: boolean;
   readonly healthProbeTimeoutMs?: number;
   readonly registerBaselineHealth?: boolean;
@@ -392,7 +395,30 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<FastifyInsta
     await app.register(authRoutes, opts.auth ?? {});
     await app.register(meProfileRoutes);
     await app.register(meDevicesRoutes);
-    await registerPhase1Modules(app, opts.phase1Modules ?? {});
+    const phase1Modules = opts.phase1Modules ?? {};
+    if (opts.realtime) {
+      // Attached before the modules so REST writes can fan out over `/rt`.
+      const realtime = attachRealtimeServer(app.server, {
+        jwtAccessSecret: config.JWT_ACCESS_SECRET,
+        jwtAccessSecretPrevious: config.JWT_ACCESS_SECRET_PREVIOUS,
+        corsAllowedOrigins: config.CORS_ALLOWED_ORIGINS,
+        isProduction,
+        prisma: app.prisma,
+        redis: app.redis,
+        redisUrl: config.REDIS_URL,
+      });
+      // Open websockets would otherwise keep the HTTP server from closing.
+      app.addHook('preClose', async () => realtime.close());
+      await registerPhase1Modules(app, {
+        ...phase1Modules,
+        conversations: {
+          broadcaster: realtime.broadcaster,
+          ...phase1Modules.conversations,
+        },
+      });
+    } else {
+      await registerPhase1Modules(app, phase1Modules);
+    }
   }
 
   return app;

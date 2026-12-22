@@ -114,7 +114,9 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
     final controller = ref.read(exploreMapControllerProvider.notifier);
     if (event is MapEventMoveStart && event.source != MapEventSource.mapController) {
       controller.onUserPanStart();
-    } else if (event is MapEventMoveEnd) {
+    } else if (event is MapEventMoveEnd ||
+        event is MapEventDoubleTapZoomEnd ||
+        event is MapEventFlingAnimationEnd) {
       final b = event.camera.visibleBounds;
       final bounds = GeoBoundsDto(
         minLat: b.south,
@@ -201,8 +203,9 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
   List<Polygon> _buildPlotPolygons(
     ExploreMapState mapState,
     SellOxModeThemeExtension ext,
+    int cameraZoom,
   ) {
-    final exactPins = mapState.visibleExactBoundaryPins;
+    final exactPins = mapState.exactBoundaryPinsAt(cameraZoom);
     if (exactPins.isEmpty) {
       return const <Polygon>[];
     }
@@ -315,11 +318,18 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                       ),
                   ],
                 ),
-                if (mapState.zoom >= 15)
-                  PolygonLayer(
-                    polygons: _buildPlotPolygons(mapState, ext),
+                // Read the live camera so every kind of zoom shows the plots.
+                Builder(
+                  builder: (mapContext) => PolygonLayer(
+                    polygons: _buildPlotPolygons(
+                      mapState,
+                      ext,
+                      MapCamera.of(mapContext).zoom.round(),
+                    ),
                   ),
-                MarkerLayer(
+                ),
+                Builder(
+                  builder: (mapContext) => MarkerLayer(
                   markers: <Marker>[
                     ...mapState.clusters.map(
                       (cluster) => Marker(
@@ -360,6 +370,11 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                         point: candidate.position,
                         width: 112,
                         height: 52,
+                        // Sit above the point so the price tag does not cover the plot outline.
+                        alignment: MapCamera.of(mapContext).zoom.round() >= 15 &&
+                                pin.boundary != null
+                            ? Alignment.topCenter
+                            : Alignment.center,
                         child: SxPricePin.fromDto(
                           pin,
                           isSelected:
@@ -370,6 +385,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                       );
                     }),
                   ],
+                ),
                 ),
                 Positioned(
                   left: SellOxSpacing.sm,

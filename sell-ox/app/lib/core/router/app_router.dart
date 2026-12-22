@@ -70,7 +70,19 @@ String? evaluateAppRedirect({
   required String matchedLocation,
   required Uri uri,
   VoidCallback? onConsumePendingDeepLink,
+  ValueChanged<String>? onDeferDeepLink,
 }) {
+  // 0. OS deep links arrive as full URIs; turn them into app paths. A cold
+  //    start is still restoring the session, so hold the path until splash ends.
+  if (uri.hasScheme) {
+    final path = DeepLinkNormalizer.toRouterPath(uri);
+    if (auth is AuthRestoring) {
+      onDeferDeepLink?.call(path);
+      return RoutePaths.splash;
+    }
+    return path;
+  }
+
   // 1. Force Update Gate (GET /v1/meta/version)
   if (forceUpdate && matchedLocation != RoutePaths.forceUpdate) {
     return RoutePaths.forceUpdate;
@@ -162,6 +174,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         uri: state.uri,
         onConsumePendingDeepLink: () {
           ref.read(pendingDeepLinkProvider.notifier).clear();
+        },
+        onDeferDeepLink: (path) {
+          // Providers must not change while the router is still building.
+          Future<void>.microtask(
+            () => ref.read(pendingDeepLinkProvider.notifier).captureRaw(path),
+          );
         },
       );
     },

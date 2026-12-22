@@ -92,8 +92,11 @@ class ExploreMapState {
   }
 
   /// Real-estate `EXACT` plot polygons visible strictly at `zoom >= 15` (`00 D-26`, `08 §5.4 #4`).
-  List<MapPinDto> get visibleExactBoundaryPins {
-    if (zoom < 15) {
+  List<MapPinDto> get visibleExactBoundaryPins => exactBoundaryPinsAt(zoom);
+
+  /// Same rule for the live camera zoom, which can be ahead of [zoom].
+  List<MapPinDto> exactBoundaryPinsAt(int cameraZoom) {
+    if (cameraZoom < 15) {
       return const <MapPinDto>[];
     }
     return pins

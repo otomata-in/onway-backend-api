@@ -26,6 +26,7 @@ export async function startServer(options: StartServerOptions = {}): Promise<Run
     });
 
   const app = await buildApp({
+    realtime: true,
     ...options,
     config,
     loggerInstance: logger,
