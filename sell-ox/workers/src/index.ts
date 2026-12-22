@@ -6,6 +6,7 @@ import {
   parseEnv,
 } from '@sellox/config';
 import {
+  QUEUE_NAMES,
   type QueueName,
   QueueNameSchema,
   type QueuePayloadMap,
@@ -20,6 +21,10 @@ import {
   type WorkerOptions,
 } from 'bullmq';
 import {
+  type WorkerHealthServerInstance,
+  createWorkerHealthServer,
+} from './health.js';
+import {
   type WorkerJobTraceContext,
   createJobLogger,
 } from './lib/otel.js';
@@ -33,11 +38,158 @@ import {
   createWorkerS3Adapter,
 } from './lib/s3.js';
 import { RealtimeSocketEmitter } from './lib/socket-emitter.js';
+import {
+  type AlertsDigestDeps,
+  processAlertsDigestJob,
+} from './processors/alertsDigest.js';
+import {
+  type AlertsMatchDeps,
+  processAlertsMatchJob,
+} from './processors/alertsMatch.js';
+import {
+  type DpdpPurgeDeps,
+  processDpdpPurgeJob,
+} from './processors/dpdpPurge.js';
+import {
+  type ListingExpireDeps,
+  processListingExpireJob,
+} from './processors/listingExpire.js';
+import {
+  type ListingRiskScanDeps,
+  processListingRiskScanJob,
+} from './processors/listingRiskScan.js';
+import {
+  type McpAuditRollupDeps,
+  processMcpAuditRollupJob,
+} from './processors/mcpAuditRollup.js';
+import {
+  type MediaGcDeps,
+  processMediaGcJob,
+} from './processors/mediaGc.js';
+import {
+  type MediaProcessDeps,
+  processMediaJob,
+} from './processors/mediaProcess.js';
+import {
+  type NotificationsPushDeps,
+  processNotificationsPushJob,
+} from './processors/notificationsPush.js';
 
 export * from './lib/redis.js';
 export * from './lib/socket-emitter.js';
 export * from './lib/s3.js';
 export * from './lib/otel.js';
+export * from './health.js';
+export * from './schedulers/index.js';
+
+/** Canonical Phase 1 BullMQ processor registry specs (`00 §10`, `02 §4.2`, `04 §5.1`, `P1-WRK-06`). */
+export interface Phase1ProcessorSpec {
+  readonly queueName:
+    | typeof QUEUE_NAMES.MEDIA_PROCESS
+    | typeof QUEUE_NAMES.MEDIA_GC
+    | typeof QUEUE_NAMES.ALERTS_MATCH
+    | typeof QUEUE_NAMES.ALERTS_DIGEST
+    | typeof QUEUE_NAMES.LISTING_EXPIRE
+    | typeof QUEUE_NAMES.NOTIFICATIONS_PUSH
+    | typeof QUEUE_NAMES.LISTING_RISK_SCAN
+    | typeof QUEUE_NAMES.MCP_AUDIT_ROLLUP
+    | typeof QUEUE_NAMES.MEDIA_PURGE;
+  readonly concurrency: number;
+  readonly description: string;
+}
+
+export const PHASE1_PROCESSOR_SPECS: readonly Phase1ProcessorSpec[] = Object.freeze([
+  { queueName: QUEUE_NAMES.MEDIA_PROCESS, concurrency: 4, description: 'Sharp EXIF-strip, WebP variants & DCT pHash' },
+  { queueName: QUEUE_NAMES.MEDIA_GC, concurrency: 1, description: 'Stale uploading media garbage collector' },
+  { queueName: QUEUE_NAMES.ALERTS_MATCH, concurrency: 4, description: 'PostGIS saved-search alert matcher' },
+  { queueName: QUEUE_NAMES.ALERTS_DIGEST, concurrency: 1, description: 'Daily 08:00 IST saved-search digest sender' },
+  { queueName: QUEUE_NAMES.LISTING_EXPIRE, concurrency: 1, description: 'Hourly listing expiry & reminder sweep' },
+  { queueName: QUEUE_NAMES.NOTIFICATIONS_PUSH, concurrency: 8, description: 'FCM push notification dispatcher' },
+  { queueName: QUEUE_NAMES.LISTING_RISK_SCAN, concurrency: 4, description: 'Automated listing risk scoring & quarantine' },
+  { queueName: QUEUE_NAMES.MCP_AUDIT_ROLLUP, concurrency: 1, description: 'Daily MCP audit rollup & retention cleanup' },
+  { queueName: QUEUE_NAMES.MEDIA_PURGE, concurrency: 2, description: 'DPDP account erasure media & Redis purge' },
+]);
+
+export interface Phase1ProcessorDeps {
+  readonly mediaProcess: MediaProcessDeps;
+  readonly mediaGc: MediaGcDeps;
+  readonly alertsMatch: AlertsMatchDeps;
+  readonly alertsDigest: AlertsDigestDeps;
+  readonly listingExpire: ListingExpireDeps;
+  readonly notificationsPush: NotificationsPushDeps;
+  readonly listingRiskScan: ListingRiskScanDeps;
+  readonly mcpAuditRollup: McpAuditRollupDeps;
+  readonly dpdpPurge: DpdpPurgeDeps;
+}
+
+/**
+ * Registers all 9 Phase 1 BullMQ processors on `host` with spec-defined concurrencies,
+ * Zod payload validation, OTel child logger propagation, and 7-day DLQ retention (`P1-WRK-06`).
+ */
+export function registerPhase1Processors(
+  host: WorkerHost,
+  deps: Phase1ProcessorDeps,
+): readonly string[] {
+  const concurrencyByQueue = new Map<string, number>(
+    PHASE1_PROCESSOR_SPECS.map((s) => [s.queueName, s.concurrency]),
+  );
+
+  host.registerQueueProcessor(
+    QUEUE_NAMES.MEDIA_PROCESS,
+    (payload, ctx) => processMediaJob(payload, { ...deps.mediaProcess, logger: deps.mediaProcess.logger ?? ctx.logger }, ctx.trace),
+    { concurrency: concurrencyByQueue.get(QUEUE_NAMES.MEDIA_PROCESS) ?? 4 },
+  );
+
+  host.registerQueueProcessor(
+    QUEUE_NAMES.MEDIA_GC,
+    (payload, ctx) => processMediaGcJob(payload, { ...deps.mediaGc, logger: deps.mediaGc.logger ?? ctx.logger }),
+    { concurrency: concurrencyByQueue.get(QUEUE_NAMES.MEDIA_GC) ?? 1 },
+  );
+
+  host.registerQueueProcessor(
+    QUEUE_NAMES.ALERTS_MATCH,
+    (payload, ctx) => processAlertsMatchJob(payload, { ...deps.alertsMatch, logger: deps.alertsMatch.logger ?? ctx.logger }),
+    { concurrency: concurrencyByQueue.get(QUEUE_NAMES.ALERTS_MATCH) ?? 4 },
+  );
+
+  host.registerQueueProcessor(
+    QUEUE_NAMES.ALERTS_DIGEST,
+    (payload, ctx) => processAlertsDigestJob(payload, { ...deps.alertsDigest, logger: deps.alertsDigest.logger ?? ctx.logger }),
+    { concurrency: concurrencyByQueue.get(QUEUE_NAMES.ALERTS_DIGEST) ?? 1 },
+  );
+
+  host.registerQueueProcessor(
+    QUEUE_NAMES.LISTING_EXPIRE,
+    (payload, ctx) => processListingExpireJob(payload, { ...deps.listingExpire, logger: deps.listingExpire.logger ?? ctx.logger }),
+    { concurrency: concurrencyByQueue.get(QUEUE_NAMES.LISTING_EXPIRE) ?? 1 },
+  );
+
+  host.registerQueueProcessor(
+    QUEUE_NAMES.NOTIFICATIONS_PUSH,
+    (payload, ctx) => processNotificationsPushJob(payload, { ...deps.notificationsPush, logger: deps.notificationsPush.logger ?? ctx.logger }),
+    { concurrency: concurrencyByQueue.get(QUEUE_NAMES.NOTIFICATIONS_PUSH) ?? 8 },
+  );
+
+  host.registerQueueProcessor(
+    QUEUE_NAMES.LISTING_RISK_SCAN,
+    (payload, ctx) => processListingRiskScanJob(payload, { ...deps.listingRiskScan, logger: deps.listingRiskScan.logger ?? ctx.logger }),
+    { concurrency: concurrencyByQueue.get(QUEUE_NAMES.LISTING_RISK_SCAN) ?? 4 },
+  );
+
+  host.registerQueueProcessor(
+    QUEUE_NAMES.MCP_AUDIT_ROLLUP,
+    (payload, ctx) => processMcpAuditRollupJob(payload, { ...deps.mcpAuditRollup, logger: deps.mcpAuditRollup.logger ?? ctx.logger }),
+    { concurrency: concurrencyByQueue.get(QUEUE_NAMES.MCP_AUDIT_ROLLUP) ?? 1 },
+  );
+
+  host.registerQueueProcessor(
+    QUEUE_NAMES.MEDIA_PURGE,
+    (payload, ctx) => processDpdpPurgeJob(payload, { ...deps.dpdpPurge, logger: deps.dpdpPurge.logger ?? ctx.logger }),
+    { concurrency: concurrencyByQueue.get(QUEUE_NAMES.MEDIA_PURGE) ?? 2 },
+  );
+
+  return PHASE1_PROCESSOR_SPECS.map((s) => s.queueName);
+}
 
 /** Canonical 7-day failed job / dead-letter retention in Redis (`02 §4.2`, `04 §5.1`). */
 export const WORKER_DLQ_RETENTION_SECONDS = 7 * 86_400; // 604,800s (7 days)
@@ -499,6 +651,7 @@ export interface BootstrappedWorkerRuntime {
   readonly emitterRedis: WorkerRedisClientLike;
   readonly socketEmitter: RealtimeSocketEmitter;
   readonly host: WorkerHost;
+  readonly healthServer?: WorkerHealthServerInstance;
 }
 
 /**
@@ -543,11 +696,26 @@ export function bootstrapWorkerRuntime(
     s3,
     drainTimeoutMs: WORKER_DRAIN_TIMEOUT_MS,
     onCleanup: async () => {
+      await healthServer.close();
       try {
         await emitterRedis.quit();
       } catch {
         emitterRedis.disconnect();
       }
+    },
+  });
+
+  const healthServer = createWorkerHealthServer({
+    serviceName: 'sellox-workers',
+    isDraining: () => host.isDraining,
+    getRegisteredQueues: () => host.listRegisteredQueues(),
+    checks: {
+      redis: async () => {
+        const pong = await emitterRedis.ping();
+        if (pong !== 'PONG') {
+          throw new Error(`Unexpected Redis PING response: ${pong}`);
+        }
+      },
     },
   });
 
@@ -570,6 +738,7 @@ export function bootstrapWorkerRuntime(
     emitterRedis,
     socketEmitter,
     host,
+    healthServer,
   };
 }
 

@@ -247,6 +247,8 @@ describe('P1-API-01 media routes', () => {
       redis,
       s3,
       queues,
+      env: { ...process.env, JWT_ACCESS_SECRET: TEST_JWT_SECRET },
+      disableDefaultRoutes: true,
       logger: false,
     });
     let idSeq = 0;
@@ -592,6 +594,7 @@ describe('P1-API-02 map viewport & routing client', () => {
       redis,
       s3: createInMemoryS3Service(),
       queues: createInMemoryQueueRegistry(),
+      disableDefaultRoutes: true,
       logger: false,
     });
     await app.register(mapRoutes, { queryViewport });

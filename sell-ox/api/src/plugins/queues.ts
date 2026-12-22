@@ -1,4 +1,5 @@
 import {
+  QUEUE_NAMES,
   QUEUE_NAME_VALUES,
   type QueueName,
   QueueNameSchema,
@@ -8,6 +9,21 @@ import {
 import { type ConnectionOptions, type JobsOptions, Queue } from 'bullmq';
 import type { FastifyInstance } from 'fastify';
 import fp from 'fastify-plugin';
+
+/** Canonical Phase 1 BullMQ queues exposed on `app.queues` (`P1-API-11`, `00 §10`, `04 §5.2`). */
+export const PHASE1_QUEUE_NAMES = [
+  QUEUE_NAMES.MEDIA_PROCESS,
+  QUEUE_NAMES.LISTING_RISK_SCAN,
+  QUEUE_NAMES.ALERTS_MATCH,
+  QUEUE_NAMES.NOTIFICATIONS_PUSH,
+  QUEUE_NAMES.MEDIA_GC,
+  QUEUE_NAMES.LISTING_EXPIRE,
+  QUEUE_NAMES.ALERTS_DIGEST,
+  QUEUE_NAMES.MCP_AUDIT_ROLLUP,
+  QUEUE_NAMES.MEDIA_PURGE,
+] as const;
+
+export type Phase1QueueName = (typeof PHASE1_QUEUE_NAMES)[number];
 
 export interface EnqueuedJobRecord<TName extends QueueName = QueueName> {
   readonly id: string | undefined;

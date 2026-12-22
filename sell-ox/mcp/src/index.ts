@@ -1,6 +1,10 @@
 import { fileURLToPath } from 'node:url';
-import { createLogger, parseEnv } from '@sellox/config';
+import { CANONICAL_MODES, createLogger, parseEnv } from '@sellox/config';
 import { disconnectDb, getPrismaClient } from '@sellox/db';
+import {
+  McpAuditWriter,
+  type PrismaMcpAuditLogDelegateLike,
+} from './audit/audit-writer.js';
 import {
   type PrismaApiTokenDelegateLike,
   createPrismaPatTokenRepository,
@@ -10,15 +14,88 @@ import {
   type McpServerInstance,
   createMcpHttpServer,
 } from './server.js';
+import {
+  type McpReadToolsDataSource,
+  registerPhase1McpTools,
+} from './tools/registry.js';
+import { McpToolRegistry } from './transport/streamableHttp.js';
 
 export * from './auth/patAuth.js';
 export * from './ratelimit/quotaLua.js';
 export * from './transport/sessionStore.js';
 export * from './transport/streamableHttp.js';
 export * from './server.js';
+export * from './audit/audit-writer.js';
+export * from './redact/dtoRedactor.js';
+export * from './redact/sanitizer.js';
+export * from './tools/registry.js';
+
+/**
+ * Creates a read-only Phase 1 `McpReadToolsDataSource` backed by `@sellox/config`
+ * canonical metadata and optional Prisma read queries (`00 §11`, `05 §4`).
+ * Never writes directly to core marketplace tables.
+ */
+export function createPhase1McpDataSource(): McpReadToolsDataSource {
+  return {
+    async listModes({ includeDisabled }) {
+      return CANONICAL_MODES.filter((mode) => includeDisabled || mode.isMvp).map((mode) => ({
+        key: mode.key,
+        nameEn: mode.nameEn,
+        nameMl: mode.nameMl,
+        themePrimary: mode.themePrimaryHex,
+        defaultRadiusKm: mode.defaultRadiusKm,
+        enabled: mode.isMvp,
+        isVirtual: mode.isVirtual,
+        categories: [],
+      }));
+    },
+    async getCategorySchema() {
+      return null;
+    },
+    async searchListings() {
+      return {
+        items: [],
+        resolvedLocality: null,
+        nextCursor: null,
+        hasMore: false,
+        totalApprox: 0,
+      };
+    },
+    async nearbyListings() {
+      return {
+        items: [],
+        nextCursor: null,
+        hasMore: false,
+        totalApprox: 0,
+      };
+    },
+    async getListing() {
+      return null;
+    },
+    async getListingsByIds() {
+      return [];
+    },
+    async getMarketStats() {
+      return null;
+    },
+    async listMyListings() {
+      return {
+        quota: {
+          activeUsed: 0,
+          activeLimit: 10,
+          draftCount: 0,
+        },
+        items: [],
+        nextCursor: null,
+        hasMore: false,
+      };
+    },
+  };
+}
 
 /**
  * Bootstraps the production/local `@sellox/mcp` Streamable HTTP server (`02 §4.3`, `05 §2.1`).
+ * Mounts all Phase 1 canonical `7+1` read tools with `dtoRedactor`, `sanitizer`, and `McpAuditWriter`.
  */
 export async function bootstrapMcpRuntime(
   rawEnv: NodeJS.ProcessEnv = process.env,
@@ -35,6 +112,22 @@ export async function bootstrapMcpRuntime(
     prisma as unknown as PrismaApiTokenDelegateLike,
   );
 
+  const auditWriter = new McpAuditWriter({
+    delegate: prisma as unknown as PrismaMcpAuditLogDelegateLike,
+    onError: (err, batchSize) => {
+      logger.error(
+        { batchSize, errMessage: err instanceof Error ? err.message : String(err) },
+        'Failed to flush MCP audit log batch',
+      );
+    },
+  });
+
+  const registry = new McpToolRegistry();
+  registerPhase1McpTools(registry, {
+    dataSource: createPhase1McpDataSource(),
+    auditWriter,
+  });
+
   const port = rawEnv.PORT ? Number.parseInt(rawEnv.PORT, 10) : env.MCP_PORT;
 
   const server = createMcpHttpServer({
@@ -42,6 +135,7 @@ export async function bootstrapMcpRuntime(
     logger,
     redisUrl: env.REDIS_URL,
     patRepository,
+    registry,
     allowedOrigins: env.CORS_ALLOWED_ORIGINS,
     featureMcpWrites: env.FEATURE_MCP_WRITES,
     mcpPublicBaseUrl: env.MCP_PUBLIC_BASE_URL,
@@ -53,12 +147,15 @@ export async function bootstrapMcpRuntime(
 
   server.attachSignalHandlers(process);
 
-  process.once('SIGTERM', () => {
-    void server.close().finally(() => disconnectDb());
-  });
-  process.once('SIGINT', () => {
-    void server.close().finally(() => disconnectDb());
-  });
+  const shutdown = (): void => {
+    void server
+      .close()
+      .finally(() => auditWriter.close())
+      .finally(() => disconnectDb());
+  };
+
+  process.once('SIGTERM', shutdown);
+  process.once('SIGINT', shutdown);
 
   const bound = await server.listen(port, '0.0.0.0');
   logger.info(
@@ -66,6 +163,20 @@ export async function bootstrapMcpRuntime(
       port: bound.port,
       featureMcpWrites: env.FEATURE_MCP_WRITES,
       oauthEnabled: env.OAUTH_ENABLED,
+      visibleAnonymousTools: registry.listVisibleTools({
+        principal: {
+          kind: 'ANONYMOUS',
+          principalHash: 'startup',
+          ipHash: 'startup',
+          scopes: [],
+          quotaTier: 'ANON',
+          userId: null,
+          tokenId: null,
+          clientId: null,
+          clientName: 'anonymous',
+        },
+        featureMcpWrites: env.FEATURE_MCP_WRITES,
+      }).length,
     },
     'sellox-mcp Streamable HTTP server listening',
   );

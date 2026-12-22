@@ -3,3 +3,7 @@ export * from './searchService.js';
 export * from './conversationService.js';
 export * from './alertService.js';
 export * from './moderationService.js';
+export * from './offerService.js';
+export * from './agentActionService.js';
+export * from './fairPriceService.js';
+export * from './boostService.js';

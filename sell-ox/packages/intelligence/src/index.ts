@@ -28,10 +28,18 @@ export * from './provider.js';
 export * from './resilience/circuitBreaker.js';
 export * from './resilience/retry.js';
 export * from './gemini/vectorMath.js';
+export * from './gemini/prompts.js';
+export * from './gemini/schemas.js';
+export * from './gemini/draftProvider.js';
+export * from './gemini/nlParser.js';
+export * from './gemini/embedder.js';
+export * from './gemini/safetyClassifier.js';
+export * from './gemini/GeminiIntelligenceProvider.js';
 export * from './parsers/manglishLexicon.js';
 export * from './parsers/nlPreParser.js';
 export * from './parsers/scamPatterns.js';
 export * from './mock/fixtures.js';
+export * from './mock/draftFixtures.js';
 export * from './mock/MockIntelligenceProvider.js';
 
 /**

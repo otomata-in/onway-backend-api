@@ -1,0 +1,564 @@
+import 'package:flutter/material.dart';
+import 'package:sellox/core/api/generated/enums.dart';
+import 'package:sellox/core/api/generated/models.dart';
+import 'package:sellox/core/theme/sellox_colors.dart';
+import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
+import 'package:sellox/core/theme/sellox_typography.dart';
+
+/// Schema-driven dynamic facet filter bottom sheet (`06 §6.4 #23`, `07 §7`).
+///
+/// Generates `attr.*` range sliders, multi-select filter chips, boolean toggles,
+/// and sticky Apply / Reset actions strictly from [CategorySchemaDto] with
+/// `>= 48dp` interactive targets and Malayalam-safe `Wrap` layouts.
+class SxFacetFilterSheet extends StatefulWidget {
+  const SxFacetFilterSheet({
+    super.key,
+    required this.schema,
+    this.initialFilters = const <String, Object?>{},
+    this.liveCount,
+    this.locale,
+    required this.onApply,
+    this.onReset,
+  });
+
+  final CategorySchemaDto schema;
+
+  /// Initial filter map keyed by `attr.<fieldKey>` (e.g. `{'attr.fuel': ['petrol']}`).
+  final Map<String, Object?> initialFilters;
+  final int? liveCount;
+  final Locale? locale;
+  final ValueChanged<Map<String, Object?>> onApply;
+  final VoidCallback? onReset;
+
+  /// Canonical attribute query parameter key (`attr.<fieldKey>`).
+  static String attrKeyFor(String fieldKey) =>
+      fieldKey.startsWith('attr.') ? fieldKey : 'attr.$fieldKey';
+
+  /// Convenience helper to present [SxFacetFilterSheet] as a modal bottom sheet.
+  static Future<Map<String, Object?>?> show(
+    BuildContext context, {
+    required CategorySchemaDto schema,
+    Map<String, Object?> initialFilters = const <String, Object?>{},
+    int? liveCount,
+    Locale? locale,
+  }) {
+    return showModalBottomSheet<Map<String, Object?>>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) => SxFacetFilterSheet(
+        schema: schema,
+        initialFilters: initialFilters,
+        liveCount: liveCount,
+        locale: locale,
+        onApply: (filters) => Navigator.of(sheetCtx).pop(filters),
+        onReset: () => Navigator.of(sheetCtx).pop(<String, Object?>{}),
+      ),
+    );
+  }
+
+  @override
+  State<SxFacetFilterSheet> createState() => _SxFacetFilterSheetState();
+}
+
+class _SxFacetFilterSheetState extends State<SxFacetFilterSheet> {
+  late Map<String, Object?> _draft;
+
+  @override
+  void initState() {
+    super.initState();
+    _draft = Map<String, Object?>.of(widget.initialFilters);
+  }
+
+  CategoryFieldDef? _fieldFor(String fieldKey) {
+    for (final f in widget.schema.fields) {
+      if (f.key == fieldKey) {
+        return f;
+      }
+    }
+    return null;
+  }
+
+  void _resetAll() {
+    setState(() {
+      _draft = <String, Object?>{};
+    });
+    widget.onReset?.call();
+  }
+
+  int get _activeCount {
+    var count = 0;
+    for (final value in _draft.values) {
+      if (value == null) {
+        continue;
+      }
+      if (value is List && value.isEmpty) {
+        continue;
+      }
+      if (value is Map && value.isEmpty) {
+        continue;
+      }
+      count++;
+    }
+    return count;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ext = SellOxModeThemeExtension.of(context);
+    final activeLocale = widget.locale ?? Localizations.localeOf(context);
+    final isMl = activeLocale.languageCode == 'ml';
+    final sortedFacets = List<CategoryFacetConfig>.of(widget.schema.facets)
+      ..sort((a, b) => a.priority.compareTo(b.priority));
+
+    final headerTitle = isMl ? 'ഫിൽട്ടറുകൾ' : 'Filters';
+    final resetLabel = isMl ? 'പുനഃസജ്ജമാക്കുക' : 'Reset';
+    final applyLabel = widget.liveCount != null
+        ? (isMl
+            ? '${widget.liveCount} പരസ്യങ്ങൾ കാണിക്കുക'
+            : 'Show ${widget.liveCount} Listings')
+        : (isMl ? 'ഫിൽട്ടറുകൾ പ്രയോഗിക്കുക' : 'Apply Filters');
+    final closeTooltip = isMl ? 'അടയ്ക്കുക' : 'Close';
+
+    return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.88,
+      ),
+      decoration: BoxDecoration(
+        color: ext.surface,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(SellOxRadius.sheet),
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          const SizedBox(height: SellOxSpacing.sm),
+          Container(
+            width: 36,
+            height: 4,
+            decoration: BoxDecoration(
+              color: ext.borderStrong.withValues(alpha: 0.4),
+              borderRadius: BorderRadius.circular(SellOxRadius.pill),
+            ),
+          ),
+          // Sticky header
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: SellOxSpacing.lg,
+              vertical: SellOxSpacing.sm,
+            ),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        _activeCount > 0
+                            ? '$headerTitle ($_activeCount)'
+                            : headerTitle,
+                        textHeightBehavior:
+                            SellOxTypography.safeTextHeightBehavior,
+                        style: ext.typography.h2,
+                      ),
+                      Text(
+                        isMl ? widget.schema.name.ml : widget.schema.name.en,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textHeightBehavior:
+                            SellOxTypography.safeTextHeightBehavior,
+                        style: ext.typography.caption,
+                      ),
+                    ],
+                  ),
+                ),
+                TextButton(
+                  onPressed: _activeCount > 0 ? _resetAll : null,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(
+                      SellOxSpacing.touchMin,
+                      SellOxSpacing.touchMin,
+                    ),
+                  ),
+                  child: Text(
+                    resetLabel,
+                    textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+                  ),
+                ),
+                IconButton(
+                  tooltip: closeTooltip,
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  constraints: const BoxConstraints(
+                    minWidth: SellOxSpacing.touchMin,
+                    minHeight: SellOxSpacing.touchMin,
+                  ),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ],
+            ),
+          ),
+          Divider(height: 1, color: ext.borderSubtle),
+          // Scrollable facets
+          Flexible(
+            child: sortedFacets.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(SellOxSpacing.xxl),
+                    child: Text(
+                      isMl
+                          ? 'ഈ വിഭാഗത്തിന് അധിക ഫിൽട്ടറുകളില്ല.'
+                          : 'No additional filters for this category.',
+                      textAlign: TextAlign.center,
+                      textHeightBehavior:
+                          SellOxTypography.safeTextHeightBehavior,
+                      style: ext.typography.body,
+                    ),
+                  )
+                : ListView.separated(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.all(SellOxSpacing.lg),
+                    itemCount: sortedFacets.length,
+                    separatorBuilder: (_, __) =>
+                        const SizedBox(height: SellOxSpacing.xl),
+                    itemBuilder: (_, idx) {
+                      final facet = sortedFacets[idx];
+                      final field = _fieldFor(facet.fieldKey);
+                      if (field == null) {
+                        return const SizedBox.shrink();
+                      }
+                      return _buildFacetSection(
+                        facet: facet,
+                        field: field,
+                        ext: ext,
+                        isMl: isMl,
+                      );
+                    },
+                  ),
+          ),
+          // Sticky bottom Apply / Reset bar
+          Divider(height: 1, color: ext.borderSubtle),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.all(SellOxSpacing.lg),
+              child: Row(
+                children: <Widget>[
+                  OutlinedButton(
+                    onPressed: _resetAll,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(
+                        SellOxSpacing.touchMin,
+                        SellOxSpacing.touchMin,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: SellOxSpacing.lg,
+                        vertical: SellOxSpacing.md,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(SellOxRadius.pill),
+                      ),
+                    ),
+                    child: Text(
+                      resetLabel,
+                      textHeightBehavior:
+                          SellOxTypography.safeTextHeightBehavior,
+                    ),
+                  ),
+                  const SizedBox(width: SellOxSpacing.md),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () =>
+                          widget.onApply(Map<String, Object?>.unmodifiable(_draft)),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(
+                          SellOxSpacing.touchMin,
+                          SellOxSpacing.touchMin,
+                        ),
+                      ),
+                      child: Text(
+                        applyLabel,
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        textHeightBehavior:
+                            SellOxTypography.safeTextHeightBehavior,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFacetSection({
+    required CategoryFacetConfig facet,
+    required CategoryFieldDef field,
+    required SellOxModeThemeExtension ext,
+    required bool isMl,
+  }) {
+    final attrKey = SxFacetFilterSheet.attrKeyFor(facet.fieldKey);
+    final label = isMl ? field.label.ml : field.label.en;
+    final unitText =
+        field.unit == null ? '' : ' (${isMl ? field.unit!.ml : field.unit!.en})';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Text(
+          '$label$unitText',
+          textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+          style: ext.typography.title.copyWith(color: ext.inkPrimary),
+        ),
+        const SizedBox(height: SellOxSpacing.sm),
+        switch (facet.filterType) {
+          CategoryFacetFilterType.range => _buildRangeFacet(
+              attrKey: attrKey,
+              facet: facet,
+              field: field,
+              ext: ext,
+              isMl: isMl,
+            ),
+          CategoryFacetFilterType.boolean => _buildBooleanFacet(
+              attrKey: attrKey,
+              label: label,
+              ext: ext,
+              isMl: isMl,
+            ),
+          CategoryFacetFilterType.exact ||
+          CategoryFacetFilterType.multiEnum ||
+          CategoryFacetFilterType.unknown =>
+            _buildMultiSelectFacet(
+              attrKey: attrKey,
+              field: field,
+              ext: ext,
+              isMl: isMl,
+            ),
+        },
+      ],
+    );
+  }
+
+  Widget _buildRangeFacet({
+    required String attrKey,
+    required CategoryFacetConfig facet,
+    required CategoryFieldDef field,
+    required SellOxModeThemeExtension ext,
+    required bool isMl,
+  }) {
+    final minBound = field.validation?.min ?? 0.0;
+    final maxBound =
+        (field.validation?.max != null && field.validation!.max! > minBound)
+            ? field.validation!.max!
+            : (minBound + 100.0);
+
+    final raw = _draft[attrKey];
+    double currentMin = minBound;
+    double currentMax = maxBound;
+    if (raw is Map) {
+      final rawMin = raw['min'];
+      final rawMax = raw['max'];
+      if (rawMin is num) {
+        currentMin = rawMin.toDouble().clamp(minBound, maxBound);
+      }
+      if (rawMax is num) {
+        currentMax = rawMax.toDouble().clamp(currentMin, maxBound);
+      }
+    }
+
+    final isInt = field.type == CategoryFieldType.integer;
+    String fmt(double v) => isInt ? v.round().toString() : v.toStringAsFixed(1);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        if (facet.presets != null && facet.presets!.isNotEmpty) ...<Widget>[
+          Wrap(
+            spacing: SellOxSpacing.sm,
+            runSpacing: SellOxSpacing.xs,
+            children: facet.presets!.map((preset) {
+              final presetLabel = isMl ? preset.label.ml : preset.label.en;
+              final pMin = preset.min ?? minBound;
+              final pMax = preset.max ?? maxBound;
+              final isSelected =
+                  (currentMin - pMin).abs() < 0.01 &&
+                  (currentMax - pMax).abs() < 0.01;
+              return FilterChip(
+                label: Text(
+                  presetLabel,
+                  textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+                ),
+                selected: isSelected,
+                selectedColor: ext.primarySoft,
+                materialTapTargetSize: MaterialTapTargetSize.padded,
+                onSelected: (selected) {
+                  setState(() {
+                    if (selected) {
+                      _draft[attrKey] = <String, num>{
+                        if (preset.min != null)
+                          'min': isInt ? preset.min!.round() : preset.min!,
+                        if (preset.max != null)
+                          'max': isInt ? preset.max!.round() : preset.max!,
+                      };
+                    } else {
+                      _draft.remove(attrKey);
+                    }
+                  });
+                },
+              );
+            }).toList(growable: false),
+          ),
+          const SizedBox(height: SellOxSpacing.sm),
+        ],
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: <Widget>[
+            Text(
+              fmt(currentMin),
+              textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+              style: ext.typography.bodySm.copyWith(
+                color: ext.inkPrimary,
+                fontWeight: FontWeight.w600,
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+              ),
+            ),
+            Text(
+              fmt(currentMax),
+              textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+              style: ext.typography.bodySm.copyWith(
+                color: ext.inkPrimary,
+                fontWeight: FontWeight.w600,
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            activeTrackColor: ext.ctaBg,
+            thumbColor: ext.ctaBg,
+            overlayColor: ext.primary.withValues(alpha: 0.16),
+          ),
+          child: RangeSlider(
+            values: RangeValues(currentMin, currentMax),
+            min: minBound,
+            max: maxBound,
+            divisions: isInt && (maxBound - minBound) <= 100
+                ? (maxBound - minBound).round()
+                : 20,
+            labels: RangeLabels(fmt(currentMin), fmt(currentMax)),
+            onChanged: (values) {
+              setState(() {
+                if (values.start <= minBound && values.end >= maxBound) {
+                  _draft.remove(attrKey);
+                } else {
+                  _draft[attrKey] = <String, num>{
+                    'min': isInt ? values.start.round() : values.start,
+                    'max': isInt ? values.end.round() : values.end,
+                  };
+                }
+              });
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMultiSelectFacet({
+    required String attrKey,
+    required CategoryFieldDef field,
+    required SellOxModeThemeExtension ext,
+    required bool isMl,
+  }) {
+    final options = field.options ?? const <CategoryFieldOption>[];
+    final selectedSet = <String>{
+      if (_draft[attrKey] is List)
+        for (final item in _draft[attrKey] as List) item.toString()
+      else if (_draft[attrKey] is String)
+        _draft[attrKey] as String,
+    };
+
+    return Wrap(
+      spacing: SellOxSpacing.sm,
+      runSpacing: SellOxSpacing.xs,
+      children: options.map((opt) {
+        final isSelected = selectedSet.contains(opt.value);
+        final optLabel = isMl ? opt.label.ml : opt.label.en;
+        return FilterChip(
+          label: Text(
+            optLabel,
+            textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+            style: ext.typography.bodySm.copyWith(
+              color: isSelected ? ext.badgeText : ext.inkPrimary,
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+            ),
+          ),
+          selected: isSelected,
+          selectedColor: ext.primarySoft,
+          checkmarkColor: ext.badgeText,
+          backgroundColor: ext.surface,
+          materialTapTargetSize: MaterialTapTargetSize.padded,
+          side: BorderSide(
+            color: isSelected ? ext.primary : ext.borderSubtle,
+            width: isSelected ? 1.5 : 1.0,
+          ),
+          onSelected: (selected) {
+            setState(() {
+              final next = Set<String>.of(selectedSet);
+              if (selected) {
+                next.add(opt.value);
+              } else {
+                next.remove(opt.value);
+              }
+              if (next.isEmpty) {
+                _draft.remove(attrKey);
+              } else {
+                _draft[attrKey] = next.toList(growable: false);
+              }
+            });
+          },
+        );
+      }).toList(growable: false),
+    );
+  }
+
+  Widget _buildBooleanFacet({
+    required String attrKey,
+    required String label,
+    required SellOxModeThemeExtension ext,
+    required bool isMl,
+  }) {
+    final isYes = _draft[attrKey] == true;
+    return Wrap(
+      spacing: SellOxSpacing.sm,
+      runSpacing: SellOxSpacing.xs,
+      children: <Widget>[
+        FilterChip(
+          label: Text(
+            isMl ? 'അതെ · $label' : 'Yes · $label',
+            textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+          ),
+          selected: isYes,
+          selectedColor: ext.primarySoft,
+          checkmarkColor: ext.badgeText,
+          materialTapTargetSize: MaterialTapTargetSize.padded,
+          onSelected: (selected) {
+            setState(() {
+              if (selected) {
+                _draft[attrKey] = true;
+              } else {
+                _draft.remove(attrKey);
+              }
+            });
+          },
+        ),
+      ],
+    );
+  }
+}

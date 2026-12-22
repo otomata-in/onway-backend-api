@@ -8,3 +8,8 @@ export * from './searchP1.js';
 export * from './alertsMatch.js';
 export * from './marketStats.js';
 export * from './moderationQueue.js';
+export * from './polygonSearch.js';
+export * from './hybridRrfSearch.js';
+export * from './pricePeers.js';
+export * from './heatmapGrid.js';
+export * from './phashDupes.js';

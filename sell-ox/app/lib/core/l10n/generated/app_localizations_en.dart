@@ -433,4 +433,134 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placeholderComingSoon => 'Coming soon in this phase.';
+
+  @override
+  String get navExploreSemantic => 'Explore map tab';
+
+  @override
+  String get navBrowseSemantic => 'Browse list tab';
+
+  @override
+  String get navSellSemantic => 'Create listing (Sell)';
+
+  @override
+  String get navDealsSemantic => 'Deals tab';
+
+  @override
+  String get navMeSemantic => 'Me profile tab';
+
+  @override
+  String get actionEdit => 'Edit';
+
+  @override
+  String get actionDelete => 'Delete';
+
+  @override
+  String get actionViewAll => 'View all';
+
+  @override
+  String get actionChat => 'Chat';
+
+  @override
+  String get actionMakeOffer => 'Make Offer';
+
+  @override
+  String get actionClear => 'Clear';
+
+  @override
+  String get actionDone => 'Done';
+
+  @override
+  String get actionCopy => 'Copy';
+
+  @override
+  String get actionCopied => 'Copied';
+
+  @override
+  String get actionSignIn => 'Sign in';
+
+  @override
+  String get actionSignOut => 'Sign out';
+
+  @override
+  String get statusLoading => 'Loading...';
+
+  @override
+  String get statusEmpty => 'Nothing to show yet';
+
+  @override
+  String get statusOfflineShort => 'Offline';
+
+  @override
+  String get statusDraft => 'Draft';
+
+  @override
+  String get statusSold => 'Sold';
+
+  @override
+  String get statusReserved => 'Reserved';
+
+  @override
+  String get statusExpired => 'Expired';
+
+  @override
+  String dealsUnreadCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unread messages',
+      one: '1 unread message',
+      zero: 'No unread messages',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pendingActionsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pending approvals',
+      one: '1 pending approval',
+      zero: 'No pending approvals',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String photosCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos',
+      one: '1 photo',
+      zero: 'No photos',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get agentActionsTitle => 'AI Action Approvals';
+
+  @override
+  String get agentActionsSubtitle =>
+      'Review and approve actions requested by your connected AI assistant.';
+
+  @override
+  String get assistantTitle => 'Sell-Ox Assistant';
+
+  @override
+  String get assistantSubtitle =>
+      'Ask in English or Malayalam to find listings, compare prices, or set alerts.';
+
+  @override
+  String get searchImageTitle => 'Visual Search';
+
+  @override
+  String get searchImageSubtitle =>
+      'Take or pick a photo to find similar listings nearby.';
+
+  @override
+  String get sellVerifyPhonePrompt =>
+      'Verify your phone number before posting a listing.';
 }

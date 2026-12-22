@@ -10,14 +10,28 @@ import 'package:sellox/core/router/deep_link_normalizer.dart';
 import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
-import 'package:sellox/core/widgets/mode_top_bar.dart';
 import 'package:sellox/core/widgets/sx_bottom_nav.dart';
+import 'package:sellox/features/ai_connect/ai_connect_routes.dart';
+import 'package:sellox/features/alerts/alerts_routes.dart';
 import 'package:sellox/features/auth/presentation/screens/login_screen.dart';
 import 'package:sellox/features/auth/presentation/screens/otp_verify_screen.dart';
 import 'package:sellox/features/auth/presentation/screens/splash_screen.dart';
 import 'package:sellox/features/auth/presentation/screens/system_gate_screens.dart';
+import 'package:sellox/features/browse/browse_routes.dart';
+import 'package:sellox/features/compare/compare_routes.dart';
+import 'package:sellox/features/deals/deals_routes.dart';
+import 'package:sellox/features/explore/explore_routes.dart';
+import 'package:sellox/features/listing/listing_routes.dart';
+import 'package:sellox/features/me/me_routes.dart';
+import 'package:sellox/features/notifications/notifications_routes.dart';
 import 'package:sellox/features/onboarding/application/onboarding_controller.dart';
 import 'package:sellox/features/onboarding/presentation/screens/onboarding_screen.dart';
+import 'package:sellox/features/saved/saved_routes.dart';
+import 'package:sellox/features/search/search_routes.dart';
+import 'package:sellox/features/sell/sell_routes.dart';
+import 'package:sellox/features/seller/seller_routes.dart';
+import 'package:sellox/features/settings/settings_routes.dart';
+import 'package:sellox/features/verification/verification_routes.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey =
     GlobalKey<NavigatorState>(debugLabel: 'sellox_root_nav');
@@ -34,6 +48,18 @@ class _RouterRefreshNotifier extends ChangeNotifier {
     ref.listen<bool>(onboardingCompletedProvider, (_, __) => notifyListeners());
   }
 }
+
+/// Re-wraps a feature-exported [GoRoute] so it pushes onto [rootNavigatorKey]
+/// (full-screen above the 5-tab persistent shell bottom navigation bar).
+GoRoute _onRootNavigator(GoRoute route) => GoRoute(
+      path: route.path,
+      name: route.name,
+      builder: route.builder,
+      pageBuilder: route.pageBuilder,
+      parentNavigatorKey: rootNavigatorKey,
+      redirect: route.redirect,
+      routes: route.routes,
+    );
 
 /// Pure, directly testable redirect guard matching `07 §4.3`.
 String? evaluateAppRedirect({
@@ -67,7 +93,7 @@ String? evaluateAppRedirect({
     }
     if (pendingDeepLink != null && pendingDeepLink.isNotEmpty) {
       onConsumePendingDeepLink?.call();
-      return pendingDeepLink;
+      return DeepLinkNormalizer.normalize(pendingDeepLink);
     }
     return RoutePaths.explore;
   }
@@ -97,10 +123,25 @@ String? evaluateAppRedirect({
   return null;
 }
 
-/// Phase 0 application `GoRouter` provider (`00 §12`, `07 §4`).
+/// Phase 1 application `GoRouter` provider composing all 15 feature route
+/// modules plus auth/onboarding/system gates, redirect aliases, and cold-start
+/// deep links (`00 §12`, `07 §4`, `P1-APP-20`).
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refreshNotifier = _RouterRefreshNotifier(ref);
   ref.onDispose(refreshNotifier.dispose);
+
+  final dealsTabRoutes =
+      dealsRoutes.where((r) => r.path == RoutePaths.deals).toList();
+  final dealsRootRoutes = dealsRoutes
+      .where((r) => r.path != RoutePaths.deals)
+      .map(_onRootNavigator)
+      .toList();
+
+  final meTabRoutes = meRoutes.where((r) => r.path == RoutePaths.me).toList();
+  final meRootRoutes = meRoutes
+      .where((r) => r.path != RoutePaths.me)
+      .map(_onRootNavigator)
+      .toList();
 
   final router = GoRouter(
     navigatorKey: rootNavigatorKey,
@@ -130,18 +171,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // -----------------------------------------------------------------------
       GoRoute(
         path: RoutePaths.splash,
+        name: 'splash',
         builder: (context, state) => const SplashScreen(),
       ),
       GoRoute(
         path: RoutePaths.onboarding,
+        name: 'onboarding',
         builder: (context, state) => const OnboardingScreen(),
       ),
       GoRoute(
         path: RoutePaths.forceUpdate,
+        name: 'forceUpdate',
         builder: (context, state) => const ForceUpdateScreen(),
       ),
       GoRoute(
         path: RoutePaths.suspended,
+        name: 'suspended',
         builder: (context, state) => const SuspendedAccountScreen(),
       ),
 
@@ -150,12 +195,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // -----------------------------------------------------------------------
       GoRoute(
         path: RoutePaths.login,
+        name: 'login',
         builder: (context, state) => LoginScreen(
           fromRoute: state.uri.queryParameters['from'],
         ),
       ),
       GoRoute(
         path: RoutePaths.loginOtp,
+        name: 'loginOtp',
         builder: (context, state) {
           final qp = state.uri.queryParameters;
           return OtpVerifyScreen(
@@ -171,7 +218,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
 
       // -----------------------------------------------------------------------
-      // Canonical Redirect Aliases (07 §4.2)
+      // Canonical Redirect Aliases (07 §4.2, DEC-001 PCC-12-Flutter)
       // -----------------------------------------------------------------------
       GoRoute(
         path: '/auth/login',
@@ -214,34 +261,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         },
         branches: <StatefulShellBranch>[
           StatefulShellBranch(
-            routes: <RouteBase>[
-              GoRoute(
-                path: RoutePaths.explore,
-                builder: (context, state) => const _Phase0TabPlaceholder(
-                  routeLabel: '/explore',
-                  titleKey: 'explore',
-                  icon: Icons.map_rounded,
-                  showModeTopBar: true,
-                ),
-              ),
-            ],
+            routes: exploreRoutes,
+          ),
+          StatefulShellBranch(
+            routes: browseRoutes,
           ),
           StatefulShellBranch(
             routes: <RouteBase>[
-              GoRoute(
-                path: RoutePaths.browse,
-                builder: (context, state) => const _Phase0TabPlaceholder(
-                  routeLabel: '/browse',
-                  titleKey: 'browse',
-                  icon: Icons.view_agenda_rounded,
-                  showModeTopBar: true,
-                ),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: <RouteBase>[
-              // Lightweight fallback; bottom nav intercepts index 2 (`07 §4.1`).
+              // Lightweight fallback; bottom nav intercepts index 2 (`07 §4.1`)
+              // and pushes `/sell` onto `rootNavigatorKey`.
               GoRoute(
                 path: '/sell-tab',
                 redirect: (_, __) => RoutePaths.sell,
@@ -249,145 +277,62 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
-            routes: <RouteBase>[
-              GoRoute(
-                path: RoutePaths.deals,
-                builder: (context, state) => const _Phase0TabPlaceholder(
-                  routeLabel: '/deals',
-                  titleKey: 'deals',
-                  icon: Icons.forum_rounded,
-                ),
-              ),
-            ],
+            routes: dealsTabRoutes,
           ),
           StatefulShellBranch(
-            routes: <RouteBase>[
-              GoRoute(
-                path: RoutePaths.me,
-                builder: (context, state) => const _Phase0TabPlaceholder(
-                  routeLabel: '/me',
-                  titleKey: 'me',
-                  icon: Icons.person_rounded,
-                ),
-              ),
-            ],
+            routes: meTabRoutes,
           ),
         ],
       ),
 
       // -----------------------------------------------------------------------
-      // Root-Navigator Full-Screen Destinations (Placeholders for Phase 1+)
+      // Root-Navigator Full-Screen Feature Routes (above the 5-tab shell)
+      // -----------------------------------------------------------------------
+      ...sellRoutes.map(_onRootNavigator),
+      ...searchRoutes.map(_onRootNavigator),
+      ...compareRoutes.map(_onRootNavigator),
+      ...listingRoutes.map(_onRootNavigator),
+      ...sellerRoutes.map(_onRootNavigator),
+      ...dealsRootRoutes,
+      ...meRootRoutes,
+      ...savedRoutes.map(_onRootNavigator),
+      ...alertsRoutes.map(_onRootNavigator),
+      ...aiConnectRoutes.map(_onRootNavigator),
+      ...verificationRoutes.map(_onRootNavigator),
+      ...settingsRoutes.map(_onRootNavigator),
+      ...notificationRoutes.map(_onRootNavigator),
+
+      // -----------------------------------------------------------------------
+      // Phase 2+ Placeholder Routes (canonical 00 §12 paths)
       // -----------------------------------------------------------------------
       GoRoute(
-        path: RoutePaths.sell,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const _Phase0ModalPlaceholder(
-          routeLabel: '/sell',
-          icon: Icons.add_box_rounded,
-        ),
-      ),
-      GoRoute(
-        path: RoutePaths.sellDraftPattern,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => _Phase0ModalPlaceholder(
-          routeLabel: '/sell/draft/${state.pathParameters['id'] ?? ''}',
-          icon: Icons.edit_note_rounded,
-        ),
-      ),
-      GoRoute(
-        path: RoutePaths.search,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const _Phase0ModalPlaceholder(
-          routeLabel: '/search',
-          icon: Icons.search_rounded,
-        ),
-      ),
-      GoRoute(
-        path: RoutePaths.listingDetailPattern,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => _Phase0ModalPlaceholder(
-          routeLabel: '/listing/${state.pathParameters['id'] ?? ''}',
-          icon: Icons.article_outlined,
-        ),
-      ),
-      GoRoute(
-        path: RoutePaths.dealThreadPattern,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => _Phase0ModalPlaceholder(
-          routeLabel: '/deals/${state.pathParameters['conversationId'] ?? ''}',
-          icon: Icons.chat_bubble_outline_rounded,
-        ),
-      ),
-      GoRoute(
         path: RoutePaths.agentActionsInbox,
+        name: 'agentActionsInbox',
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const _Phase0ModalPlaceholder(
-          routeLabel: '/inbox/agent-actions',
+        builder: (context, state) => const _Phase2PlaceholderScreen(
+          routeLabel: RoutePaths.agentActionsInbox,
+          titleKey: 'agentActions',
           icon: Icons.smart_toy_outlined,
         ),
       ),
       GoRoute(
-        path: RoutePaths.meAi,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const _Phase0ModalPlaceholder(
-          routeLabel: '/me/ai',
-          icon: Icons.auto_awesome_rounded,
-        ),
-      ),
-      GoRoute(
-        path: RoutePaths.meVerification,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const _Phase0ModalPlaceholder(
-          routeLabel: '/me/verification',
-          icon: Icons.verified_user_outlined,
-        ),
-      ),
-      GoRoute(
-        path: RoutePaths.meListings,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const _Phase0ModalPlaceholder(
-          routeLabel: '/me/listings',
-          icon: Icons.inventory_2_outlined,
-        ),
-      ),
-      GoRoute(
-        path: RoutePaths.meSaved,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const _Phase0ModalPlaceholder(
-          routeLabel: '/me/saved',
-          icon: Icons.favorite_border_rounded,
-        ),
-      ),
-      GoRoute(
-        path: RoutePaths.meAlerts,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const _Phase0ModalPlaceholder(
-          routeLabel: '/me/alerts',
-          icon: Icons.notifications_active_outlined,
-        ),
-      ),
-      GoRoute(
-        path: RoutePaths.meSettings,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const _Phase0ModalPlaceholder(
-          routeLabel: '/me/settings',
-          icon: Icons.settings_outlined,
-        ),
-      ),
-      GoRoute(
-        path: RoutePaths.notifications,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const _Phase0ModalPlaceholder(
-          routeLabel: '/notifications',
-          icon: Icons.notifications_none_rounded,
-        ),
-      ),
-      GoRoute(
         path: RoutePaths.assistant,
+        name: 'assistant',
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const _Phase0ModalPlaceholder(
-          routeLabel: '/assistant',
+        builder: (context, state) => const _Phase2PlaceholderScreen(
+          routeLabel: RoutePaths.assistant,
+          titleKey: 'assistant',
           icon: Icons.auto_awesome_rounded,
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.searchImage,
+        name: 'searchImage',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const _Phase2PlaceholderScreen(
+          routeLabel: RoutePaths.searchImage,
+          titleKey: 'searchImage',
+          icon: Icons.image_search_rounded,
         ),
       ),
     ],
@@ -429,103 +374,28 @@ class _SellOxShellScaffold extends ConsumerWidget {
   }
 }
 
-class _Phase0TabPlaceholder extends ConsumerWidget {
-  const _Phase0TabPlaceholder({
+class _Phase2PlaceholderScreen extends StatelessWidget {
+  const _Phase2PlaceholderScreen({
     required this.routeLabel,
     required this.titleKey,
     required this.icon,
-    this.showModeTopBar = false,
   });
 
   final String routeLabel;
   final String titleKey;
-  final IconData icon;
-  final bool showModeTopBar;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final modeTheme = SellOxModeThemeExtension.of(context);
-    final auth = ref.watch(authStateProvider);
-
-    final title = switch (titleKey) {
-      'explore' => l10n.navExplore,
-      'browse' => l10n.navBrowse,
-      'deals' => l10n.navDeals,
-      'me' => l10n.navMe,
-      _ => titleKey,
-    };
-
-    return Scaffold(
-      backgroundColor: modeTheme.canvas,
-      appBar: showModeTopBar
-          ? ModeTopBar(
-              onSearchTap: () => context.push(RoutePaths.search),
-              onAssistantTap: () => context.push(RoutePaths.assistant),
-              onNotificationsTap: () => context.push(RoutePaths.notifications),
-            )
-          : AppBar(title: Text(title)),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(SellOxSpacing.xxl),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Icon(icon, size: 48, color: modeTheme.primary),
-                const SizedBox(height: SellOxSpacing.md),
-                Text(title, style: modeTheme.typography.h1),
-                const SizedBox(height: SellOxSpacing.xs),
-                Text(
-                  routeLabel,
-                  style: modeTheme.typography.mono.copyWith(
-                    color: modeTheme.inkMuted,
-                  ),
-                ),
-                const SizedBox(height: SellOxSpacing.sm),
-                Text(
-                  l10n.placeholderComingSoon,
-                  style: modeTheme.typography.body.copyWith(
-                    color: modeTheme.inkSecondary,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                if (titleKey == 'me') ...<Widget>[
-                  const SizedBox(height: SellOxSpacing.xl),
-                  if (auth is AuthAuthenticated)
-                    OutlinedButton(
-                      onPressed: () =>
-                          ref.read(authStateProvider.notifier).logout(),
-                      child: const Text('Sign out'),
-                    )
-                  else
-                    FilledButton(
-                      onPressed: () => context.push(RoutePaths.login),
-                      child: Text(l10n.authSignInTitle),
-                    ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Phase0ModalPlaceholder extends StatelessWidget {
-  const _Phase0ModalPlaceholder({
-    required this.routeLabel,
-    required this.icon,
-  });
-
-  final String routeLabel;
   final IconData icon;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final modeTheme = SellOxModeThemeExtension.of(context);
+
+    final (title, subtitle) = switch (titleKey) {
+      'agentActions' => (l10n.agentActionsTitle, l10n.agentActionsSubtitle),
+      'assistant' => (l10n.assistantTitle, l10n.assistantSubtitle),
+      'searchImage' => (l10n.searchImageTitle, l10n.searchImageSubtitle),
+      _ => (routeLabel, l10n.placeholderComingSoon),
+    };
 
     return Scaffold(
       backgroundColor: modeTheme.canvas,
@@ -541,11 +411,11 @@ class _Phase0ModalPlaceholder extends StatelessWidget {
           icon: const Icon(Icons.arrow_back_rounded),
           tooltip: l10n.actionBack,
         ),
-        title: Text(routeLabel),
+        title: Text(title),
       ),
       body: SafeArea(
         child: Center(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(SellOxSpacing.xxl),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -553,14 +423,23 @@ class _Phase0ModalPlaceholder extends StatelessWidget {
                 Icon(icon, size: 48, color: modeTheme.primary),
                 const SizedBox(height: SellOxSpacing.md),
                 Text(
-                  routeLabel,
-                  style: modeTheme.typography.mono,
+                  title,
+                  style: modeTheme.typography.h2,
+                  textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: SellOxSpacing.sm),
                 Text(
-                  l10n.placeholderComingSoon,
+                  subtitle,
                   style: modeTheme.typography.body.copyWith(
                     color: modeTheme.inkSecondary,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: SellOxSpacing.md),
+                Text(
+                  l10n.placeholderComingSoon,
+                  style: modeTheme.typography.caption.copyWith(
+                    color: modeTheme.inkMuted,
                   ),
                   textAlign: TextAlign.center,
                 ),

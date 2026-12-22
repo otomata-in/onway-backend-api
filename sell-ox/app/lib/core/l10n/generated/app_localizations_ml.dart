@@ -440,4 +440,134 @@ class AppLocalizationsMl extends AppLocalizations {
 
   @override
   String get placeholderComingSoon => 'ഈ ഘട്ടത്തിൽ ഉടൻ വരുന്നു.';
+
+  @override
+  String get navExploreSemantic => 'മാപ്പ് ടാബ്';
+
+  @override
+  String get navBrowseSemantic => 'ലിസ്റ്റ് ടാബ്';
+
+  @override
+  String get navSellSemantic => 'പുതിയ പരസ്യം ചേർക്കുക (വിൽക്കുക)';
+
+  @override
+  String get navDealsSemantic => 'ഡീലുകൾ ടാബ്';
+
+  @override
+  String get navMeSemantic => 'ഞാൻ പ്രൊഫൈൽ ടാബ്';
+
+  @override
+  String get actionEdit => 'തിരുത്തുക';
+
+  @override
+  String get actionDelete => 'നീക്കം ചെയ്യുക';
+
+  @override
+  String get actionViewAll => 'എല്ലാം കാണുക';
+
+  @override
+  String get actionChat => 'ചാറ്റ്';
+
+  @override
+  String get actionMakeOffer => 'ഓഫർ നൽകുക';
+
+  @override
+  String get actionClear => 'മായ്ക്കുക';
+
+  @override
+  String get actionDone => 'പൂർത്തിയായി';
+
+  @override
+  String get actionCopy => 'പകർത്തുക';
+
+  @override
+  String get actionCopied => 'പകർത്തി';
+
+  @override
+  String get actionSignIn => 'സൈൻ ഇൻ';
+
+  @override
+  String get actionSignOut => 'സൈൻ ഔട്ട്';
+
+  @override
+  String get statusLoading => 'ലോഡ് ചെയ്യുന്നു...';
+
+  @override
+  String get statusEmpty => 'ഇതുവരെ ഒന്നുമില്ല';
+
+  @override
+  String get statusOfflineShort => 'ഓഫ്‌ലൈൻ';
+
+  @override
+  String get statusDraft => 'ഡ്രാഫ്റ്റ്';
+
+  @override
+  String get statusSold => 'വിറ്റു';
+
+  @override
+  String get statusReserved => 'റിസർവ് ചെയ്തത്';
+
+  @override
+  String get statusExpired => 'കാലാവധി കഴിഞ്ഞു';
+
+  @override
+  String dealsUnreadCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count വായിക്കാത്ത സന്ദേശങ്ങൾ',
+      one: '1 വായിക്കാത്ത സന്ദേശം',
+      zero: 'വായിക്കാത്ത സന്ദേശങ്ങളില്ല',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pendingActionsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count അനുമതികൾ കാത്തിരിക്കുന്നു',
+      one: '1 അനുമതി കാത്തിരിക്കുന്നു',
+      zero: 'അനുമതികൾ ഒന്നുമില്ല',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String photosCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ചിത്രങ്ങൾ',
+      one: '1 ചിത്രം',
+      zero: 'ചിത്രങ്ങളില്ല',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get agentActionsTitle => 'AI നടപടി അനുമതികൾ';
+
+  @override
+  String get agentActionsSubtitle =>
+      'നിങ്ങൾ ബന്ധിപ്പിച്ച AI അസിസ്റ്റന്റ് ആവശ്യപ്പെട്ട നടപടികൾ പരിശോധിച്ച് അംഗീകരിക്കുക.';
+
+  @override
+  String get assistantTitle => 'Sell-Ox അസിസ്റ്റന്റ്';
+
+  @override
+  String get assistantSubtitle =>
+      'പരസ്യങ്ങൾ കണ്ടെത്താനും വില താരതമ്യം ചെയ്യാനും ഇംഗ്ലീഷിലോ മലയാളത്തിലോ ചോദിക്കാം.';
+
+  @override
+  String get searchImageTitle => 'ചിത്രം വഴി തിരയുക';
+
+  @override
+  String get searchImageSubtitle =>
+      'സമീപമുള്ള സമാനമായ പരസ്യങ്ങൾ കണ്ടെത്താൻ ഒരു ഫോട്ടോ എടുക്കുകയോ തിരഞ്ഞെടുക്കുകയോ ചെയ്യുക.';
+
+  @override
+  String get sellVerifyPhonePrompt =>
+      'പരസ്യം ഇടുന്നതിനു മുമ്പ് നിങ്ങളുടെ ഫോൺ നമ്പർ സ്ഥിരീകരിക്കുക.';
 }

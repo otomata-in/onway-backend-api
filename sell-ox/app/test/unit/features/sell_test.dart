@@ -1,0 +1,326 @@
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:sellox/core/api/generated/enums.dart';
+import 'package:sellox/core/storage/disk_json_cache.dart';
+import 'package:sellox/features/sell/application/sell_draft_controller.dart';
+import 'package:sellox/features/sell/data/sell_repository.dart';
+import 'package:sellox/features/sell/domain/sell_models.dart';
+import 'package:sellox/features/sell/presentation/sell_strings.dart';
+import 'package:sellox/features/sell/sell_routes.dart';
+
+class _MockSellRepository extends Mock implements SellRepository {}
+
+void main() {
+  late _MockSellRepository repo;
+  late DiskJsonCache cache;
+
+  setUp(() {
+    repo = _MockSellRepository();
+    cache = DiskJsonCache.inMemory(namespace: 'drafts_test');
+  });
+
+  group('SellDraftState & domain invariants', () {
+    test('exports canonical sellRoutes (/sell and /sell/draft/:id)', () {
+      final paths = sellRoutes.map((r) => r.path).toList();
+      expect(paths, containsAll(<String>['/sell', '/sell/draft/:id']));
+    });
+
+    test('enforces Thiruvananthapuram Phase 1 service area check', () {
+      const tvm = SellLocationPoint(lat: 8.5581, lng: 76.8816);
+      const kochi = SellLocationPoint(lat: 9.9312, lng: 76.2673);
+      expect(tvm.isInsideThiruvananthapuram, isTrue);
+      expect(kochi.isInsideThiruvananthapuram, isFalse);
+    });
+
+    test('detects missing-zero warning when price < 30% of comparable median', () {
+      const low = SellDraftState(
+        localDraftId: 'd1',
+        priceInr: 45000,
+        comparableMedianInr: 450000,
+      );
+      const fair = SellDraftState(
+        localDraftId: 'd2',
+        priceInr: 420000,
+        comparableMedianInr: 450000,
+      );
+      expect(low.showsMissingZeroWarning, isTrue);
+      expect(fair.showsMissingZeroWarning, isFalse);
+    });
+
+    test('computes spherical cents/sqft area and blocks self-intersecting bow-tie', () {
+      // Valid ~5 cent square near Kazhakkoottam (side ~14.2m -> ~202 m² ~= 5 cents)
+      final validPlot = <LatLng>[
+        const LatLng(8.55800, 76.88100),
+        const LatLng(8.55800, 76.88113),
+        const LatLng(8.55813, 76.88113),
+        const LatLng(8.55813, 76.88100),
+      ];
+      final summary = BoundaryAreaSummary.fromVertices(validPlot);
+      expect(summary.isValid, isTrue);
+      expect(summary.hasIntersection, isFalse);
+      expect(summary.cents, greaterThan(4.5));
+      expect(summary.cents, lessThan(6.0));
+      expect((summary.sqFt / summary.cents - 435.6).abs(), lessThan(2.0));
+
+      // Self-intersecting bow-tie
+      final bowTie = <LatLng>[
+        const LatLng(8.55800, 76.88100),
+        const LatLng(8.55813, 76.88113),
+        const LatLng(8.55800, 76.88113),
+        const LatLng(8.55813, 76.88100),
+      ];
+      final bad = BoundaryAreaSummary.fromVertices(bowTie);
+      expect(bad.isValid, isFalse);
+      expect(bad.hasIntersection, isTrue);
+      expect(bad.sqMeters, 0.0);
+    });
+
+    test('bilingual SellStrings expose en and ml labels', () {
+      expect(SellStrings.of(false).publish, 'Publish Listing');
+      expect(SellStrings.of(true).publish, 'പ്രസിദ്ധീകരിക്കുക');
+    });
+  });
+
+  group('SellDraftController', () {
+    test('requires concrete mode when initialized from all', () {
+      final ctrl = SellDraftController(
+        draftId: 'd_all',
+        repository: repo,
+        draftCache: cache,
+        initialModeKey: 'all',
+      );
+      expect(ctrl.state.needsConcreteMode, isTrue);
+      ctrl.selectMode('motors');
+      expect(ctrl.state.needsConcreteMode, isFalse);
+      expect(ctrl.state.modeKey, 'motors');
+      ctrl.dispose();
+    });
+
+    test('clears condition for real_estate and locks price=0 for GIVEAWAY', () {
+      final ctrl = SellDraftController(
+        draftId: 'd_re',
+        repository: repo,
+        draftCache: cache,
+        initialModeKey: 'motors',
+      );
+      ctrl.setCondition(ItemCondition.good);
+      expect(ctrl.state.condition, ItemCondition.good);
+
+      ctrl.selectMode('real_estate');
+      expect(ctrl.state.condition, isNull);
+      ctrl.setCondition(ItemCondition.likeNew);
+      expect(ctrl.state.condition, isNull);
+
+      ctrl.setPriceInr(50000);
+      ctrl.setListingType(ListingType.giveaway);
+      expect(ctrl.state.priceInr, 0);
+      ctrl.dispose();
+    });
+
+    test('400ms local offline auto-save writes draft to DiskJsonCache and restores', () async {
+      final ctrl = SellDraftController(
+        draftId: 'd_offline',
+        repository: repo,
+        draftCache: cache,
+        localSaveDebounce: const Duration(milliseconds: 50),
+      );
+      ctrl.setOffline(true);
+      ctrl.selectMode('gadgets');
+      ctrl.selectCategory('gadgets.laptop');
+      ctrl.setTitle('MacBook Pro 14 M3');
+      ctrl.setPriceInr(125000);
+
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      final entry = await cache.read(SellDraftController.cacheKeyFor('d_offline'));
+      expect(entry, isNotNull);
+
+      final restored = SellDraftState.fromJson(
+        Map<String, Object?>.from(entry!.data! as Map<Object?, Object?>),
+      );
+      expect(restored.modeKey, 'gadgets');
+      expect(restored.categoryKey, 'gadgets.laptop');
+      expect(restored.title, 'MacBook Pro 14 M3');
+      expect(restored.priceInr, 125000);
+      expect(restored.hasPendingSync, isTrue);
+      ctrl.dispose();
+    });
+
+    test('flushPendingSync creates server draft on reconnect', () async {
+      when(
+        () => repo.createDraft(
+          payload: any(named: 'payload'),
+          idempotencyKey: any(named: 'idempotencyKey'),
+        ),
+      ).thenAnswer(
+        (_) async => <String, Object?>{
+          'id': 'lst_1',
+          'publicCode': 'SX-AB12CD',
+          'version': 1,
+        },
+      );
+
+      final ctrl = SellDraftController(
+        draftId: 'd_sync',
+        repository: repo,
+        draftCache: cache,
+        initialModeKey: 'motors',
+        initialCategoryKey: 'motors.bike',
+      );
+      ctrl.setOffline(true);
+      ctrl.setTitle('Honda Activa 6G');
+      ctrl.setPriceInr(52000);
+
+      ctrl.setOffline(false);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(ctrl.state.serverListingId, 'lst_1');
+      expect(ctrl.state.publicCode, 'SX-AB12CD');
+      expect(ctrl.state.hasPendingSync, isFalse);
+      ctrl.dispose();
+    });
+
+    test('boundary drawer blocks self-intersection and applies valid cents area', () {
+      final ctrl = SellDraftController(
+        draftId: 'd_land',
+        repository: repo,
+        draftCache: cache,
+        initialModeKey: 'real_estate',
+        initialCategoryKey: 'real_estate.land',
+      );
+      expect(ctrl.addBoundaryVertex(const LatLng(8.55800, 76.88100)), isTrue);
+      expect(ctrl.addBoundaryVertex(const LatLng(8.55813, 76.88113)), isTrue);
+      expect(ctrl.addBoundaryVertex(const LatLng(8.55800, 76.88113)), isTrue);
+      // Closing crossing edge should fail guard
+      expect(ctrl.addBoundaryVertex(const LatLng(8.55813, 76.88100)), isFalse);
+      expect(ctrl.state.boundaryError, isNotNull);
+
+      ctrl.undoBoundaryVertex();
+      expect(ctrl.state.boundaryError, isNull);
+      ctrl.applyBoundaryAreaToAttributes();
+      expect(ctrl.state.attributes['area_unit'], 'cents');
+      expect((ctrl.state.attributes['area_value'] as double), greaterThan(0));
+      ctrl.dispose();
+    });
+
+    test('prevents deleting final usable photo on ACTIVE listing', () async {
+      final ctrl = SellDraftController(
+        draftId: 'd_active',
+        repository: repo,
+        draftCache: cache,
+      );
+      ctrl.state = ctrl.state.copyWith(
+        status: ListingStatus.active,
+        mediaItems: const <SellMediaItem>[
+          SellMediaItem(
+            localAssetId: 'a1',
+            mediaId: 'm1',
+            sortOrder: 0,
+            status: SellMediaItemStatus.ready,
+          ),
+        ],
+      );
+      final removed = await ctrl.removeMedia('a1');
+      expect(removed, isFalse);
+      expect(ctrl.state.mediaItems.length, 1);
+      ctrl.dispose();
+    });
+
+    test('reorderMedia updates sortOrder cleanly', () async {
+      final ctrl = SellDraftController(
+        draftId: 'd_reorder',
+        repository: repo,
+        draftCache: cache,
+      );
+      ctrl.state = ctrl.state.copyWith(
+        mediaItems: const <SellMediaItem>[
+          SellMediaItem(localAssetId: 'a1', sortOrder: 0, status: SellMediaItemStatus.ready),
+          SellMediaItem(localAssetId: 'a2', sortOrder: 1, status: SellMediaItemStatus.ready),
+        ],
+      );
+      await ctrl.reorderMedia(0, 2);
+      expect(ctrl.state.mediaItems.map((m) => m.localAssetId).toList(), <String>['a2', 'a1']);
+      expect(ctrl.state.mediaItems[0].sortOrder, 0);
+      expect(ctrl.state.mediaItems[1].sortOrder, 1);
+      ctrl.dispose();
+    });
+
+    test('addAndUploadMedia marks failed gracefully when uploadManager is null', () async {
+      final ctrl = SellDraftController(
+        draftId: 'd_media',
+        repository: repo,
+        draftCache: cache,
+      );
+      await ctrl.addAndUploadMedia(
+        bytes: Uint8List.fromList(<int>[1, 2, 3]),
+        fileName: 'cam.jpg',
+        mimeType: 'image/jpeg',
+        takenInApp: true,
+      );
+      expect(ctrl.state.mediaItems.single.takenInApp, isTrue);
+      expect(ctrl.state.mediaItems.single.status, SellMediaItemStatus.failed);
+      ctrl.dispose();
+    });
+
+    test('publish returns false when Dio returns 429 QUOTA_EXCEEDED', () async {
+      when(
+        () => repo.createDraft(
+          payload: any(named: 'payload'),
+          idempotencyKey: any(named: 'idempotencyKey'),
+        ),
+      ).thenAnswer(
+        (_) async => <String, Object?>{'id': 'lst_q', 'publicCode': 'SX-Q1', 'version': 1},
+      );
+      when(
+        () => repo.publishListing(
+          listingId: 'lst_q',
+          idempotencyKey: any(named: 'idempotencyKey'),
+        ),
+      ).thenThrow(
+        DioException(
+          requestOptions: RequestOptions(path: '/v1/listings/lst_q/publish'),
+          response: Response<Object?>(
+            requestOptions: RequestOptions(path: '/v1/listings/lst_q/publish'),
+            statusCode: 429,
+            data: <String, Object?>{
+              'error': <String, Object?>{
+                'code': 'QUOTA_EXCEEDED',
+                'message': 'Daily new-account limit reached.',
+              },
+            },
+          ),
+          type: DioExceptionType.badResponse,
+        ),
+      );
+
+      final ctrl = SellDraftController(
+        draftId: 'd_quota',
+        repository: repo,
+        draftCache: cache,
+        initialModeKey: 'motors',
+        initialCategoryKey: 'motors.bike',
+      );
+      ctrl.setTitle('Honda Dio 2021');
+      ctrl.setPriceInr(48000);
+      ctrl.state = ctrl.state.copyWith(
+        mediaItems: const <SellMediaItem>[
+          SellMediaItem(
+            localAssetId: 'a1',
+            mediaId: 'm1',
+            sortOrder: 0,
+            status: SellMediaItemStatus.ready,
+          ),
+        ],
+      );
+
+      final ok = await ctrl.publish();
+      expect(ok, isFalse);
+      expect(ctrl.state.errorMessage, isNotNull);
+      ctrl.dispose();
+    });
+  });
+}
+

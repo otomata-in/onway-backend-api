@@ -49,6 +49,12 @@ import {
   matchesIfNoneMatch,
 } from './modules/config/service.js';
 import healthRoutes from './modules/health/routes.js';
+import {
+  PHASE1_MODULE_NAMES,
+  type Phase1ModuleName,
+  type Phase1ModulesOptions,
+  registerPhase1Modules,
+} from './modules/index.js';
 import meDevicesRoutes from './modules/me/devices.js';
 import meProfileRoutes from './modules/me/profile.js';
 import openapiPlugin, { getOpenApiDocument, type OpenApiPluginOptions } from './openapi.js';
@@ -78,8 +84,10 @@ import otelPlugin, {
   parseAcceptLanguage,
 } from './plugins/otel.js';
 import queuesPlugin, {
+  PHASE1_QUEUE_NAMES,
   type EnqueuedJobRecord,
   type InMemoryQueueRegistry,
+  type Phase1QueueName,
   type QueueProducer,
   type QueueRegistry,
   createBullMqQueueRegistry,
@@ -152,6 +160,8 @@ export interface BuildAppOptions {
   readonly idempotency?: IdempotencyPluginOptions;
   readonly openapi?: OpenApiPluginOptions;
   readonly auth?: AuthRoutesOptions;
+  readonly phase1Modules?: Phase1ModulesOptions;
+  readonly disableDefaultRoutes?: boolean;
   readonly healthProbeTimeoutMs?: number;
   readonly registerBaselineHealth?: boolean;
 }
@@ -376,11 +386,14 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<FastifyInsta
       : {}),
   });
 
-  // 15. Phase 0 Domain Modules (`P0-API-02` Config/Meta/Localities & `P0-API-03` Auth/Me)
-  await app.register(configRoutes);
-  await app.register(authRoutes, opts.auth ?? {});
-  await app.register(meProfileRoutes);
-  await app.register(meDevicesRoutes);
+  // 15. Phase 0 & Phase 1 Domain Modules (`P0-API-02`, `P0-API-03`, `P1-API-11`)
+  if (!opts.disableDefaultRoutes) {
+    await app.register(configRoutes);
+    await app.register(authRoutes, opts.auth ?? {});
+    await app.register(meProfileRoutes);
+    await app.register(meDevicesRoutes);
+    await registerPhase1Modules(app, opts.phase1Modules ?? {});
+  }
 
   return app;
 }
@@ -395,6 +408,8 @@ export {
   HttpSmsOtpProvider,
   InMemoryRedis,
   JwksGoogleTokenVerifier,
+  PHASE1_MODULE_NAMES,
+  PHASE1_QUEUE_NAMES,
   RATE_BUCKETS,
   REDIS_KEYS,
   SLIDING_WINDOW_LUA_SCRIPT,
@@ -422,6 +437,7 @@ export {
   maskPhoneE164,
   matchesIfNoneMatch,
   parseAcceptLanguage,
+  registerPhase1Modules,
   signAccessToken,
   validatePresignMediaConstraints,
   verifyAccessToken,
@@ -440,6 +456,9 @@ export {
   type MockGoogleTokenVerifier,
   type OpenApiPluginOptions,
   type OtpProviderAdapter,
+  type Phase1ModuleName,
+  type Phase1ModulesOptions,
+  type Phase1QueueName,
   type PresignedPutUrlResult,
   type QueueProducer,
   type QueueRegistry,

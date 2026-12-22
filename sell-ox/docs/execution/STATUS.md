@@ -1,7 +1,7 @@
 # Sell-Ox — Live Execution Status Board (`STATUS.md`)
 
-> **Current Gate:** `Wave W2 Passed (32/90 WPs DONE; Turbo 37/37, Flutter 24 tests, live API+Postgres smoke OK)`  
-> **Active Wave:** `None (W3 next: Gate G0 wave, 17 WPs, dispatched in batches of 3)`  
+> **Current Gate:** `Wave W6 Code/Integration Complete (87/90 DONE, 2 IN_REVIEW, 1 NOT_STARTED — host-unavailable checks explicitly logged)`  
+> **Active Wave:** `Wave W6 — Gate G1 External Checks Pending (k6, gitleaks CLI, oasdiff CLI, Patrol E2E, APK, goldens)`  
 > **Last Updated:** `2026-12-22`  
 > **Authoritative Backlog:** [../15_WORK_BREAKDOWN.md](../15_WORK_BREAKDOWN.md)  
 > **Decision Ledger:** [./DECISIONS.md](./DECISIONS.md)  
@@ -15,9 +15,9 @@
 
 | Phase | Total WPs | `NOT_STARTED` | `IN_PROGRESS` | `IN_REVIEW` | `DONE` | `BLOCKED` | Target Gate |
 |---|---:|---:|---:|---:|---:|---:|---|
-| **Phase 0 (`P0-*`)** | **27** | 2 | 0 | 0 | 25 | 0 | **Gate G0** (`P0-QA-02`) |
-| **Phase 1 (`P1-*`)** | **63** | 56 | 0 | 0 | 7 | 0 | **Gate G1** (`P1-QA-09`) |
-| **Phase 0 + Phase 1 Total** | **90** | 58 | 0 | 0 | 32 | 0 | **MVP Launch (TVM)** |
+| **Phase 0 (`P0-*`)** | **27** | 0 | 0 | 0 | 27 | 0 | **Gate G0** (`P0-QA-02`) |
+| **Phase 1 (`P1-*`)** | **63** | 1 | 0 | 2 | 60 | 0 | **Gate G1** (`P1-QA-09`) |
+| **Phase 0 + Phase 1 Total** | **90** | 1 | 0 | 2 | 87 | 0 | **MVP Launch (TVM)** |
 
 *(Phase 2 `W7`–`W8` [38 WPs], Phase 3 `W9`–`W10` [20 WPs], and Phase 4 `W11`–`W12` [9 WPs] are catalogued in [15_WORK_BREAKDOWN.md §5–§6](../15_WORK_BREAKDOWN.md) and will be appended to this board upon Gate `G1` sign-off.)*
 
@@ -28,10 +28,10 @@
 | **`W0`** | Monorepo, Infra, Docker, CI, Docs, Config, Contracts Core, App Scaffold/Tokens | **9** | 0 | 0 | 0 | 9 | 0 | `pnpm -v`, Docker up, Flutter analyze green |
 | **`W1`** | P0 DTOs + Codegen, Config i18n, DB Schema + Triggers, Domain Auth/User, Intelligence Mock, API Core, App Net/Geo, Test Helpers | **10** | 0 | 0 | 0 | 10 | 0 | `prisma migrate deploy`, `openapi.json` + Dart generated, `domain`/`intelligence` tests pass |
 | **`W2`** | Seeds (≥320), Spatial Queries, P0 APIs, App Mode/Shell, P1 Contracts, P1 DB/Domain/NL/Wrk/MCP Scaffolds, Render/R2 Infra | **13** | 0 | 0 | 0 | 13 | 0 | `prisma db seed` ok, P1 DTOs frozen in Dart, P0 APIs compile |
-| **`W3`** | P0 Auth UI + **Gate G0**, Domain Services, Media/Map/Socket `/rt` APIs, Media Workers, MCP Sanitizer/stdio, Shared Widgets & Account Screens | **17** | 17 | 0 | 0 | 0 | 0 | **`P0-QA-02` Gate G0 Passed**; Media/Map/RT modules pass unit/build |
-| **`W4`** | P1 Feature APIs, Alert/Push/Risk Workers, MCP Read Tools, All Discovery/Sell/Deals/Me/Saved/Alerts App Modules | **23** | 23 | 0 | 0 | 0 | 0 | All P1 backend modules & Flutter feature modules pass unit tests & analyzer |
-| **`W5`** | API Route/Queue Wiring, Worker Registry Wiring, Full `GoRouter`, Full `en`/`ml` ARB Parity, Beta ≥500 Seed, Ops Runbooks | **6** | 6 | 0 | 0 | 0 | 0 | Full API, Workers & Flutter app wired end-to-end; `seed_beta.ts` ≥500 active |
-| **`W6`** | OpenAPI Freeze, Integration, Concurrency (`RC-03`, `RC-05`), Workers/MCP/NL QA, Goldens, Patrol E2E, OWASP/MCP Security, Load Smoke | **12** | 12 | 0 | 0 | 0 | 0 | **Gate G1 (`01 §13.2`) Passed** |
+| **`W3`** | P0 Auth UI + **Gate G0**, Domain Services, Media/Map/Socket `/rt` APIs, Media Workers, MCP Sanitizer/stdio, Shared Widgets & Account Screens | **17** | 0 | 0 | 0 | 17 | 0 | **`P0-QA-02` Gate G0 Passed**; Media/Map/RT modules pass unit/build |
+| **`W4`** | P1 Feature APIs, Alert/Push/Risk Workers, MCP Read Tools, All Discovery/Sell/Deals/Me/Saved/Alerts App Modules | **23** | 0 | 0 | 0 | 23 | 0 | All P1 backend modules & Flutter feature modules pass unit tests & analyzer |
+| **`W5`** | API Route/Queue Wiring, Worker Registry Wiring, Full `GoRouter`, Full `en`/`ml` ARB Parity, Beta ≥500 Seed, Ops Runbooks | **6** | 0 | 0 | 0 | 6 | 0 | Full API, Workers & Flutter app wired end-to-end; `seed_beta.ts` ≥500 active |
+| **`W6`** | OpenAPI Freeze, Integration, Concurrency (`RC-03`, `RC-05`), Workers/MCP/NL QA, Goldens, Patrol E2E, OWASP/MCP Security, Load Smoke | **12** | 1 | 0 | 2 | 9 | 0 | **Gate G1 (`01 §13.2`) — external checks pending** |
 
 ---
 
@@ -108,76 +108,76 @@ The **Lead / Architect Agent** maintains this board at every wave kickoff and wa
 
 | WP ID | Title | Phase | Agent Role | Dependencies | Status | Owner | Handoff | Blocker / Notes |
 |---|---|---|---|---|---|---|---|---|
-| `P0-APP-06` | Flutter Splash, Onboarding & Auth Screens + Phase 0 Router Assembly | P0 | Flutter Feature Engineer | `P0-APP-05`, `P0-API-03` | `NOT_STARTED` | Unassigned | — | — |
-| `P0-QA-02` | Phase 0 Exit Gate (`G0`) Verification Suite (`SP-01`..`SP-06`, `RC-03`, Contract & Mode Switch) | P0 | QA Automation Engineer | `P0-DB-03`, `P0-DB-04`, `P0-API-02`, `P0-API-03`, `P0-APP-05`, `P0-QA-01` | `NOT_STARTED` | Unassigned | — | **Gate G0 Sign-Off WP** |
-| `P1-DOM-02` | `@sellox/domain` Transactional Listing Lifecycle Service | P1 | Backend Domain Engineer | `P0-DB-02`, `P0-DB-03`, `P0-DOM-02`, `P1-CNTR-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-DOM-03` | `@sellox/domain` Search, Conversation, Alert & Moderation Services | P1 | Backend Domain Engineer | `P1-DB-01`, `P1-DOM-01`, `P1-INT-01`, `P1-CNTR-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-API-01` | API Media Routes (Presigned Upload, Complete, Delete, Reorder) | P1 | Backend API Engineer | `P0-API-01`, `P0-DB-02`, `P0-DOM-02`, `P1-CNTR-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-API-02` | API Map Viewport Clustering & OSRM/Valhalla Travel ETA Routes | P1 | Backend Spatial API Engineer | `P0-API-01`, `P0-DB-03`, `P1-CNTR-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-API-03` | API Socket.IO `/rt` Realtime Gateway, Auth Handshake & Broadcaster | P1 | Backend Realtime Engineer | `P0-API-01`, `P0-DB-01`, `P1-CNTR-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-WRK-02` | Workers Media Pipeline (`mediaProcess` + `mediaGc`) | P1 | Backend Media Pipeline Engineer | `P1-WRK-01`, `P0-DB-01`, `P0-DOM-02` | `NOT_STARTED` | Unassigned | — | Resolve `REC-01` (`full_1440` vs `1600`) |
-| `P1-MCP-02` | `mcp/` Zero-Leak PII/Location Redactor, Prompt-Injection Sanitizer & Async Audit Writer | P1 | MCP Security Engineer | `P1-MCP-01`, `P1-CNTR-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-MCP-03` | `@sellox/mcp-stdio` Local CLI Bridge (`npx @sellox/mcp-stdio`) | P1 | MCP Tooling Engineer | `P0-INFRA-01`, `P0-INFRA-02`, `P0-CNTR-01`, `P1-CNTR-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-APP-01` | Flutter Shared Cards, BlurHash Image, Pins, Safety Banner & Fair-Price Badge | P1 | Flutter UI Component Engineer | `P0-APP-02`, `P0-APP-05`, `P1-CNTR-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-APP-02` | Flutter Schema-Driven Dynamic Form & Facet Filter Sheet Widgets | P1 | Flutter Dynamic Schema UI Engineer | `P0-APP-02`, `P0-APP-05`, `P1-CNTR-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-APP-03` | Flutter Foreground Location Service & Bounded Map Tile Disk Cache | P1 | Flutter Geo & Map Infrastructure Engineer | `P0-APP-03`, `P0-APP-04` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-APP-04` | Flutter Realtime Socket `/rt`, Presigned Upload Manager & FCM Push Router | P1 | Flutter Realtime & Media Engineer | `P0-APP-03`, `P0-APP-05`, `P1-CNTR-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-APP-05` | Flutter Connect Your AI Feature (`features/ai_connect/` — `/me/ai`) | P1 | Flutter Feature Engineer | `P0-APP-03`, `P0-APP-05`, `P1-CNTR-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-APP-06` | Flutter Verification Centre Feature (`features/verification/` — `/me/verification`) | P1 | Flutter Feature Engineer | `P0-APP-03`, `P0-APP-05`, `P1-CNTR-01` | `NOT_STARTED` | Unassigned | — | Resolve `REC-03` (Verification routes) |
-| `P1-APP-07` | Flutter Settings, Blocks, DPDP Export/Delete & Legal (`features/settings/` — `/me/settings`) | P1 | Flutter Feature Engineer | `P0-APP-02`, `P0-APP-03`, `P0-APP-05`, `P1-CNTR-01` | `NOT_STARTED` | Unassigned | — | — |
+| `P0-APP-06` | Flutter Splash, Onboarding & Auth Screens + Phase 0 Router Assembly | P0 | Flutter Feature Engineer | `P0-APP-05`, `P0-API-03` | `DONE` | W3-Done | [P0-APP-06.md](./HANDOFFS/P0-APP-06.md) | — |
+| `P0-QA-02` | Phase 0 Exit Gate (`G0`) Verification Suite (`SP-01`..`SP-06`, `RC-03`, Contract & Mode Switch) | P0 | QA Automation Engineer | `P0-DB-03`, `P0-DB-04`, `P0-API-02`, `P0-API-03`, `P0-APP-05`, `P0-QA-01` | `DONE` | W3-Done | [P0-QA-02.md](./HANDOFFS/P0-QA-02.md) | **Gate G0 Sign-Off WP** |
+| `P1-DOM-02` | `@sellox/domain` Transactional Listing Lifecycle Service | P1 | Backend Domain Engineer | `P0-DB-02`, `P0-DB-03`, `P0-DOM-02`, `P1-CNTR-01` | `DONE` | W3-Done | [P1-DOM-02.md](./HANDOFFS/P1-DOM-02.md) | — |
+| `P1-DOM-03` | `@sellox/domain` Search, Conversation, Alert & Moderation Services | P1 | Backend Domain Engineer | `P1-DB-01`, `P1-DOM-01`, `P1-INT-01`, `P1-CNTR-01` | `DONE` | W3-Done | [P1-DOM-03.md](./HANDOFFS/P1-DOM-03.md) | — |
+| `P1-API-01` | API Media Routes (Presigned Upload, Complete, Delete, Reorder) | P1 | Backend API Engineer | `P0-API-01`, `P0-DB-02`, `P0-DOM-02`, `P1-CNTR-01` | `DONE` | W3-Done | [P1-API-01.md](./HANDOFFS/P1-API-01.md) | — |
+| `P1-API-02` | API Map Viewport Clustering & OSRM/Valhalla Travel ETA Routes | P1 | Backend Spatial API Engineer | `P0-API-01`, `P0-DB-03`, `P1-CNTR-01` | `DONE` | W3-Done | [P1-API-02.md](./HANDOFFS/P1-API-02.md) | — |
+| `P1-API-03` | API Socket.IO `/rt` Realtime Gateway, Auth Handshake & Broadcaster | P1 | Backend Realtime Engineer | `P0-API-01`, `P0-DB-01`, `P1-CNTR-01` | `DONE` | W3-Done | [P1-API-03.md](./HANDOFFS/P1-API-03.md) | — |
+| `P1-WRK-02` | Workers Media Pipeline (`mediaProcess` + `mediaGc`) | P1 | Backend Media Pipeline Engineer | `P1-WRK-01`, `P0-DB-01`, `P0-DOM-02` | `DONE` | W3-Done | [P1-WRK-02.md](./HANDOFFS/P1-WRK-02.md) | Resolve `REC-01` (`full_1440` vs `1600`) |
+| `P1-MCP-02` | `mcp/` Zero-Leak PII/Location Redactor, Prompt-Injection Sanitizer & Async Audit Writer | P1 | MCP Security Engineer | `P1-MCP-01`, `P1-CNTR-01` | `DONE` | W3-Done | [P1-MCP-02.md](./HANDOFFS/P1-MCP-02.md) | — |
+| `P1-MCP-03` | `@sellox/mcp-stdio` Local CLI Bridge (`npx @sellox/mcp-stdio`) | P1 | MCP Tooling Engineer | `P0-INFRA-01`, `P0-INFRA-02`, `P0-CNTR-01`, `P1-CNTR-01` | `DONE` | W3-Done | [P1-MCP-03.md](./HANDOFFS/P1-MCP-03.md) | — |
+| `P1-APP-01` | Flutter Shared Cards, BlurHash Image, Pins, Safety Banner & Fair-Price Badge | P1 | Flutter UI Component Engineer | `P0-APP-02`, `P0-APP-05`, `P1-CNTR-01` | `DONE` | W3-Done | [P1-APP-01.md](./HANDOFFS/P1-APP-01.md) | — |
+| `P1-APP-02` | Flutter Schema-Driven Dynamic Form & Facet Filter Sheet Widgets | P1 | Flutter Dynamic Schema UI Engineer | `P0-APP-02`, `P0-APP-05`, `P1-CNTR-01` | `DONE` | W3-Done | [P1-APP-02.md](./HANDOFFS/P1-APP-02.md) | — |
+| `P1-APP-03` | Flutter Foreground Location Service & Bounded Map Tile Disk Cache | P1 | Flutter Geo & Map Infrastructure Engineer | `P0-APP-03`, `P0-APP-04` | `DONE` | W3-Done | [P1-APP-03.md](./HANDOFFS/P1-APP-03.md) | — |
+| `P1-APP-04` | Flutter Realtime Socket `/rt`, Presigned Upload Manager & FCM Push Router | P1 | Flutter Realtime & Media Engineer | `P0-APP-03`, `P0-APP-05`, `P1-CNTR-01` | `DONE` | W3-Done | [P1-APP-04.md](./HANDOFFS/P1-APP-04.md) | — |
+| `P1-APP-05` | Flutter Connect Your AI Feature (`features/ai_connect/` — `/me/ai`) | P1 | Flutter Feature Engineer | `P0-APP-03`, `P0-APP-05`, `P1-CNTR-01` | `DONE` | W3-Done | [P1-APP-05.md](./HANDOFFS/P1-APP-05.md) | — |
+| `P1-APP-06` | Flutter Verification Centre Feature (`features/verification/` — `/me/verification`) | P1 | Flutter Feature Engineer | `P0-APP-03`, `P0-APP-05`, `P1-CNTR-01` | `DONE` | W3-Done | [P1-APP-06.md](./HANDOFFS/P1-APP-06.md) | Resolve `REC-03` (Verification routes) |
+| `P1-APP-07` | Flutter Settings, Blocks, DPDP Export/Delete & Legal (`features/settings/` — `/me/settings`) | P1 | Flutter Feature Engineer | `P0-APP-02`, `P0-APP-03`, `P0-APP-05`, `P1-CNTR-01` | `DONE` | W3-Done | [P1-APP-07.md](./HANDOFFS/P1-APP-07.md) | — |
 
 ### Wave `W4` — Phase 1 Feature APIs, Alert/Push/Risk Workers, MCP Read Tools & Flutter Feature Modules (23 WPs)
 
 | WP ID | Title | Phase | Agent Role | Dependencies | Status | Owner | Handoff | Blocker / Notes |
 |---|---|---|---|---|---|---|---|---|
-| `P1-API-04` | API Listings CRUD, Lifecycle, Similar, View Tracking & Compare | P1 | Backend API Engineer | `P1-DOM-02`, `P0-DB-03`, `P1-CNTR-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-API-05` | API Search (Structured + NL Parse) & Baseline Market Stats | P1 | Backend Search API Engineer | `P1-DOM-03`, `P1-DB-01`, `P1-INT-01`, `P1-CNTR-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-API-06` | API Watchlist & Saved Searches Routes | P1 | Backend API Engineer | `P1-DOM-03`, `P0-DB-01`, `P1-CNTR-01` | `NOT_STARTED` | Unassigned | — | Resolve `REC-02` (Saved Search cap) |
-| `P1-API-07` | API Notifications, Public Users/Blocks, Reports & Grievances | P1 | Backend API Engineer | `P1-DOM-03`, `P1-API-03`, `P1-CNTR-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-API-08` | API Me Inventory/Stats/Blocks, Email Verification & DPDP Export/Delete | P1 | Backend Account & Privacy API Engineer | `P1-DOM-03`, `P0-DB-03`, `P1-CNTR-01` | `NOT_STARTED` | Unassigned | — | Resolve `REC-03` (Verification routes) |
-| `P1-API-09` | API Conversations & Realtime Messages | P1 | Backend Chat & Realtime API Engineer | `P1-DOM-03`, `P1-API-03`, `P0-DB-03`, `P1-CNTR-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-API-10` | API AI Connect (PAT/Audit/Status) & P1 Minimal Internal Moderation Endpoints | P1 | Backend MCP & Moderation API Engineer | `P1-DOM-03`, `P0-DB-01`, `P1-DB-01`, `P1-CNTR-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-WRK-03` | Workers Saved-Search Instant Matcher & Daily Digest Scheduler | P1 | Backend Workers Engineer | `P1-WRK-01`, `P1-DB-01`, `P1-DOM-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-WRK-04` | Workers Listing Expiry Sweep & FCM Push Delivery | P1 | Backend Workers Engineer | `P1-WRK-01`, `P0-DOM-02`, `P0-CNTR-03` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-WRK-05` | Workers Phase 1 Risk Scan, MCP Audit Daily Rollup & DPDP Media Purge | P1 | Backend Trust & Workers Engineer | `P1-WRK-01`, `P1-DB-01`, `P1-INT-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-MCP-04` | MCP Phase 1 Read Tools (`7+1` Tools & `FEATURE_MCP_WRITES=false` Guard) | P1 | MCP Tools Engineer | `P1-MCP-01`, `P1-MCP-02`, `P0-DB-03`, `P1-DB-01`, `P1-CNTR-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-APP-08` | Flutter Explore Map Feature (`features/explore/` — `/explore`) | P1 | Flutter Map Feature Engineer | `P0-APP-06`, `P1-APP-01`, `P1-APP-02`, `P1-APP-03` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-APP-09` | Flutter Browse & Schema Facets Feature (`features/browse/` — `/browse`) | P1 | Flutter Feature Engineer | `P0-APP-06`, `P1-APP-01`, `P1-APP-02` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-APP-10` | Flutter Unified Search Feature (`features/search/` — `/search`) | P1 | Flutter Search Feature Engineer | `P0-APP-06`, `P1-APP-01`, `P1-APP-02` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-APP-11` | Flutter Side-by-Side Compare Feature (`features/compare/` — `/compare`) | P1 | Flutter Feature Engineer | `P0-APP-06`, `P1-APP-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-APP-12` | Flutter Listing Detail & Fullscreen Media Gallery (`features/listing/` — `/listing/:id`) | P1 | Flutter Feature Engineer | `P0-APP-06`, `P1-APP-01`, `P1-APP-03` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-APP-13` | Flutter Public Seller Profile (`features/seller/` — `/seller/:id`) | P1 | Flutter Feature Engineer | `P0-APP-06`, `P1-APP-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-APP-14` | Flutter Notifications Centre (`features/notifications/` — `/notifications`) | P1 | Flutter Feature Engineer | `P0-APP-06`, `P1-APP-04` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-APP-15` | Flutter Sell Wizard & Real Estate Plot Boundary Drawer (`features/sell/` — `/sell`) | P1 | Flutter Sell & Geo Canvas Engineer | `P0-APP-06`, `P1-APP-01..04` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-APP-16` | Flutter Deals Hub & Realtime Chat Thread (`features/deals/` — `/deals`) | P1 | Flutter Chat & Realtime Engineer | `P0-APP-06`, `P1-APP-01`, `P1-APP-04` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-APP-17` | Flutter Me Hub & Seller Inventory Dashboard (`features/me/` — `/me`, `/me/listings`) | P1 | Flutter Feature Engineer | `P0-APP-06`, `P1-APP-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-APP-18` | Flutter Saved / Watchlist Feature (`features/saved/` — `/me/saved`) | P1 | Flutter Feature Engineer | `P0-APP-06`, `P1-APP-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-APP-19` | Flutter Saved Searches & Alerts Feature (`features/alerts/` — `/me/alerts`) | P1 | Flutter Feature Engineer | `P0-APP-06`, `P1-APP-01`, `P1-APP-02` | `NOT_STARTED` | Unassigned | — | — |
+| `P1-API-04` | API Listings CRUD, Lifecycle, Similar, View Tracking & Compare | P1 | Backend API Engineer | `P1-DOM-02`, `P0-DB-03`, `P1-CNTR-01` | `DONE` | W4-Done | [P1-API-04.md](./HANDOFFS/P1-API-04.md) | — |
+| `P1-API-05` | API Search (Structured + NL Parse) & Baseline Market Stats | P1 | Backend Search API Engineer | `P1-DOM-03`, `P1-DB-01`, `P1-INT-01`, `P1-CNTR-01` | `DONE` | W4-Done | [P1-API-05.md](./HANDOFFS/P1-API-05.md) | — |
+| `P1-API-06` | API Watchlist & Saved Searches Routes | P1 | Backend API Engineer | `P1-DOM-03`, `P0-DB-01`, `P1-CNTR-01` | `DONE` | W4-Done | [P1-API-06.md](./HANDOFFS/P1-API-06.md) | Resolve `REC-02` (Saved Search cap) |
+| `P1-API-07` | API Notifications, Public Users/Blocks, Reports & Grievances | P1 | Backend API Engineer | `P1-DOM-03`, `P1-API-03`, `P1-CNTR-01` | `DONE` | W4-Done | [P1-API-07.md](./HANDOFFS/P1-API-07.md) | — |
+| `P1-API-08` | API Me Inventory/Stats/Blocks, Email Verification & DPDP Export/Delete | P1 | Backend Account & Privacy API Engineer | `P1-DOM-03`, `P0-DB-03`, `P1-CNTR-01` | `DONE` | W4-Done | [P1-API-08.md](./HANDOFFS/P1-API-08.md) | Resolve `REC-03` (Verification routes) |
+| `P1-API-09` | API Conversations & Realtime Messages | P1 | Backend Chat & Realtime API Engineer | `P1-DOM-03`, `P1-API-03`, `P0-DB-03`, `P1-CNTR-01` | `DONE` | W4-Done | [P1-API-09.md](./HANDOFFS/P1-API-09.md) | — |
+| `P1-API-10` | API AI Connect (PAT/Audit/Status) & P1 Minimal Internal Moderation Endpoints | P1 | Backend MCP & Moderation API Engineer | `P1-DOM-03`, `P0-DB-01`, `P1-DB-01`, `P1-CNTR-01` | `DONE` | W4-Done | [P1-API-10.md](./HANDOFFS/P1-API-10.md) | — |
+| `P1-WRK-03` | Workers Saved-Search Instant Matcher & Daily Digest Scheduler | P1 | Backend Workers Engineer | `P1-WRK-01`, `P1-DB-01`, `P1-DOM-01` | `DONE` | W4-Done | [P1-WRK-03.md](./HANDOFFS/P1-WRK-03.md) | — |
+| `P1-WRK-04` | Workers Listing Expiry Sweep & FCM Push Delivery | P1 | Backend Workers Engineer | `P1-WRK-01`, `P0-DOM-02`, `P0-CNTR-03` | `DONE` | W4-Done | [P1-WRK-04.md](./HANDOFFS/P1-WRK-04.md) | — |
+| `P1-WRK-05` | Workers Phase 1 Risk Scan, MCP Audit Daily Rollup & DPDP Media Purge | P1 | Backend Trust & Workers Engineer | `P1-WRK-01`, `P1-DB-01`, `P1-INT-01` | `DONE` | W4-Done | [P1-WRK-05.md](./HANDOFFS/P1-WRK-05.md) | — |
+| `P1-MCP-04` | MCP Phase 1 Read Tools (`7+1` Tools & `FEATURE_MCP_WRITES=false` Guard) | P1 | MCP Tools Engineer | `P1-MCP-01`, `P1-MCP-02`, `P0-DB-03`, `P1-DB-01`, `P1-CNTR-01` | `DONE` | W4-Done | [P1-MCP-04.md](./HANDOFFS/P1-MCP-04.md) | — |
+| `P1-APP-08` | Flutter Explore Map Feature (`features/explore/` — `/explore`) | P1 | Flutter Map Feature Engineer | `P0-APP-06`, `P1-APP-01`, `P1-APP-02`, `P1-APP-03` | `DONE` | W4-Done | [P1-APP-08.md](./HANDOFFS/P1-APP-08.md) | — |
+| `P1-APP-09` | Flutter Browse & Schema Facets Feature (`features/browse/` — `/browse`) | P1 | Flutter Feature Engineer | `P0-APP-06`, `P1-APP-01`, `P1-APP-02` | `DONE` | W4-Done | [P1-APP-09.md](./HANDOFFS/P1-APP-09.md) | — |
+| `P1-APP-10` | Flutter Unified Search Feature (`features/search/` — `/search`) | P1 | Flutter Search Feature Engineer | `P0-APP-06`, `P1-APP-01`, `P1-APP-02` | `DONE` | W4-Done | [P1-APP-10.md](./HANDOFFS/P1-APP-10.md) | — |
+| `P1-APP-11` | Flutter Side-by-Side Compare Feature (`features/compare/` — `/compare`) | P1 | Flutter Feature Engineer | `P0-APP-06`, `P1-APP-01` | `DONE` | W4-Done | [P1-APP-11.md](./HANDOFFS/P1-APP-11.md) | — |
+| `P1-APP-12` | Flutter Listing Detail & Fullscreen Media Gallery (`features/listing/` — `/listing/:id`) | P1 | Flutter Feature Engineer | `P0-APP-06`, `P1-APP-01`, `P1-APP-03` | `DONE` | W4-Done | [P1-APP-12.md](./HANDOFFS/P1-APP-12.md) | — |
+| `P1-APP-13` | Flutter Public Seller Profile (`features/seller/` — `/seller/:id`) | P1 | Flutter Feature Engineer | `P0-APP-06`, `P1-APP-01` | `DONE` | W4-Done | [P1-APP-13.md](./HANDOFFS/P1-APP-13.md) | — |
+| `P1-APP-14` | Flutter Notifications Centre (`features/notifications/` — `/notifications`) | P1 | Flutter Feature Engineer | `P0-APP-06`, `P1-APP-04` | `DONE` | W4-Done | [P1-APP-14.md](./HANDOFFS/P1-APP-14.md) | — |
+| `P1-APP-15` | Flutter Sell Wizard & Real Estate Plot Boundary Drawer (`features/sell/` — `/sell`) | P1 | Flutter Sell & Geo Canvas Engineer | `P0-APP-06`, `P1-APP-01..04` | `DONE` | W4-Done | [P1-APP-15.md](./HANDOFFS/P1-APP-15.md) | — |
+| `P1-APP-16` | Flutter Deals Hub & Realtime Chat Thread (`features/deals/` — `/deals`) | P1 | Flutter Chat & Realtime Engineer | `P0-APP-06`, `P1-APP-01`, `P1-APP-04` | `DONE` | W4-Done | [P1-APP-16.md](./HANDOFFS/P1-APP-16.md) | — |
+| `P1-APP-17` | Flutter Me Hub & Seller Inventory Dashboard (`features/me/` — `/me`, `/me/listings`) | P1 | Flutter Feature Engineer | `P0-APP-06`, `P1-APP-01` | `DONE` | W4-Done | [P1-APP-17.md](./HANDOFFS/P1-APP-17.md) | — |
+| `P1-APP-18` | Flutter Saved / Watchlist Feature (`features/saved/` — `/me/saved`) | P1 | Flutter Feature Engineer | `P0-APP-06`, `P1-APP-01` | `DONE` | W4-Done | [P1-APP-18.md](./HANDOFFS/P1-APP-18.md) | — |
+| `P1-APP-19` | Flutter Saved Searches & Alerts Feature (`features/alerts/` — `/me/alerts`) | P1 | Flutter Feature Engineer | `P0-APP-06`, `P1-APP-01`, `P1-APP-02` | `DONE` | W4-Done | [P1-APP-19.md](./HANDOFFS/P1-APP-19.md) | — |
 
 ### Wave `W5` — Runtime Wiring, Full Router/ARB Parity, Beta Seed & Ops Runbooks (6 WPs)
 
 | WP ID | Title | Phase | Agent Role | Dependencies | Status | Owner | Handoff | Blocker / Notes |
 |---|---|---|---|---|---|---|---|---|
-| `P1-API-11` | API Phase 1 Module Registry, Queue Producers & End-to-End Boot Wiring | P1 | Backend Integration Architect | `P0-API-02`, `P0-API-03`, `P1-API-01..10` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-WRK-06` | Workers Phase 1 Processor & Singleton Scheduler Wiring | P1 | Backend Workers Integrator | `P1-WRK-01..05` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-APP-20` | Full `GoRouter` Phase 1 Route Composition & Deep-Link Wiring | P1 | Flutter Integration Architect | `P0-APP-06`, `P1-APP-05..19` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-APP-21` | Complete Bilingual (`en`/`ml`) ARB Parity & Accessibility Polish | P1 | Flutter i18n & Accessibility Engineer | `P1-APP-05..19` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-DB-02` | Beta Launch Supply Seed (≥500 Active Thiruvananthapuram Listings) | P1 | Database / Supply Data Engineer | `P0-DB-04` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-DOCS-01` | Phase 1 Moderation Ops Runbook, MCP Setup Guide & Store Compliance Docs | P1 | Technical Writer / Ops Lead | `P1-API-10`, `P1-MCP-03`, `P1-INFRA-01` | `NOT_STARTED` | Unassigned | — | — |
+| `P1-API-11` | API Phase 1 Module Registry, Queue Producers & End-to-End Boot Wiring | P1 | Backend Integration Architect | `P0-API-02`, `P0-API-03`, `P1-API-01..10` | `DONE` | W5-Done | [P1-API-11.md](./HANDOFFS/P1-API-11.md) | — |
+| `P1-WRK-06` | Workers Phase 1 Processor & Singleton Scheduler Wiring | P1 | Backend Workers Integrator | `P1-WRK-01..05` | `DONE` | W5-Done | [P1-WRK-06.md](./HANDOFFS/P1-WRK-06.md) | — |
+| `P1-APP-20` | Full `GoRouter` Phase 1 Route Composition & Deep-Link Wiring | P1 | Flutter Integration Architect | `P0-APP-06`, `P1-APP-05..19` | `DONE` | W5-Done | [P1-APP-20.md](./HANDOFFS/P1-APP-20.md) | — |
+| `P1-APP-21` | Complete Bilingual (`en`/`ml`) ARB Parity & Accessibility Polish | P1 | Flutter i18n & Accessibility Engineer | `P1-APP-05..19` | `DONE` | W5-Done | [P1-APP-21.md](./HANDOFFS/P1-APP-21.md) | — |
+| `P1-DB-02` | Beta Launch Supply Seed (≥500 Active Thiruvananthapuram Listings) | P1 | Database / Supply Data Engineer | `P0-DB-04` | `DONE` | W5-Done | [P1-DB-02.md](./HANDOFFS/P1-DB-02.md) | — |
+| `P1-DOCS-01` | Phase 1 Moderation Ops Runbook, MCP Setup Guide & Store Compliance Docs | P1 | Technical Writer / Ops Lead | `P1-API-10`, `P1-MCP-03`, `P1-INFRA-01` | `DONE` | W5-Done | [P1-DOCS-01.md](./HANDOFFS/P1-DOCS-01.md) | — |
 
 ### Wave `W6` — Phase 1 MVP Release Gate (`G1`): Contract Freeze, QA, Security, Goldens, Patrol & Load (12 WPs)
 
 | WP ID | Title | Phase | Agent Role | Dependencies | Status | Owner | Handoff | Blocker / Notes |
 |---|---|---|---|---|---|---|---|---|
-| `P1-CNTR-02` | Phase 1 OpenAPI Freeze, `oasdiff` Guard & Dart Fixture Validation | P1 | Contracts & Release Engineer | `P1-API-11`, `P1-APP-20` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-QA-01` | API Phase 1 Integration & Strict Zod Response Suite | P1 | Backend QA Engineer | `P1-API-11`, `P0-QA-01`, `P0-DB-04` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-QA-02` | API Phase 1 Concurrency & Idempotency Race Suite (`RC-03`, `RC-05`) | P1 | Backend Reliability Engineer | `P1-API-11`, `P0-QA-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-QA-03` | Workers Phase 1 Integration Suite (`media`, `alerts`, `expire`, `push`, `purge`) | P1 | Backend Workers QA Engineer | `P1-WRK-06`, `P0-QA-01`, `P0-DB-04` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-QA-04` | MCP Phase 1 Protocol, Scope, Quota & `mcp-stdio` Verification Suite | P1 | MCP QA Engineer | `P1-MCP-03`, `P1-MCP-04`, `P0-QA-01`, `P0-DB-04` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-QA-05` | Intelligence NL Pre-Parser Bilingual & Manglish Eval Suite | P1 | AI / Search Eval Engineer | `P1-INT-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-QA-06` | Flutter Provider & Repository Unit Test Integration Suite | P1 | Flutter QA Engineer | `P1-APP-20`, `P1-APP-21` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-QA-07` | Flutter 4-Variant Golden Matrix & Accessibility (`WCAG 2.1 AA`) Suite | P1 | Flutter Accessibility & Visual QA Engineer | `P1-APP-20`, `P1-APP-21` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-QA-08` | Patrol End-to-End Phase 1 Critical Journeys Suite (`J-01`..`J-22` P1 Subset) | P1 | Mobile E2E Automation Engineer | `P1-API-11`, `P1-WRK-06`, `P1-MCP-04`, `P1-APP-20`, `P1-APP-21`, `P0-DB-04` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-SEC-01` | OWASP API Top-10, SQLi/BOLA/BFLA & Privacy Leak Security Suite | P1 | Application Security Engineer | `P1-API-11`, `P0-QA-01`, `P0-DB-04` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-SEC-02` | MCP Phase 1 Security, Redaction, Session Hijack & Secret Scan Suite | P1 | AI / MCP Security Engineer | `P1-MCP-04`, `P0-QA-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-QA-09` | Phase 1 Load Smoke (`k6`) & MVP Release Gate Sign-Off Report | P1 | Performance / Release QA Lead | `P1-API-11`, `P1-WRK-06`, `P1-MCP-04`, `P1-DB-02`, `P1-APP-20` | `NOT_STARTED` | Unassigned | — | **Gate G1 Sign-Off WP** |
+| `P1-CNTR-02` | Phase 1 OpenAPI Freeze, `oasdiff` Guard & Dart Fixture Validation | P1 | Contracts & Release Engineer | `P1-API-11`, `P1-APP-20` | `IN_REVIEW` | W6-Lead | — | Zero git drift on `openapi.json` & generated Dart; `oasdiff` CLI not installed on host |
+| `P1-QA-01` | API Phase 1 Integration & Strict Zod Response Suite | P1 | Backend QA Engineer | `P1-API-11`, `P0-QA-01`, `P0-DB-04` | `DONE` | W6-API | [P1-QA-01.md](./HANDOFFS/P1-QA-01.md) | 6/6 PASS (fixed `phoneVerified` & `PAUSED` renew bugs) |
+| `P1-QA-02` | API Phase 1 Concurrency & Idempotency Race Suite (`RC-03`, `RC-05`) | P1 | Backend Reliability Engineer | `P1-API-11`, `P0-QA-01` | `DONE` | W6-API | [P1-QA-02.md](./HANDOFFS/P1-QA-02.md) | 3/3 PASS (`RC-03`, `RC-05`, parallel `Idempotency-Key`) |
+| `P1-QA-03` | Workers Phase 1 Integration Suite (`media`, `alerts`, `expire`, `push`, `purge`) | P1 | Backend Workers QA Engineer | `P1-WRK-06`, `P0-QA-01`, `P0-DB-04` | `DONE` | W6-Wrk-MCP | [P1-QA-03.md](./HANDOFFS/P1-QA-03.md) | 7/7 PASS |
+| `P1-QA-04` | MCP Phase 1 Protocol, Scope, Quota & `mcp-stdio` Verification Suite | P1 | MCP QA Engineer | `P1-MCP-03`, `P1-MCP-04`, `P0-QA-01`, `P0-DB-04` | `DONE` | W6-Wrk-MCP | [P1-QA-04.md](./HANDOFFS/P1-QA-04.md) | 9/9 PASS (MCP HTTP + stdio bridge) |
+| `P1-QA-05` | Intelligence NL Pre-Parser Bilingual & Manglish Eval Suite | P1 | AI / Search Eval Engineer | `P1-INT-01` | `DONE` | W6-Wrk-MCP | [P1-QA-05.md](./HANDOFFS/P1-QA-05.md) | 2/2 PASS (`F1=98.13%`, `p95=6.910ms`) |
+| `P1-QA-06` | Flutter Provider & Repository Unit Test Integration Suite | P1 | Flutter QA Engineer | `P1-APP-20`, `P1-APP-21` | `DONE` | W6-Flutter | [P1-QA-06.md](./HANDOFFS/P1-QA-06.md) | 8/8 PASS, 0 analyzer issues |
+| `P1-QA-07` | Flutter 4-Variant Golden Matrix & Accessibility (`WCAG 2.1 AA`) Suite | P1 | Flutter Accessibility & Visual QA Engineer | `P1-APP-20`, `P1-APP-21` | `DONE` | W6-Flutter | [P1-QA-07.md](./HANDOFFS/P1-QA-07.md) | 28/28 a11y PASS (`2.0x` scale, `en`/`ml`, light/dark); PNG goldens deferred |
+| `P1-QA-08` | Patrol End-to-End Phase 1 Critical Journeys Suite (`J-01`..`J-22` P1 Subset) | P1 | Mobile E2E Automation Engineer | `P1-API-11`, `P1-WRK-06`, `P1-MCP-04`, `P1-APP-20`, `P1-APP-21`, `P0-DB-04` | `NOT_STARTED` | Unassigned | — | Deferred: requires Android emulator / device runtime |
+| `P1-SEC-01` | OWASP API Top-10, SQLi/BOLA/BFLA & Privacy Leak Security Suite | P1 | Application Security Engineer | `P1-API-11`, `P0-QA-01`, `P0-DB-04` | `DONE` | W6-API | [P1-SEC-01.md](./HANDOFFS/P1-SEC-01.md) | 9/9 PASS |
+| `P1-SEC-02` | MCP Phase 1 Security, Redaction, Session Hijack & Secret Scan Suite | P1 | AI / MCP Security Engineer | `P1-MCP-04`, `P0-QA-01` | `DONE` | W6-Wrk-MCP | [P1-SEC-02.md](./HANDOFFS/P1-SEC-02.md) | 4/4 PASS + `.gitleaks.toml` (CLI binary not installed) |
+| `P1-QA-09` | Phase 1 Load Smoke (`k6`) & MVP Release Gate Sign-Off Report | P1 | Performance / Release QA Lead | `P1-API-11`, `P1-WRK-06`, `P1-MCP-04`, `P1-DB-02`, `P1-APP-20` | `IN_REVIEW` | W6-Lead | [P1-QA-09.md](./HANDOFFS/P1-QA-09.md) | **Gate G1 Sign-Off Report** (`k6`, `gitleaks`, `oasdiff`, Patrol, goldens & APK pending CI/host) |

@@ -85,7 +85,7 @@ export function parseBridgeConfig(
     }
   }
 
-  let validatedUrl = DEFAULT_MCP_URL;
+  let validatedUrl: string = DEFAULT_MCP_URL;
   try {
     const parsed = new URL(rawUrl);
     if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
@@ -102,7 +102,7 @@ export function parseBridgeConfig(
     writeStderr(stderr, `Unsupported SELLOX_LANG "${rawLang}"; defaulting to "en"`);
   }
 
-  let timeoutMs = DEFAULT_TIMEOUT_MS;
+  let timeoutMs: number = DEFAULT_TIMEOUT_MS;
   if (rawTimeout !== undefined && rawTimeout.length > 0) {
     const parsedTimeout = Number.parseInt(rawTimeout, 10);
     if (Number.isFinite(parsedTimeout) && parsedTimeout > 0) {

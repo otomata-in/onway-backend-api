@@ -1,0 +1,27 @@
+title = "Sell-Ox Secret Scanning Configuration"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "sellox-personal-access-token"
+description = "Sell-Ox Personal Access Token (sx_pat_*)"
+regex = '''\bsx_pat_[A-Za-z0-9_-]{24,}\b'''
+tags = ["secret", "sellox", "mcp", "pat"]
+
+[[rules]]
+id = "sellox-jwt-secret-assignment"
+description = "Hardcoded Sell-Ox JWT or refresh pepper secret"
+regex = '''(?i)(?:JWT_ACCESS_SECRET|JWT_REFRESH_PEPPER|LOCATION_FUZZ_SECRET|OTP_HMAC_SECRET)\s*[:=]\s*['"](?!change[-_]?me|test[-_]|dev[-_]|example|\$\{)[^'"]{24,}['"]'''
+tags = ["secret", "sellox", "auth"]
+
+[allowlist]
+description = "Ignore test fixtures, docs, env examples, and lockfiles"
+paths = [
+  '''(^|/)docs/''',
+  '''(^|/)test/''',
+  '''\.test\.ts$''',
+  '''\.env\.example$''',
+  '''pnpm-lock\.yaml$''',
+  '''packages/test-helpers/''',
+]

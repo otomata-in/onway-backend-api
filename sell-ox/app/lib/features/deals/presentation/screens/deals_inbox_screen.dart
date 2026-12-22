@@ -1,0 +1,488 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:sellox/core/api/generated/enums.dart';
+import 'package:sellox/core/mode/active_mode_provider.dart';
+import 'package:sellox/core/mode/mode_config_provider.dart';
+import 'package:sellox/core/router/route_paths.dart';
+import 'package:sellox/core/theme/sellox_colors.dart';
+import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
+import 'package:sellox/core/theme/sellox_typography.dart';
+import 'package:sellox/core/utils/inr_formatter.dart';
+import 'package:sellox/core/utils/ist_date_formatter.dart';
+import 'package:sellox/core/widgets/mode_top_bar.dart';
+import 'package:sellox/core/widgets/sx_offline_banner.dart';
+import 'package:sellox/features/deals/application/deals_inbox_controller.dart';
+import 'package:sellox/features/deals/domain/deals_models.dart';
+import 'package:sellox/features/deals/presentation/deals_strings.dart';
+
+/// Unified All / Buying / Selling Deals Hub (`/deals`, `P1-APP-16`, `09 §2`).
+class DealsInboxScreen extends ConsumerStatefulWidget {
+  const DealsInboxScreen({super.key, this.initialRole});
+
+  final String? initialRole;
+
+  @override
+  ConsumerState<DealsInboxScreen> createState() => _DealsInboxScreenState();
+}
+
+class _DealsInboxScreenState extends ConsumerState<DealsInboxScreen> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final notifier = ref.read(dealsInboxControllerProvider.notifier);
+      final parsedRole = DealsRoleFilter.fromQuery(widget.initialRole);
+      if (parsedRole != DealsRoleFilter.all) {
+        notifier.setRoleFilter(parsedRole);
+      } else {
+        notifier.loadInitial();
+      }
+    });
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 300) {
+      ref.read(dealsInboxControllerProvider.notifier).loadMore();
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context);
+    final isMl = locale.languageCode == 'ml';
+    final s = DealsStrings.of(isMl);
+    final ext = SellOxModeThemeExtension.of(context);
+    final state = ref.watch(dealsInboxControllerProvider);
+    final notifier = ref.read(dealsInboxControllerProvider.notifier);
+    final activeMode = ref.watch(activeModeProvider);
+    final modeDef = ref.watch(
+      modeConfigProvider.select((c) => c.modeFor(activeMode)),
+    );
+
+    return Scaffold(
+      appBar: ModeTopBar(
+        unreadNotificationsCount: state.unread.unreadNotifications,
+        onSearchTap: () => context.push(RoutePaths.search),
+        onNotificationsTap: () => context.push(RoutePaths.notifications),
+      ),
+      body: Column(
+        children: <Widget>[
+          SxOfflineBanner(
+            isOffline: state.isOffline,
+            onRetry: notifier.refresh,
+          ),
+          if (state.unread.pendingAgentActions > 0)
+            _AgentActionPendingBanner(
+              label: s.pendingAgentBanner(state.unread.pendingAgentActions),
+              ctaLabel: s.review,
+              onTap: () => context.push(RoutePaths.agentActionsInbox),
+            ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(
+              horizontal: SellOxSpacing.md,
+              vertical: SellOxSpacing.sm,
+            ),
+            child: Row(
+              children: <Widget>[
+                ChoiceChip(
+                  label: Text(s.roleAll),
+                  selected: state.role == DealsRoleFilter.all,
+                  onSelected: (_) => notifier.setRoleFilter(DealsRoleFilter.all),
+                ),
+                const SizedBox(width: SellOxSpacing.xs),
+                ChoiceChip(
+                  label: Text(s.roleBuying),
+                  selected: state.role == DealsRoleFilter.buyer,
+                  onSelected: (_) =>
+                      notifier.setRoleFilter(DealsRoleFilter.buyer),
+                ),
+                const SizedBox(width: SellOxSpacing.xs),
+                ChoiceChip(
+                  label: Text(s.roleSelling),
+                  selected: state.role == DealsRoleFilter.seller,
+                  onSelected: (_) =>
+                      notifier.setRoleFilter(DealsRoleFilter.seller),
+                ),
+                const SizedBox(width: SellOxSpacing.sm),
+                FilterChip(
+                  label: Text(
+                    state.status == DealsInboxStatusFilter.open
+                        ? s.statusOpen
+                        : s.statusArchived,
+                  ),
+                  selected: state.status == DealsInboxStatusFilter.archived,
+                  onSelected: (arch) => notifier.setStatusFilter(
+                    arch
+                        ? DealsInboxStatusFilter.archived
+                        : DealsInboxStatusFilter.open,
+                  ),
+                ),
+                if (activeMode.wireKey != 'all') ...<Widget>[
+                  const SizedBox(width: SellOxSpacing.xs),
+                  FilterChip(
+                    label: Text(s.filterByMode(modeDef.localizedName(locale))),
+                    selected: state.scopedModeKey == activeMode.wireKey,
+                    onSelected: (_) => notifier.toggleModeScope(activeMode.wireKey),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Expanded(
+            child: _buildBody(
+              state: state,
+              notifier: notifier,
+              strings: s,
+              ext: ext,
+              locale: locale,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBody({
+    required DealsInboxState state,
+    required DealsInboxController notifier,
+    required DealsStrings strings,
+    required SellOxModeThemeExtension ext,
+    required Locale locale,
+  }) {
+    if (state.isLoading && state.items.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (state.errorMessage != null && state.items.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(SellOxSpacing.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(state.errorMessage!, textAlign: TextAlign.center),
+              const SizedBox(height: SellOxSpacing.md),
+              FilledButton(
+                onPressed: notifier.refresh,
+                child: Text(strings.retry),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (state.items.isEmpty) {
+      final emptyText = switch ((state.status, state.role)) {
+        (DealsInboxStatusFilter.archived, _) => strings.emptyArchived,
+        (_, DealsRoleFilter.buyer) => strings.emptyBuying,
+        (_, DealsRoleFilter.seller) => strings.emptySelling,
+        _ => strings.emptyAllTitle,
+      };
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(SellOxSpacing.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(Icons.chat_bubble_outline_rounded, size: 48, color: ext.inkMuted),
+              const SizedBox(height: SellOxSpacing.sm),
+              Text(emptyText, style: ext.typography.title),
+              if (state.role == DealsRoleFilter.all &&
+                  state.status == DealsInboxStatusFilter.open) ...<Widget>[
+                const SizedBox(height: SellOxSpacing.xs),
+                Text(
+                  strings.emptyAllSubtitle,
+                  textAlign: TextAlign.center,
+                  style: ext.typography.bodySm.copyWith(color: ext.inkSecondary),
+                ),
+                const SizedBox(height: SellOxSpacing.md),
+                FilledButton(
+                  onPressed: () => context.go(RoutePaths.explore),
+                  child: Text(strings.exploreNearby),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: notifier.refresh,
+      child: ListView.separated(
+        controller: _scrollController,
+        itemCount: state.items.length + (state.isLoadingMore ? 1 : 0),
+        separatorBuilder: (_, __) => Divider(height: 1, color: ext.borderSubtle),
+        itemBuilder: (ctx, index) {
+          if (index >= state.items.length) {
+            return const Padding(
+              padding: EdgeInsets.all(SellOxSpacing.md),
+              child: Center(child: CircularProgressIndicator()),
+            );
+          }
+          final conv = state.items[index];
+          final willArchive = state.status == DealsInboxStatusFilter.open;
+          return Dismissible(
+            key: ValueKey<String>(conv.id),
+            direction: DismissDirection.endToStart,
+            background: Container(
+              color: ext.primarySoft,
+              alignment: AlignmentDirectional.centerEnd,
+              padding: const EdgeInsets.symmetric(horizontal: SellOxSpacing.lg),
+              child: Icon(
+                willArchive ? Icons.archive_outlined : Icons.unarchive_outlined,
+                color: ext.badgeText,
+              ),
+            ),
+            onDismissed: (_) async {
+              await notifier.archiveConversation(conv.id, archived: willArchive);
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(strings.archivedToast),
+                  action: SnackBarAction(
+                    label: strings.undo,
+                    onPressed: () => notifier.archiveConversation(
+                      conv.id,
+                      archived: !willArchive,
+                    ),
+                  ),
+                ),
+              );
+            },
+            child: _ConversationTile(
+              conversation: conv,
+              locale: locale,
+              onTap: () => context.push(RoutePaths.dealThread(conv.id)),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _AgentActionPendingBanner extends StatelessWidget {
+  const _AgentActionPendingBanner({
+    required this.label,
+    required this.ctaLabel,
+    required this.onTap,
+  });
+
+  final String label;
+  final String ctaLabel;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ext = SellOxModeThemeExtension.of(context);
+    return Container(
+      width: double.infinity,
+      color: SellOxColors.cautionAmberSoftLight,
+      padding: const EdgeInsets.symmetric(
+        horizontal: SellOxSpacing.md,
+        vertical: SellOxSpacing.sm,
+      ),
+      child: Row(
+        children: <Widget>[
+          const Icon(
+            Icons.auto_awesome_rounded,
+            size: 18,
+            color: SellOxColors.cautionAmberTextLight,
+          ),
+          const SizedBox(width: SellOxSpacing.sm),
+          Expanded(
+            child: Text(
+              label,
+              textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+              style: ext.typography.bodySm.copyWith(
+                color: SellOxColors.cautionAmberTextLight,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: onTap,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(
+                SellOxSpacing.touchMin,
+                SellOxSpacing.touchMin,
+              ),
+            ),
+            child: Text(ctaLabel),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ConversationTile extends StatelessWidget {
+  const _ConversationTile({
+    required this.conversation,
+    required this.locale,
+    required this.onTap,
+  });
+
+  final ConversationSummary conversation;
+  final Locale locale;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ext = SellOxModeThemeExtension.of(context);
+    final listing = conversation.listing;
+    final priceText = InrFormatter.formatCompact(
+      listing.priceInr,
+      locale: locale,
+      isGiveaway: listing.listingType == ListingType.giveaway,
+      isRent: listing.listingType == ListingType.rent,
+    );
+    final timeText = conversation.lastMessageAt != null
+        ? IstDateFormatter.formatRelative(
+            conversation.lastMessageAt!,
+            locale: locale,
+          )
+        : '';
+
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 84),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: SellOxSpacing.md,
+            vertical: SellOxSpacing.sm + 2,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: SizedBox(
+                  width: 56,
+                  height: 56,
+                  child: listing.thumbUrl != null
+                      ? Image.network(listing.thumbUrl!, fit: BoxFit.cover)
+                      : ColoredBox(
+                          color: ext.primarySoft,
+                          child: Icon(Icons.image_outlined, color: ext.badgeText),
+                        ),
+                ),
+              ),
+              const SizedBox(width: SellOxSpacing.sm + 4),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Row(
+                            children: <Widget>[
+                              Flexible(
+                                child: Text(
+                                  conversation.counterparty.displayName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: ext.typography.title,
+                                ),
+                              ),
+                              if (conversation.counterparty.phoneVerified) ...<Widget>[
+                                const SizedBox(width: 4),
+                                Icon(
+                                  Icons.verified_rounded,
+                                  size: 14,
+                                  color: ext.primary,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        if (timeText.isNotEmpty)
+                          Text(
+                            timeText,
+                            style: ext.typography.caption.copyWith(
+                              color: ext.inkMuted,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${listing.title} · $priceText',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: ext.typography.bodySm.copyWith(
+                        color: ext.inkSecondary,
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            conversation.lastMessagePreview ?? '—',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: ext.typography.bodySm.copyWith(
+                              color: conversation.unreadCount > 0
+                                  ? ext.inkPrimary
+                                  : ext.inkMuted,
+                              fontWeight: conversation.unreadCount > 0
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                            ),
+                          ),
+                        ),
+                        if (conversation.unreadCount > 0) ...<Widget>[
+                          const SizedBox(width: SellOxSpacing.xs),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: ext.ctaBg,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              '${conversation.unreadCount}',
+                              style: ext.typography.badge.copyWith(
+                                color: ext.onPrimary,
+                                fontFeatures: const <FontFeature>[
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

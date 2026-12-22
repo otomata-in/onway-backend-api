@@ -1,0 +1,651 @@
+import {
+  type CompareListingsResponse,
+  type CreateListingDraftBody,
+  type ListingCardDto,
+  type ListingDetailDto,
+  type ListingMediaDto,
+  type ListingStatusChangeResponse,
+  type ListingType,
+  type MarkSoldBody,
+  type ModeKey,
+  ModeKeySchema,
+  type PublishListingBody,
+  type ReserveListingBody,
+  type SimilarListingsResponse,
+  type UpdateListingBody,
+} from '@sellox/contracts';
+import {
+  type BrowseListingRow,
+  type ListingDetailRow,
+  type PrismaClient,
+  type PublicListingMediaItem,
+  getListingDetail,
+  getSimilarListings,
+} from '@sellox/db';
+import {
+  DomainError,
+  ListingService,
+  createPrismaListingRepository,
+  type MachineContext,
+  type PersistedListingRecord,
+} from '@sellox/domain';
+import { ApiHttpError } from '../../plugins/error-handler.js';
+import { buildCompareListingsResponse, parseCompareIds } from './compare.js';
+import { formatShortPriceInr } from '../map/service.js';
+
+export type GetListingDetailFn = typeof getListingDetail;
+export type GetSimilarListingsFn = typeof getSimilarListings;
+
+export interface ListingsApiServiceDeps {
+  readonly prisma: PrismaClient;
+  readonly listingService?: ListingService | undefined;
+  readonly getDetail?: GetListingDetailFn | undefined;
+  readonly getSimilar?: GetSimilarListingsFn | undefined;
+  readonly fuzzSecret?: string | undefined;
+  readonly now?: (() => Date) | undefined;
+}
+
+export interface PriceHistoryPointDto {
+  readonly id: string;
+  readonly oldPriceInr: number;
+  readonly newPriceInr: number;
+  readonly source: string;
+  readonly changedAt: string;
+}
+
+export function formatInrDisplay(priceInr: number, listingType: ListingType): string {
+  if (listingType === 'GIVEAWAY' || priceInr <= 0) {
+    return 'Free';
+  }
+  return `₹${new Intl.NumberFormat('en-IN').format(priceInr)}`;
+}
+
+export function mapMediaItemToDto(item: PublicListingMediaItem): ListingMediaDto {
+  return {
+    id: item.id,
+    type: item.type,
+    status: item.status,
+    sortOrder: item.sortOrder,
+    width: item.width,
+    height: item.height,
+    durationSec: item.durationS,
+    blurHash: item.blurhash,
+    takenInApp: item.takenInApp,
+    variants: {
+      thumb320: item.urlThumb,
+      card720: item.urlCard,
+      full1440: item.urlFull,
+    },
+  };
+}
+
+function resolveModeKey(raw: string): ModeKey {
+  const parsed = ModeKeySchema.safeParse(raw);
+  return parsed.success ? parsed.data : 'all';
+}
+
+/**
+ * Projects a DB `BrowseListingRow` into a public `ListingCardDto`.
+ * Guarantees zero private `location` or seller PII (`phone`, `email`, `riskScore`).
+ */
+export function mapBrowseRowToCardDto(row: BrowseListingRow): ListingCardDto {
+  const thumbnail: ListingMediaDto | null = row.thumbnail
+    ? mapMediaItemToDto(row.thumbnail)
+    : null;
+
+  return {
+    id: row.id,
+    publicCode: row.publicCode,
+    modeKey: resolveModeKey(row.modeKey),
+    categoryKey: row.categoryKey,
+    listingType: row.listingType,
+    status: row.status,
+    title: row.title,
+    price: {
+      amountInr: row.priceInr,
+      formatted: formatInrDisplay(row.priceInr, row.listingType),
+      shortFormatted: formatShortPriceInr(row.priceInr, row.listingType),
+      negotiable: row.negotiable,
+      listingType: row.listingType,
+    },
+    fairPriceVerdict: row.priceVerdict,
+    condition: row.condition,
+    openToExchange: row.openToExchange,
+    thumbnail,
+    mediaCount: row.mediaCount,
+    cardSpecs: [],
+    localityName: row.localityName,
+    district: row.district,
+    publicPoint: {
+      lat: row.publicLat,
+      lng: row.publicLng,
+    },
+    locationPrecision: row.locationPrecision,
+    hasBoundary: row.hasBoundary,
+    ...(row.distanceMeters !== null && row.distanceMeters !== undefined
+      ? { distanceMeters: Math.round(row.distanceMeters) }
+      : {}),
+    isPromoted: row.isPromoted,
+    boostPlan: row.boostPlan,
+    seller: {
+      id: row.seller.id,
+      displayName: row.seller.displayName,
+      avatarUrl: row.seller.avatarUrl,
+      verifications: [...row.seller.verifications],
+      ratingAvg: row.seller.ratingAvg,
+    },
+    publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
+    expiresAt: row.expiresAt ? row.expiresAt.toISOString() : null,
+  };
+}
+
+/**
+ * Projects a DB `ListingDetailRow` into a public `ListingDetailDto`.
+ * Strictly enforces `00 D-26`: NEVER projects private `location`, `APPROXIMATE` boundary polygons,
+ * or seller PII (`phone`, `email`, raw `RiskSignal.details`/`riskScore`).
+ */
+export function mapDetailRowToDto(
+  row: ListingDetailRow,
+  viewerId?: string | null,
+): ListingDetailDto {
+  const media = row.media.map(mapMediaItemToDto);
+  const thumbnail = media[0] ?? null;
+
+  const isExact = row.locationPrecision === 'EXACT';
+  const boundary =
+    isExact && row.boundary
+      ? {
+          type: 'Polygon' as const,
+          coordinates: row.boundary.coordinates.map((ring) =>
+            ring.map(([lng, lat]) => [lng, lat] as [number, number]),
+          ),
+        }
+      : null;
+
+  return {
+    id: row.id,
+    publicCode: row.publicCode,
+    modeKey: resolveModeKey(row.modeKey),
+    categoryKey: row.categoryKey,
+    listingType: row.listingType,
+    status: row.status,
+    title: row.title,
+    description: row.description,
+    schemaVersion: row.schemaVersion,
+    attributes: { ...row.attributes },
+    price: {
+      amountInr: row.priceInr,
+      formatted: formatInrDisplay(row.priceInr, row.listingType),
+      shortFormatted: formatShortPriceInr(row.priceInr, row.listingType),
+      negotiable: row.negotiable,
+      listingType: row.listingType,
+    },
+    fairPriceVerdict: row.priceVerdict,
+    fairPriceBand: row.valuation
+      ? {
+          verdict: row.valuation.verdict,
+          bandMinInr: row.valuation.p25Inr,
+          bandMaxInr: row.valuation.p75Inr,
+          medianInr: row.valuation.medianInr,
+          deltaPct:
+            row.valuation.medianInr && row.valuation.medianInr > 0
+              ? Number(
+                  (
+                    ((row.priceInr - row.valuation.medianInr) /
+                      row.valuation.medianInr) *
+                    100
+                  ).toFixed(1),
+                )
+              : null,
+          comparableCount: row.valuation.sampleSize,
+          radiusKm:
+            row.valuation.radiusUsedM !== null
+              ? Number((row.valuation.radiusUsedM / 1_000).toFixed(1))
+              : 5,
+          windowDays: 90,
+          explanation:
+            row.valuation.explanationEn ?? 'Computed from nearby comparable listings.',
+        }
+      : null,
+    condition: row.condition,
+    openToExchange: row.openToExchange,
+    thumbnail,
+    media,
+    mediaCount: media.length,
+    cardSpecs: [],
+    localityName: row.localityName,
+    district: row.district,
+    publicPoint: {
+      lat: row.publicLat,
+      lng: row.publicLng,
+    },
+    locationPrecision: row.locationPrecision,
+    hasBoundary: row.hasBoundary,
+    boundary,
+    approxRadiusMeters: isExact ? null : 450,
+    priceChangeCount: row.priceChangeCount,
+    relistCount: row.relistCount,
+    riskNotice:
+      row.riskLevel !== 'LOW'
+        ? { level: row.riskLevel, reasons: [] }
+        : null,
+    isPromoted: row.isPromoted,
+    boostPlan: row.boostPlan,
+    seller: {
+      id: row.seller.id,
+      displayName: row.seller.displayName,
+      avatarUrl: row.seller.avatarUrl,
+      verifications: [...row.seller.verifications],
+      ratingAvg: row.seller.ratingAvg,
+      ratingCount: row.seller.ratingCount,
+      soldCount: row.seller.soldCount,
+      activeListingCount: row.seller.activeListingCount,
+      responseTimeMinutes:
+        row.seller.responseTimeMedianS !== null
+          ? Math.round(row.seller.responseTimeMedianS / 60)
+          : null,
+      memberSince: row.seller.memberSince.toISOString(),
+      lastActiveAt: row.seller.lastActiveAt
+        ? row.seller.lastActiveAt.toISOString()
+        : null,
+      isProSeller: row.seller.quotaTier === 'PRO',
+    },
+    stats: {
+      views: row.viewsCount,
+      saves: row.savesCount,
+    },
+    ...(viewerId
+      ? {
+          viewerContext: {
+            isOwner: row.isOwner,
+            isWatched: row.isWatched,
+            conversationId: row.viewerConversationId,
+            hasReported: row.viewerHasReported,
+          },
+        }
+      : {}),
+    version: row.version,
+    publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
+    expiresAt: row.expiresAt ? row.expiresAt.toISOString() : null,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+export function mapDomainErrorToApiError(err: unknown): never {
+  if (err instanceof ApiHttpError) {
+    throw err;
+  }
+  if (err instanceof DomainError) {
+    throw new ApiHttpError(err.code, err.message, {
+      statusCode: err.httpStatus,
+      ...(err.details ? { details: err.details } : {}),
+    });
+  }
+  throw err;
+}
+
+function buildMachineContext(
+  userId: string,
+  role: MachineContext['actorRole'],
+  now: Date,
+  phoneVerified?: boolean,
+): MachineContext {
+  const effectiveRole = role ?? 'USER';
+  return {
+    now,
+    actorId: userId,
+    actorRole: effectiveRole,
+    actor: {
+      kind: effectiveRole,
+      userId,
+      role: effectiveRole,
+      ...(phoneVerified !== undefined ? { phoneVerified } : {}),
+    },
+  };
+}
+
+export class ListingsApiService {
+  private readonly prisma: PrismaClient;
+  private readonly domainService: ListingService;
+  private readonly getDetailFn: GetListingDetailFn;
+  private readonly getSimilarFn: GetSimilarListingsFn;
+  private readonly fuzzSecret: string | undefined;
+  private readonly now: () => Date;
+
+  constructor(deps: ListingsApiServiceDeps) {
+    this.prisma = deps.prisma;
+    this.domainService =
+      deps.listingService ??
+      new ListingService({ repo: createPrismaListingRepository(deps.prisma) });
+    this.getDetailFn = deps.getDetail ?? getListingDetail;
+    this.getSimilarFn = deps.getSimilar ?? getSimilarListings;
+    this.fuzzSecret = deps.fuzzSecret;
+    this.now = deps.now ?? (() => new Date());
+  }
+
+  public async getListingByIdOrCode(
+    idOrCode: string,
+    viewerId?: string | null,
+  ): Promise<ListingDetailDto> {
+    const row = await this.getDetailFn(
+      idOrCode,
+      { viewerId: viewerId ?? null, allowOwnerApproximateBoundary: false },
+      this.prisma,
+    );
+    if (!row) {
+      throw new ApiHttpError('NOT_FOUND', `Listing "${idOrCode}" not found`);
+    }
+    return mapDetailRowToDto(row, viewerId);
+  }
+
+  public async createDraft(
+    userId: string,
+    role: MachineContext['actorRole'],
+    body: CreateListingDraftBody,
+  ): Promise<ListingDetailDto | { id: string; publicCode: string; status: string; version: number; publicPoint: { lat: number; lng: number } }> {
+    const modeKey = body.categoryKey.split('.')[0] ?? 'all';
+    let localityName = 'Thiruvananthapuram';
+    let district = 'Thiruvananthapuram';
+
+    if (body.localityId) {
+      const loc = await this.prisma.locality.findUnique({
+        where: { id: body.localityId },
+        select: { nameEn: true, district: true },
+      });
+      if (loc) {
+        localityName = loc.nameEn;
+        district = loc.district;
+      }
+    }
+
+    let created: PersistedListingRecord;
+    try {
+      const res = await this.domainService.createDraft(
+        {
+          sellerId: userId,
+          modeKey,
+          categoryKey: body.categoryKey,
+          localityId: body.localityId ?? null,
+          localityName,
+          district,
+          listingType: body.listingType,
+          title: body.title ?? 'Untitled Draft',
+          description: body.description ?? '',
+          priceInr: body.listingType === 'GIVEAWAY' ? 0 : (body.priceInr ?? 0),
+          negotiable: body.negotiable,
+          openToExchange: body.openToExchange,
+          condition: body.categoryKey.startsWith('real_estate.')
+            ? null
+            : (body.condition ?? null),
+          attributes: body.attributes,
+          exactLat: body.location.lat,
+          exactLng: body.location.lng,
+          locationPrecision: body.locationPrecision,
+          ...(this.fuzzSecret ? { fuzzSecret: this.fuzzSecret } : {}),
+        },
+        buildMachineContext(userId, role, this.now()),
+      );
+      created = res.listing;
+    } catch (err) {
+      mapDomainErrorToApiError(err);
+    }
+
+    const detail = await this.getDetailFn(
+      created.id,
+      { viewerId: userId, allowOwnerApproximateBoundary: false },
+      this.prisma,
+    );
+    if (detail) {
+      return mapDetailRowToDto(detail, userId);
+    }
+    return {
+      id: created.id,
+      publicCode: created.publicCode,
+      status: created.status,
+      version: created.version,
+      publicPoint: { lat: created.publicLat, lng: created.publicLng },
+    };
+  }
+
+  public async updateListing(
+    userId: string,
+    role: MachineContext['actorRole'],
+    listingId: string,
+    body: UpdateListingBody,
+  ): Promise<ListingDetailDto> {
+    try {
+      await this.domainService.editListing(
+        {
+          listingId,
+          ...(body.expectedVersion !== undefined
+            ? { expectedVersion: body.expectedVersion }
+            : {}),
+          ...(body.title !== undefined ? { title: body.title } : {}),
+          ...(body.description !== undefined ? { description: body.description } : {}),
+          ...(body.listingType !== undefined ? { listingType: body.listingType } : {}),
+          ...(body.categoryKey !== undefined ? { categoryKey: body.categoryKey } : {}),
+          ...(body.priceInr !== undefined ? { priceInr: body.priceInr } : {}),
+          ...(body.negotiable !== undefined ? { negotiable: body.negotiable } : {}),
+          ...(body.openToExchange !== undefined
+            ? { openToExchange: body.openToExchange }
+            : {}),
+          ...(body.condition !== undefined ? { condition: body.condition } : {}),
+          ...(body.attributes !== undefined ? { attributes: body.attributes } : {}),
+          ...(body.location !== undefined
+            ? { exactLat: body.location.lat, exactLng: body.location.lng }
+            : {}),
+          ...(body.locationPrecision !== undefined
+            ? { locationPrecision: body.locationPrecision }
+            : {}),
+          ...(this.fuzzSecret ? { fuzzSecret: this.fuzzSecret } : {}),
+        },
+        buildMachineContext(userId, role, this.now()),
+      );
+    } catch (err) {
+      mapDomainErrorToApiError(err);
+    }
+
+    return this.getListingByIdOrCode(listingId, userId);
+  }
+
+  public async deleteListing(
+    userId: string,
+    role: MachineContext['actorRole'],
+    listingId: string,
+  ): Promise<ListingStatusChangeResponse> {
+    try {
+      const res = await this.domainService.removeListing(
+        listingId,
+        buildMachineContext(userId, role, this.now()),
+      );
+      return { id: res.listing.id, status: res.listing.status };
+    } catch (err) {
+      mapDomainErrorToApiError(err);
+    }
+  }
+
+  public async publishListing(
+    userId: string,
+    role: MachineContext['actorRole'],
+    listingId: string,
+    body: PublishListingBody,
+  ): Promise<ListingStatusChangeResponse> {
+    try {
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { quotaTier: true, phoneVerified: true },
+      });
+      const res = await this.domainService.publishListing(
+        {
+          listingId,
+          ...(body.expectedVersion !== undefined
+            ? { expectedVersion: body.expectedVersion }
+            : {}),
+          ...(user?.quotaTier ? { quotaTier: user.quotaTier } : {}),
+        },
+        buildMachineContext(userId, role, this.now(), user?.phoneVerified ?? false),
+      );
+      return { id: res.listing.id, status: res.listing.status };
+    } catch (err) {
+      mapDomainErrorToApiError(err);
+    }
+  }
+
+  public async markSold(
+    userId: string,
+    role: MachineContext['actorRole'],
+    listingId: string,
+    body: MarkSoldBody,
+  ): Promise<ListingStatusChangeResponse> {
+    try {
+      const res = await this.domainService.markSold(
+        listingId,
+        buildMachineContext(userId, role, this.now()),
+        {
+          ...(body.buyerConversationId !== undefined
+            ? { buyerConversationId: body.buyerConversationId }
+            : {}),
+          ...(body.expectedVersion !== undefined
+            ? { expectedVersion: body.expectedVersion }
+            : {}),
+        },
+      );
+      return { id: res.listing.id, status: res.listing.status };
+    } catch (err) {
+      mapDomainErrorToApiError(err);
+    }
+  }
+
+  public async reserveListing(
+    userId: string,
+    role: MachineContext['actorRole'],
+    listingId: string,
+    body: ReserveListingBody,
+  ): Promise<ListingStatusChangeResponse> {
+    try {
+      const res = await this.domainService.reserveListing(
+        listingId,
+        buildMachineContext(userId, role, this.now()),
+        {
+          hours: body.hours,
+          ...(body.expectedVersion !== undefined
+            ? { expectedVersion: body.expectedVersion }
+            : {}),
+        },
+      );
+      return { id: res.listing.id, status: res.listing.status };
+    } catch (err) {
+      mapDomainErrorToApiError(err);
+    }
+  }
+
+  public async renewListing(
+    userId: string,
+    role: MachineContext['actorRole'],
+    listingId: string,
+  ): Promise<ListingStatusChangeResponse> {
+    try {
+      const ctx = buildMachineContext(userId, role, this.now());
+      const current = await this.prisma.listing.findUnique({
+        where: { id: listingId },
+        select: { status: true },
+      });
+      const res =
+        current?.status === 'PAUSED'
+          ? await this.domainService.resumeListing(listingId, ctx)
+          : await this.domainService.renewListing(listingId, ctx);
+      return { id: res.listing.id, status: res.listing.status };
+    } catch (err) {
+      mapDomainErrorToApiError(err);
+    }
+  }
+
+  public async pauseListing(
+    userId: string,
+    role: MachineContext['actorRole'],
+    listingId: string,
+  ): Promise<ListingStatusChangeResponse> {
+    try {
+      const res = await this.domainService.pauseListing(
+        listingId,
+        buildMachineContext(userId, role, this.now()),
+      );
+      return { id: res.listing.id, status: res.listing.status };
+    } catch (err) {
+      mapDomainErrorToApiError(err);
+    }
+  }
+
+  public async getSimilar(
+    listingId: string,
+    limit: number,
+    viewerId?: string | null,
+  ): Promise<SimilarListingsResponse> {
+    const res = await this.getSimilarFn(
+      {
+        listingId,
+        limit,
+        viewerId: viewerId ?? null,
+      },
+      this.prisma,
+    );
+
+    return {
+      similar: res.similar.map(mapBrowseRowToCardDto),
+      cheaperNearby: res.cheaperNearby.map(mapBrowseRowToCardDto),
+    };
+  }
+
+  public async getPriceHistory(listingId: string): Promise<PriceHistoryPointDto[]> {
+    const exists = await this.prisma.listing.findUnique({
+      where: { id: listingId },
+      select: { id: true, status: true },
+    });
+    if (!exists) {
+      throw new ApiHttpError('NOT_FOUND', `Listing "${listingId}" not found`);
+    }
+
+    const rows = await this.prisma.listingPriceHistory.findMany({
+      where: { listingId },
+      orderBy: { changedAt: 'desc' },
+      take: 100,
+      select: {
+        id: true,
+        oldPriceInr: true,
+        newPriceInr: true,
+        source: true,
+        changedAt: true,
+      },
+    });
+
+    return rows.map((row) => ({
+      id: row.id,
+      oldPriceInr: row.oldPriceInr,
+      newPriceInr: row.newPriceInr,
+      source: row.source,
+      changedAt: row.changedAt.toISOString(),
+    }));
+  }
+
+  public async compareListings(
+    rawIds: string,
+    viewerId?: string | null,
+  ): Promise<CompareListingsResponse> {
+    const ids = parseCompareIds(rawIds);
+    const details: ListingDetailDto[] = [];
+
+    for (const idOrCode of ids) {
+      const row = await this.getDetailFn(
+        idOrCode,
+        { viewerId: viewerId ?? null, allowOwnerApproximateBoundary: false },
+        this.prisma,
+      );
+      if (row) {
+        details.push(mapDetailRowToDto(row, viewerId));
+      }
+    }
+
+    return buildCompareListingsResponse(details);
+  }
+}

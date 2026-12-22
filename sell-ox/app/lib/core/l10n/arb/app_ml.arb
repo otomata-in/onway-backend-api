@@ -141,5 +141,43 @@
   "authOtpTooManyAttempts": "OTP ശ്രമങ്ങൾ പരിധി കവിഞ്ഞു. {seconds} സെക്കൻഡിന് ശേഷം ശ്രമിക്കുക അല്ലെങ്കിൽ Google ഉപയോഗിക്കുക.",
   "authUseGoogleInstead": "പകരം Google Sign-In ഉപയോഗിക്കുക",
   "authNoInternet": "ഇന്റർനെറ്റ് ഇല്ല. സൈൻ ഇൻ ചെയ്യാൻ കണക്റ്റ് ചെയ്യുക.",
-  "placeholderComingSoon": "ഈ ഘട്ടത്തിൽ ഉടൻ വരുന്നു."
+  "placeholderComingSoon": "ഈ ഘട്ടത്തിൽ ഉടൻ വരുന്നു.",
+
+  "navExploreSemantic": "മാപ്പ് ടാബ്",
+  "navBrowseSemantic": "ലിസ്റ്റ് ടാബ്",
+  "navSellSemantic": "പുതിയ പരസ്യം ചേർക്കുക (വിൽക്കുക)",
+  "navDealsSemantic": "ഡീലുകൾ ടാബ്",
+  "navMeSemantic": "ഞാൻ പ്രൊഫൈൽ ടാബ്",
+
+  "actionEdit": "തിരുത്തുക",
+  "actionDelete": "നീക്കം ചെയ്യുക",
+  "actionViewAll": "എല്ലാം കാണുക",
+  "actionChat": "ചാറ്റ്",
+  "actionMakeOffer": "ഓഫർ നൽകുക",
+  "actionClear": "മായ്ക്കുക",
+  "actionDone": "പൂർത്തിയായി",
+  "actionCopy": "പകർത്തുക",
+  "actionCopied": "പകർത്തി",
+  "actionSignIn": "സൈൻ ഇൻ",
+  "actionSignOut": "സൈൻ ഔട്ട്",
+
+  "statusLoading": "ലോഡ് ചെയ്യുന്നു...",
+  "statusEmpty": "ഇതുവരെ ഒന്നുമില്ല",
+  "statusOfflineShort": "ഓഫ്‌ലൈൻ",
+  "statusDraft": "ഡ്രാഫ്റ്റ്",
+  "statusSold": "വിറ്റു",
+  "statusReserved": "റിസർവ് ചെയ്തത്",
+  "statusExpired": "കാലാവധി കഴിഞ്ഞു",
+
+  "dealsUnreadCount": "{count, plural, =0{വായിക്കാത്ത സന്ദേശങ്ങളില്ല} =1{1 വായിക്കാത്ത സന്ദേശം} other{{count} വായിക്കാത്ത സന്ദേശങ്ങൾ}}",
+  "pendingActionsCount": "{count, plural, =0{അനുമതികൾ ഒന്നുമില്ല} =1{1 അനുമതി കാത്തിരിക്കുന്നു} other{{count} അനുമതികൾ കാത്തിരിക്കുന്നു}}",
+  "photosCount": "{count, plural, =0{ചിത്രങ്ങളില്ല} =1{1 ചിത്രം} other{{count} ചിത്രങ്ങൾ}}",
+
+  "agentActionsTitle": "AI നടപടി അനുമതികൾ",
+  "agentActionsSubtitle": "നിങ്ങൾ ബന്ധിപ്പിച്ച AI അസിസ്റ്റന്റ് ആവശ്യപ്പെട്ട നടപടികൾ പരിശോധിച്ച് അംഗീകരിക്കുക.",
+  "assistantTitle": "Sell-Ox അസിസ്റ്റന്റ്",
+  "assistantSubtitle": "പരസ്യങ്ങൾ കണ്ടെത്താനും വില താരതമ്യം ചെയ്യാനും ഇംഗ്ലീഷിലോ മലയാളത്തിലോ ചോദിക്കാം.",
+  "searchImageTitle": "ചിത്രം വഴി തിരയുക",
+  "searchImageSubtitle": "സമീപമുള്ള സമാനമായ പരസ്യങ്ങൾ കണ്ടെത്താൻ ഒരു ഫോട്ടോ എടുക്കുകയോ തിരഞ്ഞെടുക്കുകയോ ചെയ്യുക.",
+  "sellVerifyPhonePrompt": "പരസ്യം ഇടുന്നതിനു മുമ്പ് നിങ്ങളുടെ ഫോൺ നമ്പർ സ്ഥിരീകരിക്കുക."
 }

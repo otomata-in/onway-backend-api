@@ -853,6 +853,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Coming soon in this phase.'**
   String get placeholderComingSoon;
+
+  /// No description provided for @navExploreSemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore map tab'**
+  String get navExploreSemantic;
+
+  /// No description provided for @navBrowseSemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse list tab'**
+  String get navBrowseSemantic;
+
+  /// No description provided for @navSellSemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'Create listing (Sell)'**
+  String get navSellSemantic;
+
+  /// No description provided for @navDealsSemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'Deals tab'**
+  String get navDealsSemantic;
+
+  /// No description provided for @navMeSemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'Me profile tab'**
+  String get navMeSemantic;
+
+  /// No description provided for @actionEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get actionEdit;
+
+  /// No description provided for @actionDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get actionDelete;
+
+  /// No description provided for @actionViewAll.
+  ///
+  /// In en, this message translates to:
+  /// **'View all'**
+  String get actionViewAll;
+
+  /// No description provided for @actionChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get actionChat;
+
+  /// No description provided for @actionMakeOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Make Offer'**
+  String get actionMakeOffer;
+
+  /// No description provided for @actionClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get actionClear;
+
+  /// No description provided for @actionDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get actionDone;
+
+  /// No description provided for @actionCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get actionCopy;
+
+  /// No description provided for @actionCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get actionCopied;
+
+  /// No description provided for @actionSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get actionSignIn;
+
+  /// No description provided for @actionSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get actionSignOut;
+
+  /// No description provided for @statusLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading...'**
+  String get statusLoading;
+
+  /// No description provided for @statusEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to show yet'**
+  String get statusEmpty;
+
+  /// No description provided for @statusOfflineShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get statusOfflineShort;
+
+  /// No description provided for @statusDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get statusDraft;
+
+  /// No description provided for @statusSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold'**
+  String get statusSold;
+
+  /// No description provided for @statusReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Reserved'**
+  String get statusReserved;
+
+  /// No description provided for @statusExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get statusExpired;
+
+  /// No description provided for @dealsUnreadCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No unread messages} =1{1 unread message} other{{count} unread messages}}'**
+  String dealsUnreadCount(int count);
+
+  /// No description provided for @pendingActionsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No pending approvals} =1{1 pending approval} other{{count} pending approvals}}'**
+  String pendingActionsCount(int count);
+
+  /// No description provided for @photosCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No photos} =1{1 photo} other{{count} photos}}'**
+  String photosCount(int count);
+
+  /// No description provided for @agentActionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Action Approvals'**
+  String get agentActionsTitle;
+
+  /// No description provided for @agentActionsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review and approve actions requested by your connected AI assistant.'**
+  String get agentActionsSubtitle;
+
+  /// No description provided for @assistantTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell-Ox Assistant'**
+  String get assistantTitle;
+
+  /// No description provided for @assistantSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask in English or Malayalam to find listings, compare prices, or set alerts.'**
+  String get assistantSubtitle;
+
+  /// No description provided for @searchImageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Visual Search'**
+  String get searchImageTitle;
+
+  /// No description provided for @searchImageSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Take or pick a photo to find similar listings nearby.'**
+  String get searchImageSubtitle;
+
+  /// No description provided for @sellVerifyPhonePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your phone number before posting a listing.'**
+  String get sellVerifyPhonePrompt;
 }
 
 class _AppLocalizationsDelegate

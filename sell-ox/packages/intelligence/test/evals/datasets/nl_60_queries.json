@@ -1,0 +1,699 @@
+[
+  {
+    "id": "en-01",
+    "lang": "en",
+    "q": "2020+ Honda Activa under 55k near Technopark",
+    "expected": {
+      "modeKey": "motors",
+      "categoryKey": "motors.scooter",
+      "localitySlug": "tvm-technopark-p1",
+      "maxPriceInr": 55000,
+      "attributes": { "year": { "min": 2020 } }
+    }
+  },
+  {
+    "id": "en-02",
+    "lang": "en",
+    "q": "automatic diesel swift 2019 or newer under 6.5L single owner",
+    "expected": {
+      "modeKey": "motors",
+      "categoryKey": "motors.car",
+      "maxPriceInr": 650000,
+      "attributes": { "fuel": "diesel", "transmission": "automatic", "year": { "min": 2019 }, "owners": { "max": 1 } }
+    }
+  },
+  {
+    "id": "en-03",
+    "lang": "en",
+    "q": "1200 sqft house for rent Kakkanad",
+    "expected": {
+      "modeKey": "real_estate",
+      "categoryKey": "real_estate.house",
+      "listingType": "RENT",
+      "localitySlug": "ekm-kakkanad",
+      "attributes": { "area_value": 1200, "area_unit": "sqft" }
+    }
+  },
+  {
+    "id": "en-04",
+    "lang": "en",
+    "q": "5 cent land in Kazhakkoottam under 40 lakh",
+    "expected": {
+      "modeKey": "real_estate",
+      "categoryKey": "real_estate.land",
+      "localitySlug": "tvm-kazhakkoottam",
+      "maxPriceInr": 4000000,
+      "attributes": { "area_value": 5, "area_unit": "cents" }
+    }
+  },
+  {
+    "id": "en-05",
+    "lang": "en",
+    "q": "2bhk furnished flat for rent in Pattom under 18000",
+    "expected": {
+      "modeKey": "real_estate",
+      "categoryKey": "real_estate.apartment",
+      "listingType": "RENT",
+      "localitySlug": "tvm-pattom",
+      "maxPriceInr": 18000,
+      "attributes": { "bedrooms": 2, "furnishing": "full" }
+    }
+  },
+  {
+    "id": "en-06",
+    "lang": "en",
+    "q": "3bhk villa for sale in Sreekaryam above 80L",
+    "expected": {
+      "modeKey": "real_estate",
+      "categoryKey": "real_estate.house",
+      "listingType": "SALE",
+      "localitySlug": "tvm-sreekaryam",
+      "minPriceInr": 8000000,
+      "attributes": { "bedrooms": 3 }
+    }
+  },
+  {
+    "id": "en-07",
+    "lang": "en",
+    "q": "Royal Enfield Classic 350 under 1.6L in Kulathoor",
+    "expected": {
+      "modeKey": "motors",
+      "categoryKey": "motors.bike",
+      "localitySlug": "tvm-kulathoor",
+      "maxPriceInr": 160000,
+      "attributes": { "brand": "Royal Enfield" }
+    }
+  },
+  {
+    "id": "en-08",
+    "lang": "en",
+    "q": "electric scooter under 80k near Technopark Phase 2",
+    "expected": {
+      "modeKey": "motors",
+      "categoryKey": "motors.scooter",
+      "localitySlug": "tvm-technopark-p2",
+      "maxPriceInr": 80000,
+      "attributes": { "fuel": "electric" }
+    }
+  },
+  {
+    "id": "en-09",
+    "lang": "en",
+    "q": "petrol manual car under 3.5L Kariavattom",
+    "expected": {
+      "modeKey": "motors",
+      "categoryKey": "motors.car",
+      "localitySlug": "tvm-kariavattom",
+      "maxPriceInr": 350000,
+      "attributes": { "fuel": "petrol", "transmission": "manual" }
+    }
+  },
+  {
+    "id": "en-10",
+    "lang": "en",
+    "q": "iPhone 14 256gb under 50k battery 85+ with bill",
+    "expected": {
+      "modeKey": "gadgets",
+      "categoryKey": "gadgets.mobile",
+      "maxPriceInr": 50000,
+      "attributes": { "storage_gb": 256, "battery_health_pct": { "min": 85 }, "bill_available": true }
+    }
+  },
+  {
+    "id": "en-11",
+    "lang": "en",
+    "q": "MacBook Air M2 16gb ram 512gb under 85k",
+    "expected": {
+      "modeKey": "gadgets",
+      "categoryKey": "gadgets.laptop",
+      "maxPriceInr": 85000,
+      "attributes": { "ram_gb": 16, "storage_gb": 512, "processor": "M2" }
+    }
+  },
+  {
+    "id": "en-12",
+    "lang": "en",
+    "q": "used laptop under 30k near Pongumoodu",
+    "expected": {
+      "modeKey": "gadgets",
+      "categoryKey": "gadgets.laptop",
+      "localitySlug": "tvm-pongumoodu",
+      "maxPriceInr": 30000
+    }
+  },
+  {
+    "id": "en-13",
+    "lang": "en",
+    "q": "7kg washing machine under 12k",
+    "expected": {
+      "modeKey": "appliances",
+      "categoryKey": "appliances.washing_machine",
+      "maxPriceInr": 12000,
+      "attributes": { "capacity_value": 7, "capacity_unit": "kg" }
+    }
+  },
+  {
+    "id": "en-14",
+    "lang": "en",
+    "q": "1.5 ton 5 star split ac under 25k",
+    "expected": {
+      "modeKey": "appliances",
+      "categoryKey": "appliances.ac",
+      "maxPriceInr": 25000,
+      "attributes": { "capacity_value": 1.5, "capacity_unit": "ton", "energy_star": { "min": 5 } }
+    }
+  },
+  {
+    "id": "en-15",
+    "lang": "en",
+    "q": "wooden 3 seater sofa under 15k in Pattom",
+    "expected": {
+      "modeKey": "furniture",
+      "categoryKey": "furniture.sofa",
+      "localitySlug": "tvm-pattom",
+      "maxPriceInr": 15000,
+      "attributes": { "seating_capacity": 3, "material": "wood" }
+    }
+  },
+  {
+    "id": "en-16",
+    "lang": "en",
+    "q": "study table under 5k near Technopark",
+    "expected": {
+      "modeKey": "furniture",
+      "localitySlug": "tvm-technopark-p1",
+      "maxPriceInr": 5000
+    }
+  },
+  {
+    "id": "en-17",
+    "lang": "en",
+    "q": "free books giveaway Kazhakkoottam",
+    "expected": {
+      "listingType": "GIVEAWAY",
+      "localitySlug": "tvm-kazhakkoottam",
+      "maxPriceInr": 0
+    }
+  },
+  {
+    "id": "en-18",
+    "lang": "en",
+    "q": "10 cent plot with road access under 1.2 Cr",
+    "expected": {
+      "modeKey": "real_estate",
+      "categoryKey": "real_estate.land",
+      "maxPriceInr": 12000000,
+      "attributes": { "area_value": 10, "area_unit": "cents", "road_access": true }
+    }
+  },
+  {
+    "id": "en-19",
+    "lang": "en",
+    "q": "semi furnished 2bhk apartment for family with parking under 20k",
+    "expected": {
+      "modeKey": "real_estate",
+      "categoryKey": "real_estate.apartment",
+      "listingType": "RENT",
+      "maxPriceInr": 20000,
+      "attributes": { "bedrooms": 2, "furnishing": "semi", "tenant_preference": "family", "parking_slots": { "min": 1 } }
+    }
+  },
+  {
+    "id": "en-20",
+    "lang": "en",
+    "q": "bike under 25000 km and 60k in Sreekaryam",
+    "expected": {
+      "modeKey": "motors",
+      "categoryKey": "motors.bike",
+      "localitySlug": "tvm-sreekaryam",
+      "attributes": { "km_driven": { "max": 25000 } }
+    }
+  },
+  {
+    "id": "en-21",
+    "lang": "en",
+    "q": "car between 3L and 5L in Thiruvananthapuram",
+    "expected": {
+      "modeKey": "motors",
+      "categoryKey": "motors.car",
+      "minPriceInr": 300000,
+      "maxPriceInr": 500000
+    }
+  },
+  {
+    "id": "en-22",
+    "lang": "en",
+    "q": "Android phone 128gb with box under 15k",
+    "expected": {
+      "modeKey": "gadgets",
+      "categoryKey": "gadgets.mobile",
+      "maxPriceInr": 15000,
+      "attributes": { "storage_gb": 128, "box_available": true }
+    }
+  },
+  {
+    "id": "en-23",
+    "lang": "en",
+    "q": "fridge 260L under 14k in Kulathoor",
+    "expected": {
+      "modeKey": "appliances",
+      "categoryKey": "appliances.fridge",
+      "localitySlug": "tvm-kulathoor",
+      "maxPriceInr": 14000
+    }
+  },
+  {
+    "id": "en-24",
+    "lang": "en",
+    "q": "teak dining table under 25k",
+    "expected": {
+      "modeKey": "furniture",
+      "maxPriceInr": 25000,
+      "attributes": { "material": "wood" }
+    }
+  },
+  {
+    "id": "en-25",
+    "lang": "en",
+    "q": "2bhk flat for bachelors near Technopark Phase 3 under 16000",
+    "expected": {
+      "modeKey": "real_estate",
+      "categoryKey": "real_estate.apartment",
+      "listingType": "RENT",
+      "localitySlug": "tvm-technopark-p3",
+      "maxPriceInr": 16000,
+      "attributes": { "bedrooms": 2, "tenant_preference": "bachelors" }
+    }
+  },
+  {
+    "id": "en-26",
+    "lang": "en",
+    "q": "55 inch smart tv under 35k",
+    "expected": {
+      "modeKey": "appliances",
+      "maxPriceInr": 35000,
+      "attributes": { "capacity_value": 55, "capacity_unit": "inch" }
+    }
+  },
+  {
+    "id": "en-27",
+    "lang": "en",
+    "q": "unfurnished 1bhk house for rent 9000",
+    "expected": {
+      "modeKey": "real_estate",
+      "categoryKey": "real_estate.house",
+      "listingType": "RENT",
+      "maxPriceInr": 9000,
+      "attributes": { "bedrooms": 1, "furnishing": "unfurnished" }
+    }
+  },
+  {
+    "id": "en-28",
+    "lang": "en",
+    "q": "metal bed under 10k",
+    "expected": {
+      "modeKey": "furniture",
+      "maxPriceInr": 10000,
+      "attributes": { "material": "metal" }
+    }
+  },
+  {
+    "id": "en-29",
+    "lang": "en",
+    "q": "KL registration petrol scooter around 50k",
+    "expected": {
+      "modeKey": "motors",
+      "categoryKey": "motors.scooter",
+      "minPriceInr": 40000,
+      "maxPriceInr": 60000,
+      "attributes": { "fuel": "petrol", "registration_state": "KL" }
+    }
+  },
+  {
+    "id": "en-30",
+    "lang": "en",
+    "q": "plot with well water in Kazhakkoottam within 3 km under 50L",
+    "expected": {
+      "modeKey": "real_estate",
+      "categoryKey": "real_estate.land",
+      "localitySlug": "tvm-kazhakkoottam",
+      "maxPriceInr": 5000000,
+      "attributes": { "water_source": "well" }
+    }
+  },
+  {
+    "id": "ml-01",
+    "lang": "ml",
+    "q": "കഴക്കൂട്ടത്ത് 5 ലക്ഷത്തിന് താഴെ ഓട്ടോമാറ്റിക് കാർ",
+    "expected": {
+      "modeKey": "motors",
+      "categoryKey": "motors.car",
+      "localitySlug": "tvm-kazhakkoottam",
+      "maxPriceInr": 500000,
+      "attributes": { "transmission": "automatic" }
+    }
+  },
+  {
+    "id": "ml-02",
+    "lang": "ml",
+    "q": "പട്ടത്ത് തടി സോഫ 3 സീറ്റ് 20000 രൂപയിൽ താഴെ",
+    "expected": {
+      "modeKey": "furniture",
+      "categoryKey": "furniture.sofa",
+      "localitySlug": "tvm-pattom",
+      "maxPriceInr": 20000,
+      "attributes": { "seating_capacity": 3, "material": "wood" }
+    }
+  },
+  {
+    "id": "ml-03",
+    "lang": "ml",
+    "q": "ശ്രീകാര്യത്ത് 5 സെന്റ് സ്ഥലം റോഡ് സൗകര്യം",
+    "expected": {
+      "modeKey": "real_estate",
+      "categoryKey": "real_estate.land",
+      "localitySlug": "tvm-sreekaryam",
+      "attributes": { "area_value": 5, "area_unit": "cents", "road_access": true }
+    }
+  },
+  {
+    "id": "ml-04",
+    "lang": "ml",
+    "q": "കഴക്കൂട്ടത്ത് വാടകയ്ക്ക് വീട് 15000",
+    "expected": {
+      "modeKey": "real_estate",
+      "categoryKey": "real_estate.house",
+      "listingType": "RENT",
+      "localitySlug": "tvm-kazhakkoottam",
+      "maxPriceInr": 15000
+    }
+  },
+  {
+    "id": "ml-05",
+    "lang": "ml",
+    "q": "ടെക്നോപാർക്ക് അടുത്ത് പെട്രോൾ സ്കൂട്ടർ 50000 താഴെ",
+    "expected": {
+      "modeKey": "motors",
+      "categoryKey": "motors.scooter",
+      "localitySlug": "tvm-technopark-p1",
+      "maxPriceInr": 50000,
+      "attributes": { "fuel": "petrol" }
+    }
+  },
+  {
+    "id": "ml-06",
+    "lang": "ml",
+    "q": "കുളത്തൂരിൽ ഡീസൽ കാർ 8 ലക്ഷത്തിന് താഴെ",
+    "expected": {
+      "modeKey": "motors",
+      "categoryKey": "motors.car",
+      "localitySlug": "tvm-kulathoor",
+      "maxPriceInr": 800000,
+      "attributes": { "fuel": "diesel" }
+    }
+  },
+  {
+    "id": "ml-07",
+    "lang": "ml",
+    "q": "കാര്യവട്ടത്ത് 10 സെന്റ് ഭൂമി 80 ലക്ഷത്തിന് മുകളിൽ",
+    "expected": {
+      "modeKey": "real_estate",
+      "categoryKey": "real_estate.land",
+      "localitySlug": "tvm-kariavattom",
+      "minPriceInr": 8000000,
+      "attributes": { "area_value": 10, "area_unit": "cents" }
+    }
+  },
+  {
+    "id": "ml-08",
+    "lang": "ml",
+    "q": "പട്ടത്ത് കുടുംബത്തിന് വീട് വാടക പാർക്കിംഗ്",
+    "expected": {
+      "modeKey": "real_estate",
+      "categoryKey": "real_estate.house",
+      "listingType": "RENT",
+      "localitySlug": "tvm-pattom",
+      "attributes": { "tenant_preference": "family", "parking_slots": { "min": 1 } }
+    }
+  },
+  {
+    "id": "ml-09",
+    "lang": "ml",
+    "q": "കഴക്കൂട്ടം കിണർ വെള്ളം ഉള്ള 4 സെന്റ് സ്ഥലം",
+    "expected": {
+      "modeKey": "real_estate",
+      "categoryKey": "real_estate.land",
+      "localitySlug": "tvm-kazhakkoottam",
+      "attributes": { "area_value": 4, "area_unit": "cents", "water_source": "well" }
+    }
+  },
+  {
+    "id": "ml-10",
+    "lang": "ml",
+    "q": "സിംഗിൾ ഓണർ മാനുവൽ കാർ 4 ലക്ഷത്തിന് താഴെ",
+    "expected": {
+      "modeKey": "motors",
+      "categoryKey": "motors.car",
+      "maxPriceInr": 400000,
+      "attributes": { "transmission": "manual", "owners": { "max": 1 } }
+    }
+  },
+  {
+    "id": "ml-11",
+    "lang": "ml",
+    "q": "ശ്രീകാര്യം ഇലക്ട്രിക് സ്കൂട്ടർ",
+    "expected": {
+      "modeKey": "motors",
+      "categoryKey": "motors.scooter",
+      "localitySlug": "tvm-sreekaryam",
+      "attributes": { "fuel": "electric" }
+    }
+  },
+  {
+    "id": "ml-12",
+    "lang": "ml",
+    "q": "കഴക്കൂട്ടത്ത് തേക്ക് സോഫ 25000 താഴെ",
+    "expected": {
+      "modeKey": "furniture",
+      "categoryKey": "furniture.sofa",
+      "localitySlug": "tvm-kazhakkoottam",
+      "maxPriceInr": 25000,
+      "attributes": { "material": "wood" }
+    }
+  },
+  {
+    "id": "ml-13",
+    "lang": "ml",
+    "q": "കുളത്തൂർ വാഷിംഗ് മെഷീൻ 15000 താഴെ",
+    "expected": {
+      "modeKey": "appliances",
+      "localitySlug": "tvm-kulathoor",
+      "maxPriceInr": 15000
+    }
+  },
+  {
+    "id": "ml-14",
+    "lang": "ml",
+    "q": "പട്ടത്ത് 3 സെന്റ് പ്ലോട്ട് 30 ലക്ഷത്തിന് താഴെ",
+    "expected": {
+      "modeKey": "real_estate",
+      "categoryKey": "real_estate.land",
+      "localitySlug": "tvm-pattom",
+      "maxPriceInr": 3000000,
+      "attributes": { "area_value": 3, "area_unit": "cents" }
+    }
+  },
+  {
+    "id": "ml-15",
+    "lang": "ml",
+    "q": "ടെക്നോപാർക്കിന് സമീപം വീട് വാടക 20000 താഴെ",
+    "expected": {
+      "modeKey": "real_estate",
+      "categoryKey": "real_estate.house",
+      "listingType": "RENT",
+      "localitySlug": "tvm-technopark-p1",
+      "maxPriceInr": 20000
+    }
+  },
+  {
+    "id": "manglish-01",
+    "lang": "manglish",
+    "q": "5 cent kazhakootam 40L",
+    "expected": {
+      "modeKey": "real_estate",
+      "categoryKey": "real_estate.land",
+      "localitySlug": "tvm-kazhakkoottam",
+      "maxPriceInr": 4000000,
+      "attributes": { "area_value": 5, "area_unit": "cents" }
+    }
+  },
+  {
+    "id": "manglish-02",
+    "lang": "manglish",
+    "q": "Sreekaryam 2bhk veedu vadakaku 15000",
+    "expected": {
+      "modeKey": "real_estate",
+      "categoryKey": "real_estate.house",
+      "listingType": "RENT",
+      "localitySlug": "tvm-sreekaryam",
+      "maxPriceInr": 15000,
+      "attributes": { "bedrooms": 2 }
+    }
+  },
+  {
+    "id": "manglish-03",
+    "lang": "manglish",
+    "q": "2020+ activa technopark under 55k",
+    "expected": {
+      "modeKey": "motors",
+      "categoryKey": "motors.scooter",
+      "localitySlug": "tvm-technopark-p1",
+      "maxPriceInr": 55000,
+      "attributes": { "year": { "min": 2020 } }
+    }
+  },
+  {
+    "id": "manglish-04",
+    "lang": "manglish",
+    "q": "Kazhakootam aduthu 40 lakh thaazhe 5 cent plot undo?",
+    "expected": {
+      "modeKey": "real_estate",
+      "categoryKey": "real_estate.land",
+      "localitySlug": "tvm-kazhakkoottam",
+      "maxPriceInr": 4000000,
+      "attributes": { "area_value": 5, "area_unit": "cents" }
+    }
+  },
+  {
+    "id": "manglish-05",
+    "lang": "manglish",
+    "q": "Sreekaryam 2bhk veedu vadakaku 15k-il thazhe family",
+    "expected": {
+      "modeKey": "real_estate",
+      "categoryKey": "real_estate.house",
+      "listingType": "RENT",
+      "localitySlug": "tvm-sreekaryam",
+      "maxPriceInr": 15000,
+      "attributes": { "bedrooms": 2, "tenant_preference": "family" }
+    }
+  },
+  {
+    "id": "manglish-06",
+    "lang": "manglish",
+    "q": "Kulathur 30000 km thazhe scooter 45k",
+    "expected": {
+      "modeKey": "motors",
+      "categoryKey": "motors.scooter",
+      "localitySlug": "tvm-kulathoor",
+      "maxPriceInr": 45000,
+      "attributes": { "km_driven": { "max": 30000 } }
+    }
+  },
+  {
+    "id": "manglish-07",
+    "lang": "manglish",
+    "q": "Pattom automatic car 6L thaazhe single owner",
+    "expected": {
+      "modeKey": "motors",
+      "categoryKey": "motors.car",
+      "localitySlug": "tvm-pattom",
+      "maxPriceInr": 600000,
+      "attributes": { "transmission": "automatic", "owners": { "max": 1 } }
+    }
+  },
+  {
+    "id": "manglish-08",
+    "lang": "manglish",
+    "q": "Kariavattom 10 cent bhoomi 50k mukalil",
+    "expected": {
+      "modeKey": "real_estate",
+      "categoryKey": "real_estate.land",
+      "localitySlug": "tvm-kariavattom",
+      "minPriceInr": 50000,
+      "attributes": { "area_value": 10, "area_unit": "cents" }
+    }
+  },
+  {
+    "id": "manglish-09",
+    "lang": "manglish",
+    "q": "technopark aduthu 3bhk flat vadaka 22000",
+    "expected": {
+      "modeKey": "real_estate",
+      "categoryKey": "real_estate.apartment",
+      "listingType": "RENT",
+      "localitySlug": "tvm-technopark-p1",
+      "maxPriceInr": 22000,
+      "attributes": { "bedrooms": 3 }
+    }
+  },
+  {
+    "id": "manglish-10",
+    "lang": "manglish",
+    "q": "pongumoodu bullet 350 1.4L thaazhe",
+    "expected": {
+      "modeKey": "motors",
+      "categoryKey": "motors.bike",
+      "localitySlug": "tvm-pongumoodu",
+      "maxPriceInr": 140000
+    }
+  },
+  {
+    "id": "manglish-11",
+    "lang": "manglish",
+    "q": "kazhakuttam teak sofa 3 seater 18k thaazhe",
+    "expected": {
+      "modeKey": "furniture",
+      "categoryKey": "furniture.sofa",
+      "localitySlug": "tvm-kazhakkoottam",
+      "maxPriceInr": 18000,
+      "attributes": { "seating_capacity": 3, "material": "wood" }
+    }
+  },
+  {
+    "id": "manglish-12",
+    "lang": "manglish",
+    "q": "kakkanad 2bhk apartment bachelors vadakaku 18000",
+    "expected": {
+      "modeKey": "real_estate",
+      "categoryKey": "real_estate.apartment",
+      "listingType": "RENT",
+      "localitySlug": "ekm-kakkanad",
+      "maxPriceInr": 18000,
+      "attributes": { "bedrooms": 2, "tenant_preference": "bachelors" }
+    }
+  },
+  {
+    "id": "manglish-13",
+    "lang": "manglish",
+    "q": "diesel swift 2020 model 6 lakh thaazhe",
+    "expected": {
+      "modeKey": "motors",
+      "categoryKey": "motors.car",
+      "maxPriceInr": 600000,
+      "attributes": { "fuel": "diesel", "year": 2020 }
+    }
+  },
+  {
+    "id": "manglish-14",
+    "lang": "manglish",
+    "q": "kazhakootamiphone 13 128gb 40k thaazhe",
+    "expected": {
+      "modeKey": "gadgets",
+      "categoryKey": "gadgets.mobile",
+      "maxPriceInr": 40000,
+      "attributes": { "storage_gb": 128 }
+    }
+  },
+  {
+    "id": "manglish-15",
+    "lang": "manglish",
+    "q": "7 cent plot tar road Kazhakkoottam 55L thaazhe",
+    "expected": {
+      "modeKey": "real_estate",
+      "categoryKey": "real_estate.land",
+      "localitySlug": "tvm-kazhakkoottam",
+      "maxPriceInr": 5500000,
+      "attributes": { "area_value": 7, "area_unit": "cents", "road_access": true }
+    }
+  }
+]
