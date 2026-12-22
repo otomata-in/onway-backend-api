@@ -1,0 +1,242 @@
+{
+  "@@locale": "en",
+  "appTitle": "Sell-Ox",
+  "@appTitle": {
+    "description": "Canonical brand display name"
+  },
+  "appTagline": "Hyperlocal map-first marketplace",
+  "@appTagline": {
+    "description": "Short brand tagline"
+  },
+  "languageEnglish": "English",
+  "languageMalayalam": "മലയാളം",
+
+  "navExplore": "Explore",
+  "navBrowse": "Browse",
+  "navSell": "Sell",
+  "navDeals": "Deals",
+  "navMe": "Me",
+
+  "modeAll": "All Items",
+  "modeRealEstate": "Real Estate",
+  "modeMotors": "Motors",
+  "modeGadgets": "Mobiles & Gadgets",
+  "modeAppliances": "Home Appliances",
+  "modeFurniture": "Furniture & Home",
+  "modeFashion": "Fashion & Lifestyle",
+  "modeHobbies": "Hobbies, Books & Sports",
+  "modePets": "Pets & Supplies",
+  "modeCommercial": "Commercial & Industrial",
+  "modeFree": "Free & Giveaway",
+
+  "actionRetry": "Retry",
+  "actionCancel": "Cancel",
+  "actionConfirm": "Confirm",
+  "actionSave": "Save",
+  "actionApply": "Apply",
+  "actionReset": "Reset All",
+  "actionClose": "Close",
+  "actionBack": "Back",
+  "actionNext": "Next",
+  "actionContinue": "Continue",
+  "actionSearch": "Search",
+  "actionFilter": "Filters",
+  "actionSort": "Sort",
+  "actionShare": "Share",
+  "actionReport": "Report",
+  "actionApprove": "Approve",
+  "actionReject": "Reject",
+  "actionListView": "List View",
+  "actionMapView": "Map View",
+
+  "searchPlaceholder": "Search 'activa kazhakootam' or 'വീട് കഴക്കൂട്ടം'",
+  "searchThisArea": "Search this area",
+
+  "verdictGreatDeal": "Great Deal",
+  "verdictFairPrice": "Fair Price",
+  "verdictAboveMarket": "Above Market",
+  "verdictOverpriced": "Overpriced",
+  "verdictUnknown": "No Estimate",
+
+  "badgePromoted": "Promoted",
+  "badgeVerified": "Verified",
+  "badgeTakenInApp": "Photo taken in Sell-Ox",
+  "badgeNegotiable": "Negotiable",
+
+  "priceFree": "Free",
+  "pricePerMonthSuffix": "/mo",
+  "pricePerCentSuffix": "/cent",
+  "pricePerSqftSuffix": "/sqft",
+  "pricePerAcreSuffix": "/acre",
+
+  "distanceMeters": "{meters} m",
+  "@distanceMeters": {
+    "placeholders": {
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
+  "distanceKilometers": "{km} km",
+  "@distanceKilometers": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "radiusKilometersLabel": "{km} km radius",
+  "@radiusKilometersLabel": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "approximateAreaHint": "Approximate area (~{meters} m)",
+  "@approximateAreaHint": {
+    "placeholders": {
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
+
+  "listingsInViewCount": "{count, plural, =0{No listings in view} =1{1 listing in view} other{{count} listings in view}}",
+  "@listingsInViewCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+
+  "timeJustNow": "Just now",
+  "timeMinutesAgo": "{minutes}m ago",
+  "@timeMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursAgo": "{hours}h ago",
+  "@timeHoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "timeDaysAgo": "{days}d ago",
+  "@timeDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+
+  "statusOfflineBanner": "You are offline. Showing cached listings.",
+  "errorGeneric": "Something went wrong. Please try again.",
+  "errorNetwork": "Unable to connect. Check your internet connection.",
+  "errorUnauthorized": "Please sign in to continue.",
+  "errorNotFound": "The requested item could not be found.",
+  "errorRateLimited": "Too many requests. Please wait a moment.",
+
+  "splashContinueOffline": "Continue Offline",
+  "splashContinueAsGuest": "Continue as Guest",
+  "splashTakingLonger": "Taking longer than usual to connect",
+
+  "forceUpdateTitle": "Update required",
+  "forceUpdateBody": "A newer version of Sell-Ox is required to keep using the marketplace safely.",
+  "forceUpdateButton": "Update App",
+
+  "suspendedTitle": "Account suspended",
+  "suspendedBody": "Your account has been temporarily suspended. Contact our Grievance Officer if you believe this is a mistake.",
+  "suspendedContactGrievance": "Contact Grievance Officer",
+  "suspendedBackToGuest": "Browse as Guest",
+
+  "onboardingSkip": "Skip",
+  "onboardingLanguageTitle": "Choose your language",
+  "onboardingLanguageSubtitle": "You can change this anytime in Settings.",
+  "onboardingLocationTitle": "Find listings near you",
+  "onboardingLocationSubtitle": "Foreground-only location shows listings within 5–15 km around you. Never tracked in the background.",
+  "onboardingAllowLocation": "Allow Location",
+  "onboardingUseDefaultArea": "Use Technopark (Default Area)",
+  "onboardingLocalitySearchHint": "Search area (e.g. Kazhakkoottam)",
+  "onboardingLocationDenied": "Location permission not granted. Pick your neighbourhood below or explore Technopark.",
+  "onboardingLocationOpenSettings": "Open App Settings",
+  "onboardingLocationOffline": "Offline — quick Kerala areas shown",
+  "onboardingLocationEmpty": "No matching area found. Try 'Kazhakkoottam' or use Technopark default.",
+  "onboardingModesTitle": "What are you looking for today?",
+  "onboardingModesSubtitle": "Pick one or more categories to personalize your home screen.",
+  "onboardingAiTitle": "Connect your AI assistant",
+  "onboardingAiSubtitle": "Search listings, compare prices, and get alerts from Claude, Gemini, ChatGPT, or Cursor via MCP.",
+  "onboardingSignInConnectAi": "Sign in & Connect AI",
+  "onboardingStartExploring": "Start Exploring",
+
+  "authSignInTitle": "Sign in to Sell-Ox",
+  "authSignInSubtitle": "Verify with your phone number or Google to continue.",
+  "authReasonDeals": "Sign in to chat safely without sharing your number.",
+  "authReasonSell": "Verify your number to post listings.",
+  "authReasonDefault": "Sign in to save items, chat, and make offers.",
+  "authMobileNumberLabel": "Mobile number",
+  "authMobileNumberHint": "10-digit mobile number",
+  "authMobileNumberInvalid": "Enter a valid mobile number.",
+  "authSendOtp": "Send 6-Digit OTP",
+  "authSendingOtp": "Sending code...",
+  "authOr": "OR",
+  "authContinueWithGoogle": "Continue with Google",
+  "authGoogleUnavailable": "Google Sign-In is not configured on this build.",
+  "authDpdpNotice": "By continuing, you agree to Sell-Ox Terms & Privacy Policy (DPDP Act compliant).",
+  "authOtpTitle": "Verify your number",
+  "authOtpSentTo": "Enter the 6-digit code sent to {phone}",
+  "@authOtpSentTo": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "authOtpVerifyButton": "Verify & Continue",
+  "authOtpVerifying": "Verifying...",
+  "authOtpResendIn": "Resend OTP in {seconds}s",
+  "@authOtpResendIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "authOtpResendButton": "Resend OTP",
+  "authOtpExpiresIn": "Code expires in {time}",
+  "@authOtpExpiresIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "authOtpExpired": "OTP expired. Please request a new code.",
+  "authOtpInvalid": "Incorrect code. Please try again.",
+  "authOtpInvalidAttempts": "Incorrect code. {remaining} attempts left.",
+  "@authOtpInvalidAttempts": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      }
+    }
+  },
+  "authOtpTooManyAttempts": "Too many OTP attempts. Try again in {seconds}s or use Google.",
+  "@authOtpTooManyAttempts": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "authUseGoogleInstead": "Use Google Sign-In instead",
+  "authNoInternet": "No internet connection. Connect to sign in.",
+  "placeholderComingSoon": "Coming soon in this phase."
+}

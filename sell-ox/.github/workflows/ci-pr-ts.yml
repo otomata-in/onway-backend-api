@@ -1,0 +1,188 @@
+# .github/workflows/ci-pr-ts.yml
+# Blocking PR Gate: TypeScript Monorepo Lint, Typecheck, Build, Coverage, Integration, Concurrency & Gitleaks
+# Spec Refs: docs/02_SYSTEM_ARCHITECTURE.md §3, docs/12_TESTING_QA_STRATEGY.md §9.2, docs/13_DEVOPS_ENVIRONMENTS.md §4.2
+
+name: CI — TypeScript PR Gate
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "api/**"
+      - "workers/**"
+      - "mcp/**"
+      - "admin/**"
+      - "packages/**"
+      - "tooling/**"
+      - "infra/docker/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "turbo.json"
+      - "tsconfig*.json"
+      - "eslint.config.*"
+      - ".github/workflows/ci-pr-ts.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ci-pr-ts-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "22"
+  PNPM_VERSION: "9"
+
+jobs:
+  security-and-secrets:
+    name: Gitleaks Secret & Supply-Chain Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - name: Dependency vulnerability audit (high/critical)
+        run: pnpm audit --audit-level=high
+
+  ts-verify-and-integration:
+    name: TS Typecheck, Lint, Unit, Integration, Concurrency & Mock Evals
+    runs-on: ubuntu-latest
+    env:
+      NODE_ENV: test
+      SELLOX_TEST_PG_PORT: "5437"
+      SELLOX_TEST_REDIS_PORT: "6383"
+      SELLOX_TEST_MINIO_PORT: "9022"
+      SELLOX_TEST_MINIO_CONSOLE_PORT: "9023"
+      DATABASE_URL: postgresql://sellox:sellox_test_password@127.0.0.1:5437/sellox_test?schema=public
+      DIRECT_URL: postgresql://sellox:sellox_test_password@127.0.0.1:5437/sellox_test?schema=public
+      REDIS_URL: redis://127.0.0.1:6383
+      S3_ENDPOINT: http://127.0.0.1:9022
+      S3_REGION: us-east-1
+      S3_BUCKET: sellox-media-test
+      S3_ACCESS_KEY_ID: selloxminio
+      S3_SECRET_ACCESS_KEY: selloxminiosecret123
+      S3_FORCE_PATH_STYLE: "true"
+      CDN_BASE_URL: http://127.0.0.1:9022/sellox-media-test
+      AI_PROVIDER: mock
+      MOCK_AI_FAULT: none
+      OTP_PROVIDER: console
+      OTP_BYPASS_TEST_CODE: "123456"
+      FCM_MODE: mock
+      PAYMENT_PROVIDER: mock
+      PAYMENT_WEBHOOK_SECRET: ci-test-payment-webhook-secret-minimum-32-chars
+      JWT_ACCESS_SECRET: ci-test-access-secret-minimum-32-chars-long-001
+      JWT_REFRESH_PEPPER: ci-test-refresh-pepper-minimum-32-chars-long-002
+      LOCATION_FUZZ_SECRET: ci-test-fuzz-secret-minimum-32-chars-long-003
+      IDENTITY_BAN_PEPPER: ci-test-ban-pepper-minimum-32-chars-long-004
+      MCP_INTERNAL_SERVICE_TOKEN: ci-test-mcp-internal-minimum-32-chars-005
+      METRICS_AUTH_TOKEN: ci-test-metrics-scrape-token-min-32-chars-006
+      API_INTERNAL_BASE_URL: http://127.0.0.1:4100
+      MCP_PUBLIC_BASE_URL: http://127.0.0.1:4200
+      FEATURE_MCP_WRITES: "false"
+      OAUTH_ENABLED: "false"
+      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      TURBO_TEAM: ${{ vars.TURBO_TEAM }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Boot ephemeral Postgres 16 (PostGIS+pgvector), Redis 7 (noeviction) & MinIO
+        run: |
+          docker compose -f infra/docker/docker-compose.test.yml up -d --build --wait
+          docker compose -f infra/docker/docker-compose.test.yml ps
+
+      - name: Build contracts, generate Prisma client, migrate & seed reference data
+        run: |
+          pnpm --filter @sellox/contracts build
+          pnpm --filter @sellox/db exec prisma generate
+          DATABASE_URL="$DIRECT_URL" pnpm --filter @sellox/db exec prisma migrate deploy
+          DATABASE_URL="$DIRECT_URL" pnpm --filter @sellox/db exec prisma db seed
+
+      - name: Run Turborepo ESLint boundary rules, typecheck & build
+        run: |
+          pnpm turbo run lint typecheck build
+
+      - name: Run unit, spatial, concurrency & integration suites with coverage floors
+        run: |
+          pnpm turbo run test:cov
+
+      - name: Run deterministic AI & MCP prompt-injection / tool-selection evals (AI_PROVIDER=mock)
+        run: |
+          pnpm --filter @sellox/intelligence test:evals
+          pnpm --filter @sellox/mcp test:evals
+
+      - name: Upload TypeScript coverage artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ts-coverage-reports
+          path: |
+            packages/*/coverage/**
+            api/coverage/**
+            workers/coverage/**
+            mcp/coverage/**
+          if-no-files-found: ignore
+
+      - name: Teardown ephemeral test containers
+        if: always()
+        run: docker compose -f infra/docker/docker-compose.test.yml down -v
+
+  neon-preview-migration-dryrun:
+    name: Neon Ephemeral PR Schema Dry-Run (Optional)
+    if: github.event_name == 'pull_request' && vars.NEON_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: neondatabase/create-branch-action@v6
+        id: create-branch
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          parent_id: ${{ vars.NEON_STAGING_BRANCH_ID }}
+          branch_name: pr-${{ github.event.pull_request.number }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Verify Prisma migrate deploy on Neon preview branch
+        env:
+          DIRECT_URL: ${{ steps.create-branch.outputs.db_url }}
+          DATABASE_URL: ${{ steps.create-branch.outputs.db_url }}
+        run: |
+          pnpm --filter @sellox/contracts build
+          pnpm --filter @sellox/db exec prisma generate
+          pnpm --filter @sellox/db exec prisma migrate deploy
+          pnpm --filter @sellox/db test
+      - name: Delete Neon PR preview branch
+        if: always()
+        uses: neondatabase/delete-branch-action@v3
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          branch: pr-${{ github.event.pull_request.number }}
+          api_key: ${{ secrets.NEON_API_KEY }}

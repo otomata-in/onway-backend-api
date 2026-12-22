@@ -1,0 +1,11 @@
+{
+  "ENV": "production",
+  "API_BASE_URL": "https://api.sellox.app/v1",
+  "RT_BASE_URL": "https://api.sellox.app",
+  "MCP_PUBLIC_BASE_URL": "https://mcp.sellox.app/mcp",
+  "MAP_TILE_URL": "https://tiles.sellox.app/styles/day/{z}/{x}/{y}.png",
+  "MAP_DARK_TILE_URL": "https://tiles.sellox.app/styles/night/{z}/{x}/{y}.png",
+  "MAP_TILE_ATTRIBUTION": "© OpenStreetMap contributors · Sell-Ox Maps",
+  "GOOGLE_SERVER_CLIENT_ID": "",
+  "SENTRY_DSN": ""
+}

@@ -1,0 +1,38 @@
+{
+  "name": "@sellox/mcp-stdio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sell-Ox local stdin/stdout JSON-RPC 2.0 bridge to remote Streamable HTTP /mcp",
+  "type": "module",
+  "bin": {
+    "sellox-mcp-stdio": "./dist/cli.js"
+  },
+  "main": "./dist/bridge.js",
+  "types": "./dist/bridge.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/bridge.d.ts",
+      "import": "./dist/bridge.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src test",
+    "test": "vitest run",
+    "test:cov": "vitest run --coverage",
+    "start": "node dist/cli.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@vitest/coverage-v8": "^2.1.8",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

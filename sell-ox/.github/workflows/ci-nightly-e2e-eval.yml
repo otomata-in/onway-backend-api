@@ -1,0 +1,217 @@
+# .github/workflows/ci-nightly-e2e-eval.yml
+# Nightly Full-Stack Verification: Patrol E2E (J-01..J-22), Live Staging Gemini Evals & k6 Load Benchmarks (L-01..L-04)
+# Spec Refs: docs/12_TESTING_QA_STRATEGY.md §6, §7, §8.1 & §9.2, docs/13_DEVOPS_ENVIRONMENTS.md §4.1
+
+name: CI — Nightly Patrol E2E, Gemini Evals & k6 Load
+
+on:
+  schedule:
+    # 20:30 UTC = 02:00 IST (off-peak Kerala nightly window)
+    - cron: "30 20 * * *"
+  workflow_dispatch:
+    inputs:
+      run_patrol:
+        description: "Run full-stack Docker + Android Patrol E2E suite (J-01..J-22)"
+        type: boolean
+        default: true
+      run_gemini_evals:
+        description: "Run live Gemini intelligence & MCP benchmark evals"
+        type: boolean
+        default: true
+      run_k6_smoke:
+        description: "Run k6 staging load smoke profiles (L-01..L-04)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: ci-nightly-e2e-eval
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "22"
+  PNPM_VERSION: "9"
+  FLUTTER_VERSION: "3.27.4"
+
+jobs:
+  patrol-fullstack-e2e:
+    name: Patrol Full-Stack Mobile E2E (J-01..J-22)
+    if: github.event_name == 'schedule' || inputs.run_patrol == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      NODE_ENV: test
+      SELLOX_TEST_PG_PORT: "5437"
+      SELLOX_TEST_REDIS_PORT: "6383"
+      SELLOX_TEST_MINIO_PORT: "9022"
+      SELLOX_TEST_MINIO_CONSOLE_PORT: "9023"
+      DATABASE_URL: postgresql://sellox:sellox_test_password@127.0.0.1:5437/sellox_test?schema=public
+      DIRECT_URL: postgresql://sellox:sellox_test_password@127.0.0.1:5437/sellox_test?schema=public
+      REDIS_URL: redis://127.0.0.1:6383
+      S3_ENDPOINT: http://127.0.0.1:9022
+      S3_REGION: us-east-1
+      S3_BUCKET: sellox-media-test
+      S3_ACCESS_KEY_ID: selloxminio
+      S3_SECRET_ACCESS_KEY: selloxminiosecret123
+      S3_FORCE_PATH_STYLE: "true"
+      CDN_BASE_URL: http://10.0.2.2:9022/sellox-media-test
+      AI_PROVIDER: mock
+      OTP_PROVIDER: console
+      OTP_BYPASS_TEST_CODE: "123456"
+      FCM_MODE: mock
+      PAYMENT_PROVIDER: mock
+      PAYMENT_WEBHOOK_SECRET: nightly-e2e-webhook-secret-min-32-chars
+      JWT_ACCESS_SECRET: nightly-e2e-access-secret-minimum-32-chars-01
+      JWT_REFRESH_PEPPER: nightly-e2e-refresh-pepper-minimum-32-chars-02
+      LOCATION_FUZZ_SECRET: nightly-e2e-fuzz-secret-minimum-32-chars-03
+      IDENTITY_BAN_PEPPER: nightly-e2e-ban-pepper-minimum-32-chars-04
+      MCP_INTERNAL_SERVICE_TOKEN: nightly-e2e-mcp-internal-minimum-32-chars-05
+      API_PORT: "4100"
+      MCP_PORT: "4200"
+      API_INTERNAL_BASE_URL: http://127.0.0.1:4100
+      MCP_PUBLIC_BASE_URL: http://127.0.0.1:4200
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable KVM for hardware-accelerated Android Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Install dependencies & boot Docker test stack
+        run: |
+          pnpm install --frozen-lockfile
+          docker compose -f infra/docker/docker-compose.test.yml up -d --build --wait
+          pnpm turbo run build
+          pnpm --filter @sellox/db exec prisma generate
+          DATABASE_URL="$DIRECT_URL" pnpm --filter @sellox/db exec prisma migrate deploy
+          DATABASE_URL="$DIRECT_URL" pnpm --filter @sellox/db exec prisma db seed
+
+      - name: Install Patrol CLI & prepare Flutter app
+        run: |
+          dart pub global activate patrol_cli
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+          cd app && flutter pub get && flutter gen-l10n
+
+      - name: Run Patrol E2E journeys (J-01..J-22) against live local API/Workers/MCP
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: |
+            nohup pnpm --filter @sellox/api start > /tmp/sellox-api.log 2>&1 &
+            nohup pnpm --filter @sellox/workers start > /tmp/sellox-workers.log 2>&1 &
+            nohup pnpm --filter @sellox/mcp start > /tmp/sellox-mcp.log 2>&1 &
+            for i in $(seq 1 30); do
+              if curl -fsSL http://127.0.0.1:4100/readyz >/dev/null 2>&1; then break; fi
+              sleep 2
+            done
+            curl -fsSL http://127.0.0.1:4100/readyz
+            cd app && patrol test --dart-define-from-file=env/dev.json
+
+      - name: Upload Patrol logs & failure screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-patrol-e2e-artifacts
+          path: |
+            /tmp/sellox-*.log
+            app/build/app/outputs/androidTest-results/**
+          if-no-files-found: ignore
+
+      - name: Teardown Docker test stack
+        if: always()
+        run: docker compose -f infra/docker/docker-compose.test.yml down -v
+
+  live-gemini-and-mcp-evals:
+    name: Live Staging Gemini & MCP Benchmark Evals
+    if: (github.event_name == 'schedule' || inputs.run_gemini_evals == true)
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      NODE_ENV: test
+      AI_PROVIDER: gemini
+      GEMINI_API_KEY: ${{ secrets.STAGING_GEMINI_API_KEY }}
+      GEMINI_TEXT_MODEL: gemini-2.5-flash
+      GEMINI_VISION_MODEL: gemini-2.5-flash
+      GEMINI_EMBED_MODEL: text-embedding-004
+      EMBEDDING_DIM: "768"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build contracts, intelligence & MCP packages
+        run: |
+          pnpm turbo run build --filter=@sellox/intelligence... --filter=@sellox/mcp...
+      - name: Execute NL search (>=90% F1), Fair-Price (<=15% MAPE), MCP tools (>=95%) & Red-Team (100%) evals
+        run: |
+          pnpm --filter @sellox/intelligence test:evals:live
+          pnpm --filter @sellox/mcp test:evals:live
+      - name: Upload eval benchmark reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-gemini-mcp-eval-reports
+          path: |
+            packages/intelligence/eval-results/**
+            mcp/eval-results/**
+          if-no-files-found: ignore
+
+  k6-staging-load-smoke:
+    name: k6 Load Smoke Profiles (L-01..L-04) on Staging
+    if: (github.event_name == 'schedule' || inputs.run_k6_smoke == true)
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: grafana/setup-k6-action@v1
+      - name: Run k6 smoke benchmarks (Explore L-01, Search L-02, Chat/RT L-03, MCP L-04)
+        env:
+          K6_API_BASE_URL: ${{ vars.STAGING_API_BASE_URL || 'https://api-staging.sellox.app' }}
+          K6_MCP_URL: ${{ vars.STAGING_MCP_URL || 'https://mcp-staging.sellox.app/mcp' }}
+          K6_TEST_PAT: ${{ secrets.STAGING_K6_MCP_PAT }}
+          K6_PROFILE: smoke
+        run: |
+          mkdir -p /tmp/k6-results
+          for suite in l01-explore-viewport l02-hybrid-search l03-chat-realtime l04-mcp-mixed; do
+            k6 run --summary-export="/tmp/k6-results/${suite}.json" "tooling/load/${suite}.js"
+          done
+      - name: Upload k6 latency summary artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-k6-load-summaries
+          path: /tmp/k6-results/*.json
+          if-no-files-found: ignore

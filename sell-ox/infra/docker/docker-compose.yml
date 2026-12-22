@@ -1,0 +1,105 @@
+# infra/docker/docker-compose.yml
+# Local Developer Infrastructure Stack (PG16 + PostGIS + pgvector, Redis 7 noeviction, MinIO)
+# Host ports parameterized per DEC-001 (defaults avoid workstation port collisions: 5436 / 6382 / 9020 / 9021)
+
+name: sellox-dev
+
+services:
+  postgres:
+    build:
+      context: ./postgres
+      dockerfile: Dockerfile
+    container_name: sellox-dev-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sellox}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sellox_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-sellox}
+      TZ: UTC
+    ports:
+      - "${SELLOX_PG_PORT:-5436}:5432"
+    shm_size: 128mb
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - max_connections=100
+    volumes:
+      - sellox_dev_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          pg_isready -U "$${POSTGRES_USER:-sellox}" -d "$${POSTGRES_DB:-sellox}" &&
+          psql -U "$${POSTGRES_USER:-sellox}" -d "$${POSTGRES_DB:-sellox}" -tAc
+          "SELECT 1 FROM pg_extension WHERE extname IN ('postgis','vector','pg_trgm','unaccent','citext','pgcrypto') HAVING count(*)=6" | grep -q 1
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 15s
+
+  redis:
+    image: redis:7-alpine
+    container_name: sellox-dev-redis
+    restart: unless-stopped
+    ports:
+      - "${SELLOX_REDIS_PORT:-6382}:6379"
+    # Mandatory --maxmemory-policy noeviction so BullMQ locks/jobs are never evicted
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 64mb
+      - --maxmemory-policy
+      - noeviction
+    volumes:
+      - sellox_dev_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  minio:
+    image: minio/minio:latest
+    container_name: sellox-dev-minio
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-selloxminio}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-selloxminiosecret123}
+    ports:
+      - "${SELLOX_MINIO_PORT:-9020}:9000"
+      - "${SELLOX_MINIO_CONSOLE_PORT:-9021}:9001"
+    command: server /data --console-address ":9001"
+    volumes:
+      - sellox_dev_minio_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "mc ready local || curl -sf http://127.0.0.1:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  minio-init:
+    image: minio/mc:latest
+    container_name: sellox-dev-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ENDPOINT: http://minio:9000
+      S3_BUCKET: ${S3_BUCKET:-sellox-media}
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-selloxminio}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-selloxminiosecret123}
+    volumes:
+      - ./minio/init-buckets.sh:/usr/local/bin/init-buckets.sh:ro
+    entrypoint: ["/bin/sh", "/usr/local/bin/init-buckets.sh"]
+    restart: "no"
+
+volumes:
+  sellox_dev_pg_data:
+  sellox_dev_redis_data:
+  sellox_dev_minio_data:

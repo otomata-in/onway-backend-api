@@ -1,0 +1,1551 @@
+// packages/db/prisma/schema.prisma
+// Canonical Sell-Ox Database Schema (PostgreSQL 16 + PostGIS + pgvector)
+// Source of Truth:
+// - docs/00_FOUNDATION_DECISIONS.md v1.1 (§1 D-04/D-05/D-20..D-26, §5, §6)
+// - docs/execution/DECISIONS.md (DEC-001: REC-05 ListingStatus.PAUSED, PCC-05-Enums, PCC-06-Models)
+// - docs/03_DATABASE_DESIGN.md (§3)
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // Pooled Neon URL (?pgbouncer=true)
+  directUrl = env("DIRECT_URL")   // Direct Neon URL for migrations, seeds & HNSW builds
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ============================================================================
+// ENUMS — Canonical (00_FOUNDATION_DECISIONS.md §5 + DEC-001 PCC-05-Enums)
+// ============================================================================
+
+enum UserRole {
+  USER
+  MODERATOR
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum AuthProvider {
+  PHONE
+  GOOGLE
+}
+
+enum VerificationType {
+  PHONE
+  EMAIL
+  GOVT_ID
+  DEALER_GST
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum Language {
+  en
+  ml
+}
+
+enum ListingType {
+  SALE
+  RENT
+  GIVEAWAY
+}
+
+enum ListingStatus {
+  DRAFT
+  PENDING_REVIEW
+  ACTIVE
+  PAUSED
+  RESERVED
+  SOLD
+  EXPIRED
+  REMOVED
+  REJECTED
+}
+
+enum ItemCondition {
+  NEW
+  LIKE_NEW
+  GOOD
+  FAIR
+  FOR_PARTS
+}
+
+enum LocationPrecision {
+  EXACT
+  APPROXIMATE
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+}
+
+enum MediaStatus {
+  UPLOADING
+  PROCESSING
+  READY
+  FAILED
+  REJECTED
+}
+
+enum PriceVerdict {
+  GOOD
+  FAIR
+  HIGH
+  UNKNOWN
+}
+
+enum ConversationStatus {
+  OPEN
+  ARCHIVED
+  BLOCKED
+}
+
+enum DealStage {
+  ENQUIRY
+  NEGOTIATING
+  AGREED
+  VISIT_SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  OFFER
+  VISIT
+  SYSTEM
+}
+
+enum OfferStatus {
+  PENDING
+  COUNTERED
+  ACCEPTED
+  DECLINED
+  WITHDRAWN
+  EXPIRED
+}
+
+enum VisitStatus {
+  PROPOSED
+  CONFIRMED
+  RESCHEDULED
+  CANCELLED
+  COMPLETED
+  NO_SHOW
+}
+
+enum AlertFrequency {
+  INSTANT
+  DAILY
+  WEEKLY
+  OFF
+}
+
+enum NotificationType {
+  NEW_MATCH
+  PRICE_DROP
+  NEW_MESSAGE
+  OFFER_RECEIVED
+  OFFER_UPDATED
+  VISIT_REQUESTED
+  VISIT_UPDATED
+  VISIT_REMINDER
+  LISTING_EXPIRING
+  LISTING_EXPIRED
+  LISTING_APPROVED
+  LISTING_REJECTED
+  LISTING_SOLD_WATCHED
+  AGENT_ACTION_PENDING
+  AGENT_ACTION_RESULT
+  REVIEW_RECEIVED
+  SAFETY_ALERT
+  SYSTEM
+}
+
+enum ReportTargetType {
+  LISTING
+  USER
+  MESSAGE
+}
+
+enum ReportReason {
+  SCAM
+  PROHIBITED_ITEM
+  WRONG_CATEGORY
+  DUPLICATE
+  MISLEADING
+  OFFENSIVE
+  ALREADY_SOLD
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  IN_REVIEW
+  ACTIONED
+  DISMISSED
+}
+
+enum RiskSignalType {
+  DUPLICATE_PHOTO
+  PRICE_ANOMALY
+  NEW_ACCOUNT
+  RELIST_SPAM
+  PROHIBITED_CONTENT
+  CHAT_ADVANCE_PAYMENT
+  CHAT_PAYMENT_QR
+  CHAT_OFF_PLATFORM_LINK
+  CHAT_OTP_REQUEST
+  MASS_MESSAGING
+  SUSPICIOUS_MCP_SCRAPING
+  HIGH_REPORT_VELOCITY
+  COORDINATED_ABUSE
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum ModerationActionType {
+  APPROVE
+  REJECT
+  REMOVE
+  RESTORE
+  WARN_USER
+  SUSPEND_USER
+  UNSUSPEND_USER
+}
+
+enum AppealStatus {
+  SUBMITTED
+  IN_REVIEW
+  UPHELD
+  OVERTURNED
+}
+
+enum McpScope {
+  LISTINGS_READ  @map("listings:read")
+  MARKET_READ    @map("market:read")
+  ACCOUNT_READ   @map("account:read")
+  LISTINGS_WRITE @map("listings:write")
+  ALERTS_WRITE   @map("alerts:write")
+  OFFERS_WRITE   @map("offers:write")
+  CHATS_READ     @map("chats:read")
+  CHATS_WRITE    @map("chats:write")
+}
+
+enum AgentActionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EXECUTING
+  EXECUTED
+  FAILED
+  EXPIRED
+}
+
+enum AgentActionKind {
+  PUBLISH_LISTING
+  UPDATE_LISTING
+  MARK_SOLD
+  RENEW_LISTING
+  SEND_OFFER
+  ASK_QUESTION
+  SEND_MESSAGE
+}
+
+enum TokenKind {
+  PAT
+  OAUTH_ACCESS
+}
+
+enum AiJobType {
+  LISTING_DRAFT
+  NL_QUERY_PARSE
+  IMAGE_EMBED
+  TEXT_EMBED
+}
+
+enum AiJobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+enum BoostPlan {
+  BOOST_3D
+  BOOST_7D
+  TOP_7D
+}
+
+enum DevicePlatform {
+  ANDROID
+  IOS
+  WEB
+}
+
+enum QuotaTier {
+  FREE
+  PRO
+}
+
+enum BoostStatus {
+  PENDING_PAYMENT
+  ACTIVE
+  EXPIRED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+  EXPIRED
+}
+
+enum IdempotencyStatus {
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+}
+
+// ============================================================================
+// 1. CORE IDENTITY, AUTH, CONSENT & PREFERENCES
+// ============================================================================
+
+model User {
+  id                  String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  phoneE164           String?    @unique @map("phone_e164")
+  email               String?    @unique @db.Citext
+  displayName         String     @map("display_name")
+  bio                 String?
+  avatarUrl           String?    @map("avatar_url")
+  role                UserRole   @default(USER)
+  status              UserStatus @default(ACTIVE)
+  language            Language   @default(en)
+  preferredModeKey    String     @default("all") @map("preferred_mode_key")
+  homeLocalityId      String?    @map("home_locality_id") @db.Uuid
+  isDealer            Boolean    @default(false) @map("is_dealer")
+  quotaTier           QuotaTier  @default(FREE) @map("quota_tier")
+  // Trust & reputation denormalized counters
+  phoneVerified       Boolean    @default(false) @map("phone_verified")
+  emailVerified       Boolean    @default(false) @map("email_verified")
+  govtIdVerified      Boolean    @default(false) @map("govt_id_verified")
+  ratingAvg           Float      @default(0) @map("rating_avg")
+  ratingCount         Int        @default(0) @map("rating_count")
+  soldCount           Int        @default(0) @map("sold_count")
+  responseTimeMedianS Int?       @map("response_time_median_s")
+  responseRatePct     Int?       @map("response_rate_pct")
+  trustScore          Int        @default(50) @map("trust_score") // 0..100
+  // Settings JSONB blobs (locale, quietHours, alertPrefs, privacyPrefs)
+  alertPrefs          Json       @default("{\"pushEnabled\":true,\"priceDropEnabled\":true,\"digestHourIst\":8}") @map("alert_prefs")
+  privacyPrefs        Json       @default("{\"defaultPrecision\":\"APPROXIMATE\",\"showPhoneOnListing\":false,\"darkMapMode\":\"AUTO\",\"lowDataMode\":false}") @map("privacy_prefs")
+  quietHours          Json?      @map("quiet_hours") // { enabled: bool, startHour: 22, endHour: 7, tz: "Asia/Kolkata" }
+  lastActiveAt        DateTime?  @map("last_active_at") @db.Timestamptz(6)
+  suspendedUntil      DateTime?  @map("suspended_until") @db.Timestamptz(6)
+  suspendedReason     String?    @map("suspended_reason")
+  deletedAt           DateTime?  @map("deleted_at") @db.Timestamptz(6)
+  version             Int        @default(1)
+  createdAt           DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  homeLocality            Locality?                @relation("UserHomeLocality", fields: [homeLocalityId], references: [id], onDelete: SetNull)
+  authIdentities          AuthIdentity[]
+  otpChallenges           OtpChallenge[]
+  refreshTokens           RefreshToken[]
+  devices                 Device[]
+  verifications           Verification[]
+  consents                UserConsentRecord[]
+  listings                Listing[]
+  questionsAsked          ListingQuestion[]        @relation("QuestionAsker")
+  questionsAnswered       ListingQuestion[]        @relation("QuestionAnswerer")
+  watches                 Watch[]
+  savedSearches           SavedSearch[]
+  buyerConversations      Conversation[]           @relation("BuyerConversations")
+  sellerConversations     Conversation[]           @relation("SellerConversations")
+  messagesSent            Message[]                @relation("MessageSender")
+  offersSent              Offer[]                  @relation("OfferSender")
+  visitsProposed          Visit[]                  @relation("VisitProposer")
+  reviewsGiven            Review[]                 @relation("ReviewsGiven")
+  reviewsReceived         Review[]                 @relation("ReviewsReceived")
+  blocksInitiated         Block[]                  @relation("Blocker")
+  blocksReceived          Block[]                  @relation("Blocked")
+  reportsFiled            Report[]                 @relation("Reporter")
+  reportsTargeted         Report[]                 @relation("ReportTargetUser")
+  riskSignals             RiskSignal[]             @relation("RiskSignalUser")
+  moderationActionsActor  ModerationAction[]       @relation("ModeratorActor")
+  moderationActionsTarget ModerationAction[]       @relation("ModerationTargetUser")
+  appealsSubmitted        ModerationAppeal[]       @relation("AppealAppellant")
+  appealsReviewed         ModerationAppeal[]       @relation("AppealReviewer")
+  grievancesFiled         GrievanceTicket[]        @relation("GrievanceComplainant")
+  grievancesAssigned      GrievanceTicket[]        @relation("GrievanceAssignee")
+  notifications           Notification[]
+  apiTokens               ApiToken[]
+  ownedMcpClients         McpClient[]
+  oauthAuthCodes          OAuthAuthorizationCode[]
+  oauthRefreshTokens      OAuthRefreshToken[]
+  oauthConsents           OAuthConsent[]
+  agentActions            AgentAction[]
+  mcpAuditLogs            McpAuditLog[]
+  aiJobs                  AiJob[]
+  boosts                  Boost[]
+
+  @@index([status, deletedAt])
+  @@index([homeLocalityId])
+  @@index([lastActiveAt(sort: Desc)])
+  @@map("users")
+}
+
+model AuthIdentity {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String       @map("user_id") @db.Uuid
+  provider    AuthProvider
+  providerSub String       @map("provider_sub") // Phone E.164 or Google `sub`
+  identifier  String       @db.Citext // Display identifier (phone or email)
+  verifiedAt  DateTime?    @map("verified_at") @db.Timestamptz(6)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerSub])
+  @@index([userId])
+  @@map("auth_identities")
+}
+
+model OtpChallenge {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String?   @map("user_id") @db.Uuid
+  phoneE164   String    @map("phone_e164")
+  codeHash    String    @map("code_hash") // HMAC-SHA256(pepper, otp)
+  purpose     String    @default("LOGIN") // LOGIN | VERIFY_PHONE | DELETE_ACCOUNT
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5) @map("max_attempts")
+  requestIp   String?   @map("request_ip")
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(6)
+  consumedAt  DateTime? @map("consumed_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([phoneE164, createdAt(sort: Desc)])
+  @@index([expiresAt])
+  @@map("otp_challenges")
+}
+
+model RefreshToken {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  familyId     String    @map("family_id") @db.Uuid // Reuse detection revokes entire family
+  tokenHash    String    @unique @map("token_hash") // SHA-256(JWT_REFRESH_PEPPER + token)
+  replacedById String?   @map("replaced_by_id") @db.Uuid
+  deviceId     String?   @map("device_id") @db.Uuid
+  ipAddress    String?   @map("ip_address")
+  userAgent    String?   @map("user_agent")
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(6)
+  revokeReason String?   @map("revoke_reason")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device Device? @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+
+  @@index([userId, revokedAt])
+  @@index([familyId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+model Device {
+  id          String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String         @map("user_id") @db.Uuid
+  platform    DevicePlatform // ANDROID | IOS | WEB
+  pushToken   String         @unique @map("push_token") // FCM or APNs device token
+  deviceKey   String?        @map("device_key") // Installation-scoped identifier
+  deviceModel String?        @map("device_model")
+  appVersion  String?        @map("app_version")
+  locale      Language       @default(en)
+  pushEnabled Boolean        @default(true) @map("push_enabled")
+  lastSeenAt  DateTime       @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  revokedAt   DateTime?      @map("revoked_at") @db.Timestamptz(6)
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokens RefreshToken[]
+
+  @@index([userId, revokedAt])
+  @@map("devices")
+}
+
+model Verification {
+  id             String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String             @map("user_id") @db.Uuid
+  type           VerificationType
+  status         VerificationStatus @default(PENDING)
+  providerRef    String?            @map("provider_ref") // External KYC ref (never raw Aadhaar/PAN)
+  maskedTarget   String?            @map("masked_target") // e.g. "+91 ******4210", "r***@gmail.com"
+  metadata       Json               @default("{}")
+  verifiedAt     DateTime?          @map("verified_at") @db.Timestamptz(6)
+  rejectedReason String?            @map("rejected_reason")
+  expiresAt      DateTime?          @map("expires_at") @db.Timestamptz(6)
+  version        Int                @default(1)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type, status])
+  @@map("verifications")
+}
+
+model UserConsentRecord {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  purpose       String   // ESSENTIAL_IDENTITY | FOREGROUND_LOCATION | PUSH_ALERTS | AI_ASSISTANCE | MCP_SCOPES
+  policyVersion String   @map("policy_version")
+  granted       Boolean
+  locale        Language @default(en)
+  ipAddress     String?  @map("ip_address")
+  userAgent     String?  @map("user_agent")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, createdAt(sort: Desc)])
+  @@map("user_consents")
+}
+
+// ============================================================================
+// 2. CATALOG, MODES & GEO LOCALITIES
+// ============================================================================
+
+model Mode {
+  key             String   @id // 'all' | 'real_estate' | 'motors' | 'gadgets' | 'appliances' | 'furniture' ...
+  nameEn          String   @map("name_en")
+  nameMl          String   @map("name_ml")
+  themePrimaryHex String   @map("theme_primary_hex")
+  iconKey         String   @map("icon_key")
+  defaultRadiusKm Int      @default(5) @map("default_radius_km")
+  sortOrder       Int      @default(0) @map("sort_order")
+  isVirtual       Boolean  @default(false) @map("is_virtual") // true only for 'all'
+  enabled         Boolean  @default(true)
+  launchPhase     Int      @default(1) @map("launch_phase")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  categories Category[]
+  listings   Listing[]
+
+  @@index([enabled, sortOrder])
+  @@map("modes")
+}
+
+model Category {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  key                 String   @unique // e.g. 'real_estate.land', 'motors.bike'
+  modeKey             String   @map("mode_key")
+  parentId            String?  @map("parent_id") @db.Uuid
+  nameEn              String   @map("name_en")
+  nameMl              String   @map("name_ml")
+  iconKey             String   @map("icon_key")
+  sortOrder           Int      @default(0) @map("sort_order")
+  enabled             Boolean  @default(true)
+  allowsSale          Boolean  @default(true) @map("allows_sale")
+  allowsRent          Boolean  @default(false) @map("allows_rent")
+  allowsGiveaway      Boolean  @default(true) @map("allows_giveaway")
+  listingValidityDays Int      @default(30) @map("listing_validity_days") // 60 for real_estate
+  schemaVersion       Int      @default(1) @map("schema_version")
+  schemaJson          Json     @map("schema_json")
+  version             Int      @default(1)
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  mode          Mode          @relation(fields: [modeKey], references: [key], onDelete: Restrict)
+  parent        Category?     @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children      Category[]    @relation("CategoryTree")
+  listings      Listing[]
+  savedSearches SavedSearch[]
+
+  @@index([modeKey, enabled, sortOrder])
+  @@index([parentId])
+  @@map("categories")
+}
+
+model Locality {
+  id              String                                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug            String                                   @unique // e.g. 'tvm-kazhakkoottam'
+  nameEn          String                                   @map("name_en")
+  nameMl          String                                   @map("name_ml")
+  aliases         String[]                                 @default([]) // Manglish/alternate spellings
+  district        String                                   // e.g. 'Thiruvananthapuram', 'Ernakulam'
+  state           String                                   @default("Kerala")
+  pincode         String?
+  parentId        String?                                  @map("parent_id") @db.Uuid
+  lat             Float
+  lng             Float
+  defaultRadiusM  Int                                      @default(3000) @map("default_radius_m")
+  centroid        Unsupported("geography(Point, 4326)")
+  polygon         Unsupported("geography(Polygon, 4326)")?
+  isServiceActive Boolean                                  @default(true) @map("is_service_active") // false for Kochi until P3
+  launchPhase     Int                                      @default(1) @map("launch_phase")
+  popularityRank  Int                                      @default(100) @map("popularity_rank")
+  createdAt       DateTime                                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime                                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  parent        Locality?      @relation("LocalityTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children      Locality[]     @relation("LocalityTree")
+  residents     User[]         @relation("UserHomeLocality")
+  listings      Listing[]
+  safeMeetSpots SafeMeetSpot[]
+
+  @@index([district, isServiceActive])
+  @@index([popularityRank])
+  @@map("localities")
+}
+
+// ============================================================================
+// 3. LISTINGS, MEDIA, EMBEDDINGS, ANALYTICS & PUBLIC Q&A
+// ============================================================================
+
+model Listing {
+  id                String                                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  publicCode        String                                   @unique @map("public_code") // e.g. 'SX-7K3P9Q'
+  sellerId          String                                   @map("seller_id") @db.Uuid
+  modeKey           String                                   @map("mode_key")
+  categoryId        String                                   @map("category_id") @db.Uuid
+  categoryKey       String                                   @map("category_key") // Denormalized for fast SQL filters
+  localityId        String?                                  @map("locality_id") @db.Uuid
+  localityName      String                                   @map("locality_name")
+  district          String
+  listingType       ListingType                              @default(SALE) @map("listing_type")
+  status            ListingStatus                            @default(DRAFT)
+  title             String
+  description       String
+  language          Language                                 @default(en)
+  priceInr          Int                                      @map("price_inr") // Integer whole rupees (0 for GIVEAWAY)
+  negotiable        Boolean                                  @default(true)
+  openToExchange    Boolean                                  @default(false) @map("open_to_exchange")
+  condition         ItemCondition?                           // null for real_estate
+  attributes        Json                                     @default("{}") // Validated against Category.schemaJson
+  // Geospatial: private exact `location` NEVER selected by Prisma ORM; safe public fields trigger-synced
+  location          Unsupported("geography(Point, 4326)")
+  publicLocation    Unsupported("geography(Point, 4326)")    @map("public_location")
+  locationPrecision LocationPrecision                        @default(APPROXIMATE) @map("location_precision")
+  publicLat         Float                                    @map("public_lat") // Trigger-synced from publicLocation
+  publicLng         Float                                    @map("public_lng") // Trigger-synced from publicLocation
+  fuzzEpoch         Int                                      @default(0) @map("fuzz_epoch") // Incremented when pin moves > 100m or reverts EXACT -> APPROXIMATE
+  boundary          Unsupported("geography(Polygon, 4326)")?
+  boundaryAreaCent  Float?                                   @map("boundary_area_cent") // Trigger: ST_Area(boundary)/40.468564224
+  // Search & Intelligence denormalized columns
+  searchTsv         Unsupported("tsvector")?                 @map("search_tsv") // Trigger-maintained weighted FTS vector
+  priceVerdict      PriceVerdict                             @default(UNKNOWN) @map("price_verdict")
+  riskScore         Int                                      @default(0) @map("risk_score") // 0..100
+  riskLevel         RiskLevel                                @default(LOW) @map("risk_level")
+  // Counters, Reservation & Promotion
+  viewsCount        Int                                      @default(0) @map("views_count")
+  savesCount        Int                                      @default(0) @map("saves_count")
+  chatsCount        Int                                      @default(0) @map("chats_count")
+  boostedUntil      DateTime?                                @map("boosted_until") @db.Timestamptz(6)
+  boostPlan         BoostPlan?                               @map("boost_plan")
+  reservedOfferId   String?                                  @map("reserved_offer_id") @db.Uuid
+  reservedUntil     DateTime?                                @map("reserved_until") @db.Timestamptz(6)
+  relistCount       Int                                      @default(0) @map("relist_count")
+  previousListingId String?                                  @map("previous_listing_id") @db.Uuid
+  // Lifecycle timestamps & Concurrency
+  publishedAt       DateTime?                                @map("published_at") @db.Timestamptz(6)
+  expiresAt         DateTime?                                @map("expires_at") @db.Timestamptz(6)
+  soldAt            DateTime?                                @map("sold_at") @db.Timestamptz(6)
+  deletedAt         DateTime?                                @map("deleted_at") @db.Timestamptz(6)
+  version           Int                                      @default(1)
+  createdAt         DateTime                                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime                                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  seller             User                  @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+  mode               Mode                  @relation(fields: [modeKey], references: [key], onDelete: Restrict)
+  category           Category              @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  locality           Locality?             @relation(fields: [localityId], references: [id], onDelete: SetNull)
+  media              ListingMedia[]
+  embedding          ListingEmbedding?
+  priceValuation     PriceValuation?
+  priceHistory       ListingPriceHistory[]
+  statsDaily         ListingStatsDaily[]
+  questions          ListingQuestion[]
+  watches            Watch[]
+  savedSearchMatches SavedSearchMatch[]
+  conversations      Conversation[]
+  offers             Offer[]               @relation("ListingOffers")
+  reports            Report[]              @relation("ReportTargetListing")
+  riskSignals        RiskSignal[]          @relation("RiskSignalListing")
+  moderationActions  ModerationAction[]    @relation("ModerationTargetListing")
+  boosts             Boost[]
+  agentActions       AgentAction[]
+  aiJobsApplied      AiJob[]               @relation("AiJobAppliedListing")
+
+  @@index([sellerId, status, updatedAt(sort: Desc)])
+  @@index([modeKey, categoryId, status])
+  @@index([categoryKey, status, priceInr])
+  @@index([expiresAt])
+  @@index([createdAt(sort: Desc)])
+  @@map("listings")
+}
+
+model ListingMedia {
+  id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  listingId       String      @map("listing_id") @db.Uuid
+  type            MediaType   @default(IMAGE)
+  status          MediaStatus @default(UPLOADING)
+  sortOrder       Int         @default(0) @map("sort_order")
+  objectKeyRaw    String      @map("object_key_raw") // S3/R2 private upload key
+  urlThumb        String?     @map("url_thumb") // 320w WebP
+  urlCard         String?     @map("url_card")  // 720w WebP
+  urlFull         String?     @map("url_full")  // 1440w WebP (DEC-001 REC-01) or video URL
+  mimeType        String      @map("mime_type")
+  sizeBytes       Int         @map("size_bytes")
+  width           Int?
+  height          Int?
+  durationS       Int?        @map("duration_s") // Video duration <= 60s (P2)
+  phash           BigInt?     // 64-bit perceptual hash for Hamming duplicate detection
+  // 4x16-bit signed SMALLINT band projections maintained by trigger for sub-ms pHash candidate lookup
+  phashBand0      Int?        @map("phash_band0") @db.SmallInt
+  phashBand1      Int?        @map("phash_band1") @db.SmallInt
+  phashBand2      Int?        @map("phash_band2") @db.SmallInt
+  phashBand3      Int?        @map("phash_band3") @db.SmallInt
+  takenInApp      Boolean     @default(false) @map("taken_in_app")
+  capturedAt      DateTime?   @map("captured_at") @db.Timestamptz(6) // Preserved from EXIF before strip
+  blurhash        String?
+  rejectionReason String?     @map("rejection_reason")
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, sortOrder])
+  @@index([status])
+  @@index([phashBand0])
+  @@index([phashBand1])
+  @@index([phashBand2])
+  @@index([phashBand3])
+  @@map("listing_media")
+}
+
+model ListingEmbedding {
+  listingId String                      @id @map("listing_id") @db.Uuid
+  modelName String                      @default("text-embedding-004") @map("model_name")
+  textVec   Unsupported("vector(768)")? @map("text_vec")
+  imageVec  Unsupported("vector(768)")? @map("image_vec")
+  textHash  String?                     @map("text_hash") // Skip re-embedding unchanged text
+  updatedAt DateTime                    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@map("listing_embeddings")
+}
+
+model ListingPriceHistory {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  listingId   String   @map("listing_id") @db.Uuid
+  oldPriceInr Int      @map("old_price_inr")
+  newPriceInr Int      @map("new_price_inr")
+  changedById String?  @map("changed_by_id") @db.Uuid
+  source      String   @default("SELLER") // SELLER | AGENT_ACTION | IMPORT
+  changedAt   DateTime @default(now()) @map("changed_at") @db.Timestamptz(6)
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, changedAt(sort: Desc)])
+  @@map("listing_price_history")
+}
+
+model ListingStatsDaily {
+  listingId  String   @map("listing_id") @db.Uuid
+  day        DateTime @db.Date
+  viewsCount Int      @default(0) @map("views_count")
+  savesCount Int      @default(0) @map("saves_count")
+  chatsCount Int      @default(0) @map("chats_count")
+  callsCount Int      @default(0) @map("calls_count")
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@id([listingId, day])
+  @@index([day])
+  @@map("listing_stats_daily")
+}
+
+model ListingQuestion {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  listingId      String    @map("listing_id") @db.Uuid
+  askerId        String    @map("asker_id") @db.Uuid
+  question       String
+  answer         String?
+  answeredById   String?   @map("answered_by_id") @db.Uuid
+  answeredAt     DateTime? @map("answered_at") @db.Timestamptz(6)
+  isAnsweredByAi Boolean   @default(false) @map("is_answered_by_ai")
+  isPublic       Boolean   @default(true) @map("is_public")
+  isHidden       Boolean   @default(false) @map("is_hidden")
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  listing    Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  asker      User    @relation("QuestionAsker", fields: [askerId], references: [id], onDelete: Cascade)
+  answeredBy User?   @relation("QuestionAnswerer", fields: [answeredById], references: [id], onDelete: SetNull)
+
+  @@index([listingId, isPublic, isHidden, createdAt(sort: Desc)])
+  @@index([askerId])
+  @@map("listing_questions")
+}
+
+// ============================================================================
+// 4. SOCIAL, WATCHLIST & SAVED SEARCH ALERTS
+// ============================================================================
+
+model Watch {
+  userId            String   @map("user_id") @db.Uuid
+  listingId         String   @map("listing_id") @db.Uuid
+  priceAtWatchInr   Int      @map("price_at_watch_inr")
+  notifyOnPriceDrop Boolean  @default(true) @map("notify_on_price_drop")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@id([userId, listingId])
+  @@index([listingId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("watches")
+}
+
+model SavedSearch {
+  id             String                                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String                                   @map("user_id") @db.Uuid
+  name           String
+  modeKey        String                                   @default("all") @map("mode_key")
+  categoryId     String?                                  @map("category_id") @db.Uuid
+  queryText      String?                                  @map("query_text")
+  filtersJson    Json                                     @default("{}") @map("filters_json")
+  center         Unsupported("geography(Point, 4326)")?
+  radiusM        Int?                                     @map("radius_m")
+  polygon        Unsupported("geography(Polygon, 4326)")?
+  alertFrequency AlertFrequency                           @default(INSTANT) @map("alert_frequency")
+  lastMatchedAt  DateTime?                                @map("last_matched_at") @db.Timestamptz(6)
+  lastDigestAt   DateTime?                                @map("last_digest_at") @db.Timestamptz(6)
+  isPaused       Boolean                                  @default(false) @map("is_paused")
+  deletedAt      DateTime?                                @map("deleted_at") @db.Timestamptz(6)
+  version        Int                                      @default(1)
+  createdAt      DateTime                                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime                                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category?          @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  matches  SavedSearchMatch[]
+
+  @@index([userId, deletedAt, isPaused])
+  @@index([modeKey, alertFrequency, isPaused])
+  @@map("saved_searches")
+}
+
+model SavedSearchMatch {
+  savedSearchId String    @map("saved_search_id") @db.Uuid
+  listingId     String    @map("listing_id") @db.Uuid
+  matchReason   String    @default("NEW_MATCH") @map("match_reason") // NEW_MATCH | PRICE_DROP
+  notifiedAt    DateTime? @map("notified_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  savedSearch SavedSearch @relation(fields: [savedSearchId], references: [id], onDelete: Cascade)
+  listing     Listing     @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@id([savedSearchId, listingId])
+  @@index([notifiedAt])
+  @@map("saved_search_matches")
+}
+
+// ============================================================================
+// 5. DEALS: CONVERSATIONS, MESSAGES, OFFERS, VISITS & REVIEWS
+// ============================================================================
+
+model Conversation {
+  id                           String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  listingId                    String             @map("listing_id") @db.Uuid
+  buyerId                      String             @map("buyer_id") @db.Uuid
+  sellerId                     String             @map("seller_id") @db.Uuid
+  status                       ConversationStatus @default(OPEN)
+  dealStage                    DealStage          @default(ENQUIRY) @map("deal_stage")
+  buyerArchived                Boolean            @default(false) @map("buyer_archived")
+  sellerArchived               Boolean            @default(false) @map("seller_archived")
+  buyerMuted                   Boolean            @default(false) @map("buyer_muted")
+  sellerMuted                  Boolean            @default(false) @map("seller_muted")
+  phoneRevealedToBuyer         Boolean            @default(false) @map("phone_revealed_to_buyer")
+  exactLocationRevealedToBuyer Boolean            @default(false) @map("exact_location_revealed_to_buyer")
+  lastMessageId                String?            @unique @map("last_message_id") @db.Uuid
+  lastMessageAt                DateTime?          @map("last_message_at") @db.Timestamptz(6)
+  buyerLastReadAt              DateTime?          @map("buyer_last_read_at") @db.Timestamptz(6)
+  sellerLastReadAt             DateTime?          @map("seller_last_read_at") @db.Timestamptz(6)
+  buyerUnreadCount             Int                @default(0) @map("buyer_unread_count")
+  sellerUnreadCount            Int                @default(0) @map("seller_unread_count")
+  version                      Int                @default(1)
+  createdAt                    DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                    DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  listing     Listing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  buyer       User      @relation("BuyerConversations", fields: [buyerId], references: [id], onDelete: Cascade)
+  seller      User      @relation("SellerConversations", fields: [sellerId], references: [id], onDelete: Cascade)
+  lastMessage Message?  @relation("ConversationLastMessage", fields: [lastMessageId], references: [id], onDelete: SetNull)
+  messages    Message[] @relation("ConversationMessages")
+  offers      Offer[]
+  visits      Visit[]
+  reviews     Review[]
+
+  @@unique([listingId, buyerId])
+  @@index([buyerId, buyerArchived, lastMessageAt(sort: Desc)])
+  @@index([sellerId, sellerArchived, lastMessageAt(sort: Desc)])
+  @@map("conversations")
+}
+
+model Message {
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversationId String      @map("conversation_id") @db.Uuid
+  senderId       String?     @map("sender_id") @db.Uuid // null for SYSTEM events
+  type           MessageType @default(TEXT)
+  body           String?
+  mediaUrl       String?     @map("media_url")
+  payloadJson    Json?       @map("payload_json") // Embedded offer/visit summary snapshot
+  riskFlags      String[]    @default([]) @map("risk_flags") // RiskSignalType values detected
+  clientMsgId    String?     @map("client_msg_id") // Client dedup key
+  deletedAt      DateTime?   @map("deleted_at") @db.Timestamptz(6)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  conversation      Conversation       @relation("ConversationMessages", fields: [conversationId], references: [id], onDelete: Cascade)
+  lastMessageFor    Conversation?      @relation("ConversationLastMessage")
+  sender            User?              @relation("MessageSender", fields: [senderId], references: [id], onDelete: SetNull)
+  reports           Report[]           @relation("ReportTargetMessage")
+  riskSignals       RiskSignal[]       @relation("RiskSignalMessage")
+  moderationActions ModerationAction[] @relation("ModerationTargetMessage")
+
+  @@unique([conversationId, clientMsgId])
+  @@index([conversationId, createdAt(sort: Desc)])
+  @@index([senderId, createdAt(sort: Desc)])
+  @@map("messages")
+}
+
+model Offer {
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversationId String      @map("conversation_id") @db.Uuid
+  listingId      String?     @map("listing_id") @db.Uuid // Auto-synced from conversation.listing_id by trigger for uq_offers_one_accepted_per_listing
+  senderId       String      @map("sender_id") @db.Uuid
+  amountInr      Int         @map("amount_inr")
+  note           String?
+  exchangeText   String?     @map("exchange_text") // Optional swap item details
+  status         OfferStatus @default(PENDING)
+  counterOfId    String?     @map("counter_of_id") @db.Uuid
+  expiresAt      DateTime    @map("expires_at") @db.Timestamptz(6) // +48h default (00 §14)
+  respondedAt    DateTime?   @map("responded_at") @db.Timestamptz(6)
+  version        Int         @default(1)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  listing      Listing?     @relation("ListingOffers", fields: [listingId], references: [id], onDelete: Cascade)
+  sender       User         @relation("OfferSender", fields: [senderId], references: [id], onDelete: Cascade)
+  counterOf    Offer?       @relation("OfferCounter", fields: [counterOfId], references: [id], onDelete: SetNull)
+  counters     Offer[]      @relation("OfferCounter")
+
+  @@index([conversationId, status, createdAt(sort: Desc)])
+  @@index([listingId, status])
+  @@index([status, expiresAt])
+  @@map("offers")
+}
+
+model Visit {
+  id                    String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversationId        String      @map("conversation_id") @db.Uuid
+  proposerId            String      @map("proposer_id") @db.Uuid
+  safeMeetSpotId        String?     @map("safe_meet_spot_id") @db.Uuid
+  customPlace           String?     @map("custom_place")
+  scheduledAt           DateTime    @map("scheduled_at") @db.Timestamptz(6)
+  status                VisitStatus @default(PROPOSED)
+  notes                 String?
+  exactLocationRevealed Boolean     @default(false) @map("exact_location_revealed")
+  confirmedAt           DateTime?   @map("confirmed_at") @db.Timestamptz(6)
+  completedAt           DateTime?   @map("completed_at") @db.Timestamptz(6)
+  cancelledAt           DateTime?   @map("cancelled_at") @db.Timestamptz(6)
+  version               Int         @default(1)
+  createdAt             DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  conversation Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  proposer     User          @relation("VisitProposer", fields: [proposerId], references: [id], onDelete: Cascade)
+  safeMeetSpot SafeMeetSpot? @relation(fields: [safeMeetSpotId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, status, scheduledAt])
+  @@index([status, scheduledAt])
+  @@map("visits")
+}
+
+model SafeMeetSpot {
+  id         String                                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  localityId String?                               @map("locality_id") @db.Uuid
+  nameEn     String                                @map("name_en")
+  nameMl     String                                @map("name_ml")
+  spotType   String                                @map("spot_type") // TECHPARK_GATE | POLICE_AID | MALL | FUEL_STATION | METRO
+  address    String
+  lat        Float
+  lng        Float
+  location   Unsupported("geography(Point, 4326)")
+  hasCctv    Boolean                               @default(true) @map("has_cctv")
+  is24Hours  Boolean                               @default(false) @map("is_24_hours")
+  enabled    Boolean                               @default(true)
+  createdAt  DateTime                              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime                              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  locality Locality? @relation(fields: [localityId], references: [id], onDelete: SetNull)
+  visits   Visit[]
+
+  @@index([localityId, enabled])
+  @@map("safe_meet_spots")
+}
+
+model Review {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversationId String    @map("conversation_id") @db.Uuid
+  reviewerId     String    @map("reviewer_id") @db.Uuid
+  revieweeId     String    @map("reviewee_id") @db.Uuid
+  rating         Int       // 1..5 enforced by CHECK constraint
+  comment        String?
+  tags           String[]  @default([]) // e.g. 'PUNCTUAL', 'ACCURATE_DESCRIPTION', 'FAIR_PRICE'
+  editedAt       DateTime? @map("edited_at") @db.Timestamptz(6)
+  editCount      Int       @default(0) @map("edit_count")
+  isHidden       Boolean   @default(false) @map("is_hidden")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  reviewer     User         @relation("ReviewsGiven", fields: [reviewerId], references: [id], onDelete: Cascade)
+  reviewee     User         @relation("ReviewsReceived", fields: [revieweeId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, reviewerId])
+  @@index([revieweeId, isHidden, createdAt(sort: Desc)])
+  @@map("reviews")
+}
+
+// ============================================================================
+// 6. TRUST, SAFETY, MODERATION, APPEALS, COMPLIANCE & NOTIFICATIONS
+// ============================================================================
+
+model Block {
+  blockerId String   @map("blocker_id") @db.Uuid
+  blockedId String   @map("blocked_id") @db.Uuid
+  reason    String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  blocker User @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+  @@map("blocks")
+}
+
+model Report {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  reporterId      String           @map("reporter_id") @db.Uuid
+  targetType      ReportTargetType @map("target_type")
+  targetId        String           @map("target_id") @db.Uuid
+  // Optional typed FK references matching targetType for referential joins
+  targetListingId String?          @map("target_listing_id") @db.Uuid
+  targetUserId    String?          @map("target_user_id") @db.Uuid
+  targetMessageId String?          @map("target_message_id") @db.Uuid
+  reason          ReportReason
+  details         String?
+  status          ReportStatus     @default(OPEN)
+  assignedToId    String?          @map("assigned_to_id") @db.Uuid
+  resolvedAt      DateTime?        @map("resolved_at") @db.Timestamptz(6)
+  version         Int              @default(1)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  reporter          User               @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetListing     Listing?           @relation("ReportTargetListing", fields: [targetListingId], references: [id], onDelete: Cascade)
+  targetUser        User?              @relation("ReportTargetUser", fields: [targetUserId], references: [id], onDelete: Cascade)
+  targetMessage     Message?           @relation("ReportTargetMessage", fields: [targetMessageId], references: [id], onDelete: Cascade)
+  moderationActions ModerationAction[]
+
+  @@index([status, createdAt])
+  @@index([targetType, targetId, status])
+  @@index([reporterId])
+  @@map("reports")
+}
+
+model RiskSignal {
+  id         String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  targetType ReportTargetType @map("target_type")
+  targetId   String           @map("target_id") @db.Uuid
+  listingId  String?          @map("listing_id") @db.Uuid
+  userId     String?          @map("user_id") @db.Uuid
+  messageId  String?          @map("message_id") @db.Uuid
+  signalType RiskSignalType   @map("signal_type")
+  riskLevel  RiskLevel        @map("risk_level")
+  score      Int              // 0..100
+  details    Json             @default("{}") // e.g. matchedListingIds, hammingDistance, regexHit
+  resolvedAt DateTime?        @map("resolved_at") @db.Timestamptz(6)
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  listing Listing? @relation("RiskSignalListing", fields: [listingId], references: [id], onDelete: Cascade)
+  user    User?    @relation("RiskSignalUser", fields: [userId], references: [id], onDelete: Cascade)
+  message Message? @relation("RiskSignalMessage", fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([targetType, targetId, resolvedAt])
+  @@index([riskLevel, createdAt(sort: Desc)])
+  @@index([listingId])
+  @@map("risk_signals")
+}
+
+model ModerationAction {
+  id              String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  moderatorId     String               @map("moderator_id") @db.Uuid
+  reportId        String?              @map("report_id") @db.Uuid
+  targetType      ReportTargetType     @map("target_type")
+  targetId        String               @map("target_id") @db.Uuid
+  targetListingId String?              @map("target_listing_id") @db.Uuid
+  targetUserId    String?              @map("target_user_id") @db.Uuid
+  targetMessageId String?              @map("target_message_id") @db.Uuid
+  actionType      ModerationActionType @map("action_type")
+  reasonCode      String               @map("reason_code")
+  notes           String?
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  moderator      User                 @relation("ModeratorActor", fields: [moderatorId], references: [id], onDelete: Restrict)
+  report         Report?              @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  targetListing  Listing?             @relation("ModerationTargetListing", fields: [targetListingId], references: [id], onDelete: SetNull)
+  targetUser     User?                @relation("ModerationTargetUser", fields: [targetUserId], references: [id], onDelete: SetNull)
+  targetMessage  Message?             @relation("ModerationTargetMessage", fields: [targetMessageId], references: [id], onDelete: SetNull)
+  appeal         ModerationAppeal?
+  bannedIdentity BannedIdentityHash[]
+
+  @@index([targetType, targetId, createdAt(sort: Desc)])
+  @@index([moderatorId, createdAt(sort: Desc)])
+  @@map("moderation_actions")
+}
+
+model ModerationAppeal {
+  id                 String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  moderationActionId String       @unique @map("moderation_action_id") @db.Uuid
+  appellantId        String       @map("appellant_id") @db.Uuid
+  reviewerId         String?      @map("reviewer_id") @db.Uuid
+  status             AppealStatus @default(SUBMITTED)
+  reasonText         String       @map("reason_text")
+  evidenceMediaIds   String[]     @default([]) @map("evidence_media_ids") @db.Uuid
+  decisionNote       String?      @map("decision_note")
+  decidedAt          DateTime?    @map("decided_at") @db.Timestamptz(6)
+  version            Int          @default(1)
+  createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  moderationAction ModerationAction @relation(fields: [moderationActionId], references: [id], onDelete: Restrict)
+  appellant        User             @relation("AppealAppellant", fields: [appellantId], references: [id], onDelete: Cascade)
+  reviewer         User?            @relation("AppealReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([appellantId, createdAt(sort: Desc)])
+  @@index([reviewerId])
+  @@map("moderation_appeals")
+}
+
+model BannedIdentityHash {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  hashType           String    @map("hash_type") // PHONE | EMAIL | DEVICE_KEY | GOVT_ID
+  identityHash       String    @map("identity_hash") // HMAC-SHA256(IDENTITY_BAN_PEPPER, normalized)
+  moderationActionId String?   @map("moderation_action_id") @db.Uuid
+  reasonCode         String    @map("reason_code")
+  expiresAt          DateTime? @map("expires_at") @db.Timestamptz(6) // null = permanent Tier 4 ban
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  moderationAction ModerationAction? @relation(fields: [moderationActionId], references: [id], onDelete: SetNull)
+
+  @@unique([hashType, identityHash])
+  @@index([expiresAt])
+  @@map("banned_identity_hashes")
+}
+
+model GrievanceTicket {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ticketCode      String    @unique @map("ticket_code") // e.g. 'GRV-2026-000123'
+  userId          String?   @map("user_id") @db.Uuid
+  contactName     String    @map("contact_name")
+  contactEmail    String    @map("contact_email") @db.Citext
+  contactPhone    String?   @map("contact_phone")
+  category        String    // IT_RULES_TAKEDOWN | NCII_CRITICAL | IMPERSONATION | PRIVACY_DPDP | MODERATION_DISPUTE | OTHER
+  subject         String
+  description     String
+  targetListingId String?   @map("target_listing_id") @db.Uuid
+  status          String    @default("OPEN") // OPEN | ACKNOWLEDGED | IN_REVIEW | RESOLVED | REJECTED
+  isStatutory     Boolean   @default(false) @map("is_statutory")
+  assignedToId    String?   @map("assigned_to_id") @db.Uuid
+  acknowledgedAt  DateTime? @map("acknowledged_at") @db.Timestamptz(6)
+  slaDueAt        DateTime  @map("sla_due_at") @db.Timestamptz(6)
+  resolutionNotes String?   @map("resolution_notes")
+  resolvedAt      DateTime? @map("resolved_at") @db.Timestamptz(6)
+  version         Int       @default(1)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user       User? @relation("GrievanceComplainant", fields: [userId], references: [id], onDelete: SetNull)
+  assignedTo User? @relation("GrievanceAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@index([status, slaDueAt])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("grievance_tickets")
+}
+
+model Notification {
+  id         String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String           @map("user_id") @db.Uuid
+  type       NotificationType
+  titleEn    String           @map("title_en")
+  titleMl    String           @map("title_ml")
+  bodyEn     String           @map("body_en")
+  bodyMl     String           @map("body_ml")
+  deepLink   String?          @map("deep_link") // e.g. sellox://listing/<id>
+  dataJson   Json             @default("{}") @map("data_json")
+  dedupKey   String?          @map("dedup_key")
+  readAt     DateTime?        @map("read_at") @db.Timestamptz(6)
+  pushSentAt DateTime?        @map("push_sent_at") @db.Timestamptz(6)
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, dedupKey])
+  @@index([userId, readAt, createdAt(sort: Desc)])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+// ============================================================================
+// 7. MCP, OAUTH 2.1, PATs & AGENT ACTIONS
+// ============================================================================
+
+model McpClient {
+  id               String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clientId         String     @unique @map("client_id") // Public OAuth client_id
+  clientSecretHash String?    @map("client_secret_hash") // null for PKCE public clients
+  name             String
+  description      String?
+  ownerUserId      String?    @map("owner_user_id") @db.Uuid // null for system/dynamic clients
+  redirectUris     String[]   @default([]) @map("redirect_uris")
+  allowedScopes    McpScope[] @default([LISTINGS_READ, MARKET_READ]) @map("allowed_scopes")
+  isDynamic        Boolean    @default(false) @map("is_dynamic")
+  isFirstParty     Boolean    @default(false) @map("is_first_party")
+  revokedAt        DateTime?  @map("revoked_at") @db.Timestamptz(6)
+  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  owner              User?                    @relation(fields: [ownerUserId], references: [id], onDelete: SetNull)
+  apiTokens          ApiToken[]
+  oauthAuthCodes     OAuthAuthorizationCode[]
+  oauthRefreshTokens OAuthRefreshToken[]
+  oauthConsents      OAuthConsent[]
+  agentActions       AgentAction[]
+  auditLogs          McpAuditLog[]
+
+  @@index([ownerUserId])
+  @@map("mcp_clients")
+}
+
+model ApiToken {
+  id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String     @map("user_id") @db.Uuid
+  clientId    String?    @map("client_id") @db.Uuid // McpClient.id for OAUTH_ACCESS; null for PAT
+  kind        TokenKind  @default(PAT)
+  name        String     // User-given label e.g. "Claude Desktop"
+  tokenPrefix String     @map("token_prefix") // First 10 chars for UI display e.g. "sx_pat_7f3"
+  tokenHash   String     @unique @map("token_hash") // SHA-256 hash
+  scopes      McpScope[]
+  quotaTier   QuotaTier  @default(FREE) @map("quota_tier")
+  lastUsedAt  DateTime?  @map("last_used_at") @db.Timestamptz(6)
+  expiresAt   DateTime?  @map("expires_at") @db.Timestamptz(6)
+  revokedAt   DateTime?  @map("revoked_at") @db.Timestamptz(6)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client    McpClient?    @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  auditLogs McpAuditLog[]
+
+  @@index([userId, revokedAt])
+  @@index([clientId])
+  @@map("api_tokens")
+}
+
+model OAuthAuthorizationCode {
+  id                  String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  codeHash            String     @unique @map("code_hash")
+  clientId            String     @map("client_id") @db.Uuid // McpClient.id
+  userId              String     @map("user_id") @db.Uuid
+  redirectUri         String     @map("redirect_uri")
+  scopes              McpScope[]
+  codeChallenge       String     @map("code_challenge") // PKCE S256
+  codeChallengeMethod String     @default("S256") @map("code_challenge_method")
+  expiresAt           DateTime   @map("expires_at") @db.Timestamptz(6) // 10 min TTL
+  consumedAt          DateTime?  @map("consumed_at") @db.Timestamptz(6)
+  createdAt           DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  client McpClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@map("oauth_authorization_codes")
+}
+
+model OAuthRefreshToken {
+  id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  familyId  String     @map("family_id") @db.Uuid
+  tokenHash String     @unique @map("token_hash")
+  clientId  String     @map("client_id") @db.Uuid
+  userId    String     @map("user_id") @db.Uuid
+  scopes    McpScope[]
+  expiresAt DateTime   @map("expires_at") @db.Timestamptz(6)
+  revokedAt DateTime?  @map("revoked_at") @db.Timestamptz(6)
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  client McpClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, clientId, revokedAt])
+  @@index([familyId])
+  @@map("oauth_refresh_tokens")
+}
+
+model OAuthConsent {
+  id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String     @map("user_id") @db.Uuid
+  clientId       String     @map("client_id") @db.Uuid
+  grantedScopes  McpScope[] @map("granted_scopes")
+  autoAllowKinds String[]   @default([]) @map("auto_allow_kinds")
+  revokedAt      DateTime?  @map("revoked_at") @db.Timestamptz(6)
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client McpClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, clientId])
+  @@map("oauth_consents")
+}
+
+model AgentAction {
+  id            String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String            @map("user_id") @db.Uuid
+  clientId      String?           @map("client_id") @db.Uuid
+  listingId     String?           @map("listing_id") @db.Uuid
+  kind          AgentActionKind
+  status        AgentActionStatus @default(PENDING)
+  summaryEn     String            @map("summary_en")
+  summaryMl     String            @map("summary_ml")
+  payloadJson   Json              @map("payload_json")
+  payloadDigest String            @map("payload_digest") // SHA-256 snapshot preventing stale execution
+  targetVersion Int?              @map("target_version")
+  resultJson    Json?             @map("result_json")
+  errorText     String?           @map("error_text")
+  expiresAt     DateTime          @map("expires_at") @db.Timestamptz(6) // +24h default (00 §14)
+  decidedAt     DateTime?         @map("decided_at") @db.Timestamptz(6)
+  executedAt    DateTime?         @map("executed_at") @db.Timestamptz(6)
+  version       Int               @default(1)
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user    User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client  McpClient? @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  listing Listing?   @relation(fields: [listingId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status, createdAt(sort: Desc)])
+  @@index([status, expiresAt])
+  @@map("agent_actions")
+}
+
+model McpAuditLog {
+  id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String?    @map("user_id") @db.Uuid
+  clientId    String?    @map("client_id") @db.Uuid
+  apiTokenId  String?    @map("api_token_id") @db.Uuid
+  toolName    String     @map("tool_name")
+  scopesUsed  McpScope[] @default([]) @map("scopes_used")
+  requestIp   String?    @map("request_ip")
+  durationMs  Int        @map("duration_ms")
+  resultCount Int?       @map("result_count")
+  statusCode  String     @default("OK") @map("status_code") // OK | APPROVAL_REQUIRED | ERROR | QUOTA_EXCEEDED
+  errorCode   String?    @map("error_code")
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user     User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  client   McpClient? @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  apiToken ApiToken?  @relation(fields: [apiTokenId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([clientId, createdAt(sort: Desc)])
+  @@index([toolName, createdAt(sort: Desc)])
+  @@map("mcp_audit_logs")
+}
+
+// ============================================================================
+// 8. INTELLIGENCE, VALUATION, AI JOBS, MONETISATION, IDEMPOTENCY & ANALYTICS
+// ============================================================================
+
+model AiJob {
+  id               String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String?     @map("user_id") @db.Uuid
+  listingId        String?     @map("listing_id") @db.Uuid
+  appliedListingId String?     @map("applied_listing_id") @db.Uuid
+  type             AiJobType
+  status           AiJobStatus @default(QUEUED)
+  draftResolution  String?     @map("draft_resolution") // PENDING | APPLIED | DISCARDED | EXPIRED
+  provider         String      @default("gemini")
+  inputJson        Json        @map("input_json")
+  outputJson       Json?       @map("output_json")
+  errorText        String?     @map("error_text")
+  tokensUsed       Int?        @map("tokens_used")
+  latencyMs        Int?        @map("latency_ms")
+  startedAt        DateTime?   @map("started_at") @db.Timestamptz(6)
+  completedAt      DateTime?   @map("completed_at") @db.Timestamptz(6)
+  version          Int         @default(1)
+  createdAt        DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user           User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  appliedListing Listing? @relation("AiJobAppliedListing", fields: [appliedListingId], references: [id], onDelete: SetNull)
+
+  @@index([userId, type, createdAt(sort: Desc)])
+  @@index([status, createdAt])
+  @@map("ai_jobs")
+}
+
+model PriceValuation {
+  listingId      String       @id @map("listing_id") @db.Uuid
+  verdict        PriceVerdict
+  p25Inr         Int?         @map("p25_inr")
+  medianInr      Int?         @map("median_inr")
+  p75Inr         Int?         @map("p75_inr")
+  sampleSize     Int          @default(0) @map("sample_size")
+  radiusUsedM    Int?         @map("radius_used_m")
+  peerListingIds String[]     @default([]) @map("peer_listing_ids") @db.Uuid
+  explanationEn  String       @map("explanation_en")
+  explanationMl  String       @map("explanation_ml")
+  methodVersion  String       @default("iqr_v1") @map("method_version")
+  computedAt     DateTime     @default(now()) @map("computed_at") @db.Timestamptz(6)
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([computedAt])
+  @@map("price_valuations")
+}
+
+model MarketSegmentStat {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  bucketDate    DateTime @map("bucket_date") @db.Date
+  categoryKey   String   @map("category_key")
+  district      String
+  localitySlug  String?  @map("locality_slug") // null = district-wide rollup
+  activeCount   Int      @map("active_count")
+  soldCount30d  Int      @map("sold_count_30d")
+  p25Inr        Int?     @map("p25_inr")
+  medianInr     Int?     @map("median_inr")
+  p75Inr        Int?     @map("p75_inr")
+  medianPerCent Int?     @map("median_per_cent") // For real_estate.land
+  medianDomDays Float?   @map("median_dom_days")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([bucketDate, categoryKey, district, localitySlug])
+  @@index([categoryKey, district, bucketDate(sort: Desc)])
+  @@map("market_segment_stats")
+}
+
+model Boost {
+  id                String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  listingId         String        @map("listing_id") @db.Uuid
+  userId            String        @map("user_id") @db.Uuid
+  plan              BoostPlan
+  status            BoostStatus   @default(PENDING_PAYMENT)
+  paymentStatus     PaymentStatus @default(PENDING) @map("payment_status")
+  amountInr         Int           @map("amount_inr")
+  provider          String?       // e.g. 'razorpay' (Phase 2)
+  providerOrderId   String?       @unique @map("provider_order_id")
+  providerPaymentId String?       @unique @map("provider_payment_id")
+  startsAt          DateTime?     @map("starts_at") @db.Timestamptz(6)
+  endsAt            DateTime?     @map("ends_at") @db.Timestamptz(6)
+  version           Int           @default(1)
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  listing       Listing               @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  webhookEvents PaymentWebhookEvent[]
+
+  @@index([listingId, status, endsAt])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("boosts")
+}
+
+model PaymentWebhookEvent {
+  eventId       String        @id @map("event_id") // Gateway eventId replay deduplication key
+  provider      String        @default("razorpay")
+  eventType     String        @map("event_type") // e.g. 'payment.captured', 'payment.failed', 'refund.processed'
+  boostId       String?       @map("boost_id") @db.Uuid
+  paymentStatus PaymentStatus @default(PENDING) @map("payment_status")
+  payloadJson   Json          @map("payload_json")
+  processedAt   DateTime      @default(now()) @map("processed_at") @db.Timestamptz(6)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  boost Boost? @relation(fields: [boostId], references: [id], onDelete: SetNull)
+
+  @@index([boostId])
+  @@index([processedAt])
+  @@map("payment_webhook_events")
+}
+
+model IdempotencyKey {
+  key          String            @id // Composite `<userId|ip>:<method>:<route>:<Idempotency-Key>`
+  requestHash  String            @map("request_hash") // SHA-256 of canonical JSON body
+  status       IdempotencyStatus @default(IN_PROGRESS)
+  statusCode   Int?              @map("status_code")
+  responseJson Json?             @map("response_json")
+  expiresAt    DateTime          @map("expires_at") @db.Timestamptz(6)
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+}
+
+model AnalyticsEvent {
+  id          String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventName   String          @map("event_name")
+  userId      String?         @map("user_id") @db.Uuid
+  anonymousId String?         @map("anonymous_id")
+  sessionId   String?         @map("session_id")
+  modeKey     String?         @map("mode_key")
+  locale      Language?
+  platform    DevicePlatform?
+  appVersion  String?         @map("app_version")
+  properties  Json            @default("{}")
+  occurredAt  DateTime        @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([eventName, occurredAt(sort: Desc)])
+  @@index([userId, occurredAt(sort: Desc)])
+  @@index([occurredAt])
+  @@map("analytics_events")
+}

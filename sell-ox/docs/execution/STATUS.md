@@ -1,8 +1,8 @@
 # Sell-Ox — Live Execution Status Board (`STATUS.md`)
 
-> **Current Gate:** `Planning Approved / Ready for W0`  
-> **Active Wave:** `None (Pre-W0 Kickoff — Resolve Pre-W0 items in DECISIONS.md first)`  
-> **Last Updated:** `2026-12-13`  
+> **Current Gate:** `Wave W2 Passed (32/90 WPs DONE; Turbo 37/37, Flutter 24 tests, live API+Postgres smoke OK)`  
+> **Active Wave:** `None (W3 next: Gate G0 wave, 17 WPs, dispatched in batches of 3)`  
+> **Last Updated:** `2026-12-22`  
 > **Authoritative Backlog:** [../15_WORK_BREAKDOWN.md](../15_WORK_BREAKDOWN.md)  
 > **Decision Ledger:** [./DECISIONS.md](./DECISIONS.md)  
 > **Handoff Template & Artifacts:** [./HANDOFFS/README.md](./HANDOFFS/README.md)
@@ -15,9 +15,9 @@
 
 | Phase | Total WPs | `NOT_STARTED` | `IN_PROGRESS` | `IN_REVIEW` | `DONE` | `BLOCKED` | Target Gate |
 |---|---:|---:|---:|---:|---:|---:|---|
-| **Phase 0 (`P0-*`)** | **27** | **27** | 0 | 0 | 0 | 0 | **Gate G0** (`P0-QA-02`) |
-| **Phase 1 (`P1-*`)** | **63** | **63** | 0 | 0 | 0 | 0 | **Gate G1** (`P1-QA-09`) |
-| **Phase 0 + Phase 1 Total** | **90** | **90** | **0** | **0** | **0** | **0** | **MVP Launch (TVM)** |
+| **Phase 0 (`P0-*`)** | **27** | 2 | 0 | 0 | 25 | 0 | **Gate G0** (`P0-QA-02`) |
+| **Phase 1 (`P1-*`)** | **63** | 56 | 0 | 0 | 7 | 0 | **Gate G1** (`P1-QA-09`) |
+| **Phase 0 + Phase 1 Total** | **90** | 58 | 0 | 0 | 32 | 0 | **MVP Launch (TVM)** |
 
 *(Phase 2 `W7`–`W8` [38 WPs], Phase 3 `W9`–`W10` [20 WPs], and Phase 4 `W11`–`W12` [9 WPs] are catalogued in [15_WORK_BREAKDOWN.md §5–§6](../15_WORK_BREAKDOWN.md) and will be appended to this board upon Gate `G1` sign-off.)*
 
@@ -25,9 +25,9 @@
 
 | Wave | Scope Summary | Total | `NOT_STARTED` | `IN_PROGRESS` | `IN_REVIEW` | `DONE` | `BLOCKED` | Wave Exit Condition |
 |---|---|---:|---:|---:|---:|---:|---:|---|
-| **`W0`** | Monorepo, Infra, Docker, CI, Docs, Config, Contracts Core, App Scaffold/Tokens | **9** | 9 | 0 | 0 | 0 | 0 | `pnpm -v`, Docker up, Flutter analyze green |
-| **`W1`** | P0 DTOs + Codegen, Config i18n, DB Schema + Triggers, Domain Auth/User, Intelligence Mock, API Core, App Net/Geo, Test Helpers | **10** | 10 | 0 | 0 | 0 | 0 | `prisma migrate deploy`, `openapi.json` + Dart generated, `domain`/`intelligence` tests pass |
-| **`W2`** | Seeds (≥320), Spatial Queries, P0 APIs, App Mode/Shell, P1 Contracts, P1 DB/Domain/NL/Wrk/MCP Scaffolds, Render/R2 Infra | **13** | 13 | 0 | 0 | 0 | 0 | `prisma db seed` ok, P1 DTOs frozen in Dart, P0 APIs compile |
+| **`W0`** | Monorepo, Infra, Docker, CI, Docs, Config, Contracts Core, App Scaffold/Tokens | **9** | 0 | 0 | 0 | 9 | 0 | `pnpm -v`, Docker up, Flutter analyze green |
+| **`W1`** | P0 DTOs + Codegen, Config i18n, DB Schema + Triggers, Domain Auth/User, Intelligence Mock, API Core, App Net/Geo, Test Helpers | **10** | 0 | 0 | 0 | 10 | 0 | `prisma migrate deploy`, `openapi.json` + Dart generated, `domain`/`intelligence` tests pass |
+| **`W2`** | Seeds (≥320), Spatial Queries, P0 APIs, App Mode/Shell, P1 Contracts, P1 DB/Domain/NL/Wrk/MCP Scaffolds, Render/R2 Infra | **13** | 0 | 0 | 0 | 13 | 0 | `prisma db seed` ok, P1 DTOs frozen in Dart, P0 APIs compile |
 | **`W3`** | P0 Auth UI + **Gate G0**, Domain Services, Media/Map/Socket `/rt` APIs, Media Workers, MCP Sanitizer/stdio, Shared Widgets & Account Screens | **17** | 17 | 0 | 0 | 0 | 0 | **`P0-QA-02` Gate G0 Passed**; Media/Map/RT modules pass unit/build |
 | **`W4`** | P1 Feature APIs, Alert/Push/Risk Workers, MCP Read Tools, All Discovery/Sell/Deals/Me/Saved/Alerts App Modules | **23** | 23 | 0 | 0 | 0 | 0 | All P1 backend modules & Flutter feature modules pass unit tests & analyzer |
 | **`W5`** | API Route/Queue Wiring, Worker Registry Wiring, Full `GoRouter`, Full `en`/`ml` ARB Parity, Beta ≥500 Seed, Ops Runbooks | **6** | 6 | 0 | 0 | 0 | 0 | Full API, Workers & Flutter app wired end-to-end; `seed_beta.ts` ≥500 active |
@@ -61,48 +61,48 @@ The **Lead / Architect Agent** maintains this board at every wave kickoff and wa
 
 | WP ID | Title | Phase | Agent Role | Dependencies | Status | Owner | Handoff | Blocker / Notes |
 |---|---|---|---|---|---|---|---|---|
-| `P0-INFRA-01` | Monorepo Root, pnpm Workspaces, Turborepo & TypeScript Presets | P0 | Platform / DevOps Engineer | — | `NOT_STARTED` | Unassigned | — | — |
-| `P0-INFRA-02` | ESLint Package-Boundary Rules & Prettier Configuration | P0 | Platform / Tooling Engineer | — | `NOT_STARTED` | Unassigned | — | — |
-| `P0-INFRA-03` | Local & Test Docker Compose Stack (PG16 PostGIS/pgvector, Redis, MinIO) | P0 | DevOps / Infrastructure Engineer | — | `NOT_STARTED` | Unassigned | — | — |
-| `P0-INFRA-04` | GitHub Actions CI/CD & Release-Gate Workflow Definitions | P0 | DevOps / CI Engineer | — | `NOT_STARTED` | Unassigned | — | — |
-| `P0-DOCS-01` | Repository `AGENTS.md`, `README.md` & Environment Templates | P0 | Lead / Technical Writer | — | `NOT_STARTED` | Unassigned | — | — |
-| `P0-CNTR-01` | `@sellox/config` Env Validation, Pino Redacting Logger & Canonical Constants | P0 | Backend Contracts Engineer | — | `NOT_STARTED` | Unassigned | — | — |
-| `P0-CNTR-02` | `@sellox/contracts` Core Enums, Envelopes, Category Schema, Queues, Realtime & Analytics | P0 | Backend Contracts Engineer | — | `NOT_STARTED` | Unassigned | — | — |
-| `P0-APP-01` | Flutter App Scaffold, Dependencies (`pubspec.yaml`), Flavors & Assets | P0 | Flutter Core Engineer | — | `NOT_STARTED` | Unassigned | — | Confirm `OQ-1` domain/bundle ID (`DECISIONS.md`) |
-| `P0-APP-02` | Flutter Design System Tokens, Localization Setup & Formatters | P0 | Flutter Design System Engineer | — | `NOT_STARTED` | Unassigned | — | — |
+| `P0-INFRA-01` | Monorepo Root, pnpm Workspaces, Turborepo & TypeScript Presets | P0 | Platform / DevOps Engineer | — | `DONE` | W0-Infra | [P0-INFRA-01.md](./HANDOFFS/P0-INFRA-01.md) | Verified turbo build/lint/test |
+| `P0-INFRA-02` | ESLint Package-Boundary Rules & Prettier Configuration | P0 | Platform / Tooling Engineer | — | `DONE` | W0-Infra | [P0-INFRA-02.md](./HANDOFFS/P0-INFRA-02.md) | Verified ESLint 9 DAG rules |
+| `P0-INFRA-03` | Local & Test Docker Compose Stack (PG16 PostGIS/pgvector, Redis, MinIO) | P0 | DevOps / Infrastructure Engineer | — | `DONE` | W0-Docker | [P0-INFRA-03.md](./HANDOFFS/P0-INFRA-03.md) | All 3 containers healthy (`postgis 3.7`, `vector 1.0`) |
+| `P0-INFRA-04` | GitHub Actions CI/CD & Release-Gate Workflow Definitions | P0 | DevOps / CI Engineer | — | `DONE` | W0-Docker | [P0-INFRA-04.md](./HANDOFFS/P0-INFRA-04.md) | All 5 YAML workflows validated |
+| `P0-DOCS-01` | Repository `AGENTS.md`, `README.md` & Environment Templates | P0 | Lead / Technical Writer | — | `DONE` | W0-Infra | [P0-DOCS-01.md](./HANDOFFS/P0-DOCS-01.md) | 73 env vars configured (`DEC-001`) |
+| `P0-CNTR-01` | `@sellox/config` Env Validation, Pino Redacting Logger & Canonical Constants | P0 | Backend Contracts Engineer | — | `DONE` | W0-Config | [P0-CNTR-01.md](./HANDOFFS/P0-CNTR-01.md) | 17/17 Vitest tests passed |
+| `P0-CNTR-02` | `@sellox/contracts` Core Enums, Envelopes, Category Schema, Queues, Realtime & Analytics | P0 | Backend Contracts Engineer | — | `DONE` | W0-Contracts | [P0-CNTR-02.md](./HANDOFFS/P0-CNTR-02.md) | 16/16 Vitest tests passed |
+| `P0-APP-01` | Flutter App Scaffold, Dependencies (`pubspec.yaml`), Flavors & Assets | P0 | Flutter Core Engineer | — | `DONE` | W0-App | [P0-APP-01.md](./HANDOFFS/P0-APP-01.md) | `flutter pub get` & `analyze` 0 issues |
+| `P0-APP-02` | Flutter Design System Tokens, Localization Setup & Formatters | P0 | Flutter Design System Engineer | — | `DONE` | W0-App | [P0-APP-02.md](./HANDOFFS/P0-APP-02.md) | 70 `en`/`ml` ARB keys + `Sx*` tokens |
 
 ### Wave `W1` — Phase 0 Contracts/Codegen, DB DDL & Triggers, Domain Core, API Core & Client Foundations (10 WPs)
 
 | WP ID | Title | Phase | Agent Role | Dependencies | Status | Owner | Handoff | Blocker / Notes |
 |---|---|---|---|---|---|---|---|---|
-| `P0-CNTR-03` | `@sellox/config` Bilingual (`en`/`ml`) Error & Notification Template Catalogs | P0 | Backend Contracts & i18n Engineer | `P0-CNTR-01`, `P0-CNTR-02` | `NOT_STARTED` | Unassigned | — | — |
-| `P0-CNTR-04` | `@sellox/contracts` Phase 0 DTOs, OpenAPI Export & Dart `freezed` Codegen Pipeline | P0 | Backend Contracts / Codegen Engineer | `P0-CNTR-01`, `P0-CNTR-02`, `P0-APP-01` | `NOT_STARTED` | Unassigned | — | Resolve `REC-06` (`openapi.json` path) |
-| `P0-DB-01` | Prisma 6 Schema & Core Extensions/Tables Migrations (`0000`, `0001`) | P0 | Database Engineer | `P0-INFRA-01`, `P0-INFRA-03`, `P0-CNTR-01`, `P0-CNTR-02` | `NOT_STARTED` | Unassigned | — | Resolve `03 §10` field/model PCCs |
-| `P0-DB-02` | Spatial Triggers, Weighted FTS, pHash Bands & Indexes Migration (`0002`) + DB Utils | P0 | Database / PostGIS Engineer | `P0-INFRA-01`, `P0-INFRA-03`, `P0-CNTR-01`, `P0-CNTR-02` | `NOT_STARTED` | Unassigned | — | — |
-| `P0-DOM-01` | `@sellox/domain` Core Errors, Events, Types, `userMachine` & `authSessionMachine` | P0 | Domain Engineer | `P0-INFRA-01`, `P0-INFRA-02`, `P0-CNTR-01`, `P0-CNTR-02` | `NOT_STARTED` | Unassigned | — | — |
-| `P0-INT-01` | `@sellox/intelligence` Provider Contract, Errors, Circuit Breaker & `MockIntelligenceProvider` | P0 | AI / Intelligence Engineer | `P0-INFRA-01`, `P0-INFRA-02`, `P0-CNTR-01`, `P0-CNTR-02` | `NOT_STARTED` | Unassigned | — | — |
-| `P0-API-01` | Fastify 5 App Builder, Server Lifecycle, Core Plugins & `openapi.ts` | P0 | Backend Core API Engineer | `P0-INFRA-01`, `P0-INFRA-02`, `P0-CNTR-01`, `P0-CNTR-02` | `NOT_STARTED` | Unassigned | — | — |
-| `P0-APP-03` | Flutter `core/api` (7-Interceptor `Dio` Pipeline) & `core/storage` | P0 | Flutter Networking & Storage Engineer | `P0-APP-01`, `P0-APP-02` | `NOT_STARTED` | Unassigned | — | — |
-| `P0-APP-04` | Flutter `core/router` Constants/Deep Links & `core/location` Pure Geo Math | P0 | Flutter Spatial & Routing Engineer | `P0-APP-01`, `P0-APP-02` | `NOT_STARTED` | Unassigned | — | — |
-| `P0-QA-01` | `@sellox/test-helpers` Testcontainers Harness, DB Reset & Privacy Assertions | P0 | QA Automation Engineer | `P0-INFRA-01..03`, `P0-CNTR-01`, `P0-CNTR-02` | `NOT_STARTED` | Unassigned | — | — |
+| `P0-CNTR-03` | `@sellox/config` Bilingual (`en`/`ml`) Error & Notification Template Catalogs | P0 | Backend Contracts & i18n Engineer | `P0-CNTR-01`, `P0-CNTR-02` | `DONE` | W1-Contracts | [P0-CNTR-03.md](./HANDOFFS/P0-CNTR-03.md) | 24/24 `@sellox/config` tests green |
+| `P0-CNTR-04` | `@sellox/contracts` Phase 0 DTOs, OpenAPI Export & Dart `freezed` Codegen Pipeline | P0 | Backend Contracts / Codegen Engineer | `P0-CNTR-01`, `P0-CNTR-02`, `P0-APP-01` | `DONE` | W1-Contracts | [P0-CNTR-04.md](./HANDOFFS/P0-CNTR-04.md) | 24/24 tests + Dart DTOs 0 issues |
+| `P0-DB-01` | Prisma 6 Schema & Core Extensions/Tables Migrations (`0000`, `0001`) | P0 | Database Engineer | `P0-INFRA-01`, `P0-INFRA-03`, `P0-CNTR-01`, `P0-CNTR-02` | `DONE` | W1-DB | [P0-DB-01.md](./HANDOFFS/P0-DB-01.md) | 39 enums, 47 tables, 631 cols deployed |
+| `P0-DB-02` | Spatial Triggers, Weighted FTS, pHash Bands & Indexes Migration (`0002`) + DB Utils | P0 | Database / PostGIS Engineer | `P0-INFRA-01`, `P0-INFRA-03`, `P0-CNTR-01`, `P0-CNTR-02` | `DONE` | W1-DB | [P0-DB-02.md](./HANDOFFS/P0-DB-02.md) | `SELLOX_DB_INVARIANTS_OK` + 9/9 tests |
+| `P0-DOM-01` | `@sellox/domain` Core Errors, Events, Types, `userMachine` & `authSessionMachine` | P0 | Domain Engineer | `P0-INFRA-01`, `P0-INFRA-02`, `P0-CNTR-01`, `P0-CNTR-02` | `DONE` | W1-Domain-Intel | [P0-DOM-01.md](./HANDOFFS/P0-DOM-01.md) | 13/13 tests (`94.07%` branch cov) |
+| `P0-INT-01` | `@sellox/intelligence` Provider Contract, Errors, Circuit Breaker & `MockIntelligenceProvider` | P0 | AI / Intelligence Engineer | `P0-INFRA-01`, `P0-INFRA-02`, `P0-CNTR-01`, `P0-CNTR-02` | `DONE` | W1-Domain-Intel | [P0-INT-01.md](./HANDOFFS/P0-INT-01.md) | 7/7 tests (`98.62%` stmt cov) |
+| `P0-API-01` | Fastify 5 App Builder, Server Lifecycle, Core Plugins & `openapi.ts` | P0 | Backend Core API Engineer | `P0-INFRA-01`, `P0-INFRA-02`, `P0-CNTR-01`, `P0-CNTR-02` | `DONE` | W1-API | [P0-API-01.md](./HANDOFFS/P0-API-01.md) | 6/6 Fastify plugin tests green |
+| `P0-APP-03` | Flutter `core/api` (7-Interceptor `Dio` Pipeline) & `core/storage` | P0 | Flutter Networking & Storage Engineer | `P0-APP-01`, `P0-APP-02` | `DONE` | W1-Flutter | [P0-APP-03.md](./HANDOFFS/P0-APP-03.md) | Single-flight refresh & failure tests green |
+| `P0-APP-04` | Flutter `core/router` Constants/Deep Links & `core/location` Pure Geo Math | P0 | Flutter Spatial & Routing Engineer | `P0-APP-01`, `P0-APP-02` | `DONE` | W1-Flutter | [P0-APP-04.md](./HANDOFFS/P0-APP-04.md) | 16/16 Flutter unit tests green |
+| `P0-QA-01` | `@sellox/test-helpers` Testcontainers Harness, DB Reset & Privacy Assertions | P0 | QA Automation Engineer | `P0-INFRA-01..03`, `P0-CNTR-01`, `P0-CNTR-02` | `DONE` | W1-QA | [P0-QA-01.md](./HANDOFFS/P0-QA-01.md) | 13/13 privacy & builder tests green |
 
 ### Wave `W2` — Seeds, Spatial Queries, Phase 0 APIs, Mode Engine, Workers/MCP Hosts & Phase 1 DTOs (13 WPs)
 
 | WP ID | Title | Phase | Agent Role | Dependencies | Status | Owner | Handoff | Blocker / Notes |
 |---|---|---|---|---|---|---|---|---|
-| `P0-DB-03` | `@sellox/db` Phase 0–1 Core Typed `$queryRaw` Helpers (`Q1`, `Q3`, `Q7`, `Q9`, `localities`) | P0 | Database / SQL Engineer | `P0-DB-01`, `P0-DB-02`, `P0-CNTR-04` | `NOT_STARTED` | Unassigned | — | — |
-| `P0-DB-04` | `@sellox/db` Deterministic Kerala Seed Catalog (≥320 Listings, 42 Polygons, 21 Localities) | P0 | Database / Data Seed Engineer | `P0-DB-01`, `P0-DB-02` | `NOT_STARTED` | Unassigned | — | — |
-| `P0-DOM-02` | `@sellox/domain` Location Privacy, Listing Guards, `listingMachine` & `mediaMachine` | P0 | Domain Engineer | `P0-DOM-01` | `NOT_STARTED` | Unassigned | — | Resolve `REC-05` (`PAUSED` status) |
-| `P0-API-02` | API Health (`/health`, `/readyz`), Meta & Config/Locality Routes | P0 | Backend API Engineer | `P0-API-01`, `P0-DB-01`, `P0-CNTR-04` | `NOT_STARTED` | Unassigned | — | — |
-| `P0-API-03` | API Auth (OTP, Google, Refresh Reuse, Logout) & Me Profile/Devices Routes | P0 | Backend Auth & Security Engineer | `P0-API-01`, `P0-DB-01`, `P0-DOM-01`, `P0-CNTR-03`, `P0-CNTR-04` | `NOT_STARTED` | Unassigned | — | — |
-| `P0-APP-05` | Flutter Auth State, Mode Config Engine & Global Shell Chrome | P0 | Flutter State & Shell Engineer | `P0-APP-03`, `P0-APP-04`, `P0-CNTR-04` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-CNTR-01` | `@sellox/contracts` Phase 1 DTOs (`search`, `deals`, `alerts`, `trust`, `mcp`, `admin`) & OpenAPI/Dart Sync | P1 | Backend Contracts Engineer | `P0-CNTR-04` | `NOT_STARTED` | Unassigned | — | Resolve `REC-01..05` before sync |
-| `P1-DB-01` | `@sellox/db` Phase 1 Search, Saved-Search Matcher & Moderation Raw-SQL Queries | P1 | Database / SQL Engineer | `P0-DB-01`, `P0-DB-02` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-DOM-01` | `@sellox/domain` Phase 1 Pure State Machines (`conversation`, `alert`, `verification`, `moderation`) | P1 | Domain Engineer | `P0-DOM-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-INT-01` | `@sellox/intelligence` Phase 1 Rule/Gazetteer NL Pre-Parser & Manglish/Scam Lexicons | P1 | AI / NLP Engineer | `P0-INT-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-WRK-01` | BullMQ Workers Bootstrap (`workers/`), Redis Client, Socket Emitter & S3 Adapter | P1 | Backend Workers Engineer | `P0-INFRA-01`, `P0-INFRA-02`, `P0-CNTR-01`, `P0-CNTR-02`, `P0-DB-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-MCP-01` | `mcp/` Streamable HTTP Host, Redis Session Store, PAT Auth & Atomic Quota Limiter | P1 | MCP Platform Engineer | `P0-INFRA-01`, `P0-INFRA-02`, `P0-CNTR-01`, `P0-CNTR-02`, `P0-DB-01` | `NOT_STARTED` | Unassigned | — | — |
-| `P1-INFRA-01` | Render Staging/Prod Blueprint, Cloudflare R2 CORS/Lifecycle & Migration Scripts | P1 | DevOps / SRE Engineer | `P0-INFRA-01`, `P0-INFRA-03`, `P0-INFRA-04` | `NOT_STARTED` | Unassigned | — | — |
+| `P0-DB-03` | `@sellox/db` Phase 0–1 Core Typed `$queryRaw` Helpers (`Q1`, `Q3`, `Q7`, `Q9`, `localities`) | P0 | Database / SQL Engineer | `P0-DB-01`, `P0-DB-02`, `P0-CNTR-04` | `DONE` | W2-DB | [P0-DB-03.md](./HANDOFFS/P0-DB-03.md) | — |
+| `P0-DB-04` | `@sellox/db` Deterministic Kerala Seed Catalog (≥320 Listings, 42 Polygons, 21 Localities) | P0 | Database / Data Seed Engineer | `P0-DB-01`, `P0-DB-02` | `DONE` | W2-DB | [P0-DB-04.md](./HANDOFFS/P0-DB-04.md) | — |
+| `P0-DOM-02` | `@sellox/domain` Location Privacy, Listing Guards, `listingMachine` & `mediaMachine` | P0 | Domain Engineer | `P0-DOM-01` | `DONE` | W2-Domain-Intel | [P0-DOM-02.md](./HANDOFFS/P0-DOM-02.md) | `REC-05` (`PAUSED`) ratified |
+| `P0-API-02` | API Health (`/health`, `/readyz`), Meta & Config/Locality Routes | P0 | Backend API Engineer | `P0-API-01`, `P0-DB-01`, `P0-CNTR-04` | `DONE` | W2-API | [P0-API-02.md](./HANDOFFS/P0-API-02.md) | — |
+| `P0-API-03` | API Auth (OTP, Google, Refresh Reuse, Logout) & Me Profile/Devices Routes | P0 | Backend Auth & Security Engineer | `P0-API-01`, `P0-DB-01`, `P0-DOM-01`, `P0-CNTR-03`, `P0-CNTR-04` | `DONE` | W2-API | [P0-API-03.md](./HANDOFFS/P0-API-03.md) | — |
+| `P0-APP-05` | Flutter Auth State, Mode Config Engine & Global Shell Chrome | P0 | Flutter State & Shell Engineer | `P0-APP-03`, `P0-APP-04`, `P0-CNTR-04` | `DONE` | W2-Flutter | [P0-APP-05.md](./HANDOFFS/P0-APP-05.md) | — |
+| `P1-CNTR-01` | `@sellox/contracts` Phase 1 DTOs (`search`, `deals`, `alerts`, `trust`, `mcp`, `admin`) & OpenAPI/Dart Sync | P1 | Backend Contracts Engineer | `P0-CNTR-04` | `DONE` | W2-Contracts | [P1-CNTR-01.md](./HANDOFFS/P1-CNTR-01.md) | `REC-01..06` ratified |
+| `P1-DB-01` | `@sellox/db` Phase 1 Search, Saved-Search Matcher & Moderation Raw-SQL Queries | P1 | Database / SQL Engineer | `P0-DB-01`, `P0-DB-02` | `DONE` | W2-DB | [P1-DB-01.md](./HANDOFFS/P1-DB-01.md) | — |
+| `P1-DOM-01` | `@sellox/domain` Phase 1 Pure State Machines (`conversation`, `alert`, `verification`, `moderation`) | P1 | Domain Engineer | `P0-DOM-01` | `DONE` | W2-Domain-Intel | [P1-DOM-01.md](./HANDOFFS/P1-DOM-01.md) | — |
+| `P1-INT-01` | `@sellox/intelligence` Phase 1 Rule/Gazetteer NL Pre-Parser & Manglish/Scam Lexicons | P1 | AI / NLP Engineer | `P0-INT-01` | `DONE` | W2-Domain-Intel | [P1-INT-01.md](./HANDOFFS/P1-INT-01.md) | — |
+| `P1-WRK-01` | BullMQ Workers Bootstrap (`workers/`), Redis Client, Socket Emitter & S3 Adapter | P1 | Backend Workers Engineer | `P0-INFRA-01`, `P0-INFRA-02`, `P0-CNTR-01`, `P0-CNTR-02`, `P0-DB-01` | `DONE` | W2-Wrk-Mcp-Infra | [P1-WRK-01.md](./HANDOFFS/P1-WRK-01.md) | — |
+| `P1-MCP-01` | `mcp/` Streamable HTTP Host, Redis Session Store, PAT Auth & Atomic Quota Limiter | P1 | MCP Platform Engineer | `P0-INFRA-01`, `P0-INFRA-02`, `P0-CNTR-01`, `P0-CNTR-02`, `P0-DB-01` | `DONE` | W2-Wrk-Mcp-Infra | [P1-MCP-01.md](./HANDOFFS/P1-MCP-01.md) | — |
+| `P1-INFRA-01` | Render Staging/Prod Blueprint, Cloudflare R2 CORS/Lifecycle & Migration Scripts | P1 | DevOps / SRE Engineer | `P0-INFRA-01`, `P0-INFRA-03`, `P0-INFRA-04` | `DONE` | W2-Wrk-Mcp-Infra | [P1-INFRA-01.md](./HANDOFFS/P1-INFRA-01.md) | — |
 
 ### Wave `W3` — Phase 0 Gate Sign-Off (`G0`), Domain Services, Media/Map/RT APIs, Media Workers & Shared UI (17 WPs)
 

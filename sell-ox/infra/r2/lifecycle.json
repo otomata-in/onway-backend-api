@@ -1,0 +1,44 @@
+{
+  "Rules": [
+    {
+      "ID": "abort-incomplete-multipart-uploads-24h",
+      "Status": "Enabled",
+      "Filter": {
+        "Prefix": ""
+      },
+      "AbortIncompleteMultipartUpload": {
+        "DaysAfterInitiation": 1
+      }
+    },
+    {
+      "ID": "expire-raw-uploads-24h",
+      "Status": "Enabled",
+      "Filter": {
+        "Prefix": "raw/"
+      },
+      "Expiration": {
+        "Days": 1
+      }
+    },
+    {
+      "ID": "expire-staging-uploads-24h",
+      "Status": "Enabled",
+      "Filter": {
+        "Prefix": "uploads/"
+      },
+      "Expiration": {
+        "Days": 1
+      }
+    },
+    {
+      "ID": "expire-ephemeral-visual-search-uploads-24h",
+      "Status": "Enabled",
+      "Filter": {
+        "Prefix": "searches/"
+      },
+      "Expiration": {
+        "Days": 1
+      }
+    }
+  ]
+}

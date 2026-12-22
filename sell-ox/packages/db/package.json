@@ -1,0 +1,61 @@
+{
+  "name": "@sellox/db",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sell-Ox Prisma 6 schema, PostgreSQL 16 + PostGIS + pgvector migrations, singleton client, and deterministic DB utilities",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "default": "./dist/client.js"
+    },
+    "./utils/fuzz": {
+      "types": "./dist/utils/fuzz.d.ts",
+      "default": "./dist/utils/fuzz.js"
+    },
+    "./utils/publicCode": {
+      "types": "./dist/utils/publicCode.d.ts",
+      "default": "./dist/utils/publicCode.js"
+    },
+    "./utils/idempotency": {
+      "types": "./dist/utils/idempotency.d.ts",
+      "default": "./dist/utils/idempotency.js"
+    }
+  },
+  "files": [
+    "dist",
+    "prisma"
+  ],
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "scripts": {
+    "generate": "prisma generate",
+    "build": "prisma generate && tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src test",
+    "test": "vitest run",
+    "test:cov": "vitest run --coverage",
+    "db:migrate": "prisma migrate deploy",
+    "db:seed": "prisma db seed"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.2.1",
+    "@sellox/config": "workspace:*",
+    "@sellox/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@vitest/coverage-v8": "^2.1.8",
+    "prisma": "^6.2.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

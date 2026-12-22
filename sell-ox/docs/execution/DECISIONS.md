@@ -60,7 +60,8 @@ Record runtime decisions made during `W0`–`W12` below using consecutive `DEC-N
 
 | Decision ID | Date | Wave / WP | Decision Summary | Rationale | Impacted WPs / Specs | Owner |
 |---|---|---|---|---|---|---|
-| **`DEC-000`** | `2026-12-13` | `Pre-W0` | Baseline v1.0 contract (`00_FOUNDATION_DECISIONS.md`) and 157-WP breakdown (`15_WORK_BREAKDOWN.md`) approved as execution baseline, pending resolution of `REC-01`..`REC-06`. | Aligns all greenfield implementing agents prior to `W0` kickoff. | All `W0`–`W12` WPs | Lead / Architect |
+| **`DEC-000`** | `2026-12-13` | `Pre-W0` | Baseline v1.0 contract (`00_FOUNDATION_DECISIONS.md`) and 157-WP breakdown (`15_WORK_BREAKDOWN.md`) approved as execution baseline. | Aligns all greenfield implementing agents prior to `W0` kickoff. | All `W0`–`W12` WPs | Lead / Architect |
+| **`DEC-001`** | `2026-12-13` | `Pre-W0` | Ratified `00_FOUNDATION_DECISIONS.md v1.1`: resolved `REC-01` (`full_1440.webp`), `REC-02` (`25 Free / 100 Pro` saved searches), `REC-03` (`/v1/verification/*` + `GET /v1/me/verifications`), `REC-04` (`sellox.app`, `app.sellox.android`, `app.sellox.ios`), `REC-05` (`ListingStatus.PAUSED`), `REC-06` (`packages/contracts/openapi.json`), approved `PCC-*` (`P0`–`P2`), and parameterized local Docker host ports (`SELLOX_PG_PORT=5436`, `SELLOX_REDIS_PORT=6382`, `SELLOX_MINIO_PORT=9020`, `SELLOX_MINIO_CONSOLE_PORT=9021`; test `5437`/`6383`/`9022`/`9023`) to avoid colliding with existing containers occupying `5433`/`6380`/`9000` on the dev workstation. | Zero ambiguity and zero host port conflicts from Wave `W0` onward. | All `W0`–`W12` WPs | Lead / Architect |
 
 ### Template for New Execution-Time Decisions
 

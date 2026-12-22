@@ -1,8 +1,8 @@
 # 00 — Foundation Decisions & Canonical Contract
 
-> **Status:** Baseline v1.0 — **source of truth for all other Sell-Ox documents and all implementing agents.**
+> **Status:** Baseline v1.1 (Pre-`W0` Ratified) — **source of truth for all other Sell-Ox documents and all implementing agents.**
 > **Date:** December 13, 2026
-> **Rule:** If any document or code disagrees with this file, **this file wins** until it is formally amended (see §13).
+> **Rule:** If any document or code disagrees with this file, **this file wins** until it is formally amended (see §15).
 
 This document fixes the decisions left open in [INITIAL_PLAN.md §17](./INITIAL_PLAN.md#17-open-questions--decisions-needed) with sensible defaults, and defines every **canonical identifier** (names, enums, keys, routes, events, error codes, env vars) so that many agents can build in parallel without drifting apart.
 
@@ -448,4 +448,5 @@ App build-time (`--dart-define`): `API_BASE_URL`, `RT_BASE_URL`, `MCP_PUBLIC_BAS
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-13 | Initial canonical contract; defaults for INITIAL_PLAN §17 decisions. |
+| 1.1 | 2026-12-13 | Pre-`W0` Architect ratification (`DEC-001` in `docs/execution/DECISIONS.md`): adopted `full_1440.webp` (`REC-01`), Saved Search quota `25 Free / 100 Pro` (`REC-02`), `/v1/verification/*` + `GET /v1/me/verifications` (`REC-03`), `sellox.app` + `app.sellox.android` / `app.sellox.ios` (`REC-04`), `ListingStatus.PAUSED` + `POST /v1/listings/:id/pause` (`REC-05`), canonical `packages/contracts/openapi.json` (`REC-06`), env-parameterized local Docker host ports (`SELLOX_PG_PORT`, `SELLOX_REDIS_PORT`, `SELLOX_MINIO_PORT`), and approved `PCC-*` extensions across specs `01`–`14`. |
 

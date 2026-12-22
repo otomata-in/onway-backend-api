@@ -1,0 +1,12 @@
+node_modules/
+dist/
+build/
+out/
+.next/
+.turbo/
+coverage/
+pnpm-lock.yaml
+app/
+packages/contracts/openapi.json
+packages/db/prisma/migrations/
+packages/db/src/generated/

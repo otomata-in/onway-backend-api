@@ -1,0 +1,133 @@
+# .github/workflows/ci-flutter.yml
+# Blocking PR Gate: Flutter l10n (en/ml), Static Analysis, Coverage (>=75%), 4-Variant Goldens & Split-ABI APK Size Guard
+# Spec Refs: docs/06_UI_DESIGN_SYSTEM.md §8, docs/07_FLUTTER_APP_ARCHITECTURE.md §6 & §10, docs/12_TESTING_QA_STRATEGY.md §8.3 & §9.2
+
+name: CI — Flutter Mobile Gate
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "packages/contracts/**"
+      - ".github/workflows/ci-flutter.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ci-flutter-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: "3.27.4"
+  MAX_SPLIT_APK_BYTES: "26214400" # 25 MB ceiling per 12_TESTING_QA_STRATEGY.md §8.1 (L-05) & §9.2
+
+jobs:
+  flutter-analyze-test-goldens:
+    name: Flutter l10n, Analyze, Unit/Widget Coverage & Bilingual Goldens
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Install packages, generate bilingual l10n (en/ml) & verify codegen
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter gen-l10n
+          dart run build_runner build --delete-conflicting-outputs
+
+      - name: Run strict static analysis (zero warnings/infos)
+        working-directory: app
+        run: |
+          flutter analyze --fatal-infos --fatal-warnings
+
+      - name: Run unit, widget & OpenAPI contract suites with coverage
+        working-directory: app
+        run: |
+          flutter test --coverage
+          flutter test test/contracts/openapi_contract_test.dart
+
+      - name: Enforce >= 75% authored Dart line coverage floor
+        working-directory: app
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends lcov
+          lcov --remove coverage/lcov.info \
+            '**/*.g.dart' \
+            '**/*.freezed.dart' \
+            '**/generated/**' \
+            '**/l10n/**' \
+            -o coverage/lcov.filtered.info
+          python3 - <<'PY'
+          import sys
+          lf = lh = 0
+          with open("coverage/lcov.filtered.info", encoding="utf-8") as fh:
+              for line in fh:
+                  if line.startswith("LF:"):
+                      lf += int(line.strip().split(":", 1)[1])
+                  elif line.startswith("LH:"):
+                      lh += int(line.strip().split(":", 1)[1])
+          pct = (lh / lf * 100.0) if lf else 100.0
+          print(f"Authored Flutter line coverage: {pct:.2f}% ({lh}/{lf})")
+          if lf > 0 and pct < 75.0:
+              sys.exit(f"Coverage {pct:.2f}% is below required 75.0% threshold")
+          PY
+
+      - name: Run 4-variant Golden snapshot & a11y matrix (en/ml, light/dark, 1.0x/2.0x)
+        working-directory: app
+        run: |
+          flutter test --update-goldens=false test/goldens/
+
+      - name: Upload golden failure diffs on mismatch
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-golden-failures
+          path: app/test/goldens/**/failures/*.png
+          if-no-files-found: ignore
+
+  flutter-apk-size-guard:
+    name: Android Split-ABI APK Build & <= 25 MB Size Guard
+    needs: flutter-analyze-test-goldens
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Build split-per-ABI release APK (dev flavor template)
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter gen-l10n
+          flutter build apk --release --split-per-abi --flavor dev --dart-define-from-file=env/dev.json
+
+      - name: Assert split-ABI arm64-v8a APK <= 25 MB
+        working-directory: app
+        run: |
+          APK_LIST=$(find build/app/outputs/flutter-apk -name "*arm64-v8a*-release.apk")
+          test -n "$APK_LIST"
+          for apk in $APK_LIST; do
+            SIZE=$(stat -c%s "$apk")
+            echo "APK $apk size: $SIZE bytes (limit: $MAX_SPLIT_APK_BYTES bytes)"
+            if [ "$SIZE" -gt "$MAX_SPLIT_APK_BYTES" ]; then
+              echo "::error::Split-ABI APK $apk ($SIZE bytes) exceeds 25 MB ceiling ($MAX_SPLIT_APK_BYTES bytes)"
+              exit 1
+            fi
+          done

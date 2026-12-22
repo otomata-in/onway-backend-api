@@ -1,0 +1,64 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build & Cache Outputs
+dist/
+build/
+out/
+.next/
+.turbo/
+*.tsbuildinfo
+packages/db/src/generated/
+
+# Keep canonical generated OpenAPI contract tracked (DEC-001 / REC-06)
+!packages/contracts/openapi.json
+
+# Environment Secrets (keep .env.example and committed app/env/*.json flavor templates tracked)
+.env
+.env.*
+!.env.example
+app/env/*.local.json
+
+# Test & Coverage
+coverage/
+.nyc_output/
+*.lcov
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Flutter / Dart (app/)
+app/.dart_tool/
+app/build/
+app/coverage/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+app/.packages
+app/pubspec.lock
+app/android/.gradle/
+app/android/captures/
+app/android/gradlew
+app/android/gradlew.bat
+app/android/local.properties
+app/ios/Pods/
+app/ios/.symlinks/
+app/ios/Flutter/Flutter.framework
+app/ios/Flutter/Flutter.podspec
+app/ios/Flutter/Generated.xcconfig
+app/ios/Flutter/ephemeral/
+app/ios/Runner/GeneratedPluginRegistrant.*
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+*.swo
+*~

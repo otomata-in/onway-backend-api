@@ -1,0 +1,19 @@
+[
+  {
+    "AllowedOrigins": [
+      "https://admin.sellox.app",
+      "https://sellox.app",
+      "capacitor://localhost",
+      "http://localhost:4300"
+    ],
+    "AllowedMethods": ["PUT", "GET", "HEAD"],
+    "AllowedHeaders": [
+      "Content-Type",
+      "Content-Length",
+      "Content-MD5",
+      "x-amz-*"
+    ],
+    "ExposeHeaders": ["ETag", "x-amz-request-id"],
+    "MaxAgeSeconds": 3600
+  }
+]

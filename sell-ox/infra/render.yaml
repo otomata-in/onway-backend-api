@@ -1,0 +1,193 @@
+# infra/render.yaml
+# Sell-Ox Render Blueprint — Region: Singapore (00 D-28, 02 §7, 13 §5.2)
+# Services: sellox-api, sellox-mcp, sellox-workers (Phase 3 adds sellox-admin)
+
+envVarGroups:
+  - name: sellox-shared-secrets
+    envVars:
+      - key: DATABASE_URL
+        sync: false # Neon Singapore POOLED URL (?pgbouncer=true&connection_limit=10&pool_timeout=15&sslmode=require)
+      - key: REDIS_URL
+        sync: false # Upstash Singapore TLS URL (rediss://..., maxmemory-policy=noeviction)
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_PEPPER
+        generateValue: true
+      - key: LOCATION_FUZZ_SECRET
+        generateValue: true
+      - key: IDENTITY_BAN_PEPPER
+        generateValue: true
+      - key: MCP_INTERNAL_SERVICE_TOKEN
+        generateValue: true
+      - key: S3_ENDPOINT
+        sync: false # https://<account_id>.r2.cloudflarestorage.com
+      - key: S3_REGION
+        value: auto
+      - key: S3_BUCKET
+        sync: false # sellox-media-prod
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: S3_FORCE_PATH_STYLE
+        value: "false"
+      - key: CDN_BASE_URL
+        value: https://cdn.sellox.app
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OTP_PROVIDER
+        value: msg91
+      - key: OTP_PROVIDER_API_KEY
+        sync: false
+      - key: GOOGLE_OAUTH_CLIENT_IDS
+        sync: false
+      - key: FCM_MODE
+        value: fcm
+      - key: FCM_PROJECT_ID
+        sync: false
+      - key: FCM_CLIENT_EMAIL
+        sync: false
+      - key: FCM_PRIVATE_KEY
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: OTEL_EXPORTER_OTLP_ENDPOINT
+        sync: false
+      - key: METRICS_AUTH_TOKEN
+        generateValue: true
+
+  - name: sellox-prod-config
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: AI_PROVIDER
+        value: gemini
+      - key: EMBEDDING_DIM
+        value: "768"
+      - key: GEMINI_TEXT_MODEL
+        value: gemini-2.5-flash
+      - key: GEMINI_VISION_MODEL
+        value: gemini-2.5-flash
+      - key: GEMINI_EMBED_MODEL
+        value: text-embedding-004
+      - key: GEMINI_IMAGE_EMBED_MODEL
+        value: multimodalembedding@001
+      - key: MAP_TILE_URL
+        sync: false
+      - key: MAP_DARK_TILE_URL
+        sync: false
+      - key: MAP_TILE_ATTRIBUTION
+        sync: false
+      - key: ROUTING_BASE_URL
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://admin.sellox.app,https://claude.ai,https://chatgpt.com,https://aistudio.google.com
+      - key: FEATURE_MCP_WRITES
+        value: "false" # Phase 1 read-only MCP (00 D-14); flip to "true" at Phase 2 launch
+      - key: OAUTH_ENABLED
+        value: "false" # Phase 1 PAT-only auth (00 D-13); flip to "true" at Phase 2 launch
+      - key: OAUTH_ISSUER
+        value: https://mcp.sellox.app
+      - key: MCP_PUBLIC_BASE_URL
+        value: https://mcp.sellox.app
+      - key: GRIEVANCE_OFFICER_NAME
+        value: Sell-Ox Grievance Officer
+      - key: GRIEVANCE_OFFICER_EMAIL
+        value: grievance@sellox.app
+
+services:
+  # 1. Core API + Socket.IO /rt + /internal/mcp/*
+  - type: web
+    name: sellox-api
+    runtime: image
+    region: singapore
+    plan: standard
+    image:
+      url: ghcr.io/sellox/sellox-api:production
+      creds:
+        fromRegistry: ghcr-sellox
+    dockerCommand: node dist/server.js
+    healthCheckPath: /readyz
+    maxShutdownDelaySeconds: 30 # Graceful SIGTERM drain for Fastify + Socket.IO /rt
+    autoDeploy: false
+    numInstances: 2
+    scaling:
+      minInstances: 2
+      maxInstances: 6
+      targetMemoryPercent: 75
+      targetCPUPercent: 70
+    domains:
+      - api.sellox.app
+    envVars:
+      - fromGroup: sellox-shared-secrets
+      - fromGroup: sellox-prod-config
+      - key: OTEL_SERVICE_NAME
+        value: sellox-api
+      - key: PORT
+        value: "10000"
+      - key: DB_POOL_LIMIT
+        value: "10"
+
+  # 2. Streamable HTTP MCP Server (/mcp, PAT/OAuth 2.1, Atomic Lua Quotas, Internal Bridge)
+  - type: web
+    name: sellox-mcp
+    runtime: image
+    region: singapore
+    plan: standard
+    image:
+      url: ghcr.io/sellox/sellox-mcp:production
+      creds:
+        fromRegistry: ghcr-sellox
+    dockerCommand: node dist/index.js
+    healthCheckPath: /readyz
+    maxShutdownDelaySeconds: 30 # Graceful SIGTERM drain for SSE streams & McpAuditLog flush
+    autoDeploy: false
+    numInstances: 1
+    scaling:
+      minInstances: 1
+      maxInstances: 4
+      targetMemoryPercent: 75
+      targetCPUPercent: 70
+    domains:
+      - mcp.sellox.app
+    envVars:
+      - fromGroup: sellox-shared-secrets
+      - fromGroup: sellox-prod-config
+      - key: OTEL_SERVICE_NAME
+        value: sellox-mcp
+      - key: PORT
+        value: "10000"
+      - key: DB_POOL_LIMIT
+        value: "8"
+      # Private Render VPC host:port link to sellox-api — never traverses public internet
+      - key: API_INTERNAL_BASE_URL
+        fromService:
+          type: web
+          name: sellox-api
+          property: hostport
+
+  # 3. BullMQ Background Workers & Singleton Job Schedulers (sharp, embeddings, alerts, expiry)
+  - type: worker
+    name: sellox-workers
+    runtime: image
+    region: singapore
+    plan: standard
+    image:
+      url: ghcr.io/sellox/sellox-workers:production
+      creds:
+        fromRegistry: ghcr-sellox
+    dockerCommand: node dist/index.js
+    maxShutdownDelaySeconds: 30 # Accommodates WorkerHost 25s SIGTERM worker.close() drain
+    autoDeploy: false
+    numInstances: 1
+    envVars:
+      - fromGroup: sellox-shared-secrets
+      - fromGroup: sellox-prod-config
+      - key: OTEL_SERVICE_NAME
+        value: sellox-workers
+      - key: DATABASE_URL
+        sync: false # Override with ?pgbouncer=true&connection_limit=5&pool_timeout=20&sslmode=require
+      - key: DB_POOL_LIMIT
+        value: "5"

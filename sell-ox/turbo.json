@@ -1,0 +1,105 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": [
+    ".env*",
+    "eslint.config.mjs",
+    "tooling/eslint/**",
+    "tooling/tsconfig/*.json"
+  ],
+  "globalEnv": ["NODE_ENV", "CI", "LOG_LEVEL"],
+  "tasks": {
+    "generate": {
+      "dependsOn": ["^build"],
+      "inputs": ["prisma/schema.prisma", "prisma/migrations/**"],
+      "outputs": ["node_modules/.prisma/**", "src/generated/**"]
+    },
+    "build": {
+      "dependsOn": ["^generate", "^build"],
+      "inputs": ["src/**", "package.json", "tsconfig.json", "next.config.*"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "openapi.json"]
+    },
+    "openapi:generate": {
+      "dependsOn": ["^build"],
+      "inputs": ["src/**", "package.json", "tsconfig.json"],
+      "outputs": ["openapi.json", "dist/**"]
+    },
+    "codegen:dart": {
+      "dependsOn": ["^build", "openapi:generate"],
+      "inputs": ["src/**", "openapi.json", "package.json"],
+      "outputs": ["../../app/lib/core/api/generated/**"]
+    },
+    "typecheck": {
+      "dependsOn": ["^generate", "^build"],
+      "inputs": ["src/**", "test/**", "tsconfig.json"],
+      "outputs": []
+    },
+    "lint": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "src/**",
+        "test/**",
+        "eslint.config.*",
+        "../../eslint.config.mjs",
+        "../../tooling/eslint/**"
+      ],
+      "outputs": []
+    },
+    "test": {
+      "dependsOn": ["^generate", "^build"],
+      "inputs": ["src/**", "test/**", "vitest.config.*"],
+      "env": [
+        "NODE_ENV",
+        "ENV_STAGE",
+        "DATABASE_URL",
+        "DIRECT_URL",
+        "REDIS_URL",
+        "S3_*",
+        "CDN_BASE_URL",
+        "AI_PROVIDER",
+        "GEMINI_*",
+        "OTP_PROVIDER",
+        "OTP_BYPASS_TEST_CODE",
+        "FCM_MODE",
+        "MOCK_AI_FAULT",
+        "LOCATION_FUZZ_SECRET",
+        "IDENTITY_BAN_PEPPER",
+        "JWT_ACCESS_SECRET",
+        "JWT_REFRESH_PEPPER",
+        "MCP_INTERNAL_SERVICE_TOKEN",
+        "FEATURE_MCP_WRITES"
+      ],
+      "outputs": []
+    },
+    "test:cov": {
+      "dependsOn": ["^generate", "^build"],
+      "inputs": ["src/**", "test/**", "vitest.config.*"],
+      "env": [
+        "NODE_ENV",
+        "ENV_STAGE",
+        "DATABASE_URL",
+        "DIRECT_URL",
+        "REDIS_URL",
+        "S3_*",
+        "CDN_BASE_URL",
+        "AI_PROVIDER",
+        "GEMINI_*",
+        "OTP_PROVIDER",
+        "OTP_BYPASS_TEST_CODE",
+        "FCM_MODE",
+        "MOCK_AI_FAULT",
+        "LOCATION_FUZZ_SECRET",
+        "IDENTITY_BAN_PEPPER",
+        "JWT_ACCESS_SECRET",
+        "JWT_REFRESH_PEPPER",
+        "MCP_INTERNAL_SERVICE_TOKEN",
+        "FEATURE_MCP_WRITES"
+      ],
+      "outputs": ["coverage/**"]
+    },
+    "dev": {
+      "dependsOn": ["^generate", "^build"],
+      "cache": false,
+      "persistent": true
+    }
+  }
+}

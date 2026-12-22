@@ -1,0 +1,101 @@
+# .github/workflows/ci-contracts.yml
+# Blocking PR Gate: OpenAPI 3.1 Generation, Dart Freezed Codegen Zero-Drift, oasdiff Breaking Guard & MCP Snapshots
+# Spec Refs: docs/04_BACKEND_API_SPEC.md §7.2, docs/07_FLUTTER_APP_ARCHITECTURE.md §6, docs/12_TESTING_QA_STRATEGY.md §4 & §9.2, DEC-001 (REC-06)
+
+name: CI — Contracts & Zero-Drift Gate
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-contracts-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "22"
+  PNPM_VERSION: "9"
+  FLUTTER_VERSION: "3.27.4"
+
+jobs:
+  contract-parity-and-oasdiff:
+    name: OpenAPI + Dart Codegen Freshness, oasdiff Breaking & Contract Suites
+    runs-on: ubuntu-latest
+    env:
+      NODE_ENV: test
+      AI_PROVIDER: mock
+      FEATURE_MCP_WRITES: "false"
+      JWT_ACCESS_SECRET: ci-contracts-access-secret-minimum-32-chars-01
+      JWT_REFRESH_PEPPER: ci-contracts-refresh-pepper-minimum-32-chars-02
+      LOCATION_FUZZ_SECRET: ci-contracts-fuzz-secret-minimum-32-chars-03
+      IDENTITY_BAN_PEPPER: ci-contracts-ban-pepper-minimum-32-chars-04
+      MCP_INTERNAL_SERVICE_TOKEN: ci-contracts-mcp-token-minimum-32-chars-05
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Install Node workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Regenerate canonical OpenAPI spec & Dart freezed DTOs
+        run: |
+          pnpm --filter @sellox/contracts build
+          pnpm --filter @sellox/contracts openapi:generate
+          pnpm --filter @sellox/contracts codegen:dart
+          cd app
+          flutter pub get
+          flutter gen-l10n
+          dart run build_runner build --delete-conflicting-outputs
+
+      - name: Fail on uncommitted OpenAPI or generated Dart contract drift
+        run: |
+          git diff --exit-code packages/contracts/openapi.json app/lib/core/api/generated/
+
+      - name: Check baseline OpenAPI presence on origin/main
+        id: baseline
+        run: |
+          if git cat-file -e origin/main:packages/contracts/openapi.json 2>/dev/null; then
+            git show origin/main:packages/contracts/openapi.json > /tmp/openapi-base.json
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Guard against breaking OpenAPI /v1 changes (oasdiff breaking)
+        if: steps.baseline.outputs.exists == 'true'
+        uses: oasdiff/oasdiff-action/breaking@main
+        with:
+          base: /tmp/openapi-base.json
+          revision: packages/contracts/openapi.json
+          fail-on-diff: "true"
+
+      - name: Run API strict Zod DTO & MCP protocol snapshot contract suites
+        run: |
+          pnpm --filter @sellox/contracts test
+          pnpm --filter @sellox/api test:contracts
+          pnpm --filter @sellox/mcp test:contracts
+
+      - name: Run Flutter OpenAPI deserialization & forward-compatibility contract test
+        working-directory: app
+        run: |
+          flutter test test/contracts/openapi_contract_test.dart

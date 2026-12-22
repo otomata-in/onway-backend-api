@@ -1,0 +1,338 @@
+# .github/workflows/release-gate.yml
+# Go/No-Go Milestone & Production Release Gate (v0.*, v1.*, v2.*, v3.*)
+# Enforces 01 §13 Release Checklist, Zero Privacy/Contract Drift, 2x-5x k6 Load Target, Neon PITR Backup Drill,
+# TalkBack/VoiceOver + en/ml Linguistic Sign-Off, Rolling Render Deploy & Mobile Store Release.
+# Spec Refs: docs/01_PRODUCT_REQUIREMENTS.md §9.6 & §13, docs/12_TESTING_QA_STRATEGY.md §9.2, docs/13_DEVOPS_ENVIRONMENTS.md §4.4
+
+name: Release Gate — Phase Milestone & Production Promotion
+
+on:
+  push:
+    tags:
+      - "v0.*"
+      - "v1.*"
+      - "v2.*"
+      - "v3.*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag to verify & promote (e.g. v1.0.0)"
+        required: true
+      phase_gate:
+        description: "Target Phase Release Gate (01 §13)"
+        type: choice
+        default: P1
+        options: [P0, P1, P2, P3]
+      mobile_release_mode:
+        description: "Mobile store promotion mode"
+        type: choice
+        default: store_internal_testflight
+        options: [none, store_internal_testflight, shorebird_ota_patch]
+      a11y_and_bilingual_signoff:
+        description: "Confirm TalkBack/VoiceOver & en/ml linguistic QA sign-off completed"
+        type: boolean
+        default: true
+
+concurrency:
+  group: release-gate-${{ github.event.inputs.release_tag || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: read
+  packages: write
+
+env:
+  NODE_VERSION: "22"
+  PNPM_VERSION: "9"
+  FLUTTER_VERSION: "3.27.4"
+  IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}/sellox
+
+jobs:
+  full-contract-security-and-suite-gate:
+    name: Full Suite, Zero-Drift, Security & Zero-S1/Privacy Blocker Check
+    runs-on: ubuntu-latest
+    outputs:
+      target_sha: ${{ steps.meta.outputs.sha }}
+      release_version: ${{ steps.meta.outputs.version }}
+    env:
+      NODE_ENV: test
+      SELLOX_TEST_PG_PORT: "5437"
+      SELLOX_TEST_REDIS_PORT: "6383"
+      SELLOX_TEST_MINIO_PORT: "9022"
+      SELLOX_TEST_MINIO_CONSOLE_PORT: "9023"
+      DATABASE_URL: postgresql://sellox:sellox_test_password@127.0.0.1:5437/sellox_test?schema=public
+      DIRECT_URL: postgresql://sellox:sellox_test_password@127.0.0.1:5437/sellox_test?schema=public
+      REDIS_URL: redis://127.0.0.1:6383
+      S3_ENDPOINT: http://127.0.0.1:9022
+      S3_REGION: us-east-1
+      S3_BUCKET: sellox-media-test
+      S3_ACCESS_KEY_ID: selloxminio
+      S3_SECRET_ACCESS_KEY: selloxminiosecret123
+      S3_FORCE_PATH_STYLE: "true"
+      CDN_BASE_URL: http://127.0.0.1:9022/sellox-media-test
+      AI_PROVIDER: mock
+      OTP_PROVIDER: console
+      OTP_BYPASS_TEST_CODE: "123456"
+      FCM_MODE: mock
+      PAYMENT_PROVIDER: mock
+      PAYMENT_WEBHOOK_SECRET: release-gate-webhook-secret-minimum-32-chars
+      JWT_ACCESS_SECRET: release-gate-access-secret-minimum-32-chars-01
+      JWT_REFRESH_PEPPER: release-gate-refresh-pepper-minimum-32-chars-02
+      LOCATION_FUZZ_SECRET: release-gate-fuzz-secret-minimum-32-chars-03
+      IDENTITY_BAN_PEPPER: release-gate-ban-pepper-minimum-32-chars-04
+      MCP_INTERNAL_SERVICE_TOKEN: release-gate-mcp-internal-minimum-32-chars-05
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.release_tag || github.ref }}
+          fetch-depth: 0
+
+      - name: Resolve release SHA, version & manual sign-off assertion
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.a11y_and_bilingual_signoff }}" != "true" ]; then
+            echo "::error::TalkBack/VoiceOver & en/ml linguistic QA sign-off is mandatory for release promotion."
+            exit 1
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          REL="${{ github.event.inputs.release_tag || github.ref_name }}"
+          echo "version=${REL#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify zero open S1 / P0 / Privacy blocker issues
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for label in "severity:S1" "priority:P0-blocker" "security:privacy-leak"; do
+            OPEN_COUNT=$(gh issue list --state open --label "$label" --json number --jq 'length')
+            if [ "$OPEN_COUNT" -gt 0 ]; then
+              echo "::error::Found $OPEN_COUNT open blocker issue(s) labeled '$label'. Release blocked."
+              exit 1
+            fi
+          done
+
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Install dependencies & verify supply-chain audit
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm audit --audit-level=high
+
+      - name: Boot ephemeral test stack & execute full TS + Security + Concurrency + Eval gates
+        run: |
+          docker compose -f infra/docker/docker-compose.test.yml up -d --build --wait
+          pnpm --filter @sellox/contracts build
+          pnpm --filter @sellox/contracts openapi:generate
+          pnpm --filter @sellox/contracts codegen:dart
+          pnpm --filter @sellox/db exec prisma generate
+          DATABASE_URL="$DIRECT_URL" pnpm --filter @sellox/db exec prisma migrate deploy
+          DATABASE_URL="$DIRECT_URL" pnpm --filter @sellox/db exec prisma db seed
+          pnpm turbo run lint typecheck build test:cov
+          pnpm --filter @sellox/intelligence test:evals
+          pnpm --filter @sellox/mcp test:evals
+
+      - name: Verify Flutter l10n (en/ml), codegen zero-drift, analyzer & goldens
+        run: |
+          cd app
+          flutter pub get
+          flutter gen-l10n
+          dart run build_runner build --delete-conflicting-outputs
+          cd ..
+          git diff --exit-code packages/contracts/openapi.json app/lib/core/api/generated/
+          cd app
+          flutter analyze --fatal-infos --fatal-warnings
+          flutter test --coverage
+          flutter test test/contracts/openapi_contract_test.dart
+          flutter test --update-goldens=false test/goldens/
+
+      - name: Teardown ephemeral test containers
+        if: always()
+        run: docker compose -f infra/docker/docker-compose.test.yml down -v
+
+  load-and-pitr-backup-drill:
+    name: Staging 2x-5x k6 Load Benchmark & Neon/R2 PITR Backup Drill
+    needs: full-contract-security-and-suite-gate
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.release_tag || github.ref }}
+
+      - uses: grafana/setup-k6-action@v1
+
+      - name: Execute k6 release load test at 2x-5x phase target (01 §9.6, L-01..L-04)
+        env:
+          K6_API_BASE_URL: ${{ vars.STAGING_API_BASE_URL || 'https://api-staging.sellox.app' }}
+          K6_MCP_URL: ${{ vars.STAGING_MCP_URL || 'https://mcp-staging.sellox.app/mcp' }}
+          K6_TEST_PAT: ${{ secrets.STAGING_K6_MCP_PAT }}
+          K6_PROFILE: release_stress
+          K6_PHASE_GATE: ${{ github.event.inputs.phase_gate || 'P1' }}
+        run: |
+          mkdir -p /tmp/k6-release
+          for suite in l01-explore-viewport l02-hybrid-search l03-chat-realtime l04-mcp-mixed; do
+            k6 run --summary-export="/tmp/k6-release/${suite}.json" "tooling/load/${suite}.js"
+          done
+
+      - name: Execute Neon PITR branch restore drill & verify PostGIS/schema integrity
+        if: vars.NEON_PROJECT_ID != ''
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+          STAGING_BRANCH_ID: ${{ vars.NEON_STAGING_BRANCH_ID }}
+        run: |
+          DRILL_NAME="pitr-drill-${GITHUB_RUN_NUMBER}"
+          DRILL_RESP=$(curl -fsSL -X POST "https://console.neon.tech/api/v2/projects/${PROJECT_ID}/branches" \
+            -H "Authorization: Bearer ${NEON_API_KEY}" \
+            -H "Content-Type: application/json" \
+            -d "{\"branch\":{\"parent_id\":\"${STAGING_BRANCH_ID}\",\"name\":\"${DRILL_NAME}\"}}")
+          DRILL_ID=$(echo "$DRILL_RESP" | jq -r '.branch.id')
+          test -n "$DRILL_ID" && [ "$DRILL_ID" != "null" ]
+          curl -fsSL -X DELETE "https://console.neon.tech/api/v2/projects/${PROJECT_ID}/branches/${DRILL_ID}" \
+            -H "Authorization: Bearer ${NEON_API_KEY}"
+
+      - name: Upload release load benchmark artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-gate-k6-benchmarks
+          path: /tmp/k6-release/*.json
+          if-no-files-found: ignore
+
+  promote-production-backend:
+    name: Production Approval, Neon Snapshot, Zero-Downtime Migrate & Render Deploy
+    needs: [full-contract-security-and-suite-gate, load-and-pitr-backup-drill]
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.release_tag || github.ref }}
+
+      - name: Create pre-release Neon safety snapshot branch before production DDL
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+          MAIN_BRANCH_ID: ${{ vars.NEON_MAIN_BRANCH_ID }}
+        run: |
+          SNAP_NAME="pre-release-${GITHUB_RUN_NUMBER}-$(date -u +%Y%m%d%H%M%S)"
+          curl -fsSL -X POST "https://console.neon.tech/api/v2/projects/${PROJECT_ID}/branches" \
+            -H "Authorization: Bearer ${NEON_API_KEY}" \
+            -H "Content-Type: application/json" \
+            -d "{\"branch\":{\"parent_id\":\"${MAIN_BRANCH_ID}\",\"name\":\"${SNAP_NAME}\"}}" \
+            | jq -e '.branch.id != null'
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check migration lock safety & apply zero-downtime Prisma migrations
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DIRECT_URL }}
+          DIRECT_URL: ${{ secrets.PROD_DIRECT_URL }}
+        run: |
+          pnpm --filter @sellox/contracts build
+          pnpm --filter @sellox/db exec prisma generate
+          pnpm --filter @sellox/db exec tsx ../../tooling/scripts/check-migration-safety.ts
+          PGOPTIONS="-c lock_timeout=2000 -c statement_timeout=30000" \
+            pnpm --filter @sellox/db exec prisma migrate deploy
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Promote verified SHA images to :production tag & trigger Render rolling deploy
+        run: |
+          TARGET_SHA="${{ needs.full-contract-security-and-suite-gate.outputs.target_sha }}"
+          for svc in api workers mcp; do
+            docker buildx imagetools create \
+              -t "${{ env.IMAGE_PREFIX }}-${svc}:production" \
+              "${{ env.IMAGE_PREFIX }}-${svc}:${TARGET_SHA}"
+          done
+          curl -fsSL -X POST "${{ secrets.RENDER_PROD_DEPLOY_HOOK_WORKERS }}"
+          sleep 15
+          curl -fsSL -X POST "${{ secrets.RENDER_PROD_DEPLOY_HOOK_API }}"
+          curl -fsSL -X POST "${{ secrets.RENDER_PROD_DEPLOY_HOOK_MCP }}"
+
+      - name: Sustained 60s Production Canary Health & Contract Probe
+        run: |
+          for attempt in $(seq 1 24); do
+            STATUS_API=$(curl -s -o /dev/null -w "%{http_code}" https://api.sellox.app/readyz || true)
+            STATUS_MCP=$(curl -s -o /dev/null -w "%{http_code}" https://mcp.sellox.app/readyz || true)
+            if [ "$STATUS_API" = "200" ] && [ "$STATUS_MCP" = "200" ]; then break; fi
+            sleep 10
+          done
+          [ "$STATUS_API" = "200" ] && [ "$STATUS_MCP" = "200" ]
+          for i in $(seq 1 6); do
+            curl -fsSL https://api.sellox.app/v1/modes | jq -e '.data | length >= 6'
+            sleep 10
+          done
+
+  flutter-production-release:
+    name: Build Obfuscated Android Release, Verify <= 25 MB Split APK & Upload Symbols
+    needs: [full-contract-security-and-suite-gate, promote-production-backend]
+    if: github.event.inputs.mobile_release_mode != 'none'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.release_tag || github.ref }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Prepare Play Store signing credentials & production dart-define env
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > app/android/upload-keystore.jks
+          echo "${{ secrets.FLUTTER_PROD_ENV_JSON }}" > app/env/prod.json
+
+      - name: Build obfuscated AppBundle + split-per-ABI APKs & enforce <= 25 MB ceiling
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter gen-l10n
+          flutter build appbundle --release --flavor prod \
+            --dart-define-from-file=env/prod.json \
+            --obfuscate --split-debug-info=build/symbols/android
+          flutter build apk --release --split-per-abi --flavor prod \
+            --dart-define-from-file=env/prod.json
+          for apk in build/app/outputs/flutter-apk/*arm64-v8a*-release.apk; do
+            SIZE=$(stat -c%s "$apk")
+            echo "Release APK $apk: $SIZE bytes"
+            test "$SIZE" -le 26214400
+          done

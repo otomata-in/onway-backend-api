@@ -1,0 +1,595 @@
+{
+  "schemaVersion": 1,
+  "modes": [
+    {
+      "key": "all",
+      "name": "All Items",
+      "names": {
+        "en": "All Items",
+        "ml": "എല്ലാം"
+      },
+      "themePrimary": "#4F46E5",
+      "iconKey": "ox_all",
+      "defaultRadiusKm": 5,
+      "displayOrder": 0,
+      "enabled": true,
+      "isVirtual": true
+    },
+    {
+      "key": "real_estate",
+      "name": "Real Estate",
+      "names": {
+        "en": "Real Estate",
+        "ml": "റിയൽ എസ്റ്റേറ്റ്"
+      },
+      "themePrimary": "#059669",
+      "iconKey": "home_work",
+      "defaultRadiusKm": 10,
+      "displayOrder": 1,
+      "enabled": true,
+      "isVirtual": false
+    },
+    {
+      "key": "motors",
+      "name": "Motors",
+      "names": {
+        "en": "Motors",
+        "ml": "വാഹനങ്ങൾ"
+      },
+      "themePrimary": "#DC2626",
+      "iconKey": "directions_car",
+      "defaultRadiusKm": 15,
+      "displayOrder": 2,
+      "enabled": true,
+      "isVirtual": false
+    },
+    {
+      "key": "gadgets",
+      "name": "Mobiles & Gadgets",
+      "names": {
+        "en": "Mobiles & Gadgets",
+        "ml": "മൊബൈൽ & ഗാഡ്ജറ്റുകൾ"
+      },
+      "themePrimary": "#7C3AED",
+      "iconKey": "smartphone",
+      "defaultRadiusKm": 5,
+      "displayOrder": 3,
+      "enabled": true,
+      "isVirtual": false
+    },
+    {
+      "key": "appliances",
+      "name": "Home Appliances",
+      "names": {
+        "en": "Home Appliances",
+        "ml": "ഗൃഹോപകരണങ്ങൾ"
+      },
+      "themePrimary": "#0891B2",
+      "iconKey": "kitchen",
+      "defaultRadiusKm": 5,
+      "displayOrder": 4,
+      "enabled": true,
+      "isVirtual": false
+    },
+    {
+      "key": "furniture",
+      "name": "Furniture & Home",
+      "names": {
+        "en": "Furniture & Home",
+        "ml": "ഫർണിച്ചർ"
+      },
+      "themePrimary": "#B45309",
+      "iconKey": "chair",
+      "defaultRadiusKm": 5,
+      "displayOrder": 5,
+      "enabled": true,
+      "isVirtual": false
+    }
+  ],
+  "categories": [
+    {
+      "key": "real_estate.land",
+      "parentKey": "real_estate",
+      "modeKey": "real_estate",
+      "name": "Land & Plots",
+      "names": {
+        "en": "Land & Plots",
+        "ml": "ഭൂമിയും പ്ലോട്ടുകളും"
+      },
+      "iconKey": "landscape",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "real_estate.house",
+      "parentKey": "real_estate",
+      "modeKey": "real_estate",
+      "name": "Independent Houses",
+      "names": {
+        "en": "Independent Houses",
+        "ml": "വീടുകൾ"
+      },
+      "iconKey": "home",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "real_estate.apartment",
+      "parentKey": "real_estate",
+      "modeKey": "real_estate",
+      "name": "Apartments & Flats",
+      "names": {
+        "en": "Apartments & Flats",
+        "ml": "അപ്പാർട്ട്മെന്റുകൾ"
+      },
+      "iconKey": "apartment",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "real_estate.villa",
+      "parentKey": "real_estate",
+      "modeKey": "real_estate",
+      "name": "Villas",
+      "names": {
+        "en": "Villas",
+        "ml": "വില്ലകൾ"
+      },
+      "iconKey": "villa",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "real_estate.commercial_space",
+      "parentKey": "real_estate",
+      "modeKey": "real_estate",
+      "name": "Commercial Spaces",
+      "names": {
+        "en": "Commercial Spaces",
+        "ml": "വാണിജ്യ കെട്ടിടങ്ങൾ"
+      },
+      "iconKey": "storefront",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "real_estate.pg_hostel",
+      "parentKey": "real_estate",
+      "modeKey": "real_estate",
+      "name": "PG & Hostels",
+      "names": {
+        "en": "PG & Hostels",
+        "ml": "പി.ജി & ഹോസ്റ്റലുകൾ"
+      },
+      "iconKey": "hotel",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "motors.car",
+      "parentKey": "motors",
+      "modeKey": "motors",
+      "name": "Cars",
+      "names": {
+        "en": "Cars",
+        "ml": "കാറുകൾ"
+      },
+      "iconKey": "directions_car",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "motors.bike",
+      "parentKey": "motors",
+      "modeKey": "motors",
+      "name": "Motorcycles & Bikes",
+      "names": {
+        "en": "Motorcycles & Bikes",
+        "ml": "ബൈക്കുകൾ"
+      },
+      "iconKey": "two_wheeler",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "motors.scooter",
+      "parentKey": "motors",
+      "modeKey": "motors",
+      "name": "Scooters",
+      "names": {
+        "en": "Scooters",
+        "ml": "സ്കൂട്ടറുകൾ"
+      },
+      "iconKey": "electric_scooter",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "motors.commercial_vehicle",
+      "parentKey": "motors",
+      "modeKey": "motors",
+      "name": "Commercial Vehicles",
+      "names": {
+        "en": "Commercial Vehicles",
+        "ml": "വാണിജ്യ വാഹനങ്ങൾ"
+      },
+      "iconKey": "local_shipping",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "motors.bicycle",
+      "parentKey": "motors",
+      "modeKey": "motors",
+      "name": "Bicycles",
+      "names": {
+        "en": "Bicycles",
+        "ml": "സൈക്കിളുകൾ"
+      },
+      "iconKey": "pedal_bike",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "motors.spare_parts",
+      "parentKey": "motors",
+      "modeKey": "motors",
+      "name": "Spare Parts & Accessories",
+      "names": {
+        "en": "Spare Parts & Accessories",
+        "ml": "സ്പെയർ പാർട്സ്"
+      },
+      "iconKey": "build",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "gadgets.mobile",
+      "parentKey": "gadgets",
+      "modeKey": "gadgets",
+      "name": "Mobile Phones",
+      "names": {
+        "en": "Mobile Phones",
+        "ml": "മൊബൈൽ ഫോണുകൾ"
+      },
+      "iconKey": "smartphone",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "gadgets.tablet",
+      "parentKey": "gadgets",
+      "modeKey": "gadgets",
+      "name": "Tablets",
+      "names": {
+        "en": "Tablets",
+        "ml": "ടാബ്‌ലെറ്റുകൾ"
+      },
+      "iconKey": "tablet_mac",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "gadgets.laptop",
+      "parentKey": "gadgets",
+      "modeKey": "gadgets",
+      "name": "Laptops & Computers",
+      "names": {
+        "en": "Laptops & Computers",
+        "ml": "ലാപ്‌ടോപ്പുകൾ"
+      },
+      "iconKey": "laptop_mac",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "gadgets.camera",
+      "parentKey": "gadgets",
+      "modeKey": "gadgets",
+      "name": "Cameras & Lenses",
+      "names": {
+        "en": "Cameras & Lenses",
+        "ml": "ക്യാമറകൾ"
+      },
+      "iconKey": "photo_camera",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "gadgets.smartwatch",
+      "parentKey": "gadgets",
+      "modeKey": "gadgets",
+      "name": "Smartwatches & Wearables",
+      "names": {
+        "en": "Smartwatches & Wearables",
+        "ml": "സ്മാർട്ട് വാച്ചുകൾ"
+      },
+      "iconKey": "watch",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "gadgets.audio",
+      "parentKey": "gadgets",
+      "modeKey": "gadgets",
+      "name": "Audio & Headphones",
+      "names": {
+        "en": "Audio & Headphones",
+        "ml": "ഓഡിയോ & ഹെഡ്ഫോണുകൾ"
+      },
+      "iconKey": "headphones",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "gadgets.gaming",
+      "parentKey": "gadgets",
+      "modeKey": "gadgets",
+      "name": "Gaming Consoles & Gear",
+      "names": {
+        "en": "Gaming Consoles & Gear",
+        "ml": "ഗെയിമിംഗ്"
+      },
+      "iconKey": "sports_esports",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "gadgets.accessories",
+      "parentKey": "gadgets",
+      "modeKey": "gadgets",
+      "name": "Mobile & Tech Accessories",
+      "names": {
+        "en": "Mobile & Tech Accessories",
+        "ml": "ആക്സസറികൾ"
+      },
+      "iconKey": "cable",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "appliances.refrigerator",
+      "parentKey": "appliances",
+      "modeKey": "appliances",
+      "name": "Refrigerators",
+      "names": {
+        "en": "Refrigerators",
+        "ml": "ഫ്രിഡ്ജുകൾ"
+      },
+      "iconKey": "kitchen",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "appliances.washing_machine",
+      "parentKey": "appliances",
+      "modeKey": "appliances",
+      "name": "Washing Machines",
+      "names": {
+        "en": "Washing Machines",
+        "ml": "വാഷിംഗ് മെഷീനുകൾ"
+      },
+      "iconKey": "local_laundry_service",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "appliances.air_conditioner",
+      "parentKey": "appliances",
+      "modeKey": "appliances",
+      "name": "Air Conditioners",
+      "names": {
+        "en": "Air Conditioners",
+        "ml": "എയർ കണ്ടീഷണറുകൾ"
+      },
+      "iconKey": "ac_unit",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "appliances.television",
+      "parentKey": "appliances",
+      "modeKey": "appliances",
+      "name": "Televisions",
+      "names": {
+        "en": "Televisions",
+        "ml": "ടെലിവിഷനുകൾ"
+      },
+      "iconKey": "tv",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "appliances.microwave",
+      "parentKey": "appliances",
+      "modeKey": "appliances",
+      "name": "Microwaves & Ovens",
+      "names": {
+        "en": "Microwaves & Ovens",
+        "ml": "മൈക്രോവേവ് & അവ്നുകൾ"
+      },
+      "iconKey": "microwave",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "appliances.water_purifier",
+      "parentKey": "appliances",
+      "modeKey": "appliances",
+      "name": "Water Purifiers",
+      "names": {
+        "en": "Water Purifiers",
+        "ml": "വാട്ടർ പ്യൂരിഫയറുകൾ"
+      },
+      "iconKey": "water_drop",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "appliances.kitchen",
+      "parentKey": "appliances",
+      "modeKey": "appliances",
+      "name": "Kitchen Appliances",
+      "names": {
+        "en": "Kitchen Appliances",
+        "ml": "അടുക്കള ഉപകരണങ്ങൾ"
+      },
+      "iconKey": "blender",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "appliances.other",
+      "parentKey": "appliances",
+      "modeKey": "appliances",
+      "name": "Other Home Appliances",
+      "names": {
+        "en": "Other Home Appliances",
+        "ml": "മറ്റ് ഗൃഹോപകരണങ്ങൾ"
+      },
+      "iconKey": "electrical_services",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "furniture.sofa",
+      "parentKey": "furniture",
+      "modeKey": "furniture",
+      "name": "Sofas & Couches",
+      "names": {
+        "en": "Sofas & Couches",
+        "ml": "സോഫകൾ"
+      },
+      "iconKey": "weekend",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "furniture.bed",
+      "parentKey": "furniture",
+      "modeKey": "furniture",
+      "name": "Beds & Mattresses",
+      "names": {
+        "en": "Beds & Mattresses",
+        "ml": "കട്ടിലുകളും കിടക്കകളും"
+      },
+      "iconKey": "bed",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "furniture.wardrobe",
+      "parentKey": "furniture",
+      "modeKey": "furniture",
+      "name": "Wardrobes & Cabinets",
+      "names": {
+        "en": "Wardrobes & Cabinets",
+        "ml": "അലമാരകൾ"
+      },
+      "iconKey": "door_sliding",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "furniture.dining",
+      "parentKey": "furniture",
+      "modeKey": "furniture",
+      "name": "Dining Tables & Sets",
+      "names": {
+        "en": "Dining Tables & Sets",
+        "ml": "ഡൈനിംഗ് ടേബിളുകൾ"
+      },
+      "iconKey": "table_restaurant",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "furniture.table_chair",
+      "parentKey": "furniture",
+      "modeKey": "furniture",
+      "name": "Tables & Chairs",
+      "names": {
+        "en": "Tables & Chairs",
+        "ml": "മേശകളും കസേരകളും"
+      },
+      "iconKey": "chair",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "furniture.office",
+      "parentKey": "furniture",
+      "modeKey": "furniture",
+      "name": "Office Furniture",
+      "names": {
+        "en": "Office Furniture",
+        "ml": "ഓഫീസ് ഫർണിച്ചർ"
+      },
+      "iconKey": "desk",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "furniture.decor",
+      "parentKey": "furniture",
+      "modeKey": "furniture",
+      "name": "Home Decor & Lighting",
+      "names": {
+        "en": "Home Decor & Lighting",
+        "ml": "ഹോം ഡെക്കോർ"
+      },
+      "iconKey": "light",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    },
+    {
+      "key": "furniture.other",
+      "parentKey": "furniture",
+      "modeKey": "furniture",
+      "name": "Other Furniture",
+      "names": {
+        "en": "Other Furniture",
+        "ml": "മറ്റ് ഫർണിച്ചറുകൾ"
+      },
+      "iconKey": "chair_alt",
+      "schemaVersion": 1,
+      "enabled": true,
+      "activeCountApprox": 0
+    }
+  ]
+}

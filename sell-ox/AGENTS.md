@@ -12,7 +12,7 @@
 - **Core Stack:**
   - **Backend (`api/`, `workers/`, `mcp/`, `packages/*`):** TypeScript (Node 22 LTS, strict), Fastify 5 + Zod (`packages/contracts` → OpenAPI 3.1), Prisma 6 + Neon PostgreSQL 16 (`postgis`, `vector`, `pg_trgm`, `unaccent`, `citext`), Redis (`noeviction`) + BullMQ, Socket.IO `/rt`, S3/R2 + `sharp`, `IntelligenceProvider` (Gemini default / `mock`).
   - **Clients:** Flutter mobile app (`app/`, package `sellox`: Riverpod 2, `go_router`, `flutter_map`, `dio`, `freezed`), Next.js 15 admin console (`admin/`, Phase 3).
-- **Local Dev Ports:** `api` `4100` · `mcp` `4200` · `admin` `4300` · Postgres `5433` · Redis `6380` · MinIO `9000` / `9001`.
+- **Local Dev Ports (`DEC-001`):** `api` `4100` · `mcp` `4200` · `admin` `4300` · Postgres `${SELLOX_PG_PORT:-5436}` (spec baseline `5433`) · Redis `${SELLOX_REDIS_PORT:-6382}` (spec baseline `6380`) · MinIO `${SELLOX_MINIO_PORT:-9020}` / Console `${SELLOX_MINIO_CONSOLE_PORT:-9021}` (spec baseline `9000` / `9001`); isolated E2E test stack uses `5437` / `6383` / `9022` / `9023`.
 - **Greenfield Reality Check:** `sell-ox/` **starts greenfield containing only `docs/`**. **Always inspect the actual filesystem first** — never assume packages, scaffolds, or `docs/execution/*` files already exist on disk without checking.
 
 ---

@@ -1,0 +1,47 @@
+{
+  "name": "@sellox/workers",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sell-Ox BullMQ background workers, singleton schedulers, sharp media pipeline, S3 adapter & Socket.IO Redis emitter",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src test",
+    "test": "vitest run",
+    "test:cov": "vitest run --coverage",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.717.0",
+    "@sellox/config": "workspace:*",
+    "@sellox/contracts": "workspace:*",
+    "@sellox/db": "workspace:*",
+    "@sellox/domain": "workspace:*",
+    "@sellox/intelligence": "workspace:*",
+    "@socket.io/redis-emitter": "^5.1.0",
+    "bullmq": "^5.34.3",
+    "ioredis": "^5.4.2",
+    "sharp": "^0.33.5",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@vitest/coverage-v8": "^2.1.8",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

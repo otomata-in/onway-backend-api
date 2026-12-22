@@ -1,0 +1,10 @@
+{
+  "name": "@sellox/eslint-config",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Sell-Ox ESLint 9 flat-config workspace boundary rules (02 §3 & 12 §3.4)",
+  "exports": {
+    "./boundaries": "./boundaries.mjs"
+  }
+}
