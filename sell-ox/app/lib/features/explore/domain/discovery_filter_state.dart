@@ -123,12 +123,16 @@ class DiscoveryFilterState {
       if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
     };
 
-    if (useBbox && bbox != null) {
+    final boundsOnly = useBbox && bbox != null;
+    if (boundsOnly) {
       params['bbox'] = formatBbox(bbox!);
     } else {
+      params['radiusKm'] = radiusKm.clamp(1, 50);
+    }
+    // `nearest` needs a reference point even when the area is a bbox.
+    if (!boundsOnly || sort == SortOrder.nearest) {
       params['lat'] = double.parse(center.latitude.toStringAsFixed(6));
       params['lng'] = double.parse(center.longitude.toStringAsFixed(6));
-      params['radiusKm'] = radiusKm.clamp(1, 50);
     }
 
     _appendCommonFilters(params);

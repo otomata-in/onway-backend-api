@@ -19,6 +19,7 @@ import { composeP1SearchQuery } from '@sellox/domain';
 import type { RedisLike } from '../../plugins/redis.js';
 import { mapBrowseRowToCardDto } from '../listings/service.js';
 import { parseAttributeFilters, parseBbox } from '../map/service.js';
+import { ApiHttpError } from '../../plugins/error-handler.js';
 
 export const NL_PARSE_CACHE_TTL_SEC = 10 * 60;
 
@@ -94,6 +95,9 @@ export class SearchApiService {
           : [query.condition];
     const radiusM =
       query.radiusKm !== undefined ? Math.round(query.radiusKm * 1_000) : undefined;
+    if (query.sort === 'nearest' && (query.lat === undefined || query.lng === undefined)) {
+      throw new ApiHttpError('VALIDATION_ERROR', "Sort 'nearest' requires both 'lat' and 'lng'");
+    }
     const hasKeyword = typeof query.q === 'string' && query.q.trim().length > 0;
     const requestedSort = query.sort ?? (hasKeyword ? 'relevance' : 'newest');
 

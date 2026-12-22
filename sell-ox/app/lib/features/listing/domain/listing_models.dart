@@ -255,7 +255,24 @@ class ListingDetailModel {
 
     final rawBoundary = json['boundary'];
     final boundary = <ListingGeoPoint>[];
-    if (rawBoundary is List<Object?>) {
+    // The API sends a GeoJSON Polygon: outer ring first, positions as [lng, lat].
+    if (rawBoundary is Map<Object?, Object?>) {
+      final rings = rawBoundary['coordinates'];
+      if (rings is List<Object?> && rings.isNotEmpty) {
+        final ring = rings.first;
+        if (ring is List<Object?>) {
+          for (final p in ring) {
+            if (p is List<Object?> && p.length >= 2) {
+              final pLng = (p[0] as num?)?.toDouble();
+              final pLat = (p[1] as num?)?.toDouble();
+              if (pLat != null && pLng != null) {
+                boundary.add(ListingGeoPoint(lat: pLat, lng: pLng));
+              }
+            }
+          }
+        }
+      }
+    } else if (rawBoundary is List<Object?>) {
       for (final p in rawBoundary) {
         if (p is Map<Object?, Object?>) {
           final pLat = (p['lat'] as num?)?.toDouble();

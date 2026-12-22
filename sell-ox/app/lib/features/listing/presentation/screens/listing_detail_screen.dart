@@ -184,8 +184,8 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     final typo = SellOxTypography.forLocale(
       locale,
       inkPrimary: Theme.of(context).colorScheme.onSurface,
-      inkSecondary: SellOxColors.inkSecondaryLight,
-      inkMuted: SellOxColors.inkMutedLight,
+      inkSecondary: Theme.of(context).colorScheme.onSurfaceVariant,
+      inkMuted: Theme.of(context).colorScheme.onSurfaceVariant,
     );
 
     return detailAsync.when(
@@ -376,6 +376,17 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                           options: MapOptions(
                             initialCenter: center,
                             initialZoom: 14,
+                            // Frame the plot itself; at town zoom it is a few pixels wide.
+                            initialCameraFit: !listing.isApproximate &&
+                                    listing.boundary.length >= 3
+                                ? CameraFit.coordinates(
+                                    coordinates: listing.boundary
+                                        .map((p) => LatLng(p.lat, p.lng))
+                                        .toList(growable: false),
+                                    padding: const EdgeInsets.all(40),
+                                    maxZoom: 18,
+                                  )
+                                : null,
                             interactionOptions: const InteractionOptions(
                               flags: InteractiveFlag.none,
                             ),
@@ -593,7 +604,7 @@ class _MediaCarousel extends StatelessWidget {
     if (media.isEmpty) {
       return Container(
         height: 220,
-        color: SellOxColors.surfaceMutedLight,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         child: const Center(child: Icon(Icons.image_not_supported_outlined, size: 48)),
       );
     }
@@ -616,7 +627,7 @@ class _MediaCarousel extends StatelessWidget {
                   item.thumbUrl ?? item.url,
                   fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) => Container(
-                    color: SellOxColors.surfaceMutedLight,
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
                     child: const Icon(Icons.broken_image_outlined, size: 40),
                   ),
                 ),
