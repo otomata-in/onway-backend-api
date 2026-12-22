@@ -62,6 +62,29 @@ export interface InternalDraftListingResult {
   readonly editUrl?: string;
 }
 
+export interface InternalBatchDraftCreatedItem {
+  readonly index: number;
+  readonly clientRefId?: string | null;
+  readonly listingId: string;
+  readonly publicCode: string;
+  readonly categoryKey: string;
+  readonly status: 'DRAFT';
+}
+
+export interface InternalBatchDraftErrorItem {
+  readonly index: number;
+  readonly clientRefId?: string | null;
+  readonly code: string;
+  readonly message: string;
+}
+
+export interface InternalBatchDraftListingsResult {
+  readonly createdCount: number;
+  readonly failedCount: number;
+  readonly created: readonly InternalBatchDraftCreatedItem[];
+  readonly errors: readonly InternalBatchDraftErrorItem[];
+}
+
 export interface InternalSavedSearchResult {
   readonly savedSearchId: string;
   readonly name: string;
@@ -214,6 +237,24 @@ export class InternalMcpBridgeClient {
     });
   }
 
+  public createListingDraftsBatch(
+    payload: {
+      readonly items: readonly Record<string, unknown>[];
+      readonly source?: 'CSV_IMPORT' | 'MCP_BATCH' | 'DEALER_API';
+    },
+    meta: InternalBridgeCallMeta,
+  ): Promise<InternalBatchDraftListingsResult> {
+    return this.request<InternalBatchDraftListingsResult>({
+      method: 'POST',
+      path: '/internal/mcp/listings/batch-draft',
+      body: {
+        items: payload.items,
+        source: payload.source ?? 'MCP_BATCH',
+      },
+      meta,
+    });
+  }
+
   public saveSearch(
     payload: Record<string, unknown>,
     meta: InternalBridgeCallMeta,
@@ -243,7 +284,7 @@ export class InternalMcpBridgeClient {
   public createAgentAction(
     payload: {
       readonly actionType: string;
-      readonly targetType: 'listing' | 'offer' | 'conversation';
+      readonly targetType: 'listing' | 'offer' | 'conversation' | 'saved_search' | 'watchlist';
       readonly targetId?: string | null;
       readonly summary: string;
       readonly payload: Record<string, unknown>;

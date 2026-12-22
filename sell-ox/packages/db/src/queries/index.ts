@@ -13,3 +13,6 @@ export * from './hybridRrfSearch.js';
 export * from './pricePeers.js';
 export * from './heatmapGrid.js';
 export * from './phashDupes.js';
+export * from './clusterTiles.js';
+export * from './visits.js';
+export * from './reviews.js';

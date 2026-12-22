@@ -2,6 +2,7 @@ import {
   scanChatScamSignals,
   scanProhibitedContent,
 } from '../parsers/scamPatterns.js';
+import { screenPetAndWildlifeListing } from '../parsers/wildlifePolicy.js';
 import {
   ChatRiskAssessmentOutputSchema,
   ProhibitedClassificationOutputSchema,
@@ -96,7 +97,29 @@ export async function classifyProhibitedListing(
     ...(input.images?.map((img) => img.mediaId) ?? []),
   ].join(' ');
 
-  const ruleResult = scanProhibitedContent(corpus);
+  const baseRuleResult = scanProhibitedContent(corpus);
+  const wildlifeResult = screenPetAndWildlifeListing({
+    title: input.title,
+    description: input.description,
+    categoryKey: input.categoryKey,
+    modeKey: input.modeKey,
+    attributes: input.attributes,
+  });
+  const ruleResult = baseRuleResult.isProhibited
+    ? baseRuleResult
+    : wildlifeResult.isBlocked
+      ? {
+          isProhibited: true,
+          policyCategory: wildlifeResult.policyCategory,
+          matchedSignals: wildlifeResult.matchedSignals,
+          score: wildlifeResult.score,
+          riskLevel: wildlifeResult.riskLevel,
+          confidence: wildlifeResult.confidence,
+          recommendedAction: wildlifeResult.recommendedAction,
+          explanationEn: wildlifeResult.explanationEn,
+          explanationMl: wildlifeResult.explanationMl,
+        }
+      : baseRuleResult;
   const apiKey = options.apiKey?.trim();
   const fetchImpl = options.fetchFn ?? globalThis.fetch;
 

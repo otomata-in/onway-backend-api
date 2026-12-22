@@ -294,6 +294,16 @@ export const boundaryConfigs = [
     ),
   },
 
+  // 10b. web/ — Consumer Next.js SSR/SEO marketplace calling /v1/* over HTTPS; zero direct DB/domain/Redis
+  {
+    name: 'sellox/boundaries/web',
+    files: [`web/**/*.${CODE_EXT}`],
+    rules: restrictedRule(
+      [...BOUNDARY_MATRIX.adminForbidden, '@sellox/admin'],
+      'web/ must consume @sellox/contracts and call /v1/* over HTTPS without importing @sellox/db, @sellox/domain, Prisma, or Redis.',
+    ),
+  },
+
   // 11. Production src/ ban on @sellox/test-helpers (12 §3.4)
   // Placed after workspace rules with scoped src/ globs? Note: ESLint flat config merges rules by name,
   // so to preserve each workspace's own no-restricted-imports AND block @sellox/test-helpers in non-test src/,
@@ -374,6 +384,11 @@ const PRODUCTION_SRC_SLICES = [
     name: 'sellox/boundaries/no-test-helpers/admin-src',
     files: [`admin/src/**/*.${CODE_EXT}`, `admin/app/**/*.${CODE_EXT}`],
     base: BOUNDARY_MATRIX.adminForbidden,
+  },
+  {
+    name: 'sellox/boundaries/no-test-helpers/web-src',
+    files: [`web/src/**/*.${CODE_EXT}`, `web/app/**/*.${CODE_EXT}`],
+    base: [...BOUNDARY_MATRIX.adminForbidden, '@sellox/admin'],
   },
 ];
 

@@ -297,5 +297,249 @@
   "assistantSubtitle": "Ask in English or Malayalam to find listings, compare prices, or set alerts.",
   "searchImageTitle": "Visual Search",
   "searchImageSubtitle": "Take or pick a photo to find similar listings nearby.",
-  "sellVerifyPhonePrompt": "Verify your phone number before posting a listing."
+  "sellVerifyPhonePrompt": "Verify your phone number before posting a listing.",
+
+  "offerTitle": "Offers",
+  "offerSendTitle": "Make an Offer",
+  "offerCounterTitle": "Counter Offer",
+  "offerAmountLabel": "Offer amount (₹)",
+  "offerAmountHint": "Enter your offer price",
+  "offerAmountInvalid": "Enter a valid offer amount.",
+  "offerMessageHint": "Optional note for the seller",
+  "offerSubmitButton": "Send Offer",
+  "offerCounterButton": "Counter",
+  "offerAcceptButton": "Accept Offer",
+  "offerRejectButton": "Decline Offer",
+  "offerWithdrawButton": "Withdraw Offer",
+  "offerStatusPending": "Pending",
+  "offerStatusAccepted": "Accepted",
+  "offerStatusRejected": "Declined",
+  "offerStatusCountered": "Countered",
+  "offerStatusWithdrawn": "Withdrawn",
+  "offerStatusExpired": "Expired",
+  "offerExpiresIn": "Offer expires in {time}",
+  "@offerExpiresIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "offerSentConfirmation": "Offer sent to the seller.",
+  "offerAcceptedConfirmation": "Offer accepted. Coordinate pickup safely in chat.",
+  "offerEmptyState": "No offers yet.",
+
+  "fairPriceTitle": "Fair-Price Estimate",
+  "fairPriceRangeLabel": "Typical range: {low} – {high}",
+  "@fairPriceRangeLabel": {
+    "placeholders": {
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "fairPriceMedianLabel": "Market median: {median}",
+  "@fairPriceMedianLabel": {
+    "placeholders": {
+      "median": {
+        "type": "String"
+      }
+    }
+  },
+  "fairPriceIqrLabel": "IQR (P25–P75): {p25} – {p75}",
+  "@fairPriceIqrLabel": {
+    "placeholders": {
+      "p25": {
+        "type": "String"
+      },
+      "p75": {
+        "type": "String"
+      }
+    }
+  },
+  "fairPriceComparableCount": "{count, plural, =0{No comparable listings} =1{Based on 1 comparable listing} other{Based on {count} comparable listings}}",
+  "@fairPriceComparableCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fairPriceInsufficientData": "Not enough nearby data for a reliable estimate.",
+  "fairPriceDisclaimer": "Estimates are based on recent similar listings nearby and may vary by condition.",
+  "fairPriceBelowMedianPercent": "{percent}% below market median",
+  "@fairPriceBelowMedianPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "fairPriceAboveMedianPercent": "{percent}% above market median",
+  "@fairPriceAboveMedianPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+
+  "assistantInputHint": "Ask anything in English or Malayalam...",
+  "assistantSendSemantic": "Send message to assistant",
+  "assistantThinking": "Thinking...",
+  "assistantClearChat": "Clear chat",
+  "assistantError": "Assistant could not respond right now. Please try again.",
+  "assistantWelcome": "Hi! I can search nearby listings, check fair prices, or set alerts for you.",
+  "assistantSuggestionNearby": "Find scooters near Kazhakkoottam",
+  "assistantSuggestionFairPrice": "Is this price fair?",
+  "assistantSuggestionAlert": "Alert me when prices drop",
+  "assistantResultsCount": "{count, plural, =0{No matching listings found} =1{Found 1 matching listing} other{Found {count} matching listings}}",
+  "@assistantResultsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+
+  "agentActionStatusPending": "Awaiting approval",
+  "agentActionStatusApproved": "Approved",
+  "agentActionStatusRejected": "Rejected",
+  "agentActionStatusExpired": "Expired",
+  "agentActionStatusExecuted": "Completed",
+  "agentActionConfirmApprove": "Approve this AI action?",
+  "agentActionConfirmReject": "Reject this AI action?",
+  "agentActionEmpty": "No AI actions waiting for your approval.",
+  "agentActionRequestedBy": "Requested by {clientName}",
+  "@agentActionRequestedBy": {
+    "placeholders": {
+      "clientName": {
+        "type": "String"
+      }
+    }
+  },
+  "agentActionExpiresIn": "Expires in {time}",
+  "@agentActionExpiresIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "agentActionHitlNotice": "Write actions from connected AI assistants always require your manual approval.",
+
+  "boostTitle": "Boost Listing",
+  "boostSubtitle": "Reach more buyers nearby with promoted placement.",
+  "boostPlan3Days": "3-Day Boost",
+  "boostPlan7Days": "7-Day Boost",
+  "boostPlanTop7Days": "Top Slot (7 Days)",
+  "boostCheckoutCta": "Continue to Payment",
+  "boostActiveLabel": "Boost active",
+  "boostExpiresOn": "Boost ends {date}",
+  "@boostExpiresOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "boostFairnessCapNote": "Fairness cap: at most 2 promoted listings per page.",
+  "nudgePriceDropTitle": "Suggested Price Drop",
+  "nudgePriceDropBody": "Lower your price to {suggestedPrice} to attract more nearby buyers.",
+  "@nudgePriceDropBody": {
+    "placeholders": {
+      "suggestedPrice": {
+        "type": "String"
+      }
+    }
+  },
+  "nudgePriceDropApply": "Apply Price",
+  "nudgePriceDropDismiss": "Dismiss",
+
+  "scamShieldTitle": "Scam Shield Warning",
+  "scamShieldBannerBody": "Stay safe on Sell-Ox. Never pay in advance or share OTPs before seeing the item.",
+  "scamShieldOffPlatformPayment": "Be cautious of requests to pay outside the app or via suspicious links.",
+  "scamShieldOtpWarning": "Never share your OTP, UPI PIN, or bank details with anyone.",
+  "scamShieldAdvanceWarning": "Avoid sending advance deposits or courier fees for unverified items.",
+  "scamShieldReportButton": "Report Suspicious Activity",
+  "scamShieldSafetyTipsButton": "Safety Tips",
+  "scamShieldDismissButton": "Got it",
+
+  "quietHoursTitle": "Quiet Hours",
+  "quietHoursSubtitle": "Mute non-urgent notifications while you rest.",
+  "quietHoursToggleLabel": "Enable Quiet Hours",
+  "quietHoursStartLabel": "Start time",
+  "quietHoursEndLabel": "End time",
+  "quietHoursActiveHint": "Notifications are muted until {time}",
+  "@quietHoursActiveHint": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "quietHoursSaved": "Quiet Hours updated.",
+
+  "lowDataModeTitle": "Low-Data Mode",
+  "lowDataModeSubtitle": "Reduce mobile data usage on slower connections.",
+  "lowDataModeToggleLabel": "Enable Low-Data Mode",
+  "lowDataModeDescription": "Loads lower-resolution photos, disables video autoplay, and caches map tiles longer.",
+
+  "oauthClientsTitle": "Connected AI Assistants",
+  "oauthClientsSubtitle": "Manage external apps connected to your Sell-Ox account.",
+  "oauthClientsEmpty": "No AI assistants connected yet.",
+  "oauthClientDisconnect": "Disconnect",
+  "oauthClientDisconnectConfirm": "Disconnect {clientName}? It will immediately lose access to your account.",
+  "@oauthClientDisconnectConfirm": {
+    "placeholders": {
+      "clientName": {
+        "type": "String"
+      }
+    }
+  },
+  "oauthClientLastUsed": "Last used {time}",
+  "@oauthClientLastUsed": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "oauthScopeWriteBadge": "Write access",
+  "oauthScopeListingsWrite": "Draft & edit listings",
+  "oauthScopeOffersWrite": "Prepare offers",
+  "oauthScopeAlertsWrite": "Manage alerts",
+
+  "videoTitle": "Short Video",
+  "videoAddButton": "Add Short Video",
+  "videoRecordButton": "Record Video",
+  "videoPickButton": "Choose from Gallery",
+  "videoDurationLimitHint": "Up to {seconds}s short video",
+  "@videoDurationLimitHint": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "videoUploading": "Uploading video...",
+  "videoProcessing": "Processing video...",
+  "videoReady": "Video ready",
+  "videoRemoveButton": "Remove Video",
+  "videoPlaySemantic": "Play video",
+  "videoPauseSemantic": "Pause video",
+  "videoMuteSemantic": "Mute video",
+  "videoUnmuteSemantic": "Unmute video",
+  "videoErrorTooLong": "Video must be {seconds} seconds or shorter.",
+  "@videoErrorTooLong": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "videoErrorUploadFailed": "Video upload failed. Please try again."
 }

@@ -120,9 +120,8 @@ export const VisitSummaryDtoSchema = z.object({
   updatedAt: z.string().datetime(),
 });
 export type VisitSummaryDto = z.infer<typeof VisitSummaryDtoSchema>;
-// Alias matching 04 §1.7 `VisitDtoSchema`
-export const VisitDtoSchema = VisitSummaryDtoSchema;
-export type VisitDto = VisitSummaryDto;
+// Canonical Phase 3 `VisitDtoSchema` / `VisitDto` (with `exactLocationRevealed`
+// CONFIRMED-only invariant) is exported from `./visits.ts`.
 
 export const MessageRiskWarningDtoSchema = z.object({
   signal: RiskSignalTypeSchema,

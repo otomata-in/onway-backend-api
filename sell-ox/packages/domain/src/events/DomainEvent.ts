@@ -111,6 +111,20 @@ export const DOMAIN_EVENT_TYPES = [
   'AgentActionExpired',
   'LocationPrecisionChanged',
   'DealLocationRevealed',
+  // §20 Phase 4 Protected Reservations & Partner Orders
+  'ReservationCreated',
+  'ReservationCaptured',
+  'ReservationReleased',
+  'ReservationRefunded',
+  'ReservationExpired',
+  'ReservationCancelled',
+  'PartnerOrderQuoted',
+  'PartnerOrderBooked',
+  'PartnerOrderInProgress',
+  'PartnerOrderCompleted',
+  'PartnerOrderSlaBreached',
+  'PartnerOrderCancelled',
+  'ListingInspectionBadgeIssued',
 ] as const;
 
 export type DomainEventType = (typeof DOMAIN_EVENT_TYPES)[number];
@@ -135,7 +149,9 @@ export type AggregateType =
   | 'RiskSignal'
   | 'ModerationAction'
   | 'ApiToken'
-  | 'AgentAction';
+  | 'AgentAction'
+  | 'Reservation'
+  | 'PartnerOrder';
 
 export interface DomainEventPayloads {
   UserAccountCreated: {
@@ -466,6 +482,85 @@ export interface DomainEventPayloads {
   DealLocationRevealed: {
     readonly listingId: string;
     readonly conversationId: string;
+  };
+  ReservationCreated: {
+    readonly reservationId: string;
+    readonly listingId: string;
+    readonly buyerId: string;
+    readonly sellerId: string;
+    readonly amountInr: number;
+  };
+  ReservationCaptured: {
+    readonly reservationId: string;
+    readonly listingId: string;
+    readonly providerEventId: string;
+    readonly amountInr: number;
+    readonly holdExpiresAt: string;
+  };
+  ReservationReleased: {
+    readonly reservationId: string;
+    readonly listingId: string;
+    readonly sellerId: string;
+    readonly amountInr: number;
+  };
+  ReservationRefunded: {
+    readonly reservationId: string;
+    readonly listingId: string;
+    readonly buyerId: string;
+    readonly amountInr: number;
+    readonly reason: string;
+  };
+  ReservationExpired: {
+    readonly reservationId: string;
+    readonly listingId: string;
+    readonly refundIssued: boolean;
+  };
+  ReservationCancelled: {
+    readonly reservationId: string;
+    readonly listingId: string;
+    readonly cancelledBy: string;
+    readonly refundIssued: boolean;
+  };
+  PartnerOrderQuoted: {
+    readonly orderId: string;
+    readonly listingId: string;
+    readonly partnerType: string;
+    readonly quotedPriceInr: number;
+  };
+  PartnerOrderBooked: {
+    readonly orderId: string;
+    readonly listingId: string;
+    readonly partnerType: string;
+    readonly slaDueAt: string;
+  };
+  PartnerOrderInProgress: {
+    readonly orderId: string;
+    readonly listingId: string;
+    readonly partnerType: string;
+  };
+  PartnerOrderCompleted: {
+    readonly orderId: string;
+    readonly listingId: string;
+    readonly partnerType: string;
+    readonly inspectionPassed: boolean | null;
+    readonly inspectionBadgeIssued: boolean;
+  };
+  PartnerOrderSlaBreached: {
+    readonly orderId: string;
+    readonly listingId: string;
+    readonly partnerType: string;
+    readonly slaDueAt: string;
+  };
+  PartnerOrderCancelled: {
+    readonly orderId: string;
+    readonly listingId: string;
+    readonly partnerType: string;
+    readonly reason: string;
+  };
+  ListingInspectionBadgeIssued: {
+    readonly listingId: string;
+    readonly orderId: string;
+    readonly partnerType: 'VEHICLE_INSPECTION' | 'PROPERTY_LEGAL_CHECK';
   };
 }
 

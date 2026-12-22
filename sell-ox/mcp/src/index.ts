@@ -10,6 +10,11 @@ import {
   createPrismaPatTokenRepository,
 } from './auth/patAuth.js';
 import {
+  type PrismaOAuthConsentDelegateLike,
+  createClientPolicyResolver,
+  createPrismaClientPolicyRepository,
+} from './auth/clientPolicy.js';
+import {
   MCP_SERVER_VERSION,
   type McpServerInstance,
   createMcpHttpServer,
@@ -20,12 +25,14 @@ import {
 } from './tools/registry.js';
 import { registerPhase2ReadTools } from './tools/p2ReadTools.js';
 import { registerPhase2WriteTools } from './tools/p2WriteTools.js';
+import { registerPhase3WriteTools } from './tools/sendMessage.js';
 import { createInternalMcpBridgeClient } from './bridge/internalClient.js';
 import { registerSelloxResources } from './resources/index.js';
 import { registerSelloxPrompts } from './prompts/index.js';
 import { McpToolRegistry } from './transport/streamableHttp.js';
 
 export * from './auth/patAuth.js';
+export * from './auth/clientPolicy.js';
 export * from './oauth/index.js';
 export * from './ratelimit/quotaLua.js';
 export * from './transport/sessionStore.js';
@@ -41,6 +48,7 @@ export * from './prompts/index.js';
 export * from './tools/registry.js';
 export * from './tools/p2ReadTools.js';
 export * from './tools/p2WriteTools.js';
+export * from './tools/sendMessage.js';
 
 /**
  * Creates a read-only Phase 1 `McpReadToolsDataSource` backed by `@sellox/config`
@@ -152,7 +160,22 @@ export async function bootstrapMcpRuntime(
         baseUrl: env.API_INTERNAL_BASE_URL,
         internalToken,
       });
-      registerPhase2WriteTools(registry, { bridgeClient, auditWriter });
+      const clientPolicyResolver = createClientPolicyResolver({
+        repository: createPrismaClientPolicyRepository(
+          prisma as unknown as PrismaOAuthConsentDelegateLike,
+        ),
+      });
+      registerPhase2WriteTools(registry, {
+        bridgeClient,
+        auditWriter,
+        clientPolicyResolver,
+      });
+      registerPhase3WriteTools(registry, {
+        bridgeClient,
+        auditWriter,
+        clientPolicyResolver,
+        dataSource,
+      });
     }
   }
 

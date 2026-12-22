@@ -12,6 +12,7 @@ import {
   type QueuePayloadMap,
   parseQueueJobPayload,
 } from '@sellox/contracts/core';
+import { disconnectDb, getPrismaClient } from '@sellox/db';
 import {
   type ConnectionOptions,
   type Job,
@@ -39,6 +40,14 @@ import {
 } from './lib/s3.js';
 import { RealtimeSocketEmitter } from './lib/socket-emitter.js';
 import {
+  type AgentActionsExpireDeps,
+  processAgentActionsExpireJob,
+} from './processors/agentActionsExpire.js';
+import {
+  type AiListingDraftDeps,
+  processAiListingDraftJob,
+} from './processors/aiListingDraft.js';
+import {
   type AlertsDigestDeps,
   processAlertsDigestJob,
 } from './processors/alertsDigest.js';
@@ -47,13 +56,29 @@ import {
   processAlertsMatchJob,
 } from './processors/alertsMatch.js';
 import {
+  type ChatRiskScanDeps,
+  processChatRiskScanJob,
+} from './processors/chatRiskScan.js';
+import {
   type DpdpPurgeDeps,
   processDpdpPurgeJob,
 } from './processors/dpdpPurge.js';
 import {
+  type IntelAggregateDeps,
+  processIntelAggregateJob,
+} from './processors/intelAggregate.js';
+import {
+  type ListingEmbedDeps,
+  processListingEmbedJob,
+} from './processors/listingEmbed.js';
+import {
   type ListingExpireDeps,
   processListingExpireJob,
 } from './processors/listingExpire.js';
+import {
+  type ListingPriceEvalDeps,
+  processListingPriceEvalJob,
+} from './processors/listingPriceEval.js';
 import {
   type ListingRiskScanDeps,
   processListingRiskScanJob,
@@ -68,12 +93,36 @@ import {
 } from './processors/mediaGc.js';
 import {
   type MediaProcessDeps,
+  type PrismaMediaProcessClientLike,
+  createPrismaMediaProcessRepository,
   processMediaJob,
 } from './processors/mediaProcess.js';
 import {
   type NotificationsPushDeps,
   processNotificationsPushJob,
 } from './processors/notificationsPush.js';
+import {
+  type OfferExpireDeps,
+  processOfferExpireJob,
+} from './processors/offerExpire.js';
+import {
+  AUTO_ANSWER_QA_QUEUE_NAME,
+  type AutoAnswerQaDeps,
+  AutoAnswerQaJobPayloadSchema,
+  processAutoAnswerQaJob,
+} from './processors/autoAnswerQa.js';
+import {
+  KYC_RETENTION_QUEUE_NAME,
+  type KycRetentionDeps,
+  KycRetentionJobPayloadSchema,
+  processKycRetentionJob,
+} from './processors/kycRetention.js';
+import {
+  VISIT_REMINDER_QUEUE_NAME,
+  type VisitReminderDeps,
+  VisitReminderJobPayloadSchema,
+  processVisitReminderJob,
+} from './processors/visitReminder.js';
 
 export * from './lib/redis.js';
 export * from './lib/socket-emitter.js';
@@ -81,6 +130,17 @@ export * from './lib/s3.js';
 export * from './lib/otel.js';
 export * from './health.js';
 export * from './schedulers/index.js';
+export {
+  AUTO_ANSWER_QA_QUEUE_NAME,
+  type AutoAnswerQaDeps,
+  processAutoAnswerQaJob,
+  KYC_RETENTION_QUEUE_NAME,
+  type KycRetentionDeps,
+  processKycRetentionJob,
+  VISIT_REMINDER_QUEUE_NAME,
+  type VisitReminderDeps,
+  processVisitReminderJob,
+};
 
 /** Canonical Phase 1 BullMQ processor registry specs (`00 §10`, `02 §4.2`, `04 §5.1`, `P1-WRK-06`). */
 export interface Phase1ProcessorSpec {
@@ -189,6 +249,217 @@ export function registerPhase1Processors(
   );
 
   return PHASE1_PROCESSOR_SPECS.map((s) => s.queueName);
+}
+
+/**
+ * Registers the photo pipeline (`media.process`) that moves uploads from `PROCESSING` to `READY`,
+ * which publishing a listing depends on. When the last retry fails the photo is marked `FAILED`.
+ */
+export function registerMediaProcessor(host: WorkerHost, deps: MediaProcessDeps): void {
+  const spec = PHASE1_PROCESSOR_SPECS.find((s) => s.queueName === QUEUE_NAMES.MEDIA_PROCESS);
+  host.registerQueueProcessor(
+    QUEUE_NAMES.MEDIA_PROCESS,
+    async (payload, ctx) => {
+      const logger = deps.logger ?? ctx.logger;
+      try {
+        const result = await processMediaJob(payload, { ...deps, logger }, ctx.trace);
+        // BullMQ stores the result as JSON, which cannot hold the bigint `phash` (`phashHex` stays).
+        return result.status === 'READY' ? { ...result, phash: undefined } : result;
+      } catch (err) {
+        const attempts = ctx.job.opts.attempts ?? 1;
+        if (ctx.job.attemptsMade + 1 >= attempts) {
+          await deps.repo.markFailed?.(payload.mediaId).catch((markErr: unknown) => {
+            logger.warn(
+              { mediaId: payload.mediaId, err: markErr },
+              'Could not mark media FAILED after exhausted retries',
+            );
+          });
+        }
+        throw err;
+      }
+    },
+    { concurrency: spec?.concurrency ?? 4 },
+  );
+}
+
+/** Canonical Phase 2 BullMQ processor registry specs (`00 §10`, `04 §5.2`). */
+export interface Phase2ProcessorSpec {
+  readonly queueName:
+    | typeof QUEUE_NAMES.LISTING_EMBED
+    | typeof QUEUE_NAMES.AI_LISTING_DRAFT
+    | typeof QUEUE_NAMES.CHAT_RISK_SCAN
+    | typeof QUEUE_NAMES.LISTING_PRICE_EVAL
+    | typeof QUEUE_NAMES.INTEL_AGGREGATE
+    | typeof QUEUE_NAMES.OFFER_EXPIRE
+    | typeof QUEUE_NAMES.AGENT_ACTIONS_EXPIRE;
+  readonly concurrency: number;
+  readonly description: string;
+}
+
+export const PHASE2_PROCESSOR_SPECS: readonly Phase2ProcessorSpec[] = Object.freeze([
+  { queueName: QUEUE_NAMES.LISTING_EMBED, concurrency: 4, description: '768-dim text & image pgvector embedding indexer' },
+  { queueName: QUEUE_NAMES.AI_LISTING_DRAFT, concurrency: 2, description: 'Photo-assisted bilingual AI listing draft generator' },
+  { queueName: QUEUE_NAMES.CHAT_RISK_SCAN, concurrency: 4, description: 'Async bilingual chat scam & velocity risk scanner' },
+  { queueName: QUEUE_NAMES.LISTING_PRICE_EVAL, concurrency: 4, description: 'Fair-price IQR peer valuation evaluator' },
+  { queueName: QUEUE_NAMES.INTEL_AGGREGATE, concurrency: 1, description: 'Nightly market segment & k-anonymous heatmap rollup' },
+  { queueName: QUEUE_NAMES.OFFER_EXPIRE, concurrency: 1, description: 'Expired PENDING offer sweep & RT notifier' },
+  { queueName: QUEUE_NAMES.AGENT_ACTIONS_EXPIRE, concurrency: 1, description: 'Expired PENDING HITL agent action sweep' },
+]);
+
+export interface Phase2ProcessorDeps {
+  readonly listingEmbed: ListingEmbedDeps;
+  readonly aiListingDraft: AiListingDraftDeps;
+  readonly chatRiskScan: ChatRiskScanDeps;
+  readonly listingPriceEval: ListingPriceEvalDeps;
+  readonly intelAggregate: IntelAggregateDeps;
+  readonly offerExpire: OfferExpireDeps;
+  readonly agentActionsExpire: AgentActionsExpireDeps;
+}
+
+/**
+ * Registers all 7 Phase 2 BullMQ processors on `host` with spec-defined concurrencies,
+ * Zod payload validation, OTel child logger propagation, and 7-day DLQ retention.
+ */
+export function registerPhase2Processors(
+  host: WorkerHost,
+  deps: Phase2ProcessorDeps,
+): readonly string[] {
+  const concurrencyByQueue = new Map<string, number>(
+    PHASE2_PROCESSOR_SPECS.map((s) => [s.queueName, s.concurrency]),
+  );
+
+  host.registerQueueProcessor(
+    QUEUE_NAMES.LISTING_EMBED,
+    (payload, ctx) =>
+      processListingEmbedJob(payload, {
+        ...deps.listingEmbed,
+        logger: deps.listingEmbed.logger ?? ctx.logger,
+      }),
+    { concurrency: concurrencyByQueue.get(QUEUE_NAMES.LISTING_EMBED) ?? 4 },
+  );
+
+  host.registerQueueProcessor(
+    QUEUE_NAMES.AI_LISTING_DRAFT,
+    (payload, ctx) =>
+      processAiListingDraftJob(payload, {
+        ...deps.aiListingDraft,
+        logger: deps.aiListingDraft.logger ?? ctx.logger,
+      }),
+    { concurrency: concurrencyByQueue.get(QUEUE_NAMES.AI_LISTING_DRAFT) ?? 2 },
+  );
+
+  host.registerQueueProcessor(
+    QUEUE_NAMES.CHAT_RISK_SCAN,
+    (payload, ctx) =>
+      processChatRiskScanJob(payload, {
+        ...deps.chatRiskScan,
+        logger: deps.chatRiskScan.logger ?? ctx.logger,
+      }),
+    { concurrency: concurrencyByQueue.get(QUEUE_NAMES.CHAT_RISK_SCAN) ?? 4 },
+  );
+
+  host.registerQueueProcessor(
+    QUEUE_NAMES.LISTING_PRICE_EVAL,
+    (payload, ctx) =>
+      processListingPriceEvalJob(payload, {
+        ...deps.listingPriceEval,
+        logger: deps.listingPriceEval.logger ?? ctx.logger,
+      }),
+    { concurrency: concurrencyByQueue.get(QUEUE_NAMES.LISTING_PRICE_EVAL) ?? 4 },
+  );
+
+  host.registerQueueProcessor(
+    QUEUE_NAMES.INTEL_AGGREGATE,
+    (payload, ctx) =>
+      processIntelAggregateJob(payload, {
+        ...deps.intelAggregate,
+        logger: deps.intelAggregate.logger ?? ctx.logger,
+      }),
+    { concurrency: concurrencyByQueue.get(QUEUE_NAMES.INTEL_AGGREGATE) ?? 1 },
+  );
+
+  host.registerQueueProcessor(
+    QUEUE_NAMES.OFFER_EXPIRE,
+    (payload, ctx) =>
+      processOfferExpireJob(payload, {
+        ...deps.offerExpire,
+        logger: deps.offerExpire.logger ?? ctx.logger,
+      }),
+    { concurrency: concurrencyByQueue.get(QUEUE_NAMES.OFFER_EXPIRE) ?? 1 },
+  );
+
+  host.registerQueueProcessor(
+    QUEUE_NAMES.AGENT_ACTIONS_EXPIRE,
+    (payload, ctx) =>
+      processAgentActionsExpireJob(payload, {
+        ...deps.agentActionsExpire,
+        logger: deps.agentActionsExpire.logger ?? ctx.logger,
+      }),
+    { concurrency: concurrencyByQueue.get(QUEUE_NAMES.AGENT_ACTIONS_EXPIRE) ?? 1 },
+  );
+
+  return PHASE2_PROCESSOR_SPECS.map((s) => s.queueName);
+}
+
+/** Canonical Phase 3 BullMQ processor registry specs (`P3-WRK-01`). */
+export interface Phase3ProcessorSpec {
+  readonly queueName:
+    | typeof VISIT_REMINDER_QUEUE_NAME
+    | typeof AUTO_ANSWER_QA_QUEUE_NAME
+    | typeof KYC_RETENTION_QUEUE_NAME;
+  readonly concurrency: number;
+  readonly description: string;
+}
+
+export const PHASE3_PROCESSOR_SPECS: readonly Phase3ProcessorSpec[] = Object.freeze([
+  { queueName: VISIT_REMINDER_QUEUE_NAME, concurrency: 2, description: '-2h CONFIRMED visit reminder localized push dispatcher' },
+  { queueName: AUTO_ANSWER_QA_QUEUE_NAME, concurrency: 4, description: 'Grounded listing-attribute seller Q&A auto-answer agent' },
+  { queueName: KYC_RETENTION_QUEUE_NAME, concurrency: 1, description: 'DPDP KYC session retention & zero-raw-ID compliance sweep' },
+]);
+
+export interface Phase3ProcessorDeps {
+  readonly visitReminder: VisitReminderDeps;
+  readonly autoAnswerQa: AutoAnswerQaDeps;
+  readonly kycRetention: KycRetentionDeps;
+}
+
+/** Registers all 3 Phase 3 BullMQ processors on a custom queue registrar (`P3-WRK-01`). */
+export function registerPhase3Processors(
+  register: (
+    queueName: string,
+    handler: (payload: unknown, ctx: { readonly logger: Logger }) => Promise<unknown>,
+    opts: { readonly concurrency: number },
+  ) => void,
+  deps: Phase3ProcessorDeps,
+): readonly string[] {
+  register(
+    VISIT_REMINDER_QUEUE_NAME,
+    (payload, ctx) =>
+      processVisitReminderJob(VisitReminderJobPayloadSchema.parse(payload ?? {}), {
+        ...deps.visitReminder,
+        logger: deps.visitReminder.logger ?? ctx.logger,
+      }),
+    { concurrency: 2 },
+  );
+  register(
+    AUTO_ANSWER_QA_QUEUE_NAME,
+    (payload, ctx) =>
+      processAutoAnswerQaJob(AutoAnswerQaJobPayloadSchema.parse(payload), {
+        ...deps.autoAnswerQa,
+        logger: deps.autoAnswerQa.logger ?? ctx.logger,
+      }),
+    { concurrency: 4 },
+  );
+  register(
+    KYC_RETENTION_QUEUE_NAME,
+    (payload, ctx) =>
+      processKycRetentionJob(KycRetentionJobPayloadSchema.parse(payload ?? {}), {
+        ...deps.kycRetention,
+        logger: deps.kycRetention.logger ?? ctx.logger,
+      }),
+    { concurrency: 1 },
+  );
+  return PHASE3_PROCESSOR_SPECS.map((s) => s.queueName);
 }
 
 /** Canonical 7-day failed job / dead-letter retention in Redis (`02 §4.2`, `04 §5.1`). */
@@ -660,6 +931,7 @@ export interface BootstrappedWorkerRuntime {
  */
 export function bootstrapWorkerRuntime(
   rawEnv: NodeJS.ProcessEnv = process.env,
+  options: { readonly onCleanup?: () => Promise<void> } = {},
 ): BootstrappedWorkerRuntime {
   const env = parseEnv(rawEnv, 'workers');
   const logger = createLogger({
@@ -702,6 +974,7 @@ export function bootstrapWorkerRuntime(
       } catch {
         emitterRedis.disconnect();
       }
+      await options.onCleanup?.();
     },
   });
 
@@ -746,6 +1019,26 @@ const isMainModule =
   typeof process.argv[1] === 'string' &&
   fileURLToPath(import.meta.url) === process.argv[1];
 
+/**
+ * Production entrypoint: bootstraps the runtime and registers the processors that have production
+ * repositories. The remaining `registerPhase1/2/3Processors` queues still need theirs.
+ */
+export function startWorkers(rawEnv: NodeJS.ProcessEnv = process.env): BootstrappedWorkerRuntime {
+  const runtime = bootstrapWorkerRuntime(rawEnv, { onCleanup: disconnectDb });
+  registerMediaProcessor(runtime.host, {
+    s3: runtime.s3,
+    // Prisma's `update` type only includes `listing` when the call's `select` is known statically.
+    repo: createPrismaMediaProcessRepository(
+      getPrismaClient() as unknown as PrismaMediaProcessClientLike,
+    ),
+  });
+  runtime.logger.info(
+    { queues: runtime.host.listRegisteredQueues() },
+    'sellox-workers consuming queues',
+  );
+  return runtime;
+}
+
 if (isMainModule) {
-  bootstrapWorkerRuntime();
+  startWorkers();
 }

@@ -14,6 +14,7 @@ export * from '@prisma/client';
 export type {
   Device as UserDevice,
   Boost as ListingBoost,
+  PublicApiKeyTier as PublicApiTier,
 } from '@prisma/client';
 export * from './utils/fuzz.js';
 export * from './utils/publicCode.js';

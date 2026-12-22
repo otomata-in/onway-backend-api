@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   PHASE1_MODULE_NAMES,
   PHASE1_QUEUE_NAMES,
+  PHASE2_MODULE_NAMES,
   buildApp,
   createInMemoryQueueRegistry,
   createInMemoryRedis,
@@ -105,6 +106,25 @@ describe('P1-API-11: Full Phase 0 + Phase 1 boot wiring, OpenAPI parity & auth g
     }
 
     expect(PHASE1_MODULE_NAMES.length).toBeGreaterThanOrEqual(20);
+    expect(PHASE2_MODULE_NAMES).toEqual([
+      'offers',
+      'conversations/maskedCall',
+      'intel/priceEstimate',
+      'intel/priceTrend',
+      'map/heatmap',
+      'listings/priceInsight',
+      'questions',
+      'ai/listingDraft',
+      'ai/jobs',
+      'ai/chat',
+      'search/image',
+      'agent-actions',
+      'internal/mcp',
+      'boosts',
+      'payments/webhook',
+      'me/boosts',
+      'ai-connect/mcpClients',
+    ]);
 
     const spec = getOpenApiDocument(app);
     const paths = Object.keys((spec as { paths?: Record<string, unknown> }).paths ?? {});
@@ -154,6 +174,37 @@ describe('P1-API-11: Full Phase 0 + Phase 1 boot wiring, OpenAPI parity & auth g
       '/v1/me/mcp-status',
       '/v1/admin/moderation/queue',
       '/v1/admin/metrics',
+      // Phase 2
+      '/v1/conversations/{id}/offers',
+      '/v1/offers/{id}/accept',
+      '/v1/offers/{id}/decline',
+      '/v1/offers/{id}/counter',
+      '/v1/offers/{id}/withdraw',
+      '/v1/conversations/{id}/call',
+      '/v1/intel/price-estimate',
+      '/v1/intel/price-trend',
+      '/v1/map/heatmap',
+      '/v1/listings/{id}/price-insight',
+      '/v1/listings/{id}/questions',
+      '/v1/questions/{id}/answer',
+      '/v1/ai/listing-draft',
+      '/v1/ai/jobs/{id}',
+      '/v1/ai/chat',
+      '/v1/search/image',
+      '/v1/agent-actions',
+      '/v1/agent-actions/{id}',
+      '/v1/agent-actions/{id}/approve',
+      '/v1/agent-actions/{id}/reject',
+      '/internal/mcp/drafts',
+      '/internal/mcp/saved-searches',
+      '/internal/mcp/watchlist',
+      '/internal/mcp/agent-actions',
+      '/v1/boosts/plans',
+      '/v1/boosts/checkout',
+      '/v1/payments/webhook',
+      '/v1/me/boosts',
+      '/v1/me/mcp-clients',
+      '/v1/me/mcp-clients/{clientId}',
     ];
 
     for (const expectedPath of expectedPaths) {

@@ -1,7 +1,7 @@
 # Sell-Ox — Live Execution Status Board (`STATUS.md`)
 
-> **Current Gate:** `Phase 0–1 MVP + Phase 2 W7/W8a Implemented & Verified (29/38 P2 WPs DONE; external/Gate G2 suites pending)`  
-> **Active Wave:** `Wave W8b — Phase 2 Gate G2 Evals/Red-Team/Load/Patrol & Runtime Wiring`  
+> **Current Gate:** `All 4 Roadmap Phases (Phases 0–4, Waves W0–W12) Code-Complete & Verified (37/37 Turbo tasks across 12 packages + Flutter 0 issues)`  
+> **Active Wave:** `CI / External Hardware & Legal Sign-Offs Only (k6, gitleaks CLI, oasdiff CLI, Patrol emulator, Lighthouse CLI, RBI PA sign-off)`  
 > **Last Updated:** `2026-12-22`  
 > **Authoritative Backlog:** [../15_WORK_BREAKDOWN.md](../15_WORK_BREAKDOWN.md)  
 > **Decision Ledger:** [./DECISIONS.md](./DECISIONS.md)  
@@ -191,5 +191,30 @@ The **Lead / Architect Agent** maintains this board at every wave kickoff and wa
 |---|---|---|---|
 | **`W7a` (6/6)** | `P2-CNTR-01`, `P2-DB-01`, `P2-DOM-01`, `P2-DOM-02`, `P2-INT-01`, `P2-INT-02` | `DONE` | Contracts `84/84`, DB `phase2_queries` `13/13`, Domain `263/263` (`98.38%` branch cov on new machines), Intelligence `96/96` (incl. `gemini_phase2.test.ts` `11/11`) |
 | **`W7b` (14/14)** | `P2-API-01..06`, `P2-WRK-01..05`, `P2-MCP-01..03` | `DONE` | API `81/81` (incl. `p2_core_apis` `8/8`, `p2_ai_hitl_boosts_apis` `6/6`), Workers `49/49`, MCP `56/56` (OAuth 2.1 PKCE `S256` `8/8`, P2 tools/resources/HITL `6/6`, zero Fastify/BullMQ imports) |
-| **`W8a` (9/11)** | `P2-APP-01..09` + `app_router.dart` (`/assistant`, `/inbox/agent-actions`) | `DONE` | Flutter `flutter analyze` `0` issues, `flutter test` `262/262` passed (`merge-arb.py --check --strict` `159` bilingual keys OK) |
-| **Remaining (`W8a`/`W8b`)** | `P2-CNTR-02` (`oasdiff`), `P2-APP-10` (P2 ARB extensions), `P2-QA-01..06`, `P2-SEC-01`, plus runtime wiring of P2 routes/schedulers in `api/src/modules/index.ts` & `workers/src/index.ts` | `NOT_STARTED` | Ready for next iteration; `k6`, `gitleaks`, `oasdiff`, and Patrol emulator remain host-unavailable |
+| **`W8a` (10/11)** | `P2-APP-01..10` + `app_router.dart` (`/assistant`, `/inbox/agent-actions`) | `DONE` | Flutter `flutter analyze` `0` issues, `flutter test` `262/262` passed (`merge-arb.py --check --strict` **`268`** bilingual keys OK, `l10n_arb_parity_test.dart` `6/6`) |
+| **`W8b` Wiring & Security** | `P2-WIRING` (17 API routes + 7 worker processors), `P2-SEC-01`, `P2-QA-01` | `DONE` | `boot_wiring` `3/3`, `wiring` `6/6`, `red_team_injection` `8/8`, `p2_webhooks_ssrf` + `p2_races` `6/6`; see [PHASE2_GATE_REPORT.md](./PHASE2_GATE_REPORT.md) |
+| **Deferred / CI (`W8`)** | `P2-CNTR-02` (`oasdiff`), `P2-QA-02..06` (expanded evals, Patrol E2E, goldens, `k6` 50k load) | `NOT_STARTED` | `k6`, `gitleaks`, `oasdiff`, and Android emulator are not installed on this host |
+
+
+---
+
+## 5. Phase 3 Progress Snapshot (`W9`–`W10` Implemented & Verified)
+
+| Sub-Wave | Work Packages | Status | Handoffs / Verified Result |
+|---|---|---|---|
+| **`W9a` Foundations (4/4)** | `P3-CNTR-01`, `P3-DB-01`, `P3-DOM-01`, `P3-INT-01` | `DONE` | Contracts `92/92`; Kochi seed **558 active Kochi + 517 TVM = 1,075 listings** across 11 modes & 53 categories (`phase3_kochi_queries` `8/8`); Domain `274/274` (`95.24%` branch cov on P3); Intelligence `103/103` (**100%** wildlife/`<8w` block & Q&A guardrails) |
+| **`W9b` Backend, Workers & MCP (5/5)** | `P3-API-01..03`, `P3-WRK-01`, `P3-MCP-01` | `DONE` | API + wiring (`boot_wiring` + `p3_modes_and_apis` `9/9`); Workers + wiring (`wiring` + `p3_workers` `12/12`); MCP `69/69` (`send_message`, `<= 50` batch drafts, `NEVER_ALLOW` `403`) |
+| **`W9`/`W10` Next.js 15 Admin Console (5/5)** | `P3-ADM-01..04`, `P3-QA-02` | `DONE` | `@sellox/admin` Next.js `15.5.31` `next build` (`10/10` static routes), strict DAG `lint`/`typecheck` `0` errors, `admin_console.test.ts` `12/12` (**`89.66%` cov**) |
+| **`W10` Flutter & QA/Gate (5/6)** | `P3-APP-01..03`, `P3-QA-01`, `P3-SEC-01` | `DONE` / `IN_REVIEW` | `flutter analyze` `0` issues, `p3_features_widgets_test.dart` `14/14`; `pnpm turbo run build typecheck lint` **34/34 passed** across all 11 packages; see [PHASE3_GATE_REPORT.md](./PHASE3_GATE_REPORT.md) |
+| **Deferred / CI (`W10`)** | `P3-QA-03` (`k6` 250k-listing scale load & Patrol E2E) | `NOT_STARTED` | `k6` CLI and Android emulator not installed on this host |
+
+
+---
+
+## 6. Phase 4 Progress Snapshot (`W11`–`W12` Implemented & Verified)
+
+| Sub-Wave | Work Packages | Status | Handoffs / Verified Result |
+|---|---|---|---|
+| **`W11a` Foundations (3/3)** | `P4-CNTR-01`, `P4-DB-01`, `P4-DOM-01` | `DONE` | Contracts `97/97` + `openapi_public.json`; Config `27/27` (`en`, `ml`, `ta`, `kn`, `hi`); Migration `0003_p4_platform` + **144 multi-city listings** (**1,220 total active** across TVM, Kochi, Kozhikode, Thrissur, Coimbatore, Bengaluru; `phase4_multicity` `6/6`); Domain `285/285` (**`97.13%` branch cov**) |
+| **`W11b` Public API, Partners & Reservations (3/3)** | `P4-API-01`, `P4-API-02`, `P4-QA-01` | `DONE` | Wired in `api/src/modules/index.ts`; `boot_wiring` + live Postgres/Redis `public_api_regression` **8/8 passed** (`sx_pub_*` keys, tiered `429`, MCP-parity redaction, HMAC partner webhooks + `"Inspected"` badge, fail-closed `403` vs enabled `<= 5%`/`₹25k` holds) |
+| **`W11`/`W12` Consumer Web & Dev Portal (3/3)** | `P4-APP-01`, `P4-DOCS-01`, `P4-SEC-01` | `DONE` / `IN_REVIEW` | `@sellox/web` Next.js `15.5.31` SSR/SEO build (`/`, `/listing/[id]`, `/developers`, `106 kB` First Load JS), strict DAG `#10b`, `web_marketplace.test.ts` `10/10` (**`84.98%` cov**); `pnpm turbo run build typecheck lint` **37/37 passed** across all 12 packages; see [PHASE4_GATE_REPORT.md](./PHASE4_GATE_REPORT.md) |

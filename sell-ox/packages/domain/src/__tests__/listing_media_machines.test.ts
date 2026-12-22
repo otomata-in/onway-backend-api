@@ -594,9 +594,10 @@ describe('createListingDraft', () => {
       userCtx(),
     );
     expect(ok.state.attributes).toEqual({ brand: 'Acme' });
-    expect(codeOf(() => createListingDraft({ ...input, categorySchema: schemaFor() }, userCtx()))).toBe(
-      'VALIDATION_ERROR',
-    );
+    // Missing required attributes are fine in a draft; PUBLISH enforces them.
+    expect(
+      createListingDraft({ ...input, categorySchema: schemaFor() }, userCtx()).state.attributes,
+    ).toEqual({});
     expect(
       createListingDraft(
         { ...input, condition: null, categorySchema: schemaFor({ requiresCondition: false, fields: [] }) },
@@ -629,7 +630,7 @@ describe('createListingDraft', () => {
     ).toBe('QUOTA_EXCEEDED');
     expect(codeOf(() => createListingDraft({ ...input, title: '   ' }, userCtx()))).toBe('VALIDATION_ERROR');
     expect(codeOf(() => createListingDraft({ ...input, priceInr: -1 }, userCtx()))).toBe('VALIDATION_ERROR');
-    expect(codeOf(() => createListingDraft({ ...input, condition: null }, userCtx()))).toBe('VALIDATION_ERROR');
+    expect(createListingDraft({ ...input, condition: null, priceInr: 0 }, userCtx()).state.priceInr).toBe(0);
     expect(codeOf(() => createListingDraft({ ...input, exactLat: 999 }, userCtx()))).toBe('VALIDATION_ERROR');
   });
 });

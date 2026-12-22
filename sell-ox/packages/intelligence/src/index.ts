@@ -1,5 +1,6 @@
 import type { AiProvider, MockAiFault } from '@sellox/config';
 import { IntelligenceError } from './errors.js';
+import { GeminiIntelligenceProvider } from './gemini/GeminiIntelligenceProvider.js';
 import { MockIntelligenceProvider } from './mock/MockIntelligenceProvider.js';
 import type {
   AssistantTurnInput,
@@ -38,6 +39,8 @@ export * from './gemini/GeminiIntelligenceProvider.js';
 export * from './parsers/manglishLexicon.js';
 export * from './parsers/nlPreParser.js';
 export * from './parsers/scamPatterns.js';
+export * from './parsers/wildlifePolicy.js';
+export * from './agents/autoAnswer.js';
 export * from './mock/fixtures.js';
 export * from './mock/draftFixtures.js';
 export * from './mock/MockIntelligenceProvider.js';
@@ -56,7 +59,7 @@ export interface IntelligenceProviderConfig {
   readonly GEMINI_IMAGE_EMBED_MODEL?: string;
   readonly MOCK_AI_FAULT?: MockAiFault;
   readonly circuitBreaker?: CircuitBreaker | CircuitBreakerOptions;
-  /** Optional live Gemini provider injection hook (wired in `P2-INT-02`). */
+  /** Overrides the live `GeminiIntelligenceProvider` built from the `GEMINI_*` settings. */
   readonly geminiProvider?: IntelligenceProvider;
 }
 
@@ -175,22 +178,31 @@ export function createIntelligenceProvider(
       ? config.circuitBreaker
       : new CircuitBreaker(config.circuitBreaker);
 
-  if (requestedProvider === 'gemini' && config.geminiProvider !== undefined) {
-    return new ResilientIntelligenceProvider(config.geminiProvider, breaker);
+  if (requestedProvider === 'gemini') {
+    if (config.geminiProvider !== undefined) {
+      return new ResilientIntelligenceProvider(config.geminiProvider, breaker);
+    }
+    const apiKey = config.GEMINI_API_KEY?.trim();
+    if (apiKey) {
+      const gemini = new GeminiIntelligenceProvider({
+        apiKey,
+        circuitBreaker: breaker,
+        ...(config.GEMINI_TEXT_MODEL !== undefined ? { textModel: config.GEMINI_TEXT_MODEL } : {}),
+        ...(config.GEMINI_VISION_MODEL !== undefined
+          ? { visionModel: config.GEMINI_VISION_MODEL }
+          : {}),
+        ...(config.GEMINI_EMBED_MODEL !== undefined
+          ? { embedModel: config.GEMINI_EMBED_MODEL }
+          : {}),
+        ...(config.GEMINI_IMAGE_EMBED_MODEL !== undefined
+          ? { imageEmbedModel: config.GEMINI_IMAGE_EMBED_MODEL }
+          : {}),
+      });
+      return new ResilientIntelligenceProvider(gemini, breaker);
+    }
   }
 
-  if (
-    requestedProvider === 'gemini' &&
-    isProd &&
-    config.geminiProvider === undefined
-  ) {
-    throw new IntelligenceError(
-      'CONFIGURATION_ERROR',
-      'Live GeminiIntelligenceProvider adapter must be registered for production AI_PROVIDER="gemini"',
-    );
-  }
-
-  // Default in `AI_PROVIDER=mock` and non-prod test/dev environments without live Gemini adapter:
+  // `AI_PROVIDER=mock`, or non-prod `gemini` without an API key (production rejects both above):
   const mockProvider = new MockIntelligenceProvider({
     ...(config.MOCK_AI_FAULT !== undefined ? { faultMode: config.MOCK_AI_FAULT } : {}),
     ...(config.GEMINI_TEXT_MODEL !== undefined ? { textModel: config.GEMINI_TEXT_MODEL } : {}),

@@ -51,9 +51,21 @@ import {
 import healthRoutes from './modules/health/routes.js';
 import {
   PHASE1_MODULE_NAMES,
+  PHASE2_MODULE_NAMES,
+  PHASE3_MODULE_NAMES,
+  PHASE4_MODULE_NAMES,
   type Phase1ModuleName,
   type Phase1ModulesOptions,
+  type Phase2ModuleName,
+  type Phase2ModulesOptions,
+  type Phase3ModuleName,
+  type Phase3ModulesOptions,
+  type Phase4ModuleName,
+  type Phase4ModulesOptions,
   registerPhase1Modules,
+  registerPhase2Modules,
+  registerPhase3Modules,
+  registerPhase4Modules,
 } from './modules/index.js';
 import meDevicesRoutes from './modules/me/devices.js';
 import meProfileRoutes from './modules/me/profile.js';
@@ -162,6 +174,9 @@ export interface BuildAppOptions {
   readonly openapi?: OpenApiPluginOptions;
   readonly auth?: AuthRoutesOptions;
   readonly phase1Modules?: Phase1ModulesOptions;
+  readonly phase2Modules?: Phase2ModulesOptions;
+  readonly phase3Modules?: Phase3ModulesOptions;
+  readonly phase4Modules?: Phase4ModulesOptions;
   /** Attach the Socket.IO `/rt` gateway (on for the real server process). */
   readonly realtime?: boolean;
   readonly disableDefaultRoutes?: boolean;
@@ -263,12 +278,20 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<FastifyInsta
       'X-Client-Platform',
       'X-Internal-Service-Token',
       'X-Act-As-User-Id',
+      'X-Api-Key',
+      'X-SellOx-Api-Key',
+      'X-SellOx-Partner-Signature',
+      'X-Partner-Signature',
       'If-None-Match',
       'traceparent',
     ],
     exposedHeaders: [
       'X-Request-Id',
       'X-Idempotency-Replayed',
+      'X-RateLimit-Limit',
+      'X-RateLimit-Remaining',
+      'X-RateLimit-Reset',
+      'X-RateLimit-Tier',
       'RateLimit-Limit',
       'RateLimit-Remaining',
       'RateLimit-Reset',
@@ -419,6 +442,9 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<FastifyInsta
     } else {
       await registerPhase1Modules(app, phase1Modules);
     }
+    await registerPhase2Modules(app, opts.phase2Modules ?? {});
+    await registerPhase3Modules(app, opts.phase3Modules ?? {});
+    await registerPhase4Modules(app, opts.phase4Modules ?? {});
   }
 
   return app;
@@ -436,6 +462,9 @@ export {
   JwksGoogleTokenVerifier,
   PHASE1_MODULE_NAMES,
   PHASE1_QUEUE_NAMES,
+  PHASE2_MODULE_NAMES,
+  PHASE3_MODULE_NAMES,
+  PHASE4_MODULE_NAMES,
   RATE_BUCKETS,
   REDIS_KEYS,
   SLIDING_WINDOW_LUA_SCRIPT,
@@ -464,6 +493,9 @@ export {
   matchesIfNoneMatch,
   parseAcceptLanguage,
   registerPhase1Modules,
+  registerPhase2Modules,
+  registerPhase3Modules,
+  registerPhase4Modules,
   signAccessToken,
   validatePresignMediaConstraints,
   verifyAccessToken,
@@ -485,6 +517,12 @@ export {
   type Phase1ModuleName,
   type Phase1ModulesOptions,
   type Phase1QueueName,
+  type Phase2ModuleName,
+  type Phase2ModulesOptions,
+  type Phase3ModuleName,
+  type Phase3ModulesOptions,
+  type Phase4ModuleName,
+  type Phase4ModulesOptions,
   type PresignedPutUrlResult,
   type QueueProducer,
   type QueueRegistry,

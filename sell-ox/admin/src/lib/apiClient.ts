@@ -1,0 +1,504 @@
+import {
+  AdminAppealsListQuerySchema,
+  AdminAppealsListResponseSchema,
+  AdminMetricsDtoSchema,
+  ApiErrorEnvelopeSchema,
+  ApiTokenKindSchema,
+  CATEGORY_KEY_REGEX,
+  CategorySchemaDtoSchema,
+  DecideModerationAppealRequestSchema,
+  GeoPointSchema,
+  GeoPolygonSchema,
+  LocalizedTextSchema,
+  ModerateListingBodySchema,
+  ModerateListingResponseSchema,
+  ModerationAppealDtoSchema,
+  ModerationQueueItemDtoSchema,
+  ModerationQueueQuerySchema,
+  PaginationMetaSchema,
+  QuotaTierSchema,
+  RevokePatTokenResponseSchema,
+  RiskLevelSchema,
+  RiskSignalTypeSchema,
+  SuspendUserBodySchema,
+  SuspendUserResponseSchema,
+  apiSuccessSchema,
+  type AdminAppealsListQuery,
+  type AdminAppealsListResponse,
+  type AdminMetricsDto,
+  type ApiErrorDetail,
+  type CategorySchemaDto,
+  type DecideModerationAppealRequest,
+  type ErrorCode,
+  type ModerateListingBody,
+  type ModerateListingResponse,
+  type ModerationAppealDto,
+  type ModerationQueueItemDto,
+  type ModerationQueueQuery,
+  type PaginationMeta,
+  type RevokePatTokenResponse,
+  type SuspendUserBody,
+  type SuspendUserResponse,
+} from '@sellox/contracts';
+import { z } from 'zod';
+
+// ============================================================================
+// Typed `/v1/admin/*` HTTPS Client (`P3-ADM-01`, `02 §3`, `04 §2.14`, `09 §12.5`)
+//
+// DAG BOUNDARY INVARIANT (`tooling/eslint/boundaries.mjs` #10):
+// `admin/` communicates strictly over HTTP with `api/` using `@sellox/contracts`
+// schemas. Zero direct imports of `@sellox/db`, `@sellox/domain`, Prisma, or Redis.
+// ============================================================================
+
+export const DEFAULT_ADMIN_API_BASE_URL = 'http://localhost:4000';
+
+export const AdminLocalityPatchBodySchema = z.object({
+  name: z.string().trim().min(1).max(120).optional(),
+  names: LocalizedTextSchema.optional(),
+  district: z.string().trim().min(1).max(80).optional(),
+  state: z.string().trim().min(1).max(80).optional(),
+  center: GeoPointSchema.optional(),
+  boundary: GeoPolygonSchema.optional(),
+  defaultRadiusKm: z.number().positive().max(100).optional(),
+  enabledForSelling: z.boolean().optional(),
+  aliases: z.array(z.string().trim().min(1).max(80)).max(30).optional(),
+});
+export type AdminLocalityPatchBody = z.infer<typeof AdminLocalityPatchBodySchema>;
+
+export const AdminLocalityRecordDtoSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string().min(1),
+  names: LocalizedTextSchema,
+  district: z.string().min(1),
+  state: z.string().min(1),
+  center: GeoPointSchema,
+  boundary: GeoPolygonSchema.nullable().optional(),
+  defaultRadiusKm: z.number().positive(),
+  enabledForSelling: z.boolean(),
+  aliases: z.array(z.string().min(1)).default([]),
+  activeListingsCount: z.number().int().nonnegative().optional(),
+  updatedAt: z.string().datetime().optional(),
+});
+export type AdminLocalityRecordDto = z.infer<typeof AdminLocalityRecordDtoSchema>;
+
+export const McpScrapingPatternSchema = z.enum([
+  'GRID_SWEEPING',
+  'ID_ENUMERATION',
+  'QUOTA_HAMMERING',
+  'HIGH_ERROR_RATE',
+]);
+export type McpScrapingPattern = z.infer<typeof McpScrapingPatternSchema>;
+
+export const McpScrapingAlertDtoSchema = z.object({
+  signalId: z.string().uuid(),
+  signalType: z.literal(RiskSignalTypeSchema.enum.SUSPICIOUS_MCP_SCRAPING),
+  riskLevel: RiskLevelSchema,
+  score: z.number().int().min(0).max(100),
+  pattern: McpScrapingPatternSchema,
+  tokenId: z.string().uuid(),
+  tokenPrefix: z.string().min(6),
+  tokenKind: ApiTokenKindSchema,
+  userId: z.string().uuid(),
+  clientName: z.string().min(1).nullable(),
+  callsLast5m: z.number().int().nonnegative(),
+  callsLast24h: z.number().int().nonnegative(),
+  exportRowsLast24h: z.number().int().nonnegative(),
+  notFoundRatePct: z.number().min(0).max(100),
+  revokedAt: z.string().datetime().nullable().default(null),
+  detectedAt: z.string().datetime(),
+});
+export type McpScrapingAlertDto = z.infer<typeof McpScrapingAlertDtoSchema>;
+
+export const McpTopTokenUsageDtoSchema = z.object({
+  tokenId: z.string().uuid(),
+  tokenPrefix: z.string().min(6),
+  tokenKind: ApiTokenKindSchema,
+  clientName: z.string().min(1).nullable(),
+  userId: z.string().uuid(),
+  quotaTier: QuotaTierSchema,
+  callsLast24h: z.number().int().nonnegative(),
+  exportRowsLast24h: z.number().int().nonnegative(),
+  errorRatePct: z.number().min(0).max(100),
+  rateLimitedCount24h: z.number().int().nonnegative().default(0),
+  revokedAt: z.string().datetime().nullable().default(null),
+  lastUsedAt: z.string().datetime().nullable(),
+});
+export type McpTopTokenUsageDto = z.infer<typeof McpTopTokenUsageDtoSchema>;
+
+export const AdminMcpUsageDtoSchema = z.object({
+  totalCalls24h: z.number().int().nonnegative(),
+  totalExportRows24h: z.number().int().nonnegative(),
+  rateLimitedCalls24h: z.number().int().nonnegative(),
+  suspiciousAlerts: z.array(McpScrapingAlertDtoSchema),
+  topTokens: z.array(McpTopTokenUsageDtoSchema),
+  generatedAt: z.string().datetime(),
+});
+export type AdminMcpUsageDto = z.infer<typeof AdminMcpUsageDtoSchema>;
+
+const PaginatedQueueEnvelopeSchema = z.object({
+  data: z.array(ModerationQueueItemDtoSchema),
+  meta: PaginationMetaSchema.extend({
+    requestId: z.string().min(1).optional(),
+  }),
+});
+
+export interface PaginatedQueueResult {
+  readonly items: ModerationQueueItemDto[];
+  readonly pagination: PaginationMeta;
+  readonly requestId?: string;
+}
+
+export class AdminApiHttpError extends Error {
+  public readonly status: number;
+  public readonly code: ErrorCode | 'INTERNAL_ERROR';
+  public readonly details: readonly ApiErrorDetail[];
+  public readonly requestId: string | null;
+
+  public constructor(params: {
+    status: number;
+    code: ErrorCode | 'INTERNAL_ERROR';
+    message: string;
+    details?: readonly ApiErrorDetail[];
+    requestId?: string | null;
+  }) {
+    super(params.message);
+    this.name = 'AdminApiHttpError';
+    this.status = params.status;
+    this.code = params.code;
+    this.details = params.details ?? [];
+    this.requestId = params.requestId ?? null;
+  }
+}
+
+export type FetchLike = (
+  input: string | URL | Request,
+  init?: RequestInit,
+) => Promise<Response>;
+
+export interface AdminApiClientOptions {
+  readonly baseUrl?: string;
+  readonly accessToken?: string | (() => string | null | undefined);
+  readonly fetchImpl?: FetchLike;
+}
+
+function createIdempotencyKey(): string {
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID();
+  }
+  return `idem-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export class AdminApiClient {
+  private readonly baseUrl: string;
+  private readonly tokenSource:
+    | string
+    | (() => string | null | undefined)
+    | undefined;
+  private readonly fetchImpl: FetchLike;
+
+  public constructor(options: AdminApiClientOptions = {}) {
+    const rawBase =
+      options.baseUrl ??
+      process.env['NEXT_PUBLIC_API_BASE_URL'] ??
+      process.env['SELLOX_API_BASE_URL'] ??
+      DEFAULT_ADMIN_API_BASE_URL;
+    this.baseUrl = rawBase.replace(/\/+$/, '');
+    this.tokenSource = options.accessToken;
+    this.fetchImpl = options.fetchImpl ?? globalThis.fetch;
+  }
+
+  private resolveToken(): string | null {
+    if (!this.tokenSource) {
+      return null;
+    }
+    if (typeof this.tokenSource === 'function') {
+      return this.tokenSource() ?? null;
+    }
+    return this.tokenSource;
+  }
+
+  private buildUrl(
+    pathname: string,
+    query?: Readonly<Record<string, string | number | boolean | undefined>>,
+  ): string {
+    const normalizedPath = pathname.startsWith('/') ? pathname : `/${pathname}`;
+    const url = new URL(`${this.baseUrl}${normalizedPath}`);
+    if (query) {
+      for (const [key, value] of Object.entries(query)) {
+        if (value !== undefined) {
+          url.searchParams.set(key, String(value));
+        }
+      }
+    }
+    return url.toString();
+  }
+
+  private async requestJson<T>(params: {
+    method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+    path: string;
+    query?: Readonly<Record<string, string | number | boolean | undefined>>;
+    body?: unknown;
+    idempotencyKey?: string;
+    parse: (raw: unknown) => T;
+  }): Promise<T> {
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+    };
+
+    const token = this.resolveToken();
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    if (params.body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+    }
+
+    if (params.method !== 'GET') {
+      headers['Idempotency-Key'] = params.idempotencyKey ?? createIdempotencyKey();
+    }
+
+    const response = await this.fetchImpl(
+      this.buildUrl(params.path, params.query),
+      {
+        method: params.method,
+        headers,
+        cache: 'no-store',
+        ...(params.body !== undefined
+          ? { body: JSON.stringify(params.body) }
+          : {}),
+      },
+    );
+
+    const rawText = await response.text();
+    let parsedJson: unknown = null;
+    if (rawText.trim().length > 0) {
+      try {
+        parsedJson = JSON.parse(rawText);
+      } catch {
+        throw new AdminApiHttpError({
+          status: response.status,
+          code: 'INTERNAL_ERROR',
+          message: `Malformed JSON response from ${params.method} ${params.path}`,
+        });
+      }
+    }
+
+    if (!response.ok) {
+      const parsedErr = ApiErrorEnvelopeSchema.safeParse(parsedJson);
+      if (parsedErr.success) {
+        throw new AdminApiHttpError({
+          status: response.status,
+          code: parsedErr.data.error.code,
+          message: parsedErr.data.error.message,
+          details: parsedErr.data.error.details ?? [],
+          requestId: parsedErr.data.error.requestId,
+        });
+      }
+      throw new AdminApiHttpError({
+        status: response.status,
+        code:
+          response.status === 401
+            ? 'UNAUTHORIZED'
+            : response.status === 403
+              ? 'FORBIDDEN'
+              : response.status === 404
+                ? 'NOT_FOUND'
+                : 'INTERNAL_ERROR',
+        message: `Admin API request failed with HTTP ${response.status}`,
+      });
+    }
+
+    return params.parse(parsedJson);
+  }
+
+  public async getMetrics(): Promise<AdminMetricsDto> {
+    const envelopeSchema = apiSuccessSchema(AdminMetricsDtoSchema);
+    return this.requestJson({
+      method: 'GET',
+      path: '/v1/admin/metrics',
+      parse: (raw) => envelopeSchema.parse(raw).data,
+    });
+  }
+
+  public async getModerationQueue(
+    query: Partial<ModerationQueueQuery> = {},
+  ): Promise<PaginatedQueueResult> {
+    const validatedQuery = ModerationQueueQuerySchema.parse(query);
+    return this.requestJson({
+      method: 'GET',
+      path: '/v1/admin/moderation/queue',
+      query: {
+        kind: validatedQuery.kind,
+        mode: validatedQuery.mode,
+        limit: validatedQuery.limit,
+        cursor: validatedQuery.cursor,
+      },
+      parse: (raw) => {
+        const parsed = PaginatedQueueEnvelopeSchema.parse(raw);
+        const { requestId, ...pagination } = parsed.meta;
+        return {
+          items: parsed.data,
+          pagination,
+          ...(requestId !== undefined ? { requestId } : {}),
+        };
+      },
+    });
+  }
+
+  public async moderateListing(
+    listingId: string,
+    body: ModerateListingBody,
+    idempotencyKey?: string,
+  ): Promise<ModerateListingResponse> {
+    const id = z.string().uuid().parse(listingId);
+    const validatedBody = ModerateListingBodySchema.parse(body);
+    const envelopeSchema = apiSuccessSchema(ModerateListingResponseSchema);
+    return this.requestJson({
+      method: 'POST',
+      path: `/v1/admin/listings/${id}/moderate`,
+      body: validatedBody,
+      ...(idempotencyKey !== undefined ? { idempotencyKey } : {}),
+      parse: (raw) => envelopeSchema.parse(raw).data,
+    });
+  }
+
+  public async suspendUser(
+    userId: string,
+    body: SuspendUserBody,
+    idempotencyKey?: string,
+  ): Promise<SuspendUserResponse> {
+    const id = z.string().uuid().parse(userId);
+    const validatedBody = SuspendUserBodySchema.parse(body);
+    const envelopeSchema = apiSuccessSchema(SuspendUserResponseSchema);
+    return this.requestJson({
+      method: 'POST',
+      path: `/v1/admin/users/${id}/suspend`,
+      body: validatedBody,
+      ...(idempotencyKey !== undefined ? { idempotencyKey } : {}),
+      parse: (raw) => envelopeSchema.parse(raw).data,
+    });
+  }
+
+  public async getAppeals(
+    query: Partial<AdminAppealsListQuery> = {},
+  ): Promise<AdminAppealsListResponse> {
+    const validatedQuery = AdminAppealsListQuerySchema.parse(query);
+    const envelopeSchema = apiSuccessSchema(AdminAppealsListResponseSchema);
+    return this.requestJson({
+      method: 'GET',
+      path: '/v1/admin/appeals',
+      query: {
+        status: validatedQuery.status,
+        targetType: validatedQuery.targetType,
+        excludeModeratorId: validatedQuery.excludeModeratorId,
+        limit: validatedQuery.limit,
+        cursor: validatedQuery.cursor,
+      },
+      parse: (raw) => {
+        const wrapped = envelopeSchema.safeParse(raw);
+        if (wrapped.success) {
+          return wrapped.data.data;
+        }
+        return AdminAppealsListResponseSchema.parse(raw);
+      },
+    });
+  }
+
+  public async decideAppeal(
+    appealId: string,
+    body: DecideModerationAppealRequest,
+    idempotencyKey?: string,
+  ): Promise<ModerationAppealDto> {
+    const id = z.string().uuid().parse(appealId);
+    const validatedBody = DecideModerationAppealRequestSchema.parse(body);
+    const envelopeSchema = apiSuccessSchema(ModerationAppealDtoSchema);
+    return this.requestJson({
+      method: 'POST',
+      path: `/v1/admin/appeals/${id}/decide`,
+      body: validatedBody,
+      ...(idempotencyKey !== undefined ? { idempotencyKey } : {}),
+      parse: (raw) => envelopeSchema.parse(raw).data,
+    });
+  }
+
+  public async updateLocality(
+    localityId: string,
+    body: AdminLocalityPatchBody,
+    idempotencyKey?: string,
+  ): Promise<AdminLocalityRecordDto> {
+    const id = z.string().uuid().parse(localityId);
+    const validatedBody = AdminLocalityPatchBodySchema.parse(body);
+    const envelopeSchema = apiSuccessSchema(AdminLocalityRecordDtoSchema);
+    return this.requestJson({
+      method: 'PATCH',
+      path: `/v1/admin/localities/${id}`,
+      body: validatedBody,
+      ...(idempotencyKey !== undefined ? { idempotencyKey } : {}),
+      parse: (raw) => envelopeSchema.parse(raw).data,
+    });
+  }
+
+  public async getCategorySchema(
+    categoryKey: string,
+  ): Promise<CategorySchemaDto> {
+    const key = z.string().regex(CATEGORY_KEY_REGEX).parse(categoryKey);
+    const envelopeSchema = apiSuccessSchema(CategorySchemaDtoSchema);
+    return this.requestJson({
+      method: 'GET',
+      path: `/v1/categories/${encodeURIComponent(key)}/schema`,
+      parse: (raw) => envelopeSchema.parse(raw).data,
+    });
+  }
+
+  public async updateCategorySchema(
+    categoryKey: string,
+    schema: CategorySchemaDto,
+    idempotencyKey?: string,
+  ): Promise<CategorySchemaDto> {
+    const key = z.string().regex(CATEGORY_KEY_REGEX).parse(categoryKey);
+    const validatedSchema = CategorySchemaDtoSchema.parse(schema);
+    if (validatedSchema.categoryKey !== key) {
+      throw new Error(
+        `Category key mismatch: path key '${key}' !== payload categoryKey '${validatedSchema.categoryKey}'`,
+      );
+    }
+    const envelopeSchema = apiSuccessSchema(CategorySchemaDtoSchema);
+    return this.requestJson({
+      method: 'PATCH',
+      path: `/v1/admin/categories/${encodeURIComponent(key)}/schema`,
+      body: validatedSchema,
+      ...(idempotencyKey !== undefined ? { idempotencyKey } : {}),
+      parse: (raw) => envelopeSchema.parse(raw).data,
+    });
+  }
+
+  public async getMcpUsage(): Promise<AdminMcpUsageDto> {
+    const envelopeSchema = apiSuccessSchema(AdminMcpUsageDtoSchema);
+    return this.requestJson({
+      method: 'GET',
+      path: '/v1/admin/mcp-usage',
+      parse: (raw) => envelopeSchema.parse(raw).data,
+    });
+  }
+
+  public async revokeApiToken(
+    tokenId: string,
+    idempotencyKey?: string,
+  ): Promise<RevokePatTokenResponse> {
+    const id = z.string().uuid().parse(tokenId);
+    const envelopeSchema = apiSuccessSchema(RevokePatTokenResponseSchema);
+    return this.requestJson({
+      method: 'DELETE',
+      path: `/v1/admin/api-tokens/${id}`,
+      ...(idempotencyKey !== undefined ? { idempotencyKey } : {}),
+      parse: (raw) => envelopeSchema.parse(raw).data,
+    });
+  }
+}
+
+export function createAdminApiClient(
+  options: AdminApiClientOptions = {},
+): AdminApiClient {
+  return new AdminApiClient(options);
+}

@@ -20,6 +20,9 @@ enum SellWizardStep {
   }
 }
 
+/// Title the server stores for a draft the seller has not named yet.
+const String kDraftTitlePlaceholder = 'Untitled Draft';
+
 /// Lifecycle state for an individual photo inside the Sell Wizard.
 enum SellMediaItemStatus {
   queued,
@@ -33,6 +36,7 @@ enum SellMediaItemStatus {
     for (final value in SellMediaItemStatus.values) {
       if (value.name == normalized) return value;
     }
+    if (normalized == 'rejected') return SellMediaItemStatus.failed;
     return SellMediaItemStatus.ready;
   }
 }
@@ -66,11 +70,8 @@ class SellMediaItem {
   final double progress;
   final String? errorMessage;
 
-  bool get isUsableForPublish =>
-      status == SellMediaItemStatus.ready ||
-      (status == SellMediaItemStatus.processing &&
-          mediaId != null &&
-          mediaId!.isNotEmpty);
+  /// The server only counts photos it has finished processing.
+  bool get isUsableForPublish => status == SellMediaItemStatus.ready;
 
   SellMediaItem copyWith({
     String? mediaId,
@@ -374,6 +375,13 @@ class SellDraftState {
 
   BoundaryAreaSummary get boundarySummary =>
       BoundaryAreaSummary.fromVertices(boundaryVertices);
+
+  /// `true` while a photo is still uploading or being processed by the server.
+  bool get hasPhotosInProgress => mediaItems.any(
+        (m) =>
+            m.status == SellMediaItemStatus.uploading ||
+            m.status == SellMediaItemStatus.processing,
+      );
 
   int get usableMediaCount =>
       mediaItems.where((m) => m.isUsableForPublish).length;

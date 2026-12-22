@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:sellox/core/api/generated/enums.dart';
+import 'package:sellox/core/api/upload/presigned_upload_manager.dart';
 import 'package:sellox/core/storage/disk_json_cache.dart';
 import 'package:sellox/features/sell/application/sell_draft_controller.dart';
 import 'package:sellox/features/sell/data/sell_repository.dart';
@@ -13,6 +14,28 @@ import 'package:sellox/features/sell/presentation/sell_strings.dart';
 import 'package:sellox/features/sell/sell_routes.dart';
 
 class _MockSellRepository extends Mock implements SellRepository {}
+
+/// Upload manager that succeeds immediately and records what it was asked to upload.
+class _FakeUploadManager extends Mock implements PresignedUploadManager {
+  final List<UploadTaskRequest> requests = <UploadTaskRequest>[];
+
+  @override
+  Stream<Map<String, MediaUploadState>> get states =>
+      const Stream<Map<String, MediaUploadState>>.empty();
+
+  @override
+  Future<MediaUploadState> enqueue(UploadTaskRequest request) async {
+    requests.add(request);
+    return MediaUploadState(
+      localAssetId: request.localAssetId,
+      stage: MediaUploadStage.processing,
+      mediaId: 'media_${requests.length}',
+    );
+  }
+
+  @override
+  void cancel(String localAssetId) {}
+}
 
 void main() {
   late _MockSellRepository repo;
@@ -263,6 +286,201 @@ void main() {
       expect(ctrl.state.mediaItems.single.takenInApp, isTrue);
       expect(ctrl.state.mediaItems.single.status, SellMediaItemStatus.failed);
       ctrl.dispose();
+    });
+
+    group('posting a listing', () {
+      late _FakeUploadManager uploads;
+      late SellDraftController ctrl;
+      final photo = Uint8List.fromList(<int>[1, 2, 3]);
+
+      void stubCreate() => when(
+            () => repo.createDraft(
+              payload: any(named: 'payload'),
+              idempotencyKey: any(named: 'idempotencyKey'),
+            ),
+          ).thenAnswer((_) async => <String, Object?>{'id': 'lst_1', 'version': 1});
+
+      Future<void> settle() =>
+          Future<void>.delayed(const Duration(milliseconds: 60));
+
+      Future<void> addPhoto() => ctrl.addAndUploadMedia(
+            bytes: photo,
+            fileName: 'a.jpg',
+            mimeType: 'image/jpeg',
+            takenInApp: false,
+          );
+
+      setUp(() {
+        uploads = _FakeUploadManager();
+        ctrl = SellDraftController(
+          draftId: 'd_post',
+          repository: repo,
+          draftCache: cache,
+          uploadManager: uploads,
+          mediaPollInterval: const Duration(milliseconds: 10),
+        );
+      });
+      tearDown(() => ctrl.dispose());
+
+      test('photos wait for a category, then upload into one shared draft', () async {
+        stubCreate();
+        when(() => repo.fetchListing('lst_1')).thenAnswer(
+          (_) async => <String, Object?>{
+            'media': <Object?>[
+              <String, Object?>{'id': 'media_1', 'status': 'READY'},
+              <String, Object?>{'id': 'media_2', 'status': 'REJECTED'},
+            ],
+          },
+        );
+
+        await addPhoto();
+        await addPhoto();
+        expect(uploads.requests, isEmpty);
+        expect(
+          ctrl.state.mediaItems.map((m) => m.status),
+          everyElement(SellMediaItemStatus.queued),
+        );
+
+        ctrl
+          ..selectMode('gadgets')
+          ..selectCategory('gadgets.phone');
+        await settle();
+
+        expect(uploads.requests.map((r) => r.listingId), <String>['lst_1', 'lst_1']);
+        final payload = verify(
+          () => repo.createDraft(
+            payload: captureAny(named: 'payload'),
+            idempotencyKey: any(named: 'idempotencyKey'),
+          ),
+        ).captured.single as Map<String, Object?>;
+        expect(payload['categoryKey'], 'gadgets.phone');
+        expect(payload.containsKey('title'), isFalse);
+
+        // Only what the server reports as READY counts towards publishing.
+        expect(ctrl.state.mediaItems[0].status, SellMediaItemStatus.ready);
+        expect(ctrl.state.mediaItems[1].status, SellMediaItemStatus.failed);
+        expect(ctrl.state.usableMediaCount, 1);
+      });
+
+      test('later saves send only edited fields and clear removed attributes', () async {
+        stubCreate();
+        when(
+          () => repo.updateDraft(
+            listingId: any(named: 'listingId'),
+            patch: any(named: 'patch'),
+          ),
+        ).thenAnswer((_) async => <String, Object?>{'id': 'lst_1', 'version': 2});
+        ctrl
+          ..selectMode('gadgets')
+          ..selectCategory('gadgets.phone')
+          ..setAttribute('brand', 'Apple');
+        await ctrl.flushPendingSync();
+
+        ctrl
+          ..setAttribute('brand', null)
+          ..setTitle('iPhone 15');
+        expect(await ctrl.flushPendingSync(), isTrue);
+        final patch = verify(
+          () => repo.updateDraft(
+            listingId: 'lst_1',
+            patch: captureAny(named: 'patch'),
+          ),
+        ).captured.single;
+        expect(patch, <String, Object?>{
+          'attributes': <String, Object?>{'brand': null},
+          'title': 'iPhone 15',
+        });
+        expect(ctrl.state.hasPendingSync, isFalse);
+      });
+
+      test('retries an unanswered create with the same key and body', () async {
+        final calls = <(String, Object?)>[];
+        when(
+          () => repo.createDraft(
+            payload: any(named: 'payload'),
+            idempotencyKey: any(named: 'idempotencyKey'),
+          ),
+        ).thenAnswer((inv) async {
+          calls.add((
+            inv.namedArguments[#idempotencyKey] as String,
+            (inv.namedArguments[#payload] as Map<String, Object?>)['title'],
+          ));
+          if (calls.length == 1) {
+            throw DioException.connectionError(
+              requestOptions: RequestOptions(path: '/v1/listings'),
+              reason: 'offline',
+            );
+          }
+          return <String, Object?>{'id': 'lst_1', 'version': 1};
+        });
+        ctrl
+          ..selectMode('gadgets')
+          ..selectCategory('gadgets.phone')
+          ..setTitle('First title');
+        expect(await ctrl.flushPendingSync(), isFalse);
+        ctrl.setTitle('Second title');
+        expect(await ctrl.flushPendingSync(), isTrue);
+
+        expect(calls[1], calls[0]);
+        expect(ctrl.state.dirtyFields, <String>{'title'});
+        expect(ctrl.state.hasPendingSync, isTrue);
+      });
+
+      test('resuming a draft does not send the public point back as the pin', () async {
+        when(() => repo.fetchListing('lst_1')).thenAnswer(
+          (_) async => <String, Object?>{
+            'id': 'lst_1',
+            'modeKey': 'gadgets',
+            'categoryKey': 'gadgets.phone',
+            'status': 'DRAFT',
+            'listingType': 'SALE',
+            'title': kDraftTitlePlaceholder,
+            'price': <String, Object?>{'amountInr': 0, 'negotiable': false},
+            'publicPoint': <String, Object?>{'lat': 8.7, 'lng': 76.8},
+            'localityName': 'Attingal',
+            'media': <Object?>[
+              <String, Object?>{
+                'id': 'media_9',
+                'status': 'READY',
+                'variants': <String, Object?>{'card720': 'https://cdn/x.webp'},
+              },
+            ],
+          },
+        );
+        when(
+          () => repo.updateDraft(
+            listingId: any(named: 'listingId'),
+            patch: any(named: 'patch'),
+          ),
+        ).thenAnswer((_) async => <String, Object?>{'id': 'lst_1', 'version': 2});
+
+        await ctrl.hydrate(serverListingId: 'lst_1');
+        expect(ctrl.state.title, isEmpty);
+        expect(ctrl.state.priceInr, isNull);
+        expect(ctrl.state.negotiable, isFalse);
+        expect(ctrl.state.location.localityLabel, 'Attingal');
+        expect(ctrl.state.mediaItems.single.remoteUrl, 'https://cdn/x.webp');
+
+        ctrl.setPriceInr(500);
+        await ctrl.flushPendingSync();
+        verify(
+          () => repo.updateDraft(
+            listingId: 'lst_1',
+            patch: <String, Object?>{'priceInr': 500},
+          ),
+        ).called(1);
+      });
+
+      test('discarding removes the server draft this session created', () async {
+        stubCreate();
+        when(() => repo.deleteListing('lst_1')).thenAnswer((_) async {});
+        ctrl
+          ..selectMode('gadgets')
+          ..selectCategory('gadgets.phone');
+        await ctrl.flushPendingSync();
+        await ctrl.discardDraft();
+        verify(() => repo.deleteListing('lst_1')).called(1);
+      });
     });
 
     test('publish returns false when Dio returns 429 QUOTA_EXCEEDED', () async {

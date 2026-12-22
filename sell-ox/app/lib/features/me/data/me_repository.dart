@@ -80,7 +80,8 @@ class MeRepository {
   }
 
   Future<MeUnreadSummary> fetchUnreadCounts() async {
-    final response = await _dio.get<Object?>(Endpoints.notificationsUnreadCount);
+    final response =
+        await _dio.get<Object?>(Endpoints.notificationsUnreadCount);
     return MeUnreadSummary.fromJson(_asMap(response.data));
   }
 
@@ -113,7 +114,11 @@ class MeRepository {
   }
 
   Future<SellerListingItem> publishListing(String id) async {
-    final response = await _dio.post<Object?>(Endpoints.listingPublish(id));
+    final response = await _dio.post<Object?>(
+      Endpoints.listingPublish(id),
+      // The API validates a JSON object here and rejects an empty body.
+      data: const <String, Object?>{},
+    );
     final root = _asMap(response.data);
     final payload = _unwrapData(root);
     return SellerListingItem.fromJson(payload);

@@ -16,7 +16,9 @@ import { DomainError } from '../errors/DomainError.js';
 import { createDomainEvent, type DomainEvent } from '../events/DomainEvent.js';
 import {
   assertActiveListingQuotaAvailable,
+  assertDraftAttributesMatchSchema,
   assertHasReadyPhotoForPublish,
+  assertHasTitleForPublish,
   assertListingAttributesMatchSchema,
   assertNewAccountPublishQuotaAvailable,
   assertValidListingCondition,
@@ -25,6 +27,7 @@ import {
   getListingValidityDays,
   isListingEligibleForRenew,
   MAX_DRAFT_LISTINGS_PER_USER,
+  validateListingAttributesAgainstSchema,
 } from '../guards/listingGuards.js';
 import {
   assertValidCoordinates,
@@ -285,12 +288,14 @@ export function createListingDraft(
     priceInr: input.priceInr,
     modeKey: input.modeKey,
     categoryKey: input.categoryKey,
+    allowIncomplete: true,
   });
 
   assertValidListingCondition({
     modeKey: input.modeKey,
     categoryKey: input.categoryKey,
     condition: input.condition,
+    allowIncomplete: true,
     ...(input.categorySchema !== undefined
       ? { requiresCondition: input.categorySchema.requiresCondition }
       : {}),
@@ -300,10 +305,7 @@ export function createListingDraft(
 
   const rawAttrs = input.attributes ?? {};
   const validatedAttrs = input.categorySchema
-    ? assertListingAttributesMatchSchema(rawAttrs, input.categorySchema, input.listingType, {
-        priceInr: input.priceInr,
-        condition: input.condition,
-      })
+    ? assertDraftAttributesMatchSchema(rawAttrs, input.categorySchema, input.listingType)
     : { ...rawAttrs };
 
   const precision: LocationPrecision = input.locationPrecision ?? 'APPROXIMATE';
@@ -439,32 +441,50 @@ export function transitionListing(
         ]);
       }
 
+      // Unpublished drafts may stay incomplete; PUBLISH enforces every required field.
+      const allowIncomplete = listing.status === 'DRAFT' || listing.status === 'REJECTED';
+
       assertValidListingPricingAndType({
         listingType: nextListingType,
         priceInr: nextPriceInr,
         modeKey: listing.modeKey,
         categoryKey: nextCategoryKey,
+        allowIncomplete,
       });
 
       assertValidListingCondition({
         modeKey: listing.modeKey,
         categoryKey: nextCategoryKey,
         condition: nextCondition,
+        allowIncomplete,
         ...(command.categorySchema !== undefined
           ? { requiresCondition: command.categorySchema.requiresCondition }
           : {}),
       });
 
-      const mergedAttributes = command.attributes
-        ? { ...listing.attributes, ...command.attributes }
-        : { ...listing.attributes };
+      // On a category change keep only the old attributes that the new schema also accepts.
+      const baseAttributes =
+        nextCategoryKey !== listing.categoryKey && command.categorySchema
+          ? validateListingAttributesAgainstSchema(
+              listing.attributes,
+              command.categorySchema,
+              nextListingType,
+            ).sanitizedAttributes
+          : listing.attributes;
+      const mergedAttributes = { ...baseAttributes, ...(command.attributes ?? {}) };
       const sanitizedAttrs = command.categorySchema
-        ? assertListingAttributesMatchSchema(
-            mergedAttributes,
-            command.categorySchema,
-            nextListingType,
-            { priceInr: nextPriceInr, condition: nextCondition },
-          )
+        ? allowIncomplete
+          ? assertDraftAttributesMatchSchema(
+              mergedAttributes,
+              command.categorySchema,
+              nextListingType,
+            )
+          : assertListingAttributesMatchSchema(
+              mergedAttributes,
+              command.categorySchema,
+              nextListingType,
+              { priceInr: nextPriceInr, condition: nextCondition },
+            )
         : mergedAttributes;
 
       if (
@@ -700,6 +720,8 @@ export function transitionListing(
           'Phone OTP verification is required before publishing a listing',
         );
       }
+
+      assertHasTitleForPublish(listing.title);
 
       assertValidListingPricingAndType({
         listingType: listing.listingType,

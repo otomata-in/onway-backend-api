@@ -27,6 +27,7 @@ export { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES, type SupportedLanguage };
 export * from './errors.en.js';
 export * from './errors.ml.js';
 export * from './templates.js';
+export * from './regionalLocales.js';
 
 export const ERROR_CATALOGS: Readonly<
   Record<SupportedLanguage, Readonly<Record<I18nErrorCode, string>>>

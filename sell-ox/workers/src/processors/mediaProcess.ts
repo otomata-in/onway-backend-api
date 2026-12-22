@@ -427,6 +427,8 @@ export interface MediaProcessRepository {
   markReady(
     update: MediaProcessReadyUpdate,
   ): Promise<{ readonly listingStatus?: string | null } | void>;
+  /** Called once retries are exhausted so the seller sees a failed photo instead of an endless wait. */
+  markFailed?(mediaId: string): Promise<void>;
 }
 
 export interface MediaProcessDeps {
@@ -773,6 +775,13 @@ export function createPrismaMediaProcessRepository(
           rejectionReason: update.reason,
           updatedAt: update.processedAt,
         },
+      });
+    },
+
+    async markFailed(mediaId: string): Promise<void> {
+      await prisma.listingMedia.update({
+        where: { id: mediaId },
+        data: { status: 'FAILED', updatedAt: new Date() },
       });
     },
 

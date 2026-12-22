@@ -326,6 +326,18 @@ enum IdempotencyStatus {
   FAILED
 }
 
+enum PublicApiKeyTier {
+  SANDBOX
+  STARTER
+  PARTNER
+}
+
+enum PartnerType {
+  MOVERS
+  VEHICLE_INSPECTION
+  PROPERTY_LEGAL_CHECK
+}
+
 // ============================================================================
 // 1. CORE IDENTITY, AUTH, CONSENT & PREFERENCES
 // ============================================================================
@@ -406,6 +418,10 @@ model User {
   mcpAuditLogs            McpAuditLog[]
   aiJobs                  AiJob[]
   boosts                  Boost[]
+  publicApiKeys           PublicApiKey[]           @relation("UserPublicApiKeys")
+  partnerBookings         PartnerBooking[]         @relation("UserPartnerBookings")
+  buyerReservationHolds   ReservationHold[]        @relation("BuyerReservationHolds")
+  sellerReservationHolds  ReservationHold[]        @relation("SellerReservationHolds")
 
   @@index([status, deletedAt])
   @@index([homeLocalityId])
@@ -698,6 +714,8 @@ model Listing {
   boosts             Boost[]
   agentActions       AgentAction[]
   aiJobsApplied      AiJob[]               @relation("AiJobAppliedListing")
+  partnerBookings    PartnerBooking[]      @relation("ListingPartnerBookings")
+  reservationHolds   ReservationHold[]     @relation("ListingReservationHolds")
 
   @@index([sellerId, status, updatedAt(sort: Desc)])
   @@index([modeKey, categoryId, status])
@@ -909,9 +927,10 @@ model Conversation {
   seller      User      @relation("SellerConversations", fields: [sellerId], references: [id], onDelete: Cascade)
   lastMessage Message?  @relation("ConversationLastMessage", fields: [lastMessageId], references: [id], onDelete: SetNull)
   messages    Message[] @relation("ConversationMessages")
-  offers      Offer[]
-  visits      Visit[]
-  reviews     Review[]
+  offers           Offer[]
+  visits           Visit[]
+  reviews          Review[]
+  reservationHolds ReservationHold[] @relation("ConversationReservationHolds")
 
   @@unique([listingId, buyerId])
   @@index([buyerId, buyerArchived, lastMessageAt(sort: Desc)])
@@ -1548,4 +1567,82 @@ model AnalyticsEvent {
   @@index([userId, occurredAt(sort: Desc)])
   @@index([occurredAt])
   @@map("analytics_events")
+}
+
+// ============================================================================
+// 9. PHASE 4 PLATFORM: PUBLIC REST API KEYS, PARTNER BOOKINGS & RESERVATION HOLDS
+// ============================================================================
+
+model PublicApiKey {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerUserId     String           @map("owner_user_id") @db.Uuid
+  name            String
+  keyPrefix       String           @map("key_prefix")
+  keyHash         String           @unique @map("key_hash")
+  tier            PublicApiKeyTier @default(SANDBOX)
+  rateLimitPerMin Int              @default(60) @map("rate_limit_per_min")
+  scopes          String[]         @default(["listings:read", "market:read"])
+  revokedAt       DateTime?        @map("revoked_at") @db.Timestamptz(6)
+  lastUsedAt      DateTime?        @map("last_used_at") @db.Timestamptz(6)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  owner User @relation("UserPublicApiKeys", fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([ownerUserId, revokedAt])
+  @@index([tier])
+  @@map("public_api_keys")
+}
+
+model PartnerBooking {
+  id                    String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  listingId             String      @map("listing_id") @db.Uuid
+  requesterUserId       String      @map("requester_user_id") @db.Uuid
+  partnerType           PartnerType @map("partner_type")
+  providerCode          String      @map("provider_code")
+  providerBookingRef    String?     @map("provider_booking_ref")
+  status                String      @default("REQUESTED")
+  quotedAmountInr       Int?        @map("quoted_amount_inr")
+  slaDueAt              DateTime?   @map("sla_due_at") @db.Timestamptz(6)
+  inspectionBadgeIssued Boolean     @default(false) @map("inspection_badge_issued")
+  reportSummaryJson     Json?       @map("report_summary_json")
+  createdAt             DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  listing   Listing @relation("ListingPartnerBookings", fields: [listingId], references: [id], onDelete: Cascade)
+  requester User    @relation("UserPartnerBookings", fields: [requesterUserId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, partnerType, status])
+  @@index([requesterUserId, createdAt(sort: Desc)])
+  @@index([providerCode, providerBookingRef])
+  @@index([status, slaDueAt])
+  @@map("partner_bookings")
+}
+
+model ReservationHold {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  listingId       String    @map("listing_id") @db.Uuid
+  conversationId  String?   @map("conversation_id") @db.Uuid
+  buyerId         String    @map("buyer_id") @db.Uuid
+  sellerId        String    @map("seller_id") @db.Uuid
+  amountInr       Int       @map("amount_inr")
+  status          String    @default("PENDING")
+  providerOrderId String?   @map("provider_order_id")
+  providerEventId String?   @unique @map("provider_event_id")
+  expiresAt       DateTime  @map("expires_at") @db.Timestamptz(6)
+  releasedAt      DateTime? @map("released_at") @db.Timestamptz(6)
+  refundedAt      DateTime? @map("refunded_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  listing      Listing       @relation("ListingReservationHolds", fields: [listingId], references: [id], onDelete: Cascade)
+  conversation Conversation? @relation("ConversationReservationHolds", fields: [conversationId], references: [id], onDelete: SetNull)
+  buyer        User          @relation("BuyerReservationHolds", fields: [buyerId], references: [id], onDelete: Restrict)
+  seller       User          @relation("SellerReservationHolds", fields: [sellerId], references: [id], onDelete: Restrict)
+
+  @@index([listingId, status])
+  @@index([conversationId])
+  @@index([buyerId, createdAt(sort: Desc)])
+  @@index([sellerId, createdAt(sort: Desc)])
+  @@index([status, expiresAt])
+  @@map("reservation_holds")
 }

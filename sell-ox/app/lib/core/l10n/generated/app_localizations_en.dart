@@ -563,4 +563,395 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get sellVerifyPhonePrompt =>
       'Verify your phone number before posting a listing.';
+
+  @override
+  String get offerTitle => 'Offers';
+
+  @override
+  String get offerSendTitle => 'Make an Offer';
+
+  @override
+  String get offerCounterTitle => 'Counter Offer';
+
+  @override
+  String get offerAmountLabel => 'Offer amount (₹)';
+
+  @override
+  String get offerAmountHint => 'Enter your offer price';
+
+  @override
+  String get offerAmountInvalid => 'Enter a valid offer amount.';
+
+  @override
+  String get offerMessageHint => 'Optional note for the seller';
+
+  @override
+  String get offerSubmitButton => 'Send Offer';
+
+  @override
+  String get offerCounterButton => 'Counter';
+
+  @override
+  String get offerAcceptButton => 'Accept Offer';
+
+  @override
+  String get offerRejectButton => 'Decline Offer';
+
+  @override
+  String get offerWithdrawButton => 'Withdraw Offer';
+
+  @override
+  String get offerStatusPending => 'Pending';
+
+  @override
+  String get offerStatusAccepted => 'Accepted';
+
+  @override
+  String get offerStatusRejected => 'Declined';
+
+  @override
+  String get offerStatusCountered => 'Countered';
+
+  @override
+  String get offerStatusWithdrawn => 'Withdrawn';
+
+  @override
+  String get offerStatusExpired => 'Expired';
+
+  @override
+  String offerExpiresIn(String time) {
+    return 'Offer expires in $time';
+  }
+
+  @override
+  String get offerSentConfirmation => 'Offer sent to the seller.';
+
+  @override
+  String get offerAcceptedConfirmation =>
+      'Offer accepted. Coordinate pickup safely in chat.';
+
+  @override
+  String get offerEmptyState => 'No offers yet.';
+
+  @override
+  String get fairPriceTitle => 'Fair-Price Estimate';
+
+  @override
+  String fairPriceRangeLabel(String low, String high) {
+    return 'Typical range: $low – $high';
+  }
+
+  @override
+  String fairPriceMedianLabel(String median) {
+    return 'Market median: $median';
+  }
+
+  @override
+  String fairPriceIqrLabel(String p25, String p75) {
+    return 'IQR (P25–P75): $p25 – $p75';
+  }
+
+  @override
+  String fairPriceComparableCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Based on $count comparable listings',
+      one: 'Based on 1 comparable listing',
+      zero: 'No comparable listings',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fairPriceInsufficientData =>
+      'Not enough nearby data for a reliable estimate.';
+
+  @override
+  String get fairPriceDisclaimer =>
+      'Estimates are based on recent similar listings nearby and may vary by condition.';
+
+  @override
+  String fairPriceBelowMedianPercent(int percent) {
+    return '$percent% below market median';
+  }
+
+  @override
+  String fairPriceAboveMedianPercent(int percent) {
+    return '$percent% above market median';
+  }
+
+  @override
+  String get assistantInputHint => 'Ask anything in English or Malayalam...';
+
+  @override
+  String get assistantSendSemantic => 'Send message to assistant';
+
+  @override
+  String get assistantThinking => 'Thinking...';
+
+  @override
+  String get assistantClearChat => 'Clear chat';
+
+  @override
+  String get assistantError =>
+      'Assistant could not respond right now. Please try again.';
+
+  @override
+  String get assistantWelcome =>
+      'Hi! I can search nearby listings, check fair prices, or set alerts for you.';
+
+  @override
+  String get assistantSuggestionNearby => 'Find scooters near Kazhakkoottam';
+
+  @override
+  String get assistantSuggestionFairPrice => 'Is this price fair?';
+
+  @override
+  String get assistantSuggestionAlert => 'Alert me when prices drop';
+
+  @override
+  String assistantResultsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Found $count matching listings',
+      one: 'Found 1 matching listing',
+      zero: 'No matching listings found',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get agentActionStatusPending => 'Awaiting approval';
+
+  @override
+  String get agentActionStatusApproved => 'Approved';
+
+  @override
+  String get agentActionStatusRejected => 'Rejected';
+
+  @override
+  String get agentActionStatusExpired => 'Expired';
+
+  @override
+  String get agentActionStatusExecuted => 'Completed';
+
+  @override
+  String get agentActionConfirmApprove => 'Approve this AI action?';
+
+  @override
+  String get agentActionConfirmReject => 'Reject this AI action?';
+
+  @override
+  String get agentActionEmpty => 'No AI actions waiting for your approval.';
+
+  @override
+  String agentActionRequestedBy(String clientName) {
+    return 'Requested by $clientName';
+  }
+
+  @override
+  String agentActionExpiresIn(String time) {
+    return 'Expires in $time';
+  }
+
+  @override
+  String get agentActionHitlNotice =>
+      'Write actions from connected AI assistants always require your manual approval.';
+
+  @override
+  String get boostTitle => 'Boost Listing';
+
+  @override
+  String get boostSubtitle =>
+      'Reach more buyers nearby with promoted placement.';
+
+  @override
+  String get boostPlan3Days => '3-Day Boost';
+
+  @override
+  String get boostPlan7Days => '7-Day Boost';
+
+  @override
+  String get boostPlanTop7Days => 'Top Slot (7 Days)';
+
+  @override
+  String get boostCheckoutCta => 'Continue to Payment';
+
+  @override
+  String get boostActiveLabel => 'Boost active';
+
+  @override
+  String boostExpiresOn(String date) {
+    return 'Boost ends $date';
+  }
+
+  @override
+  String get boostFairnessCapNote =>
+      'Fairness cap: at most 2 promoted listings per page.';
+
+  @override
+  String get nudgePriceDropTitle => 'Suggested Price Drop';
+
+  @override
+  String nudgePriceDropBody(String suggestedPrice) {
+    return 'Lower your price to $suggestedPrice to attract more nearby buyers.';
+  }
+
+  @override
+  String get nudgePriceDropApply => 'Apply Price';
+
+  @override
+  String get nudgePriceDropDismiss => 'Dismiss';
+
+  @override
+  String get scamShieldTitle => 'Scam Shield Warning';
+
+  @override
+  String get scamShieldBannerBody =>
+      'Stay safe on Sell-Ox. Never pay in advance or share OTPs before seeing the item.';
+
+  @override
+  String get scamShieldOffPlatformPayment =>
+      'Be cautious of requests to pay outside the app or via suspicious links.';
+
+  @override
+  String get scamShieldOtpWarning =>
+      'Never share your OTP, UPI PIN, or bank details with anyone.';
+
+  @override
+  String get scamShieldAdvanceWarning =>
+      'Avoid sending advance deposits or courier fees for unverified items.';
+
+  @override
+  String get scamShieldReportButton => 'Report Suspicious Activity';
+
+  @override
+  String get scamShieldSafetyTipsButton => 'Safety Tips';
+
+  @override
+  String get scamShieldDismissButton => 'Got it';
+
+  @override
+  String get quietHoursTitle => 'Quiet Hours';
+
+  @override
+  String get quietHoursSubtitle =>
+      'Mute non-urgent notifications while you rest.';
+
+  @override
+  String get quietHoursToggleLabel => 'Enable Quiet Hours';
+
+  @override
+  String get quietHoursStartLabel => 'Start time';
+
+  @override
+  String get quietHoursEndLabel => 'End time';
+
+  @override
+  String quietHoursActiveHint(String time) {
+    return 'Notifications are muted until $time';
+  }
+
+  @override
+  String get quietHoursSaved => 'Quiet Hours updated.';
+
+  @override
+  String get lowDataModeTitle => 'Low-Data Mode';
+
+  @override
+  String get lowDataModeSubtitle =>
+      'Reduce mobile data usage on slower connections.';
+
+  @override
+  String get lowDataModeToggleLabel => 'Enable Low-Data Mode';
+
+  @override
+  String get lowDataModeDescription =>
+      'Loads lower-resolution photos, disables video autoplay, and caches map tiles longer.';
+
+  @override
+  String get oauthClientsTitle => 'Connected AI Assistants';
+
+  @override
+  String get oauthClientsSubtitle =>
+      'Manage external apps connected to your Sell-Ox account.';
+
+  @override
+  String get oauthClientsEmpty => 'No AI assistants connected yet.';
+
+  @override
+  String get oauthClientDisconnect => 'Disconnect';
+
+  @override
+  String oauthClientDisconnectConfirm(String clientName) {
+    return 'Disconnect $clientName? It will immediately lose access to your account.';
+  }
+
+  @override
+  String oauthClientLastUsed(String time) {
+    return 'Last used $time';
+  }
+
+  @override
+  String get oauthScopeWriteBadge => 'Write access';
+
+  @override
+  String get oauthScopeListingsWrite => 'Draft & edit listings';
+
+  @override
+  String get oauthScopeOffersWrite => 'Prepare offers';
+
+  @override
+  String get oauthScopeAlertsWrite => 'Manage alerts';
+
+  @override
+  String get videoTitle => 'Short Video';
+
+  @override
+  String get videoAddButton => 'Add Short Video';
+
+  @override
+  String get videoRecordButton => 'Record Video';
+
+  @override
+  String get videoPickButton => 'Choose from Gallery';
+
+  @override
+  String videoDurationLimitHint(int seconds) {
+    return 'Up to ${seconds}s short video';
+  }
+
+  @override
+  String get videoUploading => 'Uploading video...';
+
+  @override
+  String get videoProcessing => 'Processing video...';
+
+  @override
+  String get videoReady => 'Video ready';
+
+  @override
+  String get videoRemoveButton => 'Remove Video';
+
+  @override
+  String get videoPlaySemantic => 'Play video';
+
+  @override
+  String get videoPauseSemantic => 'Pause video';
+
+  @override
+  String get videoMuteSemantic => 'Mute video';
+
+  @override
+  String get videoUnmuteSemantic => 'Unmute video';
+
+  @override
+  String videoErrorTooLong(int seconds) {
+    return 'Video must be $seconds seconds or shorter.';
+  }
+
+  @override
+  String get videoErrorUploadFailed => 'Video upload failed. Please try again.';
 }

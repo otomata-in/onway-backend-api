@@ -82,11 +82,7 @@ const searchImageRoutes: FastifyPluginAsync<ImageSearchRoutesOptions> = async (
   const typed = app.withTypeProvider<ZodTypeProvider>();
   const provider =
     opts.intelligenceProvider ??
-    createIntelligenceProvider({
-      NODE_ENV: app.config.NODE_ENV,
-      AI_PROVIDER: app.config.AI_PROVIDER,
-      GEMINI_API_KEY: app.config.GEMINI_API_KEY,
-    });
+    createIntelligenceProvider(app.config);
 
   // Accept raw image uploads just to reject disallowed MIME types cleanly with 415.
   for (const rawType of ['image/svg+xml', 'text/plain', 'application/octet-stream']) {

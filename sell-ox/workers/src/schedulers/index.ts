@@ -88,6 +88,25 @@ export {
   type Phase2SchedulerSpec,
   type SchedulerRegistrationResult,
 } from './p2Schedulers.js';
+export {
+  KYC_RETENTION_CRON_PATTERN,
+  KYC_RETENTION_QUEUE_NAME,
+  KYC_RETENTION_SCHEDULER_ID,
+  PHASE3_SCHEDULER_SPECS,
+  VISIT_REMINDER_CRON_PATTERN,
+  VISIT_REMINDER_QUEUE_NAME,
+  VISIT_REMINDER_SCHEDULER_ID,
+  registerAllPhase3Schedulers,
+  registerKycRetentionScheduler,
+  registerVisitReminderScheduler,
+  type AllPhase3SchedulerQueues,
+  type KycRetentionSchedulerQueueLike,
+  type Phase3SchedulerSpec,
+  type RegisterAllPhase3SchedulersOptions,
+  type RegisterKycRetentionSchedulerOptions,
+  type RegisterVisitReminderSchedulerOptions,
+  type VisitReminderSchedulerQueueLike,
+} from './p3Schedulers.js';
 
 export interface Phase1SchedulerSpec {
   readonly queueName:

@@ -7,6 +7,7 @@ import {
   computeBackoffDelayMs,
   cosineSimilarity,
   createIntelligenceProvider,
+  GeminiIntelligenceProvider,
   deterministicUnitVector,
   IntelligenceError,
   isRetryableIntelligenceError,
@@ -412,13 +413,22 @@ describe('MockIntelligenceProvider — Kerala fixtures, NL parsing, embeddings &
         AI_PROVIDER: 'gemini',
       }),
     ).toThrow(/GEMINI_API_KEY is required/);
-    expect(() =>
-      createIntelligenceProvider({
-        NODE_ENV: 'production',
-        AI_PROVIDER: 'gemini',
-        GEMINI_API_KEY: 'live-key',
-      }),
-    ).toThrow(/Live GeminiIntelligenceProvider/);
+    const live = createIntelligenceProvider({
+      NODE_ENV: 'production',
+      AI_PROVIDER: 'gemini',
+      GEMINI_API_KEY: 'live-key',
+      GEMINI_TEXT_MODEL: 'custom-text-model',
+    });
+    expect(live.inner).toBeInstanceOf(GeminiIntelligenceProvider);
+    expect(await live.checkHealth()).toMatchObject({
+      provider: 'gemini',
+      healthy: true,
+      textModel: 'custom-text-model',
+    });
+    // Outside production, gemini without a key still runs on the deterministic mock.
+    expect(
+      createIntelligenceProvider({ NODE_ENV: 'development', AI_PROVIDER: 'gemini' }).inner,
+    ).toBeInstanceOf(MockIntelligenceProvider);
 
     const fakeGemini = new MockIntelligenceProvider({ faultMode: () => 'none' });
     const wrappedCustom = createIntelligenceProvider({

@@ -63,11 +63,7 @@ const aiChatRoutes: FastifyPluginAsync<AiChatRoutesOptions> = async (
   const typed = app.withTypeProvider<ZodTypeProvider>();
   const provider =
     opts.intelligenceProvider ??
-    createIntelligenceProvider({
-      NODE_ENV: app.config.NODE_ENV,
-      AI_PROVIDER: app.config.AI_PROVIDER,
-      GEMINI_API_KEY: app.config.GEMINI_API_KEY,
-    });
+    createIntelligenceProvider(app.config);
 
   typed.route({
     method: 'POST',

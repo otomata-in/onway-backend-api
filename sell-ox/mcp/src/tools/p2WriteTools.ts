@@ -21,8 +21,13 @@
  */
 
 import { z } from 'zod';
+import {
+  type AgentActionKind,
+  MAX_BATCH_LISTING_DRAFTS,
+} from '@sellox/contracts';
 import type { McpScope } from '@sellox/contracts/core';
 import type { McpAuditWriter } from '../audit/audit-writer.js';
+import type { ClientPolicyResolver } from '../auth/clientPolicy.js';
 import {
   type InternalBridgeCallMeta,
   type InternalMcpBridgeClient,
@@ -46,9 +51,10 @@ export interface Phase2WriteToolDeps {
   readonly bridgeClient: InternalMcpBridgeClient;
   readonly auditWriter?: McpAuditWriter;
   readonly elicitationHandler?: ElicitationHandler;
+  readonly clientPolicyResolver?: ClientPolicyResolver;
 }
 
-function toBridgeMeta(
+export function toBridgeMeta(
   ctx: McpToolExecutionContext,
   idempotencyKey?: string,
 ): InternalBridgeCallMeta {
@@ -62,7 +68,7 @@ function toBridgeMeta(
   };
 }
 
-function mapBridgeErrorToToolResult(err: unknown, requestId: string): McpToolCallResult {
+export function mapBridgeErrorToToolResult(err: unknown, requestId: string): McpToolCallResult {
   if (err instanceof InternalMcpBridgeError) {
     return buildMcpToolErrorResult({
       code:
@@ -85,22 +91,60 @@ function mapBridgeErrorToToolResult(err: unknown, requestId: string): McpToolCal
   });
 }
 
-async function runHitlAction(params: {
+export async function runHitlAction(params: {
   readonly toolName: string;
   readonly actionType: string;
-  readonly targetType: 'listing' | 'offer' | 'conversation';
+  readonly actionKind?: AgentActionKind;
+  readonly riskTier?: 'LOW_RISK' | 'HIGH_RISK';
+  readonly targetType: 'listing' | 'offer' | 'conversation' | 'saved_search' | 'watchlist';
   readonly targetId?: string | null;
   readonly summary: string;
   readonly requiredScopes: readonly McpScope[];
   readonly payload: Record<string, unknown>;
+  readonly extraStructuredFields?: Record<string, unknown>;
   readonly idempotencyKey?: string;
+  readonly disableInlineElicitation?: boolean;
+  readonly skipPolicyEvaluation?: boolean;
   readonly ctx: McpToolExecutionContext;
   readonly deps: Phase2WriteToolDeps;
 }): Promise<McpToolCallResult> {
   const startedAt = Date.now();
   try {
+    let disableElicitation = params.disableInlineElicitation ?? false;
+
+    if (!params.skipPolicyEvaluation && params.deps.clientPolicyResolver) {
+      const policyDecision = await params.deps.clientPolicyResolver.evaluateToolCall({
+        principal: params.ctx.principal,
+        toolName: params.toolName,
+        riskTier: params.riskTier ?? 'HIGH_RISK',
+        ...(params.actionKind !== undefined ? { actionKind: params.actionKind } : {}),
+        requiredScopes: params.requiredScopes,
+        requestId: params.ctx.requestId,
+      });
+
+      if (!policyDecision.allowed) {
+        params.deps.auditWriter?.enqueue({
+          userId: params.ctx.principal.userId,
+          clientId: params.ctx.principal.clientId,
+          apiTokenId: params.ctx.principal.tokenId,
+          toolName: params.toolName,
+          scopesUsed: params.requiredScopes,
+          durationMs: Date.now() - startedAt,
+          resultCount: 0,
+          statusCode: 'ERROR',
+          errorCode: 'FORBIDDEN',
+          args: params.payload,
+        });
+        return policyDecision.errorResult;
+      }
+
+      if (policyDecision.disableInlineElicitation) {
+        disableElicitation = true;
+      }
+    }
+
     const confirmation = await tryElicitationOrFallback({
-      supportsElicitation: params.ctx.session.supportsElicitation,
+      supportsElicitation: !disableElicitation && params.ctx.session.supportsElicitation,
       message: params.summary,
       elicitationHandler: params.deps.elicitationHandler,
     });
@@ -177,6 +221,7 @@ async function runHitlAction(params: {
         expiresAt: action.expiresAt ?? null,
         summary: action.summary,
         confirmationMode: confirmation.mode,
+        ...(params.extraStructuredFields ?? {}),
       }),
     };
   } catch (err) {
@@ -200,33 +245,36 @@ export function registerPhase2WriteTools(
   registry: McpToolRegistry,
   deps: Phase2WriteToolDeps,
 ): McpToolRegistry {
-  // --- Direct low-risk writes ---
+  // --- Direct low-risk writes (policy-aware: NEVER_ALLOW -> 403 FORBIDDEN, ALWAYS_ASK -> APPROVAL_REQUIRED) ---
 
-  registerMcpTool(registry, {
-    name: 'create_listing_draft',
-    description: 'Creates a private DRAFT listing via the internal API bridge (low-risk direct write, not publicly visible).',
-    phase: 2,
-    isWrite: true,
-    allowAnonymous: false,
-    requiredScopes: ['listings:write'],
-    inputJsonSchema: {
-      type: 'object',
-      additionalProperties: false,
-      required: ['modeKey', 'categoryKey', 'title', 'priceInr'],
-      properties: {
-        modeKey: { type: 'string' },
-        categoryKey: { type: 'string' },
-        listingType: { type: 'string', enum: ['SALE', 'RENT', 'GIVEAWAY'], default: 'SALE' },
-        title: { type: 'string', minLength: 3, maxLength: 120 },
-        description: { type: 'string', maxLength: 4000 },
-        priceInr: { type: 'number', min: 0 },
-        condition: { type: 'string' },
-        locality: { type: 'string' },
-        attributes: { type: 'object' },
-        idempotencyKey: { type: 'string' },
-      },
-    },
-    inputSchema: z
+  const SingleListingDraftItemInputSchema = z
+    .object({
+      clientRefId: z.string().trim().min(1).max(64).optional(),
+      modeKey: z.string().min(1).optional(),
+      categoryKey: z.string().min(1),
+      listingType: z.enum(['SALE', 'RENT', 'GIVEAWAY']).default('SALE'),
+      title: z.string().trim().min(3).max(120),
+      description: z.string().max(4000).optional(),
+      priceInr: z.number().min(0),
+      negotiable: z.boolean().optional(),
+      openToExchange: z.boolean().optional(),
+      condition: z.string().nullable().optional(),
+      locality: z.string().optional(),
+      localityId: z.string().uuid().optional(),
+      location: z
+        .object({
+          lat: z.number().min(-90).max(90),
+          lng: z.number().min(-180).max(180),
+        })
+        .optional(),
+      locationPrecision: z.enum(['EXACT', 'APPROXIMATE']).optional(),
+      attributes: z.record(z.string(), z.unknown()).optional(),
+      mediaIds: z.array(z.string().uuid()).max(16).optional(),
+    })
+    .strict();
+
+  const CreateListingDraftToolSchema = z.union([
+    z
       .object({
         modeKey: z.string().min(1),
         categoryKey: z.string().min(1),
@@ -240,9 +288,144 @@ export function registerPhase2WriteTools(
         idempotencyKey: z.string().min(1).max(128).optional(),
       })
       .strict(),
+    z
+      .object({
+        items: z
+          .array(SingleListingDraftItemInputSchema)
+          .min(1, 'Batch create_listing_draft requires at least 1 item')
+          .max(
+            MAX_BATCH_LISTING_DRAFTS,
+            `Batch create_listing_draft exceeds maximum of ${MAX_BATCH_LISTING_DRAFTS} items`,
+          ),
+        source: z.enum(['CSV_IMPORT', 'MCP_BATCH', 'DEALER_API']).default('MCP_BATCH').optional(),
+        idempotencyKey: z.string().min(1).max(128).optional(),
+      })
+      .strict(),
+  ]);
+
+  registerMcpTool(registry, {
+    name: 'create_listing_draft',
+    description:
+      'Creates a private DRAFT listing (or batch of up to 50 private DRAFT listings via `items`) via the internal API bridge.',
+    phase: 2,
+    isWrite: true,
+    allowAnonymous: false,
+    requiredScopes: ['listings:write'],
+    inputJsonSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        modeKey: { type: 'string' },
+        categoryKey: { type: 'string' },
+        listingType: { type: 'string', enum: ['SALE', 'RENT', 'GIVEAWAY'], default: 'SALE' },
+        title: { type: 'string', minLength: 3, maxLength: 120 },
+        description: { type: 'string', maxLength: 4000 },
+        priceInr: { type: 'number', min: 0 },
+        condition: { type: 'string' },
+        locality: { type: 'string' },
+        attributes: { type: 'object' },
+        items: {
+          type: 'array',
+          minItems: 1,
+          maxItems: MAX_BATCH_LISTING_DRAFTS,
+          items: { type: 'object' },
+        },
+        source: { type: 'string', enum: ['CSV_IMPORT', 'MCP_BATCH', 'DEALER_API'] },
+        idempotencyKey: { type: 'string' },
+      },
+    },
+    inputSchema: CreateListingDraftToolSchema,
     async handler(args, ctx) {
       const startedAt = Date.now();
+      const isBatch = 'items' in args;
+
+      if (deps.clientPolicyResolver) {
+        const policyDecision = await deps.clientPolicyResolver.evaluateToolCall({
+          principal: ctx.principal,
+          toolName: 'create_listing_draft',
+          riskTier: 'LOW_RISK',
+          requiredScopes: ['listings:write'],
+          requestId: ctx.requestId,
+        });
+
+        if (!policyDecision.allowed) {
+          deps.auditWriter?.enqueue({
+            userId: ctx.principal.userId,
+            clientId: ctx.principal.clientId,
+            apiTokenId: ctx.principal.tokenId,
+            toolName: 'create_listing_draft',
+            scopesUsed: ['listings:write'],
+            durationMs: Date.now() - startedAt,
+            resultCount: 0,
+            statusCode: 'ERROR',
+            errorCode: 'FORBIDDEN',
+            args,
+          });
+          return policyDecision.errorResult;
+        }
+
+        if (policyDecision.decision === 'REQUIRE_APPROVAL') {
+          return runHitlAction({
+            toolName: 'create_listing_draft',
+            actionType: isBatch ? 'BATCH_CREATE_LISTING_DRAFTS' : 'CREATE_LISTING_DRAFT',
+            riskTier: 'LOW_RISK',
+            targetType: 'listing',
+            targetId: null,
+            summary: isBatch
+              ? `Create ${args.items.length} listing drafts`
+              : `Create listing draft "${args.title}"`,
+            requiredScopes: ['listings:write'],
+            payload: isBatch
+              ? { items: args.items, source: args.source ?? 'MCP_BATCH' }
+              : { ...args },
+            idempotencyKey: args.idempotencyKey,
+            disableInlineElicitation: policyDecision.disableInlineElicitation,
+            skipPolicyEvaluation: true,
+            ctx,
+            deps,
+          });
+        }
+      }
+
       try {
+        if (isBatch) {
+          const batchCreated = await deps.bridgeClient.createListingDraftsBatch(
+            {
+              items: args.items,
+              source: args.source ?? 'MCP_BATCH',
+            },
+            toBridgeMeta(ctx, args.idempotencyKey),
+          );
+          deps.auditWriter?.enqueue({
+            userId: ctx.principal.userId,
+            clientId: ctx.principal.clientId,
+            apiTokenId: ctx.principal.tokenId,
+            toolName: 'create_listing_draft',
+            scopesUsed: ['listings:write'],
+            durationMs: Date.now() - startedAt,
+            resultCount: batchCreated.createdCount,
+            statusCode: 'OK',
+            errorCode: null,
+            args,
+          });
+          return {
+            isError: false,
+            content: [
+              {
+                type: 'text',
+                text: `Created ${batchCreated.createdCount} private listing drafts (${batchCreated.failedCount} failed).`,
+              },
+            ],
+            structuredContent: redactToolResponse({
+              status: 'BATCH_DRAFTS_CREATED',
+              createdCount: batchCreated.createdCount,
+              failedCount: batchCreated.failedCount,
+              created: batchCreated.created,
+              errors: batchCreated.errors,
+            }),
+          };
+        }
+
         const created = await deps.bridgeClient.createListingDraft(
           args,
           toBridgeMeta(ctx, args.idempotencyKey),
@@ -301,6 +484,51 @@ export function registerPhase2WriteTools(
       .strict(),
     async handler(args, ctx) {
       const startedAt = Date.now();
+      if (deps.clientPolicyResolver) {
+        const policyDecision = await deps.clientPolicyResolver.evaluateToolCall({
+          principal: ctx.principal,
+          toolName: 'save_search',
+          riskTier: 'LOW_RISK',
+          requiredScopes: ['alerts:write'],
+          requestId: ctx.requestId,
+        });
+        if (!policyDecision.allowed) {
+          deps.auditWriter?.enqueue({
+            userId: ctx.principal.userId,
+            clientId: ctx.principal.clientId,
+            apiTokenId: ctx.principal.tokenId,
+            toolName: 'save_search',
+            scopesUsed: ['alerts:write'],
+            durationMs: Date.now() - startedAt,
+            resultCount: 0,
+            statusCode: 'ERROR',
+            errorCode: 'FORBIDDEN',
+            args,
+          });
+          return policyDecision.errorResult;
+        }
+        if (policyDecision.decision === 'REQUIRE_APPROVAL') {
+          return runHitlAction({
+            toolName: 'save_search',
+            actionType: 'SAVE_SEARCH',
+            riskTier: 'LOW_RISK',
+            targetType: 'saved_search',
+            targetId: null,
+            summary: `Save search "${args.name}"`,
+            requiredScopes: ['alerts:write'],
+            payload: {
+              name: args.name,
+              filters: args.filters,
+              alertEnabled: args.alertEnabled,
+            },
+            idempotencyKey: args.idempotencyKey,
+            disableInlineElicitation: policyDecision.disableInlineElicitation,
+            skipPolicyEvaluation: true,
+            ctx,
+            deps,
+          });
+        }
+      }
       try {
         const saved = await deps.bridgeClient.saveSearch(
           args,
@@ -358,6 +586,50 @@ export function registerPhase2WriteTools(
       .strict(),
     async handler(args, ctx) {
       const startedAt = Date.now();
+      if (deps.clientPolicyResolver) {
+        const policyDecision = await deps.clientPolicyResolver.evaluateToolCall({
+          principal: ctx.principal,
+          toolName: 'watch_listing',
+          riskTier: 'LOW_RISK',
+          requiredScopes: ['alerts:write'],
+          requestId: ctx.requestId,
+        });
+        if (!policyDecision.allowed) {
+          deps.auditWriter?.enqueue({
+            userId: ctx.principal.userId,
+            clientId: ctx.principal.clientId,
+            apiTokenId: ctx.principal.tokenId,
+            toolName: 'watch_listing',
+            scopesUsed: ['alerts:write'],
+            durationMs: Date.now() - startedAt,
+            resultCount: 0,
+            statusCode: 'ERROR',
+            errorCode: 'FORBIDDEN',
+            args,
+          });
+          return policyDecision.errorResult;
+        }
+        if (policyDecision.decision === 'REQUIRE_APPROVAL') {
+          return runHitlAction({
+            toolName: 'watch_listing',
+            actionType: 'WATCH_LISTING',
+            riskTier: 'LOW_RISK',
+            targetType: 'watchlist',
+            targetId: args.listingId,
+            summary:
+              (args.watching ?? true)
+                ? `Watch listing ${args.listingId}`
+                : `Unwatch listing ${args.listingId}`,
+            requiredScopes: ['alerts:write'],
+            payload: { listingId: args.listingId, watching: args.watching ?? true },
+            idempotencyKey: args.idempotencyKey,
+            disableInlineElicitation: policyDecision.disableInlineElicitation,
+            skipPolicyEvaluation: true,
+            ctx,
+            deps,
+          });
+        }
+      }
       try {
         const updated = await deps.bridgeClient.watchListing(
           { listingId: args.listingId, watching: args.watching ?? true },
@@ -424,6 +696,7 @@ export function registerPhase2WriteTools(
       runHitlAction({
         toolName: 'publish_listing',
         actionType: 'PUBLISH_LISTING',
+        actionKind: 'PUBLISH_LISTING',
         targetType: 'listing',
         targetId: args.listingId,
         summary: `Publish listing ${args.listingId}`,
@@ -463,6 +736,7 @@ export function registerPhase2WriteTools(
       runHitlAction({
         toolName: 'update_listing',
         actionType: 'UPDATE_LISTING',
+        actionKind: 'UPDATE_LISTING',
         targetType: 'listing',
         targetId: args.listingId,
         summary: `Update listing ${args.listingId}`,
@@ -502,6 +776,7 @@ export function registerPhase2WriteTools(
       runHitlAction({
         toolName: 'mark_listing_sold',
         actionType: 'MARK_LISTING_SOLD',
+        actionKind: 'MARK_SOLD',
         targetType: 'listing',
         targetId: args.listingId,
         summary: `Mark listing ${args.listingId} as sold`,
@@ -539,6 +814,7 @@ export function registerPhase2WriteTools(
       runHitlAction({
         toolName: 'renew_listing',
         actionType: 'RENEW_LISTING',
+        actionKind: 'RENEW_LISTING',
         targetType: 'listing',
         targetId: args.listingId,
         summary: `Renew listing ${args.listingId}`,
@@ -580,6 +856,7 @@ export function registerPhase2WriteTools(
       runHitlAction({
         toolName: 'send_offer',
         actionType: 'SEND_OFFER',
+        actionKind: 'SEND_OFFER',
         targetType: 'offer',
         targetId: args.listingId,
         summary: `Send offer of ₹${args.amountInr.toLocaleString('en-IN')} on listing ${args.listingId}`,
@@ -619,6 +896,7 @@ export function registerPhase2WriteTools(
       runHitlAction({
         toolName: 'ask_seller_question',
         actionType: 'ASK_SELLER_QUESTION',
+        actionKind: 'ASK_QUESTION',
         targetType: 'conversation',
         targetId: args.listingId,
         summary: `Ask seller a question on listing ${args.listingId}`,

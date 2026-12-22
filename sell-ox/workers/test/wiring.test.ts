@@ -3,12 +3,19 @@ import { QUEUE_NAMES } from '@sellox/contracts/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   type AllPhase1SchedulerQueues,
+  type AllPhase2SchedulerQueues,
+  INTEL_AGGREGATE_CRON_PATTERN,
+  INTEL_AGGREGATE_SCHEDULER_ID,
   type ManagedWorkerLike,
   PHASE1_PROCESSOR_SPECS,
   PHASE1_SCHEDULER_SPECS,
+  PHASE2_PROCESSOR_SPECS,
+  PHASE2_SCHEDULER_SPECS,
   WorkerHost,
   createWorkerHealthServer,
   registerAllPhase1Schedulers,
+  registerAllPhase2Schedulers,
+  registerIntelScheduler,
 } from '../src/index.js';
 
 function createFakeSchedulerQueue() {
@@ -192,6 +199,65 @@ describe('P1-WRK-06: Workers processor registry, singleton schedulers, health se
     for (const worker of fakeWorkers) {
       expect(worker.close).toHaveBeenCalledWith(false);
     }
+  });
+
+  it('defines all 7 canonical Phase 2 BullMQ processor specs with positive concurrencies', () => {
+    const queueNames = PHASE2_PROCESSOR_SPECS.map((s) => s.queueName);
+    expect(queueNames).toEqual([
+      QUEUE_NAMES.LISTING_EMBED,
+      QUEUE_NAMES.AI_LISTING_DRAFT,
+      QUEUE_NAMES.CHAT_RISK_SCAN,
+      QUEUE_NAMES.LISTING_PRICE_EVAL,
+      QUEUE_NAMES.INTEL_AGGREGATE,
+      QUEUE_NAMES.OFFER_EXPIRE,
+      QUEUE_NAMES.AGENT_ACTIONS_EXPIRE,
+    ]);
+    for (const spec of PHASE2_PROCESSOR_SPECS) {
+      expect(spec.concurrency).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it('idempotently upserts Phase 2 singleton Job Schedulers (intelScheduler + p2Schedulers)', async () => {
+    const fixedNow = () => new Date('2026-12-22T06:00:00.000Z');
+    const intelQueue = createFakeSchedulerQueue();
+    const intelSummary = await registerIntelScheduler(intelQueue, { now: fixedNow });
+
+    expect(intelSummary).toEqual({
+      queueName: QUEUE_NAMES.INTEL_AGGREGATE,
+      schedulerId: INTEL_AGGREGATE_SCHEDULER_ID,
+      pattern: INTEL_AGGREGATE_CRON_PATTERN,
+      tz: 'UTC',
+    });
+
+    const p2Queues: AllPhase2SchedulerQueues = {
+      [QUEUE_NAMES.OFFER_EXPIRE]: createFakeSchedulerQueue(),
+      [QUEUE_NAMES.AGENT_ACTIONS_EXPIRE]: createFakeSchedulerQueue(),
+      [QUEUE_NAMES.ALERTS_DIGEST]: createFakeSchedulerQueue(),
+    };
+    const p2Summary = await registerAllPhase2Schedulers(p2Queues, { now: fixedNow });
+
+    expect(p2Summary).toHaveLength(3);
+    expect(PHASE2_SCHEDULER_SPECS).toHaveLength(3);
+    expect(p2Summary).toEqual([
+      {
+        queueName: QUEUE_NAMES.OFFER_EXPIRE,
+        schedulerId: 'offer-expire-singleton',
+        pattern: '*/15 * * * *',
+        tz: 'UTC',
+      },
+      {
+        queueName: QUEUE_NAMES.AGENT_ACTIONS_EXPIRE,
+        schedulerId: 'agent-actions-expire-singleton',
+        pattern: '*/15 * * * *',
+        tz: 'UTC',
+      },
+      {
+        queueName: QUEUE_NAMES.ALERTS_DIGEST,
+        schedulerId: 'alerts-digest-weekly-singleton',
+        pattern: '30 2 * * 1',
+        tz: 'UTC',
+      },
+    ]);
   });
 });
 

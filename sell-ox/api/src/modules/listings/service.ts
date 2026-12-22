@@ -23,6 +23,7 @@ import {
   getSimilarListings,
 } from '@sellox/db';
 import {
+  DRAFT_TITLE_PLACEHOLDER,
   DomainError,
   ListingService,
   createPrismaListingRepository,
@@ -30,6 +31,7 @@ import {
   type PersistedListingRecord,
 } from '@sellox/domain';
 import { ApiHttpError } from '../../plugins/error-handler.js';
+import { assertPetAndWildlifeCompliant } from './batchDraft.js';
 import { buildCompareListingsResponse, parseCompareIds } from './compare.js';
 import { formatShortPriceInr } from '../map/service.js';
 
@@ -339,25 +341,111 @@ export class ListingsApiService {
     return mapDetailRowToDto(row, viewerId);
   }
 
+  /**
+   * Resolves the locality for a pin: the explicit `localityId` when known, otherwise the active
+   * service locality that contains the point (or the nearest one).
+   */
+  private async resolveLocality(
+    location: { readonly lat: number; readonly lng: number },
+    localityId?: string | null,
+  ): Promise<{ localityId: string; localityName: string; district: string } | null> {
+    if (localityId) {
+      const loc = await this.prisma.locality.findUnique({
+        where: { id: localityId },
+        select: { id: true, nameEn: true, district: true },
+      });
+      return loc
+        ? { localityId: loc.id, localityName: loc.nameEn, district: loc.district }
+        : null;
+    }
+    if (typeof this.prisma.$queryRaw !== 'function') {
+      return null;
+    }
+    const rows = await this.prisma
+      .$queryRaw<Array<{ id: string; name_en: string; district: string }>>`
+        SELECT id, name_en, district
+        FROM public.localities
+        WHERE is_service_active = true
+        ORDER BY
+          (CASE
+            WHEN polygon IS NOT NULL
+              AND ST_Contains(
+                polygon::geometry,
+                ST_SetSRID(ST_MakePoint(${location.lng}::double precision, ${location.lat}::double precision), 4326)
+              )
+            THEN 0
+            ELSE 1
+          END) ASC,
+          ST_Distance(
+            centroid,
+            ST_SetSRID(ST_MakePoint(${location.lng}::double precision, ${location.lat}::double precision), 4326)::geography
+          ) ASC
+        LIMIT 1
+      `
+      .catch(() => []);
+    const nearest = rows[0];
+    return nearest && typeof nearest.name_en === 'string' && typeof nearest.district === 'string'
+      ? { localityId: nearest.id, localityName: nearest.name_en, district: nearest.district }
+      : null;
+  }
+
+  /**
+   * Screens the listing as it will look after `patch`. Drafts can start empty, so the pet and
+   * wildlife rules must also run on edits and on publish, not only when the draft is created.
+   */
+  private async assertStoredListingCompliant(
+    userId: string,
+    listingId: string,
+    patch: UpdateListingBody = {},
+  ): Promise<void> {
+    const stored = await this.prisma.listing.findUnique({
+      where: { id: listingId },
+      select: {
+        sellerId: true,
+        categoryKey: true,
+        listingType: true,
+        title: true,
+        description: true,
+        attributes: true,
+      },
+    });
+    // Missing and foreign listings are reported by the domain service.
+    if (!stored || stored.sellerId !== userId) {
+      return;
+    }
+    const categoryKey = patch.categoryKey ?? stored.categoryKey;
+    const storedAttributes =
+      categoryKey === stored.categoryKey &&
+      typeof stored.attributes === 'object' &&
+      stored.attributes !== null &&
+      !Array.isArray(stored.attributes)
+        ? stored.attributes
+        : {};
+    assertPetAndWildlifeCompliant({
+      categoryKey,
+      modeKey: categoryKey.split('.')[0] ?? 'all',
+      listingType: patch.listingType ?? stored.listingType,
+      title: patch.title ?? stored.title,
+      description: patch.description ?? stored.description,
+      attributes: { ...storedAttributes, ...(patch.attributes ?? {}) },
+    });
+  }
+
   public async createDraft(
     userId: string,
     role: MachineContext['actorRole'],
     body: CreateListingDraftBody,
   ): Promise<ListingDetailDto | { id: string; publicCode: string; status: string; version: number; publicPoint: { lat: number; lng: number } }> {
     const modeKey = body.categoryKey.split('.')[0] ?? 'all';
-    let localityName = 'Thiruvananthapuram';
-    let district = 'Thiruvananthapuram';
-
-    if (body.localityId) {
-      const loc = await this.prisma.locality.findUnique({
-        where: { id: body.localityId },
-        select: { nameEn: true, district: true },
-      });
-      if (loc) {
-        localityName = loc.nameEn;
-        district = loc.district;
-      }
-    }
+    assertPetAndWildlifeCompliant({
+      categoryKey: body.categoryKey,
+      modeKey,
+      listingType: body.listingType,
+      ...(body.title !== undefined ? { title: body.title } : {}),
+      ...(body.description !== undefined ? { description: body.description } : {}),
+      attributes: body.attributes,
+    });
+    const locality = await this.resolveLocality(body.location, body.localityId);
 
     let created: PersistedListingRecord;
     try {
@@ -366,11 +454,11 @@ export class ListingsApiService {
           sellerId: userId,
           modeKey,
           categoryKey: body.categoryKey,
-          localityId: body.localityId ?? null,
-          localityName,
-          district,
+          localityId: locality?.localityId ?? body.localityId ?? null,
+          localityName: locality?.localityName ?? 'Thiruvananthapuram',
+          district: locality?.district ?? 'Thiruvananthapuram',
           listingType: body.listingType,
-          title: body.title ?? 'Untitled Draft',
+          title: body.title ?? DRAFT_TITLE_PLACEHOLDER,
           description: body.description ?? '',
           priceInr: body.listingType === 'GIVEAWAY' ? 0 : (body.priceInr ?? 0),
           negotiable: body.negotiable,
@@ -382,6 +470,7 @@ export class ListingsApiService {
           exactLat: body.location.lat,
           exactLng: body.location.lng,
           locationPrecision: body.locationPrecision,
+          ...(body.boundary !== undefined ? { boundary: body.boundary } : {}),
           ...(this.fuzzSecret ? { fuzzSecret: this.fuzzSecret } : {}),
         },
         buildMachineContext(userId, role, this.now()),
@@ -414,6 +503,10 @@ export class ListingsApiService {
     listingId: string,
     body: UpdateListingBody,
   ): Promise<ListingDetailDto> {
+    await this.assertStoredListingCompliant(userId, listingId, body);
+    const locality = body.location
+      ? await this.resolveLocality(body.location, body.localityId)
+      : null;
     try {
       await this.domainService.editListing(
         {
@@ -435,6 +528,8 @@ export class ListingsApiService {
           ...(body.location !== undefined
             ? { exactLat: body.location.lat, exactLng: body.location.lng }
             : {}),
+          ...(locality !== null ? { locality } : {}),
+          ...(body.boundary !== undefined ? { boundary: body.boundary } : {}),
           ...(body.locationPrecision !== undefined
             ? { locationPrecision: body.locationPrecision }
             : {}),
@@ -471,6 +566,7 @@ export class ListingsApiService {
     listingId: string,
     body: PublishListingBody,
   ): Promise<ListingStatusChangeResponse> {
+    await this.assertStoredListingCompliant(userId, listingId);
     try {
       const user = await this.prisma.user.findUnique({
         where: { id: userId },

@@ -14,7 +14,9 @@ import { DomainError } from '../errors/DomainError.js';
 import type { DomainEvent } from '../events/DomainEvent.js';
 import {
   assertHasReadyPhotoForPublish,
+  assertHasTitleForPublish,
   assertListingAttributesMatchSchema,
+  isRealEstateListing,
 } from '../guards/listingGuards.js';
 import {
   createListingDraft,
@@ -118,6 +120,12 @@ export interface ListingServiceResult {
   readonly effects: readonly ListingSideEffect[];
 }
 
+/** GeoJSON plot outline in `[lng, lat]` order. */
+export interface ListingBoundaryGeoJson {
+  readonly type: 'Polygon';
+  readonly coordinates: readonly (readonly (readonly [number, number])[])[];
+}
+
 export interface CreateListingServiceInput {
   readonly id?: string;
   readonly publicCode?: string;
@@ -141,6 +149,8 @@ export interface CreateListingServiceInput {
   readonly locationPrecision?: LocationPrecision;
   readonly fuzzSecret?: string;
   readonly previousListingId?: string | null;
+  /** Plot outline; only stored for `real_estate` listings. */
+  readonly boundary?: ListingBoundaryGeoJson | null;
 }
 
 export interface EditListingServiceInput {
@@ -160,6 +170,14 @@ export interface EditListingServiceInput {
   readonly locationPrecision?: LocationPrecision;
   readonly fuzzSecret?: string;
   readonly prohibitedPrecheckHit?: boolean;
+  /** Locality resolved from the new pin; send together with `exactLat` / `exactLng`. */
+  readonly locality?: {
+    readonly localityId: string | null;
+    readonly localityName: string;
+    readonly district: string;
+  };
+  /** `null` clears the stored outline; omitted leaves it unchanged. */
+  readonly boundary?: ListingBoundaryGeoJson | null;
 }
 
 export interface PublishListingServiceInput {
@@ -204,6 +222,11 @@ export interface ListingTx {
     expectedVersion: number,
     next: PersistedListingRecord,
   ): Promise<PersistedListingRecord | null>;
+  /** Persists or clears the plot outline. Returns `false` when the polygon is not usable. */
+  setListingBoundary(
+    listingId: string,
+    boundary: ListingBoundaryGeoJson | null,
+  ): Promise<boolean>;
   recordPriceHistory(input: {
     readonly listingId: string;
     readonly oldPriceInr: number;
@@ -267,12 +290,33 @@ function assertVersionMatches(current: PersistedListingRecord, expectedVersion?:
   }
 }
 
+async function storeBoundary(
+  tx: ListingTx,
+  listingId: string,
+  boundary: ListingBoundaryGeoJson | null,
+): Promise<void> {
+  if (!(await tx.setListingBoundary(listingId, boundary))) {
+    throw DomainError.validation('Plot boundary is not a valid polygon', [
+      {
+        field: 'boundary',
+        issue: 'invalid_polygon',
+        message: 'Boundary lines must not cross and must enclose an area',
+      },
+    ]);
+  }
+}
+
 async function applyCommandWithCas(
   tx: ListingTx,
   current: PersistedListingRecord,
   command: ListingCommand,
   ctx: MachineContext,
-  extraPatch?: Partial<Pick<PersistedListingRecord, 'openToExchange' | 'updatedAt'>>,
+  extraPatch?: Partial<
+    Pick<
+      PersistedListingRecord,
+      'openToExchange' | 'updatedAt' | 'localityId' | 'localityName' | 'district'
+    >
+  >,
 ): Promise<ListingServiceResult> {
   const transition = transitionListing(current, command, ctx);
   const nextAttrs = withNormalizedArea(
@@ -287,6 +331,13 @@ async function applyCommandWithCas(
     attributes: Object.freeze(nextAttrs),
     ...(extraPatch?.openToExchange !== undefined
       ? { openToExchange: extraPatch.openToExchange }
+      : {}),
+    ...(extraPatch?.localityName !== undefined && extraPatch.district !== undefined
+      ? {
+          localityId: extraPatch.localityId ?? null,
+          localityName: extraPatch.localityName,
+          district: extraPatch.district,
+        }
       : {}),
     updatedAt: extraPatch?.updatedAt ?? ctx.now,
   };
@@ -409,6 +460,9 @@ export class ListingService {
       };
 
       const saved = await tx.createListing(record);
+      if (input.boundary && isRealEstateListing(saved.modeKey, saved.categoryKey)) {
+        await storeBoundary(tx, saved.id, input.boundary);
+      }
       return {
         listing: saved,
         events: transition.events,
@@ -436,6 +490,19 @@ export class ListingService {
         ]);
       }
 
+      const categoryChanged = category.key !== current.categoryKey;
+      const isRealEstate = isRealEstateListing(category.modeKey, category.key);
+      // Before publish the category may change; its mode and FK have to follow it.
+      const editable: PersistedListingRecord =
+        categoryChanged && current.publishedAt === null
+          ? {
+              ...current,
+              modeKey: category.modeKey,
+              categoryId: category.id,
+              ...(isRealEstate ? { condition: null } : {}),
+            }
+          : current;
+
       const readyImageCount = await tx.countReadyImages(current.id);
       const command: ListingCommand = {
         type: 'EDIT',
@@ -460,9 +527,18 @@ export class ListingService {
           : {}),
       };
 
-      return applyCommandWithCas(tx, current, command, ctx, {
+      const result = await applyCommandWithCas(tx, editable, command, ctx, {
         ...(input.openToExchange !== undefined ? { openToExchange: input.openToExchange } : {}),
+        ...(input.locality !== undefined ? input.locality : {}),
       });
+      if (!isRealEstate) {
+        if (categoryChanged) {
+          await storeBoundary(tx, current.id, null);
+        }
+      } else if (input.boundary !== undefined) {
+        await storeBoundary(tx, current.id, input.boundary);
+      }
+      return result;
     });
   }
 
@@ -483,6 +559,7 @@ export class ListingService {
       }
 
       // Validate attributes explicitly before quota/boundary checks so field errors surface cleanly
+      assertHasTitleForPublish(current.title);
       assertListingAttributesMatchSchema(
         current.attributes,
         category.schema,
@@ -1088,6 +1165,11 @@ export function createPrismaListingRepository(prisma: PrismaClient): ListingRepo
             const affected = await trx.$executeRaw(Prisma.sql`
               UPDATE public.listings
               SET
+                mode_key = ${next.modeKey},
+                category_id = ${next.categoryId}::uuid,
+                locality_id = ${next.localityId}::uuid,
+                locality_name = ${next.localityName},
+                district = ${next.district},
                 category_key = ${next.categoryKey},
                 listing_type = ${next.listingType}::"ListingType",
                 status = ${next.status}::"ListingStatus",
@@ -1120,6 +1202,27 @@ export function createPrismaListingRepository(prisma: PrismaClient): ListingRepo
                 AND version = ${expectedVersion}
             `);
             return Number(affected) === 1 ? next : null;
+          },
+
+          async setListingBoundary(listingId, boundary) {
+            if (boundary === null) {
+              await trx.$executeRaw(Prisma.sql`
+                UPDATE public.listings SET boundary = NULL WHERE id = ${listingId}::uuid
+              `);
+              return true;
+            }
+            const affected = await trx.$executeRaw(Prisma.sql`
+              WITH shape AS (
+                SELECT ST_SetSRID(ST_GeomFromGeoJSON(${JSON.stringify(boundary)}::text), 4326) AS geom
+              )
+              UPDATE public.listings l
+              SET boundary = shape.geom::geography
+              FROM shape
+              WHERE l.id = ${listingId}::uuid
+                AND ST_IsValid(shape.geom)
+                AND ST_Area(shape.geom::geography) > 0
+            `);
+            return Number(affected) === 1;
           },
 
           async recordPriceHistory(input) {

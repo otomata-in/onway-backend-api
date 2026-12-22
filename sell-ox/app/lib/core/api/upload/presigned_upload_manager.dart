@@ -87,6 +87,7 @@ class UploadTaskRequest {
     required this.mimeType,
     required this.bytes,
     this.purpose = 'LISTING',
+    this.listingId,
     this.takenInApp = false,
     this.clientExifCapturedAt,
     this.idempotencyKey,
@@ -97,6 +98,9 @@ class UploadTaskRequest {
   final String mimeType;
   final Uint8List bytes;
   final String purpose;
+
+  /// Owning server listing. The API requires it when [purpose] is `LISTING`.
+  final String? listingId;
   final bool takenInApp;
   final DateTime? clientExifCapturedAt;
   final String? idempotencyKey;
@@ -480,6 +484,7 @@ class PresignedUploadManager {
         'mimeType': request.mimeType.trim().toLowerCase(),
         'sizeBytes': request.sizeBytes,
         'purpose': request.purpose,
+        if (request.listingId != null) 'listingId': request.listingId,
         'takenInApp': request.takenInApp,
         if (request.clientExifCapturedAt != null)
           'clientExifCapturedAt':

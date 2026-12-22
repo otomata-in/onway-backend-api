@@ -1051,6 +1051,660 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Verify your phone number before posting a listing.'**
   String get sellVerifyPhonePrompt;
+
+  /// No description provided for @offerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Offers'**
+  String get offerTitle;
+
+  /// No description provided for @offerSendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make an Offer'**
+  String get offerSendTitle;
+
+  /// No description provided for @offerCounterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Counter Offer'**
+  String get offerCounterTitle;
+
+  /// No description provided for @offerAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer amount (₹)'**
+  String get offerAmountLabel;
+
+  /// No description provided for @offerAmountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your offer price'**
+  String get offerAmountHint;
+
+  /// No description provided for @offerAmountInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid offer amount.'**
+  String get offerAmountInvalid;
+
+  /// No description provided for @offerMessageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional note for the seller'**
+  String get offerMessageHint;
+
+  /// No description provided for @offerSubmitButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Offer'**
+  String get offerSubmitButton;
+
+  /// No description provided for @offerCounterButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Counter'**
+  String get offerCounterButton;
+
+  /// No description provided for @offerAcceptButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept Offer'**
+  String get offerAcceptButton;
+
+  /// No description provided for @offerRejectButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline Offer'**
+  String get offerRejectButton;
+
+  /// No description provided for @offerWithdrawButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw Offer'**
+  String get offerWithdrawButton;
+
+  /// No description provided for @offerStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get offerStatusPending;
+
+  /// No description provided for @offerStatusAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted'**
+  String get offerStatusAccepted;
+
+  /// No description provided for @offerStatusRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get offerStatusRejected;
+
+  /// No description provided for @offerStatusCountered.
+  ///
+  /// In en, this message translates to:
+  /// **'Countered'**
+  String get offerStatusCountered;
+
+  /// No description provided for @offerStatusWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawn'**
+  String get offerStatusWithdrawn;
+
+  /// No description provided for @offerStatusExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get offerStatusExpired;
+
+  /// No description provided for @offerExpiresIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer expires in {time}'**
+  String offerExpiresIn(String time);
+
+  /// No description provided for @offerSentConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer sent to the seller.'**
+  String get offerSentConfirmation;
+
+  /// No description provided for @offerAcceptedConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer accepted. Coordinate pickup safely in chat.'**
+  String get offerAcceptedConfirmation;
+
+  /// No description provided for @offerEmptyState.
+  ///
+  /// In en, this message translates to:
+  /// **'No offers yet.'**
+  String get offerEmptyState;
+
+  /// No description provided for @fairPriceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fair-Price Estimate'**
+  String get fairPriceTitle;
+
+  /// No description provided for @fairPriceRangeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Typical range: {low} – {high}'**
+  String fairPriceRangeLabel(String low, String high);
+
+  /// No description provided for @fairPriceMedianLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Market median: {median}'**
+  String fairPriceMedianLabel(String median);
+
+  /// No description provided for @fairPriceIqrLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'IQR (P25–P75): {p25} – {p75}'**
+  String fairPriceIqrLabel(String p25, String p75);
+
+  /// No description provided for @fairPriceComparableCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No comparable listings} =1{Based on 1 comparable listing} other{Based on {count} comparable listings}}'**
+  String fairPriceComparableCount(int count);
+
+  /// No description provided for @fairPriceInsufficientData.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough nearby data for a reliable estimate.'**
+  String get fairPriceInsufficientData;
+
+  /// No description provided for @fairPriceDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimates are based on recent similar listings nearby and may vary by condition.'**
+  String get fairPriceDisclaimer;
+
+  /// No description provided for @fairPriceBelowMedianPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% below market median'**
+  String fairPriceBelowMedianPercent(int percent);
+
+  /// No description provided for @fairPriceAboveMedianPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% above market median'**
+  String fairPriceAboveMedianPercent(int percent);
+
+  /// No description provided for @assistantInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask anything in English or Malayalam...'**
+  String get assistantInputHint;
+
+  /// No description provided for @assistantSendSemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'Send message to assistant'**
+  String get assistantSendSemantic;
+
+  /// No description provided for @assistantThinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking...'**
+  String get assistantThinking;
+
+  /// No description provided for @assistantClearChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear chat'**
+  String get assistantClearChat;
+
+  /// No description provided for @assistantError.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant could not respond right now. Please try again.'**
+  String get assistantError;
+
+  /// No description provided for @assistantWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi! I can search nearby listings, check fair prices, or set alerts for you.'**
+  String get assistantWelcome;
+
+  /// No description provided for @assistantSuggestionNearby.
+  ///
+  /// In en, this message translates to:
+  /// **'Find scooters near Kazhakkoottam'**
+  String get assistantSuggestionNearby;
+
+  /// No description provided for @assistantSuggestionFairPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Is this price fair?'**
+  String get assistantSuggestionFairPrice;
+
+  /// No description provided for @assistantSuggestionAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert me when prices drop'**
+  String get assistantSuggestionAlert;
+
+  /// No description provided for @assistantResultsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No matching listings found} =1{Found 1 matching listing} other{Found {count} matching listings}}'**
+  String assistantResultsCount(int count);
+
+  /// No description provided for @agentActionStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting approval'**
+  String get agentActionStatusPending;
+
+  /// No description provided for @agentActionStatusApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get agentActionStatusApproved;
+
+  /// No description provided for @agentActionStatusRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get agentActionStatusRejected;
+
+  /// No description provided for @agentActionStatusExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get agentActionStatusExpired;
+
+  /// No description provided for @agentActionStatusExecuted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get agentActionStatusExecuted;
+
+  /// No description provided for @agentActionConfirmApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve this AI action?'**
+  String get agentActionConfirmApprove;
+
+  /// No description provided for @agentActionConfirmReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject this AI action?'**
+  String get agentActionConfirmReject;
+
+  /// No description provided for @agentActionEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No AI actions waiting for your approval.'**
+  String get agentActionEmpty;
+
+  /// No description provided for @agentActionRequestedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested by {clientName}'**
+  String agentActionRequestedBy(String clientName);
+
+  /// No description provided for @agentActionExpiresIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires in {time}'**
+  String agentActionExpiresIn(String time);
+
+  /// No description provided for @agentActionHitlNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Write actions from connected AI assistants always require your manual approval.'**
+  String get agentActionHitlNotice;
+
+  /// No description provided for @boostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Boost Listing'**
+  String get boostTitle;
+
+  /// No description provided for @boostSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reach more buyers nearby with promoted placement.'**
+  String get boostSubtitle;
+
+  /// No description provided for @boostPlan3Days.
+  ///
+  /// In en, this message translates to:
+  /// **'3-Day Boost'**
+  String get boostPlan3Days;
+
+  /// No description provided for @boostPlan7Days.
+  ///
+  /// In en, this message translates to:
+  /// **'7-Day Boost'**
+  String get boostPlan7Days;
+
+  /// No description provided for @boostPlanTop7Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Top Slot (7 Days)'**
+  String get boostPlanTop7Days;
+
+  /// No description provided for @boostCheckoutCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to Payment'**
+  String get boostCheckoutCta;
+
+  /// No description provided for @boostActiveLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Boost active'**
+  String get boostActiveLabel;
+
+  /// No description provided for @boostExpiresOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Boost ends {date}'**
+  String boostExpiresOn(String date);
+
+  /// No description provided for @boostFairnessCapNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Fairness cap: at most 2 promoted listings per page.'**
+  String get boostFairnessCapNote;
+
+  /// No description provided for @nudgePriceDropTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested Price Drop'**
+  String get nudgePriceDropTitle;
+
+  /// No description provided for @nudgePriceDropBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower your price to {suggestedPrice} to attract more nearby buyers.'**
+  String nudgePriceDropBody(String suggestedPrice);
+
+  /// No description provided for @nudgePriceDropApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply Price'**
+  String get nudgePriceDropApply;
+
+  /// No description provided for @nudgePriceDropDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get nudgePriceDropDismiss;
+
+  /// No description provided for @scamShieldTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scam Shield Warning'**
+  String get scamShieldTitle;
+
+  /// No description provided for @scamShieldBannerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay safe on Sell-Ox. Never pay in advance or share OTPs before seeing the item.'**
+  String get scamShieldBannerBody;
+
+  /// No description provided for @scamShieldOffPlatformPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Be cautious of requests to pay outside the app or via suspicious links.'**
+  String get scamShieldOffPlatformPayment;
+
+  /// No description provided for @scamShieldOtpWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Never share your OTP, UPI PIN, or bank details with anyone.'**
+  String get scamShieldOtpWarning;
+
+  /// No description provided for @scamShieldAdvanceWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Avoid sending advance deposits or courier fees for unverified items.'**
+  String get scamShieldAdvanceWarning;
+
+  /// No description provided for @scamShieldReportButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Report Suspicious Activity'**
+  String get scamShieldReportButton;
+
+  /// No description provided for @scamShieldSafetyTipsButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety Tips'**
+  String get scamShieldSafetyTipsButton;
+
+  /// No description provided for @scamShieldDismissButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get scamShieldDismissButton;
+
+  /// No description provided for @quietHoursTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet Hours'**
+  String get quietHoursTitle;
+
+  /// No description provided for @quietHoursSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute non-urgent notifications while you rest.'**
+  String get quietHoursSubtitle;
+
+  /// No description provided for @quietHoursToggleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Quiet Hours'**
+  String get quietHoursToggleLabel;
+
+  /// No description provided for @quietHoursStartLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Start time'**
+  String get quietHoursStartLabel;
+
+  /// No description provided for @quietHoursEndLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'End time'**
+  String get quietHoursEndLabel;
+
+  /// No description provided for @quietHoursActiveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are muted until {time}'**
+  String quietHoursActiveHint(String time);
+
+  /// No description provided for @quietHoursSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet Hours updated.'**
+  String get quietHoursSaved;
+
+  /// No description provided for @lowDataModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Low-Data Mode'**
+  String get lowDataModeTitle;
+
+  /// No description provided for @lowDataModeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduce mobile data usage on slower connections.'**
+  String get lowDataModeSubtitle;
+
+  /// No description provided for @lowDataModeToggleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Low-Data Mode'**
+  String get lowDataModeToggleLabel;
+
+  /// No description provided for @lowDataModeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Loads lower-resolution photos, disables video autoplay, and caches map tiles longer.'**
+  String get lowDataModeDescription;
+
+  /// No description provided for @oauthClientsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected AI Assistants'**
+  String get oauthClientsTitle;
+
+  /// No description provided for @oauthClientsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage external apps connected to your Sell-Ox account.'**
+  String get oauthClientsSubtitle;
+
+  /// No description provided for @oauthClientsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No AI assistants connected yet.'**
+  String get oauthClientsEmpty;
+
+  /// No description provided for @oauthClientDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get oauthClientDisconnect;
+
+  /// No description provided for @oauthClientDisconnectConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect {clientName}? It will immediately lose access to your account.'**
+  String oauthClientDisconnectConfirm(String clientName);
+
+  /// No description provided for @oauthClientLastUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Last used {time}'**
+  String oauthClientLastUsed(String time);
+
+  /// No description provided for @oauthScopeWriteBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Write access'**
+  String get oauthScopeWriteBadge;
+
+  /// No description provided for @oauthScopeListingsWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft & edit listings'**
+  String get oauthScopeListingsWrite;
+
+  /// No description provided for @oauthScopeOffersWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Prepare offers'**
+  String get oauthScopeOffersWrite;
+
+  /// No description provided for @oauthScopeAlertsWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage alerts'**
+  String get oauthScopeAlertsWrite;
+
+  /// No description provided for @videoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Short Video'**
+  String get videoTitle;
+
+  /// No description provided for @videoAddButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Short Video'**
+  String get videoAddButton;
+
+  /// No description provided for @videoRecordButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Record Video'**
+  String get videoRecordButton;
+
+  /// No description provided for @videoPickButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from Gallery'**
+  String get videoPickButton;
+
+  /// No description provided for @videoDurationLimitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {seconds}s short video'**
+  String videoDurationLimitHint(int seconds);
+
+  /// No description provided for @videoUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading video...'**
+  String get videoUploading;
+
+  /// No description provided for @videoProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing video...'**
+  String get videoProcessing;
+
+  /// No description provided for @videoReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Video ready'**
+  String get videoReady;
+
+  /// No description provided for @videoRemoveButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Video'**
+  String get videoRemoveButton;
+
+  /// No description provided for @videoPlaySemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'Play video'**
+  String get videoPlaySemantic;
+
+  /// No description provided for @videoPauseSemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause video'**
+  String get videoPauseSemantic;
+
+  /// No description provided for @videoMuteSemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute video'**
+  String get videoMuteSemantic;
+
+  /// No description provided for @videoUnmuteSemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute video'**
+  String get videoUnmuteSemantic;
+
+  /// No description provided for @videoErrorTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Video must be {seconds} seconds or shorter.'**
+  String videoErrorTooLong(int seconds);
+
+  /// No description provided for @videoErrorUploadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Video upload failed. Please try again.'**
+  String get videoErrorUploadFailed;
 }
 
 class _AppLocalizationsDelegate

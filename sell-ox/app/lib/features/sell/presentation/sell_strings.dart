@@ -35,6 +35,15 @@ class SellStrings {
   String get inAppBadge => isMl ? 'ആപ്പ് ക്യാമറ' : 'In-app';
   String get processingBadge => isMl ? 'പ്രോസസ്സിംഗ്...' : 'Processing...';
   String get failedBadge => isMl ? 'പരാജയപ്പെട്ടു' : 'Failed';
+  String get waitingForCategory => isMl
+      ? 'വിഭാഗം തിരഞ്ഞെടുത്താൽ അപ്‌ലോഡ് ചെയ്യും'
+      : 'Uploads after you choose a category';
+  String get waitingToUpload =>
+      isMl ? 'അപ്‌ലോഡിനായി കാത്തിരിക്കുന്നു' : 'Waiting to upload';
+  String get retryUpload => isMl ? 'വീണ്ടും ശ്രമിക്കുക' : 'Retry upload';
+  String get photosInProgress => isMl
+      ? 'ഫോട്ടോകൾ തയ്യാറാകുന്നു. തയ്യാറായാൽ പ്രസിദ്ധീകരിക്കാം.'
+      : 'Your photos are still being prepared. You can publish once they are ready.';
   String get photoHint => isMl
       ? 'കുറഞ്ഞത് 1 ഫോട്ടോ ചേർക്കുക (പരമാവധി 15). ക്രമം മാറ്റാൻ വലിച്ചിടുക.'
       : 'Add at least 1 photo (max 15). Drag tiles to reorder cover photo.';

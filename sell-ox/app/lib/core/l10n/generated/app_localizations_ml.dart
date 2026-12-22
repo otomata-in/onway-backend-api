@@ -570,4 +570,401 @@ class AppLocalizationsMl extends AppLocalizations {
   @override
   String get sellVerifyPhonePrompt =>
       'പരസ്യം ഇടുന്നതിനു മുമ്പ് നിങ്ങളുടെ ഫോൺ നമ്പർ സ്ഥിരീകരിക്കുക.';
+
+  @override
+  String get offerTitle => 'ഓഫറുകൾ';
+
+  @override
+  String get offerSendTitle => 'ഓഫർ നൽകുക';
+
+  @override
+  String get offerCounterTitle => 'പുതിയ ഓഫർ നൽകുക';
+
+  @override
+  String get offerAmountLabel => 'ഓഫർ തുക (₹)';
+
+  @override
+  String get offerAmountHint => 'നിങ്ങളുടെ ഓഫർ വില നൽകുക';
+
+  @override
+  String get offerAmountInvalid => 'ശരിയായ ഓഫർ തുക നൽകുക.';
+
+  @override
+  String get offerMessageHint => 'വിൽപ്പനക്കാരനുള്ള കുറിപ്പ് (നിർബന്ധമില്ല)';
+
+  @override
+  String get offerSubmitButton => 'ഓഫർ അയയ്ക്കുക';
+
+  @override
+  String get offerCounterButton => 'തിരിച്ച് ഓഫർ';
+
+  @override
+  String get offerAcceptButton => 'ഓഫർ സ്വീകരിക്കുക';
+
+  @override
+  String get offerRejectButton => 'ഓഫർ നിരസിക്കുക';
+
+  @override
+  String get offerWithdrawButton => 'ഓഫർ പിൻവലിക്കുക';
+
+  @override
+  String get offerStatusPending => 'കാത്തിരിക്കുന്നു';
+
+  @override
+  String get offerStatusAccepted => 'സ്വീകരിച്ചു';
+
+  @override
+  String get offerStatusRejected => 'നിരസിച്ചു';
+
+  @override
+  String get offerStatusCountered => 'പുതിയ ഓഫർ';
+
+  @override
+  String get offerStatusWithdrawn => 'പിൻവലിച്ചു';
+
+  @override
+  String get offerStatusExpired => 'കാലാവധി കഴിഞ്ഞു';
+
+  @override
+  String offerExpiresIn(String time) {
+    return 'ഓഫർ $time-ൽ കാലഹരണപ്പെടും';
+  }
+
+  @override
+  String get offerSentConfirmation => 'വിൽപ്പനക്കാരന് ഓഫർ അയച്ചു.';
+
+  @override
+  String get offerAcceptedConfirmation =>
+      'ഓഫർ സ്വീകരിച്ചു. ചാറ്റിലൂടെ സുരക്ഷിതമായി വിവരങ്ങൾ കൈമാറുക.';
+
+  @override
+  String get offerEmptyState => 'ഇതുവരെ ഓഫറുകൾ ഒന്നുമില്ല.';
+
+  @override
+  String get fairPriceTitle => 'ന്യായവില കണക്കാക്കൽ';
+
+  @override
+  String fairPriceRangeLabel(String low, String high) {
+    return 'സാധാരണ വിലപരിധി: $low – $high';
+  }
+
+  @override
+  String fairPriceMedianLabel(String median) {
+    return 'വിപണി ശരാശരി: $median';
+  }
+
+  @override
+  String fairPriceIqrLabel(String p25, String p75) {
+    return 'വിലപരിധി IQR (P25–P75): $p25 – $p75';
+  }
+
+  @override
+  String fairPriceComparableCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count സമാന പരസ്യങ്ങളുടെ അടിസ്ഥാനത്തിൽ',
+      one: '1 സമാന പരസ്യത്തിന്റെ അടിസ്ഥാനത്തിൽ',
+      zero: 'സമാനമായ പരസ്യങ്ങൾ ഇല്ല',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fairPriceInsufficientData =>
+      'കൃത്യമായ വില കണക്കാക്കാൻ മതിയായ സമീപ വിവരങ്ങൾ ലഭ്യമല്ല.';
+
+  @override
+  String get fairPriceDisclaimer =>
+      'സമീപത്തുള്ള സമാന പരസ്യങ്ങളെ അടിസ്ഥാനമാക്കിയുള്ള ഏകദേശ വിലയാണ് ഇത്.';
+
+  @override
+  String fairPriceBelowMedianPercent(int percent) {
+    return 'വിപണി വിലയേക്കാൾ $percent% കുറവ്';
+  }
+
+  @override
+  String fairPriceAboveMedianPercent(int percent) {
+    return 'വിപണി വിലയേക്കാൾ $percent% കൂടുതൽ';
+  }
+
+  @override
+  String get assistantInputHint => 'ഇംഗ്ലീഷിലോ മലയാളത്തിലോ എന്തും ചോദിക്കാം...';
+
+  @override
+  String get assistantSendSemantic => 'അസിസ്റ്റന്റിന് സന്ദേശം അയയ്ക്കുക';
+
+  @override
+  String get assistantThinking => 'ആലോചിക്കുന്നു...';
+
+  @override
+  String get assistantClearChat => 'ചാറ്റ് മായ്ക്കുക';
+
+  @override
+  String get assistantError =>
+      'അസിസ്റ്റന്റിന് ഇപ്പോൾ മറുപടി നൽകാനായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.';
+
+  @override
+  String get assistantWelcome =>
+      'നമസ്കാരം! സമീപമുള്ള പരസ്യങ്ങൾ കണ്ടെത്താനും ന്യായവില പരിശോധിക്കാനും അലർട്ടുകൾ സെറ്റ് ചെയ്യാനും ഞാൻ സഹായിക്കാം.';
+
+  @override
+  String get assistantSuggestionNearby =>
+      'കഴക്കൂട്ടത്തിനടുത്തുള്ള സ്കൂട്ടറുകൾ കാണിക്കുക';
+
+  @override
+  String get assistantSuggestionFairPrice => 'ഈ വില ന്യായമാണോ?';
+
+  @override
+  String get assistantSuggestionAlert => 'വില കുറയുമ്പോൾ എന്നെ അറിയിക്കുക';
+
+  @override
+  String assistantResultsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ചേരുന്ന പരസ്യങ്ങൾ കണ്ടെത്തി',
+      one: '1 ചേരുന്ന പരസ്യം കണ്ടെത്തി',
+      zero: 'ചേരുന്ന പരസ്യങ്ങൾ കണ്ടെത്തിയില്ല',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get agentActionStatusPending => 'അനുമതി കാത്തിരിക്കുന്നു';
+
+  @override
+  String get agentActionStatusApproved => 'അംഗീകരിച്ചു';
+
+  @override
+  String get agentActionStatusRejected => 'നിരസിച്ചു';
+
+  @override
+  String get agentActionStatusExpired => 'കാലാവധി കഴിഞ്ഞു';
+
+  @override
+  String get agentActionStatusExecuted => 'പൂർത്തിയായി';
+
+  @override
+  String get agentActionConfirmApprove => 'ഈ AI നടപടി അംഗീകരിക്കണോ?';
+
+  @override
+  String get agentActionConfirmReject => 'ഈ AI നടപടി നിരസിക്കണോ?';
+
+  @override
+  String get agentActionEmpty =>
+      'അനുമതി കാത്തിരിക്കുന്ന AI നടപടികൾ ഒന്നുമില്ല.';
+
+  @override
+  String agentActionRequestedBy(String clientName) {
+    return '$clientName ആവശ്യപ്പെട്ടത്';
+  }
+
+  @override
+  String agentActionExpiresIn(String time) {
+    return '$time-ൽ കാലഹരണപ്പെടും';
+  }
+
+  @override
+  String get agentActionHitlNotice =>
+      'ബന്ധിപ്പിച്ച AI അസിസ്റ്റന്റുകൾ ആവശ്യപ്പെടുന്ന മാറ്റങ്ങൾക്ക് എപ്പോഴും നിങ്ങളുടെ അനുമതി ആവശ്യമാണ്.';
+
+  @override
+  String get boostTitle => 'പരസ്യം ബൂസ്റ്റ് ചെയ്യുക';
+
+  @override
+  String get boostSubtitle =>
+      'പ്രൊമോട്ട് ചെയ്ത സ്ഥലത്തിലൂടെ സമീപമുള്ള കൂടുതൽ വാങ്ങുന്നവരിൽ എത്തുക.';
+
+  @override
+  String get boostPlan3Days => '3 ദിവസത്തെ ബൂസ്റ്റ്';
+
+  @override
+  String get boostPlan7Days => '7 ദിവസത്തെ ബൂസ്റ്റ്';
+
+  @override
+  String get boostPlanTop7Days => 'ടോപ്പ് സ്ലോട്ട് (7 ദിവസം)';
+
+  @override
+  String get boostCheckoutCta => 'പേയ്‌മെന്റിലേക്ക് തുടരുക';
+
+  @override
+  String get boostActiveLabel => 'ബൂസ്റ്റ് സജീവമാണ്';
+
+  @override
+  String boostExpiresOn(String date) {
+    return 'ബൂസ്റ്റ് അവസാനിക്കുന്നത് $date';
+  }
+
+  @override
+  String get boostFairnessCapNote =>
+      'നീതിപൂർവകമായ പരിധി: ഒരു പേജിൽ പരമാവധി 2 പ്രൊമോട്ട് ചെയ്ത പരസ്യങ്ങൾ മാത്രം.';
+
+  @override
+  String get nudgePriceDropTitle => 'വില കുറയ്ക്കാനുള്ള നിർദേശം';
+
+  @override
+  String nudgePriceDropBody(String suggestedPrice) {
+    return 'കൂടുതൽ വാങ്ങുന്നവരെ ആകർഷിക്കാൻ വില $suggestedPrice ആക്കി കുറയ്ക്കുക.';
+  }
+
+  @override
+  String get nudgePriceDropApply => 'വില പ്രയോഗിക്കുക';
+
+  @override
+  String get nudgePriceDropDismiss => 'ഒഴിവാക്കുക';
+
+  @override
+  String get scamShieldTitle => 'സ്കാം ഷീൽഡ് മുന്നറിയിപ്പ്';
+
+  @override
+  String get scamShieldBannerBody =>
+      'Sell-Ox-ൽ സുരക്ഷിതമായിരിക്കുക. സാധനം കാണാതെ മുൻകൂർ പണം നൽകുകയോ OTP പങ്കിടുകയോ ചെയ്യരുത്.';
+
+  @override
+  String get scamShieldOffPlatformPayment =>
+      'ആപ്പിന് പുറത്ത് പണം അയയ്ക്കാനും സംശയാസ്പദമായ ലിങ്കുകളിൽ ക്ലിക്ക് ചെയ്യാനും ആവശ്യപ്പെട്ടാൽ ജാഗ്രത പാലിക്കുക.';
+
+  @override
+  String get scamShieldOtpWarning =>
+      'നിങ്ങളുടെ OTP, UPI PIN, ബാങ്ക് വിവരങ്ങൾ എന്നിവ ആരോടും പങ്കിടരുത്.';
+
+  @override
+  String get scamShieldAdvanceWarning =>
+      'സ്ഥിരീകരിക്കാത്ത പരസ്യങ്ങൾക്ക് അഡ്വാൻസ് തുകയോ കൊറിയർ ചാർജോ നൽകരുത്.';
+
+  @override
+  String get scamShieldReportButton =>
+      'സംശയാസ്പദമായ പ്രവർത്തനം റിപ്പോർട്ട് ചെയ്യുക';
+
+  @override
+  String get scamShieldSafetyTipsButton => 'സുരക്ഷാ നിർദേശങ്ങൾ';
+
+  @override
+  String get scamShieldDismissButton => 'മനസ്സിലായി';
+
+  @override
+  String get quietHoursTitle => 'ശാന്ത സമയം';
+
+  @override
+  String get quietHoursSubtitle =>
+      'വിശ്രമിക്കുമ്പോൾ അടിയന്തരമല്ലാത്ത നോട്ടിഫിക്കേഷനുകൾ നിശബ്ദമാക്കുക.';
+
+  @override
+  String get quietHoursToggleLabel => 'ശാന്ത സമയം ഓൺ ചെയ്യുക';
+
+  @override
+  String get quietHoursStartLabel => 'തുടങ്ങുന്ന സമയം';
+
+  @override
+  String get quietHoursEndLabel => 'അവസാനിക്കുന്ന സമയം';
+
+  @override
+  String quietHoursActiveHint(String time) {
+    return '$time വരെ നോട്ടിഫിക്കേഷനുകൾ നിശബ്ദമാണ്';
+  }
+
+  @override
+  String get quietHoursSaved => 'ശാന്ത സമയം അപ്ഡേറ്റ് ചെയ്തു.';
+
+  @override
+  String get lowDataModeTitle => 'ലോ-ഡേറ്റ മോഡ്';
+
+  @override
+  String get lowDataModeSubtitle =>
+      'വേഗത കുറഞ്ഞ ഇന്റർനെറ്റിൽ ഡേറ്റ ഉപയോഗം കുറയ്ക്കുക.';
+
+  @override
+  String get lowDataModeToggleLabel => 'ലോ-ഡേറ്റ മോഡ് ഓൺ ചെയ്യുക';
+
+  @override
+  String get lowDataModeDescription =>
+      'ചെറിയ ചിത്രങ്ങൾ ലോഡ് ചെയ്യുകയും വീഡിയോ ഓട്ടോപ്ലേ നിർത്തുകയും മാപ്പ് കൂടുതൽ നേരം സേവ് ചെയ്യുകയും ചെയ്യും.';
+
+  @override
+  String get oauthClientsTitle => 'ബന്ധിപ്പിച്ച AI അസിസ്റ്റന്റുകൾ';
+
+  @override
+  String get oauthClientsSubtitle =>
+      'നിങ്ങളുടെ Sell-Ox അക്കൗണ്ടുമായി ബന്ധിപ്പിച്ച ആപ്പുകൾ നിയന്ത്രിക്കുക.';
+
+  @override
+  String get oauthClientsEmpty =>
+      'ഇതുവരെ AI അസിസ്റ്റന്റുകൾ ഒന്നും ബന്ധിപ്പിച്ചിട്ടില്ല.';
+
+  @override
+  String get oauthClientDisconnect => 'വിച്ഛേദിക്കുക';
+
+  @override
+  String oauthClientDisconnectConfirm(String clientName) {
+    return '$clientName വിച്ഛേദിക്കണോ? നിങ്ങളുടെ അക്കൗണ്ടിലേക്കുള്ള ആക്‌സസ് ഉടൻ നഷ്ടമാകും.';
+  }
+
+  @override
+  String oauthClientLastUsed(String time) {
+    return 'അവസാനം ഉപയോഗിച്ചത് $time';
+  }
+
+  @override
+  String get oauthScopeWriteBadge => 'എഴുതാൻ അനുമതി';
+
+  @override
+  String get oauthScopeListingsWrite =>
+      'പരസ്യങ്ങൾ തയ്യാറാക്കുകയും തിരുത്തുകയും ചെയ്യുക';
+
+  @override
+  String get oauthScopeOffersWrite => 'ഓഫറുകൾ തയ്യാറാക്കുക';
+
+  @override
+  String get oauthScopeAlertsWrite => 'അലർട്ടുകൾ നിയന്ത്രിക്കുക';
+
+  @override
+  String get videoTitle => 'ഹ്രസ്വ വീഡിയോ';
+
+  @override
+  String get videoAddButton => 'ഹ്രസ്വ വീഡിയോ ചേർക്കുക';
+
+  @override
+  String get videoRecordButton => 'വീഡിയോ റെക്കോർഡ് ചെയ്യുക';
+
+  @override
+  String get videoPickButton => 'ഗാലറിയിൽ നിന്ന് തിരഞ്ഞെടുക്കുക';
+
+  @override
+  String videoDurationLimitHint(int seconds) {
+    return 'പരമാവധി $seconds സെക്കൻഡ് വീഡിയോ';
+  }
+
+  @override
+  String get videoUploading => 'വീഡിയോ അപ്‌ലോഡ് ചെയ്യുന്നു...';
+
+  @override
+  String get videoProcessing => 'വീഡിയോ പ്രോസസ്സ് ചെയ്യുന്നു...';
+
+  @override
+  String get videoReady => 'വീഡിയോ തയ്യാറായി';
+
+  @override
+  String get videoRemoveButton => 'വീഡിയോ നീക്കം ചെയ്യുക';
+
+  @override
+  String get videoPlaySemantic => 'വീഡിയോ പ്ലേ ചെയ്യുക';
+
+  @override
+  String get videoPauseSemantic => 'വീഡിയോ താൽക്കാലികമായി നിർത്തുക';
+
+  @override
+  String get videoMuteSemantic => 'ശബ്ദം നിർത്തുക';
+
+  @override
+  String get videoUnmuteSemantic => 'ശബ്ദം ഓൺ ചെയ്യുക';
+
+  @override
+  String videoErrorTooLong(int seconds) {
+    return 'വീഡിയോ $seconds സെക്കൻഡോ അതിൽ കുറവോ ആയിരിക്കണം.';
+  }
+
+  @override
+  String get videoErrorUploadFailed =>
+      'വീഡിയോ അപ്‌ലോഡ് പരാജയപ്പെട്ടു. ദയവായി വീണ്ടും ശ്രമിക്കുക.';
 }

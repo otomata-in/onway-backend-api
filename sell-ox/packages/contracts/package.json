@@ -20,7 +20,8 @@
   },
   "files": [
     "dist",
-    "openapi.json"
+    "openapi.json",
+    "openapi_public.json"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -29,6 +30,7 @@
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
     "openapi:generate": "tsx src/openapi.ts --write",
+    "openapi:public:generate": "tsx src/openapiPublic.ts --write",
     "codegen:dart": "tsx ../../tooling/scripts/gen-dart-contracts.ts"
   },
   "dependencies": {

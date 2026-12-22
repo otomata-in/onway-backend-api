@@ -3,6 +3,7 @@ packages:
   - 'workers'
   - 'mcp'
   - 'admin'
+  - 'web'
   - 'packages/*'
 allowBuilds:
   '@prisma/client': true

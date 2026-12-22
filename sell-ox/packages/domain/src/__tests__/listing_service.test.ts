@@ -101,6 +101,8 @@ class FakeListingRepo implements ListingRepository {
     oldPriceInr: number;
     newPriceInr: number;
   }> = [];
+  public readonly boundaries = new Map<string, unknown>();
+  public boundaryValid = true;
   public inBoundary = true;
   public activeCountOverride: number | null = null;
   public publishesLast24hOverride: number | null = null;
@@ -163,6 +165,10 @@ class FakeListingRepo implements ListingRepository {
         if (!cur || cur.version !== expectedVersion) return null;
         this.listings.set(id, next);
         return next;
+      },
+      setListingBoundary: async (id, boundary) => {
+        this.boundaries.set(id, boundary);
+        return this.boundaryValid;
       },
       recordPriceHistory: async (input) => {
         this.priceHistory.push({
@@ -245,13 +251,121 @@ describe('ListingService (P1-DOM-02)', () => {
           description: 'Mint condition',
           priceInr: 55_000,
           condition: 'LIKE_NEW',
-          attributes: { brand: 'Apple' }, // missing storage_gb
+          attributes: { brand: 'Apple', storage_gb: 2 }, // below the 8 GB minimum
           exactLat: 8.5581,
           exactLng: 76.8816,
         },
         makeCtx('seller-1'),
       ),
     ).rejects.toSatisfy((err: unknown) => isDomainError(err) && err.code === 'VALIDATION_ERROR');
+  });
+
+  describe('incomplete drafts', () => {
+    const minimal = {
+      sellerId: 'seller-1',
+      modeKey: 'gadgets',
+      categoryKey: 'gadgets.phone',
+      localityId: 'loc-old',
+      localityName: 'Kazhakkoottam',
+      district: 'Thiruvananthapuram',
+      listingType: 'SALE' as const,
+      title: 'Untitled Draft',
+      description: '',
+      priceInr: 0,
+      condition: null,
+      exactLat: 8.5581,
+      exactLng: 76.8816,
+    };
+
+    it('saves a category-only draft, then blocks publish until every field is filled in', async () => {
+      const repo = new FakeListingRepo();
+      const service = new ListingService({ repo });
+      const { listing } = await service.createDraft(minimal, makeCtx('seller-1'));
+      expect(listing.status).toBe('DRAFT');
+      repo.media.set(listing.id, [
+        { id: 'm-1', listingId: listing.id, type: 'IMAGE', status: 'READY' },
+      ]);
+
+      const publish = () =>
+        service.publishListing({ listingId: listing.id }, makeCtx('seller-1'));
+      const fill = (patch: Record<string, unknown>) =>
+        service.editListing({ listingId: listing.id, ...patch }, makeCtx('seller-1'));
+      const missing = async () => {
+        const err: unknown = await publish().catch((e: unknown) => e);
+        return isDomainError(err) ? (err.details ?? []).map((d) => d.field) : err;
+      };
+
+      expect(await missing()).toEqual(['title']);
+      await fill({ title: 'iPhone 15' });
+      expect(await missing()).toEqual([
+        'condition',
+        'priceInr',
+        'attributes.brand',
+        'attributes.storage_gb',
+      ]);
+      await fill({ attributes: { brand: 'Apple' }, condition: 'GOOD' });
+      expect(await missing()).toEqual(['priceInr', 'attributes.storage_gb']);
+      await fill({ attributes: { storage_gb: 128 }, priceInr: 50_000 });
+      expect((await publish()).listing.status).toBe('ACTIVE');
+
+      // Once live, required values can no longer be removed.
+      await expect(fill({ priceInr: 0 })).rejects.toThrow();
+    });
+
+    it('moves mode, category FK and locality with the draft and drops stale attributes', async () => {
+      const repo = new FakeListingRepo();
+      const service = new ListingService({ repo });
+      const { listing } = await service.createDraft(
+        { ...minimal, condition: 'GOOD', attributes: { brand: 'Apple' } },
+        makeCtx('seller-1'),
+      );
+      const boundary = {
+        type: 'Polygon' as const,
+        coordinates: [[[76.1, 8.1], [76.2, 8.1], [76.2, 8.2], [76.1, 8.1]]] as [number, number][][],
+      };
+      const edited = await service.editListing(
+        {
+          listingId: listing.id,
+          categoryKey: 'real_estate.land',
+          exactLat: 8.6,
+          exactLng: 76.9,
+          locality: { localityId: 'loc-new', localityName: 'Attingal', district: 'Thiruvananthapuram' },
+          boundary,
+        },
+        makeCtx('seller-1'),
+      );
+      expect(edited.listing).toMatchObject({
+        modeKey: 'real_estate',
+        categoryId: 'cat-re-land',
+        condition: null,
+        attributes: {},
+        localityId: 'loc-new',
+        localityName: 'Attingal',
+      });
+      expect(repo.boundaries.get(listing.id)).toEqual(boundary);
+
+      await service.editListing(
+        { listingId: listing.id, categoryKey: 'gadgets.phone' },
+        makeCtx('seller-1'),
+      );
+      expect(repo.boundaries.get(listing.id)).toBeNull();
+    });
+
+    it('rejects a boundary the database cannot store', async () => {
+      const repo = new FakeListingRepo();
+      repo.boundaryValid = false;
+      await expect(
+        new ListingService({ repo }).createDraft(
+          {
+            ...minimal,
+            modeKey: 'real_estate',
+            categoryKey: 'real_estate.land',
+            boundary: { type: 'Polygon', coordinates: [] },
+          },
+          makeCtx('seller-1'),
+        ),
+      ).rejects.toSatisfy((e: unknown) => isDomainError(e) && e.details?.[0]?.field === 'boundary');
+    });
   });
 
   it('enforces TVM service boundary, READY photo, active cap (20/200), and new-account 3/24h cap on publish', async () => {

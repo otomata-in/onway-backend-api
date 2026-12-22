@@ -1,0 +1,3198 @@
+{
+  "components": {
+    "parameters": {},
+    "schemas": {
+      "ApiErrorBody": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
+          },
+          "details": {
+            "items": {
+              "$ref": "#/components/schemas/ApiErrorDetail"
+            },
+            "type": "array"
+          },
+          "localizedMessage": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "message": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "requestId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "requestId"
+        ],
+        "type": "object"
+      },
+      "ApiErrorDetail": {
+        "properties": {
+          "field": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "issue": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "message": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "type": "object"
+      },
+      "ApiErrorEnvelope": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ApiErrorBody"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "CreatePartnerBookingRequest": {
+        "properties": {
+          "contactName": {
+            "maxLength": 100,
+            "minLength": 2,
+            "type": "string"
+          },
+          "contactPhoneE164": {
+            "pattern": "^\\+[1-9]\\d{7,14}$",
+            "type": "string"
+          },
+          "conversationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "dropoffLocation": {
+            "$ref": "#/components/schemas/PartnerServiceLocation"
+          },
+          "listingId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "notes": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "pickupLocation": {
+            "$ref": "#/components/schemas/PartnerServiceLocation"
+          },
+          "quoteId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "scheduledAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "serviceLocation": {
+            "$ref": "#/components/schemas/PartnerServiceLocation"
+          }
+        },
+        "required": [
+          "quoteId",
+          "listingId",
+          "scheduledAt",
+          "contactName",
+          "contactPhoneE164"
+        ],
+        "type": "object"
+      },
+      "CreatePublicApiKeyRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "allowedOrigins": {
+            "default": [],
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "expiresInDays": {
+            "default": 90,
+            "maximum": 365,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 2,
+            "type": "string"
+          },
+          "scopes": {
+            "default": [
+              "public:listings:read",
+              "public:catalog:read"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PublicApiScope"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "type": "array"
+          },
+          "tier": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicApiTier"
+              },
+              {
+                "default": "SANDBOX"
+              }
+            ]
+          },
+          "webhookUrl": {
+            "format": "uri",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "CreateReservationHoldRequest": {
+        "properties": {
+          "complianceDisclosureAccepted": {
+            "default": true,
+            "type": "boolean"
+          },
+          "conversationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "holdAmountInr": {
+            "exclusiveMinimum": 0,
+            "maximum": 25000,
+            "type": "integer"
+          },
+          "holdDurationHours": {
+            "default": 48,
+            "maximum": 168,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "listingId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "listingPriceInr": {
+            "exclusiveMinimum": 0,
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "notes": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "provider": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentProvider"
+              },
+              {
+                "default": "RAZORPAY"
+              }
+            ]
+          },
+          "returnUrl": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "listingId",
+          "conversationId",
+          "listingPriceInr",
+          "holdAmountInr"
+        ],
+        "type": "object"
+      },
+      "CreatedPublicApiKeyResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "allowedOrigins": {
+            "default": [],
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "dailyQuota": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "keyPrefix": {
+            "pattern": "^sx_pub_(test|live)_[A-Za-z0-9]{4,24}$",
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 2,
+            "type": "string"
+          },
+          "plaintextKey": {
+            "pattern": "^sx_pub_(test|live)_[A-Za-z0-9_]{20,96}$",
+            "type": "string"
+          },
+          "rateLimitRpm": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/PublicApiScope"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PublicApiKeyStatus"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/PublicApiTier"
+          },
+          "webhookUrl": {
+            "format": "uri",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "tier",
+          "keyPrefix",
+          "scopes",
+          "status",
+          "rateLimitRpm",
+          "dailyQuota",
+          "lastUsedAt",
+          "expiresAt",
+          "createdAt",
+          "plaintextKey"
+        ],
+        "type": "object"
+      },
+      "ErrorCode": {
+        "enum": [
+          "VALIDATION_ERROR",
+          "UNAUTHORIZED",
+          "TOKEN_EXPIRED",
+          "FORBIDDEN",
+          "INSUFFICIENT_SCOPE",
+          "NOT_FOUND",
+          "CONFLICT",
+          "LISTING_NOT_EDITABLE",
+          "INVALID_STATE_TRANSITION",
+          "OFFER_NOT_ALLOWED",
+          "APPROVAL_REQUIRED",
+          "PAYLOAD_TOO_LARGE",
+          "UNSUPPORTED_MEDIA_TYPE",
+          "RATE_LIMITED",
+          "QUOTA_EXCEEDED",
+          "OTP_INVALID",
+          "OTP_EXPIRED",
+          "OTP_TOO_MANY_ATTEMPTS",
+          "UPSTREAM_UNAVAILABLE",
+          "INTERNAL_ERROR"
+        ],
+        "type": "string"
+      },
+      "FairPriceBand": {
+        "properties": {
+          "bandMaxInr": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "bandMinInr": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "comparableCount": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "deltaPct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "explanation": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "medianInr": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "radiusKm": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/PriceVerdict"
+          },
+          "windowDays": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "verdict",
+          "bandMinInr",
+          "bandMaxInr",
+          "medianInr",
+          "deltaPct",
+          "comparableCount",
+          "radiusKm",
+          "windowDays",
+          "explanation"
+        ],
+        "type": "object"
+      },
+      "GeoPoint": {
+        "properties": {
+          "lat": {
+            "maximum": 90,
+            "minimum": -90,
+            "type": "number"
+          },
+          "lng": {
+            "maximum": 180,
+            "minimum": -180,
+            "type": "number"
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ],
+        "type": "object"
+      },
+      "GeoPolygon": {
+        "properties": {
+          "coordinates": {
+            "items": {
+              "items": {
+                "prefixItems": [
+                  {
+                    "maximum": 180,
+                    "minimum": -180,
+                    "type": "number"
+                  },
+                  {
+                    "maximum": 90,
+                    "minimum": -90,
+                    "type": "number"
+                  }
+                ],
+                "type": "array"
+              },
+              "maxItems": 64,
+              "minItems": 4,
+              "type": "array"
+            },
+            "maxItems": 1,
+            "minItems": 1,
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "Polygon"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "coordinates"
+        ],
+        "type": "object"
+      },
+      "InspectionVerdict": {
+        "enum": [
+          "PASS",
+          "PASS_WITH_ADVISORIES",
+          "FAIL"
+        ],
+        "type": "string"
+      },
+      "ItemCondition": {
+        "enum": [
+          "NEW",
+          "LIKE_NEW",
+          "GOOD",
+          "FAIR",
+          "FOR_PARTS"
+        ],
+        "type": "string"
+      },
+      "ListingCardSpecDto": {
+        "properties": {
+          "iconKey": {
+            "minLength": 1,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "key": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "label": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "valueText": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "valueText"
+        ],
+        "type": "object"
+      },
+      "ListingMediaDto": {
+        "properties": {
+          "blurHash": {
+            "minLength": 1,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "durationSec": {
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "height": {
+            "exclusiveMinimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sortOrder": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/MediaStatus"
+          },
+          "takenInApp": {
+            "type": "boolean"
+          },
+          "type": {
+            "enum": [
+              "IMAGE",
+              "VIDEO"
+            ],
+            "type": "string"
+          },
+          "variants": {
+            "$ref": "#/components/schemas/MediaVariants"
+          },
+          "width": {
+            "exclusiveMinimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "status",
+          "sortOrder",
+          "width",
+          "height",
+          "blurHash",
+          "takenInApp",
+          "variants"
+        ],
+        "type": "object"
+      },
+      "ListingStatus": {
+        "enum": [
+          "DRAFT",
+          "PENDING_REVIEW",
+          "ACTIVE",
+          "PAUSED",
+          "RESERVED",
+          "SOLD",
+          "EXPIRED",
+          "REMOVED",
+          "REJECTED"
+        ],
+        "type": "string"
+      },
+      "ListingType": {
+        "enum": [
+          "SALE",
+          "RENT",
+          "GIVEAWAY"
+        ],
+        "type": "string"
+      },
+      "LocalityDto": {
+        "properties": {
+          "activeListingsCount": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "center": {
+            "$ref": "#/components/schemas/GeoPoint"
+          },
+          "defaultRadiusKm": {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          "district": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "names": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "state": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "names",
+          "district",
+          "state",
+          "center",
+          "defaultRadiusKm"
+        ],
+        "type": "object"
+      },
+      "LocalizedText": {
+        "properties": {
+          "en": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "ml": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "en",
+          "ml"
+        ],
+        "type": "object"
+      },
+      "LocationPrecision": {
+        "enum": [
+          "EXACT",
+          "APPROXIMATE"
+        ],
+        "type": "string"
+      },
+      "MediaStatus": {
+        "enum": [
+          "UPLOADING",
+          "PROCESSING",
+          "READY",
+          "FAILED",
+          "REJECTED"
+        ],
+        "type": "string"
+      },
+      "MediaVariants": {
+        "properties": {
+          "card720": {
+            "format": "uri",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "full1440": {
+            "format": "uri",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "poster720": {
+            "format": "uri",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "thumb320": {
+            "format": "uri",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "video720p": {
+            "format": "uri",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "thumb320",
+          "card720",
+          "full1440"
+        ],
+        "type": "object"
+      },
+      "ModeKey": {
+        "enum": [
+          "all",
+          "real_estate",
+          "motors",
+          "gadgets",
+          "appliances",
+          "furniture",
+          "fashion",
+          "hobbies",
+          "pets",
+          "commercial",
+          "free"
+        ],
+        "type": "string"
+      },
+      "ModeSummaryDto": {
+        "properties": {
+          "defaultRadiusKm": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "displayOrder": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "iconKey": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "isVirtual": {
+            "type": "boolean"
+          },
+          "key": {
+            "$ref": "#/components/schemas/ModeKey"
+          },
+          "name": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "names": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "themePrimary": {
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "names",
+          "themePrimary",
+          "iconKey",
+          "defaultRadiusKm",
+          "displayOrder",
+          "enabled",
+          "isVirtual"
+        ],
+        "type": "object"
+      },
+      "PaginationMeta": {
+        "properties": {
+          "cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "limit": {
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "totalApprox": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cursor",
+          "nextCursor",
+          "hasMore",
+          "limit"
+        ],
+        "type": "object"
+      },
+      "PartnerBookingDto": {
+        "properties": {
+          "conversationId": {
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "currency": {
+            "default": "INR",
+            "enum": [
+              "INR"
+            ],
+            "type": "string"
+          },
+          "externalReference": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "inspectionReport": {
+            "properties": {
+              "badgeEligible": {
+                "type": "boolean"
+              },
+              "checkpointsPassed": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "checkpointsTotal": {
+                "exclusiveMinimum": 0,
+                "type": "integer"
+              },
+              "highlights": {
+                "default": [],
+                "items": {
+                  "maxLength": 240,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              "inspectedAt": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "majorIssuesCount": {
+                "default": 0,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "overallScorePct": {
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "reportId": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "reportUrl": {
+                "format": "uri",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "verdict": {
+                "$ref": "#/components/schemas/InspectionVerdict"
+              }
+            },
+            "required": [
+              "reportId",
+              "verdict",
+              "overallScorePct",
+              "checkpointsTotal",
+              "checkpointsPassed",
+              "inspectedAt",
+              "badgeEligible"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "listingId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "partnerId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "partnerName": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "partnerType": {
+            "$ref": "#/components/schemas/PartnerType"
+          },
+          "quoteId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "requestedByUserId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "scheduledAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "sla": {
+            "$ref": "#/components/schemas/PartnerSlaSummaryDto"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PartnerBookingStatus"
+          },
+          "totalAmountInr": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "quoteId",
+          "partnerId",
+          "partnerName",
+          "partnerType",
+          "listingId",
+          "requestedByUserId",
+          "status",
+          "totalAmountInr",
+          "scheduledAt",
+          "sla",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "PartnerBookingStatus": {
+        "enum": [
+          "QUOTE_ISSUED",
+          "BOOKING_REQUESTED",
+          "CONFIRMED",
+          "ASSIGNED",
+          "IN_PROGRESS",
+          "COMPLETED",
+          "CANCELLED",
+          "SLA_BREACHED"
+        ],
+        "type": "string"
+      },
+      "PartnerInspectionReportSummaryDto": {
+        "properties": {
+          "badgeEligible": {
+            "type": "boolean"
+          },
+          "checkpointsPassed": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "checkpointsTotal": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "highlights": {
+            "default": [],
+            "items": {
+              "maxLength": 240,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "inspectedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "majorIssuesCount": {
+            "default": 0,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "overallScorePct": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "reportId": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "reportUrl": {
+            "format": "uri",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/InspectionVerdict"
+          }
+        },
+        "required": [
+          "reportId",
+          "verdict",
+          "overallScorePct",
+          "checkpointsTotal",
+          "checkpointsPassed",
+          "inspectedAt",
+          "badgeEligible"
+        ],
+        "type": "object"
+      },
+      "PartnerQuoteDto": {
+        "properties": {
+          "baseAmountInr": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "currency": {
+            "default": "INR",
+            "enum": [
+              "INR"
+            ],
+            "type": "string"
+          },
+          "estimatedDistanceKm": {
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "listingId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "partnerId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "partnerName": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "partnerType": {
+            "$ref": "#/components/schemas/PartnerType"
+          },
+          "quoteId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sla": {
+            "$ref": "#/components/schemas/PartnerSlaSummaryDto"
+          },
+          "taxAmountInr": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "totalAmountInr": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "validUntil": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quoteId",
+          "partnerId",
+          "partnerName",
+          "partnerType",
+          "listingId",
+          "baseAmountInr",
+          "taxAmountInr",
+          "totalAmountInr",
+          "sla",
+          "validUntil",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "PartnerQuoteRequest": {
+        "properties": {
+          "dropoffLocation": {
+            "$ref": "#/components/schemas/PartnerServiceLocation"
+          },
+          "listingId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "notes": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "partnerType": {
+            "$ref": "#/components/schemas/PartnerType"
+          },
+          "pickupLocation": {
+            "$ref": "#/components/schemas/PartnerServiceLocation"
+          },
+          "preferredDate": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "serviceLocation": {
+            "$ref": "#/components/schemas/PartnerServiceLocation"
+          }
+        },
+        "required": [
+          "partnerType",
+          "listingId",
+          "preferredDate"
+        ],
+        "type": "object"
+      },
+      "PartnerQuotesResponse": {
+        "properties": {
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/PartnerQuoteDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "quotes"
+        ],
+        "type": "object"
+      },
+      "PartnerServiceLocation": {
+        "properties": {
+          "district": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "floorNumber": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "hasServiceLift": {
+            "type": "boolean"
+          },
+          "localityName": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "pincode": {
+            "pattern": "^[1-9][0-9]{5}$",
+            "type": "string"
+          },
+          "point": {
+            "$ref": "#/components/schemas/GeoPoint"
+          },
+          "state": {
+            "default": "Kerala",
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "localityName",
+          "district"
+        ],
+        "type": "object"
+      },
+      "PartnerSlaStatus": {
+        "enum": [
+          "ON_TRACK",
+          "AT_RISK",
+          "BREACHED",
+          "MET"
+        ],
+        "type": "string"
+      },
+      "PartnerSlaSummaryDto": {
+        "properties": {
+          "breachReason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "completedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "promisedCompletionHours": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "promisedResponseMinutes": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "respondedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "slaDueAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PartnerSlaStatus"
+          }
+        },
+        "required": [
+          "promisedResponseMinutes",
+          "promisedCompletionHours",
+          "slaDueAt",
+          "status"
+        ],
+        "type": "object"
+      },
+      "PartnerType": {
+        "enum": [
+          "MOVERS",
+          "VEHICLE_INSPECTION",
+          "PROPERTY_LEGAL_CHECK"
+        ],
+        "type": "string"
+      },
+      "PartnerWebhookAckResponse": {
+        "properties": {
+          "eventId": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "processedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "received": {
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "received",
+          "eventId",
+          "processedAt"
+        ],
+        "type": "object"
+      },
+      "PartnerWebhookEventDto": {
+        "properties": {
+          "bookingId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "bookingStatus": {
+            "$ref": "#/components/schemas/PartnerBookingStatus"
+          },
+          "eventId": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "eventType": {
+            "$ref": "#/components/schemas/PartnerWebhookEventType"
+          },
+          "externalReference": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "inspectionReport": {
+            "properties": {
+              "badgeEligible": {
+                "type": "boolean"
+              },
+              "checkpointsPassed": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "checkpointsTotal": {
+                "exclusiveMinimum": 0,
+                "type": "integer"
+              },
+              "highlights": {
+                "default": [],
+                "items": {
+                  "maxLength": 240,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              "inspectedAt": {
+                "format": "date-time",
+                "type": "string"
+              },
+              "majorIssuesCount": {
+                "default": 0,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "overallScorePct": {
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "reportId": {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              "reportUrl": {
+                "format": "uri",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "verdict": {
+                "$ref": "#/components/schemas/InspectionVerdict"
+              }
+            },
+            "required": [
+              "reportId",
+              "verdict",
+              "overallScorePct",
+              "checkpointsTotal",
+              "checkpointsPassed",
+              "inspectedAt",
+              "badgeEligible"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "occurredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "partnerId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "partnerType": {
+            "$ref": "#/components/schemas/PartnerType"
+          },
+          "signature": {
+            "maxLength": 512,
+            "minLength": 16,
+            "type": "string"
+          },
+          "sla": {
+            "$ref": "#/components/schemas/PartnerSlaSummaryDto"
+          }
+        },
+        "required": [
+          "eventId",
+          "eventType",
+          "partnerId",
+          "partnerType",
+          "bookingId",
+          "bookingStatus",
+          "sla",
+          "occurredAt",
+          "signature"
+        ],
+        "type": "object"
+      },
+      "PartnerWebhookEventType": {
+        "enum": [
+          "partner.booking.confirmed",
+          "partner.agent.assigned",
+          "partner.service.started",
+          "partner.inspection.report_ready",
+          "partner.booking.completed",
+          "partner.booking.cancelled",
+          "partner.sla.breached"
+        ],
+        "type": "string"
+      },
+      "PaymentProvider": {
+        "enum": [
+          "RAZORPAY",
+          "STRIPE",
+          "MANUAL_TEST"
+        ],
+        "type": "string"
+      },
+      "PriceDisplay": {
+        "properties": {
+          "amountInr": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "formatted": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "listingType": {
+            "$ref": "#/components/schemas/ListingType"
+          },
+          "negotiable": {
+            "type": "boolean"
+          },
+          "pricePerUnit": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PricePerUnitDisplay"
+              },
+              {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              }
+            ]
+          },
+          "shortFormatted": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "amountInr",
+          "formatted",
+          "shortFormatted",
+          "negotiable",
+          "listingType"
+        ],
+        "type": "object"
+      },
+      "PricePerUnitDisplay": {
+        "properties": {
+          "formatted": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "unit": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "value": {
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "unit",
+          "formatted"
+        ],
+        "type": "object"
+      },
+      "PriceVerdict": {
+        "enum": [
+          "GOOD",
+          "FAIR",
+          "HIGH",
+          "UNKNOWN"
+        ],
+        "type": "string"
+      },
+      "PublicApiKeyDto": {
+        "additionalProperties": false,
+        "properties": {
+          "allowedOrigins": {
+            "default": [],
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "dailyQuota": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "keyPrefix": {
+            "pattern": "^sx_pub_(test|live)_[A-Za-z0-9]{4,24}$",
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 2,
+            "type": "string"
+          },
+          "rateLimitRpm": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/PublicApiScope"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PublicApiKeyStatus"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/PublicApiTier"
+          },
+          "webhookUrl": {
+            "format": "uri",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "tier",
+          "keyPrefix",
+          "scopes",
+          "status",
+          "rateLimitRpm",
+          "dailyQuota",
+          "lastUsedAt",
+          "expiresAt",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "PublicApiKeyStatus": {
+        "enum": [
+          "ACTIVE",
+          "REVOKED",
+          "EXPIRED"
+        ],
+        "type": "string"
+      },
+      "PublicApiScope": {
+        "enum": [
+          "public:listings:read",
+          "public:catalog:read",
+          "public:partners:quotes",
+          "public:partners:webhooks"
+        ],
+        "type": "string"
+      },
+      "PublicApiTier": {
+        "enum": [
+          "SANDBOX",
+          "STARTER",
+          "PARTNER"
+        ],
+        "type": "string"
+      },
+      "PublicApiTierLimitsDto": {
+        "properties": {
+          "isSandbox": {
+            "type": "boolean"
+          },
+          "maxPageSize": {
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "requestsPerDay": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "requestsPerMinute": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/PublicApiTier"
+          }
+        },
+        "required": [
+          "tier",
+          "requestsPerMinute",
+          "requestsPerDay",
+          "maxPageSize",
+          "isSandbox"
+        ],
+        "type": "object"
+      },
+      "PublicListingDto": {
+        "additionalProperties": false,
+        "properties": {
+          "apiVersion": {
+            "default": "v1",
+            "enum": [
+              "v1"
+            ],
+            "type": "string"
+          },
+          "approxRadiusMeters": {
+            "exclusiveMinimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "attributes": {
+            "additionalProperties": {},
+            "default": {},
+            "type": "object"
+          },
+          "boundary": {
+            "default": null,
+            "properties": {
+              "coordinates": {
+                "items": {
+                  "items": {
+                    "prefixItems": [
+                      {
+                        "maximum": 180,
+                        "minimum": -180,
+                        "type": "number"
+                      },
+                      {
+                        "maximum": 90,
+                        "minimum": -90,
+                        "type": "number"
+                      }
+                    ],
+                    "type": "array"
+                  },
+                  "maxItems": 64,
+                  "minItems": 4,
+                  "type": "array"
+                },
+                "maxItems": 1,
+                "minItems": 1,
+                "type": "array"
+              },
+              "type": {
+                "enum": [
+                  "Polygon"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "coordinates"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "canonicalWebUrl": {
+            "format": "uri",
+            "type": "string"
+          },
+          "cardSpecs": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ListingCardSpecDto"
+            },
+            "type": "array"
+          },
+          "categoryKey": {
+            "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+$",
+            "type": "string"
+          },
+          "condition": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ItemCondition"
+              },
+              {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "district": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fairPriceBand": {
+            "properties": {
+              "bandMaxInr": {
+                "maximum": 2147483647,
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "bandMinInr": {
+                "maximum": 2147483647,
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "comparableCount": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "deltaPct": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "explanation": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "medianInr": {
+                "maximum": 2147483647,
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "radiusKm": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "verdict": {
+                "$ref": "#/components/schemas/PriceVerdict"
+              },
+              "windowDays": {
+                "exclusiveMinimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "verdict",
+              "bandMinInr",
+              "bandMaxInr",
+              "medianInr",
+              "deltaPct",
+              "comparableCount",
+              "radiusKm",
+              "windowDays",
+              "explanation"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "fairPriceVerdict": {
+            "$ref": "#/components/schemas/PriceVerdict"
+          },
+          "hasBoundary": {
+            "default": false,
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isInspected": {
+            "default": false,
+            "type": "boolean"
+          },
+          "listingType": {
+            "$ref": "#/components/schemas/ListingType"
+          },
+          "localityName": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "locationPrecision": {
+            "$ref": "#/components/schemas/LocationPrecision"
+          },
+          "media": {
+            "items": {
+              "$ref": "#/components/schemas/ListingMediaDto"
+            },
+            "type": "array"
+          },
+          "mediaCount": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "modeKey": {
+            "$ref": "#/components/schemas/ModeKey"
+          },
+          "openToExchange": {
+            "type": "boolean"
+          },
+          "price": {
+            "$ref": "#/components/schemas/PriceDisplay"
+          },
+          "publicCode": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "publicPoint": {
+            "$ref": "#/components/schemas/GeoPoint"
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "riskNotice": {
+            "additionalProperties": false,
+            "properties": {
+              "level": {
+                "$ref": "#/components/schemas/RiskLevel"
+              },
+              "reasons": {
+                "items": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "level",
+              "reasons"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "riskSignals": {
+            "items": {
+              "$ref": "#/components/schemas/PublicListingRiskSignalDto"
+            },
+            "type": "array"
+          },
+          "seller": {
+            "$ref": "#/components/schemas/PublicListingSellerDto"
+          },
+          "state": {
+            "default": "Kerala",
+            "minLength": 1,
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ListingStatus"
+          },
+          "thumbnail": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ListingMediaDto"
+              },
+              {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              }
+            ]
+          },
+          "title": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "publicCode",
+          "modeKey",
+          "categoryKey",
+          "listingType",
+          "status",
+          "title",
+          "price",
+          "fairPriceVerdict",
+          "condition",
+          "openToExchange",
+          "thumbnail",
+          "mediaCount",
+          "localityName",
+          "district",
+          "publicPoint",
+          "locationPrecision",
+          "seller",
+          "publishedAt",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
+      "PublicListingRiskSignalDto": {
+        "additionalProperties": false,
+        "properties": {
+          "riskLevel": {
+            "$ref": "#/components/schemas/RiskLevel"
+          },
+          "signalType": {
+            "$ref": "#/components/schemas/RiskSignalType"
+          }
+        },
+        "required": [
+          "signalType",
+          "riskLevel"
+        ],
+        "type": "object"
+      },
+      "PublicListingSellerDto": {
+        "additionalProperties": false,
+        "properties": {
+          "avatarUrl": {
+            "format": "uri",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "displayName": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "isProSeller": {
+            "type": "boolean"
+          },
+          "memberSince": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "ratingAvg": {
+            "maximum": 5,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "ratingCount": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "verifications": {
+            "items": {
+              "$ref": "#/components/schemas/VerificationType"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "avatarUrl",
+          "verifications",
+          "ratingAvg",
+          "ratingCount",
+          "memberSince",
+          "isProSeller"
+        ],
+        "type": "object"
+      },
+      "PublicListingsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PublicListingDto"
+            },
+            "type": "array"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PaginationMeta"
+          }
+        },
+        "required": [
+          "items",
+          "pagination"
+        ],
+        "type": "object"
+      },
+      "RefundReservationRequest": {
+        "properties": {
+          "expectedVersion": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "notes": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/ReservationRefundReason"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
+      "ReleaseReservationRequest": {
+        "properties": {
+          "expectedVersion": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "handoverConfirmationCode": {
+            "pattern": "^[0-9]{6}$",
+            "type": "string"
+          },
+          "notes": {
+            "maxLength": 500,
+            "type": "string"
+          }
+        },
+        "required": [
+          "handoverConfirmationCode"
+        ],
+        "type": "object"
+      },
+      "ReservationHoldDto": {
+        "properties": {
+          "buyerId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "capturedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "checkoutUrl": {
+            "format": "uri",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "complianceGateEnabled": {
+            "default": true,
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "conversationId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "currency": {
+            "default": "INR",
+            "enum": [
+              "INR"
+            ],
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "holdAmountInr": {
+            "exclusiveMinimum": 0,
+            "maximum": 25000,
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "listingId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "listingPriceInr": {
+            "exclusiveMinimum": 0,
+            "maximum": 2147483647,
+            "type": "integer"
+          },
+          "provider": {
+            "$ref": "#/components/schemas/PaymentProvider"
+          },
+          "providerEscrowRef": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "providerOrderId": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "refundReason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReservationRefundReason"
+              },
+              {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            ]
+          },
+          "refundedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "releasedAt": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sellerId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReservationHoldStatus"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "listingId",
+          "conversationId",
+          "buyerId",
+          "sellerId",
+          "listingPriceInr",
+          "holdAmountInr",
+          "status",
+          "provider",
+          "expiresAt",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "ReservationHoldStatus": {
+        "enum": [
+          "PENDING_CAPTURE",
+          "HELD",
+          "RELEASED_TO_SELLER",
+          "REFUNDED_TO_BUYER",
+          "EXPIRED",
+          "CANCELLED"
+        ],
+        "type": "string"
+      },
+      "ReservationRefundReason": {
+        "enum": [
+          "BUYER_CANCELLED_WITHIN_WINDOW",
+          "SELLER_NO_SHOW",
+          "INSPECTION_FAILED",
+          "ITEM_MISREPRESENTED",
+          "MUTUAL_CANCELLATION",
+          "HOLD_EXPIRED",
+          "ADMIN_DISPUTE_RESOLUTION"
+        ],
+        "type": "string"
+      },
+      "ResponseMeta": {
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/PaginationMeta"
+          },
+          "requestId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "requestId"
+        ],
+        "type": "object"
+      },
+      "RiskLevel": {
+        "enum": [
+          "LOW",
+          "MEDIUM",
+          "HIGH"
+        ],
+        "type": "string"
+      },
+      "RiskSignalType": {
+        "enum": [
+          "DUPLICATE_PHOTO",
+          "PRICE_ANOMALY",
+          "NEW_ACCOUNT",
+          "RELIST_SPAM",
+          "PROHIBITED_CONTENT",
+          "CHAT_ADVANCE_PAYMENT",
+          "CHAT_PAYMENT_QR",
+          "CHAT_OFF_PLATFORM_LINK",
+          "CHAT_OTP_REQUEST",
+          "MASS_MESSAGING",
+          "SUSPICIOUS_MCP_SCRAPING",
+          "HIGH_REPORT_VELOCITY",
+          "COORDINATED_ABUSE"
+        ],
+        "type": "string"
+      },
+      "SortOrder": {
+        "enum": [
+          "relevance",
+          "nearest",
+          "newest",
+          "price_asc",
+          "price_desc",
+          "best_value",
+          "most_saved"
+        ],
+        "type": "string"
+      },
+      "VerificationType": {
+        "enum": [
+          "PHONE",
+          "EMAIL",
+          "GOVT_ID",
+          "DEALER_GST"
+        ],
+        "type": "string"
+      }
+    },
+    "securitySchemes": {
+      "partnerWebhookSignature": {
+        "description": "HMAC-SHA256 hex signature computed over the raw UTF-8 JSON request body using the partner webhook secret.",
+        "in": "header",
+        "name": "X-SellOx-Partner-Signature",
+        "type": "apiKey"
+      },
+      "publicApiKey": {
+        "description": "Tiered third-party developer API key (`sx_pub_test_*` for SANDBOX or `sx_pub_live_*` for STARTER/PARTNER).",
+        "in": "header",
+        "name": "X-SellOx-Api-Key",
+        "type": "apiKey"
+      }
+    }
+  },
+  "info": {
+    "contact": {
+      "name": "Sell-Ox Platform & Partner Engineering",
+      "url": "https://sellox.app/developers"
+    },
+    "description": "Versioned OpenAPI 3.1 specification for third-party developers, logistics movers, and vehicle/property inspection partners (`/public/v1/*`). Enforces strict PII and approximate-location redaction in parity with MCP.",
+    "title": "Sell-Ox Public Developer & Partner REST API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/public/v1/listings": {
+      "get": {
+        "operationId": "listPublicListings",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "real_estate",
+                "motors",
+                "gadgets",
+                "appliances",
+                "furniture",
+                "fashion",
+                "hobbies",
+                "pets",
+                "commercial",
+                "free"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "categoryKey",
+            "required": false,
+            "schema": {
+              "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "listingType",
+            "required": false,
+            "schema": {
+              "enum": [
+                "SALE",
+                "RENT",
+                "GIVEAWAY"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "district",
+            "required": false,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "localityId",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lat",
+            "required": false,
+            "schema": {
+              "maximum": 90,
+              "minimum": -90,
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "lng",
+            "required": false,
+            "schema": {
+              "maximum": 180,
+              "minimum": -180,
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "radiusKm",
+            "required": false,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 100,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "minPriceInr",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "maxPriceInr",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "condition",
+            "required": false,
+            "schema": {
+              "enum": [
+                "NEW",
+                "LIKE_NEW",
+                "GOOD",
+                "FAIR",
+                "FOR_PARTS"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "newest",
+              "enum": [
+                "relevance",
+                "nearest",
+                "newest",
+                "price_asc",
+                "price_desc",
+                "best_value",
+                "most_saved"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PublicListingsResponse"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Paginated redacted public listings"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 400)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 401)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 403)"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 429)"
+          }
+        },
+        "security": [
+          {
+            "publicApiKey": []
+          }
+        ],
+        "summary": "Search and paginate active public listings with strict PII & approximate-location redaction",
+        "tags": [
+          "Public Listings"
+        ]
+      }
+    },
+    "/public/v1/listings/{id}": {
+      "get": {
+        "operationId": "getPublicListing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PublicListingDto"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Redacted public listing detail"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 400)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 401)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 403)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 404)"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 429)"
+          }
+        },
+        "security": [
+          {
+            "publicApiKey": []
+          }
+        ],
+        "summary": "Fetch a single redacted public listing by UUID or SX-* publicCode (MCP redaction parity)",
+        "tags": [
+          "Public Listings"
+        ]
+      }
+    },
+    "/public/v1/localities": {
+      "get": {
+        "operationId": "listPublicLocalities",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 120,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lat",
+            "required": false,
+            "schema": {
+              "maximum": 90,
+              "minimum": -90,
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "lng",
+            "required": false,
+            "schema": {
+              "maximum": 180,
+              "minimum": -180,
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "district",
+            "required": false,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 25,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/LocalityDto"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Matching localities"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 400)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 401)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 403)"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 429)"
+          }
+        },
+        "security": [
+          {
+            "publicApiKey": []
+          }
+        ],
+        "summary": "Search Kerala & South India gazetteer localities by query, district, or coordinates",
+        "tags": [
+          "Public Catalog"
+        ]
+      }
+    },
+    "/public/v1/modes": {
+      "get": {
+        "operationId": "listPublicModes",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "includeDisabled",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/ModeSummaryDto"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Enabled marketplace modes"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 400)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 401)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 403)"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 429)"
+          }
+        },
+        "security": [
+          {
+            "publicApiKey": []
+          }
+        ],
+        "summary": "List enabled Sell-Ox marketplace modes and default search radii",
+        "tags": [
+          "Public Catalog"
+        ]
+      }
+    },
+    "/public/v1/partners/quotes": {
+      "post": {
+        "operationId": "requestPublicPartnerQuotes",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerQuoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PartnerQuotesResponse"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Partner service quotes with SLA commitments"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 400)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 401)"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 403)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 404)"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 429)"
+          }
+        },
+        "security": [
+          {
+            "publicApiKey": []
+          }
+        ],
+        "summary": "Request instant movers, vehicle inspection, or property legal check quotes for a listing",
+        "tags": [
+          "Partner Integrations"
+        ]
+      }
+    },
+    "/public/v1/partners/webhooks": {
+      "post": {
+        "operationId": "receivePublicPartnerWebhook",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartnerWebhookEventDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PartnerWebhookAckResponse"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Idempotent webhook receipt acknowledgement"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 400)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 401)"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 409)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 422)"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Canonical Sell-Ox error envelope (HTTP 429)"
+          }
+        },
+        "security": [
+          {
+            "partnerWebhookSignature": []
+          }
+        ],
+        "summary": "Inbound HMAC-verified partner booking lifecycle, SLA status, and inspection report webhook",
+        "tags": [
+          "Partner Integrations"
+        ]
+      }
+    }
+  },
+  "servers": [
+    {
+      "description": "Local development API",
+      "url": "http://localhost:4100"
+    },
+    {
+      "description": "Staging API (Sandbox & Partner testing)",
+      "url": "https://api-staging.sellox.app"
+    },
+    {
+      "description": "Production Public API",
+      "url": "https://api.sellox.app"
+    }
+  ],
+  "tags": [
+    {
+      "description": "Read-only public listing search and detail with MCP-grade PII & approximate-location redaction",
+      "name": "Public Listings"
+    },
+    {
+      "description": "Marketplace modes and Kerala / South India locality gazetteer lookup",
+      "name": "Public Catalog"
+    },
+    {
+      "description": "Movers, vehicle inspection, and property legal-check quotes and signed webhooks",
+      "name": "Partner Integrations"
+    }
+  ],
+  "webhooks": {}
+}

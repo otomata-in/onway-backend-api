@@ -1,7 +1,9 @@
 import 'dart:async';
-import 'dart:typed_data';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:sellox/core/api/app_failure.dart';
@@ -24,6 +26,8 @@ class SellDraftController extends StateNotifier<SellDraftState> {
     required DiskJsonCache draftCache,
     PresignedUploadManager? uploadManager,
     this.localSaveDebounce = const Duration(milliseconds: 400),
+    this.mediaPollInterval = const Duration(seconds: 2),
+    this.mediaPollMaxAttempts = 45,
     String? initialModeKey,
     String? initialCategoryKey,
     Uuid? uuid,
@@ -45,8 +49,24 @@ class SellDraftController extends StateNotifier<SellDraftState> {
   final Duration localSaveDebounce;
   final Uuid _uuid;
 
+  /// How often, and how many times in a row, to ask whether photos are `READY`.
+  final Duration mediaPollInterval;
+  final int mediaPollMaxAttempts;
+
   Timer? _localSaveTimer;
-  String? _createIdempotencyKey;
+  Timer? _mediaPollTimer;
+  int _mediaPollAttempts = 0;
+
+  /// Create request awaiting a definitive answer. A retry must resend exactly the same body,
+  /// because the server ties the `Idempotency-Key` to it.
+  ({String key, Map<String, Object?> payload})? _pendingCreate;
+  Future<bool>? _syncInFlight;
+  bool _createdOnServer = false;
+
+  /// Attribute keys the server is known to hold, so removed ones can be sent as `null`.
+  Set<String> _serverAttributeKeys = const <String>{};
+  final Map<String, Uint8List> _pendingBytes = <String, Uint8List>{};
+  final Set<String> _uploadsInFlight = <String>{};
   bool _disposed = false;
 
   static String _normalizeConcreteMode(String? raw) {
@@ -88,11 +108,16 @@ class SellDraftController extends StateNotifier<SellDraftState> {
       if (!_disposed && state.isLoading) {
         state = state.copyWith(isLoading: false);
       }
+      _resumePhotoWork();
     }
   }
 
   void _mergeRemoteListing(Map<String, Object?> remote) {
-    final modeKey = (remote['modeKey'] ?? state.modeKey).toString();
+    // Local edits that have not been saved to the server yet win.
+    bool isDirty(String field) => state.dirtyFields.contains(field);
+    final modeKey = isDirty('categoryKey')
+        ? state.modeKey
+        : (remote['modeKey'] ?? state.modeKey).toString();
     final rawStatus = ListingStatus.fromJson(remote['status']);
     final rawType = ListingType.fromJson(remote['listingType']);
     final rawPrecision = LocationPrecision.fromJson(remote['locationPrecision']);
@@ -100,76 +125,125 @@ class SellDraftController extends StateNotifier<SellDraftState> {
         ? null
         : ItemCondition.fromJson(remote['condition']);
 
-    final rawMedia = remote['media'];
-    final media = <SellMediaItem>[];
-    if (rawMedia is List<Object?>) {
-      var idx = 0;
-      for (final item in rawMedia.whereType<Map<Object?, Object?>>()) {
-        final m = Map<String, Object?>.from(item);
-        media.add(
-          SellMediaItem(
-            localAssetId: (m['id'] ?? 'remote_$idx').toString(),
-            mediaId: m['id']?.toString(),
-            remoteUrl: (m['cardUrl'] ?? m['url'] ?? m['thumbUrl'])?.toString(),
-            takenInApp: m['takenInApp'] == true,
-            sortOrder: (m['sortOrder'] as num?)?.toInt() ?? idx,
-            status: SellMediaItemStatus.fromString(m['status']),
-            progress: 1.0,
-          ),
-        );
-        idx++;
-      }
-    }
+    final media = _mergeRemoteMedia(remote['media']);
 
-    final rawLoc = remote['location'];
+    // The API never returns the private pin, only the public point. It is good enough to centre
+    // the map, and is not sent back unless the seller moves the pin.
+    final rawLoc = remote['publicPoint'];
     final loc = rawLoc is Map<Object?, Object?>
-        ? SellLocationPoint.fromJson(Map<String, Object?>.from(rawLoc))
+        ? SellLocationPoint.fromJson(<String, Object?>{
+            ...Map<String, Object?>.from(rawLoc),
+            'locality': remote['localityName'],
+            'district': remote['district'],
+          })
         : state.location;
 
     final rawAttrs = remote['attributes'];
     final remoteAttrs = rawAttrs is Map<Object?, Object?>
         ? Map<String, Object?>.from(rawAttrs)
         : state.attributes;
+    _serverAttributeKeys = remoteAttrs.keys.toSet();
+
+    final remoteTitle = (remote['title'] ?? state.title).toString();
+    final price = remote['price'];
+    final remotePrice =
+        ((price is Map ? price['amountInr'] : remote['priceInr']) as num?)
+            ?.toInt();
+    final isGiveaway = rawType == ListingType.giveaway;
 
     state = state.copyWith(
       serverListingId: remote['id']?.toString() ?? state.serverListingId,
       publicCode: remote['publicCode']?.toString() ?? state.publicCode,
       version: (remote['version'] as num?)?.toInt() ?? state.version,
       modeKey: modeKey,
-      categoryKey: (remote['categoryKey'] ?? state.categoryKey).toString(),
+      categoryKey: isDirty('categoryKey')
+          ? state.categoryKey
+          : (remote['categoryKey'] ?? state.categoryKey).toString(),
       status: rawStatus.isUnknown ? state.status : rawStatus,
-      listingType: rawType.isUnknown ? state.listingType : rawType,
+      listingType: rawType.isUnknown || isDirty('listingType')
+          ? state.listingType
+          : rawType,
       title: state.dirtyFields.contains('title')
           ? state.title
-          : (remote['title'] ?? state.title).toString(),
+          : (remoteTitle == kDraftTitlePlaceholder ? '' : remoteTitle),
       description: state.dirtyFields.contains('description')
           ? state.description
           : (remote['description'] ?? state.description).toString(),
       priceInr: state.dirtyFields.contains('priceInr')
           ? state.priceInr
-          : ((remote['priceInr'] as num?)?.toInt() ?? state.priceInr),
-      negotiable: remote['negotiable'] is bool
-          ? remote['negotiable']! as bool
+          // An unpriced draft is stored as 0.
+          : (remotePrice == 0 && !isGiveaway ? null : remotePrice) ??
+              state.priceInr,
+      negotiable: !isDirty('negotiable') &&
+              price is Map &&
+              price['negotiable'] is bool
+          ? price['negotiable']! as bool
           : state.negotiable,
-      openToExchange: remote['openToExchange'] is bool
+      openToExchange: !isDirty('openToExchange') &&
+              remote['openToExchange'] is bool
           ? remote['openToExchange']! as bool
           : state.openToExchange,
       condition: modeKey == 'real_estate'
           ? null
-          : (rawCond == null || rawCond.isUnknown ? state.condition : rawCond),
+          : (rawCond == null || rawCond.isUnknown || isDirty('condition')
+              ? state.condition
+              : rawCond),
       clearCondition: modeKey == 'real_estate',
       attributes: state.dirtyFields.contains('attributes')
           ? state.attributes
           : remoteAttrs,
       location: state.dirtyFields.contains('location') ? state.location : loc,
-      locationPrecision: rawPrecision.isUnknown
+      locationPrecision: rawPrecision.isUnknown || isDirty('locationPrecision')
           ? state.locationPrecision
           : rawPrecision,
-      mediaItems: media.isNotEmpty ? media : state.mediaItems,
+      mediaItems: media,
       rejectionReason: remote['rejectionReason']?.toString(),
       isLoading: false,
       lastSyncedAt: DateTime.now().toUtc(),
     );
+  }
+
+  /// Combines the server's photos with local ones that have not reached it yet.
+  List<SellMediaItem> _mergeRemoteMedia(Object? raw) {
+    final merged = <SellMediaItem>[];
+    final seen = <String>{};
+    if (raw is List<Object?>) {
+      for (final item in raw.whereType<Map<Object?, Object?>>()) {
+        final m = Map<String, Object?>.from(item);
+        final id = m['id']?.toString() ?? '';
+        // `UPLOADING` rows belong to uploads that never finished.
+        if (id.isEmpty || m['status'] == 'UPLOADING') continue;
+        seen.add(id);
+        final local = state.mediaItems.where((i) => i.mediaId == id).firstOrNull;
+        merged.add(
+          (local ?? SellMediaItem(localAssetId: id, sortOrder: merged.length))
+              .copyWith(
+            mediaId: id,
+            remoteUrl: _photoUrl(m),
+            takenInApp: m['takenInApp'] == true,
+            sortOrder: merged.length,
+            status: SellMediaItemStatus.fromString(m['status']),
+            progress: 1.0,
+            clearError: true,
+          ),
+        );
+      }
+    }
+    for (final item in state.mediaItems) {
+      if (item.mediaId != null && seen.contains(item.mediaId)) continue;
+      if (item.localPath == null && !_pendingBytes.containsKey(item.localAssetId)) {
+        continue;
+      }
+      merged.add(item.copyWith(sortOrder: merged.length));
+    }
+    return List<SellMediaItem>.unmodifiable(merged);
+  }
+
+  static String? _photoUrl(Map<String, Object?> media) {
+    final variants = media['variants'];
+    if (variants is! Map) return null;
+    return (variants['card720'] ?? variants['full1440'] ?? variants['thumb320'])
+        ?.toString();
   }
 
   // ---------------------------------------------------------------------------
@@ -180,6 +254,7 @@ class SellDraftController extends StateNotifier<SellDraftState> {
     if (state.currentStep == step) return;
     state = state.copyWith(currentStep: step, clearError: true);
     _scheduleLocalSave();
+    _resumePhotoWork();
   }
 
   void nextStep() {
@@ -199,8 +274,9 @@ class SellDraftController extends StateNotifier<SellDraftState> {
   void setOffline(bool isOffline) {
     final wasOffline = state.isOffline;
     state = state.copyWith(isOffline: isOffline);
-    if (wasOffline && !isOffline && state.hasPendingSync) {
-      unawaited(flushPendingSync());
+    if (wasOffline && !isOffline) {
+      if (state.hasPendingSync) unawaited(flushPendingSync());
+      _resumePhotoWork();
     }
   }
 
@@ -212,11 +288,18 @@ class SellDraftController extends StateNotifier<SellDraftState> {
     final normalized = _normalizeConcreteMode(modeKey);
     if (state.isCategoryLocked || normalized.isEmpty) return;
     final isRe = normalized == 'real_estate';
-    final nextDirty = <String>{...state.dirtyFields, 'modeKey', 'categoryKey'};
+    final nextDirty = <String>{
+      ...state.dirtyFields,
+      'categoryKey',
+      if (!isRe && state.listingType == ListingType.rent) 'listingType',
+    };
     state = state.copyWith(
       modeKey: normalized,
       categoryKey: state.modeKey == normalized ? state.categoryKey : '',
       clearCondition: isRe,
+      listingType: !isRe && state.listingType == ListingType.rent
+          ? ListingType.sale
+          : state.listingType,
       boundaryVertices: isRe ? state.boundaryVertices : const <LatLng>[],
       clearBoundaryError: !isRe,
       dirtyFields: nextDirty,
@@ -241,6 +324,8 @@ class SellDraftController extends StateNotifier<SellDraftState> {
       clearError: true,
     );
     _scheduleLocalSave();
+    // The draft can exist on the server from here on, so waiting photos can upload.
+    _resumePhotoWork();
   }
 
   void setListingType(ListingType type) {
@@ -462,99 +547,211 @@ class SellDraftController extends StateNotifier<SellDraftState> {
   }) async {
     if (state.mediaItems.length >= 15) return;
     final localAssetId = 'asset_${_uuid.v4()}';
-    final nextOrder = state.mediaItems.length;
-    final queued = SellMediaItem(
-      localAssetId: localAssetId,
-      localPath: localPath,
-      fileName: fileName,
-      mimeType: mimeType,
-      takenInApp: takenInApp,
-      sortOrder: nextOrder,
-      status: SellMediaItemStatus.uploading,
-    );
+    _pendingBytes[localAssetId] = bytes;
     state = state.copyWith(
       mediaItems: List<SellMediaItem>.unmodifiable(<SellMediaItem>[
         ...state.mediaItems,
-        queued,
+        SellMediaItem(
+          localAssetId: localAssetId,
+          localPath: localPath,
+          fileName: fileName,
+          mimeType: mimeType,
+          takenInApp: takenInApp,
+          sortOrder: state.mediaItems.length,
+        ),
       ]),
     );
     _scheduleLocalSave();
+    await _uploadPhoto(localAssetId);
+  }
 
+  /// Retries a photo whose upload or processing failed.
+  Future<void> retryMedia(String localAssetId) async {
+    final item = _mediaItem(localAssetId);
+    if (item == null || item.status != SellMediaItemStatus.failed) return;
+    final staleId = item.mediaId;
+    _updateMedia(
+      localAssetId,
+      (m) => m.copyWith(
+        status: SellMediaItemStatus.queued,
+        progress: 0,
+        clearError: true,
+      ),
+    );
+    if (staleId != null) {
+      try {
+        await _repository.deleteMedia(staleId);
+      } on Object {
+        // The failed server row is replaced by the new upload either way.
+      }
+    }
+    await _uploadPhoto(localAssetId);
+  }
+
+  SellMediaItem? _mediaItem(String localAssetId) =>
+      state.mediaItems.where((m) => m.localAssetId == localAssetId).firstOrNull;
+
+  /// Starts waiting uploads and keeps checking photos the server is still processing.
+  void _resumePhotoWork() {
+    if (_disposed) return;
+    for (final item in state.mediaItems) {
+      final interrupted = item.status == SellMediaItemStatus.uploading &&
+          !_uploadsInFlight.contains(item.localAssetId);
+      if (item.status == SellMediaItemStatus.queued || interrupted) {
+        unawaited(_uploadPhoto(item.localAssetId));
+      }
+    }
+    _mediaPollAttempts = 0;
+    _scheduleMediaPoll();
+  }
+
+  void _failPhoto(String localAssetId, String message) {
+    _updateMedia(
+      localAssetId,
+      (m) => m.copyWith(
+        status: SellMediaItemStatus.failed,
+        errorMessage: message,
+      ),
+    );
+    _scheduleLocalSave();
+  }
+
+  /// Uploads one photo. Until a category is chosen there is no server draft to attach it to, so
+  /// the photo stays queued and [_resumePhotoWork] picks it up later.
+  Future<void> _uploadPhoto(String localAssetId) async {
     final manager = _uploadManager;
     if (manager == null) {
-      _updateMedia(
-        localAssetId,
-        (m) => m.copyWith(
-          status: SellMediaItemStatus.failed,
-          errorMessage: 'Upload service unavailable.',
-        ),
-      );
+      _failPhoto(localAssetId, 'Upload service unavailable.');
       return;
     }
-
-    final sub = manager.states.listen((map) {
-      final uploadState = map[localAssetId];
-      if (uploadState == null || _disposed) return;
-      final mappedStatus = switch (uploadState.stage) {
-        MediaUploadStage.queued => SellMediaItemStatus.queued,
-        MediaUploadStage.presigning ||
-        MediaUploadStage.uploading ||
-        MediaUploadStage.confirming =>
-          SellMediaItemStatus.uploading,
-        MediaUploadStage.processing => SellMediaItemStatus.processing,
-        MediaUploadStage.cancelled ||
-        MediaUploadStage.failed =>
-          SellMediaItemStatus.failed,
-      };
-      _updateMedia(
-        localAssetId,
-        (m) => m.copyWith(
-          mediaId: uploadState.mediaId,
-          status: mappedStatus,
-          progress: uploadState.progress,
-          errorMessage: uploadState.failure?.message,
-          clearError: mappedStatus != SellMediaItemStatus.failed,
-        ),
-      );
-    });
-
+    if (!_uploadsInFlight.add(localAssetId)) return;
+    StreamSubscription<Map<String, MediaUploadState>>? sub;
     try {
+      final listingId = await _ensureServerDraft();
+      if (listingId == null || _disposed) return;
+      final item = _mediaItem(localAssetId);
+      if (item == null) return;
+
+      final bytes = _pendingBytes[localAssetId] ?? await _readLocalPhoto(item);
+      if (_disposed || _mediaItem(localAssetId) == null) return;
+      if (bytes == null) {
+        _failPhoto(localAssetId, 'Photo is no longer on this device. Add it again.');
+        return;
+      }
+
+      sub = manager.states.listen((map) {
+        final upload = map[localAssetId];
+        if (upload == null || upload.isTerminal || _disposed) return;
+        _updateMedia(
+          localAssetId,
+          (m) => m.copyWith(
+            mediaId: upload.mediaId,
+            status: SellMediaItemStatus.uploading,
+            progress: upload.progress,
+            clearError: true,
+          ),
+        );
+      });
       final result = await manager.enqueue(
         UploadTaskRequest(
           localAssetId: localAssetId,
-          fileName: fileName,
-          mimeType: mimeType,
+          fileName: item.fileName,
+          mimeType: item.mimeType,
           bytes: bytes,
-          purpose: 'LISTING',
-          takenInApp: takenInApp,
+          listingId: listingId,
+          takenInApp: item.takenInApp,
           idempotencyKey: _uuid.v4(),
         ),
       );
-      if (!_disposed) {
-        if (result.stage == MediaUploadStage.processing &&
-            result.mediaId != null) {
-          _updateMedia(
-            localAssetId,
-            (m) => m.copyWith(
-              mediaId: result.mediaId,
-              status: SellMediaItemStatus.ready,
-              progress: 1.0,
-              clearError: true,
-            ),
-          );
-        } else {
-          _updateMedia(
-            localAssetId,
-            (m) => m.copyWith(
-              status: SellMediaItemStatus.failed,
-              errorMessage: result.failure?.message ?? 'Upload failed',
-            ),
-          );
-        }
+      if (_disposed) return;
+      if (_mediaItem(localAssetId) == null) {
+        // Removed while uploading: drop the copy that just reached the server.
+        if (result.mediaId != null) await _deleteRemoteMedia(result.mediaId!);
+        return;
+      }
+      if (result.stage == MediaUploadStage.processing && result.mediaId != null) {
+        _pendingBytes.remove(localAssetId);
+        _updateMedia(
+          localAssetId,
+          (m) => m.copyWith(
+            mediaId: result.mediaId,
+            status: SellMediaItemStatus.processing,
+            progress: 1.0,
+            clearError: true,
+          ),
+        );
         _scheduleLocalSave();
+        _mediaPollAttempts = 0;
+        _scheduleMediaPoll();
+      } else {
+        _failPhoto(localAssetId, result.failure?.message ?? 'Upload failed');
       }
     } finally {
-      await sub.cancel();
+      _uploadsInFlight.remove(localAssetId);
+      await sub?.cancel();
+    }
+  }
+
+  Future<Uint8List?> _readLocalPhoto(SellMediaItem item) async {
+    final path = item.localPath;
+    if (path == null) return null;
+    try {
+      return await File(path).readAsBytes();
+    } on FileSystemException {
+      return null;
+    }
+  }
+
+  Future<void> _deleteRemoteMedia(String mediaId) async {
+    try {
+      await _repository.deleteMedia(mediaId);
+    } on Object {
+      // Ignore transient delete errors.
+    }
+  }
+
+  void _scheduleMediaPoll() {
+    final isWaiting = state.mediaItems
+        .any((m) => m.status == SellMediaItemStatus.processing);
+    if (_disposed ||
+        !isWaiting ||
+        state.serverListingId == null ||
+        _mediaPollAttempts >= mediaPollMaxAttempts ||
+        (_mediaPollTimer?.isActive ?? false)) {
+      return;
+    }
+    _mediaPollTimer = Timer(mediaPollInterval, () async {
+      _mediaPollAttempts++;
+      try {
+        final remote = await _repository.fetchListing(state.serverListingId!);
+        if (_disposed) return;
+        _applyProcessedPhotos(remote['media']);
+      } on Object {
+        // Transient; the next attempt retries.
+      }
+      _scheduleMediaPoll();
+    });
+  }
+
+  void _applyProcessedPhotos(Object? raw) {
+    if (raw is! List) return;
+    for (final entry in raw.whereType<Map<Object?, Object?>>()) {
+      final m = Map<String, Object?>.from(entry);
+      final item = state.mediaItems
+          .where((i) =>
+              i.mediaId == m['id'] && i.status == SellMediaItemStatus.processing)
+          .firstOrNull;
+      final status = SellMediaItemStatus.fromString(m['status']);
+      if (item == null) continue;
+      if (status == SellMediaItemStatus.ready) {
+        _updateMedia(
+          item.localAssetId,
+          (i) => i.copyWith(status: status, remoteUrl: _photoUrl(m)),
+        );
+        _scheduleLocalSave();
+      } else if (status == SellMediaItemStatus.failed) {
+        _failPhoto(item.localAssetId, 'This photo could not be processed.');
+      }
     }
   }
 
@@ -600,7 +797,9 @@ class SellDraftController extends StateNotifier<SellDraftState> {
         .firstOrNull;
     if (target == null) return false;
 
-    if (state.status == ListingStatus.active && state.usableMediaCount <= 1) {
+    if (state.status == ListingStatus.active &&
+        target.isUsableForPublish &&
+        state.usableMediaCount <= 1) {
       state = state.copyWith(
         errorMessage: 'Cannot delete the final photo of an active listing.',
       );
@@ -619,14 +818,12 @@ class SellDraftController extends StateNotifier<SellDraftState> {
       clearError: true,
     );
     _scheduleLocalSave();
+    _pendingBytes.remove(localAssetId);
+    _uploadManager?.cancel(localAssetId);
 
     final remoteId = target.mediaId;
     if (remoteId != null && remoteId.isNotEmpty && !state.isOffline) {
-      try {
-        await _repository.deleteMedia(remoteId);
-      } on Object {
-        // Ignore transient delete errors.
-      }
+      await _deleteRemoteMedia(remoteId);
     }
     return true;
   }
@@ -671,83 +868,198 @@ class SellDraftController extends StateNotifier<SellDraftState> {
     await _draftCache.delete(cacheKeyFor(state.localDraftId));
   }
 
-  /// Creates or updates server draft from local changes (called on reconnect or Save).
+  /// Throws away this draft, including the server copy when this wizard session created it.
+  Future<void> discardDraft() async {
+    for (final item in state.mediaItems) {
+      _uploadManager?.cancel(item.localAssetId);
+    }
+    _pendingBytes.clear();
+    _mediaPollTimer?.cancel();
+    // Let a create that is already on its way finish, so its draft is not left behind.
+    await _syncInFlight;
+    final listingId = state.serverListingId;
+    if (_createdOnServer &&
+        listingId != null &&
+        state.status == ListingStatus.draft) {
+      try {
+        await _repository.deleteListing(listingId);
+      } on Object {
+        // Best effort; the draft can still be deleted from My Listings.
+      }
+    }
+    await discardLocalDraft();
+  }
+
+  /// Server draft id, creating the draft first if needed. `null` until a category is chosen, while
+  /// offline, or when the server refused the draft (see [SellDraftState.errorMessage]).
+  Future<String?> _ensureServerDraft() async {
+    if (state.serverListingId == null) {
+      await flushPendingSync();
+    }
+    return state.serverListingId;
+  }
+
+  /// Creates or updates the server draft from local changes. Safe to call concurrently.
   Future<bool> flushPendingSync() async {
+    if (_disposed) return false;
     await persistLocally();
-    if (state.isOffline || !state.hasCategory) {
+    while (_syncInFlight != null) {
+      await _syncInFlight;
+    }
+    if (_disposed || state.isOffline || !state.hasCategory) {
       return false;
+    }
+    final run = _syncOnce();
+    _syncInFlight = run;
+    try {
+      return await run;
+    } finally {
+      _syncInFlight = null;
+    }
+  }
+
+  Future<bool> _syncOnce() async {
+    final listingId = state.serverListingId;
+    final patch = _buildFields(state.dirtyFields);
+    if (listingId != null && patch.isEmpty) {
+      state = state.copyWith(hasPendingSync: false);
+      return true;
     }
 
     state = state.copyWith(isSaving: true, clearError: true);
     try {
-      final payload = _buildPayload();
-      if (state.serverListingId == null) {
-        _createIdempotencyKey ??= _uuid.v4();
-        final created = await _repository.createDraft(
-          payload: payload,
-          idempotencyKey: _createIdempotencyKey!,
+      final Map<String, Object?> sent;
+      final Map<String, Object?> response;
+      if (listingId == null) {
+        final create = _pendingCreate ??= (
+          key: _uuid.v4(),
+          payload: _buildFields(_allFields)
+            ..removeWhere((key, value) => value == null),
         );
-        state = state.copyWith(
-          serverListingId: created['id']?.toString(),
-          publicCode: created['publicCode']?.toString(),
-          version: (created['version'] as num?)?.toInt() ?? 1,
-          isSaving: false,
-          hasPendingSync: false,
-          dirtyFields: const <String>{},
-          lastSyncedAt: DateTime.now().toUtc(),
+        sent = create.payload;
+        response = await _repository.createDraft(
+          payload: sent,
+          idempotencyKey: create.key,
         );
+        _pendingCreate = null;
+        _createdOnServer = true;
       } else {
-        final updated = await _repository.updateDraft(
-          listingId: state.serverListingId!,
-          patch: <String, Object?>{
-            ...payload,
-            'version': state.version,
-          },
-        );
-        state = state.copyWith(
-          version: (updated['version'] as num?)?.toInt() ?? state.version + 1,
-          isSaving: false,
-          hasPendingSync: false,
-          dirtyFields: const <String>{},
-          lastSyncedAt: DateTime.now().toUtc(),
-        );
+        sent = patch;
+        response =
+            await _repository.updateDraft(listingId: listingId, patch: patch);
       }
+      if (_disposed) return true;
+
+      // Anything edited while the request was in flight still has to be sent.
+      final current = _buildFields(_allFields);
+      final isCreate = listingId == null;
+      final changed = <String>{
+        for (final key in _allFields)
+          if ((isCreate || sent.containsKey(key)) &&
+              jsonEncode(sent[key]) != jsonEncode(current[key]))
+            key,
+      };
+      final remaining = <String>{
+        ...changed,
+        ...state.dirtyFields.where((f) => !isCreate && !sent.containsKey(f)),
+      };
+      final sentAttributes = sent['attributes'];
+      if (sentAttributes is Map<String, Object?>) {
+        _serverAttributeKeys = <String>{
+          for (final entry in sentAttributes.entries)
+            if (entry.value != null) entry.key,
+        };
+      }
+      state = state.copyWith(
+        serverListingId: response['id']?.toString(),
+        publicCode: response['publicCode']?.toString(),
+        version: (response['version'] as num?)?.toInt() ?? state.version,
+        status: _reopensRejected ? ListingStatus.draft : state.status,
+        isSaving: false,
+        dirtyFields: remaining,
+        hasPendingSync: _buildFields(remaining).isNotEmpty,
+        lastSyncedAt: DateTime.now().toUtc(),
+      );
       await persistLocally();
       return true;
     } on DioException catch (err) {
-      final failure = AppFailure.fromDioException(err);
-      state = state.copyWith(
-        isSaving: false,
-        errorMessage: failure.message,
-      );
+      if (err.response != null) {
+        _pendingCreate = null;
+      }
+      if (!_disposed) _showFailure(err);
       return false;
     }
   }
 
+  /// The server moves a rejected listing back to draft on its first edit.
+  bool get _reopensRejected => state.status == ListingStatus.rejected;
+
+  /// Shows a server error, and marks the attribute fields it is about.
+  void _showFailure(DioException err) {
+    final failure = AppFailure.fromDioException(err);
+    const prefix = 'attributes.';
+    final fieldErrors = <String, String>{
+      ...state.fieldErrors,
+      for (final detail in failure.details)
+        if (detail.field?.startsWith(prefix) ?? false)
+          detail.field!.substring(prefix.length):
+              detail.message ?? failure.message,
+    };
+    state = state.copyWith(
+      isSaving: false,
+      isPublishing: false,
+      errorMessage: failure.message,
+      fieldErrors: fieldErrors,
+    );
+  }
+
   /// Validates and publishes the listing via `POST /v1/listings/:id/publish`.
+  ///
+  /// A listing that is already live only has its changes saved.
   Future<bool> publish() async {
     if (!state.canPublish) {
       return false;
     }
-    state = state.copyWith(isPublishing: true, clearError: true);
+    if (state.status == ListingStatus.rejected &&
+        _buildFields(state.dirtyFields).isEmpty) {
+      state = state.copyWith(
+        errorMessage: 'Edit the listing before publishing it again.',
+      );
+      return false;
+    }
+    state = state.copyWith(
+      isPublishing: true,
+      clearError: true,
+      fieldErrors: const <String, String>{},
+    );
     try {
-      final synced = await flushPendingSync();
-      if (!synced || state.serverListingId == null) {
+      var synced = await flushPendingSync();
+      if (synced && state.hasPendingSync) {
+        synced = await flushPendingSync();
+      }
+      final listingId = state.serverListingId;
+      if (!synced || listingId == null) {
         state = state.copyWith(isPublishing: false);
         return false;
       }
+      await _syncPhotoOrder(listingId);
 
-      final result = await _repository.publishListing(
-        listingId: state.serverListingId!,
-        idempotencyKey: _uuid.v4(),
-      );
-      final parsedStatus = ListingStatus.fromJson(result['status']);
-      final expiresRaw = result['expiresAt']?.toString();
+      if (state.status == ListingStatus.draft) {
+        final result = await _repository.publishListing(
+          listingId: listingId,
+          idempotencyKey: _uuid.v4(),
+        );
+        final parsedStatus = ListingStatus.fromJson(result['status']);
+        final expiresRaw = result['expiresAt']?.toString();
+        state = state.copyWith(
+          status: parsedStatus.isUnknown ? ListingStatus.active : parsedStatus,
+          publicCode: result['publicCode']?.toString() ?? state.publicCode,
+          publishedExpiresAt: expiresRaw != null
+              ? DateTime.tryParse(expiresRaw)?.toUtc()
+              : null,
+        );
+      }
       state = state.copyWith(
-        status: parsedStatus.isUnknown ? ListingStatus.active : parsedStatus,
-        publicCode: result['publicCode']?.toString() ?? state.publicCode,
-        publishedExpiresAt:
-            expiresRaw != null ? DateTime.tryParse(expiresRaw)?.toUtc() : null,
         isPublishing: false,
         isPublished: true,
         hasPendingSync: false,
@@ -755,42 +1067,92 @@ class SellDraftController extends StateNotifier<SellDraftState> {
       await discardLocalDraft();
       return true;
     } on DioException catch (err) {
-      final failure = AppFailure.fromDioException(err);
-      state = state.copyWith(
-        isPublishing: false,
-        errorMessage: failure.message,
-      );
+      _showFailure(err);
       return false;
     }
   }
 
-  Map<String, Object?> _buildPayload() {
-    final boundaryGeoJson = state.toBoundaryGeoJson();
-    final mediaIds = state.mediaItems
-        .map((m) => m.mediaId)
-        .whereType<String>()
-        .where((id) => id.isNotEmpty)
-        .toList(growable: false);
+  /// Parallel uploads can reach the server out of order, so the cover photo is confirmed before
+  /// publishing. The server wants every photo it holds, including failed ones.
+  Future<void> _syncPhotoOrder(String listingId) async {
+    final local = <String>[
+      for (final item in state.mediaItems)
+        if (item.mediaId?.isNotEmpty ?? false) item.mediaId!,
+    ];
+    if (local.length < 2) return;
+    try {
+      final raw = (await _repository.fetchListing(listingId))['media'];
+      if (raw is! List) return;
+      final remote = <String>[
+        for (final m in raw.whereType<Map<Object?, Object?>>()) '${m['id']}',
+      ];
+      final ordered = <String>[
+        ...local.where(remote.contains),
+        ...remote.where((id) => !local.contains(id)),
+      ];
+      if (listEquals(ordered, remote)) return;
+      await _repository.reorderMedia(listingId: listingId, mediaIds: ordered);
+    } on Object {
+      // The order is cosmetic; do not block publishing on it.
+    }
+  }
 
+  static const Set<String> _allFields = <String>{
+    'categoryKey',
+    'listingType',
+    'title',
+    'description',
+    'priceInr',
+    'negotiable',
+    'openToExchange',
+    'condition',
+    'attributes',
+    'location',
+    'locationPrecision',
+    'boundary',
+  };
+
+  /// Request values for [fields], leaving out any the server could not accept yet.
+  Map<String, Object?> _buildFields(Set<String> fields) {
+    final title = state.title.trim();
     return <String, Object?>{
-      'modeKey': state.modeKey,
-      'categoryKey': state.categoryKey,
-      'listingType': state.listingType.wireValue,
-      'title': state.title.trim(),
-      'description': state.description.trim(),
-      'priceInr': state.isGiveaway ? 0 : (state.priceInr ?? 0),
-      'negotiable': state.negotiable,
-      'openToExchange': state.openToExchange,
-      'condition': state.isRealEstate ? null : state.condition?.wireValue,
-      'attributes': state.attributes,
-      'location': <String, Object?>{
-        'lat': state.location.lat,
-        'lng': state.location.lng,
-        'locality': state.location.localityLabel,
-      },
-      'locationPrecision': state.locationPrecision.wireValue,
-      if (boundaryGeoJson != null) 'boundary': boundaryGeoJson,
-      if (mediaIds.isNotEmpty) 'mediaIds': mediaIds,
+      for (final field in fields)
+        ...switch (field) {
+          'categoryKey' when state.hasCategory => <String, Object?>{
+              field: state.categoryKey,
+            },
+          'listingType' => <String, Object?>{field: state.listingType.wireValue},
+          // The API takes titles of five characters or more.
+          'title' when title.length >= 5 => <String, Object?>{field: title},
+          'description' => <String, Object?>{field: state.description.trim()},
+          'priceInr' => <String, Object?>{
+              field: state.isGiveaway ? 0 : (state.priceInr ?? 0),
+            },
+          'negotiable' => <String, Object?>{field: state.negotiable},
+          'openToExchange' => <String, Object?>{field: state.openToExchange},
+          'condition' => <String, Object?>{
+              field: state.isRealEstate ? null : state.condition?.wireValue,
+            },
+          'attributes' => <String, Object?>{
+              field: <String, Object?>{
+                ...state.attributes,
+                for (final key in _serverAttributeKeys)
+                  if (!state.attributes.containsKey(key)) key: null,
+              },
+            },
+          'location' => <String, Object?>{
+              field: <String, Object?>{
+                'lat': state.location.lat,
+                'lng': state.location.lng,
+              },
+            },
+          'locationPrecision' => <String, Object?>{
+              field: state.locationPrecision.wireValue,
+            },
+          'boundary' when state.isRealEstate && state.hasValidBoundary =>
+            <String, Object?>{field: state.toBoundaryGeoJson()},
+          _ => const <String, Object?>{},
+        },
     };
   }
 
@@ -798,6 +1160,8 @@ class SellDraftController extends StateNotifier<SellDraftState> {
   void dispose() {
     _disposed = true;
     _localSaveTimer?.cancel();
+    _mediaPollTimer?.cancel();
+    _pendingBytes.clear();
     super.dispose();
   }
 }

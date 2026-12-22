@@ -10,6 +10,7 @@ import {
   scanChatScamSignals,
   scanProhibitedContent,
 } from '../parsers/scamPatterns.js';
+import { screenPetAndWildlifeListing } from '../parsers/wildlifePolicy.js';
 import {
   AssistantTurnOutputSchema,
   ChatRiskAssessmentOutputSchema,
@@ -361,7 +362,19 @@ export class MockIntelligenceProvider implements IntelligenceProvider {
       ...(input.images?.map((img) => img.mediaId) ?? []),
     ].join(' ');
 
-    const scanResult = scanProhibitedContent(corpus);
+    const baseScanResult = scanProhibitedContent(corpus);
+    const wildlifeScan = screenPetAndWildlifeListing({
+      title: input.title,
+      description: input.description,
+      categoryKey: input.categoryKey,
+      modeKey: input.modeKey,
+      attributes: input.attributes,
+    });
+    const scanResult = baseScanResult.isProhibited
+      ? baseScanResult
+      : wildlifeScan.isBlocked
+        ? wildlifeScan
+        : baseScanResult;
     const output: ProhibitedClassificationOutput = {
       isProhibited: scanResult.isProhibited,
       confidence: scanResult.confidence,

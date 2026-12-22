@@ -78,6 +78,8 @@ async function createTestApp(
     redis: createInMemoryRedis(),
     s3: createInMemoryS3Service(),
     queues: createInMemoryQueueRegistry(),
+    // `registerFn` mounts the modules under test with stubs; the defaults would duplicate them.
+    disableDefaultRoutes: true,
   });
   await app.register(registerFn);
   await app.ready();

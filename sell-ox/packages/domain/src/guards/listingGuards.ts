@@ -38,6 +38,12 @@ export const MAX_DRAFT_LISTINGS_PER_USER = 100;
 /** Minimum percentage price drop (`5%`) required to trigger `PRICE_DROP` alerts (`10 §3.3, §10.3`). */
 export const MIN_PRICE_DROP_ALERT_PCT = 5;
 
+/**
+ * Title stored for a draft whose seller has not written one yet (`ListingCardDto.title` is non-empty).
+ * `PUBLISH` treats it as missing.
+ */
+export const DRAFT_TITLE_PLACEHOLDER = 'Untitled Draft';
+
 export interface ValidatePricingAndTypeInput {
   readonly listingType: ListingType;
   readonly priceInr: number;
@@ -45,6 +51,8 @@ export interface ValidatePricingAndTypeInput {
   readonly categoryKey?: string;
   /** Phase 3 override if non-real-estate rentals are enabled; defaults to `false` (MVP `01 §2.2`). */
   readonly allowNonRealEstateRent?: boolean;
+  /** Unpublished drafts may omit the price (`priceInr === 0`); `PUBLISH` re-checks it. */
+  readonly allowIncomplete?: boolean;
 }
 
 export interface ValidateConditionInput {
@@ -53,6 +61,8 @@ export interface ValidateConditionInput {
   readonly condition: ItemCondition | null | undefined;
   /** Defaults to `true` for non-`real_estate` categories (`01 §18 PCC-03`). */
   readonly requiresCondition?: boolean;
+  /** Unpublished drafts may omit the condition; `PUBLISH` re-checks it. */
+  readonly allowIncomplete?: boolean;
 }
 
 export interface ActiveQuotaCheckInput {
@@ -144,7 +154,8 @@ export function assertValidListingPricingAndType(
     });
   } else if (
     (input.listingType === 'SALE' || input.listingType === 'RENT') &&
-    input.priceInr <= 0
+    input.priceInr <= 0 &&
+    !input.allowIncomplete
   ) {
     details.push({
       field: 'priceInr',
@@ -193,7 +204,7 @@ export function assertValidListingCondition(input: ValidateConditionInput): void
 
   const requiresCondition = input.requiresCondition ?? true;
   if (input.condition === null || input.condition === undefined) {
-    if (requiresCondition) {
+    if (requiresCondition && !input.allowIncomplete) {
       throw DomainError.validation('condition is required for non-real_estate listings', [
         {
           field: 'condition',
@@ -245,6 +256,47 @@ export function assertListingAttributesMatchSchema(
     );
   }
   return validation.sanitizedAttributes;
+}
+
+/** Attribute validation issues that mean "not filled in yet" rather than "wrong". */
+const INCOMPLETE_ATTRIBUTE_ISSUES: ReadonlySet<string> = new Set([
+  'required',
+  'must_be_positive',
+  'invalid_listing_type',
+]);
+
+/**
+ * Draft variant of `assertListingAttributesMatchSchema`: missing values are allowed because the
+ * seller is still filling the form in, but any value that is present must be valid.
+ */
+export function assertDraftAttributesMatchSchema(
+  attributes: Readonly<Record<string, unknown>>,
+  schema: CategorySchemaDto,
+  listingType: ListingType,
+): Record<string, unknown> {
+  const validation = validateListingAttributesAgainstSchema(attributes, schema, listingType);
+  const invalid = validation.errors.filter(
+    (err) => err.issue === undefined || !INCOMPLETE_ATTRIBUTE_ISSUES.has(err.issue),
+  );
+  if (invalid.length > 0) {
+    const details: ErrorDetail[] = invalid.map((err) => ({
+      ...(err.field !== undefined ? { field: err.field } : {}),
+      ...(err.issue !== undefined ? { issue: err.issue } : {}),
+      message: err.message,
+    }));
+    throw DomainError.validation(details[0]?.message ?? 'Invalid listing attributes', details);
+  }
+  return validation.sanitizedAttributes;
+}
+
+/** Requires a seller-written title before a listing goes live. */
+export function assertHasTitleForPublish(title: string): void {
+  const trimmed = title.trim();
+  if (trimmed.length === 0 || trimmed === DRAFT_TITLE_PLACEHOLDER) {
+    throw DomainError.validation('Add a title before publishing', [
+      { field: 'title', issue: 'required', message: 'Add a title before publishing' },
+    ]);
+  }
 }
 
 /**

@@ -40,12 +40,18 @@ class SellRepository {
     return _unwrapMap(response.data);
   }
 
+  Future<void> deleteListing(String listingId) async {
+    await _dio.delete<Object?>(Endpoints.listing(listingId));
+  }
+
   Future<Map<String, Object?>> publishListing({
     required String listingId,
     required String idempotencyKey,
   }) async {
     final response = await _dio.post<Object?>(
       Endpoints.listingPublish(listingId),
+      // The API validates a JSON object here and rejects an empty body.
+      data: const <String, Object?>{},
       options: Options(
         extra: <String, Object?>{'idempotencyKey': idempotencyKey},
       ),
@@ -81,9 +87,8 @@ class SellRepository {
       },
     );
     final raw = response.data;
-    final list = raw is Map<Object?, Object?>
-        ? (raw['data'] ?? raw['items'])
-        : raw;
+    final list =
+        raw is Map<Object?, Object?> ? (raw['data'] ?? raw['items']) : raw;
     if (list is List<Object?>) {
       return list
           .whereType<Map<Object?, Object?>>()
@@ -109,4 +114,3 @@ class SellRepository {
 final sellRepositoryProvider = Provider<SellRepository>((ref) {
   return SellRepository(ref.watch(apiDioProvider));
 });
-

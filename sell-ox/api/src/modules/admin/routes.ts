@@ -11,7 +11,9 @@ import {
 } from '@sellox/contracts';
 import {
   ModerationService as DomainModerationService,
+  type ModerationRepository,
   type ModerationService,
+  type ModerationTx,
   createPrismaModerationRepository,
 } from '@sellox/domain';
 import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
@@ -45,10 +47,41 @@ const adminRoutes: FastifyPluginAsync<AdminRoutesOptions> = async (
   opts: AdminRoutesOptions = {},
 ): Promise<void> => {
   const typed = app.withTypeProvider<ZodTypeProvider>();
+  const baseModerationRepo = createPrismaModerationRepository(app.prisma);
+  const safeModerationRepo: ModerationRepository = {
+    runInTransaction<T>(fn: (tx: ModerationTx) => Promise<T>): Promise<T> {
+      return baseModerationRepo.runInTransaction((tx) =>
+        fn({
+          ...tx,
+          async applyUserEnforcement(input) {
+            let clampedDelta = input.trustScoreDelta;
+            if (typeof app.prisma.user?.findUnique === 'function') {
+              const current = await app.prisma.user.findUnique({
+                where: { id: input.userId },
+                select: { trustScore: true },
+              });
+              if (typeof current?.trustScore === 'number') {
+                const clampedTarget = Math.max(
+                  0,
+                  Math.min(100, current.trustScore + input.trustScoreDelta),
+                );
+                clampedDelta = clampedTarget - current.trustScore;
+              }
+            }
+            return tx.applyUserEnforcement({
+              ...input,
+              trustScoreDelta: clampedDelta,
+            });
+          },
+        }),
+      );
+    },
+  };
+
   const domainModerationService =
     opts.moderationService ??
     new DomainModerationService({
-      repo: createPrismaModerationRepository(app.prisma),
+      repo: safeModerationRepo,
     });
 
   const service = new AdminService({

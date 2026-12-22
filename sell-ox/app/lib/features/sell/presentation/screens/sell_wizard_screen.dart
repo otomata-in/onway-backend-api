@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -171,9 +172,10 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
         ref.read(sellDraftControllerProvider(_effectiveDraftId).notifier);
     if (choice == 'save') {
       await notifier.persistLocally();
+      unawaited(notifier.flushPendingSync());
       if (mounted) context.pop();
     } else if (choice == 'discard') {
-      await notifier.discardLocalDraft();
+      unawaited(notifier.discardDraft());
       if (mounted) context.pop();
     }
   }
@@ -514,6 +516,11 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
                         value: item.progress > 0 ? item.progress : null,
                       ),
                     SellMediaItemStatus.processing => Text(strings.processingBadge),
+                    SellMediaItemStatus.queued => Text(
+                        draft.hasCategory
+                            ? strings.waitingToUpload
+                            : strings.waitingForCategory,
+                      ),
                     SellMediaItemStatus.failed => Text(
                         item.errorMessage ?? strings.failedBadge,
                         style: const TextStyle(color: SellOxColors.dangerRed),
@@ -523,6 +530,12 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
+                      if (item.status == SellMediaItemStatus.failed)
+                        IconButton(
+                          tooltip: strings.retryUpload,
+                          onPressed: () => notifier.retryMedia(item.localAssetId),
+                          icon: const Icon(Icons.refresh_rounded),
+                        ),
                       IconButton(
                         onPressed: () => notifier.removeMedia(item.localAssetId),
                         icon: const Icon(Icons.delete_outline_rounded),
@@ -998,6 +1011,15 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
             ),
             title: Text(label),
           ),
+        if (draft.hasPhotosInProgress) ...<Widget>[
+          const SizedBox(height: SellOxSpacing.sm),
+          const LinearProgressIndicator(),
+          const SizedBox(height: SellOxSpacing.sm),
+          Text(
+            strings.photosInProgress,
+            style: ext.typography.bodySm.copyWith(color: ext.inkSecondary),
+          ),
+        ],
         if (draft.isOffline) ...<Widget>[
           const SizedBox(height: SellOxSpacing.sm),
           Text(
