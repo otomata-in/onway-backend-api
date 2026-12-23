@@ -54,6 +54,7 @@ abstract final class RoutePaths {
   // Account, Saved, Alerts, AI Connect, Verification, Settings & Notifications (00 §12)
   // ---------------------------------------------------------------------------
   static const String meListings = '/me/listings';
+  static const String meReferrals = '/me/referrals';
   static const String meSaved = '/me/saved';
   static const String meAlerts = '/me/alerts';
   static const String meAi = '/me/ai';
@@ -92,6 +93,7 @@ abstract final class RoutePaths {
     agentActionsInbox,
     me,
     meListings,
+    meReferrals,
     meSaved,
     meAlerts,
     meAi,
@@ -198,6 +200,7 @@ abstract final class RoutePaths {
         path.startsWith('/deals/') ||
         path == agentActionsInbox ||
         path == meListings ||
+        path == meReferrals ||
         path == meSaved ||
         path == meAlerts ||
         path == meAi ||

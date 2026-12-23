@@ -462,15 +462,62 @@ export function SellerProfileView({
                       </span>
                     </div>
 
-                    <div
-                      style={{
-                        marginTop: '10px',
-                        fontSize: '21px',
-                        fontWeight: 800,
-                        color: '#0F172A',
-                      }}
-                    >
-                      {item.price.formatted}
+                    <div style={{ marginTop: '10px' }}>
+                      {item.categoryKey === 'real_estate.land' &&
+                      item.price.pricePerUnit ? (
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            alignItems: 'baseline',
+                            gap: '8px',
+                          }}
+                        >
+                          <span
+                            style={{
+                              fontSize: '21px',
+                              fontWeight: 800,
+                              color: '#047857',
+                            }}
+                          >
+                            {item.price.pricePerUnit.formatted}
+                          </span>
+                          <span
+                            style={{
+                              fontSize: '12.5px',
+                              fontWeight: 700,
+                              color: '#0F172A',
+                            }}
+                          >
+                            Total: {item.price.formatted}
+                          </span>
+                        </div>
+                      ) : (
+                        <div
+                          style={{
+                            fontSize: '21px',
+                            fontWeight: 800,
+                            color: '#0F172A',
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            alignItems: 'baseline',
+                            gap: '6px',
+                          }}
+                        >
+                          <span>{item.price.formatted}</span>
+                          {item.price.pricePerUnit ? (
+                            <span
+                              style={{
+                                fontSize: '12.5px',
+                                fontWeight: 700,
+                                color: '#475569',
+                              }}
+                            >
+                              ({item.price.pricePerUnit.formatted})
+                            </span>
+                          ) : null}
+                        </div>
+                      )}
                     </div>
 
                     <h3 style={{ margin: '4px 0 0', fontSize: '15px', fontWeight: 700 }}>

@@ -750,7 +750,7 @@ describe('FairPriceService (P2-DOM-02)', () => {
     expect(res.range).toBeNull();
     expect(res.confidenceScore).toBe(0);
     expect(res.deltaFromMedianPct).toBeNull();
-    expect(res.pricePerUnit?.unit).toBe('km');
+    expect(res.pricePerUnit).toBeNull();
   });
 
   it('covers pure helpers for verdict, confidence, INR formatting, and price-per-unit cues', () => {
@@ -767,7 +767,7 @@ describe('FairPriceService (P2-DOM-02)', () => {
     expect(formatInrAmount(125000)).toContain('₹');
     expect(formatPricePerUnitCue(500_000, { areaCent: 5 })?.unit).toBe('cent');
     expect(formatPricePerUnitCue(500_000, { areaAcre: 2 })?.unit).toBe('acre');
-    expect(formatPricePerUnitCue(500_000, { odometerKm: 25_000 })?.unit).toBe('km');
+    expect(formatPricePerUnitCue(500_000, { odometerKm: 25_000 })).toBeNull();
     expect(formatPricePerUnitCue(500_000, { unitCount: 10, unitLabel: 'bag' })?.formatted).toMatch(
       /\/bag$/,
     );

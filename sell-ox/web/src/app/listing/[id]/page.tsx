@@ -74,6 +74,13 @@ function describeFairPriceVerdict(
   }
 }
 
+const INTERNAL_HIDDEN_ATTRIBUTE_KEYS = new Set([
+  'area_sqft_normalized',
+  'pricing_basis',
+  'price_unit',
+  'price_per_unit_inr',
+]);
+
 export function ListingDetailView({
   listing,
   locale = 'en',
@@ -93,7 +100,11 @@ export function ListingDetailView({
   const radiusMeters = listing.approxRadiusMeters ?? 400;
   const modeTheme = MODE_THEMES[listing.modeKey] ?? MODE_THEMES.all;
   const attributeEntries = Object.entries(listing.attributes ?? {}).filter(
-    ([, val]) => val !== null && val !== undefined && String(val) !== '',
+    ([key, val]) =>
+      !INTERNAL_HIDDEN_ATTRIBUTE_KEYS.has(key) &&
+      val !== null &&
+      val !== undefined &&
+      String(val) !== '',
   );
 
   return (
@@ -280,28 +291,100 @@ export function ListingDetailView({
             {listing.title}
           </h1>
 
-          <div
-            style={{
-              marginTop: '14px',
-              fontSize: '30px',
-              fontWeight: 800,
-              color: '#0F172A',
-            }}
-          >
-            {listing.price.formatted}
-            {listing.price.pricePerUnit ? (
+          {listing.categoryKey === 'real_estate.land' &&
+          listing.price.pricePerUnit ? (
+            <div
+              data-testid="detail-land-unit-price"
+              style={{
+                marginTop: '14px',
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                gap: '12px',
+              }}
+            >
               <span
                 style={{
-                  fontSize: '14px',
-                  fontWeight: 600,
-                  color: '#475569',
-                  marginLeft: '10px',
+                  fontSize: '30px',
+                  fontWeight: 800,
+                  color: '#047857',
                 }}
               >
-                ({listing.price.pricePerUnit.formatted})
+                {listing.price.pricePerUnit.formatted}
               </span>
-            ) : null}
-          </div>
+              <span
+                style={{
+                  fontSize: '15.5px',
+                  fontWeight: 800,
+                  color: '#0F172A',
+                  padding: '5px 12px',
+                  borderRadius: '999px',
+                  backgroundColor: '#ECFDF5',
+                  border: '1px solid #6EE7B7',
+                }}
+              >
+                Total: {listing.price.formatted}
+              </span>
+              {listing.price.negotiable ? (
+                <span
+                  style={{
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    color: '#475569',
+                  }}
+                >
+                  Negotiable
+                </span>
+              ) : null}
+            </div>
+          ) : (
+            <div
+              style={{
+                marginTop: '14px',
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                gap: '10px',
+              }}
+            >
+              <span
+                style={{
+                  fontSize: '30px',
+                  fontWeight: 800,
+                  color: '#0F172A',
+                }}
+              >
+                {listing.price.formatted}
+              </span>
+              {listing.price.pricePerUnit ? (
+                <span
+                  data-testid="detail-secondary-unit-price"
+                  style={{
+                    fontSize: '13.5px',
+                    fontWeight: 700,
+                    color: '#0F172A',
+                    padding: '4px 11px',
+                    borderRadius: '999px',
+                    backgroundColor: '#F1F5F9',
+                    border: '1px solid #CBD5E1',
+                  }}
+                >
+                  {listing.price.pricePerUnit.formatted}
+                </span>
+              ) : null}
+              {listing.price.negotiable ? (
+                <span
+                  style={{
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    color: '#475569',
+                  }}
+                >
+                  Negotiable
+                </span>
+              ) : null}
+            </div>
+          )}
 
           {/* Fair-Price Badge & Comparable Band */}
           <div

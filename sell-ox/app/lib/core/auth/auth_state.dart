@@ -7,6 +7,10 @@ class AuthUserQuotas {
   const AuthUserQuotas({
     this.activeListingsUsed = 0,
     this.activeListingsLimit = 20,
+    this.monthlyListingsUsed = 0,
+    this.monthlyListingsLimit = 20,
+    this.referralBoostCreditsAvailable = 0,
+    this.referralBoostCreditsTotal = 0,
     this.savedSearchesUsed = 0,
     this.savedSearchesLimit = 25,
   });
@@ -15,9 +19,17 @@ class AuthUserQuotas {
     if (json == null) {
       return const AuthUserQuotas();
     }
+    final activeLimit = _readInt(json['activeListingsLimit'], fallback: 20);
     return AuthUserQuotas(
       activeListingsUsed: _readInt(json['activeListingsUsed'], fallback: 0),
-      activeListingsLimit: _readInt(json['activeListingsLimit'], fallback: 20),
+      activeListingsLimit: activeLimit,
+      monthlyListingsUsed: _readInt(json['monthlyListingsUsed'], fallback: 0),
+      monthlyListingsLimit:
+          _readInt(json['monthlyListingsLimit'], fallback: activeLimit),
+      referralBoostCreditsAvailable:
+          _readInt(json['referralBoostCreditsAvailable'], fallback: 0),
+      referralBoostCreditsTotal:
+          _readInt(json['referralBoostCreditsTotal'], fallback: 0),
       savedSearchesUsed: _readInt(json['savedSearchesUsed'], fallback: 0),
       savedSearchesLimit: _readInt(json['savedSearchesLimit'], fallback: 25),
     );
@@ -35,6 +47,10 @@ class AuthUserQuotas {
 
   final int activeListingsUsed;
   final int activeListingsLimit;
+  final int monthlyListingsUsed;
+  final int monthlyListingsLimit;
+  final int referralBoostCreditsAvailable;
+  final int referralBoostCreditsTotal;
   final int savedSearchesUsed;
   final int savedSearchesLimit;
 
@@ -47,12 +63,22 @@ class AuthUserQuotas {
   AuthUserQuotas copyWith({
     int? activeListingsUsed,
     int? activeListingsLimit,
+    int? monthlyListingsUsed,
+    int? monthlyListingsLimit,
+    int? referralBoostCreditsAvailable,
+    int? referralBoostCreditsTotal,
     int? savedSearchesUsed,
     int? savedSearchesLimit,
   }) {
     return AuthUserQuotas(
       activeListingsUsed: activeListingsUsed ?? this.activeListingsUsed,
       activeListingsLimit: activeListingsLimit ?? this.activeListingsLimit,
+      monthlyListingsUsed: monthlyListingsUsed ?? this.monthlyListingsUsed,
+      monthlyListingsLimit: monthlyListingsLimit ?? this.monthlyListingsLimit,
+      referralBoostCreditsAvailable:
+          referralBoostCreditsAvailable ?? this.referralBoostCreditsAvailable,
+      referralBoostCreditsTotal:
+          referralBoostCreditsTotal ?? this.referralBoostCreditsTotal,
       savedSearchesUsed: savedSearchesUsed ?? this.savedSearchesUsed,
       savedSearchesLimit: savedSearchesLimit ?? this.savedSearchesLimit,
     );
@@ -62,6 +88,10 @@ class AuthUserQuotas {
     return <String, Object?>{
       'activeListingsUsed': activeListingsUsed,
       'activeListingsLimit': activeListingsLimit,
+      'monthlyListingsUsed': monthlyListingsUsed,
+      'monthlyListingsLimit': monthlyListingsLimit,
+      'referralBoostCreditsAvailable': referralBoostCreditsAvailable,
+      'referralBoostCreditsTotal': referralBoostCreditsTotal,
       'savedSearchesUsed': savedSearchesUsed,
       'savedSearchesLimit': savedSearchesLimit,
     };
@@ -73,6 +103,11 @@ class AuthUserQuotas {
         (other is AuthUserQuotas &&
             other.activeListingsUsed == activeListingsUsed &&
             other.activeListingsLimit == activeListingsLimit &&
+            other.monthlyListingsUsed == monthlyListingsUsed &&
+            other.monthlyListingsLimit == monthlyListingsLimit &&
+            other.referralBoostCreditsAvailable ==
+                referralBoostCreditsAvailable &&
+            other.referralBoostCreditsTotal == referralBoostCreditsTotal &&
             other.savedSearchesUsed == savedSearchesUsed &&
             other.savedSearchesLimit == savedSearchesLimit);
   }
@@ -81,6 +116,10 @@ class AuthUserQuotas {
   int get hashCode => Object.hash(
         activeListingsUsed,
         activeListingsLimit,
+        monthlyListingsUsed,
+        monthlyListingsLimit,
+        referralBoostCreditsAvailable,
+        referralBoostCreditsTotal,
         savedSearchesUsed,
         savedSearchesLimit,
       );

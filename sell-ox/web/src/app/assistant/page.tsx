@@ -31,9 +31,14 @@ const CITY_CONTEXTS: readonly CityContextOption[] = [
   { key: 'tvm', label: 'Thiruvananthapuram (Kazhakkoottam)', lat: 8.5581, lng: 76.8816 },
   { key: 'kochi', label: 'Kochi / Ernakulam (Kakkanad)', lat: 10.0099, lng: 76.3616 },
   { key: 'kozhikode', label: 'Kozhikode (Cyberpark)', lat: 11.2588, lng: 75.7865 },
-  { key: 'thrissur', label: 'Thrissur (Swaraj Round)', lat: 10.5276, lng: 76.2144 },
+  { key: 'thrissur', label: 'Thrissur (Swaraj Round / Guruvayur)', lat: 10.5276, lng: 76.2144 },
   { key: 'coimbatore', label: 'Coimbatore (RS Puram)', lat: 11.0168, lng: 76.9558 },
   { key: 'bengaluru', label: 'Bengaluru (Indiranagar)', lat: 12.9784, lng: 77.6408 },
+  { key: 'chennai', label: 'Chennai (Adyar / OMR)', lat: 13.0827, lng: 80.2707 },
+  { key: 'hyderabad', label: 'Hyderabad (HITEC City)', lat: 17.3850, lng: 78.4867 },
+  { key: 'mumbai', label: 'Mumbai (Bandra)', lat: 19.0760, lng: 72.8777 },
+  { key: 'delhi', label: 'Delhi NCR', lat: 28.6139, lng: 77.2090 },
+  { key: 'kolkata', label: 'Kolkata (Salt Lake)', lat: 22.5726, lng: 88.3639 },
 ];
 
 const MODE_KEYS: readonly ModeKey[] = [

@@ -40,6 +40,12 @@ export const BOOST_PLAN_METADATA: Readonly<Record<BoostPlan, BoostPlanMetadata>>
     label: '7-Day Top Placement',
     isTopPlacement: true,
   }),
+  REFERRAL_5D: Object.freeze({
+    plan: 'REFERRAL_5D',
+    durationDays: BOOST_PLAN_DURATIONS_DAYS.REFERRAL_5D,
+    label: '5-Day Referral Boost',
+    isTopPlacement: false,
+  }),
 });
 
 export type ProTierSku = 'PRO_MONTHLY' | 'PRO_ANNUAL';

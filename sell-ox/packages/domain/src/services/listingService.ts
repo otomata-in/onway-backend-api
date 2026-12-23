@@ -42,12 +42,23 @@ export function computeNormalizedAreaSqft(
   const num = (v: unknown): number | null =>
     typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null;
 
-  const directSqft = num(attributes.area_sqft) ?? num(attributes.areaSqft) ?? num(attributes.built_up_area_sqft) ?? num(attributes.carpet_area_sqft);
+  const directSqft =
+    num(attributes.built_up_sqft) ??
+    num(attributes.carpet_sqft) ??
+    num(attributes.area_sqft) ??
+    num(attributes.areaSqft) ??
+    num(attributes.built_up_area_sqft) ??
+    num(attributes.carpet_area_sqft);
   if (directSqft !== null) {
     return Number(directSqft.toFixed(2));
   }
 
-  const areaCent = num(attributes.area_cent) ?? num(attributes.areaCent) ?? num(attributes.plot_area_cent) ?? num(attributes.cents);
+  const areaCent =
+    num(attributes.area_cent) ??
+    num(attributes.areaCent) ??
+    num(attributes.plot_area_cents) ??
+    num(attributes.plot_area_cent) ??
+    num(attributes.cents);
   if (areaCent !== null) {
     return Number((areaCent * SQFT_PER_CENT).toFixed(2));
   }
@@ -62,12 +73,13 @@ export function computeNormalizedAreaSqft(
     return Number((areaSqm * SQFT_PER_SQM).toFixed(2));
   }
 
-  const genericArea = num(attributes.area);
-  const rawUnit = typeof attributes.area_unit === 'string'
-    ? attributes.area_unit.toLowerCase()
-    : typeof attributes.areaUnit === 'string'
-      ? attributes.areaUnit.toLowerCase()
-      : null;
+  const genericArea = num(attributes.area_value) ?? num(attributes.area);
+  const rawUnit =
+    typeof attributes.area_unit === 'string'
+      ? attributes.area_unit.trim().toLowerCase()
+      : typeof attributes.areaUnit === 'string'
+        ? attributes.areaUnit.trim().toLowerCase()
+        : null;
   if (genericArea !== null && rawUnit !== null) {
     if (rawUnit === 'sqft' || rawUnit === 'sq_ft' || rawUnit === 'sq.ft') {
       return Number(genericArea.toFixed(2));
@@ -184,6 +196,8 @@ export interface PublishListingServiceInput {
   readonly listingId: string;
   readonly expectedVersion?: number;
   readonly quotaTier?: QuotaTier;
+  /** Optional custom monthly & concurrent active listing limit unlocked via referrals (`20` -> `50` -> `60`). */
+  readonly activeListingsLimit?: number;
   readonly requiresMandatoryReview?: boolean;
   readonly prePublishRiskScore?: number;
 }
@@ -581,6 +595,15 @@ export class ListingService {
       const activeListingsCount = await tx.countActiveBySeller(current.sellerId);
       const since24h = new Date(ctx.now.getTime() - MS_PER_DAY);
       const publishesInLast24h = await tx.countPublishesInLast24h(current.sellerId, since24h);
+      if (input.activeListingsLimit !== undefined) {
+        const since30d = new Date(ctx.now.getTime() - 30 * MS_PER_DAY);
+        const publishesInLast30d = await tx.countPublishesInLast24h(current.sellerId, since30d);
+        if (publishesInLast30d >= input.activeListingsLimit) {
+          throw DomainError.quotaExceeded(
+            `Monthly listing limit (${input.activeListingsLimit}/month) reached. Invite friends on Sell-Ox to unlock up to 60 ads/month!`,
+          );
+        }
+      }
 
       const hydrated: PersistedListingRecord = {
         ...current,
@@ -595,6 +618,9 @@ export class ListingService {
           quota: {
             activeListingsCount,
             ...(input.quotaTier !== undefined ? { quotaTier: input.quotaTier } : {}),
+            ...(input.activeListingsLimit !== undefined
+              ? { activeListingsLimit: input.activeListingsLimit }
+              : {}),
             publishesInLast24h,
             inServiceBoundary,
             categorySchema: category.schema,
@@ -1099,21 +1125,18 @@ export function createPrismaListingRepository(prisma: PrismaClient): ListingRepo
             });
           },
 
-          async isPointInActiveServiceBoundary(lat, lng, district) {
-            const rows = await trx.$queryRaw<Array<{ inside: boolean }>>(Prisma.sql`
-              SELECT EXISTS (
-                SELECT 1
-                FROM public.localities loc
-                WHERE loc.is_service_active = true
-                  AND loc.polygon IS NOT NULL
-                  AND (${district ?? null}::text IS NULL OR loc.district = ${district ?? null})
-                  AND ST_Contains(
-                    loc.polygon::geometry,
-                    ST_SetSRID(ST_MakePoint(${lng}::double precision, ${lat}::double precision), 4326)
-                  )
-              ) AS inside
-            `);
-            return Boolean(rows[0]?.inside);
+          async isPointInActiveServiceBoundary(lat, lng, _district) {
+            // Sell-Ox is open pan-India: accept any valid WGS84 coordinate within
+            // India's geographic bounding box (Indira Point 6.0°N to Ladakh 37.6°N,
+            // Kutch 68.0°E to Arunachal 97.6°E, including Lakshadweep & Andaman/Nicobar).
+            return (
+              Number.isFinite(lat) &&
+              Number.isFinite(lng) &&
+              lat >= 6.0 &&
+              lat <= 37.6 &&
+              lng >= 68.0 &&
+              lng <= 97.6
+            );
           },
 
           async createListing(record) {

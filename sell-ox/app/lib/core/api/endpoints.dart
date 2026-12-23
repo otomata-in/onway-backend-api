@@ -50,9 +50,17 @@ abstract final class Endpoints {
   static const String meVerifications = '/v1/me/verifications';
   static const String meBlocks = '/v1/me/blocks';
   static const String meBoosts = '/v1/me/boosts';
+  static const String meReferrals = '/v1/me/referrals';
+  static const String meReferralsClaim = '/v1/me/referrals/claim';
   static const String meExport = '/v1/me/export';
   static String meExportJob(String jobId) => '/v1/me/export/${_seg(jobId)}';
   static const String meAppeals = '/v1/me/appeals';
+
+  // ---------------------------------------------------------------------------
+  // Referrals & Free Boosts
+  // ---------------------------------------------------------------------------
+  static String referralCodeLookup(String code) =>
+      '/v1/referrals/code/${_seg(code)}';
 
   // ---------------------------------------------------------------------------
   // Verification (DEC-001 REC-03, 04 §2.9)
@@ -203,6 +211,7 @@ abstract final class Endpoints {
   // ---------------------------------------------------------------------------
   static const String boostPlans = '/v1/boosts/plans';
   static const String boostsCheckout = '/v1/boosts/checkout';
+  static const String boostsRedeemReferral = '/v1/boosts/redeem-referral';
   static const String paymentsWebhook = '/v1/payments/webhook';
 }
 

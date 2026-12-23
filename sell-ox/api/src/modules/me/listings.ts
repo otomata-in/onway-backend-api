@@ -1,9 +1,11 @@
 import {
+  buildListingCardSpecs,
   DEFAULT_PAGE_LIMIT,
   ListingCardDtoSchema,
   type ListingStatus,
   MeListingsQuerySchema,
   PaginationMetaSchema,
+  toPricePerUnitDisplayDto,
   type VerificationType,
 } from '@sellox/contracts';
 import { z } from 'zod';
@@ -171,6 +173,10 @@ const meListingsRoutes: FastifyPluginAsync = async (
       const data = pageRows.map((row) => {
         const thumb = row.media[0] ?? null;
         const { formatted, shortFormatted } = formatInr(row.priceInr, row.listingType);
+        const attrs =
+          row.attributes && typeof row.attributes === 'object' && !Array.isArray(row.attributes)
+            ? (row.attributes as Record<string, unknown>)
+            : {};
         const verifications: VerificationType[] = [];
         if (row.seller.phoneVerified) verifications.push('PHONE');
         if (row.seller.emailVerified) verifications.push('EMAIL');
@@ -190,6 +196,14 @@ const meListingsRoutes: FastifyPluginAsync = async (
             shortFormatted,
             negotiable: row.negotiable,
             listingType: row.listingType,
+            pricePerUnit: toPricePerUnitDisplayDto({
+              categoryKey: row.categoryKey,
+              modeKey: row.modeKey,
+              listingType: row.listingType,
+              priceInr: row.priceInr,
+              attributes: attrs,
+              boundaryAreaCent: row.boundaryAreaCent,
+            }),
           },
           fairPriceVerdict: row.priceVerdict,
           condition: row.condition,
@@ -215,7 +229,13 @@ const meListingsRoutes: FastifyPluginAsync = async (
               }
             : null,
           mediaCount: row._count.media,
-          cardSpecs: [],
+          cardSpecs: buildListingCardSpecs({
+            categoryKey: row.categoryKey,
+            modeKey: row.modeKey,
+            listingType: row.listingType,
+            attributes: attrs,
+            boundaryAreaCent: row.boundaryAreaCent,
+          }),
           localityName: row.localityName,
           district: row.district,
           publicPoint: {

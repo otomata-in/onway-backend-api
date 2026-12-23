@@ -7,6 +7,7 @@ import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
 import 'package:sellox/core/utils/inr_formatter.dart';
 import 'package:sellox/core/utils/ist_date_formatter.dart';
+import 'package:sellox/core/utils/unit_pricing.dart';
 import 'package:sellox/core/widgets/sx_blurhash_image.dart';
 import 'package:sellox/core/widgets/sx_fair_price_badge.dart';
 
@@ -112,6 +113,149 @@ class _SxListingCardState extends State<SxListingCard> {
       listingType: price.listingType.wireValue,
       locale: locale,
       compact: true,
+    );
+  }
+
+  ResolvedUnitPrice? _resolveCardUnitPrice(Locale locale) {
+    return UnitPricingResolver.resolve(
+      categoryKey: widget.listing.categoryKey,
+      listingType: widget.listing.price.listingType.wireValue,
+      priceInr: widget.listing.price.amountInr,
+      serverPricePerUnit: widget.listing.price.pricePerUnit,
+      locale: locale,
+    );
+  }
+
+  Widget _buildPriceBlock({
+    required SellOxModeThemeExtension ext,
+    required Locale locale,
+    required String formattedPrice,
+    Widget? trailingBadge,
+  }) {
+    final resolvedUnit = _resolveCardUnitPrice(locale);
+    final isMl = locale.languageCode == 'ml';
+    final isLandPrimary =
+        widget.listing.categoryKey.trim().toLowerCase() == 'real_estate.land' &&
+            resolvedUnit != null;
+
+    if (isLandPrimary) {
+      final totalCaption =
+          isMl ? 'ആകെ $formattedPrice' : 'Total $formattedPrice';
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Wrap(
+            spacing: SellOxSpacing.sm,
+            runSpacing: SellOxSpacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              Text(
+                resolvedUnit.compactFormatted,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+                style: ext.typography.h2.copyWith(
+                  fontFeatures: const <FontFeature>[
+                    FontFeature.tabularFigures(),
+                  ],
+                ),
+              ),
+              if (trailingBadge != null) trailingBadge,
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            totalCaption,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+            style: ext.typography.bodySm.copyWith(
+              color: ext.inkSecondary,
+              fontWeight: FontWeight.w600,
+              fontFeatures: const <FontFeature>[
+                FontFeature.tabularFigures(),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (resolvedUnit != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Wrap(
+            spacing: SellOxSpacing.sm,
+            runSpacing: SellOxSpacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              Text(
+                formattedPrice,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+                style: ext.typography.h2.copyWith(
+                  fontFeatures: const <FontFeature>[
+                    FontFeature.tabularFigures(),
+                  ],
+                ),
+              ),
+              if (trailingBadge != null) trailingBadge,
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            resolvedUnit.compactFormatted,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+            style: ext.typography.caption.copyWith(
+              color: ext.inkSecondary,
+              fontWeight: FontWeight.w600,
+              fontFeatures: const <FontFeature>[
+                FontFeature.tabularFigures(),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (trailingBadge != null) {
+      return Wrap(
+        spacing: SellOxSpacing.sm,
+        runSpacing: SellOxSpacing.xs,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: <Widget>[
+          Text(
+            formattedPrice,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+            style: ext.typography.h2.copyWith(
+              fontFeatures: const <FontFeature>[
+                FontFeature.tabularFigures(),
+              ],
+            ),
+          ),
+          trailingBadge,
+        ],
+      );
+    }
+
+    return Text(
+      formattedPrice,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+      style: ext.typography.h2.copyWith(
+        fontFeatures: const <FontFeature>[
+          FontFeature.tabularFigures(),
+        ],
+      ),
     );
   }
 
@@ -445,16 +589,10 @@ class _SxListingCardState extends State<SxListingCard> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Text(
-                formattedPrice,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
-                style: ext.typography.h2.copyWith(
-                  fontFeatures: const <FontFeature>[
-                    FontFeature.tabularFigures(),
-                  ],
-                ),
+              _buildPriceBlock(
+                ext: ext,
+                locale: locale,
+                formattedPrice: formattedPrice,
               ),
               const SizedBox(height: SellOxSpacing.xs),
               Text(
@@ -550,30 +688,17 @@ class _SxListingCardState extends State<SxListingCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Expanded(
-                      child: Wrap(
-                        spacing: SellOxSpacing.sm,
-                        runSpacing: SellOxSpacing.xs,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: <Widget>[
-                          Text(
-                            formattedPrice,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textHeightBehavior:
-                                SellOxTypography.safeTextHeightBehavior,
-                            style: ext.typography.h2.copyWith(
-                              fontFeatures: const <FontFeature>[
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                          if (showVerdict)
-                            SxFairPriceBadge.fromVerdict(
-                              widget.listing.fairPriceVerdict,
-                              compact: true,
-                              locale: locale,
-                            ),
-                        ],
+                      child: _buildPriceBlock(
+                        ext: ext,
+                        locale: locale,
+                        formattedPrice: formattedPrice,
+                        trailingBadge: showVerdict
+                            ? SxFairPriceBadge.fromVerdict(
+                                widget.listing.fairPriceVerdict,
+                                compact: true,
+                                locale: locale,
+                              )
+                            : null,
                       ),
                     ),
                     _buildWatchButton(

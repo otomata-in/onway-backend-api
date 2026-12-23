@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sellox/core/api/app_failure.dart';
 import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/l10n/locale_provider.dart';
+import 'package:sellox/core/referral/pending_referral_provider.dart';
 import 'package:sellox/core/router/deep_link_normalizer.dart';
 import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
@@ -19,6 +20,7 @@ class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({
     super.key,
     this.fromRoute,
+    this.initialReferralCode,
   });
 
   static const Key closeButtonKey = ValueKey<String>('login_close_btn');
@@ -26,8 +28,11 @@ class LoginScreen extends ConsumerStatefulWidget {
   static const Key phoneFieldKey = ValueKey<String>('login_phone_field');
   static const Key sendOtpButtonKey = ValueKey<String>('login_send_otp_btn');
   static const Key googleButtonKey = ValueKey<String>('login_google_btn');
+  static const Key referralToggleKey = ValueKey<String>('login_referral_toggle');
+  static const Key referralFieldKey = ValueKey<String>('login_referral_field');
 
   final String? fromRoute;
+  final String? initialReferralCode;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -35,12 +40,33 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _referralController = TextEditingController();
   final String _dialCode = '+91';
   String? _validationError;
+  bool _referralExpanded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final initialCode = PendingReferralCodeNotifier.sanitizeCode(
+          widget.initialReferralCode,
+        ) ??
+        ref.read(pendingReferralCodeProvider);
+    if (initialCode != null && initialCode.isNotEmpty) {
+      _referralController.text = initialCode;
+      _referralExpanded = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          ref.read(pendingReferralCodeProvider.notifier).setCode(initialCode);
+        }
+      });
+    }
+  }
 
   @override
   void dispose() {
     _phoneController.dispose();
+    _referralController.dispose();
     super.dispose();
   }
 
@@ -55,8 +81,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     return l10n.authReasonDefault;
   }
 
+  void _syncReferralCode() {
+    final trimmed = _referralController.text.trim();
+    if (trimmed.isEmpty) {
+      ref.read(pendingReferralCodeProvider.notifier).clear();
+    } else {
+      ref.read(pendingReferralCodeProvider.notifier).setCode(trimmed);
+    }
+  }
+
   Future<void> _submitPhone() async {
     final l10n = AppLocalizations.of(context);
+    _syncReferralCode();
     final e164 = PhoneNumberUtils.normalizeToE164(
       _phoneController.text,
       dialCode: _dialCode,
@@ -87,6 +123,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _submitGoogle() async {
+    _syncReferralCode();
     final result = await ref
         .read(authFlowControllerProvider.notifier)
         .signInWithGoogle();
@@ -317,6 +354,82 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                 ],
               ),
+              const SizedBox(height: SellOxSpacing.md),
+
+              // Optional Collapsible Referral Code Input
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: LoginScreen.referralToggleKey,
+                  onPressed: flowState.isBusy
+                      ? null
+                      : () => setState(
+                            () => _referralExpanded = !_referralExpanded,
+                          ),
+                  icon: Icon(
+                    _referralExpanded
+                        ? Icons.expand_less_rounded
+                        : Icons.card_giftcard_rounded,
+                    size: 18,
+                  ),
+                  label: Text(
+                    isMl ? 'റഫറൽ കോഡ് ഉണ്ടോ?' : 'Have a referral code?',
+                  ),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: SellOxSpacing.xs,
+                      vertical: SellOxSpacing.xs,
+                    ),
+                    minimumSize: const Size(0, SellOxSpacing.touchMin),
+                  ),
+                ),
+              ),
+              if (_referralExpanded) ...<Widget>[
+                const SizedBox(height: SellOxSpacing.xs),
+                TextFormField(
+                  key: LoginScreen.referralFieldKey,
+                  controller: _referralController,
+                  enabled: !flowState.isBusy,
+                  textCapitalization: TextCapitalization.characters,
+                  style: modeTheme.typography.mono,
+                  decoration: InputDecoration(
+                    hintText: 'SX-XXXXXX',
+                    labelText: isMl ? 'റഫറൽ കോഡ്' : 'Referral Code',
+                    prefixIcon: const Icon(Icons.redeem_rounded, size: 20),
+                    suffixIcon: _referralController.text.trim().isNotEmpty
+                        ? IconButton(
+                            tooltip: l10n.actionClose,
+                            onPressed: flowState.isBusy
+                                ? null
+                                : () {
+                                    _referralController.clear();
+                                    ref
+                                        .read(
+                                          pendingReferralCodeProvider.notifier,
+                                        )
+                                        .clear();
+                                    setState(() {});
+                                  },
+                            icon: const Icon(Icons.clear_rounded, size: 18),
+                          )
+                        : null,
+                    filled: true,
+                    fillColor: modeTheme.surfaceMuted,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(SellOxRadius.md),
+                      borderSide: BorderSide(color: modeTheme.borderSubtle),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(SellOxRadius.md),
+                      borderSide: BorderSide(color: modeTheme.borderSubtle),
+                    ),
+                  ),
+                  onChanged: (val) {
+                    setState(() {});
+                    _syncReferralCode();
+                  },
+                ),
+              ],
               const SizedBox(height: SellOxSpacing.lg),
 
               // Send OTP Button

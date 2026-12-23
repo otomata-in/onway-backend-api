@@ -10,7 +10,10 @@ import 'package:sellox/core/api/app_failure.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/api/upload/presigned_upload_manager.dart';
 import 'package:sellox/core/location/geo_math.dart';
+import 'package:sellox/core/location/location_service.dart';
 import 'package:sellox/core/storage/disk_json_cache.dart';
+import 'package:sellox/core/utils/unit_pricing.dart';
+import 'package:sellox/features/explore/application/discovery_filter_provider.dart';
 import 'package:sellox/features/sell/data/sell_repository.dart';
 import 'package:sellox/features/sell/domain/sell_models.dart';
 import 'package:uuid/uuid.dart';
@@ -30,6 +33,7 @@ class SellDraftController extends StateNotifier<SellDraftState> {
     this.mediaPollMaxAttempts = 45,
     String? initialModeKey,
     String? initialCategoryKey,
+    SellLocationPoint? initialLocation,
     Uuid? uuid,
   })  : _repository = repository,
         _draftCache = draftCache,
@@ -40,6 +44,11 @@ class SellDraftController extends StateNotifier<SellDraftState> {
             localDraftId: draftId,
             modeKey: _normalizeConcreteMode(initialModeKey),
             categoryKey: initialCategoryKey?.trim() ?? '',
+            location: initialLocation ??
+                const SellLocationPoint(
+                  lat: 8.5581,
+                  lng: 76.8816,
+                ),
           ),
         );
 
@@ -65,6 +74,7 @@ class SellDraftController extends StateNotifier<SellDraftState> {
 
   /// Attribute keys the server is known to hold, so removed ones can be sent as `null`.
   Set<String> _serverAttributeKeys = const <String>{};
+  bool _hadRemoteBoundary = false;
   final Map<String, Uint8List> _pendingBytes = <String, Uint8List>{};
   final Set<String> _uploadsInFlight = <String>{};
   bool _disposed = false;
@@ -127,16 +137,44 @@ class SellDraftController extends StateNotifier<SellDraftState> {
 
     final media = _mergeRemoteMedia(remote['media']);
 
-    // The API never returns the private pin, only the public point. It is good enough to centre
-    // the map, and is not sent back unless the seller moves the pin.
+    final remoteBoundary =
+        SellDraftState.parseBoundaryGeoJsonVertices(remote['boundary']);
+    if (remoteBoundary.isNotEmpty) {
+      _hadRemoteBoundary = true;
+    }
+
+    // Center the editor pin on the saved boundary centroid when present (even in APPROXIMATE mode),
+    // otherwise use publicPoint.
     final rawLoc = remote['publicPoint'];
-    final loc = rawLoc is Map<Object?, Object?>
-        ? SellLocationPoint.fromJson(<String, Object?>{
-            ...Map<String, Object?>.from(rawLoc),
-            'locality': remote['localityName'],
-            'district': remote['district'],
-          })
-        : state.location;
+    SellLocationPoint loc = state.location;
+    if (remoteBoundary.isNotEmpty) {
+      var latSum = 0.0;
+      var lngSum = 0.0;
+      for (final v in remoteBoundary) {
+        latSum += v.latitude;
+        lngSum += v.longitude;
+      }
+      final cLat = latSum / remoteBoundary.length;
+      final cLng = lngSum / remoteBoundary.length;
+      final inferred = inferLocalityForPosition(LatLng(cLat, cLng));
+      loc = SellLocationPoint(
+        lat: cLat,
+        lng: cLng,
+        localityLabel:
+            (remote['localityName']?.toString().trim().isNotEmpty ?? false)
+                ? remote['localityName']!.toString()
+                : inferred.localityLabel,
+        district: (remote['district']?.toString().trim().isNotEmpty ?? false)
+            ? remote['district']!.toString()
+            : inferred.district,
+      );
+    } else if (rawLoc is Map<Object?, Object?>) {
+      loc = SellLocationPoint.fromJson(<String, Object?>{
+        ...Map<String, Object?>.from(rawLoc),
+        'locality': remote['localityName'],
+        'district': remote['district'],
+      });
+    }
 
     final rawAttrs = remote['attributes'];
     final remoteAttrs = rawAttrs is Map<Object?, Object?>
@@ -196,6 +234,9 @@ class SellDraftController extends StateNotifier<SellDraftState> {
       locationPrecision: rawPrecision.isUnknown || isDirty('locationPrecision')
           ? state.locationPrecision
           : rawPrecision,
+      boundaryVertices: isDirty('boundary')
+          ? state.boundaryVertices
+          : (remoteBoundary.isNotEmpty ? remoteBoundary : state.boundaryVertices),
       mediaItems: media,
       rejectionReason: remote['rejectionReason']?.toString(),
       isLoading: false,
@@ -315,11 +356,29 @@ class SellDraftController extends StateNotifier<SellDraftState> {
         ? categoryKey.split('.').first
         : state.modeKey;
     final isRe = mode == 'real_estate';
+    final nextKind = UnitPricingResolver.classifyCategory(
+      categoryKey,
+      state.listingType.wireValue,
+    );
+    var nextAttrs = state.attributes;
+    final nextDirty = <String>{...state.dirtyFields, 'categoryKey'};
+    if (nextKind == CategoryPricingKind.none &&
+        (nextAttrs.containsKey('pricing_basis') ||
+            nextAttrs.containsKey('price_per_unit_inr') ||
+            nextAttrs.containsKey('price_unit'))) {
+      final cleaned = Map<String, Object?>.from(nextAttrs)
+        ..remove('pricing_basis')
+        ..remove('price_per_unit_inr')
+        ..remove('price_unit');
+      nextAttrs = Map<String, Object?>.unmodifiable(cleaned);
+      nextDirty.add('attributes');
+    }
     state = state.copyWith(
       modeKey: mode,
       categoryKey: categoryKey,
+      attributes: nextAttrs,
       clearCondition: isRe,
-      dirtyFields: <String>{...state.dirtyFields, 'categoryKey'},
+      dirtyFields: nextDirty,
       hasPendingSync: true,
       clearError: true,
     );
@@ -373,6 +432,14 @@ class SellDraftController extends StateNotifier<SellDraftState> {
     _scheduleLocalSave();
   }
 
+  static const Set<String> _unitQuantityAttrKeys = <String>{
+    'area_value',
+    'area_unit',
+    'built_up_sqft',
+    'lot_quantity',
+    'lot_unit',
+  };
+
   void setAttribute(String key, Object? value) {
     final nextAttrs = Map<String, Object?>.from(state.attributes);
     if (value == null || (value is String && value.isEmpty)) {
@@ -381,10 +448,159 @@ class SellDraftController extends StateNotifier<SellDraftState> {
       nextAttrs[key] = value;
     }
     final nextErrors = Map<String, String>.from(state.fieldErrors)..remove(key);
-    state = state.copyWith(
+
+    var candidate = state.copyWith(
       attributes: Map<String, Object?>.unmodifiable(nextAttrs),
       fieldErrors: nextErrors,
-      dirtyFields: <String>{...state.dirtyFields, 'attributes'},
+    );
+    final nextDirty = <String>{...state.dirtyFields, 'attributes'};
+
+    if (_unitQuantityAttrKeys.contains(key) &&
+        candidate.pricingKind != CategoryPricingKind.none &&
+        !candidate.isGiveaway) {
+      final qty = candidate.effectiveUnitQuantity;
+      final storedPerUnit = UnitPricingResolver.toPositiveInt(
+        nextAttrs['price_per_unit_inr'],
+      );
+      if (nextAttrs.containsKey('price_per_unit_inr')) {
+        nextAttrs['price_unit'] = candidate.effectivePriceUnit;
+      }
+      if (candidate.pricingBasis == PricingInputBasis.perUnit &&
+          storedPerUnit != null &&
+          storedPerUnit > 0 &&
+          qty != null &&
+          qty > 0) {
+        final recomputedTotal = (storedPerUnit * qty).round();
+        candidate = candidate.copyWith(
+          priceInr: recomputedTotal,
+          attributes: Map<String, Object?>.unmodifiable(nextAttrs),
+        );
+        nextDirty.add('priceInr');
+      } else if (candidate.pricingBasis == PricingInputBasis.total &&
+          candidate.priceInr != null &&
+          candidate.priceInr! > 0 &&
+          qty != null &&
+          qty > 0) {
+        nextAttrs['price_per_unit_inr'] = (candidate.priceInr! / qty).round();
+        nextAttrs['price_unit'] = candidate.effectivePriceUnit;
+        candidate = candidate.copyWith(
+          attributes: Map<String, Object?>.unmodifiable(nextAttrs),
+        );
+      } else {
+        candidate = candidate.copyWith(
+          attributes: Map<String, Object?>.unmodifiable(nextAttrs),
+        );
+      }
+    }
+
+    state = candidate.copyWith(
+      dirtyFields: nextDirty,
+      hasPendingSync: true,
+    );
+    _scheduleLocalSave();
+  }
+
+  void setPricingBasis(PricingInputBasis basis) {
+    if (state.isGiveaway || state.pricingKind == CategoryPricingKind.none) {
+      return;
+    }
+    final nextAttrs = Map<String, Object?>.from(state.attributes);
+    nextAttrs['pricing_basis'] =
+        basis == PricingInputBasis.perUnit ? 'PER_UNIT' : 'TOTAL';
+
+    final qty = state.effectiveUnitQuantity;
+    var nextPrice = state.priceInr;
+    final nextDirty = <String>{...state.dirtyFields, 'attributes'};
+
+    if (basis == PricingInputBasis.perUnit) {
+      nextAttrs['price_unit'] = state.effectivePriceUnit;
+      final existingPerUnit = UnitPricingResolver.toPositiveInt(
+        nextAttrs['price_per_unit_inr'],
+      );
+      if (existingPerUnit == null &&
+          nextPrice != null &&
+          nextPrice > 0 &&
+          qty != null &&
+          qty > 0) {
+        nextAttrs['price_per_unit_inr'] = (nextPrice / qty).round();
+      } else if (existingPerUnit != null && qty != null && qty > 0) {
+        nextPrice = (existingPerUnit * qty).round();
+        nextDirty.add('priceInr');
+      }
+    } else {
+      final existingPerUnit = UnitPricingResolver.toPositiveInt(
+        nextAttrs['price_per_unit_inr'],
+      );
+      if ((nextPrice == null || nextPrice <= 0) &&
+          existingPerUnit != null &&
+          qty != null &&
+          qty > 0) {
+        nextPrice = (existingPerUnit * qty).round();
+        nextDirty.add('priceInr');
+      }
+    }
+
+    state = state.copyWith(
+      priceInr: nextPrice,
+      attributes: Map<String, Object?>.unmodifiable(nextAttrs),
+      dirtyFields: nextDirty,
+      hasPendingSync: true,
+    );
+    _scheduleLocalSave();
+  }
+
+  void setPerUnitPriceInr(int? perUnitInr) {
+    if (state.isGiveaway) {
+      state = state.copyWith(priceInr: 0);
+      return;
+    }
+    final nextAttrs = Map<String, Object?>.from(state.attributes);
+    nextAttrs['pricing_basis'] = 'PER_UNIT';
+
+    // Auto-populate plot area from drawn boundary when seller enters per-cent price first.
+    if (state.categoryKey.trim().toLowerCase() == 'real_estate.land' &&
+        UnitPricingResolver.toPositiveDouble(nextAttrs['area_value']) == null &&
+        state.boundarySummary.isValid &&
+        state.boundarySummary.cents > 0) {
+      nextAttrs['area_value'] =
+          double.parse(state.boundarySummary.cents.toStringAsFixed(2));
+      nextAttrs['area_unit'] ??= 'cents';
+    }
+
+    final preview = state.copyWith(
+      attributes: Map<String, Object?>.unmodifiable(nextAttrs),
+    );
+    nextAttrs['price_unit'] = preview.effectivePriceUnit;
+    final qty = preview.effectiveUnitQuantity;
+    final nextDirty = <String>{...state.dirtyFields, 'attributes'};
+
+    if (perUnitInr == null || perUnitInr <= 0) {
+      nextAttrs.remove('price_per_unit_inr');
+      final shouldClearTotal = state.priceInr != null;
+      if (shouldClearTotal) {
+        nextDirty.add('priceInr');
+      }
+      state = state.copyWith(
+        clearPrice: shouldClearTotal,
+        attributes: Map<String, Object?>.unmodifiable(nextAttrs),
+        dirtyFields: nextDirty,
+        hasPendingSync: true,
+      );
+      _scheduleLocalSave();
+      return;
+    }
+
+    nextAttrs['price_per_unit_inr'] = perUnitInr;
+    int? computedTotal = state.priceInr;
+    if (qty != null && qty > 0) {
+      computedTotal = (perUnitInr * qty).round();
+      nextDirty.add('priceInr');
+    }
+
+    state = state.copyWith(
+      priceInr: computedTotal,
+      attributes: Map<String, Object?>.unmodifiable(nextAttrs),
+      dirtyFields: nextDirty,
       hasPendingSync: true,
     );
     _scheduleLocalSave();
@@ -395,10 +611,33 @@ class SellDraftController extends StateNotifier<SellDraftState> {
       state = state.copyWith(priceInr: 0);
       return;
     }
+
+    final nextDirty = <String>{...state.dirtyFields, 'priceInr'};
+    var nextAttrs = state.attributes;
+
+    if (state.pricingKind != CategoryPricingKind.none) {
+      final qty = state.effectiveUnitQuantity;
+      if (qty != null && qty > 0 && priceInr != null && priceInr > 0) {
+        final mutable = Map<String, Object?>.from(state.attributes);
+        mutable['price_per_unit_inr'] = (priceInr / qty).round();
+        mutable['price_unit'] = state.effectivePriceUnit;
+        nextAttrs = Map<String, Object?>.unmodifiable(mutable);
+        nextDirty.add('attributes');
+      } else if (priceInr == null &&
+          state.attributes.containsKey('price_per_unit_inr') &&
+          state.pricingBasis == PricingInputBasis.total) {
+        final mutable = Map<String, Object?>.from(state.attributes)
+          ..remove('price_per_unit_inr');
+        nextAttrs = Map<String, Object?>.unmodifiable(mutable);
+        nextDirty.add('attributes');
+      }
+    }
+
     state = state.copyWith(
       priceInr: priceInr,
       clearPrice: priceInr == null,
-      dirtyFields: <String>{...state.dirtyFields, 'priceInr'},
+      attributes: nextAttrs,
+      dirtyFields: nextDirty,
       hasPendingSync: true,
     );
     _scheduleLocalSave();
@@ -419,6 +658,19 @@ class SellDraftController extends StateNotifier<SellDraftState> {
       dirtyFields: <String>{...state.dirtyFields, 'openToExchange'},
       hasPendingSync: true,
     );
+    _scheduleLocalSave();
+  }
+
+  /// Seeds a brand-new unsaved draft's default location from the user's live GPS fix
+  /// without marking `location` dirty if the seller already tapped a custom pin or
+  /// is editing an existing server listing.
+  void seedDefaultLocationIfUntouched(SellLocationPoint location) {
+    if (state.serverListingId != null ||
+        state.dirtyFields.contains('location') ||
+        state.boundaryVertices.isNotEmpty) {
+      return;
+    }
+    state = state.copyWith(location: location);
     _scheduleLocalSave();
   }
 
@@ -500,16 +752,42 @@ class SellDraftController extends StateNotifier<SellDraftState> {
     final summary = state.boundarySummary;
     if (!summary.isValid) return;
     final nextAttrs = Map<String, Object?>.from(state.attributes);
-    if (useSqFt) {
-      nextAttrs['area_value'] = double.parse(summary.sqFt.toStringAsFixed(0));
-      nextAttrs['area_unit'] = 'sqft';
-    } else {
-      nextAttrs['area_value'] = double.parse(summary.cents.toStringAsFixed(2));
-      nextAttrs['area_unit'] = 'cents';
-    }
-    state = state.copyWith(
+    final newQty = useSqFt
+        ? double.parse(summary.sqFt.toStringAsFixed(0))
+        : double.parse(summary.cents.toStringAsFixed(2));
+    nextAttrs['area_value'] = newQty;
+    nextAttrs['area_unit'] = useSqFt ? 'sqft' : 'cents';
+
+    final candidate = state.copyWith(
       attributes: Map<String, Object?>.unmodifiable(nextAttrs),
-      dirtyFields: <String>{...state.dirtyFields, 'attributes'},
+    );
+    final nextDirty = <String>{...state.dirtyFields, 'attributes'};
+    var nextPrice = state.priceInr;
+    final storedPerUnit = UnitPricingResolver.toPositiveInt(
+      nextAttrs['price_per_unit_inr'],
+    );
+
+    if (!state.isGiveaway &&
+        candidate.pricingKind != CategoryPricingKind.none &&
+        newQty > 0) {
+      if (candidate.pricingBasis == PricingInputBasis.perUnit &&
+          storedPerUnit != null &&
+          storedPerUnit > 0) {
+        nextPrice = (storedPerUnit * newQty).round();
+        nextAttrs['price_unit'] = candidate.effectivePriceUnit;
+        nextDirty.add('priceInr');
+      } else if (candidate.pricingBasis == PricingInputBasis.total &&
+          nextPrice != null &&
+          nextPrice > 0) {
+        nextAttrs['price_per_unit_inr'] = (nextPrice / newQty).round();
+        nextAttrs['price_unit'] = candidate.effectivePriceUnit;
+      }
+    }
+
+    state = state.copyWith(
+      priceInr: nextPrice,
+      attributes: Map<String, Object?>.unmodifiable(nextAttrs),
+      dirtyFields: nextDirty,
       hasPendingSync: true,
     );
     _scheduleLocalSave();
@@ -1149,8 +1427,16 @@ class SellDraftController extends StateNotifier<SellDraftState> {
           'locationPrecision' => <String, Object?>{
               field: state.locationPrecision.wireValue,
             },
-          'boundary' when state.isRealEstate && state.hasValidBoundary =>
+          'boundary'
+              when state.isRealEstate &&
+                  state.boundaryVertices.length >= 3 &&
+                  state.boundarySummary.isValid =>
             <String, Object?>{field: state.toBoundaryGeoJson()},
+          'boundary'
+              when state.isRealEstate &&
+                  state.boundaryVertices.isEmpty &&
+                  _hadRemoteBoundary =>
+            <String, Object?>{field: null},
           _ => const <String, Object?>{},
         },
     };
@@ -1170,11 +1456,47 @@ class SellDraftController extends StateNotifier<SellDraftState> {
 final sellDraftControllerProvider =
     StateNotifierProvider.family<SellDraftController, SellDraftState, String>(
   (ref, draftId) {
+    final locService = ref.read(locationServiceProvider);
+    final gpsFix = locService.lastGpsResolution;
+    final lastFix = locService.lastResolution;
+    final discovery = ref.read(discoveryFilterProvider);
+
+    SellLocationPoint? initialLocation;
+    if (gpsFix != null) {
+      final inferred = inferLocalityForPosition(gpsFix.position);
+      initialLocation = SellLocationPoint(
+        lat: gpsFix.position.latitude,
+        lng: gpsFix.position.longitude,
+        localityLabel: gpsFix.localityLabel ?? inferred.localityLabel,
+        district: inferred.district,
+      );
+    } else if (lastFix != null &&
+        lastFix.source == LocationFixSource.manualLocality) {
+      final inferred = inferLocalityForPosition(lastFix.position);
+      initialLocation = SellLocationPoint(
+        lat: lastFix.position.latitude,
+        lng: lastFix.position.longitude,
+        localityLabel: lastFix.localityLabel ?? inferred.localityLabel,
+        district: inferred.district,
+      );
+    } else if (discovery.center != kTechnoparkDefaultCenter ||
+        (discovery.localityName != null &&
+            discovery.localityName!.trim().isNotEmpty)) {
+      final inferred = inferLocalityForPosition(discovery.center);
+      initialLocation = SellLocationPoint(
+        lat: discovery.center.latitude,
+        lng: discovery.center.longitude,
+        localityLabel: discovery.localityName ?? inferred.localityLabel,
+        district: inferred.district,
+      );
+    }
+
     return SellDraftController(
       draftId: draftId,
       repository: ref.watch(sellRepositoryProvider),
       draftCache: ref.watch(draftDiskJsonCacheProvider),
       uploadManager: ref.watch(presignedUploadManagerProvider),
+      initialLocation: initialLocation,
     );
   },
 );

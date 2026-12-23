@@ -306,6 +306,19 @@ export default function ExploreMapPage() {
         const hub = resolveCityHub(urlCity);
         setActiveCity(hub.key);
         setCenter(hub.locality.center);
+      } else if (typeof navigator !== 'undefined' && navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            setCenter({
+              lat: Number(pos.coords.latitude.toFixed(6)),
+              lng: Number(pos.coords.longitude.toFixed(6)),
+            });
+          },
+          () => {
+            // Keep default city hub when browser geolocation is declined.
+          },
+          { enableHighAccuracy: true, timeout: 5000 },
+        );
       }
       const urlQ = sp.get('q');
       if (urlQ) {
@@ -1347,7 +1360,9 @@ export default function ExploreMapPage() {
                     setSelectedPinId(pin.listingId);
                     setSelectedSafeSpot(null);
                   }}
-                  aria-label={`${pin.title ?? pin.publicCode} — ${formatCompactInr(pin.priceInr)}`}
+                  aria-label={`${pin.title ?? pin.publicCode} — ${
+                    pin.shortPrice || formatCompactInr(pin.priceInr)
+                  }`}
                   style={{
                     position: 'absolute',
                     left: `${pos.x}px`,
@@ -1371,7 +1386,7 @@ export default function ExploreMapPage() {
                   }}
                 >
                   {pin.isPromoted ? '★ ' : ''}
-                  {formatCompactInr(pin.priceInr)}
+                  {pin.shortPrice || formatCompactInr(pin.priceInr)}
                 </button>
               );
             })}
@@ -1629,15 +1644,62 @@ export default function ExploreMapPage() {
                 <div
                   style={{
                     marginTop: '6px',
-                    fontSize: '19px',
-                    fontWeight: 800,
-                    color: '#0F172A',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'baseline',
+                    gap: '6px',
                   }}
                 >
-                  {formatInr(selectedPin.priceInr)}
+                  {selectedPin.categoryKey === 'real_estate.land' &&
+                  (selectedCardMatch?.price.pricePerUnit ||
+                    selectedPin.shortPrice.includes('/')) ? (
+                    <>
+                      <span
+                        style={{
+                          fontSize: '19px',
+                          fontWeight: 800,
+                          color: '#047857',
+                        }}
+                      >
+                        {selectedCardMatch?.price.pricePerUnit?.formatted ??
+                          selectedPin.shortPrice}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: '12.5px',
+                          fontWeight: 700,
+                          color: '#0F172A',
+                        }}
+                      >
+                        Total: {formatInr(selectedPin.priceInr)}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span
+                        style={{
+                          fontSize: '19px',
+                          fontWeight: 800,
+                          color: '#0F172A',
+                        }}
+                      >
+                        {formatInr(selectedPin.priceInr)}
+                      </span>
+                      {selectedCardMatch?.price.pricePerUnit ? (
+                        <span
+                          style={{
+                            fontSize: '12.5px',
+                            fontWeight: 700,
+                            color: '#475569',
+                          }}
+                        >
+                          ({selectedCardMatch.price.pricePerUnit.formatted})
+                        </span>
+                      ) : null}
+                    </>
+                  )}
                   <span
                     style={{
-                      marginLeft: '8px',
                       fontSize: '11.5px',
                       fontWeight: 700,
                       color:
@@ -1882,8 +1944,47 @@ export default function ExploreMapPage() {
                     >
                       {cTheme.label} · {card.publicCode}
                     </span>
-                    <span style={{ fontSize: '15px', fontWeight: 800 }}>
-                      {card.price.shortFormatted}
+                    <span
+                      style={{
+                        fontSize: '14px',
+                        fontWeight: 800,
+                        textAlign: 'right',
+                      }}
+                    >
+                      {card.categoryKey === 'real_estate.land' &&
+                      card.price.pricePerUnit ? (
+                        <span>
+                          <span style={{ color: '#047857' }}>
+                            {card.price.pricePerUnit.formatted}
+                          </span>
+                          <span
+                            style={{
+                              marginLeft: '6px',
+                              fontSize: '11.5px',
+                              fontWeight: 700,
+                              color: '#475569',
+                            }}
+                          >
+                            Total {card.price.shortFormatted}
+                          </span>
+                        </span>
+                      ) : card.price.pricePerUnit ? (
+                        <span>
+                          {card.price.shortFormatted}
+                          <span
+                            style={{
+                              fontSize: '11.5px',
+                              fontWeight: 700,
+                              color: '#475569',
+                            }}
+                          >
+                            {' '}
+                            · {card.price.pricePerUnit.formatted}
+                          </span>
+                        </span>
+                      ) : (
+                        card.price.shortFormatted
+                      )}
                     </span>
                   </div>
 
@@ -1964,7 +2065,12 @@ export default function ExploreMapPage() {
                     }}
                   >
                     <span style={{ color: pTheme.accent }}>{pTheme.label}</span>
-                    <span>{formatInr(pin.priceInr)}</span>
+                    <span>
+                      {pin.categoryKey === 'real_estate.land' &&
+                      pin.shortPrice.includes('/')
+                        ? `${pin.shortPrice} · Total ${formatInr(pin.priceInr)}`
+                        : formatInr(pin.priceInr)}
+                    </span>
                   </div>
                   <div style={{ fontSize: '13px', fontWeight: 600, marginTop: '4px' }}>
                     {pin.title ?? pin.publicCode}

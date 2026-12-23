@@ -987,8 +987,8 @@ void main() {
           find.byKey(const ValueKey<String>('boost_listing_my_lst_1')),
         );
         await tester.pumpAndSettle();
-        expect(find.byType(BoostPlanPickerSheet), findsOneWidget);
-        Navigator.of(tester.element(find.byType(BoostPlanPickerSheet))).pop();
+        expect(find.byType(ReferralBoostSheet), findsOneWidget);
+        Navigator.of(tester.element(find.byType(ReferralBoostSheet))).pop();
         await tester.pumpAndSettle();
 
         await tester.tap(

@@ -166,13 +166,8 @@ export const AnalyticsPlatformSchema = z.enum([
 export type AnalyticsPlatform = z.infer<typeof AnalyticsPlatformSchema>;
 export const AnalyticsPlatform = AnalyticsPlatformSchema.enum;
 
-export const AnalyticsDistrictSchema = z.enum([
-  'Thiruvananthapuram',
-  'Ernakulam',
-  'other',
-]);
+export const AnalyticsDistrictSchema = z.string().trim().min(1).max(80);
 export type AnalyticsDistrict = z.infer<typeof AnalyticsDistrictSchema>;
-export const AnalyticsDistrict = AnalyticsDistrictSchema.enum;
 
 // ============================================================================
 // Zero-PII Analytics Envelope (01 §10.1: NEVER send phone, email, exact

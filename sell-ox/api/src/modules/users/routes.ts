@@ -1,9 +1,11 @@
 import {
   BlockActionResponseSchema,
+  buildListingCardSpecs,
   type ListingCardDto,
   ModeKeySchema,
   PublicUserListingsQuerySchema,
   PublicUserProfileDtoSchema,
+  toPricePerUnitDisplayDto,
   UserIdParamSchema,
   type VerificationType,
   apiSuccessSchema,
@@ -204,6 +206,8 @@ const usersRoutes: FastifyPluginAsync = async (
           negotiable: true,
           openToExchange: true,
           condition: true,
+          attributes: true,
+          boundaryAreaCent: true,
           priceVerdict: true,
           localityName: true,
           district: true,
@@ -237,6 +241,10 @@ const usersRoutes: FastifyPluginAsync = async (
 
       const data: ListingCardDto[] = pageRows.map((l) => {
         const parsedMode = ModeKeySchema.safeParse(l.modeKey);
+        const attrs =
+          l.attributes && typeof l.attributes === 'object' && !Array.isArray(l.attributes)
+            ? (l.attributes as Record<string, unknown>)
+            : {};
         const verifications: VerificationType[] = [];
         if (l.seller.phoneVerified) verifications.push('PHONE');
         if (l.seller.emailVerified) verifications.push('EMAIL');
@@ -256,13 +264,27 @@ const usersRoutes: FastifyPluginAsync = async (
             shortFormatted: formatShortPriceInr(l.priceInr, l.listingType),
             negotiable: l.negotiable,
             listingType: l.listingType,
+            pricePerUnit: toPricePerUnitDisplayDto({
+              categoryKey: l.categoryKey,
+              modeKey: l.modeKey,
+              listingType: l.listingType,
+              priceInr: l.priceInr,
+              attributes: attrs,
+              boundaryAreaCent: l.boundaryAreaCent ?? null,
+            }),
           },
           fairPriceVerdict: l.priceVerdict,
           condition: l.condition,
           openToExchange: l.openToExchange,
           thumbnail: null,
           mediaCount: 0,
-          cardSpecs: [],
+          cardSpecs: buildListingCardSpecs({
+            categoryKey: l.categoryKey,
+            modeKey: l.modeKey,
+            listingType: l.listingType,
+            attributes: attrs,
+            boundaryAreaCent: l.boundaryAreaCent ?? null,
+          }),
           localityName: l.localityName,
           district: l.district,
           publicPoint: {
@@ -270,7 +292,7 @@ const usersRoutes: FastifyPluginAsync = async (
             lng: l.publicLng,
           },
           locationPrecision: l.locationPrecision,
-          hasBoundary: false,
+          hasBoundary: typeof l.boundaryAreaCent === 'number',
           isPromoted: l.boostedUntil !== null && l.boostedUntil.getTime() > Date.now(),
           boostPlan: l.boostPlan,
           seller: {

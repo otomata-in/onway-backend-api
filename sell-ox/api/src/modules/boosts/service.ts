@@ -33,6 +33,7 @@ const BOOST_PLAN_PRICES_INR: Readonly<Record<BoostPlan, number>> = Object.freeze
   BOOST_3D: 99,
   BOOST_7D: 199,
   TOP_7D: 399,
+  REFERRAL_5D: 0,
 });
 
 export function getBoostPlansCatalog(): BoostPlanDto[] {

@@ -1,7 +1,10 @@
+import 'dart:ui' show Locale;
+
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/location/geo_math.dart';
+import 'package:sellox/core/utils/unit_pricing.dart';
 
 /// 5-step Sell Wizard progression (`09 §1.3`).
 enum SellWizardStep {
@@ -152,6 +155,9 @@ class SellLocationPoint {
   bool get isInsideThiruvananthapuram =>
       ThiruvananthapuramServiceArea.contains(lat, lng);
 
+  /// Whether `(lat, lng)` is a valid location within India (all states & UTs).
+  bool get isInsideIndia => PanIndiaServiceArea.contains(lat, lng);
+
   SellLocationPoint copyWith({
     double? lat,
     double? lng,
@@ -209,12 +215,25 @@ class LocalitySuggestion {
   }
 }
 
-/// Phase 1 Thiruvananthapuram service boundary guard (`09 §1.4`).
+/// Legacy Phase 1 Thiruvananthapuram bounding-box helper retained for unit tests.
 abstract final class ThiruvananthapuramServiceArea {
   static const double minLat = 8.17;
   static const double maxLat = 8.89;
   static const double minLng = 76.68;
   static const double maxLng = 77.27;
+
+  static bool contains(double lat, double lng) {
+    return lat >= minLat && lat <= maxLat && lng >= minLng && lng <= maxLng;
+  }
+}
+
+/// Pan-India geographic bounding box covering mainland India, Lakshadweep,
+/// and Andaman & Nicobar Islands (`6.0°N..37.6°N`, `68.0°E..97.6°E`).
+abstract final class PanIndiaServiceArea {
+  static const double minLat = 6.0;
+  static const double maxLat = 37.6;
+  static const double minLng = 68.0;
+  static const double maxLng = 97.6;
 
   static bool contains(double lat, double lng) {
     return lat >= minLat && lat <= maxLat && lng >= minLng && lng <= maxLng;
@@ -376,6 +395,118 @@ class SellDraftState {
   BoundaryAreaSummary get boundarySummary =>
       BoundaryAreaSummary.fromVertices(boundaryVertices);
 
+  /// Classifies whether this draft uses per-unit (`primaryUnit`), derived area
+  /// (`areaRate`), or strictly single-item (`none`) pricing.
+  CategoryPricingKind get pricingKind => UnitPricingResolver.classifyCategory(
+        categoryKey,
+        listingType.wireValue,
+      );
+
+  /// Quantity or area divisor used for bidirectional unit pricing in Step 4.
+  double? get effectiveUnitQuantity {
+    final key = categoryKey.trim().toLowerCase();
+    if (key == 'real_estate.land') {
+      final explicit =
+          UnitPricingResolver.toPositiveDouble(attributes['area_value']) ??
+              UnitPricingResolver.toPositiveDouble(attributes['area_cent']) ??
+              UnitPricingResolver.toPositiveDouble(
+                attributes['plot_area_cents'],
+              );
+      if (explicit != null) return explicit;
+      final summary = boundarySummary;
+      return summary.isValid
+          ? double.parse(summary.cents.toStringAsFixed(2))
+          : null;
+    }
+    if (key == 'real_estate.house' ||
+        key == 'real_estate.apartment' ||
+        key == 'real_estate.villa') {
+      return UnitPricingResolver.toPositiveDouble(
+            attributes['built_up_sqft'],
+          ) ??
+          UnitPricingResolver.toPositiveDouble(attributes['carpet_sqft']) ??
+          UnitPricingResolver.toPositiveDouble(attributes['area_sqft']);
+    }
+    if (key == 'real_estate.commercial_space') {
+      return UnitPricingResolver.toPositiveDouble(attributes['area_value']) ??
+          UnitPricingResolver.toPositiveDouble(attributes['built_up_sqft']);
+    }
+    if (key == 'commercial.wholesale_lot') {
+      return UnitPricingResolver.toPositiveDouble(attributes['lot_quantity']) ??
+          UnitPricingResolver.toPositiveDouble(attributes['quantity']);
+    }
+    return null;
+  }
+
+  /// Canonical singular price unit (`cent`, `acre`, `sqft`, `sqm`, `unit`, `piece`, etc.).
+  String get effectivePriceUnit {
+    final key = categoryKey.trim().toLowerCase();
+    if (key == 'real_estate.land') {
+      return UnitPricingResolver.normalizeAreaUnitLabels(
+        attributes['area_unit'] ?? 'cents',
+      ).singular;
+    }
+    if (key == 'real_estate.house' ||
+        key == 'real_estate.apartment' ||
+        key == 'real_estate.villa') {
+      return 'sqft';
+    }
+    if (key == 'real_estate.commercial_space') {
+      return UnitPricingResolver.normalizeAreaUnitLabels(
+        attributes['area_unit'] ?? 'sqft',
+      ).singular;
+    }
+    if (key == 'commercial.wholesale_lot') {
+      return UnitPricingResolver.normalizeLotUnitLabels(
+        attributes['lot_unit'] ?? 'unit',
+      ).singular;
+    }
+    return 'unit';
+  }
+
+  /// Active entry basis in Step 4 (`perUnit` by default for `real_estate.land` SALE).
+  PricingInputBasis get pricingBasis {
+    if (isGiveaway || pricingKind == CategoryPricingKind.none) {
+      return PricingInputBasis.total;
+    }
+    final raw = attributes['pricing_basis']?.toString().trim().toUpperCase();
+    if (raw == 'TOTAL') return PricingInputBasis.total;
+    if (raw == 'PER_UNIT') return PricingInputBasis.perUnit;
+    if (categoryKey.trim().toLowerCase() == 'real_estate.land' && !isGiveaway) {
+      return PricingInputBasis.perUnit;
+    }
+    return PricingInputBasis.total;
+  }
+
+  /// Stored or derived integer INR per-unit rate when applicable.
+  int? get perUnitPriceInr {
+    if (isGiveaway || pricingKind == CategoryPricingKind.none) {
+      return null;
+    }
+    final stored =
+        UnitPricingResolver.toPositiveInt(attributes['price_per_unit_inr']);
+    if (stored != null) return stored;
+    final qty = effectiveUnitQuantity;
+    final total = priceInr;
+    if (qty != null && qty > 0 && total != null && total > 0) {
+      return (total / qty).round();
+    }
+    return null;
+  }
+
+  /// Resolves live unit-pricing display for Step 4 breakdown & Step 5 review.
+  ResolvedUnitPrice? resolvedUnitPrice({Locale locale = const Locale('en')}) {
+    final summary = boundarySummary;
+    return UnitPricingResolver.resolve(
+      categoryKey: categoryKey,
+      listingType: listingType.wireValue,
+      priceInr: isGiveaway ? 0 : (priceInr ?? 0),
+      attributes: attributes,
+      boundaryAreaCent: summary.isValid ? summary.cents : null,
+      locale: locale,
+    );
+  }
+
   /// `true` while a photo is still uploading or being processed by the server.
   bool get hasPhotosInProgress => mediaItems.any(
         (m) =>
@@ -402,7 +533,7 @@ class SellDraftState {
   bool get hasValidPrice => isGiveaway || (priceInr != null && priceInr! > 0);
   bool get hasValidBoundary =>
       boundaryVertices.isEmpty || boundarySummary.isValid;
-  bool get isInServiceArea => location.isInsideThiruvananthapuram;
+  bool get isInServiceArea => location.isInsideIndia;
 
   bool get canPublish =>
       hasCategory &&
@@ -493,6 +624,47 @@ class SellDraftState {
       publishedExpiresAt: publishedExpiresAt ?? this.publishedExpiresAt,
       comparableMedianInr: comparableMedianInr ?? this.comparableMedianInr,
     );
+  }
+
+  /// Parses a GeoJSON `Polygon` map (`{ type: 'Polygon', coordinates: [[[lng, lat], ...]] }`)
+  /// returned by `GET /v1/listings/:id` into unclosed [LatLng] vertices for editing.
+  static List<LatLng> parseBoundaryGeoJsonVertices(Object? rawBoundary) {
+    if (rawBoundary is! Map<Object?, Object?>) {
+      return const <LatLng>[];
+    }
+    final coords = rawBoundary['coordinates'];
+    if (coords is! List<Object?> || coords.isEmpty) {
+      return const <LatLng>[];
+    }
+    final outerRing = coords.first;
+    if (outerRing is! List<Object?> || outerRing.isEmpty) {
+      return const <LatLng>[];
+    }
+    final vertices = <LatLng>[];
+    for (final pt in outerRing) {
+      if (pt is List<Object?> && pt.length >= 2) {
+        final lng = (pt[0] as num?)?.toDouble();
+        final lat = (pt[1] as num?)?.toDouble();
+        if (lat != null && lng != null) {
+          vertices.add(LatLng(lat, lng));
+        }
+      } else if (pt is Map<Object?, Object?>) {
+        final lat = (pt['lat'] as num?)?.toDouble();
+        final lng = (pt['lng'] as num?)?.toDouble();
+        if (lat != null && lng != null) {
+          vertices.add(LatLng(lat, lng));
+        }
+      }
+    }
+    if (vertices.length >= 2) {
+      final first = vertices.first;
+      final last = vertices.last;
+      if ((first.latitude - last.latitude).abs() < 1e-7 &&
+          (first.longitude - last.longitude).abs() < 1e-7) {
+        vertices.removeLast();
+      }
+    }
+    return List<LatLng>.unmodifiable(vertices);
   }
 
   /// Builds canonical GeoJSON Polygon map (closed CCW ring) or `null`.

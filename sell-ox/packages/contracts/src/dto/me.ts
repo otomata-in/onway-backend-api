@@ -49,6 +49,10 @@ export type UserPreferencesDto = z.infer<typeof UserPreferencesDtoSchema>;
 export const UserQuotasDtoSchema = z.object({
   activeListingsUsed: z.number().int().min(0),
   activeListingsLimit: z.number().int().positive(),
+  monthlyListingsUsed: z.number().int().min(0).optional(),
+  monthlyListingsLimit: z.number().int().positive().optional(),
+  referralBoostCreditsAvailable: z.number().int().min(0).optional(),
+  referralBoostCreditsTotal: z.number().int().min(0).optional(),
   savedSearchesUsed: z.number().int().min(0),
   savedSearchesLimit: z.number().int().positive(),
 });

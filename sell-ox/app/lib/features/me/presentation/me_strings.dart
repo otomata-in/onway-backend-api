@@ -62,12 +62,22 @@ class MeStrings {
 
   // Quick-grid tiles
   String get tileListings => isMl ? 'എന്റെ പരസ്യങ്ങൾ' : 'My Listings';
+  String get tileReferrals =>
+      isMl ? 'റഫറൽ & സൗജന്യ ബൂസ്റ്റുകൾ' : 'Refer & Free Boosts';
   String get tileSaved => isMl ? 'സേവ് ചെയ്തവ' : 'Saved';
   String get tileAlerts => isMl ? 'അലേർട്ടുകൾ' : 'Alerts';
   String get tileAi => isMl ? 'AI ബന്ധിപ്പിക്കുക' : 'Connect Your AI';
   String get tileVerification => isMl ? 'സ്ഥിരീകരണം' : 'Verification';
   String get tileNotifications => isMl ? 'അറിയിപ്പുകൾ' : 'Notifications';
   String get tileSettings => isMl ? 'ക്രമീകരണങ്ങൾ' : 'Settings';
+
+  // Referral Hero Banner on /me
+  String get referralBannerTitle => isMl
+      ? 'സുഹൃത്തുക്കളെ ക്ഷണിക്കൂ, സൗജന്യ പരസ്യ ബൂസ്റ്റുകൾ നേടൂ'
+      : 'Refer & Unlock Free Ad Boosts';
+  String referralBannerSubtitle(int monthlyLimit, int boostCredits) => isMl
+      ? 'പ്രതിമാസ പരിധി: $monthlyLimit പരസ്യങ്ങൾ (20 → 50 → 60) · $boostCredits സൗജന്യ 5-ദിവസ ബൂസ്റ്റുകൾ'
+      : 'Monthly limit: $monthlyLimit ads (20 → 50 → 60) · $boostCredits free 5-day boosts';
 
   // My Listings (/me/listings)
   String get myListingsTitle => isMl ? 'എന്റെ പരസ്യങ്ങൾ' : 'My Listings';

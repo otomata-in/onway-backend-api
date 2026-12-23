@@ -152,22 +152,16 @@ export function formatPricePerUnitCue(
     };
   };
 
-  if (typeof hints.areaSqft === 'number' && Number.isFinite(hints.areaSqft) && hints.areaSqft > 0) {
-    return build('sqft', 'sqft', hints.areaSqft);
-  }
   if (typeof hints.areaCent === 'number' && Number.isFinite(hints.areaCent) && hints.areaCent > 0) {
     return build('cent', 'cent', hints.areaCent);
   }
   if (typeof hints.areaAcre === 'number' && Number.isFinite(hints.areaAcre) && hints.areaAcre > 0) {
     return build('acre', 'acre', hints.areaAcre);
   }
-  if (
-    typeof hints.odometerKm === 'number' &&
-    Number.isFinite(hints.odometerKm) &&
-    hints.odometerKm > 0
-  ) {
-    return build('km', 'km', hints.odometerKm);
+  if (typeof hints.areaSqft === 'number' && Number.isFinite(hints.areaSqft) && hints.areaSqft > 0) {
+    return build('sqft', 'sqft', hints.areaSqft);
   }
+  // Note: `hints.odometerKm` is intentionally ignored — cars/bikes are single discrete items, never priced per km.
   if (
     typeof hints.unitCount === 'number' &&
     Number.isFinite(hints.unitCount) &&

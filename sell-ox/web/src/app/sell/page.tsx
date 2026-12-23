@@ -2,11 +2,18 @@
 
 import {
   MAX_IMAGE_UPLOAD_BYTES,
+  classifyCategoryPricingKind,
   evaluateVisibleWhen,
+  formatExactUnitInr,
+  formatReadableUnitInr,
+  normalizeAreaUnitLabels,
+  normalizeLotUnitLabels,
+  resolveListingUnitPricing,
   validateListingAttributesAgainstSchema,
   type AiDraftJobDto,
   type CategoryFieldDef,
   type CategoryNodeDto,
+  type CategoryPricingKind,
   type CategorySchemaDto,
   type CompleteUploadResponse,
   type GeoPoint,
@@ -77,46 +84,9 @@ interface CityLocalityPreset {
   readonly district: string;
   readonly lat: number;
   readonly lng: number;
-  readonly activeSellZone: boolean;
 }
 
 const HYPERLOCAL_PRESETS: readonly CityLocalityPreset[] = [
-  {
-    id: 'tvm-kazhakkoottam',
-    city: 'Thiruvananthapuram',
-    locality: 'Kazhakkoottam / Technopark',
-    district: 'Thiruvananthapuram',
-    lat: 8.5581,
-    lng: 76.8816,
-    activeSellZone: true,
-  },
-  {
-    id: 'tvm-pattom',
-    city: 'Thiruvananthapuram',
-    locality: 'Pattom',
-    district: 'Thiruvananthapuram',
-    lat: 8.5241,
-    lng: 76.9436,
-    activeSellZone: true,
-  },
-  {
-    id: 'tvm-kowdiar',
-    city: 'Thiruvananthapuram',
-    locality: 'Kowdiar',
-    district: 'Thiruvananthapuram',
-    lat: 8.5263,
-    lng: 76.9606,
-    activeSellZone: true,
-  },
-  {
-    id: 'tvm-vazhuthacaud',
-    city: 'Thiruvananthapuram',
-    locality: 'Vazhuthacaud',
-    district: 'Thiruvananthapuram',
-    lat: 8.5008,
-    lng: 76.9591,
-    activeSellZone: true,
-  },
   {
     id: 'kochi-kakkanad',
     city: 'Kochi',
@@ -124,16 +94,14 @@ const HYPERLOCAL_PRESETS: readonly CityLocalityPreset[] = [
     district: 'Ernakulam',
     lat: 10.0159,
     lng: 76.3419,
-    activeSellZone: false,
   },
   {
-    id: 'kozhikode-mavoor',
-    city: 'Kozhikode',
-    locality: 'Mavoor Road',
-    district: 'Kozhikode',
-    lat: 11.2588,
-    lng: 75.7804,
-    activeSellZone: false,
+    id: 'thrissur-guruvayur',
+    city: 'Thrissur',
+    locality: 'Guruvayur',
+    district: 'Thrissur',
+    lat: 10.5946,
+    lng: 76.0411,
   },
   {
     id: 'thrissur-swaraj',
@@ -142,16 +110,22 @@ const HYPERLOCAL_PRESETS: readonly CityLocalityPreset[] = [
     district: 'Thrissur',
     lat: 10.5276,
     lng: 76.2144,
-    activeSellZone: false,
   },
   {
-    id: 'cbe-rs-puram',
-    city: 'Coimbatore',
-    locality: 'RS Puram',
-    district: 'Coimbatore',
-    lat: 11.0085,
-    lng: 76.9516,
-    activeSellZone: false,
+    id: 'kozhikode-mavoor',
+    city: 'Kozhikode',
+    locality: 'Mavoor Road / Cyberpark',
+    district: 'Kozhikode',
+    lat: 11.2588,
+    lng: 75.7804,
+  },
+  {
+    id: 'tvm-kazhakkoottam',
+    city: 'Thiruvananthapuram',
+    locality: 'Kazhakkoottam / Technopark',
+    district: 'Thiruvananthapuram',
+    lat: 8.5581,
+    lng: 76.8816,
   },
   {
     id: 'blr-indiranagar',
@@ -160,7 +134,62 @@ const HYPERLOCAL_PRESETS: readonly CityLocalityPreset[] = [
     district: 'Bengaluru Urban',
     lat: 12.9784,
     lng: 77.6408,
-    activeSellZone: false,
+  },
+  {
+    id: 'chennai-omr',
+    city: 'Chennai',
+    locality: 'OMR / Adyar',
+    district: 'Chennai',
+    lat: 13.0067,
+    lng: 80.2572,
+  },
+  {
+    id: 'cbe-rs-puram',
+    city: 'Coimbatore',
+    locality: 'RS Puram',
+    district: 'Coimbatore',
+    lat: 11.0085,
+    lng: 76.9516,
+  },
+  {
+    id: 'hyd-hitec',
+    city: 'Hyderabad',
+    locality: 'HITEC City / Gachibowli',
+    district: 'Hyderabad',
+    lat: 17.4435,
+    lng: 78.3772,
+  },
+  {
+    id: 'mumbai-bandra',
+    city: 'Mumbai',
+    locality: 'Bandra / Andheri',
+    district: 'Mumbai',
+    lat: 19.0596,
+    lng: 72.8295,
+  },
+  {
+    id: 'pune-hinjewadi',
+    city: 'Pune',
+    locality: 'Hinjewadi / Kothrud',
+    district: 'Pune',
+    lat: 18.5913,
+    lng: 73.7389,
+  },
+  {
+    id: 'delhi-connaught',
+    city: 'Delhi NCR',
+    locality: 'Connaught Place / Gurugram',
+    district: 'New Delhi',
+    lat: 28.6139,
+    lng: 77.2090,
+  },
+  {
+    id: 'kolkata-saltlake',
+    city: 'Kolkata',
+    locality: 'Salt Lake / Park Street',
+    district: 'Kolkata',
+    lat: 22.5726,
+    lng: 88.3639,
   },
 ];
 
@@ -257,6 +286,353 @@ function estimatePlotAreaSqFt(vertices: readonly GeoPoint[]): {
 
 type WizardStep = 1 | 2 | 3 | 4;
 
+export type SellPricingBasis = 'PER_UNIT' | 'TOTAL';
+
+const DEFAULT_LAND_AREA_UNITS: ReadonlyArray<{
+  readonly value: string;
+  readonly label: string;
+}> = [
+  { value: 'cents', label: 'Cent' },
+  { value: 'acres', label: 'Acre' },
+  { value: 'sqft', label: 'Sq.ft' },
+  { value: 'sqm', label: 'Sq.m' },
+];
+
+const DEFAULT_LOT_UNITS: ReadonlyArray<{
+  readonly value: string;
+  readonly label: string;
+}> = [
+  { value: 'unit', label: 'Unit' },
+  { value: 'piece', label: 'Piece' },
+  { value: 'pack', label: 'Pack' },
+  { value: 'box', label: 'Box' },
+  { value: 'kg', label: 'Kg' },
+  { value: 'ton', label: 'Ton' },
+  { value: 'litre', label: 'Litre' },
+  { value: 'meter', label: 'Meter' },
+];
+
+function parsePositiveWizardNumber(raw: unknown): number | null {
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) {
+    return raw;
+  }
+  if (typeof raw === 'string' && raw.trim().length > 0) {
+    const num = Number(raw.trim());
+    if (Number.isFinite(num) && num > 0) {
+      return num;
+    }
+  }
+  return null;
+}
+
+export function formatUnitToggleName(unitSingular: string): string {
+  switch (unitSingular.trim().toLowerCase()) {
+    case 'cent':
+      return 'Cent';
+    case 'acre':
+      return 'Acre';
+    case 'sqft':
+      return 'Sq.ft';
+    case 'sqm':
+      return 'Sq.m';
+    case 'unit':
+      return 'Unit';
+    case 'piece':
+      return 'Piece';
+    case 'pack':
+      return 'Pack';
+    case 'box':
+      return 'Box';
+    case 'kg':
+      return 'Kg';
+    case 'ton':
+      return 'Ton';
+    case 'litre':
+      return 'Litre';
+    case 'meter':
+      return 'Meter';
+    default: {
+      const cleaned = unitSingular.trim();
+      return cleaned ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : 'Unit';
+    }
+  }
+}
+
+export interface WizardPrimaryUnitMeta {
+  readonly isLand: boolean;
+  readonly quantity: number | null;
+  readonly usingBoundaryFallback: boolean;
+  readonly unitSingular: string;
+  readonly unitPlural: string;
+  readonly unitDisplayTitle: string;
+  readonly togglePerUnitLabel: string;
+  readonly toggleTotalLabel: string;
+  readonly quantityLabel: string;
+  readonly quantityFieldKey: 'area_value' | 'lot_quantity';
+  readonly unitFieldKey: 'area_unit' | 'lot_unit';
+  readonly rawSelectedUnitValue: string;
+}
+
+export function resolveWizardPrimaryUnitMeta(params: {
+  readonly categoryKey: string;
+  readonly attributes: Readonly<Record<string, unknown>>;
+  readonly boundaryAreaCent?: number | null;
+}): WizardPrimaryUnitMeta {
+  const normKey = params.categoryKey.trim().toLowerCase();
+  const isLand = normKey === 'real_estate.land';
+
+  if (isLand) {
+    const explicitArea = parsePositiveWizardNumber(params.attributes.area_value);
+    const boundaryCent = parsePositiveWizardNumber(params.boundaryAreaCent);
+    const usingBoundaryFallback = explicitArea === null && boundaryCent !== null;
+    const quantity = explicitArea ?? boundaryCent;
+    const rawSelectedUnit =
+      typeof params.attributes.area_unit === 'string' && params.attributes.area_unit.trim()
+        ? params.attributes.area_unit.trim()
+        : 'cents';
+    const unitMeta = normalizeAreaUnitLabels(
+      usingBoundaryFallback ? 'cents' : rawSelectedUnit,
+    );
+    const unitDisplayTitle = formatUnitToggleName(unitMeta.singular);
+    return {
+      isLand: true,
+      quantity,
+      usingBoundaryFallback,
+      unitSingular: unitMeta.singular,
+      unitPlural: unitMeta.plural,
+      unitDisplayTitle,
+      togglePerUnitLabel: `Price per ${unitDisplayTitle}`,
+      toggleTotalLabel: 'Total Plot Price',
+      quantityLabel: 'Plot Area',
+      quantityFieldKey: 'area_value',
+      unitFieldKey: 'area_unit',
+      rawSelectedUnitValue: rawSelectedUnit,
+    };
+  }
+
+  const lotQty = parsePositiveWizardNumber(params.attributes.lot_quantity);
+  const rawLotUnit =
+    typeof params.attributes.lot_unit === 'string' && params.attributes.lot_unit.trim()
+      ? params.attributes.lot_unit.trim()
+      : 'unit';
+  const unitMeta = normalizeLotUnitLabels(rawLotUnit);
+  const unitDisplayTitle = formatUnitToggleName(unitMeta.singular);
+  return {
+    isLand: false,
+    quantity: lotQty,
+    usingBoundaryFallback: false,
+    unitSingular: unitMeta.singular,
+    unitPlural: unitMeta.plural,
+    unitDisplayTitle,
+    togglePerUnitLabel: `Price per ${unitDisplayTitle}`,
+    toggleTotalLabel: 'Total Lot Price',
+    quantityLabel: 'Lot Quantity',
+    quantityFieldKey: 'lot_quantity',
+    unitFieldKey: 'lot_unit',
+    rawSelectedUnitValue: rawLotUnit,
+  };
+}
+
+export interface BidirectionalPrimaryUnitResult {
+  readonly meta: WizardPrimaryUnitMeta;
+  readonly effectivePerUnitInr: number | null;
+  readonly effectiveTotalInr: number | null;
+  readonly nextPriceInrInput: string;
+  readonly nextPerUnitRateInput: string;
+  readonly exactRateFormatted: string | null;
+  readonly compactRateFormatted: string | null;
+  readonly rateSummaryFormatted: string | null;
+  readonly totalSummaryFormatted: string | null;
+  readonly quantitySummaryFormatted: string | null;
+  readonly attributesPatch: {
+    readonly pricing_basis: SellPricingBasis;
+    readonly price_unit: string;
+    readonly price_per_unit_inr: number | undefined;
+  };
+}
+
+export function computeBidirectionalPrimaryUnitPricing(params: {
+  readonly categoryKey: string;
+  readonly basis: SellPricingBasis;
+  readonly perUnitRateInput: string;
+  readonly totalPriceInput: string;
+  readonly attributes: Readonly<Record<string, unknown>>;
+  readonly boundaryAreaCent?: number | null;
+}): BidirectionalPrimaryUnitResult {
+  const meta = resolveWizardPrimaryUnitMeta({
+    categoryKey: params.categoryKey,
+    attributes: params.attributes,
+    boundaryAreaCent: params.boundaryAreaCent,
+  });
+
+  const parsedPerUnit = parsePositiveWizardNumber(params.perUnitRateInput);
+  const parsedTotal = parsePositiveWizardNumber(params.totalPriceInput);
+  const qty = meta.quantity;
+
+  let effectivePerUnitInr: number | null = null;
+  let effectiveTotalInr: number | null = null;
+  let nextPriceInrInput = params.totalPriceInput;
+  let nextPerUnitRateInput = params.perUnitRateInput;
+
+  if (params.basis === 'PER_UNIT') {
+    effectivePerUnitInr = parsedPerUnit !== null ? Math.max(1, Math.round(parsedPerUnit)) : null;
+    if (effectivePerUnitInr !== null && qty !== null && qty > 0) {
+      effectiveTotalInr = Math.max(1, Math.round(effectivePerUnitInr * qty));
+      nextPriceInrInput = String(effectiveTotalInr);
+    } else {
+      effectiveTotalInr = null;
+      nextPriceInrInput = '';
+    }
+  } else {
+    effectiveTotalInr = parsedTotal !== null ? Math.max(1, Math.round(parsedTotal)) : null;
+    if (effectiveTotalInr !== null && qty !== null && qty > 0) {
+      effectivePerUnitInr = Math.max(1, Math.round(effectiveTotalInr / qty));
+      nextPerUnitRateInput = String(effectivePerUnitInr);
+    } else {
+      effectivePerUnitInr = null;
+    }
+  }
+
+  const exactRateFormatted =
+    effectivePerUnitInr !== null
+      ? `${formatExactUnitInr(effectivePerUnitInr)} / ${meta.unitSingular}`
+      : null;
+  const compactRateFormatted =
+    effectivePerUnitInr !== null
+      ? `${formatReadableUnitInr(effectivePerUnitInr)}/${meta.unitSingular}`
+      : null;
+  const rateSummaryFormatted =
+    effectivePerUnitInr !== null && exactRateFormatted && compactRateFormatted
+      ? effectivePerUnitInr >= 100_000
+        ? `${exactRateFormatted} (${compactRateFormatted})`
+        : exactRateFormatted
+      : null;
+
+  const totalSummaryFormatted =
+    effectiveTotalInr !== null ? formatInr(effectiveTotalInr) : null;
+  const quantitySummaryFormatted =
+    qty !== null
+      ? `${Number.isInteger(qty) ? qty.toLocaleString('en-IN') : Number(qty.toFixed(2))} ${
+          qty === 1 ? meta.unitSingular : meta.unitPlural
+        }`
+      : null;
+
+  return {
+    meta,
+    effectivePerUnitInr,
+    effectiveTotalInr,
+    nextPriceInrInput,
+    nextPerUnitRateInput,
+    exactRateFormatted,
+    compactRateFormatted,
+    rateSummaryFormatted,
+    totalSummaryFormatted,
+    quantitySummaryFormatted,
+    attributesPatch: {
+      pricing_basis: params.basis,
+      price_unit: meta.unitSingular,
+      price_per_unit_inr: effectivePerUnitInr ?? undefined,
+    },
+  };
+}
+
+export function computeWizardAreaRatePreview(params: {
+  readonly categoryKey: string;
+  readonly listingType: ListingType;
+  readonly priceInr: number;
+  readonly attributes: Readonly<Record<string, unknown>>;
+  readonly boundaryAreaCent?: number | null;
+}): string | null {
+  if (!Number.isFinite(params.priceInr) || params.priceInr <= 0) {
+    return null;
+  }
+
+  const resolved = resolveListingUnitPricing({
+    categoryKey: params.categoryKey,
+    listingType: params.listingType,
+    priceInr: params.priceInr,
+    attributes: params.attributes,
+    boundaryAreaCent: params.boundaryAreaCent,
+  });
+
+  if (resolved) {
+    const prettyUnit =
+      resolved.unit === 'sqft'
+        ? 'sq.ft'
+        : resolved.unit === 'sqft/mo'
+          ? 'sq.ft / mo'
+          : resolved.unit === 'sqm'
+            ? 'sq.m'
+            : resolved.unit === 'sqm/mo'
+              ? 'sq.m / mo'
+              : resolved.unit.endsWith('/mo')
+                ? `${resolved.unit.slice(0, -3)} / mo`
+                : resolved.unit;
+    return `≈ ${formatExactUnitInr(resolved.value)} / ${prettyUnit}`;
+  }
+
+  // Fallback for residential SALE when seller filled `area_value` prior to `built_up_sqft`
+  const normKey = params.categoryKey.trim().toLowerCase();
+  if (
+    params.listingType === 'SALE' &&
+    (normKey === 'real_estate.house' ||
+      normKey === 'real_estate.apartment' ||
+      normKey === 'real_estate.villa')
+  ) {
+    const areaVal = parsePositiveWizardNumber(params.attributes.area_value);
+    if (areaVal !== null) {
+      const unitMeta = normalizeAreaUnitLabels(params.attributes.area_unit ?? 'sqft');
+      const sqft =
+        unitMeta.singular === 'cent'
+          ? areaVal * 435.6
+          : unitMeta.singular === 'acre'
+            ? areaVal * 43_560
+            : unitMeta.singular === 'sqm'
+              ? areaVal * 10.7639104
+              : areaVal;
+      if (sqft > 0) {
+        const perSqft = Math.max(1, Math.round(params.priceInr / sqft));
+        return `≈ ${formatExactUnitInr(perSqft)} / sq.ft`;
+      }
+    }
+  }
+
+  return null;
+}
+
+export function computeSingleItemPriceMeta(params: {
+  readonly listingType: ListingType;
+  readonly isFreeMode: boolean;
+  readonly isRealEstate: boolean;
+  readonly parsedPriceInr: number;
+}): {
+  readonly label: string;
+  readonly helperText: string;
+} {
+  if (params.isFreeMode || params.listingType === 'GIVEAWAY') {
+    return {
+      label: 'Giveaway Price (₹ INR)',
+      helperText: 'Free (₹0 Giveaway)',
+    };
+  }
+  if (params.listingType === 'RENT') {
+    return {
+      label: 'Monthly Rent (₹ INR) *',
+      helperText:
+        Number.isFinite(params.parsedPriceInr) && params.parsedPriceInr > 0
+          ? `${formatInr(params.parsedPriceInr)} / month`
+          : 'Enter whole-rupee monthly rent in INR',
+    };
+  }
+  return {
+    label: 'Item Price (₹ INR) — Full Product Price *',
+    helperText:
+      Number.isFinite(params.parsedPriceInr) && params.parsedPriceInr > 0
+        ? `${formatInr(params.parsedPriceInr)} — Exact price for entire item`
+        : 'Enter integer INR amount — Exact price for entire item',
+  };
+}
+
 export default function SellWizardPage() {
   const router = useRouter();
   const [session, setSession] = useState<WebAuthSession | null>(null);
@@ -295,6 +671,8 @@ export default function SellWizardPage() {
   const [title, setTitle] = useState<string>('');
   const [description, setDescription] = useState<string>('');
   const [priceInrInput, setPriceInrInput] = useState<string>('');
+  const [pricingBasis, setPricingBasis] = useState<SellPricingBasis>('PER_UNIT');
+  const [perUnitRateInput, setPerUnitRateInput] = useState<string>('');
   const [negotiable, setNegotiable] = useState<boolean>(true);
   const [openToExchange, setOpenToExchange] = useState<boolean>(false);
   const [condition, setCondition] = useState<ItemCondition | null>(null);
@@ -335,6 +713,26 @@ export default function SellWizardPage() {
   useEffect(() => {
     setSession(readWebSession());
     setSessionChecked(true);
+    if (typeof navigator !== 'undefined' && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const pt = {
+            lat: Number(pos.coords.latitude.toFixed(6)),
+            lng: Number(pos.coords.longitude.toFixed(6)),
+          };
+          setPinPoint(pt);
+          setMapCenter(pt);
+          setSelectedPresetId('');
+          setSelectedLocalityLabel(
+            `Current GPS (${pt.lat.toFixed(4)}, ${pt.lng.toFixed(4)})`,
+          );
+        },
+        () => {
+          // Keep preset fallback when permission is not granted yet.
+        },
+        { enableHighAccuracy: true, timeout: 5000 },
+      );
+    }
     return subscribeWebSession(() => {
       setSession(readWebSession());
     });
@@ -843,6 +1241,11 @@ export default function SellWizardPage() {
           nextBadges.add('condition');
         }
         if (!isFreeMode && sug.suggestedPriceInr !== null && sug.suggestedPriceInr > 0) {
+          const targetCat = sug.categoryKey ?? selectedCategoryKey;
+          const targetType = sug.listingType ?? listingType;
+          if (classifyCategoryPricingKind(targetCat, targetType) === 'PRIMARY_UNIT') {
+            setPricingBasis('TOTAL');
+          }
           setPriceInrInput(String(sug.suggestedPriceInr));
           nextBadges.add('priceInr');
         }
@@ -901,6 +1304,10 @@ export default function SellWizardPage() {
   };
 
   const effectiveListingType: ListingType = isFreeMode ? 'GIVEAWAY' : listingType;
+  const pricingKind: CategoryPricingKind = useMemo(
+    () => classifyCategoryPricingKind(selectedCategoryKey, effectiveListingType),
+    [selectedCategoryKey, effectiveListingType],
+  );
   const parsedPriceInr = useMemo(() => {
     if (isFreeMode || effectiveListingType === 'GIVEAWAY') {
       return 0;
@@ -937,7 +1344,21 @@ export default function SellWizardPage() {
       errs.push('Title must be between 5 and 120 characters.');
     }
     if (effectiveListingType !== 'GIVEAWAY') {
-      if (!Number.isInteger(parsedPriceInr) || parsedPriceInr <= 0) {
+      if (
+        pricingKind === 'PRIMARY_UNIT' &&
+        pricingBasis === 'PER_UNIT' &&
+        resolveWizardPrimaryUnitMeta({
+          categoryKey: selectedCategoryKey,
+          attributes,
+          boundaryAreaCent: plotAreaEstimate.cents > 0 ? plotAreaEstimate.cents : null,
+        }).quantity === null
+      ) {
+        errs.push(
+          selectedCategoryKey === 'real_estate.land'
+            ? 'Enter Plot Area (e.g. 6 cents) alongside Price per Cent, or switch to Total Plot Price.'
+            : 'Enter Lot Quantity alongside Price per Unit, or switch to Total Lot Price.',
+        );
+      } else if (!Number.isInteger(parsedPriceInr) || parsedPriceInr <= 0) {
         errs.push('Enter a valid positive whole-rupee price in INR.');
       }
     }
@@ -1017,6 +1438,147 @@ export default function SellWizardPage() {
     () => estimatePlotAreaSqFt(boundaryVertices),
     [boundaryVertices],
   );
+
+  const primaryUnitPricing = useMemo(() => {
+    if (pricingKind !== 'PRIMARY_UNIT') {
+      return null;
+    }
+    return computeBidirectionalPrimaryUnitPricing({
+      categoryKey: selectedCategoryKey,
+      basis: pricingBasis,
+      perUnitRateInput,
+      totalPriceInput: priceInrInput,
+      attributes,
+      boundaryAreaCent: plotAreaEstimate.cents > 0 ? plotAreaEstimate.cents : null,
+    });
+  }, [
+    pricingKind,
+    selectedCategoryKey,
+    pricingBasis,
+    perUnitRateInput,
+    priceInrInput,
+    attributes,
+    plotAreaEstimate.cents,
+  ]);
+
+  const areaRatePreview = useMemo(() => {
+    if (pricingKind !== 'AREA_RATE') {
+      return null;
+    }
+    return computeWizardAreaRatePreview({
+      categoryKey: selectedCategoryKey,
+      listingType: effectiveListingType,
+      priceInr: parsedPriceInr,
+      attributes,
+      boundaryAreaCent: plotAreaEstimate.cents > 0 ? plotAreaEstimate.cents : null,
+    });
+  }, [
+    pricingKind,
+    selectedCategoryKey,
+    effectiveListingType,
+    parsedPriceInr,
+    attributes,
+    plotAreaEstimate.cents,
+  ]);
+
+  const singleItemPriceMeta = useMemo(
+    () =>
+      computeSingleItemPriceMeta({
+        listingType: effectiveListingType,
+        isFreeMode,
+        isRealEstate,
+        parsedPriceInr,
+      }),
+    [effectiveListingType, isFreeMode, isRealEstate, parsedPriceInr],
+  );
+
+  const quickUnitOptions = useMemo(() => {
+    if (pricingKind !== 'PRIMARY_UNIT') {
+      return [];
+    }
+    const targetKey =
+      selectedCategoryKey === 'real_estate.land' ? 'area_unit' : 'lot_unit';
+    const schemaField = categorySchema?.fields.find((f) => f.key === targetKey);
+    if (schemaField?.options && schemaField.options.length > 0) {
+      return schemaField.options.map((opt) => ({
+        value: opt.value,
+        label: opt.label.en,
+      }));
+    }
+    return selectedCategoryKey === 'real_estate.land'
+      ? DEFAULT_LAND_AREA_UNITS
+      : DEFAULT_LOT_UNITS;
+  }, [pricingKind, selectedCategoryKey, categorySchema]);
+
+  // Keep bidirectional total <-> per-unit values and unit-pricing metadata synchronized
+  useEffect(() => {
+    if (pricingKind === 'NONE') {
+      if (
+        attributes.price_per_unit_inr !== undefined ||
+        attributes.price_unit !== undefined ||
+        attributes.pricing_basis !== undefined
+      ) {
+        setAttributes((prev) => {
+          const next = { ...prev };
+          delete next.price_per_unit_inr;
+          delete next.price_unit;
+          delete next.pricing_basis;
+          return next;
+        });
+      }
+      return;
+    }
+
+    if (pricingKind !== 'PRIMARY_UNIT' || !primaryUnitPricing) {
+      return;
+    }
+
+    if (
+      pricingBasis === 'PER_UNIT' &&
+      perUnitRateInput.trim() !== '' &&
+      primaryUnitPricing.nextPriceInrInput !== '' &&
+      primaryUnitPricing.nextPriceInrInput !== priceInrInput
+    ) {
+      setPriceInrInput(primaryUnitPricing.nextPriceInrInput);
+    } else if (
+      pricingBasis === 'TOTAL' &&
+      priceInrInput.trim() !== '' &&
+      primaryUnitPricing.effectivePerUnitInr !== null &&
+      String(primaryUnitPricing.effectivePerUnitInr) !== perUnitRateInput
+    ) {
+      setPerUnitRateInput(String(primaryUnitPricing.effectivePerUnitInr));
+    }
+
+    const patch = primaryUnitPricing.attributesPatch;
+    if (
+      attributes.pricing_basis !== patch.pricing_basis ||
+      attributes.price_unit !== patch.price_unit ||
+      attributes.price_per_unit_inr !== patch.price_per_unit_inr
+    ) {
+      setAttributes((prev) => {
+        const next: Record<string, unknown> = {
+          ...prev,
+          pricing_basis: patch.pricing_basis,
+          price_unit: patch.price_unit,
+        };
+        if (patch.price_per_unit_inr !== undefined) {
+          next.price_per_unit_inr = patch.price_per_unit_inr;
+        } else {
+          delete next.price_per_unit_inr;
+        }
+        return next;
+      });
+    }
+  }, [
+    pricingKind,
+    pricingBasis,
+    primaryUnitPricing,
+    perUnitRateInput,
+    priceInrInput,
+    attributes.pricing_basis,
+    attributes.price_unit,
+    attributes.price_per_unit_inr,
+  ]);
 
   const handleSelectPreset = (preset: CityLocalityPreset) => {
     setSelectedPresetId(preset.id);
@@ -1861,6 +2423,18 @@ export default function SellWizardPage() {
                     onClick={() => {
                       setSelectedCategoryKey(cat.key);
                       setAttributes({});
+                      setPerUnitRateInput('');
+                      if (!isFreeMode) {
+                        setPriceInrInput('');
+                      }
+                      if (
+                        classifyCategoryPricingKind(
+                          cat.key,
+                          isFreeMode ? 'GIVEAWAY' : listingType,
+                        ) === 'PRIMARY_UNIT'
+                      ) {
+                        setPricingBasis('PER_UNIT');
+                      }
                       setErrorMessage(null);
                     }}
                     style={{
@@ -2388,62 +2962,502 @@ export default function SellWizardPage() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
               gap: '16px',
               marginBottom: '20px',
             }}
           >
             <div>
-              <label
-                htmlFor="sell-price-inr"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  fontSize: '13.5px',
-                  fontWeight: 700,
-                  color: '#0F172A',
-                  marginBottom: '6px',
-                }}
-              >
-                <span>
-                  {effectiveListingType === 'RENT' ? 'Monthly Rent (₹ INR) *' : 'Price (₹ INR) *'}
-                </span>
-                {renderAiBadge('priceInr')}
-              </label>
-              <input
-                id="sell-price-inr"
-                type="number"
-                min={0}
-                step={1}
-                disabled={isFreeMode || effectiveListingType === 'GIVEAWAY'}
-                placeholder="Whole rupees (e.g. 45000)"
-                value={
-                  isFreeMode || effectiveListingType === 'GIVEAWAY' ? '0' : priceInrInput
-                }
-                onChange={(e) => setPriceInrInput(e.target.value)}
-                style={{
-                  width: '100%',
-                  boxSizing: 'border-box',
-                  padding: '11px 14px',
-                  borderRadius: '10px',
-                  border: '1px solid #94A3B8',
-                  backgroundColor:
-                    isFreeMode || effectiveListingType === 'GIVEAWAY'
-                      ? '#F0FDF4'
-                      : '#FFFFFF',
-                  fontSize: '15px',
-                  fontWeight: 700,
-                  color: '#0F172A',
-                }}
-              />
-              <div style={{ marginTop: '4px', fontSize: '12px', color: '#047857', fontWeight: 700 }}>
-                Display:{' '}
-                {isFreeMode || effectiveListingType === 'GIVEAWAY'
-                  ? 'Free (₹0 Giveaway)'
-                  : Number.isFinite(parsedPriceInr) && parsedPriceInr > 0
-                    ? formatInr(parsedPriceInr)
-                    : 'Enter integer INR amount'}
-              </div>
+              {pricingKind === 'PRIMARY_UNIT' && primaryUnitPricing ? (
+                <div>
+                  {/* 2-Button Basis Toggle: Price per Cent/Unit vs Total Plot/Lot Price */}
+                  <div
+                    role="group"
+                    aria-label="Unit Pricing Mode Toggle"
+                    style={{
+                      display: 'inline-flex',
+                      flexWrap: 'wrap',
+                      gap: '6px',
+                      padding: '4px',
+                      borderRadius: '10px',
+                      backgroundColor: '#F1F5F9',
+                      border: '1px solid #CBD5E1',
+                      marginBottom: '10px',
+                    }}
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={pricingBasis === 'PER_UNIT'}
+                      onClick={() => {
+                        if (pricingBasis === 'PER_UNIT') return;
+                        if (
+                          Number.isFinite(parsedPriceInr) &&
+                          parsedPriceInr > 0 &&
+                          primaryUnitPricing.meta.quantity !== null &&
+                          primaryUnitPricing.meta.quantity > 0
+                        ) {
+                          const derived = Math.max(
+                            1,
+                            Math.round(parsedPriceInr / primaryUnitPricing.meta.quantity),
+                          );
+                          setPerUnitRateInput(String(derived));
+                        }
+                        setPricingBasis('PER_UNIT');
+                      }}
+                      style={{
+                        padding: '7px 14px',
+                        borderRadius: '8px',
+                        border: 'none',
+                        backgroundColor:
+                          pricingBasis === 'PER_UNIT' ? activeTheme.accent : 'transparent',
+                        color: pricingBasis === 'PER_UNIT' ? '#FFFFFF' : '#334155',
+                        fontSize: '13px',
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {primaryUnitPricing.meta.togglePerUnitLabel}
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={pricingBasis === 'TOTAL'}
+                      onClick={() => {
+                        if (pricingBasis === 'TOTAL') return;
+                        setPricingBasis('TOTAL');
+                      }}
+                      style={{
+                        padding: '7px 14px',
+                        borderRadius: '8px',
+                        border: 'none',
+                        backgroundColor:
+                          pricingBasis === 'TOTAL' ? activeTheme.accent : 'transparent',
+                        color: pricingBasis === 'TOTAL' ? '#FFFFFF' : '#334155',
+                        fontSize: '13px',
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {primaryUnitPricing.meta.toggleTotalLabel}
+                    </button>
+                  </div>
+
+                  {/* Side-by-Side Inline Quantity + Per-Unit / Total Price Inputs */}
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'minmax(160px, 1fr) minmax(190px, 1.25fr)',
+                      gap: '10px',
+                      alignItems: 'start',
+                    }}
+                  >
+                    <div>
+                      <label
+                        htmlFor="sell-inline-unit-qty"
+                        style={{
+                          display: 'block',
+                          fontSize: '12.5px',
+                          fontWeight: 700,
+                          color: '#0F172A',
+                          marginBottom: '6px',
+                        }}
+                      >
+                        {primaryUnitPricing.meta.quantityLabel} *
+                      </label>
+                      <div style={{ display: 'flex', gap: '6px' }}>
+                        <input
+                          id="sell-inline-unit-qty"
+                          type="number"
+                          min={0}
+                          step={primaryUnitPricing.meta.isLand ? 'any' : 1}
+                          placeholder={primaryUnitPricing.meta.isLand ? 'e.g. 6' : 'e.g. 50'}
+                          value={
+                            typeof attributes[primaryUnitPricing.meta.quantityFieldKey] ===
+                              'number' &&
+                            Number.isFinite(
+                              attributes[primaryUnitPricing.meta.quantityFieldKey] as number,
+                            )
+                              ? String(attributes[primaryUnitPricing.meta.quantityFieldKey])
+                              : ''
+                          }
+                          onChange={(e) => {
+                            const raw = e.target.value;
+                            if (raw.trim() === '') {
+                              setAttributeValue(
+                                primaryUnitPricing.meta.quantityFieldKey,
+                                undefined,
+                              );
+                              if (
+                                pricingBasis === 'PER_UNIT' &&
+                                !(
+                                  primaryUnitPricing.meta.isLand &&
+                                  plotAreaEstimate.cents > 0
+                                )
+                              ) {
+                                setPriceInrInput('');
+                              }
+                              return;
+                            }
+                            const num = Number(raw);
+                            if (!Number.isFinite(num) || num <= 0) {
+                              return;
+                            }
+                            const normalizedQty = primaryUnitPricing.meta.isLand
+                              ? num
+                              : Math.trunc(num);
+                            const defaultUnitVal =
+                              quickUnitOptions[0]?.value ??
+                              (primaryUnitPricing.meta.isLand ? 'cents' : 'unit');
+                            setAttributes((prev) => ({
+                              ...prev,
+                              [primaryUnitPricing.meta.quantityFieldKey]: normalizedQty,
+                              ...(prev[primaryUnitPricing.meta.unitFieldKey] === undefined
+                                ? { [primaryUnitPricing.meta.unitFieldKey]: defaultUnitVal }
+                                : {}),
+                            }));
+                            if (pricingBasis === 'PER_UNIT') {
+                              const rateNum = parsePositiveWizardNumber(perUnitRateInput);
+                              if (rateNum !== null) {
+                                setPriceInrInput(
+                                  String(Math.max(1, Math.round(rateNum * normalizedQty))),
+                                );
+                              }
+                            }
+                          }}
+                          style={{
+                            width: '100%',
+                            minWidth: '72px',
+                            boxSizing: 'border-box',
+                            padding: '11px 10px',
+                            borderRadius: '10px',
+                            border: '1px solid #94A3B8',
+                            backgroundColor: '#FFFFFF',
+                            fontSize: '14.5px',
+                            fontWeight: 700,
+                            color: '#0F172A',
+                          }}
+                        />
+                        <select
+                          aria-label={`${primaryUnitPricing.meta.quantityLabel} Unit`}
+                          value={primaryUnitPricing.meta.rawSelectedUnitValue}
+                          onChange={(e) =>
+                            setAttributeValue(
+                              primaryUnitPricing.meta.unitFieldKey,
+                              e.target.value,
+                            )
+                          }
+                          style={{
+                            padding: '10px 8px',
+                            borderRadius: '10px',
+                            border: '1px solid #94A3B8',
+                            backgroundColor: '#F8FAFC',
+                            fontSize: '13px',
+                            fontWeight: 700,
+                            color: '#0F172A',
+                          }}
+                        >
+                          {quickUnitOptions.map((u) => (
+                            <option key={u.value} value={u.value}>
+                              {u.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      {primaryUnitPricing.meta.usingBoundaryFallback && (
+                        <div
+                          style={{
+                            marginTop: '4px',
+                            fontSize: '11.5px',
+                            color: '#047857',
+                            fontWeight: 600,
+                          }}
+                        >
+                          Using drawn polygon (~{plotAreaEstimate.cents} cents)
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="sell-price-inr"
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          fontSize: '12.5px',
+                          fontWeight: 700,
+                          color: '#0F172A',
+                          marginBottom: '6px',
+                        }}
+                      >
+                        <span>
+                          {pricingBasis === 'PER_UNIT'
+                            ? `${primaryUnitPricing.meta.togglePerUnitLabel} (₹ INR) *`
+                            : `${primaryUnitPricing.meta.toggleTotalLabel} (₹ INR) *`}
+                        </span>
+                        {renderAiBadge('priceInr')}
+                      </label>
+
+                      {pricingBasis === 'PER_UNIT' ? (
+                        <input
+                          id="sell-price-inr"
+                          type="number"
+                          min={0}
+                          step={1}
+                          placeholder={
+                            primaryUnitPricing.meta.isLand
+                              ? 'e.g. 750000'
+                              : 'e.g. 250'
+                          }
+                          value={perUnitRateInput}
+                          onChange={(e) => {
+                            const raw = e.target.value;
+                            setPerUnitRateInput(raw);
+                            if (raw.trim() === '') {
+                              setPriceInrInput('');
+                              return;
+                            }
+                            const rateNum = parsePositiveWizardNumber(raw);
+                            if (
+                              rateNum !== null &&
+                              primaryUnitPricing.meta.quantity !== null &&
+                              primaryUnitPricing.meta.quantity > 0
+                            ) {
+                              setPriceInrInput(
+                                String(
+                                  Math.max(
+                                    1,
+                                    Math.round(rateNum * primaryUnitPricing.meta.quantity),
+                                  ),
+                                ),
+                              );
+                            }
+                          }}
+                          style={{
+                            width: '100%',
+                            boxSizing: 'border-box',
+                            padding: '11px 14px',
+                            borderRadius: '10px',
+                            border: `1.5px solid ${activeTheme.accent}`,
+                            backgroundColor: '#FFFFFF',
+                            fontSize: '15px',
+                            fontWeight: 700,
+                            color: '#0F172A',
+                          }}
+                        />
+                      ) : (
+                        <input
+                          id="sell-price-inr"
+                          type="number"
+                          min={0}
+                          step={1}
+                          placeholder={
+                            primaryUnitPricing.meta.isLand
+                              ? 'e.g. 4500000'
+                              : 'e.g. 25000'
+                          }
+                          value={priceInrInput}
+                          onChange={(e) => {
+                            const raw = e.target.value;
+                            setPriceInrInput(raw);
+                            if (raw.trim() === '') {
+                              setPerUnitRateInput('');
+                            }
+                          }}
+                          style={{
+                            width: '100%',
+                            boxSizing: 'border-box',
+                            padding: '11px 14px',
+                            borderRadius: '10px',
+                            border: `1.5px solid ${activeTheme.accent}`,
+                            backgroundColor: '#FFFFFF',
+                            fontSize: '15px',
+                            fontWeight: 700,
+                            color: '#0F172A',
+                          }}
+                        />
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Crisp Emerald / Accent Live Breakdown Box */}
+                  <div
+                    data-testid="unit-pricing-breakdown"
+                    style={{
+                      marginTop: '10px',
+                      padding: '11px 14px',
+                      borderRadius: '10px',
+                      backgroundColor: '#ECFDF5',
+                      border: '1px solid #6EE7B7',
+                      color: '#064E3B',
+                      fontSize: '12.5px',
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      justifyContent: 'space-between',
+                      gap: '8px',
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontSize: '11px', fontWeight: 700, color: '#047857' }}>
+                        PER-{primaryUnitPricing.meta.unitDisplayTitle.toUpperCase()} RATE
+                      </div>
+                      <div style={{ fontSize: '14px', fontWeight: 800 }}>
+                        {primaryUnitPricing.rateSummaryFormatted ??
+                          `Enter ${primaryUnitPricing.meta.togglePerUnitLabel.toLowerCase()}`}
+                      </div>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <div style={{ fontSize: '11px', fontWeight: 700, color: '#047857' }}>
+                        {primaryUnitPricing.meta.toggleTotalLabel.toUpperCase()}
+                      </div>
+                      <div style={{ fontSize: '14px', fontWeight: 800 }}>
+                        {primaryUnitPricing.totalSummaryFormatted
+                          ? `${primaryUnitPricing.totalSummaryFormatted}${
+                              primaryUnitPricing.quantitySummaryFormatted
+                                ? ` for ${primaryUnitPricing.quantitySummaryFormatted}`
+                                : ''
+                            }`
+                          : primaryUnitPricing.meta.quantity === null
+                            ? `Enter ${primaryUnitPricing.meta.quantityLabel.toLowerCase()} to compute total`
+                            : 'Enter price'}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : pricingKind === 'AREA_RATE' ? (
+                <div>
+                  <label
+                    htmlFor="sell-price-inr"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      fontSize: '13.5px',
+                      fontWeight: 700,
+                      color: '#0F172A',
+                      marginBottom: '6px',
+                    }}
+                  >
+                    <span>
+                      {effectiveListingType === 'RENT'
+                        ? 'Monthly Rent (₹ INR) *'
+                        : 'Total Property Price (₹ INR) *'}
+                    </span>
+                    {renderAiBadge('priceInr')}
+                  </label>
+                  <input
+                    id="sell-price-inr"
+                    type="number"
+                    min={0}
+                    step={1}
+                    placeholder={
+                      effectiveListingType === 'RENT'
+                        ? 'Whole rupees / month (e.g. 45000)'
+                        : 'Whole rupees (e.g. 6800000)'
+                    }
+                    value={priceInrInput}
+                    onChange={(e) => setPriceInrInput(e.target.value)}
+                    style={{
+                      width: '100%',
+                      boxSizing: 'border-box',
+                      padding: '11px 14px',
+                      borderRadius: '10px',
+                      border: '1px solid #94A3B8',
+                      backgroundColor: '#FFFFFF',
+                      fontSize: '15px',
+                      fontWeight: 700,
+                      color: '#0F172A',
+                    }}
+                  />
+                  <div
+                    style={{
+                      marginTop: '6px',
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      alignItems: 'center',
+                      gap: '8px',
+                      fontSize: '12.5px',
+                      color: '#047857',
+                      fontWeight: 700,
+                    }}
+                  >
+                    <span>
+                      {Number.isFinite(parsedPriceInr) && parsedPriceInr > 0
+                        ? effectiveListingType === 'RENT'
+                          ? `${formatInr(parsedPriceInr)} / month`
+                          : formatInr(parsedPriceInr)
+                        : 'Enter integer INR amount'}
+                    </span>
+                    {areaRatePreview && (
+                      <span
+                        data-testid="area-rate-preview"
+                        style={{
+                          padding: '2px 9px',
+                          borderRadius: '999px',
+                          backgroundColor: '#ECFDF5',
+                          border: '1px solid #6EE7B7',
+                          color: '#065F46',
+                          fontWeight: 800,
+                        }}
+                      >
+                        {areaRatePreview}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <label
+                    htmlFor="sell-price-inr"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      fontSize: '13.5px',
+                      fontWeight: 700,
+                      color: '#0F172A',
+                      marginBottom: '6px',
+                    }}
+                  >
+                    <span>{singleItemPriceMeta.label}</span>
+                    {renderAiBadge('priceInr')}
+                  </label>
+                  <input
+                    id="sell-price-inr"
+                    type="number"
+                    min={0}
+                    step={1}
+                    disabled={isFreeMode || effectiveListingType === 'GIVEAWAY'}
+                    placeholder="Whole rupees (e.g. 48000)"
+                    value={
+                      isFreeMode || effectiveListingType === 'GIVEAWAY'
+                        ? '0'
+                        : priceInrInput
+                    }
+                    onChange={(e) => setPriceInrInput(e.target.value)}
+                    style={{
+                      width: '100%',
+                      boxSizing: 'border-box',
+                      padding: '11px 14px',
+                      borderRadius: '10px',
+                      border: '1px solid #94A3B8',
+                      backgroundColor:
+                        isFreeMode || effectiveListingType === 'GIVEAWAY'
+                          ? '#F0FDF4'
+                          : '#FFFFFF',
+                      fontSize: '15px',
+                      fontWeight: 700,
+                      color: '#0F172A',
+                    }}
+                  />
+                  <div
+                    style={{
+                      marginTop: '4px',
+                      fontSize: '12px',
+                      color: '#047857',
+                      fontWeight: 700,
+                    }}
+                  >
+                    {singleItemPriceMeta.helperText}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div
@@ -2648,7 +3662,7 @@ export default function SellWizardPage() {
                 marginBottom: '8px',
               }}
             >
-              Quick Kerala &amp; South India Locality Presets
+              Pan-India City &amp; Locality Presets (All India Enabled)
             </div>
             <div
               style={{
@@ -2678,8 +3692,7 @@ export default function SellWizardPage() {
                       cursor: 'pointer',
                     }}
                   >
-                    {preset.activeSellZone ? '🟢 ' : ''}
-                    {preset.locality} ({preset.city})
+                    🟢 {preset.locality} ({preset.city})
                   </button>
                 );
               })}

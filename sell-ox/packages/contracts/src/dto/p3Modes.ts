@@ -574,6 +574,38 @@ function createCommercialFields(): CategoryFieldDef[] {
   ];
 }
 
+function createWholesaleLotFields(): CategoryFieldDef[] {
+  return [
+    ...createCommercialFields(),
+    {
+      key: 'lot_quantity',
+      type: 'integer',
+      label: { en: 'Total Lot Quantity (Units)', ml: 'ആകെ എണ്ണം (Quantity)' },
+      requiredForPublish: false,
+      validation: { min: 1, max: 1_000_000 },
+      facetConfig: { filterType: 'range', priority: 5, quickChip: false },
+      uiHint: { widget: 'number', group: 'commercial' },
+    },
+    {
+      key: 'lot_unit',
+      type: 'enum',
+      label: { en: 'Quantity Unit', ml: 'യൂണിറ്റ്' },
+      requiredForPublish: false,
+      options: [
+        opt('unit', 'Units', 'യൂണിറ്റ്'),
+        opt('piece', 'Pieces', 'എണ്ണം (Pieces)'),
+        opt('pack', 'Packs', 'പായ്ക്ക്'),
+        opt('box', 'Boxes / Cartons', 'ബോക്സ്'),
+        opt('kg', 'Kilograms (kg)', 'കിലോഗ്രാം'),
+        opt('ton', 'Tons', 'ടൺ'),
+        opt('litre', 'Litres', 'ലിറ്റർ'),
+        opt('meter', 'Meters', 'മീറ്റർ'),
+      ],
+      uiHint: { widget: 'chips', group: 'commercial' },
+    },
+  ];
+}
+
 function createFreeGiveawayFields(): CategoryFieldDef[] {
   return [
     {
@@ -906,7 +938,7 @@ export const PHASE3_CATEGORY_SCHEMA_LIST: readonly CategorySchemaDto[] =
       allowedListingTypes: ['SALE'],
       requiresCondition: true,
       iconKey: 'warehouse',
-      fields: createCommercialFields(),
+      fields: createWholesaleLotFields(),
       cardSlots: COMMERCIAL_CARD_SLOTS,
     }),
 

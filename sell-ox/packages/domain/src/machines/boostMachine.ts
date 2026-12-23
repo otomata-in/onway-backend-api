@@ -27,6 +27,7 @@ export const BOOST_PLAN_DURATIONS_DAYS: Readonly<Record<BoostPlan, number>> = Ob
   BOOST_3D: 3,
   BOOST_7D: 7,
   TOP_7D: 7,
+  REFERRAL_5D: 5,
 });
 
 export interface BoostSnapshot {

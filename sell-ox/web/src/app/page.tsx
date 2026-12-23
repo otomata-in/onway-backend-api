@@ -751,7 +751,10 @@ export function MarketplaceHomeView({
                     marginTop: '4px',
                   }}
                 >
-                  {item.price.shortFormatted} — {item.title}
+                  {item.categoryKey === 'real_estate.land' && item.price.pricePerUnit
+                    ? `${item.price.pricePerUnit.formatted} (Total: ${item.price.formatted})`
+                    : item.price.shortFormatted}{' '}
+                  — {item.title}
                 </div>
                 <div
                   style={{
@@ -923,27 +926,89 @@ export function MarketplaceHomeView({
                       </div>
                     </div>
 
-                    <div
-                      style={{
-                        fontSize: '24px',
-                        fontWeight: 800,
-                        color: '#0F172A',
-                        marginTop: '12px',
-                      }}
-                    >
-                      {item.price.formatted}
-                      {item.price.negotiable ? (
-                        <span
+                    <div style={{ marginTop: '12px' }}>
+                      {item.categoryKey === 'real_estate.land' &&
+                      item.price.pricePerUnit ? (
+                        <div
+                          data-testid="card-land-unit-price"
                           style={{
-                            fontSize: '12px',
-                            fontWeight: 600,
-                            color: '#475569',
-                            marginLeft: '8px',
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            alignItems: 'baseline',
+                            gap: '8px',
                           }}
                         >
-                          Negotiable
-                        </span>
-                      ) : null}
+                          <span
+                            style={{
+                              fontSize: '24px',
+                              fontWeight: 800,
+                              color: '#047857',
+                            }}
+                          >
+                            {item.price.pricePerUnit.formatted}
+                          </span>
+                          <span
+                            style={{
+                              fontSize: '13.5px',
+                              fontWeight: 700,
+                              color: '#0F172A',
+                              padding: '2px 9px',
+                              borderRadius: '999px',
+                              backgroundColor: '#F1F5F9',
+                              border: '1px solid #CBD5E1',
+                            }}
+                          >
+                            Total: {item.price.formatted}
+                          </span>
+                          {item.price.negotiable ? (
+                            <span
+                              style={{
+                                fontSize: '12px',
+                                fontWeight: 600,
+                                color: '#475569',
+                              }}
+                            >
+                              Negotiable
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : (
+                        <div
+                          style={{
+                            fontSize: '24px',
+                            fontWeight: 800,
+                            color: '#0F172A',
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            alignItems: 'baseline',
+                            gap: '8px',
+                          }}
+                        >
+                          <span>{item.price.formatted}</span>
+                          {item.price.pricePerUnit ? (
+                            <span
+                              style={{
+                                fontSize: '13px',
+                                fontWeight: 700,
+                                color: '#475569',
+                              }}
+                            >
+                              ({item.price.pricePerUnit.formatted})
+                            </span>
+                          ) : null}
+                          {item.price.negotiable ? (
+                            <span
+                              style={{
+                                fontSize: '12px',
+                                fontWeight: 600,
+                                color: '#475569',
+                              }}
+                            >
+                              Negotiable
+                            </span>
+                          ) : null}
+                        </div>
+                      )}
                     </div>
 
                     <h3

@@ -139,6 +139,7 @@ void main() {
           challengeId: 'ch-1',
           otp: '123456',
           deviceName: any(named: 'deviceName'),
+          referralCode: any(named: 'referralCode'),
           cancelToken: any(named: 'cancelToken'),
         ),
       ).thenAnswer(
@@ -172,6 +173,7 @@ void main() {
           challengeId: 'ch-1',
           otp: '000000',
           deviceName: any(named: 'deviceName'),
+          referralCode: any(named: 'referralCode'),
           cancelToken: any(named: 'cancelToken'),
         ),
       ).thenThrow(
@@ -200,6 +202,7 @@ void main() {
           challengeId: 'ch-1',
           otp: '000000',
           deviceName: any(named: 'deviceName'),
+          referralCode: any(named: 'referralCode'),
           cancelToken: any(named: 'cancelToken'),
         ),
       ).thenThrow(
@@ -227,6 +230,7 @@ void main() {
         () => repo.signInWithGoogle(
           idToken: 'google-id-token',
           deviceName: any(named: 'deviceName'),
+          referralCode: any(named: 'referralCode'),
           cancelToken: any(named: 'cancelToken'),
         ),
       ).thenAnswer(

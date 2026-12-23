@@ -5,11 +5,15 @@ import type {
   BoostPlan,
   BoostPlanDto,
   BoostPlansListResponse,
+  ClaimReferralCodeResponse,
   EmailVerificationRequestResponse,
   Language,
   ListingCardDto,
   ListingStatus,
+  MeReferralsDashboardDto,
   PaymentProvider,
+  RedeemReferralBoostResponse,
+  ReferralMilestoneDto,
   SellerAnalyticsWindow,
   SellerFunnelAnalyticsDto,
   UserMeDto,
@@ -81,6 +85,14 @@ export default function AccountDashboardPage() {
   const [checkingOutBoost, setCheckingOutBoost] = useState(false);
   const [boostCheckoutResult, setBoostCheckoutResult] = useState<BoostCheckoutResponse | null>(null);
 
+  const [referrals, setReferrals] = useState<MeReferralsDashboardDto | null>(null);
+  const [redeemingReferralBoost, setRedeemingReferralBoost] = useState(false);
+  const [redeemedBoostResult, setRedeemedBoostResult] =
+    useState<RedeemReferralBoostResponse | null>(null);
+  const [claimReferralInput, setClaimReferralInput] = useState('');
+  const [claimingReferral, setClaimingReferral] = useState(false);
+  const [copiedInviteNotice, setCopiedInviteNotice] = useState(false);
+
   const [verifications, setVerifications] = useState<VerificationRecordDto[]>([]);
   const [emailInput, setEmailInput] = useState('');
   const [emailChallenge, setEmailChallenge] = useState<EmailVerificationRequestResponse | null>(null);
@@ -101,9 +113,10 @@ export default function AccountDashboardPage() {
 
   const loadProfileAndVerifications = useCallback(async () => {
     try {
-      const [meData, verifData, plansRes] = await Promise.all([
+      const [meData, verifData, referralsRes, plansRes] = await Promise.all([
         apiFetch<ExtendedUserMe>('/v1/me'),
         apiFetch<VerificationRecordDto[]>('/v1/me/verifications'),
+        apiFetch<MeReferralsDashboardDto>('/v1/me/referrals').catch(() => null),
         apiFetch<BoostPlansListResponse>('/v1/boosts/plans', { auth: false }).catch(() => null),
       ]);
       setProfile(meData);
@@ -113,6 +126,9 @@ export default function AccountDashboardPage() {
         setEmailInput(meData.email);
       }
       setVerifications(Array.isArray(verifData) ? verifData : []);
+      if (referralsRes) {
+        setReferrals(referralsRes);
+      }
       if (plansRes?.plans && plansRes.plans.length > 0) {
         setBoostPlans(plansRes.plans);
         setSelectedBoostPlan(plansRes.plans[0]!.plan);
@@ -281,6 +297,85 @@ export default function AccountDashboardPage() {
     } finally {
       setCheckingOutBoost(false);
     }
+  };
+
+  const handleRedeemReferralBoost = async () => {
+    if (!boostTargetListing) return;
+    setRedeemingReferralBoost(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      const res = await apiFetch<RedeemReferralBoostResponse>(
+        '/v1/boosts/redeem-referral',
+        {
+          method: 'POST',
+          body: {
+            listingId: boostTargetListing.id,
+          },
+        },
+      );
+      setRedeemedBoostResult(res);
+      setSuccessMsg(
+        `5-Day Free Ad Boost activated on "${boostTargetListing.title}"! (${res.boostCreditsRemaining} referral boost credit${res.boostCreditsRemaining === 1 ? '' : 's'} remaining)`,
+      );
+      await Promise.all([
+        loadInventory(inventoryTab),
+        loadProfileAndVerifications(),
+      ]);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ConsumerApiError
+          ? err.message
+          : 'Could not redeem free referral boost right now.',
+      );
+    } finally {
+      setRedeemingReferralBoost(false);
+    }
+  };
+
+  const handleClaimReferralCode = async (e: FormEvent) => {
+    e.preventDefault();
+    const cleaned = claimReferralInput.trim().toUpperCase();
+    if (!cleaned) return;
+    setClaimingReferral(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      const res = await apiFetch<ClaimReferralCodeResponse>(
+        '/v1/me/referrals/claim',
+        {
+          method: 'POST',
+          body: {
+            referralCode: cleaned,
+          },
+        },
+      );
+      setClaimReferralInput('');
+      setSuccessMsg(res.message || `Referral code ${res.referralCode} claimed!`);
+      await loadProfileAndVerifications();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ConsumerApiError
+          ? err.message
+          : 'Could not claim referral code.',
+      );
+    } finally {
+      setClaimingReferral(false);
+    }
+  };
+
+  const handleCopyInviteLink = async (urlToCopy: string) => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(urlToCopy);
+        setCopiedInviteNotice(true);
+        window.setTimeout(() => setCopiedInviteNotice(false), 2600);
+        return;
+      } catch {
+        // Fallback notice below
+      }
+    }
+    setSuccessMsg(`Invite link ready to copy: ${urlToCopy}`);
   };
 
   const handleRequestEmailOtp = async (e: FormEvent) => {
@@ -468,6 +563,91 @@ export default function AccountDashboardPage() {
     profile?.verifications.some((v) => v.type === 'EMAIL' && v.status === 'VERIFIED') ||
     false;
 
+  const referralCode = referrals?.referralCode ?? 'SX-INVITE';
+  const referralShareUrl =
+    referrals?.shareUrl ?? `https://onwaymarket.in/invite/${referralCode}`;
+  const referralShareText =
+    referrals?.shareMessage?.en ??
+    `Join me on Sell-Ox — India's Map-First & AI-Connected Marketplace! Use my invite link (${referralShareUrl}) or code ${referralCode} to join.`;
+  const whatsappShareHref = `https://wa.me/?text=${encodeURIComponent(referralShareText)}`;
+
+  const monthlyAdsUsed =
+    referrals?.monthlyAdsUsed ?? profile?.quotas.activeListingsUsed ?? 0;
+  const monthlyAdsLimit =
+    referrals?.monthlyAdsLimit ?? profile?.quotas.activeListingsLimit ?? 15;
+  const boostCreditsAvailable = referrals?.boostCreditsAvailable ?? 0;
+  const boostCreditsTotal = referrals?.boostCreditsTotal ?? 0;
+  const boostDurationDays = referrals?.boostDurationDays ?? 5;
+  const paidBoostsEnabled = referrals?.paidBoostsEnabled === true;
+
+  const defaultMilestones: readonly ReferralMilestoneDto[] = [
+    {
+      tier: 1,
+      key: 'M1_50_ADS',
+      requiredReferrals: 1,
+      currentProgress: referrals?.qualifiedReferralsCount ?? 0,
+      status:
+        (referrals?.qualifiedReferralsCount ?? 0) >= 1
+          ? 'UNLOCKED'
+          : 'IN_PROGRESS',
+      title: {
+        en: '1 Friend → 50 Ads / Month',
+        ml: '1 സുഹൃത്ത് → മാസം 50 പരസ്യങ്ങൾ',
+      },
+      description: {
+        en: 'Refer 1 phone-verified friend to unlock 50 monthly ad posts.',
+        ml: 'ഫോൺ സ്ഥിരീകരിച്ച 1 സുഹൃത്തിനെ ക്ഷണിച്ച് മാസം 50 പരസ്യങ്ങൾ അൺലോക്ക് ചെയ്യൂ.',
+      },
+      expiresAt: null,
+    },
+    {
+      tier: 2,
+      key: 'M2_5_BOOSTS_5D',
+      requiredReferrals: 3,
+      currentProgress: referrals?.qualifiedReferralsCount ?? 0,
+      status:
+        (referrals?.qualifiedReferralsCount ?? 0) >= 3
+          ? 'UNLOCKED'
+          : (referrals?.qualifiedReferralsCount ?? 0) >= 1
+            ? 'IN_PROGRESS'
+            : 'LOCKED',
+      title: {
+        en: '3 Friends → 5 × 5-Day Boosts',
+        ml: '3 സുഹൃത്തുക്കൾ → 5 സൗജന്യ 5-ദിവസ ബൂസ്റ്റുകൾ',
+      },
+      description: {
+        en: 'Refer next 2 friends (3 total) to unlock 5 Free 5-Day Ad Boosts.',
+        ml: 'ആകെ 3 സുഹൃത്തുക്കളെ ക്ഷണിച്ച് 5 സൗജന്യ 5-ദിവസ പരസ്യ ബൂസ്റ്റുകൾ നേടൂ.',
+      },
+      expiresAt: null,
+    },
+    {
+      tier: 3,
+      key: 'M3_PLUS_10_ADS_3M',
+      requiredReferrals: 5,
+      currentProgress: referrals?.qualifiedReferralsCount ?? 0,
+      status:
+        (referrals?.qualifiedReferralsCount ?? 0) >= 5
+          ? 'UNLOCKED'
+          : (referrals?.qualifiedReferralsCount ?? 0) >= 3
+            ? 'IN_PROGRESS'
+            : 'LOCKED',
+      title: {
+        en: '5 Friends → +10 Ads / Month for 3 Months',
+        ml: '5 സുഹൃത്തുക്കൾ → 3 മാസത്തേക്ക് മാസം +10 അധിക പരസ്യങ്ങൾ',
+      },
+      description: {
+        en: 'Refer 4th & 5th friends (5 total) to reach 60 ads/month for 90 days.',
+        ml: 'ആകെ 5 സുഹൃത്തുക്കളെ ക്ഷണിച്ച് 90 ദിവസത്തേക്ക് മാസം 60 പരസ്യങ്ങൾ നേടൂ.',
+      },
+      expiresAt: referrals?.monthlyAdsBonusExpiresAt ?? null,
+    },
+  ];
+  const milestoneCards =
+    referrals?.milestones && referrals.milestones.length === 3
+      ? referrals.milestones
+      : defaultMilestones;
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       {/* Hero & Quick Links */}
@@ -518,8 +698,8 @@ export default function AccountDashboardPage() {
               {profile?.displayName ?? session.user.displayName ?? 'My Account'}
             </h1>
             <p style={{ margin: '4px 0 0', fontSize: '13.5px', color: '#CBD5E1' }}>
-              Active Listings: <strong>{profile?.quotas.activeListingsUsed ?? 0}</strong> /{' '}
-              {profile?.quotas.activeListingsLimit ?? 15} · Saved Searches:{' '}
+              Monthly Ad Quota: <strong>{monthlyAdsUsed}</strong> / {monthlyAdsLimit} ads/month ·{' '}
+              5-Day Boost Credits: <strong>{boostCreditsAvailable}</strong> available · Saved Searches:{' '}
               <strong>{profile?.quotas.savedSearchesUsed ?? 0}</strong> /{' '}
               {profile?.quotas.savedSearchesLimit ?? 25} · MCP Daily Cap:{' '}
               <strong>{(profile?.quotas.mcpDailyCallsLimit ?? 600).toLocaleString('en-IN')}</strong> calls/day
@@ -606,6 +786,346 @@ export default function AccountDashboardPage() {
           {successMsg}
         </div>
       )}
+
+      {/* Prominent Viral Referral & Free Ad Boosts Dashboard Section */}
+      <section
+        aria-labelledby="referrals-free-boosts-heading"
+        style={{
+          background: 'linear-gradient(135deg, #0F172A 0%, #1E3A8A 65%, #065F46 100%)',
+          color: '#F8FAFC',
+          borderRadius: '16px',
+          padding: '24px 26px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '18px',
+          boxShadow: '0 8px 24px rgba(15, 23, 42, 0.12)',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+            flexWrap: 'wrap',
+            gap: '16px',
+          }}
+        >
+          <div style={{ maxWidth: '620px' }}>
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '3px 10px',
+                borderRadius: '999px',
+                backgroundColor: 'rgba(16, 185, 129, 0.2)',
+                border: '1px solid rgba(110, 231, 183, 0.5)',
+                color: '#A7F3D0',
+                fontSize: '11.5px',
+                fontWeight: 800,
+                marginBottom: '8px',
+              }}
+            >
+              🚀 100% Free Community Growth · Zero Paid Boost Fees
+            </div>
+            <h2
+              id="referrals-free-boosts-heading"
+              style={{ margin: '0 0 6px', fontSize: '22px', fontWeight: 900 }}
+            >
+              Refer Friends &amp; Unlock Free Ad Boosts
+            </h2>
+            <p style={{ margin: 0, fontSize: '13.5px', color: '#E2E8F0', lineHeight: 1.5 }}>
+              Invite friends to Sell-Ox. Every phone-verified friend counts toward{' '}
+              <strong>50 ads/month</strong>, <strong>5 Free 5-Day Ad Boosts</strong>, and{' '}
+              <strong>+10 bonus ads/month (60/mo) for 3 months</strong>!
+            </p>
+          </div>
+
+          {/* Live Quota & Boost Credits Pill Cards */}
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+            <div
+              style={{
+                padding: '10px 14px',
+                borderRadius: '12px',
+                backgroundColor: 'rgba(15, 23, 42, 0.55)',
+                border: '1px solid rgba(148, 163, 184, 0.35)',
+                minWidth: '150px',
+              }}
+            >
+              <div style={{ fontSize: '11px', color: '#93C5FD', fontWeight: 700 }}>
+                MONTHLY AD QUOTA
+              </div>
+              <div style={{ fontSize: '18px', fontWeight: 900, marginTop: '2px' }}>
+                {monthlyAdsUsed} / {monthlyAdsLimit}{' '}
+                <span style={{ fontSize: '12px', fontWeight: 700, color: '#CBD5E1' }}>
+                  ads/month
+                </span>
+              </div>
+            </div>
+
+            <div
+              style={{
+                padding: '10px 14px',
+                borderRadius: '12px',
+                backgroundColor: 'rgba(15, 23, 42, 0.55)',
+                border: '1px solid rgba(251, 191, 36, 0.45)',
+                minWidth: '150px',
+              }}
+            >
+              <div style={{ fontSize: '11px', color: '#FDE68A', fontWeight: 700 }}>
+                {boostDurationDays}-DAY BOOST CREDITS
+              </div>
+              <div style={{ fontSize: '18px', fontWeight: 900, marginTop: '2px', color: '#FEF3C7' }}>
+                {boostCreditsAvailable} available
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Invite Code + Share URL + Copy & WhatsApp Buttons */}
+        <div
+          style={{
+            backgroundColor: 'rgba(15, 23, 42, 0.55)',
+            border: '1px solid rgba(148, 163, 184, 0.35)',
+            borderRadius: '12px',
+            padding: '14px 16px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '12px',
+          }}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', minWidth: '220px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '12px', color: '#CBD5E1', fontWeight: 700 }}>
+                Your Code:
+              </span>
+              <code
+                style={{
+                  padding: '3px 9px',
+                  borderRadius: '6px',
+                  backgroundColor: '#1E293B',
+                  border: '1px solid #475569',
+                  color: '#F8FAFC',
+                  fontSize: '14px',
+                  fontWeight: 900,
+                  letterSpacing: '0.06em',
+                }}
+              >
+                {referralCode}
+              </code>
+              {referrals && (
+                <span style={{ fontSize: '12px', color: '#A7F3D0', fontWeight: 700 }}>
+                  · {referrals.qualifiedReferralsCount} verified
+                  {referrals.pendingReferralsCount > 0
+                    ? ` (${referrals.pendingReferralsCount} pending)`
+                    : ''}
+                </span>
+              )}
+            </div>
+            <div
+              style={{
+                fontSize: '12.5px',
+                color: '#93C5FD',
+                wordBreak: 'break-all',
+              }}
+            >
+              {referralShareUrl}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => void handleCopyInviteLink(referralShareUrl)}
+              style={{
+                padding: '9px 15px',
+                borderRadius: '9px',
+                border: '1px solid #93C5FD',
+                backgroundColor: '#FFFFFF',
+                color: '#0F172A',
+                fontSize: '13px',
+                fontWeight: 800,
+                cursor: 'pointer',
+              }}
+            >
+              {copiedInviteNotice ? '✓ Invite Link Copied!' : 'Copy Link'}
+            </button>
+
+            <a
+              href={whatsappShareHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                padding: '9px 16px',
+                borderRadius: '9px',
+                backgroundColor: '#10B981',
+                color: '#052E16',
+                fontSize: '13px',
+                fontWeight: 900,
+                textDecoration: 'none',
+              }}
+            >
+              Share on WhatsApp
+            </a>
+          </div>
+        </div>
+
+        {/* 3 Milestone Progress Cards */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+            gap: '12px',
+          }}
+        >
+          {milestoneCards.map((m) => {
+            const isUnlocked = m.status === 'UNLOCKED';
+            const isInProgress = m.status === 'IN_PROGRESS';
+            const statusLabel = isUnlocked
+              ? 'UNLOCKED'
+              : isInProgress
+                ? 'IN PROGRESS'
+                : 'LOCKED';
+            const badgeBg = isUnlocked
+              ? '#10B981'
+              : isInProgress
+                ? '#F59E0B'
+                : '#475569';
+            const badgeFg = isUnlocked
+              ? '#052E16'
+              : isInProgress
+                ? '#451A03'
+                : '#F8FAFC';
+
+            return (
+              <div
+                key={m.key}
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  color: '#0F172A',
+                  borderRadius: '12px',
+                  padding: '15px 16px',
+                  border: isUnlocked
+                    ? '2px solid #10B981'
+                    : isInProgress
+                      ? '2px solid #F59E0B'
+                      : '1px solid #CBD5E1',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '6px',
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '8px',
+                  }}
+                >
+                  <span
+                    style={{
+                      padding: '2px 8px',
+                      borderRadius: '999px',
+                      backgroundColor: badgeBg,
+                      color: badgeFg,
+                      fontSize: '10.5px',
+                      fontWeight: 900,
+                      letterSpacing: '0.04em',
+                    }}
+                  >
+                    {statusLabel}
+                  </span>
+                  <span style={{ fontSize: '12px', fontWeight: 800, color: '#475569' }}>
+                    {Math.min(m.currentProgress, m.requiredReferrals)} / {m.requiredReferrals}{' '}
+                    {m.requiredReferrals === 1 ? 'Friend' : 'Friends'}
+                  </span>
+                </div>
+
+                <strong style={{ fontSize: '15px', fontWeight: 900, color: '#0F172A' }}>
+                  {m.title.en}
+                </strong>
+                <span style={{ fontSize: '12.5px', color: '#475569', lineHeight: 1.45 }}>
+                  {m.description.en}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Optional Claim Code Bar when canClaimCode === true */}
+        {referrals?.canClaimCode && referrals.referredByCode === null && (
+          <form
+            onSubmit={(e) => void handleClaimReferralCode(e)}
+            style={{
+              backgroundColor: 'rgba(255, 255, 255, 0.1)',
+              border: '1px solid rgba(255, 255, 255, 0.25)',
+              borderRadius: '12px',
+              padding: '12px 14px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '10px',
+            }}
+          >
+            <label
+              htmlFor="claim-referral-code-input"
+              style={{ fontSize: '13px', fontWeight: 700, color: '#F8FAFC' }}
+            >
+              Were you invited by a friend? Enter their code:
+            </label>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <input
+                id="claim-referral-code-input"
+                type="text"
+                maxLength={24}
+                placeholder="SX-XXXXXX"
+                value={claimReferralInput}
+                onChange={(e) => setClaimReferralInput(e.target.value.toUpperCase())}
+                disabled={claimingReferral}
+                style={{
+                  padding: '8px 12px',
+                  borderRadius: '8px',
+                  border: '1px solid #CBD5E1',
+                  backgroundColor: '#FFFFFF',
+                  color: '#0F172A',
+                  fontSize: '13.5px',
+                  fontWeight: 800,
+                  letterSpacing: '0.05em',
+                  width: '150px',
+                }}
+              />
+              <button
+                type="submit"
+                disabled={claimingReferral || claimReferralInput.trim().length < 4}
+                style={{
+                  padding: '8px 14px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  backgroundColor:
+                    claimingReferral || claimReferralInput.trim().length < 4
+                      ? '#64748B'
+                      : '#F59E0B',
+                  color: '#0F172A',
+                  fontSize: '13px',
+                  fontWeight: 900,
+                  cursor:
+                    claimingReferral || claimReferralInput.trim().length < 4
+                      ? 'not-allowed'
+                      : 'pointer',
+                }}
+              >
+                {claimingReferral ? 'Claiming…' : 'Claim Invite Code'}
+              </button>
+            </div>
+          </form>
+        )}
+      </section>
 
       {/* Profile Edit + Verification & DPDP Grid */}
       <div
@@ -1024,13 +1544,13 @@ export default function AccountDashboardPage() {
         </div>
       </section>
 
-      {/* Boost Checkout Drawer (when selected) */}
+      {/* Boost Drawer / Modal (Free 5-Day Referral Boost by default; Paid Boost behind referrals?.paidBoostsEnabled === true) */}
       {boostTargetListing && (
         <section
           aria-labelledby="boost-checkout-heading"
           style={{
-            backgroundColor: '#FFFBEB',
-            border: '2px solid #F59E0B',
+            backgroundColor: paidBoostsEnabled ? '#FFFBEB' : '#ECFDF5',
+            border: paidBoostsEnabled ? '2px solid #F59E0B' : '2px solid #10B981',
             borderRadius: '16px',
             padding: '22px 24px',
           }}
@@ -1046,20 +1566,28 @@ export default function AccountDashboardPage() {
           >
             <h2
               id="boost-checkout-heading"
-              style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#78350F' }}
+              style={{
+                margin: 0,
+                fontSize: '18px',
+                fontWeight: 800,
+                color: paidBoostsEnabled ? '#78350F' : '#065F46',
+              }}
             >
-              Promote Listing: {boostTargetListing.title}
+              {paidBoostsEnabled
+                ? `Promote Listing: ${boostTargetListing.title}`
+                : `Free ${boostDurationDays}-Day Referral Ad Boost: ${boostTargetListing.title}`}
             </h2>
             <button
               type="button"
               onClick={() => {
                 setBoostTargetListing(null);
                 setBoostCheckoutResult(null);
+                setRedeemedBoostResult(null);
               }}
               style={{
                 padding: '6px 12px',
                 borderRadius: '8px',
-                border: '1px solid #FCD34D',
+                border: paidBoostsEnabled ? '1px solid #FCD34D' : '1px solid #6EE7B7',
                 backgroundColor: '#FFFFFF',
                 fontSize: '12.5px',
                 fontWeight: 700,
@@ -1070,160 +1598,336 @@ export default function AccountDashboardPage() {
             </button>
           </div>
 
-          <form
-            onSubmit={(e) => void handleBoostCheckout(e)}
-            style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
-          >
+          {paidBoostsEnabled ? (
+            <>
+              <form
+                onSubmit={(e) => void handleBoostCheckout(e)}
+                style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
+              >
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                    gap: '12px',
+                  }}
+                >
+                  {(boostPlans.length > 0
+                    ? boostPlans
+                    : ([
+                        {
+                          plan: 'BOOST_3D',
+                          name: { en: '3-Day Neighbourhood Boost' },
+                          description: { en: 'Priority placement in local search for 3 days' },
+                          durationDays: 3,
+                          priceInr: 149,
+                          currency: 'INR',
+                          features: ['3x local visibility', 'Promoted badge'],
+                          recommended: false,
+                        },
+                        {
+                          plan: 'BOOST_7D',
+                          name: { en: '7-Day Spotlight Boost' },
+                          description: { en: 'Featured across city & mode feeds for 7 days' },
+                          durationDays: 7,
+                          priceInr: 299,
+                          currency: 'INR',
+                          features: ['7-day top feed boost', 'Map pin highlight'],
+                          recommended: true,
+                        },
+                        {
+                          plan: 'TOP_7D',
+                          name: { en: '7-Day Top Slot Pro' },
+                          description: { en: 'Maximum corridor-wide priority for 7 days' },
+                          durationDays: 7,
+                          priceInr: 499,
+                          currency: 'INR',
+                          features: ['Top slot priority', 'Instant price-drop highlight'],
+                          recommended: false,
+                        },
+                      ] as BoostPlanDto[])
+                  ).map((p) => {
+                    const selected = selectedBoostPlan === p.plan;
+                    return (
+                      <label
+                        key={p.plan}
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '6px',
+                          padding: '14px',
+                          borderRadius: '12px',
+                          border: selected ? '2px solid #B45309' : '1px solid #FCD34D',
+                          backgroundColor: '#FFFFFF',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                          }}
+                        >
+                          <span style={{ fontWeight: 800, fontSize: '14.5px', color: '#0F172A' }}>
+                            <input
+                              type="radio"
+                              name="boostPlan"
+                              value={p.plan}
+                              checked={selected}
+                              onChange={() => setSelectedBoostPlan(p.plan)}
+                              style={{ marginRight: '8px' }}
+                            />
+                            {p.name.en}
+                          </span>
+                          <strong style={{ color: '#B45309', fontSize: '16px' }}>
+                            {formatInr(p.priceInr)}
+                          </strong>
+                        </div>
+                        <div style={{ fontSize: '12.5px', color: '#475569' }}>
+                          {p.description.en} ({p.durationDays} days)
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                  <label style={{ fontSize: '13px', fontWeight: 700 }}>
+                    Payment Gateway:{' '}
+                    <select
+                      value={boostProvider}
+                      onChange={(e) => setBoostProvider(e.target.value as PaymentProvider)}
+                      style={{
+                        marginLeft: '6px',
+                        padding: '7px 10px',
+                        borderRadius: '8px',
+                        border: '1px solid #CBD5E1',
+                        backgroundColor: '#FFFFFF',
+                        fontSize: '13px',
+                      }}
+                    >
+                      <option value="RAZORPAY">Razorpay (UPI / Cards)</option>
+                      <option value="STRIPE">Stripe</option>
+                      <option value="MANUAL_TEST">Sandbox Manual Test</option>
+                    </select>
+                  </label>
+
+                  <button
+                    type="submit"
+                    disabled={checkingOutBoost}
+                    style={{
+                      padding: '9px 18px',
+                      borderRadius: '9px',
+                      border: 'none',
+                      backgroundColor: '#B45309',
+                      color: '#FFFFFF',
+                      fontSize: '13.5px',
+                      fontWeight: 800,
+                      cursor: checkingOutBoost ? 'not-allowed' : 'pointer',
+                    }}
+                  >
+                    {checkingOutBoost ? 'Creating Order…' : 'Proceed to Boost Checkout'}
+                  </button>
+                </div>
+              </form>
+
+              {boostCheckoutResult && (
+                <div
+                  style={{
+                    marginTop: '14px',
+                    padding: '12px 14px',
+                    borderRadius: '10px',
+                    backgroundColor: '#ECFDF5',
+                    border: '1px solid #6EE7B7',
+                    fontSize: '13px',
+                    color: '#065F46',
+                  }}
+                >
+                  <strong>Order Created:</strong> {boostCheckoutResult.providerOrderId} · Plan:{' '}
+                  {boostCheckoutResult.plan} · Amount: {formatInr(boostCheckoutResult.amountInr)} ·
+                  Status: {boostCheckoutResult.status}
+                  {boostCheckoutResult.checkoutUrl && (
+                    <>
+                      {' '}
+                      ·{' '}
+                      <a
+                        href={boostCheckoutResult.checkoutUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: '#047857', fontWeight: 800 }}
+                      >
+                        Complete Payment →
+                      </a>
+                    </>
+                  )}
+                </div>
+              )}
+            </>
+          ) : boostCreditsAvailable > 0 ? (
             <div
               style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                backgroundColor: '#FFFFFF',
+                border: '1px solid #6EE7B7',
+                borderRadius: '14px',
+                padding: '18px 20px',
+                display: 'flex',
+                flexDirection: 'column',
                 gap: '12px',
               }}
             >
-              {(boostPlans.length > 0
-                ? boostPlans
-                : ([
-                    {
-                      plan: 'BOOST_3D',
-                      name: { en: '3-Day Neighbourhood Boost' },
-                      description: { en: 'Priority placement in local search for 3 days' },
-                      durationDays: 3,
-                      priceInr: 149,
-                      currency: 'INR',
-                      features: ['3x local visibility', 'Promoted badge'],
-                      recommended: false,
-                    },
-                    {
-                      plan: 'BOOST_7D',
-                      name: { en: '7-Day Spotlight Boost' },
-                      description: { en: 'Featured across city & mode feeds for 7 days' },
-                      durationDays: 7,
-                      priceInr: 299,
-                      currency: 'INR',
-                      features: ['7-day top feed boost', 'Map pin highlight'],
-                      recommended: true,
-                    },
-                    {
-                      plan: 'TOP_7D',
-                      name: { en: '7-Day Top Slot Pro' },
-                      description: { en: 'Maximum corridor-wide priority for 7 days' },
-                      durationDays: 7,
-                      priceInr: 499,
-                      currency: 'INR',
-                      features: ['Top slot priority', 'Instant price-drop highlight'],
-                      recommended: false,
-                    },
-                  ] as BoostPlanDto[])
-              ).map((p) => {
-                const selected = selectedBoostPlan === p.plan;
-                return (
-                  <label
-                    key={p.plan}
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '10px',
+                }}
+              >
+                <div>
+                  <strong style={{ fontSize: '16px', fontWeight: 900, color: '#0F172A' }}>
+                    {boostDurationDays}-Day Neighbourhood &amp; Map Spotlight Boost
+                  </strong>
+                  <div style={{ fontSize: '13px', color: '#047857', fontWeight: 700, marginTop: '3px' }}>
+                    Uses 1 referral boost credit · {boostCreditsAvailable} of{' '}
+                    {Math.max(boostCreditsTotal, boostCreditsAvailable)} remaining · ₹0 Free
+                  </div>
+                </div>
+
+                <span
+                  style={{
+                    padding: '5px 12px',
+                    borderRadius: '999px',
+                    backgroundColor: '#ECFDF5',
+                    border: '1px solid #10B981',
+                    color: '#065F46',
+                    fontSize: '13px',
+                    fontWeight: 900,
+                  }}
+                >
+                  ₹0 Free
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  disabled={redeemingReferralBoost}
+                  onClick={() => void handleRedeemReferralBoost()}
+                  style={{
+                    padding: '10px 20px',
+                    borderRadius: '10px',
+                    border: 'none',
+                    backgroundColor: redeemingReferralBoost ? '#94A3B8' : '#047857',
+                    color: '#FFFFFF',
+                    fontSize: '14px',
+                    fontWeight: 800,
+                    cursor: redeemingReferralBoost ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  {redeemingReferralBoost
+                    ? 'Activating Free Boost…'
+                    : 'Activate 5-Day Free Ad Boost'}
+                </button>
+              </div>
+
+              {redeemedBoostResult && (
+                <div
+                  style={{
+                    padding: '11px 14px',
+                    borderRadius: '10px',
+                    backgroundColor: '#ECFDF5',
+                    border: '1px solid #6EE7B7',
+                    fontSize: '13px',
+                    color: '#065F46',
+                    fontWeight: 700,
+                  }}
+                >
+                  ✓ Boost active until{' '}
+                  {new Date(redeemedBoostResult.endsAt).toLocaleDateString('en-IN')} ·{' '}
+                  {redeemedBoostResult.boostCreditsRemaining} referral boost credit
+                  {redeemedBoostResult.boostCreditsRemaining === 1 ? '' : 's'} remaining.
+                </div>
+              )}
+            </div>
+          ) : (
+            <div
+              style={{
+                backgroundColor: '#FFFFFF',
+                border: '1px solid #6EE7B7',
+                borderRadius: '14px',
+                padding: '18px 20px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px',
+              }}
+            >
+              <div>
+                <strong style={{ fontSize: '16px', fontWeight: 900, color: '#0F172A', display: 'block' }}>
+                  Refer 3 friends to unlock 5 Free 5-Day Ad Boosts!
+                </strong>
+                <p style={{ margin: '6px 0 0', fontSize: '13.5px', color: '#334155', lineHeight: 1.5 }}>
+                  Paid boosting is currently <strong>100% free via community referrals</strong> (₹0
+                  fees). Share your personal invite link below — once 3 friends verify their phone on
+                  Sell-Ox, 5 free 5-day spotlight boosts unlock automatically on your account!
+                </p>
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '10px',
+                  padding: '10px 12px',
+                  borderRadius: '10px',
+                  backgroundColor: '#F8FAFC',
+                  border: '1px solid #CBD5E1',
+                }}
+              >
+                <div style={{ fontSize: '13px', color: '#0F172A', wordBreak: 'break-all' }}>
+                  <strong>{referralCode}</strong> · {referralShareUrl}
+                </div>
+
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyInviteLink(referralShareUrl)}
                     style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '6px',
-                      padding: '14px',
-                      borderRadius: '12px',
-                      border: selected ? '2px solid #B45309' : '1px solid #FCD34D',
-                      backgroundColor: '#FFFFFF',
+                      padding: '8px 14px',
+                      borderRadius: '8px',
+                      border: '1px solid #1E3A8A',
+                      backgroundColor: '#EFF6FF',
+                      color: '#1E3A8A',
+                      fontSize: '12.5px',
+                      fontWeight: 800,
                       cursor: 'pointer',
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontWeight: 800, fontSize: '14.5px', color: '#0F172A' }}>
-                        <input
-                          type="radio"
-                          name="boostPlan"
-                          value={p.plan}
-                          checked={selected}
-                          onChange={() => setSelectedBoostPlan(p.plan)}
-                          style={{ marginRight: '8px' }}
-                        />
-                        {p.name.en}
-                      </span>
-                      <strong style={{ color: '#B45309', fontSize: '16px' }}>
-                        {formatInr(p.priceInr)}
-                      </strong>
-                    </div>
-                    <div style={{ fontSize: '12.5px', color: '#475569' }}>
-                      {p.description.en} ({p.durationDays} days)
-                    </div>
-                  </label>
-                );
-              })}
-            </div>
+                    {copiedInviteNotice ? '✓ Invite Link Copied!' : 'Copy Invite Link'}
+                  </button>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-              <label style={{ fontSize: '13px', fontWeight: 700 }}>
-                Payment Gateway:{' '}
-                <select
-                  value={boostProvider}
-                  onChange={(e) => setBoostProvider(e.target.value as PaymentProvider)}
-                  style={{
-                    marginLeft: '6px',
-                    padding: '7px 10px',
-                    borderRadius: '8px',
-                    border: '1px solid #CBD5E1',
-                    backgroundColor: '#FFFFFF',
-                    fontSize: '13px',
-                  }}
-                >
-                  <option value="RAZORPAY">Razorpay (UPI / Cards)</option>
-                  <option value="STRIPE">Stripe</option>
-                  <option value="MANUAL_TEST">Sandbox Manual Test</option>
-                </select>
-              </label>
-
-              <button
-                type="submit"
-                disabled={checkingOutBoost}
-                style={{
-                  padding: '9px 18px',
-                  borderRadius: '9px',
-                  border: 'none',
-                  backgroundColor: '#B45309',
-                  color: '#FFFFFF',
-                  fontSize: '13.5px',
-                  fontWeight: 800,
-                  cursor: checkingOutBoost ? 'not-allowed' : 'pointer',
-                }}
-              >
-                {checkingOutBoost ? 'Creating Order…' : 'Proceed to Boost Checkout'}
-              </button>
-            </div>
-          </form>
-
-          {boostCheckoutResult && (
-            <div
-              style={{
-                marginTop: '14px',
-                padding: '12px 14px',
-                borderRadius: '10px',
-                backgroundColor: '#ECFDF5',
-                border: '1px solid #6EE7B7',
-                fontSize: '13px',
-                color: '#065F46',
-              }}
-            >
-              <strong>Order Created:</strong> {boostCheckoutResult.providerOrderId} · Plan:{' '}
-              {boostCheckoutResult.plan} · Amount: {formatInr(boostCheckoutResult.amountInr)} ·
-              Status: {boostCheckoutResult.status}
-              {boostCheckoutResult.checkoutUrl && (
-                <>
-                  {' '}
-                  ·{' '}
                   <a
-                    href={boostCheckoutResult.checkoutUrl}
+                    href={whatsappShareHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ color: '#047857', fontWeight: 800 }}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      padding: '8px 14px',
+                      borderRadius: '8px',
+                      backgroundColor: '#047857',
+                      color: '#FFFFFF',
+                      fontSize: '12.5px',
+                      fontWeight: 800,
+                      textDecoration: 'none',
+                    }}
                   >
-                    Complete Payment →
+                    Share on WhatsApp
                   </a>
-                </>
-              )}
+                </div>
+              </div>
             </div>
           )}
         </section>
@@ -1404,13 +2108,16 @@ export default function AccountDashboardPage() {
                           onClick={() => {
                             setBoostTargetListing(item);
                             setBoostCheckoutResult(null);
+                            setRedeemedBoostResult(null);
                           }}
                           style={{
                             padding: '8px 13px',
                             borderRadius: '8px',
-                            border: '1px solid #F59E0B',
-                            backgroundColor: '#FFFBEB',
-                            color: '#92400E',
+                            border: paidBoostsEnabled
+                              ? '1px solid #F59E0B'
+                              : '1px solid #10B981',
+                            backgroundColor: paidBoostsEnabled ? '#FFFBEB' : '#ECFDF5',
+                            color: paidBoostsEnabled ? '#92400E' : '#065F46',
                             fontSize: '12.5px',
                             fontWeight: 800,
                             cursor: isBusy ? 'not-allowed' : 'pointer',

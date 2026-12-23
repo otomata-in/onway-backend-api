@@ -278,6 +278,7 @@ describe('@sellox/contracts — Canonical Enums (00 §5 + DEC-001)', () => {
       'BOOST_3D',
       'BOOST_7D',
       'TOP_7D',
+      'REFERRAL_5D',
     ]);
     expect(BoostStatusSchema.options).toEqual([
       'PENDING_PAYMENT',

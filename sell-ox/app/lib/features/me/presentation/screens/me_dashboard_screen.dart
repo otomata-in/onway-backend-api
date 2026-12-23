@@ -10,6 +10,7 @@ import 'package:sellox/core/theme/sellox_typography.dart';
 import 'package:sellox/core/widgets/mode_top_bar.dart';
 import 'package:sellox/core/widgets/sx_offline_banner.dart';
 import 'package:sellox/features/me/application/me_controller.dart';
+import 'package:sellox/features/me/domain/referral_models.dart';
 import 'package:sellox/features/me/me_p3_exports.dart';
 import 'package:sellox/features/me/presentation/me_strings.dart';
 
@@ -32,6 +33,9 @@ class MeDashboardScreen extends ConsumerWidget {
     final activeWindow = ref.watch(sellerAnalyticsWindowProvider);
     final funnelAsync = authState.isAuthenticated
         ? ref.watch(sellerFunnelAnalyticsProvider)
+        : null;
+    final referralsSummary = authState.isAuthenticated
+        ? ref.watch(meReferralsProvider).valueOrNull
         : null;
     final fallbackStats =
         dashboardAsync.valueOrNull?.stats ??
@@ -67,13 +71,17 @@ class MeDashboardScreen extends ConsumerWidget {
           ? _AuthenticatedMeBody(
               dashboardAsync: dashboardAsync,
               fallbackUser: authState.userOrNull!,
+              referralSummary: referralsSummary,
               funnelAnalytics: funnelData,
               onFunnelWindowChanged: (next) =>
                   ref.read(sellerAnalyticsWindowProvider.notifier).state = next,
               s: s,
               ext: ext,
               locale: locale,
-              onRefresh: () => ref.read(meDashboardProvider.notifier).refresh(),
+              onRefresh: () async {
+                ref.invalidate(meReferralsProvider);
+                await ref.read(meDashboardProvider.notifier).refresh();
+              },
               onEditName: (name) => ref
                   .read(meDashboardProvider.notifier)
                   .updateDisplayName(name),
@@ -157,6 +165,7 @@ class _AuthenticatedMeBody extends StatelessWidget {
   const _AuthenticatedMeBody({
     required this.dashboardAsync,
     required this.fallbackUser,
+    required this.referralSummary,
     required this.funnelAnalytics,
     required this.onFunnelWindowChanged,
     required this.s,
@@ -168,6 +177,7 @@ class _AuthenticatedMeBody extends StatelessWidget {
 
   final AsyncValue<MeDashboardState> dashboardAsync;
   final AuthUserSummary fallbackUser;
+  final MeReferralSummary? referralSummary;
   final SellerFunnelAnalyticsData funnelAnalytics;
   final ValueChanged<SellerAnalyticsWindow> onFunnelWindowChanged;
   final MeStrings s;
@@ -419,6 +429,23 @@ class _AuthenticatedMeBody extends StatelessWidget {
                       ),
                     ),
                   ),
+                ),
+
+                const SizedBox(height: SellOxSpacing.md),
+
+                // Prominent "Refer & Unlock Free Ad Boosts" banner card right below Quota meter card
+                _ReferralHeroBannerCard(
+                  monthlyLimit: referralSummary?.monthlyAdsLimit ??
+                      (user.quotas.monthlyListingsLimit > 0
+                          ? user.quotas.monthlyListingsLimit
+                          : activeLimit),
+                  boostCreditsAvailable: referralSummary
+                          ?.boostCreditsAvailable ??
+                      user.quotas.referralBoostCreditsAvailable,
+                  s: s,
+                  ext: ext,
+                  isDark: isDark,
+                  onTap: () => context.push(RoutePaths.meReferrals),
                 ),
 
                 const SizedBox(height: SellOxSpacing.md),
@@ -942,6 +969,98 @@ class _QuickGridRow extends StatelessWidget {
           const SizedBox(width: SellOxSpacing.sm),
           Expanded(child: right),
         ],
+      ),
+    );
+  }
+}
+
+class _ReferralHeroBannerCard extends StatelessWidget {
+  const _ReferralHeroBannerCard({
+    required this.monthlyLimit,
+    required this.boostCreditsAvailable,
+    required this.s,
+    required this.ext,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  final int monthlyLimit;
+  final int boostCreditsAvailable;
+  final MeStrings s;
+  final SellOxModeThemeExtension ext;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final amberSoft = isDark
+        ? SellOxColors.goldAmberSoftDark
+        : SellOxColors.goldAmberSoftLight;
+    final amberText = isDark
+        ? SellOxColors.goldAmberTextDark
+        : SellOxColors.goldAmberTextLight;
+
+    return Card(
+      key: const ValueKey<String>('me_referral_hero_banner'),
+      color: amberSoft,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(SellOxRadius.md),
+        side: BorderSide(
+          color: SellOxColors.goldAmberRim.withValues(alpha: 0.55),
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(SellOxRadius.md),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(SellOxSpacing.lg),
+          child: Row(
+            children: <Widget>[
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: SellOxColors.goldAmber.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(SellOxRadius.sm),
+                ),
+                child: Icon(
+                  Icons.card_giftcard_rounded,
+                  color: amberText,
+                ),
+              ),
+              const SizedBox(width: SellOxSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      s.referralBannerTitle,
+                      style: ext.typography.title.copyWith(color: amberText),
+                      textHeightBehavior:
+                          SellOxTypography.safeTextHeightBehavior,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      s.referralBannerSubtitle(
+                        monthlyLimit,
+                        boostCreditsAvailable,
+                      ),
+                      style: ext.typography.caption.copyWith(
+                        color: amberText,
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                      ),
+                      textHeightBehavior:
+                          SellOxTypography.safeTextHeightBehavior,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: amberText),
+            ],
+          ),
+        ),
       ),
     );
   }

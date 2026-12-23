@@ -21,7 +21,9 @@ import {
   type PublicListingsQuery,
   type PublicListingsResponse,
   type RevokePublicApiKeyResponse,
+  buildListingCardSpecs,
   redactToPublicListingDto,
+  toPricePerUnitDisplayDto,
 } from '@sellox/contracts';
 import {
   ModeKeySchema,
@@ -132,6 +134,7 @@ interface RawPublicListingRow {
   readonly public_lng: number;
   readonly has_boundary: boolean;
   readonly boundary_geojson: string | null;
+  readonly boundary_area_cent?: number | null;
   readonly risk_level: RiskLevel;
   readonly published_at: Date | null;
   readonly expires_at: Date | null;
@@ -631,6 +634,14 @@ export class PublicApiService {
         shortFormatted: formatShortPriceInr(row.price_inr, row.listing_type),
         negotiable: row.negotiable,
         listingType: row.listing_type,
+        pricePerUnit: toPricePerUnitDisplayDto({
+          categoryKey: row.category_key,
+          modeKey: row.mode_key,
+          listingType: row.listing_type,
+          priceInr: row.price_inr,
+          attributes: row.attributes,
+          boundaryAreaCent: row.boundary_area_cent ?? null,
+        }),
       },
       fairPriceVerdict: row.price_verdict,
       fairPriceBand,
@@ -639,7 +650,13 @@ export class PublicApiService {
       thumbnail,
       ...(includeDetailFields ? { media: mediaList } : {}),
       mediaCount: mediaList.length,
-      cardSpecs: [],
+      cardSpecs: buildListingCardSpecs({
+        categoryKey: row.category_key,
+        modeKey: row.mode_key,
+        listingType: row.listing_type,
+        attributes: row.attributes,
+        boundaryAreaCent: row.boundary_area_cent ?? null,
+      }),
       localityName: row.locality_name,
       district: row.district,
       state: row.state || 'Kerala',
@@ -835,6 +852,7 @@ export class PublicApiService {
             THEN ST_AsGeoJSON(l.boundary::geometry)
           ELSE NULL
         END AS boundary_geojson,
+        l.boundary_area_cent,
         l.risk_level,
         l.published_at,
         l.expires_at,
@@ -983,6 +1001,7 @@ export class PublicApiService {
             THEN ST_AsGeoJSON(l.boundary::geometry)
           ELSE NULL
         END AS boundary_geojson,
+        l.boundary_area_cent,
         l.risk_level,
         l.published_at,
         l.expires_at,

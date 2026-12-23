@@ -1,6 +1,11 @@
 import 'dart:math' as math;
+import 'dart:ui' show Locale;
 
 import 'package:flutter/foundation.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:sellox/core/api/generated/models.dart' show PricePerUnitDisplay;
+import 'package:sellox/core/location/geo_math.dart';
+import 'package:sellox/core/utils/unit_pricing.dart';
 
 /// Media attachment belonging to a listing detail view.
 @immutable
@@ -195,6 +200,7 @@ class ListingDetailModel {
     this.isOwner = false,
     this.conversationId,
     this.priceVerdict,
+    this.pricePerUnit,
     this.createdAt,
   });
 
@@ -226,11 +232,36 @@ class ListingDetailModel {
   final bool isOwner;
   final String? conversationId;
   final String? priceVerdict;
+  final PricePerUnitDisplay? pricePerUnit;
   final DateTime? createdAt;
 
   bool get isApproximate => locationPrecision.toUpperCase() != 'EXACT';
   bool get isActive => status.toUpperCase() == 'ACTIVE';
   bool get isSold => status.toUpperCase() == 'SOLD';
+
+  /// Resolves per-unit pricing for unit/area categories, or `null` for discrete products.
+  ResolvedUnitPrice? resolveUnitPricing({Locale locale = const Locale('en')}) {
+    double? boundaryCent;
+    if (boundary.length >= 3) {
+      final sqM = polygonAreaSqMeters(
+        boundary
+            .map((p) => LatLng(p.lat, p.lng))
+            .toList(growable: false),
+      );
+      if (sqM > 0) {
+        boundaryCent = sqMetersToCents(sqM);
+      }
+    }
+    return UnitPricingResolver.resolve(
+      categoryKey: categoryKey,
+      listingType: listingType,
+      priceInr: priceInr,
+      attributes: attributes,
+      boundaryAreaCent: boundaryCent,
+      serverPricePerUnit: pricePerUnit,
+      locale: locale,
+    );
+  }
 
   factory ListingDetailModel.fromJson(Map<String, Object?> json) {
     final priceObj = json['price'];
@@ -238,11 +269,23 @@ class ListingDetailModel {
     String listingType = (json['listingType'] ?? 'SALE').toString();
     bool negotiable = json['isNegotiable'] == true;
     bool exchange = json['openToExchange'] == true;
+    PricePerUnitDisplay? parsedPricePerUnit;
     if (priceObj is Map<Object?, Object?>) {
       priceInr = (priceObj['amountInr'] as num?)?.toInt() ?? priceInr;
       listingType = (priceObj['listingType'] ?? listingType).toString();
-      negotiable = priceObj['isNegotiable'] == true || negotiable;
+      negotiable = priceObj['isNegotiable'] == true ||
+          priceObj['negotiable'] == true ||
+          negotiable;
       exchange = priceObj['openToExchange'] == true || exchange;
+      final rawPpu = priceObj['pricePerUnit'];
+      if (rawPpu is Map<Object?, Object?> &&
+          rawPpu['value'] is num &&
+          rawPpu['unit'] != null &&
+          rawPpu['formatted'] != null) {
+        parsedPricePerUnit = PricePerUnitDisplay.fromJson(
+          Map<String, dynamic>.from(rawPpu),
+        );
+      }
     }
 
     final pubPoint = json['publicPoint'] ?? json['publicLocation'];
@@ -351,6 +394,7 @@ class ListingDetailModel {
       isOwner: isOwner,
       conversationId: convId,
       priceVerdict: json['priceVerdict']?.toString(),
+      pricePerUnit: parsedPricePerUnit,
       createdAt: createdRaw != null ? DateTime.tryParse(createdRaw) : null,
     );
   }
@@ -381,12 +425,28 @@ class LandAreaConversion {
     required int priceInr,
   }) {
     final normalizedSqft = _toDouble(attributes['area_sqft_normalized']) ??
+        _toDouble(attributes['built_up_sqft']) ??
         _toDouble(attributes['builtup_area_sqft']) ??
         _toDouble(attributes['area_sqft']);
-    final rawCents = _toDouble(attributes['area_cents']) ?? _toDouble(attributes['cents']);
-    final rawAcres = _toDouble(attributes['area_acres']) ?? _toDouble(attributes['acres']);
+    final rawCents = _toDouble(attributes['area_cents']) ??
+        _toDouble(attributes['cents']) ??
+        _toDouble(attributes['plot_area_cents']);
+    final rawAcres =
+        _toDouble(attributes['area_acres']) ?? _toDouble(attributes['acres']);
+    final areaVal = _toDouble(attributes['area_value']);
+    final areaUnit =
+        UnitPricingResolver.normalizeAreaUnitLabels(attributes['area_unit'])
+            .singular;
 
     double? sqft = normalizedSqft;
+    if (sqft == null && areaVal != null && areaVal > 0) {
+      sqft = switch (areaUnit) {
+        'acre' => areaVal * centsPerAcre * sqftPerCent,
+        'sqft' => areaVal,
+        'sqm' => areaVal * GeoMath.sqFtPerSqMeter,
+        _ => areaVal * sqftPerCent,
+      };
+    }
     if (sqft == null && rawCents != null) {
       sqft = rawCents * sqftPerCent;
     } else if (sqft == null && rawAcres != null) {

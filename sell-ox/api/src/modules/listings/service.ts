@@ -1,4 +1,5 @@
 import {
+  buildListingCardSpecs,
   type CompareListingsResponse,
   type CreateListingDraftBody,
   type ListingCardDto,
@@ -12,6 +13,7 @@ import {
   type PublishListingBody,
   type ReserveListingBody,
   type SimilarListingsResponse,
+  toPricePerUnitDisplayDto,
   type UpdateListingBody,
 } from '@sellox/contracts';
 import {
@@ -26,6 +28,8 @@ import {
   DRAFT_TITLE_PLACEHOLDER,
   DomainError,
   ListingService,
+  REFERRAL_REWARD_CONSTANTS,
+  computeReferralQuota,
   createPrismaListingRepository,
   type MachineContext,
   type PersistedListingRecord,
@@ -109,13 +113,27 @@ export function mapBrowseRowToCardDto(row: BrowseListingRow): ListingCardDto {
       shortFormatted: formatShortPriceInr(row.priceInr, row.listingType),
       negotiable: row.negotiable,
       listingType: row.listingType,
+      pricePerUnit: toPricePerUnitDisplayDto({
+        categoryKey: row.categoryKey,
+        modeKey: row.modeKey,
+        listingType: row.listingType,
+        priceInr: row.priceInr,
+        attributes: row.attributes,
+        boundaryAreaCent: row.boundaryAreaCent,
+      }),
     },
     fairPriceVerdict: row.priceVerdict,
     condition: row.condition,
     openToExchange: row.openToExchange,
     thumbnail,
     mediaCount: row.mediaCount,
-    cardSpecs: [],
+    cardSpecs: buildListingCardSpecs({
+      categoryKey: row.categoryKey,
+      modeKey: row.modeKey,
+      listingType: row.listingType,
+      attributes: row.attributes,
+      boundaryAreaCent: row.boundaryAreaCent,
+    }),
     localityName: row.localityName,
     district: row.district,
     publicPoint: {
@@ -184,6 +202,14 @@ export function mapDetailRowToDto(
       shortFormatted: formatShortPriceInr(row.priceInr, row.listingType),
       negotiable: row.negotiable,
       listingType: row.listingType,
+      pricePerUnit: toPricePerUnitDisplayDto({
+        categoryKey: row.categoryKey,
+        modeKey: row.modeKey,
+        listingType: row.listingType,
+        priceInr: row.priceInr,
+        attributes: row.attributes,
+        boundaryAreaCent: row.boundaryAreaCent,
+      }),
     },
     fairPriceVerdict: row.priceVerdict,
     fairPriceBand: row.valuation
@@ -217,7 +243,13 @@ export function mapDetailRowToDto(
     thumbnail,
     media,
     mediaCount: media.length,
-    cardSpecs: [],
+    cardSpecs: buildListingCardSpecs({
+      categoryKey: row.categoryKey,
+      modeKey: row.modeKey,
+      listingType: row.listingType,
+      attributes: row.attributes,
+      boundaryAreaCent: row.boundaryAreaCent,
+    }),
     localityName: row.localityName,
     district: row.district,
     publicPoint: {
@@ -348,13 +380,16 @@ export class ListingsApiService {
   }
 
   /**
-   * Resolves the locality for a pin: the explicit `localityId` when known, otherwise the active
-   * service locality that contains the point (or the nearest one).
+   * Resolves the locality for a pin pan-India:
+   * - Explicit `localityId` when provided
+   * - Otherwise an active gazetteer locality containing the point or within 40 km
+   * - Otherwise returns `null` so unseeded Indian cities/towns cleanly use coordinate/India fallback
+   *   instead of mislabeling distant pins as Thiruvananthapuram.
    */
   private async resolveLocality(
     location: { readonly lat: number; readonly lng: number },
     localityId?: string | null,
-  ): Promise<{ localityId: string; localityName: string; district: string } | null> {
+  ): Promise<{ localityId: string | null; localityName: string; district: string } | null> {
     if (localityId) {
       const loc = await this.prisma.locality.findUnique({
         where: { id: localityId },
@@ -368,8 +403,24 @@ export class ListingsApiService {
       return null;
     }
     const rows = await this.prisma
-      .$queryRaw<Array<{ id: string; name_en: string; district: string }>>`
-        SELECT id, name_en, district
+      .$queryRaw<
+        Array<{ id: string; name_en: string; district: string; dist_m: number; inside: boolean }>
+      >`
+        SELECT
+          id,
+          name_en,
+          district,
+          (
+            polygon IS NOT NULL
+            AND ST_Contains(
+              polygon::geometry,
+              ST_SetSRID(ST_MakePoint(${location.lng}::double precision, ${location.lat}::double precision), 4326)
+            )
+          ) AS inside,
+          ST_Distance(
+            centroid,
+            ST_SetSRID(ST_MakePoint(${location.lng}::double precision, ${location.lat}::double precision), 4326)::geography
+          ) AS dist_m
         FROM public.localities
         WHERE is_service_active = true
         ORDER BY
@@ -382,17 +433,24 @@ export class ListingsApiService {
             THEN 0
             ELSE 1
           END) ASC,
-          ST_Distance(
-            centroid,
-            ST_SetSRID(ST_MakePoint(${location.lng}::double precision, ${location.lat}::double precision), 4326)::geography
-          ) ASC
+          dist_m ASC
         LIMIT 1
       `
       .catch(() => []);
     const nearest = rows[0];
-    return nearest && typeof nearest.name_en === 'string' && typeof nearest.district === 'string'
-      ? { localityId: nearest.id, localityName: nearest.name_en, district: nearest.district }
-      : null;
+    if (
+      nearest &&
+      typeof nearest.name_en === 'string' &&
+      typeof nearest.district === 'string' &&
+      (nearest.inside || Number(nearest.dist_m) <= 40_000)
+    ) {
+      return {
+        localityId: nearest.id,
+        localityName: nearest.name_en,
+        district: nearest.district,
+      };
+    }
+    return null;
   }
 
   /**
@@ -461,8 +519,10 @@ export class ListingsApiService {
           modeKey,
           categoryKey: body.categoryKey,
           localityId: locality?.localityId ?? body.localityId ?? null,
-          localityName: locality?.localityName ?? 'Thiruvananthapuram',
-          district: locality?.district ?? 'Thiruvananthapuram',
+          localityName:
+            locality?.localityName ??
+            `India (${body.location.lat.toFixed(3)}, ${body.location.lng.toFixed(3)})`,
+          district: locality?.district ?? 'India',
           listingType: body.listingType,
           title: body.title ?? DRAFT_TITLE_PLACEHOLDER,
           description: body.description ?? '',
@@ -574,10 +634,47 @@ export class ListingsApiService {
   ): Promise<ListingStatusChangeResponse> {
     await this.assertStoredListingCompliant(userId, listingId);
     try {
-      const user = await this.prisma.user.findUnique({
-        where: { id: userId },
-        select: { quotaTier: true, phoneVerified: true },
-      });
+      const now = this.now();
+      const [user, qualifiedReferralsCount] = await Promise.all([
+        this.prisma.user.findUnique({
+          where: { id: userId },
+          select: {
+            quotaTier: true,
+            isDealer: true,
+            phoneVerified: true,
+            monthlyAdLimitBase: true,
+            referralBonusAdsPerMonth: true,
+            referralBonusAdsExpiresAt: true,
+            referralBoostCreditsTotal: true,
+            referralBoostCreditsUsed: true,
+          },
+        }),
+        typeof this.prisma.referral?.count === 'function'
+          ? this.prisma.referral.count({
+              where: {
+                referrerUserId: userId,
+                status: 'QUALIFIED',
+              },
+            })
+          : Promise.resolve(0),
+      ]);
+
+      const computedQuota = computeReferralQuota(
+        {
+          qualifiedReferralsCount,
+          ...(user?.quotaTier ? { quotaTier: user.quotaTier } : {}),
+          ...(user?.isDealer !== undefined ? { isDealer: user.isDealer } : {}),
+          monthlyAdLimitBase:
+            user?.monthlyAdLimitBase ??
+            REFERRAL_REWARD_CONSTANTS.BASELINE_FREE_MONTHLY_ADS,
+          referralBonusAdsPerMonth: user?.referralBonusAdsPerMonth ?? 0,
+          referralBonusAdsExpiresAt: user?.referralBonusAdsExpiresAt ?? null,
+          referralBoostCreditsTotal: user?.referralBoostCreditsTotal ?? 0,
+          referralBoostCreditsUsed: user?.referralBoostCreditsUsed ?? 0,
+        },
+        now,
+      );
+
       const res = await this.domainService.publishListing(
         {
           listingId,
@@ -585,8 +682,9 @@ export class ListingsApiService {
             ? { expectedVersion: body.expectedVersion }
             : {}),
           ...(user?.quotaTier ? { quotaTier: user.quotaTier } : {}),
+          activeListingsLimit: computedQuota.effectiveMonthlyAdsLimit,
         },
-        buildMachineContext(userId, role, this.now(), user?.phoneVerified ?? false),
+        buildMachineContext(userId, role, now, user?.phoneVerified ?? false),
       );
       return { id: res.listing.id, status: res.listing.status };
     } catch (err) {

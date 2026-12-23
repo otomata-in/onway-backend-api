@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/auth/auth_state_provider.dart';
+import 'package:sellox/core/config/bootstrap_provider.dart';
 import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
@@ -12,6 +13,7 @@ import 'package:sellox/core/widgets/sx_blurhash_image.dart';
 import 'package:sellox/features/me/application/me_controller.dart';
 import 'package:sellox/features/me/data/me_repository.dart';
 import 'package:sellox/features/me/domain/me_models.dart';
+import 'package:sellox/features/me/domain/referral_models.dart';
 import 'package:sellox/features/me/me_p3_exports.dart';
 import 'package:sellox/features/me/presentation/me_strings.dart';
 import 'package:sellox/features/me/presentation/widgets/me_p2_widgets.dart';
@@ -297,6 +299,55 @@ class MyListingsScreen extends ConsumerWidget {
   ) async {
     final locale = Localizations.localeOf(context);
     final isMl = locale.languageCode == 'ml';
+    final paidBoostsEnabled = ref
+            .read(bootstrapProvider)
+            .valueOrNull
+            ?.isFeatureEnabled('paidBoosts') ??
+        false;
+
+    if (!paidBoostsEnabled) {
+      MeReferralSummary referralSummary;
+      try {
+        referralSummary = await ref.read(meReferralsProvider.future);
+      } on Object {
+        referralSummary = MeReferralSummary.empty();
+      }
+      if (!context.mounted) return;
+
+      final redeemed = await ReferralBoostSheet.show(
+        context,
+        listingTitle: item.title,
+        referralSummary: referralSummary,
+        locale: locale,
+        onRedeemConfirm: () async {
+          await ref
+              .read(meReferralsProvider.notifier)
+              .redeemBoost(listingId: item.id);
+        },
+        onViewMilestones: () {
+          if (context.mounted) {
+            context.push(RoutePaths.meReferrals);
+          }
+        },
+      );
+
+      if (redeemed == true && context.mounted) {
+        final days = referralSummary.boostDurationDays > 0
+            ? referralSummary.boostDurationDays
+            : 5;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              isMl
+                  ? '🎉 ${item.title} ഇപ്പോൾ $days ദിവസത്തേക്ക് സൗജന്യമായി Promoted ആയി!'
+                  : '🎉 $days-Day Free Referral Boost activated for ${item.title}!',
+            ),
+          ),
+        );
+      }
+      return;
+    }
+
     final selected = await BoostPlanPickerSheet.show(
       context,
       listingTitle: item.title,
@@ -653,12 +704,16 @@ class _SellerListingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final daysLeft = item.daysUntilExpiry();
     final expiringSoon = item.isExpiringSoon();
-    final formattedPrice = InrFormatter.formatListingPrice(
+    final resolvedUnit = item.resolveUnitPricing(locale: locale);
+    final basePrice = InrFormatter.formatListingPrice(
       item.priceInr,
       listingType: item.listingType.wireValue,
       locale: locale,
-      compact: false,
+      compact: resolvedUnit != null,
     );
+    final formattedPrice = resolvedUnit != null
+        ? '$basePrice (${resolvedUnit.compactFormatted})'
+        : basePrice;
 
     return Card(
       child: InkWell(
@@ -716,7 +771,10 @@ class _SellerListingCard extends StatelessWidget {
                           style: ext.typography.title,
                         ),
                         const SizedBox(height: 2),
-                        Row(
+                        Wrap(
+                          spacing: SellOxSpacing.sm,
+                          runSpacing: 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: <Widget>[
                             Text(
                               formattedPrice,
@@ -727,15 +785,13 @@ class _SellerListingCard extends StatelessWidget {
                                 ],
                               ),
                             ),
-                            if (item.publicCode != null) ...<Widget>[
-                              const SizedBox(width: SellOxSpacing.sm),
+                            if (item.publicCode != null)
                               Text(
                                 item.publicCode!,
                                 style: ext.typography.caption.copyWith(
                                   color: ext.inkMuted,
                                 ),
                               ),
-                            ],
                           ],
                         ),
                       ],

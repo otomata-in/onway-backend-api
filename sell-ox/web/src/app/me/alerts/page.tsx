@@ -23,9 +23,14 @@ const CORRIDOR_CITIES: readonly CorridorCityOption[] = [
   { key: 'tvm', label: 'Thiruvananthapuram (Kazhakkoottam / Technopark)', lat: 8.5581, lng: 76.8816 },
   { key: 'kochi', label: 'Kochi / Ernakulam (Kakkanad / Edappally)', lat: 10.0099, lng: 76.3616 },
   { key: 'kozhikode', label: 'Kozhikode (Cyberpark / Mavoor Rd)', lat: 11.2588, lng: 75.7865 },
-  { key: 'thrissur', label: 'Thrissur (Swaraj Round / Punkunnam)', lat: 10.5276, lng: 76.2144 },
+  { key: 'thrissur', label: 'Thrissur (Swaraj Round / Guruvayur)', lat: 10.5276, lng: 76.2144 },
   { key: 'coimbatore', label: 'Coimbatore (RS Puram / Peelamedu)', lat: 11.0168, lng: 76.9558 },
   { key: 'bengaluru', label: 'Bengaluru (Indiranagar / HSR Layout)', lat: 12.9784, lng: 77.6408 },
+  { key: 'chennai', label: 'Chennai (Adyar / OMR)', lat: 13.0827, lng: 80.2707 },
+  { key: 'hyderabad', label: 'Hyderabad (HITEC City / Gachibowli)', lat: 17.3850, lng: 78.4867 },
+  { key: 'mumbai', label: 'Mumbai (Bandra / Andheri)', lat: 19.0760, lng: 72.8777 },
+  { key: 'delhi', label: 'Delhi NCR (Connaught Place / Gurugram)', lat: 28.6139, lng: 77.2090 },
+  { key: 'kolkata', label: 'Kolkata (Salt Lake / Park Street)', lat: 22.5726, lng: 88.3639 },
 ];
 
 const MODE_KEYS: readonly ModeKey[] = [

@@ -66,11 +66,11 @@ class SellStrings {
 
   // Location & Boundary step
   String get localitySearchHint =>
-      isMl ? 'സ്ഥലം തിരയുക (ഉദാ: കഴക്കൂട്ടം)' : 'Search locality (e.g. Kazhakkoottam)';
+      isMl ? 'സ്ഥലം തിരയുക (ഉദാ: തൃശ്ശൂർ, കൊച്ചി, ബെംഗളൂരു)' : 'Search locality across India';
   String get useGps => isMl ? 'GPS ഉപയോഗിക്കുക' : 'Use GPS';
   String get outsideServiceArea => isMl
-      ? 'Sell-Ox ഇപ്പോൾ തിരുവനന്തപുരം ജില്ലയിൽ മാത്രമാണ് ലഭ്യം. ഡ്രാഫ്റ്റായി സേവ് ചെയ്യാം.'
-      : 'Sell-Ox is currently live in Thiruvananthapuram district only. You can still save as draft.';
+      ? 'Sell-Ox ഇന്ത്യയിലുടനീളം ലഭ്യമാണ്. ഇന്ത്യയ്ക്കുള്ളിലെ സാധുവായ സ്ഥാനം തിരഞ്ഞെടുക്കുക.'
+      : 'Please select a valid location within India. You can still save as draft.';
   String get privacyLabel => isMl ? 'ലൊക്കേഷൻ സ്വകാര്യത' : 'Location privacy';
   String get precisionApproximate => isMl ? 'ഏകദേശം (250–600m)' : 'Approximate (250–600m)';
   String get precisionApproximateDesc => isMl
@@ -96,6 +96,39 @@ class SellStrings {
 
   // Price step
   String get priceLabel => isMl ? 'വില (₹ INR) *' : 'Price (₹ INR) *';
+  String get itemPriceLabel =>
+      isMl ? 'ഇനത്തിന്റെ വില (₹)' : 'Item Price (₹ INR)';
+  String get itemPriceHelper =>
+      isMl ? 'ഇനത്തിന്റെ മുഴുവൻ വില' : 'Full price for the item';
+  String get monthlyRentLabel =>
+      isMl ? 'മാസ വാടക (₹ / മാസം)' : 'Monthly Rent (₹ / month)';
+  String get totalPlotPriceLabel =>
+      isMl ? 'മൊത്തം പ്ലോട്ട് വില (₹)' : 'Total Plot Price (₹)';
+  String get totalLotPriceLabel =>
+      isMl ? 'മൊത്തം ലോട്ട് വില (₹)' : 'Total Lot Price (₹)';
+  String get totalPropertyPriceLabel =>
+      isMl ? 'മൊത്തം വസ്തുവിന്റെ വില (₹)' : 'Total Property Price (₹)';
+  String get totalPriceSegment => isMl ? 'ആകെ വില' : 'Total Price';
+  String pricePerUnitLabel(String unitTitle) =>
+      isMl ? 'ഒരു $unitTitle വില (₹)' : 'Price per $unitTitle (₹)';
+  String get plotAreaInlineLabel =>
+      isMl ? 'പ്ലോട്ട് വിസ്തീർണ്ണം' : 'Plot Area';
+  String get lotQuantityInlineLabel =>
+      isMl ? 'ലോട്ട് അളവ് / എണ്ണം' : 'Lot Quantity';
+  String get unitInlineLabel => isMl ? 'യൂണിറ്റ്' : 'Unit';
+  String useDrawnPlotAreaChip(String centsText) => isMl
+      ? 'വരച്ച പ്ലോട്ട് വിസ്തീർണ്ണം ഉപയോഗിക്കുക ($centsText സെന്റ്)'
+      : 'Use drawn plot area ($centsText cents)';
+  String enterPlotAreaPrompt(String unitPlural) => isMl
+      ? 'ആകെ വില കണക്കാക്കാൻ മുകളിൽ പ്ലോട്ട് വിസ്തീർണ്ണം നൽകുക.'
+      : 'Enter plot area in $unitPlural above to calculate total listing price.';
+  String get enterLotQtyPrompt => isMl
+      ? 'ആകെ വില കണക്കാക്കാൻ മുകളിൽ അളവ് നൽകുക (2+).'
+      : 'Enter lot quantity (2+) above to calculate total listing price.';
+  String get perUnitRateHeading =>
+      isMl ? 'യൂണിറ്റ് നിരക്ക്' : 'Per-Unit Rate';
+  String get totalListingPriceHeading =>
+      isMl ? 'ആകെ വില' : 'Total Price';
   String get freeGiveawayNote => isMl
       ? 'സൗജന്യ പരസ്യത്തിന്റെ വില ₹0 ആയി ലോക്ക് ചെയ്തിരിക്കുന്നു.'
       : 'Giveaway listings are locked to ₹0 (Free).';
@@ -111,7 +144,7 @@ class SellStrings {
   String get checkCategory => isMl ? 'വിഭാഗം തിരഞ്ഞെടുത്തു' : 'Category selected';
   String get checkTitle => isMl ? 'തലക്കെട്ട് (5+ അക്ഷരങ്ങൾ)' : 'Title (5+ characters)';
   String get checkPrice => isMl ? 'സാധുവായ വില' : 'Valid integer INR price';
-  String get checkArea => isMl ? 'തിരുവനന്തപുരം സേവന മേഖല' : 'Inside Thiruvananthapuram area';
+  String get checkArea => isMl ? 'സ്ഥലം തിരഞ്ഞെടുത്തു' : 'Valid location pin';
   String get checkBoundary => isMl ? 'സാധുവായ അതിര് (മുറിച്ചുകടക്കുന്നില്ല)' : 'Valid boundary polygon';
   String get offlineSavedHint => isMl
       ? 'ഡ്രാഫ്റ്റ് ഫോണിൽ സേവ് ചെയ്തു — ഓൺലൈനിൽ സിങ്ക് ചെയ്യും.'

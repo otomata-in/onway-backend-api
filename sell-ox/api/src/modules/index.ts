@@ -80,6 +80,7 @@ import publicApiRoutes, {
   type PublicApiRoutesOptions,
 } from './public-api/routes.js';
 import questionsRoutes, { type QuestionsRoutesOptions } from './questions/routes.js';
+import referralsRoutes, { type ReferralsRoutesOptions } from './referrals/routes.js';
 import reportsRoutes, { type ReportsRoutesOptions } from './reports/routes.js';
 import reservationsRoutes, {
   type ReservationsRoutesOptions,
@@ -121,6 +122,7 @@ export const PHASE1_MODULE_NAMES = [
   'conversations',
   'ai-connect',
   'admin',
+  'referrals',
 ] as const;
 
 export type Phase1ModuleName = (typeof PHASE1_MODULE_NAMES)[number];
@@ -139,6 +141,7 @@ export interface Phase1ModulesOptions {
   readonly conversations?: ConversationsRoutesOptions;
   readonly aiConnect?: AiConnectRoutesOptions;
   readonly admin?: AdminRoutesOptions;
+  readonly referrals?: ReferralsRoutesOptions;
 }
 
 /**
@@ -169,6 +172,7 @@ export async function registerPhase1Modules(
   await app.register(conversationsRoutes, options.conversations ?? {});
   await app.register(aiConnectRoutes, options.aiConnect ?? {});
   await app.register(adminRoutes, options.admin ?? {});
+  await app.register(referralsRoutes, options.referrals ?? {});
 }
 
 export const PHASE2_MODULE_NAMES = [
@@ -362,6 +366,7 @@ export {
   publicApiKeysRoutes,
   publicApiRoutes,
   questionsRoutes,
+  referralsRoutes,
   reportsRoutes,
   reservationsRoutes,
   reviewsRoutes,
@@ -407,6 +412,7 @@ export {
   type PublicApiKeysRoutesOptions,
   type PublicApiRoutesOptions,
   type QuestionsRoutesOptions,
+  type ReferralsRoutesOptions,
   type ReportsRoutesOptions,
   type ReservationsRoutesOptions,
   type ReviewsRoutesOptions,

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sellox/core/api/generated/models.dart';
+import 'package:sellox/core/location/location_service.dart';
 import 'package:sellox/core/mode/category_schema_provider.dart';
 import 'package:sellox/core/mode/mode_config_provider.dart';
 import 'package:sellox/core/router/route_paths.dart';
@@ -40,9 +41,30 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
     _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        unawaited(ref.read(browseFeedControllerProvider.notifier).refresh());
+        unawaited(_bootstrapBrowse());
       }
     });
+  }
+
+  Future<void> _bootstrapBrowse() async {
+    final filter = ref.read(discoveryFilterProvider);
+    final locService = ref.read(locationServiceProvider);
+    if (locService.lastGpsResolution == null &&
+        filter.center == kTechnoparkDefaultCenter) {
+      final fix = await locService.acquireCurrentFix(
+        requestPermissionIfDenied: true,
+      );
+      if (!mounted) return;
+      if (fix.source != LocationFixSource.technoparkDefault) {
+        ref.read(discoveryFilterProvider.notifier).setCenter(
+              fix.position,
+              localityName: fix.localityLabel,
+            );
+      }
+    }
+    if (mounted) {
+      await ref.read(browseFeedControllerProvider.notifier).refresh();
+    }
   }
 
   @override

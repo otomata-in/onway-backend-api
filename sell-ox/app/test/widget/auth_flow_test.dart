@@ -50,6 +50,7 @@ class _StubAuthRepo implements AuthRepository {
     required String challengeId,
     required String otp,
     String? deviceName,
+    String? referralCode,
     dynamic cancelToken,
   }) async {
     throw const OtpFailure(
@@ -62,6 +63,7 @@ class _StubAuthRepo implements AuthRepository {
   Future<AuthVerifyResult> signInWithGoogle({
     required String idToken,
     String? deviceName,
+    String? referralCode,
     dynamic cancelToken,
   }) async {
     throw UnimplementedError();

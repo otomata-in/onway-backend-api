@@ -33,6 +33,11 @@ import {
 import type { AuthUser, SignAccessTokenInput } from '../../plugins/auth.js';
 import { ApiHttpError } from '../../plugins/error-handler.js';
 import type { RedisLike } from '../../plugins/redis.js';
+import {
+  applyReferralCodeTx,
+  generateUniqueReferralCodeTx,
+  qualifyPendingReferralIfPhoneVerifiedTx,
+} from '../referrals/service.js';
 import type { GoogleTokenVerifier } from './googleVerifier.js';
 import {
   type OtpProviderAdapter,
@@ -529,6 +534,8 @@ export class AuthService {
           },
         );
 
+        const initialReferralCode = await generateUniqueReferralCodeTx(tx, 4);
+
         existingUser = await tx.user.create({
           data: {
             id: createdAccount.state.id,
@@ -540,6 +547,7 @@ export class AuthService {
             language: ctx.locale,
             phoneVerified: true,
             trustScore: createdAccount.state.trustScore,
+            referralCode: initialReferralCode,
             lastActiveAt: now,
             authIdentities: {
               create: {
@@ -603,6 +611,58 @@ export class AuthService {
           },
           include: { verifications: true },
         });
+
+        if (
+          existingUser.referredByUserId !== null &&
+          existingUser.referredByUserId !== undefined &&
+          typeof tx.referral?.findUnique === 'function'
+        ) {
+          try {
+            await qualifyPendingReferralIfPhoneVerifiedTx(tx, existingUser.id, now);
+          } catch (referralErr) {
+            this.logger?.info(
+              {
+                event: 'referral_qualification_skipped',
+                userId: existingUser.id,
+                reason:
+                  referralErr instanceof Error
+                    ? referralErr.message
+                    : 'unknown_error',
+              },
+              'referral_qualification_skipped',
+            );
+          }
+        }
+      }
+
+      if (
+        body.referralCode &&
+        body.referralCode.trim().length > 0 &&
+        (existingUser.referredByUserId === null ||
+          existingUser.referredByUserId === undefined) &&
+        typeof tx.referral?.findUnique === 'function'
+      ) {
+        try {
+          await applyReferralCodeTx({
+            tx,
+            inviteeUserId: existingUser.id,
+            rawReferralCode: body.referralCode,
+            now,
+            enforceLateClaimWindow: !isNewUser,
+          });
+        } catch (referralErr) {
+          this.logger?.info(
+            {
+              event: 'login_referral_code_ignored',
+              userId: existingUser.id,
+              reason:
+                referralErr instanceof Error
+                  ? referralErr.message
+                  : 'invalid_referral_code',
+            },
+            'login_referral_code_ignored',
+          );
+        }
       }
 
       const issuedFamily = issueRefreshTokenFamily(
@@ -732,6 +792,8 @@ export class AuthService {
           },
         );
 
+        const initialReferralCode = await generateUniqueReferralCodeTx(tx, 4);
+
         user = await tx.user.create({
           data: {
             id: createdAccount.state.id,
@@ -745,6 +807,7 @@ export class AuthService {
             phoneVerified: false,
             emailVerified: createdAccount.state.emailVerified,
             trustScore: createdAccount.state.trustScore,
+            referralCode: initialReferralCode,
             lastActiveAt: now,
             authIdentities: {
               create: {
@@ -828,6 +891,35 @@ export class AuthService {
           },
           include: { verifications: true },
         });
+      }
+
+      if (
+        body.referralCode &&
+        body.referralCode.trim().length > 0 &&
+        (user.referredByUserId === null || user.referredByUserId === undefined) &&
+        typeof tx.referral?.findUnique === 'function'
+      ) {
+        try {
+          await applyReferralCodeTx({
+            tx,
+            inviteeUserId: user.id,
+            rawReferralCode: body.referralCode,
+            now,
+            enforceLateClaimWindow: !isNewUser,
+          });
+        } catch (referralErr) {
+          this.logger?.info(
+            {
+              event: 'google_referral_code_ignored',
+              userId: user.id,
+              reason:
+                referralErr instanceof Error
+                  ? referralErr.message
+                  : 'invalid_referral_code',
+            },
+            'google_referral_code_ignored',
+          );
+        }
       }
 
       const issuedFamily = issueRefreshTokenFamily(

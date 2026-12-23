@@ -1,7 +1,9 @@
 import {
+  classifyCategoryPricingKind,
   PriceInsightDtoSchema,
   type PriceInsightDto,
   apiSuccessSchema,
+  resolveListingUnitPricing,
 } from '@sellox/contracts';
 import {
   queryPricePeers,
@@ -69,12 +71,30 @@ const listingPriceInsightRoutes: FastifyPluginAsync<ListingPriceInsightRoutesOpt
         listing.attributes && typeof listing.attributes === 'object' && !Array.isArray(listing.attributes)
           ? (listing.attributes as Record<string, unknown>)
           : {};
+      const isLand = listing.categoryKey.trim().toLowerCase() === 'real_estate.land';
+      const rawAreaUnit =
+        typeof attrs.area_unit === 'string' ? attrs.area_unit.trim().toLowerCase() : 'cents';
+      const explicitLandCent =
+        isLand && (rawAreaUnit === 'cents' || rawAreaUnit === 'cent') && typeof attrs.area_value === 'number' && attrs.area_value > 0
+          ? attrs.area_value
+          : typeof attrs.area_cent === 'number' && attrs.area_cent > 0
+            ? attrs.area_cent
+            : typeof attrs.plot_area_cents === 'number' && attrs.plot_area_cents > 0
+              ? attrs.plot_area_cents
+              : undefined;
+      const areaCent =
+        explicitLandCent ??
+        (listing.boundaryAreaCent !== null && listing.boundaryAreaCent > 0
+          ? listing.boundaryAreaCent
+          : undefined);
       const areaSqft =
-        typeof attrs.built_up_sqft === 'number'
-          ? attrs.built_up_sqft
-          : typeof attrs.area_sqft_normalized === 'number'
-            ? attrs.area_sqft_normalized
-            : undefined;
+        isLand && areaCent !== undefined
+          ? undefined
+          : typeof attrs.built_up_sqft === 'number'
+            ? attrs.built_up_sqft
+            : typeof attrs.area_sqft_normalized === 'number'
+              ? attrs.area_sqft_normalized
+              : undefined;
       const radiusKm = 25;
 
       const assessment = await fairPriceService.evaluate({
@@ -88,10 +108,32 @@ const listingPriceInsightRoutes: FastifyPluginAsync<ListingPriceInsightRoutesOpt
           ? { lat: listing.publicLat, lng: listing.publicLng, radiusM: radiusKm * 1_000 }
           : {}),
         ...(areaSqft !== undefined ? { areaSqft } : {}),
-        ...(listing.boundaryAreaCent !== null && listing.boundaryAreaCent > 0
-          ? { areaCent: listing.boundaryAreaCent }
-          : {}),
+        ...(areaCent !== undefined ? { areaCent } : {}),
       });
+
+      const effectivePriceInr =
+        listing.priceInr > 0 ? listing.priceInr : (assessment.range?.medianInr ?? 0);
+      const resolvedUnitPricing = resolveListingUnitPricing({
+        categoryKey: listing.categoryKey,
+        modeKey: listing.modeKey,
+        listingType: listing.listingType,
+        priceInr: effectivePriceInr,
+        attributes: attrs,
+        boundaryAreaCent: listing.boundaryAreaCent,
+      });
+      const pricingKind = classifyCategoryPricingKind(listing.categoryKey, listing.listingType);
+      const pricePerUnitValue =
+        resolvedUnitPricing !== null
+          ? resolvedUnitPricing.value
+          : pricingKind !== 'NONE'
+            ? (assessment.pricePerUnit?.valueInr ?? null)
+            : null;
+      const pricePerUnitLabel =
+        resolvedUnitPricing !== null
+          ? resolvedUnitPricing.unit
+          : pricingKind !== 'NONE'
+            ? (assessment.pricePerUnit?.label ?? null)
+            : null;
 
       const summaryText = assessment.insufficientSample
         ? 'Not enough similar listings nearby to compute a fair-price badge yet.'
@@ -104,8 +146,8 @@ const listingPriceInsightRoutes: FastifyPluginAsync<ListingPriceInsightRoutesOpt
         medianInr: assessment.range?.medianInr ?? null,
         p25Inr: assessment.range?.p25Inr ?? null,
         p75Inr: assessment.range?.p75Inr ?? null,
-        pricePerUnitValue: assessment.pricePerUnit?.valueInr ?? null,
-        pricePerUnitLabel: assessment.pricePerUnit?.label ?? null,
+        pricePerUnitValue,
+        pricePerUnitLabel,
         deltaPct: assessment.deltaFromMedianPct,
         sampleCount: assessment.peerCount,
         suppressed: assessment.insufficientSample,

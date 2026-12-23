@@ -167,9 +167,12 @@ void main() {
   });
 
   group('meRoutes and MeStrings', () {
-    test('exports /me and /me/listings routes', () {
+    test('exports /me, /me/listings, and /me/referrals routes', () {
       final paths = meRoutes.map((r) => r.path).toList();
-      expect(paths, containsAll(<String>['/me', '/me/listings']));
+      expect(
+        paths,
+        containsAll(<String>['/me', '/me/listings', '/me/referrals']),
+      );
     });
 
     test('provides bilingual en and ml labels for all inventory tabs', () {

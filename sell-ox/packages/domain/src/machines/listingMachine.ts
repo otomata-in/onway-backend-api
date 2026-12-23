@@ -122,7 +122,8 @@ export interface PublishListingContext {
   readonly quotaTier?: QuotaTier;
   readonly activeListingsLimit?: number;
   readonly publishesInLast24h?: number;
-  readonly inServiceBoundary: boolean;
+  /** Optional geographic guard (defaults to `true` for pan-India availability). */
+  readonly inServiceBoundary?: boolean;
   readonly schemaValid?: boolean;
   readonly categorySchema?: CategorySchemaDto;
   readonly requiresMandatoryReview?: boolean;
@@ -763,8 +764,8 @@ export function transitionListing(
 
       assertHasReadyPhotoForPublish(listing.readyImageCount);
 
-      if (!command.quota.inServiceBoundary) {
-        throw DomainError.forbidden('Listing location is outside active Sell-Ox service areas');
+      if (command.quota.inServiceBoundary === false) {
+        throw DomainError.forbidden('Listing location must have valid coordinates within India');
       }
 
       assertActiveListingQuotaAvailable({

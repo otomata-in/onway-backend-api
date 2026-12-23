@@ -42,12 +42,14 @@ export const OtpVerifyBodySchema = z.object({
     .string()
     .regex(SIX_DIGIT_OTP_REGEX, 'OTP must be a 6-digit numeric code'),
   deviceName: z.string().trim().min(1).max(80).optional(),
+  referralCode: z.string().trim().min(3).max(24).optional(),
 });
 export type OtpVerifyBody = z.infer<typeof OtpVerifyBodySchema>;
 
 export const GoogleAuthBodySchema = z.object({
   idToken: z.string().min(20),
   deviceName: z.string().trim().min(1).max(80).optional(),
+  referralCode: z.string().trim().min(3).max(24).optional(),
 });
 export type GoogleAuthBody = z.infer<typeof GoogleAuthBodySchema>;
 

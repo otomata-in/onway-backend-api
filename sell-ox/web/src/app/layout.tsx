@@ -7,11 +7,11 @@ import { SELLOX_CANONICAL_ORIGIN } from '../lib/seoMetadata';
 export const metadata: Metadata = {
   metadataBase: new URL(SELLOX_CANONICAL_ORIGIN),
   title: {
-    default: 'Sell-Ox — Kerala & South India Map-First Hyperlocal Marketplace',
+    default: 'Sell-Ox — India Map-First Hyperlocal & AI-Connected Marketplace',
     template: '%s',
   },
   description:
-    'Discover partner-inspected cars, homes, mobiles, and local deals across Thiruvananthapuram, Kochi, Kozhikode, Thrissur, Coimbatore, and Bengaluru with strict approximate-location privacy.',
+    'Discover partner-inspected cars, real estate plots, mobiles, and local deals across all of India with strict approximate-location privacy and MCP AI integration.',
 };
 
 const SITE_JSON_LD = JSON.stringify({
@@ -22,7 +22,7 @@ const SITE_JSON_LD = JSON.stringify({
       '@id': `${SELLOX_CANONICAL_ORIGIN}/#organization`,
       name: 'Sell-Ox',
       url: SELLOX_CANONICAL_ORIGIN,
-      areaServed: 'Kerala and South India',
+      areaServed: 'India',
     },
     {
       '@type': 'WebSite',
@@ -191,9 +191,8 @@ export default function RootLayout({
                 Sell-Ox Hyperlocal Marketplace · onwaymarket.in
               </div>
               <p style={{ margin: '6px 0 0', color: '#CBD5E1' }}>
-                Privacy-first discovery across Thiruvananthapuram, Kochi,
-                Kozhikode, Thrissur, Coimbatore, and Bengaluru. All public
-                listings use 250–600m fuzzed neighbourhood locations with zero
+                Privacy-first map discovery across India. All public listings
+                use 250–600m fuzzed neighbourhood locations by default with zero
                 exposed phone numbers or private addresses.
               </p>
             </div>

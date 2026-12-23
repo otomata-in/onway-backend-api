@@ -63,6 +63,7 @@ interface RawViewportPinRow {
   has_boundary: boolean;
   boundary_geojson: string | null;
   boundary_area_cent: number | null;
+  attributes?: Record<string, unknown> | null;
   thumb_url: string | null;
   total_in_viewport: number;
 }
@@ -161,6 +162,10 @@ function mapRawPinsWithPromotedCap(
       hasBoundary: row.has_boundary,
       boundary: allowSimplifiedBoundary ? parseGeoJsonPolygon(row.boundary_geojson) : null,
       boundaryAreaCent: row.boundary_area_cent,
+      attributes:
+        row.attributes && typeof row.attributes === 'object' && !Array.isArray(row.attributes)
+          ? row.attributes
+          : {},
       thumbUrl: row.thumb_url,
     };
   });
@@ -237,6 +242,7 @@ async function fetchPinsByIds(
       (l.boundary IS NOT NULL) AS has_boundary,
       ${boundaryExpr} AS boundary_geojson,
       l.boundary_area_cent,
+      l.attributes,
       m.url_thumb AS thumb_url,
       ${ids.length}::int AS total_in_viewport
     FROM public.listings l
@@ -500,7 +506,8 @@ export async function queryMapViewport(
           )
           ELSE NULL
         END AS boundary_geojson,
-        l.boundary_area_cent
+        l.boundary_area_cent,
+        l.attributes
       FROM public.listings l
       WHERE l.status = 'ACTIVE'
         AND l.deleted_at IS NULL
@@ -551,6 +558,7 @@ export async function queryMapViewport(
       r.has_boundary,
       r.boundary_geojson,
       r.boundary_area_cent,
+      r.attributes,
       m.url_thumb AS thumb_url,
       r.total_in_viewport
     FROM ranked r

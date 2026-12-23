@@ -5,6 +5,7 @@ import 'package:sellox/core/auth/auth_state.dart';
 import 'package:sellox/core/auth/auth_state_provider.dart';
 import 'package:sellox/core/config/bootstrap_provider.dart';
 import 'package:sellox/core/mode/active_mode_provider.dart';
+import 'package:sellox/core/referral/pending_referral_provider.dart';
 import 'package:sellox/core/router/deep_link_normalizer.dart';
 import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/widgets/sx_bottom_nav.dart';
@@ -125,8 +126,13 @@ String? evaluateAppRedirect({
     return '${RoutePaths.meVerification}?requiredFor=sell&from=$safeFrom';
   }
 
-  // 7. Authenticated user leaving /login -> sanitized internal `from`
+  // 7. Authenticated user leaving /login -> sanitized internal `from` (or `/me/referrals?ref=...`)
   if (isAuthed && matchedLocation == RoutePaths.login) {
+    final rawRef =
+        PendingReferralCodeNotifier.sanitizeCode(uri.queryParameters['ref']);
+    if (rawRef != null) {
+      return '${RoutePaths.meReferrals}?ref=${Uri.encodeQueryComponent(rawRef)}';
+    }
     final rawFrom = uri.queryParameters['from'];
     return DeepLinkNormalizer.sanitizeInternalRedirect(rawFrom) ??
         RoutePaths.explore;
@@ -164,6 +170,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final auth = ref.read(authStateProvider);
       final onboarded = ref.read(onboardingCompletedProvider);
       final pendingDeepLink = ref.read(pendingDeepLinkProvider);
+
+      final incomingRef = PendingReferralCodeNotifier.sanitizeCode(
+        state.uri.queryParameters['ref'],
+      );
+      if (incomingRef != null) {
+        Future<void>.microtask(
+          () => ref.read(pendingReferralCodeProvider.notifier).setCode(
+                incomingRef,
+              ),
+        );
+      }
 
       return evaluateAppRedirect(
         forceUpdate: boot.valueOrNull?.forceUpdate == true,
@@ -216,6 +233,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: 'login',
         builder: (context, state) => LoginScreen(
           fromRoute: state.uri.queryParameters['from'],
+          initialReferralCode: state.uri.queryParameters['ref'],
         ),
       ),
       GoRoute(

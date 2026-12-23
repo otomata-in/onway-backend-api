@@ -20,7 +20,7 @@ class BootstrapConfig {
     this.defaultZoom = 14,
     this.minSupportedVersion = const <String, String>{},
     this.latestVersion = const <String, String>{},
-    this.sellAllowedDistricts = const <String>['Thiruvananthapuram'],
+    this.sellAllowedDistricts = const <String>['ALL_INDIA'],
     this.browseRestricted = false,
     this.features = defaultFeatures,
   });
@@ -36,6 +36,8 @@ class BootstrapConfig {
     'maskedCalls': false,
     'visits': false,
     'boosts': false,
+    'paidBoosts': false,
+    'referralBoosts': true,
     'mcpWrites': false,
     'videoUploads': false,
   };
@@ -103,7 +105,7 @@ class BootstrapConfig {
             .map((e) => e?.toString().trim() ?? '')
             .where((e) => e.isNotEmpty)
             .toList(growable: false)
-        : const <String>['Thiruvananthapuram'];
+        : const <String>['ALL_INDIA'];
 
     final parsedFeatures = <String, bool>{...defaultFeatures};
     final rawFeatures = json['features'];
@@ -127,7 +129,7 @@ class BootstrapConfig {
       minSupportedVersion: _readStringMap(json['minSupportedVersion']),
       latestVersion: _readStringMap(json['latestVersion']),
       sellAllowedDistricts: districts.isEmpty
-          ? const <String>['Thiruvananthapuram']
+          ? const <String>['ALL_INDIA']
           : districts,
       browseRestricted: serviceMap['browseRestricted'] == true,
       features: Map<String, bool>.unmodifiable(parsedFeatures),

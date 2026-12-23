@@ -15,12 +15,14 @@ abstract interface class AuthRepository {
     required String challengeId,
     required String otp,
     String? deviceName,
+    String? referralCode,
     CancelToken? cancelToken,
   });
 
   Future<AuthVerifyResult> signInWithGoogle({
     required String idToken,
     String? deviceName,
+    String? referralCode,
     CancelToken? cancelToken,
   });
 }
@@ -62,9 +64,11 @@ class DioAuthRepository implements AuthRepository {
     required String challengeId,
     required String otp,
     String? deviceName,
+    String? referralCode,
     CancelToken? cancelToken,
   }) async {
     try {
+      final cleanRef = referralCode?.trim();
       final response = await _dio.post<Object?>(
         Endpoints.authOtpVerify,
         data: <String, Object?>{
@@ -72,6 +76,7 @@ class DioAuthRepository implements AuthRepository {
           'otp': otp,
           if (deviceName != null && deviceName.isNotEmpty)
             'deviceName': deviceName,
+          if (cleanRef != null && cleanRef.isNotEmpty) 'referralCode': cleanRef,
         },
         cancelToken: cancelToken,
         options: Options(extra: const <String, Object?>{'skipAuth': true}),
@@ -90,15 +95,18 @@ class DioAuthRepository implements AuthRepository {
   Future<AuthVerifyResult> signInWithGoogle({
     required String idToken,
     String? deviceName,
+    String? referralCode,
     CancelToken? cancelToken,
   }) async {
     try {
+      final cleanRef = referralCode?.trim();
       final response = await _dio.post<Object?>(
         Endpoints.authGoogle,
         data: <String, Object?>{
           'idToken': idToken,
           if (deviceName != null && deviceName.isNotEmpty)
             'deviceName': deviceName,
+          if (cleanRef != null && cleanRef.isNotEmpty) 'referralCode': cleanRef,
         },
         cancelToken: cancelToken,
         options: Options(extra: const <String, Object?>{'skipAuth': true}),

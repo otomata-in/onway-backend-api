@@ -448,8 +448,8 @@ export const FALLBACK_PUBLIC_LISTINGS: readonly PublicListingDto[] =
         listingType: 'SALE',
         pricePerUnit: {
           value: 5476,
-          unit: 'sq.ft',
-          formatted: '₹5,476 / sq.ft',
+          unit: 'sqft',
+          formatted: '₹5,476/sqft',
         },
       },
       fairPriceVerdict: 'FAIR',
@@ -801,6 +801,84 @@ export const FALLBACK_PUBLIC_LISTINGS: readonly PublicListingDto[] =
       publishedAt: '2026-12-22T06:00:00.000Z',
       expiresAt: '2027-01-21T06:00:00.000Z',
     },
+    {
+      id: '22222222-2222-4222-8222-222222222207',
+      publicCode: 'SX-TVM2026G',
+      apiVersion: 'v1',
+      modeKey: 'real_estate',
+      categoryKey: 'real_estate.land',
+      listingType: 'SALE',
+      status: 'ACTIVE',
+      title: '6 Cent Residential Plot with 20ft Tarred Road — Kazhakkoottam Bypass',
+      description:
+        'Dry square 6-cent freehold residential plot 900m from Technopark Phase 3 gate with clear legal title, KWA water line, and 20ft Corporation road frontage.',
+      attributes: {
+        area_value: 6,
+        area_unit: 'cents',
+        plot_type: 'residential',
+        facing: 'east',
+        road_width_ft: 20,
+      },
+      price: {
+        amountInr: 4500000,
+        formatted: '₹45,00,000',
+        shortFormatted: '₹45L',
+        negotiable: true,
+        listingType: 'SALE',
+        pricePerUnit: {
+          value: 750000,
+          unit: 'cent',
+          formatted: '₹7.5 L/cent',
+        },
+      },
+      fairPriceVerdict: 'GOOD',
+      fairPriceBand: {
+        verdict: 'GOOD',
+        bandMinInr: 4320000,
+        bandMaxInr: 4980000,
+        medianInr: 4680000,
+        deltaPct: -3.8,
+        comparableCount: 16,
+        radiusKm: 5,
+        windowDays: 90,
+        explanation:
+          'Priced at ₹7.5 L/cent — 3.8% below the ₹7.8 L/cent median across 16 comparable residential plots in Kazhakkoottam.',
+      },
+      condition: null,
+      openToExchange: false,
+      thumbnail: null,
+      mediaCount: 4,
+      cardSpecs: [
+        { key: 'area', label: 'Plot Area', valueText: '6 Cents', iconKey: 'landscape' },
+        { key: 'plot_type', label: 'Type', valueText: 'Residential', iconKey: 'domain' },
+        { key: 'road_width_ft', label: 'Road', valueText: '20 ft road', iconKey: 'add_road' },
+      ],
+      localityName: 'Technopark Kazhakkoottam',
+      district: 'Thiruvananthapuram',
+      state: 'Kerala',
+      publicPoint: { lat: 8.5622, lng: 76.8805 },
+      locationPrecision: 'APPROXIMATE',
+      hasBoundary: false,
+      boundary: null,
+      approxRadiusMeters: 390,
+      riskNotice: null,
+      riskSignals: [],
+      isInspected: true,
+      seller: {
+        id: '44444444-4444-4444-8444-444444444407',
+        displayName: 'Sreejith Pillai',
+        avatarUrl: null,
+        verifications: ['PHONE', 'GOVT_ID'],
+        ratingAvg: 4.9,
+        ratingCount: 8,
+        memberSince: '2025-07-14T09:00:00.000Z',
+        isProSeller: false,
+      },
+      canonicalWebUrl:
+        'https://onwaymarket.in/listing/22222222-2222-4222-8222-222222222207',
+      publishedAt: '2026-12-22T09:30:00.000Z',
+      expiresAt: '2027-02-20T09:30:00.000Z',
+    },
   ]);
 
 const FORBIDDEN_FIELD_SET: ReadonlySet<string> = new Set(
@@ -908,7 +986,9 @@ export function mapConsumerListingToPublicListingDto(
       : {};
   const id = typeof raw['id'] === 'string' ? raw['id'] : '';
   const district =
-    typeof raw['district'] === 'string' ? raw['district'] : 'Thiruvananthapuram';
+    typeof raw['district'] === 'string' && raw['district'].trim().length > 0
+      ? raw['district']
+      : 'India';
   const state =
     typeof raw['state'] === 'string' && raw['state'].trim().length > 0
       ? raw['state']

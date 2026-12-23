@@ -1723,7 +1723,8 @@
         "enum": [
           "BOOST_3D",
           "BOOST_7D",
-          "TOP_7D"
+          "TOP_7D",
+          "REFERRAL_5D"
         ],
         "type": "string"
       },
@@ -4492,6 +4493,11 @@
           },
           "idToken": {
             "minLength": 20,
+            "type": "string"
+          },
+          "referralCode": {
+            "maxLength": 24,
+            "minLength": 3,
             "type": "string"
           }
         },
@@ -7349,6 +7355,12 @@
           "mcpWrites": {
             "type": "boolean"
           },
+          "paidBoosts": {
+            "type": "boolean"
+          },
+          "referralBoosts": {
+            "type": "boolean"
+          },
           "structuredOffers": {
             "type": "boolean"
           },
@@ -8997,6 +9009,11 @@
           },
           "otp": {
             "pattern": "^\\d{6}$",
+            "type": "string"
+          },
+          "referralCode": {
+            "maxLength": 24,
+            "minLength": 3,
             "type": "string"
           }
         },
@@ -13212,6 +13229,22 @@
             "type": "integer"
           },
           "activeListingsUsed": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "monthlyListingsLimit": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "monthlyListingsUsed": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "referralBoostCreditsAvailable": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "referralBoostCreditsTotal": {
             "minimum": 0,
             "type": "integer"
           },

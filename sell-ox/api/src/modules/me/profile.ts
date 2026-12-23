@@ -22,6 +22,7 @@ import {
   apiSuccessSchema,
 } from '@sellox/contracts/core';
 import type { Prisma, PrismaClient } from '@sellox/db';
+import { REFERRAL_REWARD_CONSTANTS, computeReferralQuota } from '@sellox/domain';
 import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -178,7 +179,15 @@ async function buildUserMePayload(
     );
   }
 
-  const [activeListingsUsed, savedSearchesUsed] = await Promise.all([
+  const now = new Date();
+  const since30d = new Date(now.getTime() - 30 * 86_400_000);
+
+  const [
+    activeListingsUsed,
+    publishedLast30dCount,
+    savedSearchesUsed,
+    qualifiedReferralsCount,
+  ] = await Promise.all([
     prisma.listing.count({
       where: {
         sellerId: user.id,
@@ -188,12 +197,29 @@ async function buildUserMePayload(
         },
       },
     }),
+    typeof prisma.listing?.count === 'function'
+      ? prisma.listing.count({
+          where: {
+            sellerId: user.id,
+            deletedAt: null,
+            publishedAt: { gte: since30d },
+          },
+        })
+      : Promise.resolve(0),
     prisma.savedSearch.count({
       where: {
         userId: user.id,
         deletedAt: null,
       },
     }),
+    typeof prisma.referral?.count === 'function'
+      ? prisma.referral.count({
+          where: {
+            referrerUserId: user.id,
+            status: 'QUALIFIED',
+          },
+        })
+      : Promise.resolve(0),
   ]);
 
   const verificationsMap = new Map<string, UserVerificationRecordDto>();
@@ -227,9 +253,22 @@ async function buildUserMePayload(
   }
 
   const isPro = user.quotaTier === 'PRO' || user.isDealer;
-  const activeListingsLimit = isPro
-    ? ACTIVE_LISTING_LIMITS.PRO
-    : ACTIVE_LISTING_LIMITS.FREE;
+  const computedQuota = computeReferralQuota(
+    {
+      qualifiedReferralsCount,
+      quotaTier: user.quotaTier,
+      isDealer: user.isDealer,
+      monthlyAdLimitBase:
+        user.monthlyAdLimitBase ?? REFERRAL_REWARD_CONSTANTS.BASELINE_FREE_MONTHLY_ADS,
+      referralBonusAdsPerMonth: user.referralBonusAdsPerMonth ?? 0,
+      referralBonusAdsExpiresAt: user.referralBonusAdsExpiresAt ?? null,
+      referralBoostCreditsTotal: user.referralBoostCreditsTotal ?? 0,
+      referralBoostCreditsUsed: user.referralBoostCreditsUsed ?? 0,
+    },
+    now,
+  );
+  const activeListingsLimit = computedQuota.effectiveMonthlyAdsLimit;
+  const monthlyListingsUsed = Math.max(publishedLast30dCount, activeListingsUsed);
   const savedSearchesLimit = isPro
     ? SAVED_SEARCH_LIMITS.PRO
     : SAVED_SEARCH_LIMITS.FREE;
@@ -253,6 +292,10 @@ async function buildUserMePayload(
     quotas: {
       activeListingsUsed,
       activeListingsLimit,
+      monthlyListingsUsed,
+      monthlyListingsLimit: activeListingsLimit,
+      referralBoostCreditsAvailable: computedQuota.boostCreditsAvailable,
+      referralBoostCreditsTotal: computedQuota.boostCreditsTotal,
       savedSearchesUsed,
       savedSearchesLimit,
       mcpDailyCallsLimit,

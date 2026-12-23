@@ -291,6 +291,12 @@ enum BoostPlan {
   BOOST_3D
   BOOST_7D
   TOP_7D
+  REFERRAL_5D
+}
+
+enum ReferralStatus {
+  PENDING_PHONE
+  QUALIFIED
 }
 
 enum DevicePlatform {
@@ -370,15 +376,27 @@ model User {
   alertPrefs          Json       @default("{\"pushEnabled\":true,\"priceDropEnabled\":true,\"digestHourIst\":8}") @map("alert_prefs")
   privacyPrefs        Json       @default("{\"defaultPrecision\":\"APPROXIMATE\",\"showPhoneOnListing\":false,\"darkMapMode\":\"AUTO\",\"lowDataMode\":false}") @map("privacy_prefs")
   quietHours          Json?      @map("quiet_hours") // { enabled: bool, startHour: 22, endHour: 7, tz: "Asia/Kolkata" }
-  lastActiveAt        DateTime?  @map("last_active_at") @db.Timestamptz(6)
-  suspendedUntil      DateTime?  @map("suspended_until") @db.Timestamptz(6)
-  suspendedReason     String?    @map("suspended_reason")
-  deletedAt           DateTime?  @map("deleted_at") @db.Timestamptz(6)
-  version             Int        @default(1)
-  createdAt           DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt           DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  lastActiveAt                DateTime?  @map("last_active_at") @db.Timestamptz(6)
+  suspendedUntil              DateTime?  @map("suspended_until") @db.Timestamptz(6)
+  suspendedReason             String?    @map("suspended_reason")
+  deletedAt                   DateTime?  @map("deleted_at") @db.Timestamptz(6)
+  // Viral Referral & Referral-Powered Boost System
+  referralCode                String?    @unique @map("referral_code")
+  referredByUserId            String?    @map("referred_by_user_id") @db.Uuid
+  monthlyAdLimitBase          Int        @default(20) @map("monthly_ad_limit_base")
+  referralBonusAdsPerMonth    Int        @default(0) @map("referral_bonus_ads_per_month")
+  referralBonusAdsExpiresAt   DateTime?  @map("referral_bonus_ads_expires_at") @db.Timestamptz(6)
+  referralBoostCreditsTotal   Int        @default(0) @map("referral_boost_credits_total")
+  referralBoostCreditsUsed    Int        @default(0) @map("referral_boost_credits_used")
+  version                     Int        @default(1)
+  createdAt                   DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                   DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   homeLocality            Locality?                @relation("UserHomeLocality", fields: [homeLocalityId], references: [id], onDelete: SetNull)
+  referredBy              User?                    @relation("UserReferrals", fields: [referredByUserId], references: [id], onDelete: SetNull)
+  referredUsers           User[]                   @relation("UserReferrals")
+  referralsSent           Referral[]               @relation("ReferrerUser")
+  referralReceived        Referral?                @relation("InviteeUser")
   authIdentities          AuthIdentity[]
   otpChallenges           OtpChallenge[]
   refreshTokens           RefreshToken[]
@@ -1645,4 +1663,26 @@ model ReservationHold {
   @@index([sellerId, createdAt(sort: Desc)])
   @@index([status, expiresAt])
   @@map("reservation_holds")
+}
+
+// ============================================================================
+// 10. VIRAL REFERRAL & REFERRAL-POWERED BOOST SYSTEM
+// ============================================================================
+
+model Referral {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  referrerUserId   String         @map("referrer_user_id") @db.Uuid
+  inviteeUserId    String         @unique @map("invitee_user_id") @db.Uuid
+  referralCodeUsed String         @map("referral_code_used")
+  status           ReferralStatus @default(PENDING_PHONE)
+  qualifiedAt      DateTime?      @map("qualified_at") @db.Timestamptz(6)
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  referrer User @relation("ReferrerUser", fields: [referrerUserId], references: [id], onDelete: Cascade)
+  invitee  User @relation("InviteeUser", fields: [inviteeUserId], references: [id], onDelete: Cascade)
+
+  @@index([referrerUserId, status, qualifiedAt(sort: Desc)])
+  @@index([referralCodeUsed])
+  @@map("referrals")
 }

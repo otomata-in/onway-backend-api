@@ -526,8 +526,13 @@ describe('agentActionMachine', () => {
 });
 
 describe('boostMachine', () => {
-  it('supports BOOST_3D / BOOST_7D / TOP_7D durations and idempotent activation', () => {
-    expect(BOOST_PLAN_DURATIONS_DAYS).toEqual({ BOOST_3D: 3, BOOST_7D: 7, TOP_7D: 7 });
+  it('supports BOOST_3D / BOOST_7D / TOP_7D / REFERRAL_5D durations and idempotent activation', () => {
+    expect(BOOST_PLAN_DURATIONS_DAYS).toEqual({
+      BOOST_3D: 3,
+      BOOST_7D: 7,
+      TOP_7D: 7,
+      REFERRAL_5D: 5,
+    });
 
     const created3d = createBoostOrder(
       { id: 'b1', listingId: 'l1', userId: 'u1', listingStatus: 'ACTIVE', plan: 'BOOST_3D', priceInr: 99 },

@@ -1,5 +1,9 @@
+import 'dart:ui' show Locale;
+
 import 'package:flutter/foundation.dart';
 import 'package:sellox/core/api/generated/enums.dart';
+import 'package:sellox/core/api/generated/models.dart' show PricePerUnitDisplay;
+import 'package:sellox/core/utils/unit_pricing.dart';
 
 /// Canonical seller inventory filter tabs shown on `/me/listings` (`09 §6`).
 const List<ListingStatus> sellerInventoryTabs = <ListingStatus>[
@@ -225,6 +229,7 @@ class SellerListingItem {
     this.lat,
     this.lng,
     this.locationPrecision = 'APPROXIMATE',
+    this.pricePerUnit,
   });
 
   factory SellerListingItem.fromJson(Map<String, Object?> json) {
@@ -237,6 +242,16 @@ class SellerListingItem {
     );
     final rawListingType =
         (priceMap?['listingType'] ?? json['listingType'])?.toString() ?? 'SALE';
+    PricePerUnitDisplay? parsedPricePerUnit;
+    final rawPpu = priceMap?['pricePerUnit'];
+    if (rawPpu is Map<Object?, Object?> &&
+        rawPpu['value'] is num &&
+        rawPpu['unit'] != null &&
+        rawPpu['formatted'] != null) {
+      parsedPricePerUnit = PricePerUnitDisplay.fromJson(
+        Map<String, dynamic>.from(rawPpu),
+      );
+    }
 
     String? thumbnailUrl = json['thumbnailUrl']?.toString();
     String? blurHash = json['blurHash']?.toString();
@@ -302,6 +317,7 @@ class SellerListingItem {
       lng: _readNullableDouble(locationMap?['lng'] ?? json['lng']),
       locationPrecision:
           (json['locationPrecision']?.toString() ?? 'APPROXIMATE').toUpperCase(),
+      pricePerUnit: parsedPricePerUnit,
     );
   }
 
@@ -333,6 +349,18 @@ class SellerListingItem {
   final double? lat;
   final double? lng;
   final String locationPrecision;
+  final PricePerUnitDisplay? pricePerUnit;
+
+  ResolvedUnitPrice? resolveUnitPricing({Locale locale = const Locale('en')}) {
+    return UnitPricingResolver.resolve(
+      categoryKey: categoryKey ?? '',
+      listingType: listingType.wireValue,
+      priceInr: priceInr,
+      attributes: attributes,
+      serverPricePerUnit: pricePerUnit,
+      locale: locale,
+    );
+  }
 
   /// Returns whole days remaining until expiry, or `null` if no expiry is set.
   int? daysUntilExpiry({DateTime? now}) {
@@ -416,6 +444,7 @@ class SellerListingItem {
       lat: lat,
       lng: lng,
       locationPrecision: locationPrecision,
+      pricePerUnit: pricePerUnit,
     );
   }
 }

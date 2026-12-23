@@ -8,6 +8,7 @@ import 'package:sellox/core/auth/auth_state.dart';
 import 'package:sellox/core/auth/auth_state_provider.dart';
 import 'package:sellox/features/me/data/me_repository.dart';
 import 'package:sellox/features/me/domain/me_models.dart';
+import 'package:sellox/features/me/domain/referral_models.dart';
 import 'package:sellox/features/me/me_p3_exports.dart';
 
 /// Combined state for the `/me` profile hub (`09 §5`).
@@ -349,3 +350,58 @@ final sellerFunnelAnalyticsProvider =
         fallbackStats: fallbackStats,
       );
 });
+
+/// Loads and refreshes `GET /v1/me/referrals` for `/me`, `/me/referrals`, and
+/// `ReferralBoostSheet` on `/me/listings`.
+class MeReferralsController extends AsyncNotifier<MeReferralSummary> {
+  @override
+  Future<MeReferralSummary> build() async {
+    final authState = ref.watch(authStateProvider);
+    if (!authState.isAuthenticated) {
+      return MeReferralSummary.empty();
+    }
+    final user = authState.userOrNull;
+    try {
+      return await ref.watch(meRepositoryProvider).fetchReferrals();
+    } on Object {
+      // Resilient fallback derived from `GET /v1/me` quotas if offline/mocked.
+      return MeReferralSummary.empty(
+        monthlyAdsLimit: user?.quotas.monthlyListingsLimit ??
+            user?.quotas.activeListingsLimit ??
+            20,
+        boostCreditsAvailable:
+            user?.quotas.referralBoostCreditsAvailable ?? 0,
+        boostCreditsTotal: user?.quotas.referralBoostCreditsTotal ?? 0,
+      );
+    }
+  }
+
+  Future<void> refresh() async {
+    state = const AsyncLoading<MeReferralSummary>().copyWithPrevious(state);
+    state = await AsyncValue.guard(build);
+  }
+
+  Future<ReferralClaimResult> claimCode(String code) async {
+    final res = await ref.read(meRepositoryProvider).claimReferralCode(code);
+    await refresh();
+    ref.invalidate(meDashboardProvider);
+    return res;
+  }
+
+  Future<ReferralBoostRedeemResult> redeemBoost({
+    required String listingId,
+  }) async {
+    final res = await ref.read(meRepositoryProvider).redeemReferralBoost(
+          listingId: listingId,
+        );
+    await refresh();
+    ref.invalidate(meDashboardProvider);
+    ref.invalidate(myListingsControllerProvider(ListingStatus.active));
+    return res;
+  }
+}
+
+final meReferralsProvider =
+    AsyncNotifierProvider<MeReferralsController, MeReferralSummary>(
+  MeReferralsController.new,
+);

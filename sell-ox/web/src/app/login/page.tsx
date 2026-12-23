@@ -16,6 +16,7 @@ import {
   useState,
   type FormEvent,
 } from 'react';
+import { PENDING_REFERRAL_STORAGE_KEY } from '../../components/InviteReferralPersister';
 import {
   ConsumerApiError,
   apiFetch,
@@ -97,6 +98,7 @@ function LoginContent() {
   const [countryPrefix, setCountryPrefix] = useState<string>('+91');
   const [phoneInput, setPhoneInput] = useState<string>('');
   const [normalizedPhoneE164, setNormalizedPhoneE164] = useState<string>('');
+  const [referralCodeInput, setReferralCodeInput] = useState<string>('');
 
   // Step 2 state
   const [challenge, setChallenge] = useState<OtpRequestResponse | null>(null);
@@ -115,6 +117,33 @@ function LoginContent() {
       setExistingSession(readWebSession());
     });
   }, []);
+
+  useEffect(() => {
+    const queryRef = searchParams?.get('ref')?.trim();
+    if (queryRef) {
+      const normalized = queryRef.toUpperCase();
+      setReferralCodeInput(normalized);
+      if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+        try {
+          window.localStorage.setItem(PENDING_REFERRAL_STORAGE_KEY, normalized);
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      return;
+    }
+
+    if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+      try {
+        const storedRef = window.localStorage.getItem(PENDING_REFERRAL_STORAGE_KEY)?.trim();
+        if (storedRef) {
+          setReferralCodeInput((prev) => prev || storedRef.toUpperCase());
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, [searchParams]);
 
   // Countdown tick for OTP resend cooldown & challenge expiry
   useEffect(() => {
@@ -204,6 +233,7 @@ function LoginContent() {
     setStatusNotice(null);
 
     try {
+      const trimmedReferralCode = referralCodeInput.trim().toUpperCase();
       const authRes = await apiFetch<AuthSessionResponse>('/v1/auth/otp/verify', {
         method: 'POST',
         auth: false,
@@ -216,6 +246,9 @@ function LoginContent() {
             platform: 'WEB',
             appVersion: '0.1.0',
           },
+          ...(trimmedReferralCode.length > 0
+            ? { referralCode: trimmedReferralCode }
+            : {}),
         },
       });
 
@@ -243,6 +276,13 @@ function LoginContent() {
       };
 
       writeWebSession(nextSession);
+      if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+        try {
+          window.localStorage.removeItem(PENDING_REFERRAL_STORAGE_KEY);
+        } catch {
+          // Ignore storage errors
+        }
+      }
       router.push(redirectTarget);
     } catch (err) {
       if (err instanceof ConsumerApiError) {
@@ -548,7 +588,7 @@ function LoginContent() {
               style={{
                 fontSize: '12px',
                 color: '#64748B',
-                marginBottom: '18px',
+                marginBottom: '16px',
               }}
             >
               Formatted E.164 preview:{' '}
@@ -557,6 +597,45 @@ function LoginContent() {
                   ? normalizePhoneToE164(phoneInput, countryPrefix)
                   : `${countryPrefix}••••••••••`}
               </code>
+            </div>
+
+            <div style={{ marginBottom: '18px' }}>
+              <label
+                htmlFor="referral-code-input"
+                style={{
+                  display: 'block',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  color: '#0F172A',
+                  marginBottom: '6px',
+                }}
+              >
+                Referral Code (Optional)
+              </label>
+              <input
+                id="referral-code-input"
+                type="text"
+                maxLength={24}
+                placeholder="SX-XXXXXX"
+                value={referralCodeInput}
+                onChange={(e) => setReferralCodeInput(e.target.value.toUpperCase())}
+                disabled={submitting}
+                style={{
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  padding: '10px 14px',
+                  borderRadius: '10px',
+                  border: '1px solid #CBD5E1',
+                  backgroundColor: '#F8FAFC',
+                  fontSize: '14px',
+                  color: '#0F172A',
+                  fontWeight: 700,
+                  letterSpacing: '0.05em',
+                }}
+              />
+              <div style={{ marginTop: '4px', fontSize: '11.5px', color: '#64748B' }}>
+                Have a friend&apos;s invite code? Apply it here before signing in.
+              </div>
             </div>
 
             <button
@@ -654,6 +733,42 @@ function LoginContent() {
                 marginBottom: '16px',
               }}
             />
+
+            <div style={{ marginBottom: '16px' }}>
+              <label
+                htmlFor="otp-referral-code-input"
+                style={{
+                  display: 'block',
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  color: '#334155',
+                  marginBottom: '5px',
+                }}
+              >
+                Referral Code (Optional)
+              </label>
+              <input
+                id="otp-referral-code-input"
+                type="text"
+                maxLength={24}
+                placeholder="SX-XXXXXX"
+                value={referralCodeInput}
+                onChange={(e) => setReferralCodeInput(e.target.value.toUpperCase())}
+                disabled={submitting}
+                style={{
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  padding: '9px 12px',
+                  borderRadius: '9px',
+                  border: '1px solid #CBD5E1',
+                  backgroundColor: '#F8FAFC',
+                  fontSize: '13.5px',
+                  color: '#0F172A',
+                  fontWeight: 700,
+                  letterSpacing: '0.05em',
+                }}
+              />
+            </div>
 
             <button
               type="submit"

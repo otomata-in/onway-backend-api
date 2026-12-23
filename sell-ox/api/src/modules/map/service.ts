@@ -8,11 +8,13 @@ import {
   type MapViewportResponse,
   type ModeKey,
   ModeKeySchema,
+  resolveListingUnitPricing,
 } from '@sellox/contracts';
 import {
   type AttrFilterClause,
   MAP_CLUSTER_ZOOM_THRESHOLD,
   MAP_PROMOTED_MAX_RATIO,
+  type MapPinRow,
   type MapViewportResult,
   type PrismaClient,
   SAFE_ATTRIBUTE_KEY_REGEX,
@@ -213,6 +215,72 @@ export function buildMapTileCacheKey(input: {
   return `map:tile:z${input.zoom}:${input.mode}:${hash}`;
 }
 
+export function mapPinRowToDto(
+  row: MapPinRow,
+  options?: {
+    readonly zoom?: number;
+    readonly isPromoted?: boolean;
+  },
+): MapPinDto {
+  const zoom = options?.zoom ?? MAP_CLUSTER_ZOOM_THRESHOLD;
+  const isPromoted = options?.isPromoted ?? row.isPromoted;
+
+  const parsedMode = ModeKeySchema.safeParse(row.modeKey);
+  const pinModeKey: ModeKey = parsedMode.success ? parsedMode.data : 'all';
+
+  // Simplified boundary polygon ONLY for real_estate + EXACT + zoom >= 14
+  const allowBoundary =
+    zoom >= MAP_CLUSTER_ZOOM_THRESHOLD &&
+    row.modeKey === 'real_estate' &&
+    row.locationPrecision === 'EXACT' &&
+    row.boundary !== null;
+
+  const boundary =
+    allowBoundary && row.boundary
+      ? {
+          type: 'Polygon' as const,
+          coordinates: row.boundary.coordinates.map((ring) =>
+            ring.map(([lng, lat]) => [lng, lat] as [number, number]),
+          ),
+        }
+      : null;
+
+  const resolved = resolveListingUnitPricing({
+    categoryKey: row.categoryKey,
+    modeKey: row.modeKey,
+    listingType: row.listingType,
+    priceInr: row.priceInr,
+    attributes: row.attributes,
+    boundaryAreaCent: row.boundaryAreaCent,
+  });
+  const shortPrice =
+    resolved !== null && resolved.isPrimaryUnitRate
+      ? resolved.pinFormatted
+      : formatShortPriceInr(row.priceInr, row.listingType);
+
+  return {
+    listingId: row.listingId,
+    publicCode: row.publicCode,
+    publicLocation: {
+      lat: row.publicLat,
+      lng: row.publicLng,
+    },
+    locationPrecision: row.locationPrecision,
+    priceInr: row.priceInr,
+    shortPrice,
+    modeKey: pinModeKey,
+    categoryKey: row.categoryKey,
+    listingType: row.listingType,
+    priceVerdict: row.priceVerdict,
+    isPromoted,
+    isNewSince: row.isNewSince,
+    hasBoundary: row.hasBoundary,
+    ...(boundary !== null ? { boundary } : {}),
+    ...(row.thumbUrl ? { thumbnailUrl: row.thumbUrl } : {}),
+    ...(row.title ? { title: row.title } : {}),
+  };
+}
+
 function enforceBudgetAndPrivacy(
   result: MapViewportResult,
   mode: ModeKey,
@@ -250,47 +318,7 @@ function enforceBudgetAndPrivacy(
     if (isPromoted) {
       promotedAssigned += 1;
     }
-
-    const parsedMode = ModeKeySchema.safeParse(pin.modeKey);
-    const pinModeKey: ModeKey = parsedMode.success ? parsedMode.data : 'all';
-
-    // Simplified boundary polygon ONLY for real_estate + EXACT + zoom >= 14
-    const allowBoundary =
-      zoom >= MAP_CLUSTER_ZOOM_THRESHOLD &&
-      pin.modeKey === 'real_estate' &&
-      pin.locationPrecision === 'EXACT' &&
-      pin.boundary !== null;
-
-    const boundary = allowBoundary && pin.boundary
-      ? {
-          type: 'Polygon' as const,
-          coordinates: pin.boundary.coordinates.map((ring) =>
-            ring.map(([lng, lat]) => [lng, lat] as [number, number]),
-          ),
-        }
-      : null;
-
-    return {
-      listingId: pin.listingId,
-      publicCode: pin.publicCode,
-      publicLocation: {
-        lat: pin.publicLat,
-        lng: pin.publicLng,
-      },
-      locationPrecision: pin.locationPrecision,
-      priceInr: pin.priceInr,
-      shortPrice: formatShortPriceInr(pin.priceInr, pin.listingType),
-      modeKey: pinModeKey,
-      categoryKey: pin.categoryKey,
-      listingType: pin.listingType,
-      priceVerdict: pin.priceVerdict,
-      isPromoted,
-      isNewSince: pin.isNewSince,
-      hasBoundary: pin.hasBoundary,
-      ...(boundary !== null ? { boundary } : {}),
-      ...(pin.thumbUrl ? { thumbnailUrl: pin.thumbUrl } : {}),
-      ...(pin.title ? { title: pin.title } : {}),
-    };
+    return mapPinRowToDto(pin, { zoom, isPromoted });
   });
 
   return {

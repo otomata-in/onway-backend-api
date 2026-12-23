@@ -85,6 +85,8 @@ export const MetaFeatureFlagsDtoSchema = z.object({
   maskedCalls: z.boolean(),
   visits: z.boolean(),
   boosts: z.boolean(),
+  paidBoosts: z.boolean().optional(),
+  referralBoosts: z.boolean().optional(),
   mcpWrites: z.boolean(),
   videoUploads: z.boolean(),
 });

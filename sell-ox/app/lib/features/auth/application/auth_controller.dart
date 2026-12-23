@@ -8,6 +8,7 @@ import 'package:sellox/core/api/dio_providers.dart';
 import 'package:sellox/core/api/endpoints.dart';
 import 'package:sellox/core/auth/auth_state_provider.dart';
 import 'package:sellox/core/l10n/locale_provider.dart';
+import 'package:sellox/core/referral/pending_referral_provider.dart';
 import 'package:sellox/features/auth/data/auth_repository.dart';
 import 'package:sellox/features/auth/domain/auth_models.dart';
 
@@ -195,14 +196,19 @@ class AuthFlowController extends Notifier<AuthFlowState> {
     );
 
     try {
+      final pendingReferral = ref.read(pendingReferralCodeProvider);
       final result = await ref.read(authRepositoryProvider).verifyOtp(
             challengeId: challengeId,
             otp: otp,
             deviceName: deviceName,
+            referralCode: pendingReferral,
             cancelToken: _nextCancelToken(),
           );
       if (_disposed) {
         return null;
+      }
+      if (pendingReferral != null) {
+        ref.read(pendingReferralCodeProvider.notifier).clear();
       }
       await ref.read(authStateProvider.notifier).setAuthenticatedSession(
             tokens: result.tokens,
@@ -292,13 +298,18 @@ class AuthFlowController extends Notifier<AuthFlowState> {
         return null;
       }
 
+      final pendingReferral = ref.read(pendingReferralCodeProvider);
       final result = await ref.read(authRepositoryProvider).signInWithGoogle(
             idToken: idToken,
             deviceName: deviceName,
+            referralCode: pendingReferral,
             cancelToken: _nextCancelToken(),
           );
       if (_disposed) {
         return null;
+      }
+      if (pendingReferral != null) {
+        ref.read(pendingReferralCodeProvider.notifier).clear();
       }
       await ref.read(authStateProvider.notifier).setAuthenticatedSession(
             tokens: result.tokens,

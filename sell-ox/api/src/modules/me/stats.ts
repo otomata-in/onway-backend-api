@@ -1,9 +1,9 @@
-import { ACTIVE_LISTING_LIMITS } from '@sellox/config';
 import {
   SellerStatsQuerySchema,
   SellerStatsSummaryDtoSchema,
   apiSuccessSchema,
 } from '@sellox/contracts';
+import { REFERRAL_REWARD_CONSTANTS, computeReferralQuota } from '@sellox/domain';
 import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { ApiHttpError } from '../../plugins/error-handler.js';
@@ -45,6 +45,11 @@ const meStatsRoutes: FastifyPluginAsync = async (
           id: true,
           quotaTier: true,
           isDealer: true,
+          monthlyAdLimitBase: true,
+          referralBonusAdsPerMonth: true,
+          referralBonusAdsExpiresAt: true,
+          referralBoostCreditsTotal: true,
+          referralBoostCreditsUsed: true,
           ratingAvg: true,
           ratingCount: true,
           responseTimeMedianS: true,
@@ -55,47 +60,69 @@ const meStatsRoutes: FastifyPluginAsync = async (
         throw new ApiHttpError('UNAUTHORIZED', 'Authenticated user no longer exists');
       }
 
-      const [activeCount, draftCount, soldCount, aggregate] = await Promise.all([
-        app.prisma.listing.count({
-          where: {
-            sellerId: userId,
-            deletedAt: null,
-            status: { in: ['ACTIVE', 'RESERVED', 'PENDING_REVIEW'] },
-            ...modeFilter,
-          },
-        }),
-        app.prisma.listing.count({
-          where: {
-            sellerId: userId,
-            deletedAt: null,
-            status: 'DRAFT',
-            ...modeFilter,
-          },
-        }),
-        app.prisma.listing.count({
-          where: {
-            sellerId: userId,
-            deletedAt: null,
-            status: 'SOLD',
-            ...modeFilter,
-          },
-        }),
-        app.prisma.listing.aggregate({
-          where: {
-            sellerId: userId,
-            deletedAt: null,
-            ...modeFilter,
-          },
-          _sum: {
-            viewsCount: true,
-            savesCount: true,
-            chatsCount: true,
-          },
-        }),
-      ]);
+      const [activeCount, draftCount, soldCount, aggregate, qualifiedReferralsCount] =
+        await Promise.all([
+          app.prisma.listing.count({
+            where: {
+              sellerId: userId,
+              deletedAt: null,
+              status: { in: ['ACTIVE', 'RESERVED', 'PENDING_REVIEW'] },
+              ...modeFilter,
+            },
+          }),
+          app.prisma.listing.count({
+            where: {
+              sellerId: userId,
+              deletedAt: null,
+              status: 'DRAFT',
+              ...modeFilter,
+            },
+          }),
+          app.prisma.listing.count({
+            where: {
+              sellerId: userId,
+              deletedAt: null,
+              status: 'SOLD',
+              ...modeFilter,
+            },
+          }),
+          app.prisma.listing.aggregate({
+            where: {
+              sellerId: userId,
+              deletedAt: null,
+              ...modeFilter,
+            },
+            _sum: {
+              viewsCount: true,
+              savesCount: true,
+              chatsCount: true,
+            },
+          }),
+          typeof app.prisma.referral?.count === 'function'
+            ? app.prisma.referral.count({
+                where: {
+                  referrerUserId: userId,
+                  status: 'QUALIFIED',
+                },
+              })
+            : Promise.resolve(0),
+        ]);
 
-      const isPro = user.quotaTier === 'PRO' || user.isDealer;
-      const quotaLimit = isPro ? ACTIVE_LISTING_LIMITS.PRO : ACTIVE_LISTING_LIMITS.FREE;
+      const computedQuota = computeReferralQuota(
+        {
+          qualifiedReferralsCount,
+          quotaTier: user.quotaTier,
+          isDealer: user.isDealer,
+          monthlyAdLimitBase:
+            user.monthlyAdLimitBase ?? REFERRAL_REWARD_CONSTANTS.BASELINE_FREE_MONTHLY_ADS,
+          referralBonusAdsPerMonth: user.referralBonusAdsPerMonth ?? 0,
+          referralBonusAdsExpiresAt: user.referralBonusAdsExpiresAt ?? null,
+          referralBoostCreditsTotal: user.referralBoostCreditsTotal ?? 0,
+          referralBoostCreditsUsed: user.referralBoostCreditsUsed ?? 0,
+        },
+        new Date(),
+      );
+      const quotaLimit = computedQuota.effectiveMonthlyAdsLimit;
 
       return {
         data: {

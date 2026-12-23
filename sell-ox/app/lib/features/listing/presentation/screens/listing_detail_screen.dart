@@ -12,6 +12,7 @@ import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
 import 'package:sellox/core/utils/inr_formatter.dart';
 import 'package:sellox/core/utils/ist_date_formatter.dart';
+import 'package:sellox/core/utils/unit_pricing.dart';
 import 'package:sellox/features/listing/application/listing_providers.dart';
 import 'package:sellox/features/listing/data/listing_repository.dart';
 import 'package:sellox/features/listing/domain/listing_models.dart';
@@ -455,13 +456,97 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                         message: s.reservedBanner,
                         color: SellOxColors.cautionAmberSoftLight,
                       ),
-                    Text(
-                      InrFormatter.formatListingPrice(
-                        listing.priceInr,
-                        listingType: listing.listingType,
-                        locale: locale,
-                      ),
-                      style: typo.priceHero,
+                    Builder(
+                      builder: (ctx) {
+                        final exactTotal = InrFormatter.formatListingPrice(
+                          listing.priceInr,
+                          listingType: listing.listingType,
+                          locale: locale,
+                        );
+                        final resolvedUnit =
+                            listing.resolveUnitPricing(locale: locale);
+
+                        if (resolvedUnit != null &&
+                            resolvedUnit.isPrimaryUnitRate) {
+                          final qtyText = resolvedUnit.quantity != null
+                              ? (isMl
+                                  ? ' (${UnitPricingResolver.formatQuantityWithUnit(resolvedUnit.quantity!, resolvedUnit.unit, pluralUnit: resolvedUnit.unitPlural, locale: locale)})'
+                                  : ' for ${UnitPricingResolver.formatQuantityWithUnit(resolvedUnit.quantity!, resolvedUnit.unit, pluralUnit: resolvedUnit.unitPlural, locale: locale)}')
+                              : '';
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                resolvedUnit.exactFormatted,
+                                style: typo.priceHero,
+                              ),
+                              const SizedBox(height: 6),
+                              Container(
+                                key: const ValueKey<String>(
+                                  'listing_detail_total_price_pill',
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(ctx)
+                                      .colorScheme
+                                      .primaryContainer
+                                      .withValues(alpha: 0.55),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  isMl
+                                      ? 'ആകെ വില: $exactTotal$qtyText'
+                                      : 'Total Price: $exactTotal$qtyText',
+                                  style: typo.title.copyWith(
+                                    fontFeatures: const <FontFeature>[
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        }
+
+                        if (resolvedUnit != null) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(exactTotal, style: typo.priceHero),
+                              const SizedBox(height: 4),
+                              Container(
+                                key: const ValueKey<String>(
+                                  'listing_detail_area_rate_chip',
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(ctx)
+                                      .colorScheme
+                                      .surfaceContainerHighest,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  resolvedUnit.exactFormatted,
+                                  style: typo.bodySm.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    fontFeatures: const <FontFeature>[
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        }
+
+                        return Text(exactTotal, style: typo.priceHero);
+                      },
                     ),
                     const SizedBox(height: 6),
                     Text(listing.title, style: typo.h1),
@@ -539,35 +624,55 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                       strings: s,
                       locale: locale,
                     ),
-                    if (listing.attributes.isNotEmpty) ...<Widget>[
-                      Text(s.specificationsTitle, style: typo.title),
-                      const SizedBox(height: 8),
-                      ...listing.attributes.entries.map(
-                        (e) => Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Row(
-                            children: <Widget>[
-                              Expanded(
-                                child: Text(
-                                  e.key.replaceAll('_', ' '),
-                                  style: typo.bodySm,
+                    Builder(
+                      builder: (_) {
+                        const hiddenSpecKeys = <String>{
+                          'area_sqft_normalized',
+                          'pricing_basis',
+                          'price_unit',
+                          'price_per_unit_inr',
+                        };
+                        final visibleAttrs = listing.attributes.entries
+                            .where((e) => !hiddenSpecKeys.contains(e.key))
+                            .toList(growable: false);
+                        if (visibleAttrs.isEmpty) {
+                          return const SizedBox.shrink();
+                        }
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(s.specificationsTitle, style: typo.title),
+                            const SizedBox(height: 8),
+                            ...visibleAttrs.map(
+                              (e) => Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 4),
+                                child: Row(
+                                  children: <Widget>[
+                                    Expanded(
+                                      child: Text(
+                                        e.key.replaceAll('_', ' '),
+                                        style: typo.bodySm,
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: Text(
+                                        e.value?.toString() ?? '—',
+                                        textAlign: TextAlign.end,
+                                        style: typo.bodySm.copyWith(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              Expanded(
-                                child: Text(
-                                  e.value?.toString() ?? '—',
-                                  textAlign: TextAlign.end,
-                                  style: typo.bodySm.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
+                            ),
+                            const SizedBox(height: 16),
+                          ],
+                        );
+                      },
+                    ),
                     Text(s.descriptionTitle, style: typo.title),
                     const SizedBox(height: 6),
                     Text(listing.description, style: typo.bodyLg),

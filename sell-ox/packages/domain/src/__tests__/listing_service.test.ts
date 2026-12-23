@@ -3,8 +3,12 @@ import type { CategorySchemaDto } from '@sellox/contracts';
 import { isDomainError } from '../errors/DomainError.js';
 import type { MachineContext } from '../machines/types.js';
 import {
+  buildListingCardSpecs,
+  classifyCategoryPricingKind,
   computeNormalizedAreaSqft,
   ListingService,
+  resolveListingUnitPricing,
+  toPricePerUnitDisplayDto,
   type CategoryLookupRecord,
   type ListingMediaRecord,
   type ListingRepository,
@@ -193,13 +197,103 @@ class FakeListingRepo implements ListingRepository {
 }
 
 describe('computeNormalizedAreaSqft', () => {
-  it('converts cent, acre, sqm, and sqft to normalized square feet', () => {
+  it('converts cent, acre, sqm, and sqft to normalized square feet across legacy and schema keys', () => {
     expect(computeNormalizedAreaSqft({ area_sqft: 1250 })).toBe(1250);
+    expect(computeNormalizedAreaSqft({ built_up_sqft: 1500 })).toBe(1500);
+    expect(computeNormalizedAreaSqft({ carpet_sqft: 1120 })).toBe(1120);
     expect(computeNormalizedAreaSqft({ area_cent: 5 })).toBe(2178);
+    expect(computeNormalizedAreaSqft({ plot_area_cents: 6 })).toBe(2613.6);
     expect(computeNormalizedAreaSqft({ area_acre: 1 })).toBe(43560);
     expect(computeNormalizedAreaSqft({ area_sqm: 100 })).toBeCloseTo(1076.39, 1);
     expect(computeNormalizedAreaSqft({ area: 10, area_unit: 'cent' })).toBe(4356);
+    expect(computeNormalizedAreaSqft({ area_value: 6, area_unit: 'cents' })).toBe(2613.6);
+    expect(computeNormalizedAreaSqft({ area_value: 1.5, area_unit: 'acres' })).toBe(65340);
+    expect(computeNormalizedAreaSqft({ area_value: 850, area_unit: 'sqft' })).toBe(850);
+    expect(computeNormalizedAreaSqft({ area_value: 100, area_unit: 'sqm' })).toBeCloseTo(1076.39, 1);
     expect(computeNormalizedAreaSqft({ brand: 'Apple' })).toBeNull();
+  });
+
+  it('resolves unit pricing and card specs accurately across unit-priced and discrete single-item categories', () => {
+    expect(classifyCategoryPricingKind('real_estate.land', 'SALE')).toBe('PRIMARY_UNIT');
+    expect(classifyCategoryPricingKind('real_estate.house', 'SALE')).toBe('AREA_RATE');
+    expect(classifyCategoryPricingKind('commercial.wholesale_lot', 'SALE')).toBe('PRIMARY_UNIT');
+    expect(classifyCategoryPricingKind('gadgets.mobile', 'SALE')).toBe('NONE');
+    expect(classifyCategoryPricingKind('appliances.refrigerator', 'SALE')).toBe('NONE');
+    expect(classifyCategoryPricingKind('motors.car', 'SALE')).toBe('NONE');
+
+    const landUnit = resolveListingUnitPricing({
+      categoryKey: 'real_estate.land',
+      modeKey: 'real_estate',
+      listingType: 'SALE',
+      priceInr: 4_500_000,
+      attributes: { area_value: 6, area_unit: 'cents' },
+    });
+    expect(landUnit?.pinFormatted).toBe('₹7.5L/cent');
+    expect(
+      toPricePerUnitDisplayDto({
+        categoryKey: 'real_estate.land',
+        modeKey: 'real_estate',
+        listingType: 'SALE',
+        priceInr: 4_500_000,
+        attributes: { area_value: 6, area_unit: 'cents' },
+      }),
+    ).toEqual({ value: 750000, unit: 'cent', formatted: '₹7.5 L/cent' });
+    expect(
+      buildListingCardSpecs({
+        categoryKey: 'real_estate.land',
+        modeKey: 'real_estate',
+        listingType: 'SALE',
+        attributes: { area_value: 6, area_unit: 'cents' },
+      }),
+    ).toEqual(expect.arrayContaining([expect.objectContaining({ valueText: '6 Cents' })]));
+
+    expect(
+      toPricePerUnitDisplayDto({
+        categoryKey: 'real_estate.house',
+        modeKey: 'real_estate',
+        listingType: 'SALE',
+        priceInr: 6_750_000,
+        attributes: { built_up_sqft: 1500 },
+      }),
+    ).toEqual({ value: 4500, unit: 'sqft', formatted: '₹4,500/sqft' });
+
+    expect(
+      toPricePerUnitDisplayDto({
+        categoryKey: 'commercial.wholesale_lot',
+        modeKey: 'commercial',
+        listingType: 'SALE',
+        priceInr: 10_000,
+        attributes: { lot_quantity: 50, lot_unit: 'piece' },
+      }),
+    ).toEqual({ value: 200, unit: 'piece', formatted: '₹200/piece' });
+
+    expect(
+      toPricePerUnitDisplayDto({
+        categoryKey: 'gadgets.mobile',
+        modeKey: 'gadgets',
+        listingType: 'SALE',
+        priceInr: 48_000,
+        attributes: { storage_gb: 128 },
+      }),
+    ).toBeNull();
+    expect(
+      toPricePerUnitDisplayDto({
+        categoryKey: 'appliances.refrigerator',
+        modeKey: 'appliances',
+        listingType: 'SALE',
+        priceInr: 14_000,
+        attributes: { capacity_value: 260, capacity_unit: 'litres' },
+      }),
+    ).toBeNull();
+    expect(
+      toPricePerUnitDisplayDto({
+        categoryKey: 'motors.car',
+        modeKey: 'motors',
+        listingType: 'SALE',
+        priceInr: 550_000,
+        attributes: { km_driven: 24000 },
+      }),
+    ).toBeNull();
   });
 });
 

@@ -216,6 +216,25 @@ abstract final class DeepLinkNormalizer {
       path = path.substring(0, path.length - 1);
     }
 
+    // Rewrite referral invite links (`/invite/SX-XXXXXX`) to `/login?ref=SX-XXXXXX`
+    // so unauthenticated invitees land on Login with their referral code
+    // prefilled, while authenticated users redirect cleanly to `/me/referrals?ref=SX-XXXXXX`.
+    final segments = path
+        .split('/')
+        .where((s) => s.isNotEmpty)
+        .toList(growable: false);
+    Map<String, List<String>> effectiveQueryParams = queryParametersAll;
+    if (segments.length == 2 && segments[0].toLowerCase() == 'invite') {
+      final rawCode = segments[1].trim().toUpperCase();
+      if (rawCode.isNotEmpty) {
+        path = RoutePaths.login;
+        effectiveQueryParams = <String, List<String>>{
+          ...queryParametersAll,
+          'ref': <String>[rawCode],
+        };
+      }
+    }
+
     // Canonicalize known redirect aliases (`/deals/agent-actions` -> `/inbox/agent-actions`, etc.).
     final canonicalPath = RoutePaths.resolveAlias(path);
 
@@ -223,14 +242,14 @@ abstract final class DeepLinkNormalizer {
       return null;
     }
 
-    if (queryParametersAll.isEmpty) {
+    if (effectiveQueryParams.isEmpty) {
       return canonicalPath;
     }
 
     // Rebuild query string while sanitizing any `?from=` parameter so an
     // incoming `sellox://login?from=//evil.com` link drops the unsafe `from`.
     final sanitizedQueryPairs = <String>[];
-    for (final entry in queryParametersAll.entries) {
+    for (final entry in effectiveQueryParams.entries) {
       final key = entry.key;
       if (key.isEmpty) {
         continue;

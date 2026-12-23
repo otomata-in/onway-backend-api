@@ -19,6 +19,13 @@ import {
 } from '../../lib/consumerApi';
 import { FALLBACK_PUBLIC_LISTINGS } from '../../lib/webApiClient';
 
+const INTERNAL_COMPARE_HIDDEN_KEYS = new Set([
+  'area_sqft_normalized',
+  'pricing_basis',
+  'price_unit',
+  'price_per_unit_inr',
+]);
+
 function humanizeAttributeKey(rawKey: string): string {
   return rawKey
     .replace(/([A-Z])/g, ' $1')
@@ -120,7 +127,9 @@ export function buildFallbackCompareResponse(
   const attrKeySet = new Set<string>();
   for (const l of listings) {
     for (const k of Object.keys(l.attributes)) {
-      attrKeySet.add(k);
+      if (!INTERNAL_COMPARE_HIDDEN_KEYS.has(k)) {
+        attrKeySet.add(k);
+      }
     }
   }
 
@@ -375,15 +384,61 @@ export function CompareMatrixView({
             </th>
             {listings.map((item) => (
               <td key={`price-${item.id}`} style={cellStyle}>
-                <div style={{ fontSize: '18px', fontWeight: 800, color: '#0F172A' }}>
-                  {item.price.formatted || formatInr(item.price.amountInr)}
-                </div>
-                <div style={{ fontSize: '12px', color: '#475569' }}>
-                  {item.price.negotiable ? 'Negotiable' : 'Fixed Price'}
-                  {item.price.pricePerUnit
-                    ? ` · ${item.price.pricePerUnit.formatted}`
-                    : ''}
-                </div>
+                {item.categoryKey === 'real_estate.land' &&
+                item.price.pricePerUnit ? (
+                  <>
+                    <div
+                      style={{
+                        fontSize: '18px',
+                        fontWeight: 800,
+                        color: '#047857',
+                      }}
+                    >
+                      {item.price.pricePerUnit.formatted}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: '13px',
+                        fontWeight: 700,
+                        color: '#0F172A',
+                        marginTop: '2px',
+                      }}
+                    >
+                      Total:{' '}
+                      {item.price.formatted || formatInr(item.price.amountInr)}
+                    </div>
+                    <div style={{ fontSize: '12px', color: '#475569' }}>
+                      {item.price.negotiable ? 'Negotiable' : 'Fixed Price'}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div
+                      style={{
+                        fontSize: '18px',
+                        fontWeight: 800,
+                        color: '#0F172A',
+                      }}
+                    >
+                      {item.price.formatted || formatInr(item.price.amountInr)}
+                    </div>
+                    {item.price.pricePerUnit ? (
+                      <div
+                        style={{
+                          fontSize: '12.5px',
+                          fontWeight: 700,
+                          color: '#065F46',
+                          marginTop: '2px',
+                        }}
+                      >
+                        {item.price.pricePerUnit.formatted}
+                      </div>
+                    ) : null}
+                    <div style={{ fontSize: '12px', color: '#475569' }}>
+                      {item.price.negotiable ? 'Negotiable' : 'Fixed Price'}
+                    </div>
+                  </>
+                )}
               </td>
             ))}
           </tr>
@@ -490,7 +545,9 @@ export function CompareMatrixView({
           </tr>
 
           {/* Dynamic Schema Attribute Rows */}
-          {attributeRows.map((row, idx) => (
+          {attributeRows
+            .filter((row) => !INTERNAL_COMPARE_HIDDEN_KEYS.has(row.key))
+            .map((row, idx) => (
             <tr
               key={row.key}
               style={{

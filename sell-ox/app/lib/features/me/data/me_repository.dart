@@ -8,7 +8,9 @@ import 'package:sellox/core/api/models/api_envelope.dart';
 import 'package:sellox/core/auth/auth_state.dart';
 import 'package:sellox/core/storage/disk_json_cache.dart';
 import 'package:sellox/features/me/domain/me_models.dart';
+import 'package:sellox/features/me/domain/referral_models.dart';
 import 'package:sellox/features/me/me_p3_exports.dart';
+import 'package:uuid/uuid.dart';
 
 /// Repository for `/me` profile hub and `/me/listings` seller inventory (`09 §5–6`).
 class MeRepository {
@@ -20,6 +22,8 @@ class MeRepository {
 
   static const String cachedProfileKey = 'me_profile_v1';
   static const String cachedStatsKey = 'me_stats_v1';
+  static const String cachedReferralsKey = 'me_referrals_v1';
+  static const Uuid _uuid = Uuid();
 
   final Dio _dio;
   final DiskJsonCache _diskCache;
@@ -290,6 +294,56 @@ class MeRepository {
         'plan': planCode,
       },
     );
+  }
+
+  /// Fetches the user's referral & free-boost summary (`GET /v1/me/referrals`).
+  Future<MeReferralSummary> fetchReferrals() async {
+    try {
+      final response = await _dio.get<Object?>(Endpoints.meReferrals);
+      final raw = _asMap(response.data);
+      final summary = MeReferralSummary.fromJson(raw);
+      await _diskCache.write(cachedReferralsKey, raw);
+      return summary;
+    } on Object {
+      final cached = await _diskCache.read(cachedReferralsKey);
+      if (cached?.data is Map<Object?, Object?>) {
+        return MeReferralSummary.fromJson(
+          Map<String, Object?>.from(cached!.data as Map<Object?, Object?>),
+        );
+      }
+      rethrow;
+    }
+  }
+
+  /// Claims a friend's referral code (`POST /v1/me/referrals/claim`).
+  Future<ReferralClaimResult> claimReferralCode(String referralCode) async {
+    final response = await _dio.post<Object?>(
+      Endpoints.meReferralsClaim,
+      data: <String, Object?>{
+        'referralCode': referralCode.trim().toUpperCase(),
+      },
+    );
+    return ReferralClaimResult.fromJson(_asMap(response.data));
+  }
+
+  /// Redeems 1 free 5-day referral boost credit on [listingId]
+  /// (`POST /v1/boosts/redeem-referral`).
+  Future<ReferralBoostRedeemResult> redeemReferralBoost({
+    required String listingId,
+    String? idempotencyKey,
+  }) async {
+    final response = await _dio.post<Object?>(
+      Endpoints.boostsRedeemReferral,
+      data: <String, Object?>{
+        'listingId': listingId,
+      },
+      options: Options(
+        extra: <String, Object?>{
+          'idempotencyKey': idempotencyKey ?? _uuid.v4(),
+        },
+      ),
+    );
+    return ReferralBoostRedeemResult.fromJson(_asMap(response.data));
   }
 
   /// Submits dealer batch drafts (`POST /v1/listings/batch-drafts`) with

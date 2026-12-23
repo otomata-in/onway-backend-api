@@ -7,6 +7,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/api/generated/models.dart' as gen;
 import 'package:sellox/core/auth/auth_state.dart';
@@ -20,6 +21,7 @@ import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
 import 'package:sellox/core/utils/inr_formatter.dart';
+import 'package:sellox/core/utils/unit_pricing.dart';
 import 'package:sellox/core/widgets/sx_offline_banner.dart';
 import 'package:sellox/core/widgets/sx_schema_form_field.dart';
 import 'package:sellox/features/sell/application/sell_draft_controller.dart';
@@ -50,6 +52,16 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
   late final TextEditingController _titleController;
   late final TextEditingController _descController;
   late final TextEditingController _priceController;
+  late final TextEditingController _perUnitPriceController;
+  late final TextEditingController _inlineQuantityController;
+  final TextEditingController _giveawayZeroController =
+      TextEditingController(text: '0');
+  late final FocusNode _priceFocusNode;
+  late final FocusNode _perUnitPriceFocusNode;
+  late final FocusNode _inlineQuantityFocusNode;
+  final MapController _locationMapController = MapController();
+  late final CachedTileProvider _locationTileProvider;
+  LatLng? _lastRenderedPin;
   final ImagePicker _picker = ImagePicker();
   bool _initialized = false;
   VideoAttachmentDescriptor? _attachedVideo;
@@ -65,8 +77,14 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
     _titleController = TextEditingController();
     _descController = TextEditingController();
     _priceController = TextEditingController();
+    _perUnitPriceController = TextEditingController();
+    _inlineQuantityController = TextEditingController();
+    _priceFocusNode = FocusNode();
+    _perUnitPriceFocusNode = FocusNode();
+    _inlineQuantityFocusNode = FocusNode();
+    _locationTileProvider = CachedTileProvider();
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted || _initialized) return;
       _initialized = true;
       final notifier =
@@ -80,16 +98,112 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
           widget.initialCategoryKey!.isNotEmpty) {
         notifier.selectCategory(widget.initialCategoryKey!);
       }
-      notifier.hydrate(serverListingId: widget.draftId);
+      await notifier.hydrate(serverListingId: widget.draftId);
+      if (!mounted) return;
+      if (widget.draftId == null) {
+        unawaited(_autoSeedGpsForNewDraft());
+      } else {
+        _moveLocationMiniMapSafely(
+          ref.read(sellDraftControllerProvider(_effectiveDraftId)).location.latLng,
+        );
+      }
     });
   }
 
   @override
   void dispose() {
+    _locationMapController.dispose();
     _titleController.dispose();
     _descController.dispose();
     _priceController.dispose();
+    _perUnitPriceController.dispose();
+    _inlineQuantityController.dispose();
+    _giveawayZeroController.dispose();
+    _priceFocusNode.dispose();
+    _perUnitPriceFocusNode.dispose();
+    _inlineQuantityFocusNode.dispose();
     super.dispose();
+  }
+
+  void _syncIntController({
+    required TextEditingController controller,
+    required FocusNode focusNode,
+    required int? targetValue,
+  }) {
+    final targetText = targetValue?.toString() ?? '';
+    if (focusNode.hasFocus) {
+      final currentParsed = int.tryParse(controller.text.trim());
+      if (currentParsed == targetValue) {
+        return;
+      }
+    }
+    if (controller.text != targetText) {
+      controller.value = TextEditingValue(
+        text: targetText,
+        selection: TextSelection.collapsed(offset: targetText.length),
+      );
+    }
+  }
+
+  void _syncDoubleController({
+    required TextEditingController controller,
+    required FocusNode focusNode,
+    required double? targetValue,
+  }) {
+    final targetText = targetValue == null
+        ? ''
+        : ((targetValue - targetValue.roundToDouble()).abs() < 1e-6
+            ? targetValue.round().toString()
+            : targetValue
+                .toStringAsFixed(2)
+                .replaceFirst(RegExp(r'\.0+$'), '')
+                .replaceFirst(RegExp(r'(\.\d*[1-9])0+$'), r'$1'));
+    if (focusNode.hasFocus) {
+      final raw = controller.text.trim();
+      final currentParsed = double.tryParse(raw);
+      if ((raw.isEmpty && targetValue == null) ||
+          (currentParsed != null &&
+              targetValue != null &&
+              (currentParsed - targetValue).abs() < 1e-5)) {
+        return;
+      }
+    }
+    if (controller.text != targetText) {
+      controller.value = TextEditingValue(
+        text: targetText,
+        selection: TextSelection.collapsed(offset: targetText.length),
+      );
+    }
+  }
+
+  void _moveLocationMiniMapSafely(LatLng target, {double zoom = 15}) {
+    _lastRenderedPin = target;
+    try {
+      _locationMapController.move(target, zoom);
+    } on Object {
+      // Step 3 map is mounted only when viewing Step 3; initialCenter handles mount.
+    }
+  }
+
+  Future<void> _autoSeedGpsForNewDraft() async {
+    final locService = ref.read(locationServiceProvider);
+    final res = await locService.acquireCurrentFix(
+      requestPermissionIfDenied: true,
+    );
+    if (!mounted || res.source == LocationFixSource.technoparkDefault) {
+      return;
+    }
+    final inferred = inferLocalityForPosition(res.position);
+    final nextPoint = SellLocationPoint(
+      lat: res.position.latitude,
+      lng: res.position.longitude,
+      localityLabel: res.localityLabel ?? inferred.localityLabel,
+      district: inferred.district,
+    );
+    ref
+        .read(sellDraftControllerProvider(_effectiveDraftId).notifier)
+        .seedDefaultLocationIfUntouched(nextPoint);
+    _moveLocationMiniMapSafely(res.position);
   }
 
   Future<void> _pickPhoto(ImageSource source) async {
@@ -261,17 +375,38 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
 
   Future<void> _useCurrentGps() async {
     final locService = ref.read(locationServiceProvider);
-    final res = await locService.acquireCurrentFix();
+    final res = await locService.acquireCurrentFix(
+      requestPermissionIfDenied: true,
+    );
     if (!mounted) return;
+    if (res.source != LocationFixSource.gps &&
+        res.failureReason != LocationFailureReason.none) {
+      final isMl = Localizations.localeOf(context).languageCode == 'ml';
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              isMl
+                  ? 'GPS സ്ഥാനം ലഭ്യമായില്ല — ഫോണിലെ ലൊക്കേഷൻ അനുമതി പരിശോധിക്കുക.'
+                  : 'Could not read live GPS — please check Location permission/GPS.',
+            ),
+          ),
+        );
+      return;
+    }
+    final inferred = inferLocalityForPosition(res.position);
     ref
         .read(sellDraftControllerProvider(_effectiveDraftId).notifier)
         .setLocation(
           SellLocationPoint(
             lat: res.position.latitude,
             lng: res.position.longitude,
-            localityLabel: res.localityLabel ?? 'Technopark, Kazhakkoottam',
+            localityLabel: res.localityLabel ?? inferred.localityLabel,
+            district: inferred.district,
           ),
         );
+    _moveLocationMiniMapSafely(res.position, zoom: 16);
   }
 
   Future<void> _confirmExit(SellStrings s) async {
@@ -363,11 +498,27 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
         selection: TextSelection.collapsed(offset: draft.description.length),
       );
     }
-    final priceText = draft.priceInr?.toString() ?? '';
-    if (_priceController.text != priceText && !draft.isGiveaway) {
-      _priceController.value = TextEditingValue(
-        text: priceText,
-        selection: TextSelection.collapsed(offset: priceText.length),
+    if (!draft.isGiveaway) {
+      _syncIntController(
+        controller: _priceController,
+        focusNode: _priceFocusNode,
+        targetValue: draft.priceInr,
+      );
+      _syncIntController(
+        controller: _perUnitPriceController,
+        focusNode: _perUnitPriceFocusNode,
+        targetValue: draft.perUnitPriceInr,
+      );
+      final inlineAttrKey =
+          draft.categoryKey.trim().toLowerCase() == 'commercial.wholesale_lot'
+              ? 'lot_quantity'
+              : 'area_value';
+      final explicitQty =
+          UnitPricingResolver.toPositiveDouble(draft.attributes[inlineAttrKey]);
+      _syncDoubleController(
+        controller: _inlineQuantityController,
+        focusNode: _inlineQuantityFocusNode,
+        targetValue: explicitQty,
       );
     }
 
@@ -925,6 +1076,20 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
     required SellStrings strings,
     required SellOxModeThemeExtension ext,
   }) {
+    final pin = draft.location.latLng;
+    final prevPin = _lastRenderedPin;
+    if (prevPin != null &&
+        ((prevPin.latitude - pin.latitude).abs() > 1e-6 ||
+            (prevPin.longitude - pin.longitude).abs() > 1e-6)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _moveLocationMiniMapSafely(pin);
+        }
+      });
+    } else {
+      _lastRenderedPin = pin;
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -933,23 +1098,32 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
           child: SizedBox(
             height: 200,
             child: FlutterMap(
+              mapController: _locationMapController,
               options: MapOptions(
-                initialCenter: draft.location.latLng,
-                initialZoom: 14,
-                onTap: (_, pt) => notifier.setLocation(
-                  draft.location.copyWith(lat: pt.latitude, lng: pt.longitude),
-                ),
+                initialCenter: pin,
+                initialZoom: 15,
+                onTap: (_, pt) {
+                  final inferred = inferLocalityForPosition(pt);
+                  notifier.setLocation(
+                    draft.location.copyWith(
+                      lat: pt.latitude,
+                      lng: pt.longitude,
+                      localityLabel: inferred.localityLabel,
+                      district: inferred.district,
+                    ),
+                  );
+                },
               ),
               children: <Widget>[
                 TileLayer(
                   urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'app.sellox.mobile',
-                  tileProvider: CachedTileProvider(),
+                  userAgentPackageName: 'app.sellox.android',
+                  tileProvider: _locationTileProvider,
                 ),
                 MarkerLayer(
                   markers: <Marker>[
                     Marker(
-                      point: draft.location.latLng,
+                      point: pin,
                       width: 36,
                       height: 36,
                       child: Icon(
@@ -1053,6 +1227,7 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
             onUndo: notifier.undoBoundaryVertex,
             onClear: notifier.clearBoundary,
             onApplyArea: () => notifier.applyBoundaryAreaToAttributes(),
+            onRecenterToMyLocation: _useCurrentGps,
           ),
         ],
       ],
@@ -1060,7 +1235,7 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
   }
 
   // ---------------------------------------------------------------------------
-  // Step 4: Price (integer INR, Giveaway lock, missing-zero warning)
+  // Step 4: Price (unit vs single-item pricing, Giveaway lock, missing-zero warning)
   // ---------------------------------------------------------------------------
   Widget _buildPriceStep({
     required SellDraftState draft,
@@ -1069,39 +1244,95 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
     required SellOxModeThemeExtension ext,
     required Locale locale,
   }) {
-    final formattedPreview = draft.isGiveaway
-        ? InrFormatter.freeLabel(locale)
-        : (draft.priceInr != null && draft.priceInr! > 0
+    final isMl = locale.languageCode == 'ml';
+    final catKey = draft.categoryKey.trim().toLowerCase();
+    final kind = draft.pricingKind;
+
+    if (draft.isGiveaway) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          TextField(
+            enabled: false,
+            controller: _giveawayZeroController,
+            style: ext.typography.h2.copyWith(
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            ),
+            decoration: InputDecoration(
+              prefixText: '₹ ',
+              labelText: strings.itemPriceLabel,
+              border: const OutlineInputBorder(),
+              helperText: strings.freeGiveawayNote,
+            ),
+          ),
+          const SizedBox(height: SellOxSpacing.md),
+          SwitchListTile(
+            value: draft.openToExchange,
+            onChanged: notifier.setOpenToExchange,
+            title: Text(strings.exchangeLabel),
+          ),
+        ],
+      );
+    }
+
+    final formattedCompactTotal =
+        (draft.priceInr != null && draft.priceInr! > 0)
             ? InrFormatter.formatCompact(
                 draft.priceInr!,
                 locale: locale,
                 isRent: draft.listingType == ListingType.rent,
               )
-            : null);
+            : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        TextField(
-          controller: _priceController,
-          enabled: !draft.isGiveaway,
-          keyboardType: TextInputType.number,
-          inputFormatters: <TextInputFormatter>[
-            FilteringTextInputFormatter.digitsOnly,
-          ],
-          style: ext.typography.h2.copyWith(
-            fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+        if (kind == CategoryPricingKind.primaryUnit)
+          _buildPrimaryUnitPriceSection(
+            draft: draft,
+            notifier: notifier,
+            strings: strings,
+            ext: ext,
+            locale: locale,
+            isMl: isMl,
+            isWholesaleLot: catKey == 'commercial.wholesale_lot',
+          )
+        else if (kind == CategoryPricingKind.areaRate)
+          _buildAreaRatePriceSection(
+            draft: draft,
+            notifier: notifier,
+            strings: strings,
+            ext: ext,
+            locale: locale,
+            isMl: isMl,
+            formattedCompactTotal: formattedCompactTotal,
+          )
+        else
+          TextField(
+            key: const ValueKey<String>('sell_single_item_price_input'),
+            controller: _priceController,
+            focusNode: _priceFocusNode,
+            keyboardType: TextInputType.number,
+            inputFormatters: <TextInputFormatter>[
+              FilteringTextInputFormatter.digitsOnly,
+            ],
+            style: ext.typography.h2.copyWith(
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            ),
+            decoration: InputDecoration(
+              prefixText: '₹ ',
+              labelText: draft.listingType == ListingType.rent
+                  ? strings.monthlyRentLabel
+                  : strings.itemPriceLabel,
+              border: const OutlineInputBorder(),
+              helperText: draft.listingType == ListingType.rent
+                  ? formattedCompactTotal
+                  : (formattedCompactTotal != null
+                      ? '$formattedCompactTotal · ${strings.itemPriceHelper}'
+                      : strings.itemPriceHelper),
+            ),
+            onChanged: (raw) => notifier.setPriceInr(int.tryParse(raw.trim())),
           ),
-          decoration: InputDecoration(
-            prefixText: '₹ ',
-            labelText: strings.priceLabel,
-            border: const OutlineInputBorder(),
-            helperText: draft.isGiveaway
-                ? strings.freeGiveawayNote
-                : formattedPreview,
-          ),
-          onChanged: (raw) => notifier.setPriceInr(int.tryParse(raw.trim())),
-        ),
         if (draft.showsMissingZeroWarning) ...<Widget>[
           const SizedBox(height: SellOxSpacing.sm),
           Container(
@@ -1122,7 +1353,7 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
         const SizedBox(height: SellOxSpacing.md),
         SwitchListTile(
           value: draft.negotiable,
-          onChanged: draft.isGiveaway ? null : notifier.setNegotiable,
+          onChanged: notifier.setNegotiable,
           title: Text(strings.negotiableLabel),
         ),
         SwitchListTile(
@@ -1130,6 +1361,396 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
           onChanged: notifier.setOpenToExchange,
           title: Text(strings.exchangeLabel),
         ),
+      ],
+    );
+  }
+
+  Widget _buildPrimaryUnitPriceSection({
+    required SellDraftState draft,
+    required SellDraftController notifier,
+    required SellStrings strings,
+    required SellOxModeThemeExtension ext,
+    required Locale locale,
+    required bool isMl,
+    required bool isWholesaleLot,
+  }) {
+    final basis = draft.pricingBasis;
+    final unit = draft.effectivePriceUnit;
+    final unitTitle = UnitPricingResolver.unitTitleLabel(unit, isMl: isMl);
+    final qty = draft.effectiveUnitQuantity;
+    final perUnitVal = draft.perUnitPriceInr;
+    final totalVal = draft.priceInr;
+    final resolved = draft.resolvedUnitPrice(locale: locale);
+
+    final unitMeta = isWholesaleLot
+        ? UnitPricingResolver.normalizeLotUnitLabels(
+            draft.attributes['lot_unit'] ?? 'unit',
+          )
+        : UnitPricingResolver.normalizeAreaUnitLabels(
+            draft.attributes['area_unit'] ?? 'cents',
+          );
+
+    final currentUnitDropdownValue = isWholesaleLot
+        ? (UnitPricingResolver.lotUnitOptions.contains(unitMeta.singular)
+            ? unitMeta.singular
+            : 'unit')
+        : switch (unitMeta.singular) {
+            'acre' => 'acres',
+            'sqft' => 'sqft',
+            'sqm' => 'sqm',
+            _ => 'cents',
+          };
+
+    final explicitArea =
+        UnitPricingResolver.toPositiveDouble(draft.attributes['area_value']);
+    final drawnCents = draft.boundarySummary.isValid
+        ? double.parse(draft.boundarySummary.cents.toStringAsFixed(2))
+        : null;
+    final showDrawnAreaChip = !isWholesaleLot &&
+        drawnCents != null &&
+        drawnCents > 0 &&
+        (explicitArea == null ||
+            (explicitArea - drawnCents).abs() >= 0.01 ||
+            unitMeta.singular != 'cent');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        SizedBox(
+          width: double.infinity,
+          child: SegmentedButton<PricingInputBasis>(
+            key: const ValueKey<String>('sell_pricing_basis_toggle'),
+            segments: <ButtonSegment<PricingInputBasis>>[
+              ButtonSegment<PricingInputBasis>(
+                value: PricingInputBasis.perUnit,
+                icon: const Icon(Icons.straighten_rounded, size: 18),
+                label: Text(
+                  UnitPricingResolver.perUnitToggleLabel(unit, isMl: isMl),
+                ),
+              ),
+              ButtonSegment<PricingInputBasis>(
+                value: PricingInputBasis.total,
+                icon: const Icon(Icons.payments_outlined, size: 18),
+                label: Text(strings.totalPriceSegment),
+              ),
+            ],
+            selected: <PricingInputBasis>{basis},
+            onSelectionChanged: (sel) {
+              _priceFocusNode.unfocus();
+              _perUnitPriceFocusNode.unfocus();
+              notifier.setPricingBasis(sel.first);
+            },
+          ),
+        ),
+        const SizedBox(height: SellOxSpacing.md),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(
+              flex: 3,
+              child: TextField(
+                key: const ValueKey<String>('sell_inline_quantity_input'),
+                controller: _inlineQuantityController,
+                focusNode: _inlineQuantityFocusNode,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                inputFormatters: <TextInputFormatter>[
+                  FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+                ],
+                decoration: InputDecoration(
+                  labelText: isWholesaleLot
+                      ? strings.lotQuantityInlineLabel
+                      : strings.plotAreaInlineLabel,
+                  hintText: isWholesaleLot ? 'e.g. 50' : 'e.g. 6',
+                  border: const OutlineInputBorder(),
+                ),
+                onChanged: (raw) {
+                  final parsed = double.tryParse(raw.trim());
+                  if (isWholesaleLot) {
+                    if (draft.attributes['lot_unit'] == null &&
+                        parsed != null) {
+                      notifier.setAttribute('lot_unit', 'unit');
+                    }
+                    notifier.setAttribute('lot_quantity', parsed);
+                  } else {
+                    if (draft.attributes['area_unit'] == null &&
+                        parsed != null) {
+                      notifier.setAttribute('area_unit', 'cents');
+                    }
+                    notifier.setAttribute('area_value', parsed);
+                  }
+                },
+              ),
+            ),
+            const SizedBox(width: SellOxSpacing.sm),
+            Expanded(
+              flex: 2,
+              child: DropdownButtonFormField<String>(
+                key: const ValueKey<String>('sell_inline_unit_dropdown'),
+                initialValue: currentUnitDropdownValue,
+                decoration: InputDecoration(
+                  labelText: strings.unitInlineLabel,
+                  border: const OutlineInputBorder(),
+                ),
+                items: (isWholesaleLot
+                        ? UnitPricingResolver.lotUnitOptions
+                        : UnitPricingResolver.areaUnitOptions)
+                    .map(
+                      (opt) => DropdownMenuItem<String>(
+                        value: opt,
+                        child: Text(
+                          UnitPricingResolver.unitTitleLabel(opt, isMl: isMl),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
+                    .toList(growable: false),
+                onChanged: (nextUnit) {
+                  if (nextUnit == null) return;
+                  notifier.setAttribute(
+                    isWholesaleLot ? 'lot_unit' : 'area_unit',
+                    nextUnit,
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+        if (showDrawnAreaChip) ...<Widget>[
+          const SizedBox(height: SellOxSpacing.xs),
+          ActionChip(
+            key: const ValueKey<String>('sell_use_drawn_area_chip'),
+            avatar: const Icon(Icons.square_foot_rounded, size: 16),
+            label: Text(
+              strings.useDrawnPlotAreaChip(
+                draft.boundarySummary.cents.toStringAsFixed(2),
+              ),
+            ),
+            onPressed: () {
+              _inlineQuantityFocusNode.unfocus();
+              notifier.applyBoundaryAreaToAttributes();
+            },
+          ),
+        ],
+        const SizedBox(height: SellOxSpacing.md),
+        if (basis == PricingInputBasis.perUnit)
+          TextField(
+            key: const ValueKey<String>('sell_per_unit_price_input'),
+            controller: _perUnitPriceController,
+            focusNode: _perUnitPriceFocusNode,
+            keyboardType: TextInputType.number,
+            inputFormatters: <TextInputFormatter>[
+              FilteringTextInputFormatter.digitsOnly,
+            ],
+            style: ext.typography.h2.copyWith(
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            ),
+            decoration: InputDecoration(
+              prefixText: '₹ ',
+              labelText: strings.pricePerUnitLabel(unitTitle),
+              border: const OutlineInputBorder(),
+              helperText: perUnitVal != null && perUnitVal > 0
+                  ? '${UnitPricingResolver.formatReadableUnitInr(perUnitVal)}/$unit'
+                  : null,
+            ),
+            onChanged: (raw) =>
+                notifier.setPerUnitPriceInr(int.tryParse(raw.trim())),
+          )
+        else
+          TextField(
+            key: const ValueKey<String>('sell_total_price_input'),
+            controller: _priceController,
+            focusNode: _priceFocusNode,
+            keyboardType: TextInputType.number,
+            inputFormatters: <TextInputFormatter>[
+              FilteringTextInputFormatter.digitsOnly,
+            ],
+            style: ext.typography.h2.copyWith(
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            ),
+            decoration: InputDecoration(
+              prefixText: '₹ ',
+              labelText: isWholesaleLot
+                  ? strings.totalLotPriceLabel
+                  : strings.totalPlotPriceLabel,
+              border: const OutlineInputBorder(),
+              helperText: totalVal != null && totalVal > 0
+                  ? InrFormatter.formatCompact(totalVal, locale: locale)
+                  : null,
+            ),
+            onChanged: (raw) => notifier.setPriceInr(int.tryParse(raw.trim())),
+          ),
+        const SizedBox(height: SellOxSpacing.md),
+        Container(
+          key: const ValueKey<String>('sell_unit_pricing_breakdown_card'),
+          width: double.infinity,
+          padding: const EdgeInsets.all(SellOxSpacing.md),
+          decoration: BoxDecoration(
+            color: ext.primarySoft,
+            borderRadius: BorderRadius.circular(SellOxRadius.md),
+            border: Border.all(color: ext.borderSubtle),
+          ),
+          child: (qty == null || qty <= 0 || (isWholesaleLot && qty <= 1))
+              ? Text(
+                  isWholesaleLot
+                      ? strings.enterLotQtyPrompt
+                      : strings.enterPlotAreaPrompt(unitMeta.plural),
+                  style: ext.typography.bodySm.copyWith(
+                    color: ext.inkSecondary,
+                  ),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      '${strings.perUnitRateHeading}: '
+                      '${resolved != null ? '${resolved.exactFormatted} · ${resolved.compactFormatted}' : (perUnitVal != null && perUnitVal > 0 ? '${UnitPricingResolver.formatExactUnitInr(perUnitVal)} / $unit' : '—')}',
+                      style: ext.typography.bodySm.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: ext.primary,
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: SellOxSpacing.xs),
+                    Text(
+                      '${strings.totalListingPriceHeading}: '
+                      '${totalVal != null && totalVal > 0 ? '${InrFormatter.formatExact(totalVal, locale: locale)} · ${InrFormatter.formatCompact(totalVal, locale: locale)} (${UnitPricingResolver.formatQuantityWithUnit(qty, unitMeta.singular, pluralUnit: unitMeta.plural, locale: locale)})' : '—'}',
+                      style: ext.typography.body.copyWith(
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAreaRatePriceSection({
+    required SellDraftState draft,
+    required SellDraftController notifier,
+    required SellStrings strings,
+    required SellOxModeThemeExtension ext,
+    required Locale locale,
+    required bool isMl,
+    required String? formattedCompactTotal,
+  }) {
+    final qty = draft.effectiveUnitQuantity;
+    final hasArea = qty != null && qty > 0;
+    final basis = hasArea ? draft.pricingBasis : PricingInputBasis.total;
+    final unit = draft.effectivePriceUnit;
+    final unitTitle = UnitPricingResolver.unitTitleLabel(unit, isMl: isMl);
+    final resolved = draft.resolvedUnitPrice(locale: locale);
+    final isRent = draft.listingType == ListingType.rent;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        if (hasArea) ...<Widget>[
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<PricingInputBasis>(
+              key: const ValueKey<String>('sell_pricing_basis_toggle'),
+              segments: <ButtonSegment<PricingInputBasis>>[
+                ButtonSegment<PricingInputBasis>(
+                  value: PricingInputBasis.total,
+                  icon: const Icon(Icons.payments_outlined, size: 18),
+                  label: Text(strings.totalPriceSegment),
+                ),
+                ButtonSegment<PricingInputBasis>(
+                  value: PricingInputBasis.perUnit,
+                  icon: const Icon(Icons.straighten_rounded, size: 18),
+                  label: Text(
+                    UnitPricingResolver.perUnitToggleLabel(unit, isMl: isMl),
+                  ),
+                ),
+              ],
+              selected: <PricingInputBasis>{basis},
+              onSelectionChanged: (sel) {
+                _priceFocusNode.unfocus();
+                _perUnitPriceFocusNode.unfocus();
+                notifier.setPricingBasis(sel.first);
+              },
+            ),
+          ),
+          const SizedBox(height: SellOxSpacing.md),
+        ],
+        if (basis == PricingInputBasis.perUnit && hasArea)
+          TextField(
+            key: const ValueKey<String>('sell_per_unit_price_input'),
+            controller: _perUnitPriceController,
+            focusNode: _perUnitPriceFocusNode,
+            keyboardType: TextInputType.number,
+            inputFormatters: <TextInputFormatter>[
+              FilteringTextInputFormatter.digitsOnly,
+            ],
+            style: ext.typography.h2.copyWith(
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            ),
+            decoration: InputDecoration(
+              prefixText: '₹ ',
+              labelText: strings.pricePerUnitLabel(
+                isRent ? '$unitTitle / mo' : unitTitle,
+              ),
+              border: const OutlineInputBorder(),
+              helperText: formattedCompactTotal != null
+                  ? '${strings.totalListingPriceHeading}: $formattedCompactTotal'
+                  : null,
+            ),
+            onChanged: (raw) =>
+                notifier.setPerUnitPriceInr(int.tryParse(raw.trim())),
+          )
+        else
+          TextField(
+            key: const ValueKey<String>('sell_total_price_input'),
+            controller: _priceController,
+            focusNode: _priceFocusNode,
+            keyboardType: TextInputType.number,
+            inputFormatters: <TextInputFormatter>[
+              FilteringTextInputFormatter.digitsOnly,
+            ],
+            style: ext.typography.h2.copyWith(
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            ),
+            decoration: InputDecoration(
+              prefixText: '₹ ',
+              labelText: isRent
+                  ? strings.monthlyRentLabel
+                  : strings.totalPropertyPriceLabel,
+              border: const OutlineInputBorder(),
+              helperText: formattedCompactTotal,
+            ),
+            onChanged: (raw) => notifier.setPriceInr(int.tryParse(raw.trim())),
+          ),
+        if (resolved != null) ...<Widget>[
+          const SizedBox(height: SellOxSpacing.sm),
+          Container(
+            key: const ValueKey<String>('sell_derived_area_rate_badge'),
+            padding: const EdgeInsets.symmetric(
+              horizontal: SellOxSpacing.md,
+              vertical: SellOxSpacing.sm,
+            ),
+            decoration: BoxDecoration(
+              color: ext.primarySoft,
+              borderRadius: BorderRadius.circular(SellOxRadius.md),
+            ),
+            child: Text(
+              '≈ ${resolved.exactFormatted}'
+              '${draft.priceInr != null && draft.priceInr! > 0 ? ' · ${strings.totalListingPriceHeading} ${InrFormatter.formatExact(draft.priceInr!, locale: locale, isRent: isRent)}' : ''}',
+              style: ext.typography.bodySm.copyWith(
+                color: ext.primary,
+                fontWeight: FontWeight.w600,
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -1177,18 +1798,51 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
                   style: ext.typography.title,
                 ),
                 const SizedBox(height: SellOxSpacing.xs),
-                Text(
-                  InrFormatter.formatListingPrice(
-                    draft.isGiveaway ? 0 : (draft.priceInr ?? 0),
-                    listingType: draft.listingType.wireValue,
-                    locale: locale,
-                  ),
-                  style: ext.typography.h2.copyWith(
-                    color: ext.primary,
-                    fontFeatures: const <FontFeature>[
-                      FontFeature.tabularFigures(),
-                    ],
-                  ),
+                Builder(
+                  builder: (_) {
+                    final exactTotal = InrFormatter.formatListingPrice(
+                      draft.isGiveaway ? 0 : (draft.priceInr ?? 0),
+                      listingType: draft.listingType.wireValue,
+                      locale: locale,
+                    );
+                    final resolvedUnit = draft.resolvedUnitPrice(locale: locale);
+                    if (!draft.isGiveaway &&
+                        resolvedUnit != null &&
+                        resolvedUnit.isPrimaryUnitRate) {
+                      final qtySuffix = resolvedUnit.quantity != null
+                          ? ' (${UnitPricingResolver.formatQuantityWithUnit(resolvedUnit.quantity!, resolvedUnit.unit, pluralUnit: resolvedUnit.unitPlural, locale: locale)})'
+                          : '';
+                      return Text(
+                        '${resolvedUnit.compactFormatted} · ${strings.totalListingPriceHeading} $exactTotal$qtySuffix',
+                        style: ext.typography.h2.copyWith(
+                          color: ext.primary,
+                          fontFeatures: const <FontFeature>[
+                            FontFeature.tabularFigures(),
+                          ],
+                        ),
+                      );
+                    }
+                    if (!draft.isGiveaway && resolvedUnit != null) {
+                      return Text(
+                        '$exactTotal (${resolvedUnit.compactFormatted})',
+                        style: ext.typography.h2.copyWith(
+                          color: ext.primary,
+                          fontFeatures: const <FontFeature>[
+                            FontFeature.tabularFigures(),
+                          ],
+                        ),
+                      );
+                    }
+                    return Text(
+                      exactTotal,
+                      style: ext.typography.h2.copyWith(
+                        color: ext.primary,
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                      ),
+                    );
+                  },
                 ),
                 const SizedBox(height: SellOxSpacing.xs),
                 Text(

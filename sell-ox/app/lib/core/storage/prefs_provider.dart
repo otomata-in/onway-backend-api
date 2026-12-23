@@ -12,6 +12,7 @@ abstract final class SellOxPrefKeys {
   static const String onboardingCompleted = 'sellox.onboarding_completed';
   static const String recentSearches = 'sellox.recent_searches';
   static const String installDeviceId = 'sellox.install_device_id';
+  static const String pendingReferralCode = 'sellox.pending_referral_code';
 }
 
 /// Async loader used during app bootstrap prior to `ProviderScope` override.

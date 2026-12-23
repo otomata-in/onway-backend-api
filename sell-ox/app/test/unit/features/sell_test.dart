@@ -52,11 +52,45 @@ void main() {
       expect(paths, containsAll(<String>['/sell', '/sell/draft/:id']));
     });
 
-    test('enforces Thiruvananthapuram Phase 1 service area check', () {
+    test('supports pan-India publishing across all states and rejects out-of-India coordinates', () {
       const tvm = SellLocationPoint(lat: 8.5581, lng: 76.8816);
       const kochi = SellLocationPoint(lat: 9.9312, lng: 76.2673);
-      expect(tvm.isInsideThiruvananthapuram, isTrue);
-      expect(kochi.isInsideThiruvananthapuram, isFalse);
+      const guruvayur = SellLocationPoint(lat: 10.5934, lng: 76.0801);
+      const delhi = SellLocationPoint(lat: 28.6139, lng: 77.2090);
+      const mumbai = SellLocationPoint(lat: 19.0760, lng: 72.8777);
+      const kolkata = SellLocationPoint(lat: 22.5726, lng: 88.3639);
+      const london = SellLocationPoint(lat: 51.5074, lng: -0.1278);
+
+      expect(tvm.isInsideIndia, isTrue);
+      expect(kochi.isInsideIndia, isTrue);
+      expect(guruvayur.isInsideIndia, isTrue);
+      expect(delhi.isInsideIndia, isTrue);
+      expect(mumbai.isInsideIndia, isTrue);
+      expect(kolkata.isInsideIndia, isTrue);
+      expect(london.isInsideIndia, isFalse);
+
+      expect(
+        const SellDraftState(localDraftId: 'd_delhi', location: delhi).isInServiceArea,
+        isTrue,
+      );
+    });
+
+    test('parses GeoJSON polygon boundary vertices stripping duplicate closing point', () {
+      final vertices = SellDraftState.parseBoundaryGeoJsonVertices(<String, Object?>{
+        'type': 'Polygon',
+        'coordinates': <Object?>[
+          <Object?>[
+            <Object?>[76.0800, 10.5930],
+            <Object?>[76.0803, 10.5930],
+            <Object?>[76.0803, 10.5933],
+            <Object?>[76.0800, 10.5933],
+            <Object?>[76.0800, 10.5930],
+          ],
+        ],
+      });
+      expect(vertices, hasLength(4));
+      expect(vertices.first.latitude, closeTo(10.5930, 1e-6));
+      expect(vertices.first.longitude, closeTo(76.0800, 1e-6));
     });
 
     test('detects missing-zero warning when price < 30% of comparable median', () {
@@ -469,6 +503,46 @@ void main() {
             patch: <String, Object?>{'priceInr': 500},
           ),
         ).called(1);
+      });
+
+      test('hydrates saved plot boundary vertices and centers pin on boundary centroid when editing', () async {
+        when(() => repo.fetchListing('lst_plot')).thenAnswer(
+          (_) async => <String, Object?>{
+            'id': 'lst_plot',
+            'publicCode': 'SX-MGJSCD',
+            'modeKey': 'real_estate',
+            'categoryKey': 'real_estate.land',
+            'status': 'DRAFT',
+            'listingType': 'SALE',
+            'locationPrecision': 'APPROXIMATE',
+            'title': '10 Cent Residential Plot',
+            'price': <String, Object?>{'amountInr': 4500000, 'negotiable': true},
+            'publicPoint': <String, Object?>{'lat': 10.5975, 'lng': 76.0842},
+            'localityName': 'Guruvayur',
+            'district': 'Thrissur',
+            'boundary': <String, Object?>{
+              'type': 'Polygon',
+              'coordinates': <Object?>[
+                <Object?>[
+                  <Object?>[76.0800, 10.5930],
+                  <Object?>[76.0804, 10.5930],
+                  <Object?>[76.0804, 10.5934],
+                  <Object?>[76.0800, 10.5934],
+                  <Object?>[76.0800, 10.5930],
+                ],
+              ],
+            },
+            'media': const <Object?>[],
+          },
+        );
+
+        await ctrl.hydrate(serverListingId: 'lst_plot');
+        expect(ctrl.state.boundaryVertices, hasLength(4));
+        expect(ctrl.state.boundarySummary.isValid, isTrue);
+        expect(ctrl.state.location.lat, closeTo(10.5932, 1e-4));
+        expect(ctrl.state.location.lng, closeTo(76.0802, 1e-4));
+        expect(ctrl.state.location.localityLabel, 'Guruvayur');
+        expect(ctrl.state.isInServiceArea, isTrue);
       });
 
       test('discarding removes the server draft this session created', () async {

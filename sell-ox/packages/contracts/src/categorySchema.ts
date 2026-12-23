@@ -374,7 +374,36 @@ export interface ListingAttributeValidationResult {
 }
 
 const FIRST_CLASS_INLINE_KEYS = new Set(['priceInr', 'condition']);
-const SERVER_COMPUTED_KEYS = new Set(['area_sqft_normalized']);
+const SERVER_COMPUTED_KEYS = new Set([
+  'area_sqft_normalized',
+  'price_per_unit_inr',
+  'price_unit',
+  'pricing_basis',
+  'lot_quantity',
+  'lot_unit',
+]);
+
+const UNIT_PRICING_ALLOWED_PREFIXES = ['real_estate.', 'commercial.'] as const;
+const ALLOWED_PRICE_UNITS = new Set([
+  'cent',
+  'cents',
+  'acre',
+  'acres',
+  'sqft',
+  'sqm',
+  'unit',
+  'units',
+  'piece',
+  'pieces',
+  'pack',
+  'packs',
+  'box',
+  'boxes',
+  'kg',
+  'ton',
+  'litre',
+  'meter',
+]);
 
 function isValidIsoDateOnly(value: string): boolean {
   if (!ISO_DATE_ONLY_REGEX.test(value)) {
@@ -734,6 +763,56 @@ export function validateListingAttributesAgainstSchema(
         }
         sanitizedAttributes[field.key] = rawVal;
         break;
+      }
+    }
+  }
+
+  // Preserve & sanitize optional unit-pricing metadata ONLY on unit/area-capable categories
+  // (`real_estate.*`, `commercial.*`, `pets.food_accessories`). Single discrete products
+  // (`gadgets.*`, `motors.*`, `appliances.*`, `furniture.*`, etc.) strictly strip per-unit keys.
+  const allowsUnitMetadata =
+    listingType !== 'GIVEAWAY' &&
+    (UNIT_PRICING_ALLOWED_PREFIXES.some((p) => schema.categoryKey.startsWith(p)) ||
+      schema.categoryKey === 'pets.food_accessories');
+
+  if (allowsUnitMetadata) {
+    if (!declaredKeys.has('price_per_unit_inr') && attributes.price_per_unit_inr !== undefined && attributes.price_per_unit_inr !== null) {
+      const ppu = attributes.price_per_unit_inr;
+      if (typeof ppu === 'number' && Number.isFinite(ppu) && ppu > 0 && ppu <= MAX_INR_INT32) {
+        sanitizedAttributes.price_per_unit_inr = Math.round(ppu);
+      }
+    }
+    if (!declaredKeys.has('price_unit') && typeof attributes.price_unit === 'string') {
+      const normUnit = attributes.price_unit.trim().toLowerCase();
+      if (ALLOWED_PRICE_UNITS.has(normUnit)) {
+        sanitizedAttributes.price_unit = normUnit;
+      }
+    }
+    if (
+      !declaredKeys.has('pricing_basis') &&
+      (attributes.pricing_basis === 'PER_UNIT' || attributes.pricing_basis === 'TOTAL')
+    ) {
+      sanitizedAttributes.pricing_basis = attributes.pricing_basis;
+    }
+    if (
+      !declaredKeys.has('lot_quantity') &&
+      (schema.categoryKey.startsWith('commercial.') || schema.categoryKey === 'pets.food_accessories') &&
+      attributes.lot_quantity !== undefined &&
+      attributes.lot_quantity !== null
+    ) {
+      const lq = attributes.lot_quantity;
+      if (typeof lq === 'number' && Number.isFinite(lq) && lq >= 1 && lq <= 1_000_000) {
+        sanitizedAttributes.lot_quantity = Math.round(lq * 100) / 100;
+      }
+    }
+    if (
+      !declaredKeys.has('lot_unit') &&
+      (schema.categoryKey.startsWith('commercial.') || schema.categoryKey === 'pets.food_accessories') &&
+      typeof attributes.lot_unit === 'string'
+    ) {
+      const lu = attributes.lot_unit.trim().toLowerCase();
+      if (ALLOWED_PRICE_UNITS.has(lu)) {
+        sanitizedAttributes.lot_unit = lu;
       }
     }
   }

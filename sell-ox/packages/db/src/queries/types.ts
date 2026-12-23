@@ -268,6 +268,7 @@ export interface MapPinRow {
   readonly hasBoundary: boolean;
   readonly boundary: GeoJsonPolygon | null;
   readonly boundaryAreaCent: number | null;
+  readonly attributes?: Readonly<Record<string, unknown>> | undefined;
   readonly thumbUrl: string | null;
 }
 

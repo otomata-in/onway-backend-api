@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart' show Geolocator;
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:sellox/core/api/dio_providers.dart';
@@ -46,6 +47,9 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
   late final CachedTileProvider _tileProvider;
   StreamSubscription<MapEvent>? _mapEventSub;
   bool _initialLoadTriggered = false;
+  bool _isLocating = false;
+  LatLng? _userGpsPosition;
+  double? _userGpsAccuracyMeters;
   String? _selectedSafeSpotId;
 
   static const List<SafeMeetSpotDto> _kFallbackSafeMeetSpots = <SafeMeetSpotDto>[
@@ -117,10 +121,17 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
 
     final locService = ref.read(locationServiceProvider);
     final fix = await locService.acquireCurrentFix(
-      requestPermissionIfDenied: false,
+      requestPermissionIfDenied: true,
     );
     if (!mounted) {
       return;
+    }
+
+    if (fix.source == LocationFixSource.gps) {
+      setState(() {
+        _userGpsPosition = fix.position;
+        _userGpsAccuracyMeters = fix.accuracyMeters;
+      });
     }
 
     ref.read(discoveryFilterProvider.notifier).setCenter(
@@ -128,13 +139,38 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
           localityName: fix.localityLabel,
         );
 
+    _moveMapSafely(fix.position, 14);
     final bounds = _currentBoundsOrFallback(fix.position);
     await controller.fetchViewport(bounds: bounds, zoom: 14);
+  }
+
+  void _moveMapSafely(LatLng target, double zoom) {
+    try {
+      _mapController.move(target, zoom);
+    } on Object {
+      // Map camera may not be attached yet in headless widget tests.
+    }
+  }
+
+  GeoBoundsDto _boundsAroundCenter(LatLng center, {double halfSpanDeg = 0.045}) {
+    return GeoBoundsDto(
+      minLat: center.latitude - halfSpanDeg,
+      minLng: center.longitude - halfSpanDeg,
+      maxLat: center.latitude + halfSpanDeg,
+      maxLng: center.longitude + halfSpanDeg,
+    );
   }
 
   GeoBoundsDto _currentBoundsOrFallback(LatLng center) {
     try {
       final b = _mapController.camera.visibleBounds;
+      final containsCenter = center.latitude >= b.south &&
+          center.latitude <= b.north &&
+          center.longitude >= b.west &&
+          center.longitude <= b.east;
+      if (!containsCenter) {
+        return _boundsAroundCenter(center);
+      }
       return GeoBoundsDto(
         minLat: b.south,
         minLng: b.west,
@@ -142,13 +178,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
         maxLng: b.east,
       );
     } on Object {
-      // Initial fallback box (~5 km around center).
-      return GeoBoundsDto(
-        minLat: center.latitude - 0.045,
-        minLng: center.longitude - 0.045,
-        maxLat: center.latitude + 0.045,
-        maxLng: center.longitude + 0.045,
-      );
+      return _boundsAroundCenter(center);
     }
   }
 
@@ -217,22 +247,79 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
   }
 
   Future<void> _recenterToMyLocation() async {
-    final locService = ref.read(locationServiceProvider);
-    final fix = await locService.acquireCurrentFix(
-      requestPermissionIfDenied: true,
-    );
-    if (!mounted) {
-      return;
+    if (_isLocating) return;
+    setState(() => _isLocating = true);
+    try {
+      final locService = ref.read(locationServiceProvider);
+      final fix = await locService.acquireCurrentFix(
+        requestPermissionIfDenied: true,
+      );
+      if (!mounted) {
+        return;
+      }
+
+      if (fix.source == LocationFixSource.gps) {
+        setState(() {
+          _userGpsPosition = fix.position;
+          _userGpsAccuracyMeters = fix.accuracyMeters;
+        });
+      } else if (fix.failureReason != LocationFailureReason.none) {
+        final isMl = Localizations.localeOf(context).languageCode == 'ml';
+        final isServiceOff =
+            fix.failureReason == LocationFailureReason.serviceDisabled;
+        final isPermBlocked =
+            fix.failureReason == LocationFailureReason.permissionDenied ||
+                fix.failureReason ==
+                    LocationFailureReason.permissionDeniedForever;
+        final msg = isServiceOff
+            ? (isMl
+                ? 'ഫോണിലെ ലൊക്കേഷൻ (GPS) ഓൺ ചെയ്യുക.'
+                : 'Turn on device Location (GPS) to center on your position.')
+            : (isPermBlocked
+                ? (isMl
+                    ? 'Sell-Ox-ന് ലൊക്കേഷൻ അനുമതി നൽകുക.'
+                    : 'Allow Location permission to show listings near you.')
+                : (isMl
+                    ? 'നിലവിലെ GPS സ്ഥാനം ലഭ്യമായില്ല.'
+                    : 'Could not acquire GPS fix right now.'));
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(msg),
+              action: (isServiceOff ||
+                      fix.failureReason ==
+                          LocationFailureReason.permissionDeniedForever)
+                  ? SnackBarAction(
+                      label: isMl ? 'സെറ്റിംഗ്സ്' : 'Settings',
+                      onPressed: () {
+                        if (isServiceOff) {
+                          unawaited(Geolocator.openLocationSettings());
+                        } else {
+                          unawaited(Geolocator.openAppSettings());
+                        }
+                      },
+                    )
+                  : null,
+            ),
+          );
+      }
+
+      ref.read(discoveryFilterProvider.notifier).setCenter(
+            fix.position,
+            localityName: fix.localityLabel,
+          );
+      const targetZoom = 15;
+      _moveMapSafely(fix.position, targetZoom.toDouble());
+      final bounds = _currentBoundsOrFallback(fix.position);
+      await ref
+          .read(exploreMapControllerProvider.notifier)
+          .fetchViewport(bounds: bounds, zoom: targetZoom);
+    } finally {
+      if (mounted) {
+        setState(() => _isLocating = false);
+      }
     }
-    ref.read(discoveryFilterProvider.notifier).setCenter(
-          fix.position,
-          localityName: fix.localityLabel,
-        );
-    _mapController.move(fix.position, 14);
-    final bounds = _currentBoundsOrFallback(fix.position);
-    await ref
-        .read(exploreMapControllerProvider.notifier)
-        .fetchViewport(bounds: bounds, zoom: 14);
   }
 
   Future<void> _openRadiusSheet(int currentRadiusKm) async {
@@ -549,6 +636,15 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                       borderColor: ext.primary.withValues(alpha: 0.35),
                       borderStrokeWidth: 1.5,
                     ),
+                    if (_userGpsPosition != null)
+                      CircleMarker(
+                        point: _userGpsPosition!,
+                        radius: (_userGpsAccuracyMeters ?? 45.0).clamp(25.0, 250.0),
+                        useRadiusInMeter: true,
+                        color: const Color(0xFF2563EB).withValues(alpha: 0.14),
+                        borderColor: const Color(0xFF2563EB).withValues(alpha: 0.35),
+                        borderStrokeWidth: 1,
+                      ),
                     if (showPrivacyCircle)
                       CircleMarker(
                         point: LatLng(
@@ -597,6 +693,32 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                 Builder(
                   builder: (mapContext) => MarkerLayer(
                   markers: <Marker>[
+                    if (_userGpsPosition != null)
+                      Marker(
+                        point: _userGpsPosition!,
+                        width: 24,
+                        height: 24,
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            key: const ValueKey<String>('explore_user_gps_dot'),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF2563EB),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.white,
+                                width: 3,
+                              ),
+                              boxShadow: const <BoxShadow>[
+                                BoxShadow(
+                                  color: Color(0x44000000),
+                                  blurRadius: 6,
+                                  offset: Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     ...mapState.clusters.map(
                       (cluster) => Marker(
                         point: LatLng(cluster.point.lat, cluster.point.lng),
@@ -967,12 +1089,27 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: <Widget>[
                 FloatingActionButton.small(
+                  key: const ValueKey<String>('explore_my_location_fab'),
                   heroTag: 'explore_my_location_fab',
                   tooltip: strings.myLocation,
                   backgroundColor: ext.surfaceElevated,
-                  foregroundColor: ext.inkPrimary,
+                  foregroundColor:
+                      _userGpsPosition != null ? ext.primary : ext.inkPrimary,
                   onPressed: _recenterToMyLocation,
-                  child: const Icon(Icons.my_location_rounded),
+                  child: _isLocating
+                      ? SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: ext.primary,
+                          ),
+                        )
+                      : Icon(
+                          _userGpsPosition != null
+                              ? Icons.my_location_rounded
+                              : Icons.location_searching_rounded,
+                        ),
                 ),
                 const SizedBox(height: SellOxSpacing.sm),
                 FilledButton.icon(

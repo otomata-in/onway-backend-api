@@ -489,9 +489,18 @@ export const AiJobStatus = AiJobStatusSchema.enum;
 // Boosts & Payments Enums (00 §5 + DEC-001 PCC-05-Enums)
 // ============================================================================
 
-export const BoostPlanSchema = z.enum(['BOOST_3D', 'BOOST_7D', 'TOP_7D']);
+export const BoostPlanSchema = z.enum([
+  'BOOST_3D',
+  'BOOST_7D',
+  'TOP_7D',
+  'REFERRAL_5D',
+]);
 export type BoostPlan = z.infer<typeof BoostPlanSchema>;
 export const BoostPlan = BoostPlanSchema.enum;
+
+export const ReferralStatusSchema = z.enum(['PENDING_PHONE', 'QUALIFIED']);
+export type ReferralStatus = z.infer<typeof ReferralStatusSchema>;
+export const ReferralStatus = ReferralStatusSchema.enum;
 
 export const BoostStatusSchema = z.enum([
   'PENDING_PAYMENT',

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
 import 'package:sellox/core/utils/inr_formatter.dart';
+import 'package:sellox/features/me/domain/referral_models.dart';
+import 'package:share_plus/share_plus.dart';
 
 /// Boost plan model aligned to `packages/contracts/src/dto/boosts.ts`
 /// (`P2-APP-09`).
@@ -455,6 +457,365 @@ class SellerPriceDropNudgeCard extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Free 5-Day Referral Boost redemption & invite-to-unlock sheet shown when
+/// `paidBoosts` is disabled (`false` by default). Displays **zero INR pricing**
+/// and either redeems 1 earned boost credit (`boostCreditsAvailable > 0`) or
+/// prompts sharing the referral invite link (`boostCreditsAvailable == 0`).
+class ReferralBoostSheet extends StatefulWidget {
+  const ReferralBoostSheet({
+    super.key,
+    required this.listingTitle,
+    required this.referralSummary,
+    this.onRedeemConfirm,
+    this.onShareInvite,
+    this.onViewMilestones,
+    this.locale = const Locale('en'),
+  });
+
+  static const Key redeemButtonKey =
+      ValueKey<String>('referral_boost_redeem_btn');
+  static const Key shareButtonKey =
+      ValueKey<String>('referral_boost_share_btn');
+  static const Key milestonesButtonKey =
+      ValueKey<String>('referral_boost_milestones_btn');
+
+  final String listingTitle;
+  final MeReferralSummary referralSummary;
+  final Future<void> Function()? onRedeemConfirm;
+  final VoidCallback? onShareInvite;
+  final VoidCallback? onViewMilestones;
+  final Locale locale;
+
+  static Future<bool?> show(
+    BuildContext context, {
+    required String listingTitle,
+    required MeReferralSummary referralSummary,
+    required Future<void> Function() onRedeemConfirm,
+    VoidCallback? onShareInvite,
+    VoidCallback? onViewMilestones,
+    Locale locale = const Locale('en'),
+  }) {
+    return showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetContext) => ReferralBoostSheet(
+        listingTitle: listingTitle,
+        referralSummary: referralSummary,
+        locale: locale,
+        onRedeemConfirm: () async {
+          await onRedeemConfirm();
+          if (sheetContext.mounted) {
+            Navigator.of(sheetContext).pop(true);
+          }
+        },
+        onShareInvite: onShareInvite,
+        onViewMilestones: () {
+          Navigator.of(sheetContext).pop(false);
+          onViewMilestones?.call();
+        },
+      ),
+    );
+  }
+
+  @override
+  State<ReferralBoostSheet> createState() => _ReferralBoostSheetState();
+}
+
+class _ReferralBoostSheetState extends State<ReferralBoostSheet> {
+  bool _isRedeeming = false;
+
+  Future<void> _handleRedeem() async {
+    if (_isRedeeming || widget.onRedeemConfirm == null) return;
+    setState(() => _isRedeeming = true);
+    try {
+      await widget.onRedeemConfirm!();
+    } finally {
+      if (mounted) {
+        setState(() => _isRedeeming = false);
+      }
+    }
+  }
+
+  void _handleShare() {
+    if (widget.onShareInvite != null) {
+      widget.onShareInvite!();
+      return;
+    }
+    final isMl = widget.locale.languageCode == 'ml';
+    final msg = widget.referralSummary.shareMessage.resolve(isMl: isMl);
+    Share.share(msg);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isMl = widget.locale.languageCode == 'ml';
+    final surface =
+        isDark ? SellOxColors.surfaceDark : SellOxColors.surfaceLight;
+    final border =
+        isDark ? SellOxColors.borderSubtleDark : SellOxColors.borderSubtleLight;
+    final amberSoft = isDark
+        ? SellOxColors.goldAmberSoftDark
+        : SellOxColors.goldAmberSoftLight;
+    final amberText = isDark
+        ? SellOxColors.goldAmberTextDark
+        : SellOxColors.goldAmberTextLight;
+    final greenSoft = isDark
+        ? SellOxColors.verifiedGreenSoftDark
+        : SellOxColors.verifiedGreenSoftLight;
+    final greenText = isDark
+        ? SellOxColors.verifiedGreenTextDark
+        : SellOxColors.verifiedGreenTextLight;
+
+    final type = SellOxTypography.forLocale(
+      widget.locale,
+      inkPrimary:
+          isDark ? SellOxColors.inkPrimaryDark : SellOxColors.inkPrimaryLight,
+      inkSecondary: isDark
+          ? SellOxColors.inkSecondaryDark
+          : SellOxColors.inkSecondaryLight,
+      inkMuted: isDark ? SellOxColors.inkMutedDark : SellOxColors.inkMutedLight,
+    );
+
+    final summary = widget.referralSummary;
+    final available = summary.boostCreditsAvailable;
+    final days = summary.boostDurationDays > 0 ? summary.boostDurationDays : 5;
+    final hasCredits = available > 0;
+    final progressToBoosts = summary.qualifiedReferralsCount.clamp(0, 3);
+
+    return SafeArea(
+      child: Material(
+        color: surface,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(SellOxRadius.sheet),
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(SellOxSpacing.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              // Header with title + gold Promoted badge (Wrap-safe for 2.0x text scale)
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: SellOxSpacing.sm,
+                runSpacing: SellOxSpacing.xs,
+                children: <Widget>[
+                  Text(
+                    hasCredits
+                        ? (isMl
+                            ? '$days ദിവസത്തെ സൗജന്യ റഫറൽ ബൂസ്റ്റ്'
+                            : '$days-Day Free Referral Boost')
+                        : (isMl
+                            ? 'സൗജന്യ പരസ്യ ബൂസ്റ്റുകൾ നേടൂ!'
+                            : 'Unlock 5 Free 5-Day Ad Boosts by Referring Friends!'),
+                    style: type.h2,
+                    textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+                  ),
+                  PromotedBadge(locale: widget.locale),
+                ],
+              ),
+              const SizedBox(height: SellOxSpacing.xs),
+              Text(
+                widget.listingTitle,
+                style: type.bodySm,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+              ),
+              const SizedBox(height: SellOxSpacing.md),
+
+              if (hasCredits) ...<Widget>[
+                Container(
+                  padding: const EdgeInsets.all(SellOxSpacing.md),
+                  decoration: BoxDecoration(
+                    color: greenSoft,
+                    borderRadius: BorderRadius.circular(SellOxRadius.md),
+                    border: Border.all(
+                      color: SellOxColors.goldAmberRim.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Wrap(
+                        spacing: SellOxSpacing.sm,
+                        runSpacing: SellOxSpacing.xs,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: <Widget>[
+                          Icon(
+                            Icons.rocket_launch_rounded,
+                            size: 20,
+                            color: greenText,
+                          ),
+                          Text(
+                            isMl
+                                ? 'സൗജന്യം · 1 ബൂസ്റ്റ് ക്രെഡിറ്റ് ഉപയോഗിക്കുന്നു · $available ബാക്കി'
+                                : 'FREE · Uses 1 Boost Credit · $available left',
+                            style: type.title.copyWith(color: greenText),
+                            textHeightBehavior:
+                                SellOxTypography.safeTextHeightBehavior,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: SellOxSpacing.sm),
+                      Text(
+                        isMl
+                            ? 'നിങ്ങളുടെ പരസ്യത്തിന് $days മുഴുവൻ ദിവസത്തേക്ക് ഗോൾഡ് Promoted ബാഡ്ജും തിരച്ചിലിൽ മുൻഗണനയും ലഭിക്കും.'
+                            : 'Your ad gets the gold Promoted badge & top placement in browse and search for $days full days.',
+                        style: type.bodySm,
+                        textHeightBehavior:
+                            SellOxTypography.safeTextHeightBehavior,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: SellOxSpacing.sm),
+                Text(
+                  PromotedBadge.pageCapNotice(locale: widget.locale),
+                  style: type.caption,
+                  textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+                ),
+                const SizedBox(height: SellOxSpacing.lg),
+                FilledButton.icon(
+                  key: ReferralBoostSheet.redeemButtonKey,
+                  onPressed: _isRedeeming ? null : _handleRedeem,
+                  style: FilledButton.styleFrom(
+                    minimumSize:
+                        const Size(double.infinity, SellOxSpacing.touchMin),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: SellOxSpacing.md,
+                      vertical: SellOxSpacing.md,
+                    ),
+                  ),
+                  icon: _isRedeeming
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.bolt_rounded),
+                  label: Text(
+                    isMl
+                        ? '$days ദിവസത്തെ സൗജന്യ ബൂസ്റ്റ് സജീവമാക്കുക'
+                        : 'Activate $days-Day Free Boost',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ] else ...<Widget>[
+                Container(
+                  padding: const EdgeInsets.all(SellOxSpacing.md),
+                  decoration: BoxDecoration(
+                    color: amberSoft,
+                    borderRadius: BorderRadius.circular(SellOxRadius.md),
+                    border: Border.all(color: border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        isMl
+                            ? '3 സുഹൃത്തുക്കളെ Sell-Ox-ലേക്ക് ക്ഷണിക്കൂ — 5 ദിവസത്തെ 5 സൗജന്യ Promoted ബൂസ്റ്റുകൾ നേടൂ!'
+                            : 'Refer 3 verified friends to unlock 5 free 5-day Promoted boosts with top local visibility.',
+                        style: type.bodySm.copyWith(color: amberText),
+                        textHeightBehavior:
+                            SellOxTypography.safeTextHeightBehavior,
+                      ),
+                      const SizedBox(height: SellOxSpacing.md),
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        spacing: SellOxSpacing.sm,
+                        runSpacing: SellOxSpacing.xs,
+                        children: <Widget>[
+                          Text(
+                            isMl
+                                ? '$progressToBoosts / 3 സുഹൃത്തുക്കൾ ചേർന്നു'
+                                : '$progressToBoosts / 3 friends referred',
+                            style: type.title.copyWith(
+                              color: amberText,
+                              fontFeatures: const <FontFeature>[
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                            textHeightBehavior:
+                                SellOxTypography.safeTextHeightBehavior,
+                          ),
+                          Text(
+                            summary.referralCode,
+                            style: type.mono.copyWith(
+                              color: amberText,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: SellOxSpacing.sm),
+                      ClipRRect(
+                        borderRadius:
+                            BorderRadius.circular(SellOxRadius.pill),
+                        child: LinearProgressIndicator(
+                          value: (progressToBoosts / 3).clamp(0.0, 1.0),
+                          minHeight: 8,
+                          backgroundColor: surface,
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            SellOxColors.goldAmber,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: SellOxSpacing.lg),
+                FilledButton.icon(
+                  key: ReferralBoostSheet.shareButtonKey,
+                  onPressed: _handleShare,
+                  style: FilledButton.styleFrom(
+                    minimumSize:
+                        const Size(double.infinity, SellOxSpacing.touchMin),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: SellOxSpacing.md,
+                      vertical: SellOxSpacing.md,
+                    ),
+                  ),
+                  icon: const Icon(Icons.share_rounded),
+                  label: Text(
+                    isMl
+                        ? 'ഇപ്പോൾ ക്ഷണ ലിങ്ക് പങ്കിടുക'
+                        : 'Share Invite Link Now',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                const SizedBox(height: SellOxSpacing.sm),
+                OutlinedButton.icon(
+                  key: ReferralBoostSheet.milestonesButtonKey,
+                  onPressed: widget.onViewMilestones,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize:
+                        const Size(double.infinity, SellOxSpacing.touchMin),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: SellOxSpacing.md,
+                      vertical: SellOxSpacing.md,
+                    ),
+                  ),
+                  icon: const Icon(Icons.emoji_events_outlined),
+                  label: Text(
+                    isMl
+                        ? 'റഫറൽ നേട്ടങ്ങൾ കാണുക'
+                        : 'View Referral Milestones',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
