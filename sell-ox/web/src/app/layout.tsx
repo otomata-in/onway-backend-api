@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { WebTopNav } from '../components/WebTopNav';
 import { SELLOX_CANONICAL_ORIGIN } from '../lib/seoMetadata';
 
 export const metadata: Metadata = {
@@ -121,70 +122,7 @@ export default function RootLayout({
               </Link>
             </div>
 
-            <nav aria-label="Primary Marketplace Navigation">
-              <ul
-                style={{
-                  listStyle: 'none',
-                  margin: 0,
-                  padding: 0,
-                  display: 'flex',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: '10px',
-                }}
-              >
-                <li>
-                  <Link
-                    href="/"
-                    style={{
-                      padding: '8px 14px',
-                      borderRadius: '8px',
-                      textDecoration: 'none',
-                      color: '#0F172A',
-                      backgroundColor: '#F1F5F9',
-                      border: '1px solid #CBD5E1',
-                      fontSize: '14px',
-                      fontWeight: 600,
-                    }}
-                  >
-                    Explore Marketplace
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/?view=map"
-                    style={{
-                      padding: '8px 14px',
-                      borderRadius: '8px',
-                      textDecoration: 'none',
-                      color: '#0F172A',
-                      backgroundColor: '#F1F5F9',
-                      border: '1px solid #CBD5E1',
-                      fontSize: '14px',
-                      fontWeight: 600,
-                    }}
-                  >
-                    Neighbourhood Map
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/developers"
-                    style={{
-                      padding: '8px 14px',
-                      borderRadius: '8px',
-                      textDecoration: 'none',
-                      color: '#FFFFFF',
-                      backgroundColor: '#1E3A8A',
-                      fontSize: '14px',
-                      fontWeight: 600,
-                    }}
-                  >
-                    Developers &amp; Public API
-                  </Link>
-                </li>
-              </ul>
-            </nav>
+            <WebTopNav />
           </div>
         </header>
 

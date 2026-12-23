@@ -15,6 +15,8 @@ import {
   redactToPublicListingDto,
   type ApiErrorDetail,
   type ErrorCode,
+  type ListingCardDto,
+  type ListingDetailDto,
   type LocalityDto,
   type LocalitySearchQuery,
   type ModeKey,
@@ -24,6 +26,7 @@ import {
   type PublicListingDto,
   type PublicListingsQuery,
   type PublicListingsResponse,
+  type SortOrder,
 } from '@sellox/contracts';
 import { z } from 'zod';
 
@@ -861,6 +864,109 @@ export function sanitizePublicListingForWeb(
   return assertZeroPiiPublicListing(redacted);
 }
 
+/**
+ * Infers Indian state name from district when mapping consumer `/v1/*`
+ * `ListingCardDto` / `ListingDetailDto` records (which omit `state`) into
+ * `PublicListingDto`.
+ */
+export function inferStateFromDistrict(
+  district: string | undefined | null,
+): string {
+  const norm = district?.trim().toLowerCase() ?? '';
+  if (!norm) {
+    return 'Kerala';
+  }
+  const hubMatch = MULTI_CITY_HUBS.find(
+    (h) => h.district.toLowerCase() === norm || h.label.toLowerCase() === norm,
+  );
+  if (hubMatch) {
+    return hubMatch.state;
+  }
+  if (norm.includes('coimbatore') || norm.includes('chennai') || norm.includes('madurai')) {
+    return 'Tamil Nadu';
+  }
+  if (norm.includes('bengaluru') || norm.includes('bangalore') || norm.includes('mysuru')) {
+    return 'Karnataka';
+  }
+  return 'Kerala';
+}
+
+/**
+ * Maps an anonymous consumer `/v1/search` (`ListingCardDto`) or
+ * `/v1/listings/:id` (`ListingDetailDto`) payload into a zero-PII
+ * `PublicListingDto` verified through `sanitizePublicListingForWeb` &
+ * `assertZeroPiiPublicListing`.
+ */
+export function mapConsumerListingToPublicListingDto(
+  rawInput: ListingCardDto | ListingDetailDto | Readonly<Record<string, unknown>>,
+): PublicListingDto {
+  const raw = rawInput as Record<string, unknown>;
+  const rawSeller =
+    typeof raw['seller'] === 'object' && raw['seller'] !== null
+      ? (raw['seller'] as Record<string, unknown>)
+      : {};
+  const id = typeof raw['id'] === 'string' ? raw['id'] : '';
+  const district =
+    typeof raw['district'] === 'string' ? raw['district'] : 'Thiruvananthapuram';
+  const state =
+    typeof raw['state'] === 'string' && raw['state'].trim().length > 0
+      ? raw['state']
+      : inferStateFromDistrict(district);
+  const publishedAt =
+    typeof raw['publishedAt'] === 'string' ? raw['publishedAt'] : null;
+  const createdAt =
+    typeof raw['createdAt'] === 'string' ? raw['createdAt'] : null;
+  const locationPrecision =
+    raw['locationPrecision'] === 'EXACT' ? 'EXACT' : 'APPROXIMATE';
+
+  const normalizedPayload: Record<string, unknown> = {
+    ...raw,
+    apiVersion: 'v1',
+    state,
+    publishedAt,
+    expiresAt:
+      typeof raw['expiresAt'] === 'string' ? raw['expiresAt'] : null,
+    attributes:
+      typeof raw['attributes'] === 'object' &&
+      raw['attributes'] !== null &&
+      !Array.isArray(raw['attributes'])
+        ? raw['attributes']
+        : {},
+    cardSpecs: Array.isArray(raw['cardSpecs']) ? raw['cardSpecs'] : [],
+    locationPrecision,
+    hasBoundary: Boolean(raw['hasBoundary']),
+    boundary:
+      locationPrecision === 'EXACT' &&
+      typeof raw['boundary'] === 'object' &&
+      raw['boundary'] !== null
+        ? raw['boundary']
+        : null,
+    canonicalWebUrl:
+      typeof raw['canonicalWebUrl'] === 'string'
+        ? raw['canonicalWebUrl']
+        : id
+          ? `https://sellox.app/listing/${encodeURIComponent(id)}`
+          : undefined,
+    seller: {
+      ...rawSeller,
+      ratingCount:
+        typeof rawSeller['ratingCount'] === 'number'
+          ? rawSeller['ratingCount']
+          : 0,
+      memberSince:
+        typeof rawSeller['memberSince'] === 'string'
+          ? rawSeller['memberSince']
+          : publishedAt ?? createdAt ?? '2025-01-01T00:00:00.000Z',
+      isProSeller:
+        typeof rawSeller['isProSeller'] === 'boolean'
+          ? rawSeller['isProSeller']
+          : false,
+    },
+  };
+
+  return sanitizePublicListingForWeb(normalizedPayload);
+}
+
 export class WebApiHttpError extends Error {
   public readonly status: number;
   public readonly code: ErrorCode | 'INTERNAL_ERROR';
@@ -911,12 +1017,17 @@ export class WebApiClient {
   public constructor(options: WebApiClientOptions = {}) {
     const rawBase =
       options.baseUrl ??
-      process.env['NEXT_PUBLIC_API_BASE_URL'] ??
       process.env['SELLOX_API_BASE_URL'] ??
+      process.env['API_INTERNAL_BASE_URL'] ??
+      process.env['NEXT_PUBLIC_API_BASE_URL'] ??
       DEFAULT_WEB_API_BASE_URL;
     this.baseUrl = rawBase.replace(/\/+$/, '');
-    this.publicApiKey =
+    const resolvedKey =
       options.publicApiKey ?? process.env['SELLOX_PUBLIC_WEB_API_KEY'];
+    this.publicApiKey =
+      resolvedKey && resolvedKey.trim().length > 0
+        ? resolvedKey.trim()
+        : undefined;
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch;
     this.timeoutMs = options.timeoutMs ?? 2500;
   }
@@ -1123,14 +1234,99 @@ export class WebApiClient {
   }
 
   /**
-   * SSR Discovery loader with graceful offline fixture fallback so `next build`
-   * and static/edge previews succeed deterministically even when `api/` (:4100)
-   * is offline.
+   * Anonymous consumer `/v1/search` call used by SSR web discovery when
+   * `SELLOX_PUBLIC_WEB_API_KEY` is unset. Maps every `ListingCardDto` cleanly
+   * into a zero-PII `PublicListingDto`.
+   */
+  public async listConsumerSearchListings(
+    params: {
+      readonly mode?: ModeKey;
+      readonly q?: string;
+      readonly lat?: number;
+      readonly lng?: number;
+      readonly radiusKm?: number;
+      readonly priceMin?: number;
+      readonly priceMax?: number;
+      readonly sort?: SortOrder;
+      readonly limit?: number;
+    } = {},
+    acceptLanguage?: string,
+  ): Promise<readonly PublicListingDto[]> {
+    const searchEnvelopeSchema = z.object({
+      data: z.array(z.record(z.string(), z.unknown())),
+    });
+    return this.requestJson({
+      method: 'GET',
+      path: '/v1/search',
+      query: {
+        mode: params.mode ?? 'all',
+        q: params.q,
+        lat: params.lat,
+        lng: params.lng,
+        radiusKm: params.radiusKm,
+        priceMin: params.priceMin,
+        priceMax: params.priceMax,
+        sort: params.sort,
+        limit: params.limit ?? 20,
+      },
+      ...(acceptLanguage ? { acceptLanguage } : {}),
+      parse: (raw) => {
+        const parsed = searchEnvelopeSchema.parse(raw);
+        return parsed.data.map((card) => mapConsumerListingToPublicListingDto(card));
+      },
+    });
+  }
+
+  /**
+   * Anonymous consumer `/v1/modes` call used when `SELLOX_PUBLIC_WEB_API_KEY` is unset.
+   */
+  public async listConsumerModes(
+    acceptLanguage?: string,
+  ): Promise<readonly ModeSummaryDto[]> {
+    const envelopeSchema = apiSuccessSchema(z.array(ModeSummaryDtoSchema));
+    return this.requestJson({
+      method: 'GET',
+      path: '/v1/modes',
+      ...(acceptLanguage ? { acceptLanguage } : {}),
+      parse: (raw) => envelopeSchema.parse(raw).data,
+    });
+  }
+
+  /**
+   * Anonymous consumer `/v1/listings/:id` call used when `SELLOX_PUBLIC_WEB_API_KEY`
+   * is unset. Maps `ListingDetailDto` into a zero-PII `PublicListingDto`.
+   */
+  public async getConsumerListing(
+    idOrCode: string,
+    acceptLanguage?: string,
+  ): Promise<PublicListingDto> {
+    const { id } = PublicListingIdParamSchema.parse({ id: idOrCode });
+    const envelopeSchema = apiSuccessSchema(z.record(z.string(), z.unknown()));
+    return this.requestJson({
+      method: 'GET',
+      path: `/v1/listings/${encodeURIComponent(id)}`,
+      ...(acceptLanguage ? { acceptLanguage } : {}),
+      parse: (raw) => {
+        const detail = envelopeSchema.parse(raw).data;
+        return mapConsumerListingToPublicListingDto(detail);
+      },
+    });
+  }
+
+  /**
+   * SSR Discovery loader:
+   * - Uses `/public/v1/listings` + `/public/v1/modes` when `this.publicApiKey` is set.
+   * - Otherwise calls anonymous consumer `/v1/search` + `/v1/modes` directly so live
+   *   API data loads even when `SELLOX_PUBLIC_WEB_API_KEY` is unset!
+   * - Gracefully falls back to `FALLBACK_PUBLIC_LISTINGS` only when the API is unreachable.
    */
   public async loadMarketplaceDiscovery(params: {
     readonly mode?: ModeKey;
     readonly city?: WebCityKey | 'all';
     readonly q?: string;
+    readonly sort?: SortOrder;
+    readonly minPriceInr?: number;
+    readonly maxPriceInr?: number;
     readonly acceptLanguage?: string;
   } = {}): Promise<MarketplaceDiscoveryResult> {
     const selectedMode = params.mode ?? 'all';
@@ -1139,23 +1335,97 @@ export class WebApiClient {
         ? resolveCityHub(params.city)
         : null;
     const searchQuery = params.q?.trim() || undefined;
+    const minPriceInr =
+      params.minPriceInr !== undefined && Number.isFinite(params.minPriceInr) && params.minPriceInr >= 0
+        ? Math.floor(params.minPriceInr)
+        : undefined;
+    const maxPriceInr =
+      params.maxPriceInr !== undefined && Number.isFinite(params.maxPriceInr) && params.maxPriceInr >= 0
+        ? Math.floor(params.maxPriceInr)
+        : undefined;
+    const effectiveSort: SortOrder | undefined =
+      params.sort &&
+      (minPriceInr === undefined || maxPriceInr === undefined || minPriceInr <= maxPriceInr)
+        ? params.sort
+        : undefined;
 
     try {
-      const [listingsResp, modes] = await Promise.all([
-        this.listPublicListings(
+      if (this.publicApiKey) {
+        const nearestAnchor =
+          effectiveSort === 'nearest' && !cityFilter
+            ? MULTI_CITY_HUBS[0]!.locality.center
+            : null;
+        const [listingsResp, modes] = await Promise.all([
+          this.listPublicListings(
+            {
+              ...(selectedMode !== 'all' ? { mode: selectedMode } : {}),
+              ...(cityFilter ? { district: cityFilter.district } : {}),
+              ...(nearestAnchor
+                ? { lat: nearestAnchor.lat, lng: nearestAnchor.lng, radiusKm: 50 }
+                : {}),
+              ...(searchQuery ? { q: searchQuery } : {}),
+              ...(minPriceInr !== undefined ? { minPriceInr } : {}),
+              ...(maxPriceInr !== undefined &&
+              (minPriceInr === undefined || maxPriceInr >= minPriceInr)
+                ? { maxPriceInr }
+                : {}),
+              ...(effectiveSort ? { sort: effectiveSort } : {}),
+              limit: 20,
+            },
+            params.acceptLanguage,
+          ),
+          this.listPublicModes(params.acceptLanguage),
+        ]);
+        return {
+          listings: listingsResp.items,
+          modes,
+          localities: MULTI_CITY_HUBS.map((hub) => hub.locality),
+          source: 'live_api',
+        };
+      }
+
+      const geoOrigin = cityFilter
+        ? {
+            lat: cityFilter.locality.center.lat,
+            lng: cityFilter.locality.center.lng,
+            radiusKm: 35,
+          }
+        : effectiveSort === 'nearest'
+          ? {
+              lat: MULTI_CITY_HUBS[0]!.locality.center.lat,
+              lng: MULTI_CITY_HUBS[0]!.locality.center.lng,
+              radiusKm: 100,
+            }
+          : null;
+
+      const [consumerListings, consumerModes] = await Promise.all([
+        this.listConsumerSearchListings(
           {
-            ...(selectedMode !== 'all' ? { mode: selectedMode } : {}),
-            ...(cityFilter ? { district: cityFilter.district } : {}),
+            mode: selectedMode,
             ...(searchQuery ? { q: searchQuery } : {}),
+            ...(geoOrigin
+              ? {
+                  lat: geoOrigin.lat,
+                  lng: geoOrigin.lng,
+                  radiusKm: geoOrigin.radiusKm,
+                }
+              : {}),
+            ...(minPriceInr !== undefined ? { priceMin: minPriceInr } : {}),
+            ...(maxPriceInr !== undefined &&
+            (minPriceInr === undefined || maxPriceInr >= minPriceInr)
+              ? { priceMax: maxPriceInr }
+              : {}),
+            ...(effectiveSort ? { sort: effectiveSort } : {}),
             limit: 20,
           },
           params.acceptLanguage,
         ),
-        this.listPublicModes(params.acceptLanguage),
+        this.listConsumerModes(params.acceptLanguage),
       ]);
+
       return {
-        listings: listingsResp.items,
-        modes,
+        listings: consumerListings,
+        modes: consumerModes,
         localities: MULTI_CITY_HUBS.map((hub) => hub.locality),
         source: 'live_api',
       };
@@ -1171,6 +1441,12 @@ export class WebApiClient {
         ) {
           return false;
         }
+        if (minPriceInr !== undefined && item.price.amountInr < minPriceInr) {
+          return false;
+        }
+        if (maxPriceInr !== undefined && item.price.amountInr > maxPriceInr) {
+          return false;
+        }
         if (searchQuery) {
           const needle = searchQuery.toLowerCase();
           const haystack = `${item.title} ${item.description ?? ''} ${item.localityName} ${item.district}`.toLowerCase();
@@ -1181,8 +1457,19 @@ export class WebApiClient {
         return true;
       });
 
+      const sortedFallback = [...filteredFallback];
+      if (effectiveSort === 'price_asc') {
+        sortedFallback.sort((a, b) => a.price.amountInr - b.price.amountInr);
+      } else if (effectiveSort === 'price_desc') {
+        sortedFallback.sort((a, b) => b.price.amountInr - a.price.amountInr);
+      } else if (effectiveSort === 'newest') {
+        sortedFallback.sort((a, b) =>
+          (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''),
+        );
+      }
+
       return {
-        listings: filteredFallback,
+        listings: sortedFallback,
         modes: FALLBACK_PUBLIC_MODES,
         localities: MULTI_CITY_HUBS.map((hub) => hub.locality),
         source: 'ssr_fallback',
@@ -1191,8 +1478,10 @@ export class WebApiClient {
   }
 
   /**
-   * SSR Listing Detail loader by UUID or `SX-*` publicCode with graceful
-   * offline fallback to verified fixtures.
+   * SSR Listing Detail loader by UUID or `SX-*` publicCode:
+   * - Calls `/public/v1/listings/:id` when `this.publicApiKey` is set.
+   * - Calls anonymous consumer `/v1/listings/:id` when `this.publicApiKey` is unset.
+   * - Falls back to verified fixtures only when the API is unreachable.
    */
   public async loadListingDetail(
     idOrCode: string,
@@ -1207,10 +1496,9 @@ export class WebApiClient {
     }
 
     try {
-      const liveListing = await this.getPublicListing(
-        normalized,
-        acceptLanguage,
-      );
+      const liveListing = this.publicApiKey
+        ? await this.getPublicListing(normalized, acceptLanguage)
+        : await this.getConsumerListing(normalized, acceptLanguage);
       return { listing: liveListing, source: 'live_api' };
     } catch (err) {
       if (err instanceof WebApiHttpError && err.status === 404) {

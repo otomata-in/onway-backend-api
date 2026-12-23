@@ -1,7 +1,7 @@
 # Sell-Ox — Live Execution Status Board (`STATUS.md`)
 
-> **Current Gate:** `All 4 Roadmap Phases (Phases 0–4, Waves W0–W12) 100% Green: 49/49 Turbo Tasks (build/typecheck/lint/test across 12 TS packages) + Flutter 0 issues / 282/282 tests + OpenAPI/Dart Synced`  
-> **Active Wave:** `CI / External Hardware & Legal Sign-Offs Only (k6, gitleaks CLI, oasdiff CLI, Patrol emulator, Lighthouse CLI, RBI PA sign-off)`  
+> **Current Gate:** `All 4 Roadmap Phases (Phases 0–4) + Full 16-Route Consumer Web Marketplace Deployed Live on Staging VPS (http://193.203.163.77)`  
+> **Active Wave:** `Live Staging Testing on VPS (193.203.163.77) · Remaining: Flutter P2–P4 Screen Wiring/APK, Non-Media Worker Prisma Adapters & Pre-Prod TLS/Keys`  
 > **Last Updated:** `2026-12-23`  
 > **Authoritative Backlog:** [../15_WORK_BREAKDOWN.md](../15_WORK_BREAKDOWN.md)  
 > **Decision Ledger:** [./DECISIONS.md](./DECISIONS.md)  

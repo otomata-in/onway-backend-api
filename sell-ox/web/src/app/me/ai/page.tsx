@@ -1,0 +1,1946 @@
+'use client';
+
+import type {
+  AgentActionKind,
+  ConnectedOAuthClientDto,
+  ConnectedOAuthClientsResponse,
+  CreatedPatTokenResponse,
+  CreatedPublicApiKeyResponse,
+  McpAuditEntryDto,
+  McpClientApprovalRule,
+  McpClientPolicyDto,
+  McpStatusDto,
+  PatTokenSummaryDto,
+  Phase1McpReadScope,
+  PublicApiKeyDto,
+  PublicApiKeysListResponse,
+  PublicApiScope,
+  PublicApiTier,
+} from '@sellox/contracts';
+import Link from 'next/link';
+import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ConsumerApiError,
+  apiFetch,
+  readWebSession,
+  subscribeWebSession,
+  type WebAuthSession,
+} from '../../../lib/consumerApi';
+
+interface McpClientPoliciesListResponse {
+  readonly policies: readonly McpClientPolicyDto[];
+}
+
+const PAT_READ_SCOPES: readonly {
+  readonly scope: Phase1McpReadScope;
+  readonly label: string;
+}[] = [
+  { scope: 'listings:read', label: 'listings:read — Search & inspect hyperlocal listings' },
+  { scope: 'market:read', label: 'market:read — Fair-price bands & neighbourhood trends' },
+  { scope: 'account:read', label: 'account:read — Read watchlist, saved alerts & own inventory' },
+];
+
+const PUBLIC_KEY_SCOPES: readonly PublicApiScope[] = [
+  'public:listings:read',
+  'public:catalog:read',
+  'public:partners:quotes',
+  'public:partners:webhooks',
+];
+
+const APPROVAL_RULES: readonly McpClientApprovalRule[] = [
+  'ALWAYS_ASK',
+  'ALLOW_LOW_RISK',
+  'NEVER_ALLOW',
+];
+
+const ACTION_KINDS: readonly AgentActionKind[] = [
+  'PUBLISH_LISTING',
+  'UPDATE_LISTING',
+  'MARK_SOLD',
+  'RENEW_LISTING',
+  'SEND_OFFER',
+  'ASK_QUESTION',
+  'SEND_MESSAGE',
+];
+
+type SnippetHost = 'claude_desktop' | 'gemini_cli' | 'cursor' | 'vscode';
+
+export default function ConnectYourAiPage() {
+  const [session, setSession] = useState<WebAuthSession | null>(null);
+  const [hydrated, setHydrated] = useState(false);
+  const [originMcpUrl, setOriginMcpUrl] = useState('https://sellox.app/mcp');
+
+  const [mcpStatus, setMcpStatus] = useState<McpStatusDto | null>(null);
+  const [patTokens, setPatTokens] = useState<PatTokenSummaryDto[]>([]);
+  const [oauthClients, setOauthClients] = useState<ConnectedOAuthClientDto[]>([]);
+  const [clientPolicies, setClientPolicies] = useState<McpClientPolicyDto[]>([]);
+  const [publicKeys, setPublicKeys] = useState<PublicApiKeyDto[]>([]);
+  const [auditEntries, setAuditEntries] = useState<McpAuditEntryDto[]>([]);
+  const [auditToolFilter, setAuditToolFilter] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  // Mint PAT form + ephemeral RAM-only plaintext secret
+  const [patName, setPatName] = useState('');
+  const [patScopes, setPatScopes] = useState<Phase1McpReadScope[]>([
+    'listings:read',
+    'market:read',
+    'account:read',
+  ]);
+  const [patExpiryDays, setPatExpiryDays] = useState<number>(90);
+  const [mintingPat, setMintingPat] = useState(false);
+  const [ephemeralPatPlaintext, setEphemeralPatPlaintext] = useState<string | null>(null);
+
+  // Mint Public REST API Developer Key + ephemeral RAM-only plaintext secret
+  const [pubKeyName, setPubKeyName] = useState('');
+  const [pubKeyTier, setPubKeyTier] = useState<PublicApiTier>('SANDBOX');
+  const [pubKeyScopes, setPubKeyScopes] = useState<PublicApiScope[]>([
+    'public:listings:read',
+    'public:catalog:read',
+  ]);
+  const [pubKeyExpiryDays, setPubKeyExpiryDays] = useState<number>(90);
+  const [mintingPubKey, setMintingPubKey] = useState(false);
+  const [ephemeralPubKeyPlaintext, setEphemeralPubKeyPlaintext] = useState<string | null>(null);
+
+  // Per-client policy custom upsert
+  const [policyClientIdInput, setPolicyClientIdInput] = useState('');
+  const [policyDefaultRuleInput, setPolicyDefaultRuleInput] =
+    useState<McpClientApprovalRule>('ALLOW_LOW_RISK');
+  const [policyOverrideKind, setPolicyOverrideKind] =
+    useState<AgentActionKind>('SEND_OFFER');
+  const [policyOverrideRule, setPolicyOverrideRule] =
+    useState<McpClientApprovalRule>('ALWAYS_ASK');
+  const [includeKindOverride, setIncludeKindOverride] = useState(false);
+  const [savingPolicyClientId, setSavingPolicyClientId] = useState<string | null>(null);
+
+  // Ready-to-copy snippets
+  const [activeSnippetHost, setActiveSnippetHost] = useState<SnippetHost>('claude_desktop');
+  const [injectMintedPatInSnippets, setInjectMintedPatInSnippets] = useState(false);
+  const [copiedTag, setCopiedTag] = useState<string | null>(null);
+
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location?.origin) {
+      setOriginMcpUrl(`${window.location.origin}/mcp`);
+    }
+    setSession(readWebSession());
+    setHydrated(true);
+    return subscribeWebSession(() => {
+      setSession(readWebSession());
+    });
+  }, []);
+
+  const copyToClipboard = async (text: string, tag: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedTag(tag);
+      setTimeout(() => {
+        setCopiedTag((prev) => (prev === tag ? null : prev));
+      }, 2200);
+    } catch {
+      setErrorMsg('Clipboard access failed — please select and copy manually.');
+    }
+  };
+
+  const loadAllAiConnectData = useCallback(async (toolFilter?: string) => {
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const [statusRes, patsRes, clientsRes, policiesRes, pubKeysRes, activityRes] =
+        await Promise.all([
+          apiFetch<McpStatusDto>('/v1/me/mcp-status'),
+          apiFetch<PatTokenSummaryDto[]>('/v1/me/api-tokens'),
+          apiFetch<ConnectedOAuthClientsResponse>('/v1/me/mcp-clients').catch(() => ({
+            clients: [],
+          })),
+          apiFetch<McpClientPoliciesListResponse>('/v1/me/mcp-client-policies').catch(() => ({
+            policies: [],
+          })),
+          apiFetch<PublicApiKeysListResponse>('/v1/me/public-api-keys').catch(() => ({
+            items: [],
+          })),
+          apiFetch<McpAuditEntryDto[]>('/v1/me/mcp-activity', {
+            query: {
+              limit: 25,
+              ...(toolFilter && toolFilter.trim().length > 0
+                ? { tool: toolFilter.trim() }
+                : {}),
+            },
+          }).catch(() => []),
+        ]);
+
+      setMcpStatus(statusRes);
+      setPatTokens(Array.isArray(patsRes) ? patsRes : []);
+      setOauthClients(Array.isArray(clientsRes?.clients) ? [...clientsRes.clients] : []);
+      setClientPolicies(Array.isArray(policiesRes?.policies) ? [...policiesRes.policies] : []);
+      setPublicKeys(Array.isArray(pubKeysRes?.items) ? [...pubKeysRes.items] : []);
+      setAuditEntries(Array.isArray(activityRes) ? activityRes : []);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ConsumerApiError
+          ? err.message
+          : 'Failed to load MCP & Developer Key configuration.',
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (session) {
+      void loadAllAiConnectData();
+    }
+  }, [session, loadAllAiConnectData]);
+
+  const togglePatScope = (scope: Phase1McpReadScope) => {
+    setPatScopes((prev) =>
+      prev.includes(scope)
+        ? prev.length > 1
+          ? prev.filter((s) => s !== scope)
+          : prev
+        : [...prev, scope],
+    );
+  };
+
+  const togglePubKeyScope = (scope: PublicApiScope) => {
+    setPubKeyScopes((prev) =>
+      prev.includes(scope)
+        ? prev.length > 1
+          ? prev.filter((s) => s !== scope)
+          : prev
+        : [...prev, scope],
+    );
+  };
+
+  const handleMintPat = async (e: FormEvent) => {
+    e.preventDefault();
+    setMintingPat(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      const created = await apiFetch<CreatedPatTokenResponse>('/v1/me/api-tokens', {
+        method: 'POST',
+        body: {
+          name: patName.trim() || 'My AI Assistant PAT',
+          scopes: patScopes,
+          expiresInDays: patExpiryDays,
+        },
+      });
+      // Store plaintext ONLY in ephemeral React component RAM — never in storage!
+      setEphemeralPatPlaintext(created.plaintextToken);
+      setPatName('');
+      setSuccessMsg(
+        `Minted PAT "${created.name}" (${created.tokenPrefix}…). Copy the secret now — it is shown once only!`,
+      );
+      await loadAllAiConnectData(auditToolFilter);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ConsumerApiError
+          ? err.message
+          : 'Could not mint Personal Access Token.',
+      );
+    } finally {
+      setMintingPat(false);
+    }
+  };
+
+  const handleRevokePat = async (id: string, prefix: string) => {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      await apiFetch(`/v1/me/api-tokens/${id}`, { method: 'DELETE' });
+      setPatTokens((prev) => prev.filter((t) => t.id !== id));
+      setSuccessMsg(`Revoked PAT ${prefix}… and evicted Redis auth cache.`);
+      await loadAllAiConnectData(auditToolFilter);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ConsumerApiError ? err.message : 'Failed to revoke PAT.',
+      );
+    }
+  };
+
+  const handleDisconnectOauthClient = async (clientId: string) => {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      await apiFetch(`/v1/me/mcp-clients/${encodeURIComponent(clientId)}`, {
+        method: 'DELETE',
+      });
+      setSuccessMsg(`Disconnected OAuth client "${clientId}" and revoked tokens.`);
+      await loadAllAiConnectData(auditToolFilter);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ConsumerApiError
+          ? err.message
+          : 'Could not disconnect OAuth MCP client.',
+      );
+    }
+  };
+
+  const handleSaveClientPolicy = async (
+    clientId: string,
+    defaultRule: McpClientApprovalRule,
+    kindOverrides?: Partial<Record<AgentActionKind, McpClientApprovalRule>>,
+  ) => {
+    setSavingPolicyClientId(clientId);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      const updated = await apiFetch<McpClientPolicyDto>(
+        `/v1/me/mcp-client-policies/${encodeURIComponent(clientId)}`,
+        {
+          method: 'PUT',
+          body: {
+            defaultRule,
+            ...(kindOverrides ? { kindOverrides } : {}),
+          },
+        },
+      );
+      setClientPolicies((prev) => {
+        const exists = prev.some((p) => p.clientId === updated.clientId);
+        return exists
+          ? prev.map((p) => (p.clientId === updated.clientId ? updated : p))
+          : [updated, ...prev];
+      });
+      setSuccessMsg(
+        `Saved HITL approval policy (${updated.defaultRule}) for client "${updated.clientName}".`,
+      );
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ConsumerApiError
+          ? err.message
+          : 'Failed to update per-client MCP approval policy.',
+      );
+    } finally {
+      setSavingPolicyClientId(null);
+    }
+  };
+
+  const handleMintPublicKey = async (e: FormEvent) => {
+    e.preventDefault();
+    setMintingPubKey(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      const created = await apiFetch<CreatedPublicApiKeyResponse>(
+        '/v1/me/public-api-keys',
+        {
+          method: 'POST',
+          body: {
+            name: pubKeyName.trim() || 'Sell-Ox Public API Integration',
+            tier: pubKeyTier,
+            scopes: pubKeyScopes,
+            expiresInDays: pubKeyExpiryDays,
+          },
+        },
+      );
+      setEphemeralPubKeyPlaintext(created.plaintextKey);
+      setPubKeyName('');
+      setSuccessMsg(
+        `Issued ${created.tier} Public REST API Key (${created.keyPrefix}…). Copy it now — shown once in RAM!`,
+      );
+      await loadAllAiConnectData(auditToolFilter);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ConsumerApiError
+          ? err.message
+          : 'Could not issue Public REST API Developer Key.',
+      );
+    } finally {
+      setMintingPubKey(false);
+    }
+  };
+
+  const handleRevokePublicKey = async (id: string, prefix: string) => {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      await apiFetch(`/v1/me/public-api-keys/${id}`, { method: 'DELETE' });
+      setPublicKeys((prev) =>
+        prev.map((k) => (k.id === id ? { ...k, status: 'REVOKED' } : k)),
+      );
+      setSuccessMsg(`Revoked Public REST API key ${prefix}…`);
+      await loadAllAiConnectData(auditToolFilter);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ConsumerApiError
+          ? err.message
+          : 'Could not revoke Public REST API key.',
+      );
+    }
+  };
+
+  const snippetTokenValue =
+    injectMintedPatInSnippets && ephemeralPatPlaintext
+      ? ephemeralPatPlaintext
+      : 'sx_pat_REPLACE_WITH_YOUR_MINTED_TOKEN';
+
+  const snippetsByHost = useMemo((): Record<
+    SnippetHost,
+    { readonly title: string; readonly fileHint: string; readonly json: string }
+  > => {
+    return {
+      claude_desktop: {
+        title: 'Claude Desktop',
+        fileHint: 'claude_desktop_config.json',
+        json: JSON.stringify(
+          {
+            mcpServers: {
+              sellox: {
+                command: 'npx',
+                args: [
+                  '-y',
+                  'mcp-remote',
+                  originMcpUrl,
+                  '--header',
+                  `Authorization: Bearer ${snippetTokenValue}`,
+                ],
+              },
+            },
+          },
+          null,
+          2,
+        ),
+      },
+      gemini_cli: {
+        title: 'Gemini CLI',
+        fileHint: '~/.gemini/settings.json',
+        json: JSON.stringify(
+          {
+            mcpServers: {
+              sellox: {
+                httpUrl: originMcpUrl,
+                headers: {
+                  Authorization: `Bearer ${snippetTokenValue}`,
+                },
+              },
+            },
+          },
+          null,
+          2,
+        ),
+      },
+      cursor: {
+        title: 'Cursor',
+        fileHint: '.cursor/mcp.json',
+        json: JSON.stringify(
+          {
+            mcpServers: {
+              sellox: {
+                url: originMcpUrl,
+                headers: {
+                  Authorization: `Bearer ${snippetTokenValue}`,
+                },
+              },
+            },
+          },
+          null,
+          2,
+        ),
+      },
+      vscode: {
+        title: 'VS Code',
+        fileHint: '.vscode/mcp.json',
+        json: JSON.stringify(
+          {
+            servers: {
+              sellox: {
+                type: 'http',
+                url: originMcpUrl,
+                headers: {
+                  Authorization: `Bearer ${snippetTokenValue}`,
+                },
+              },
+            },
+          },
+          null,
+          2,
+        ),
+      },
+    };
+  }, [originMcpUrl, snippetTokenValue]);
+
+  const policyByClientId = useMemo(() => {
+    return new Map(clientPolicies.map((p) => [p.clientId, p]));
+  }, [clientPolicies]);
+
+  const quotaPct = mcpStatus
+    ? Math.min(
+        100,
+        Math.round((mcpStatus.quota.dailyUsed / Math.max(1, mcpStatus.quota.dailyLimit)) * 100),
+      )
+    : 0;
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      {/* Hero Banner */}
+      <section
+        style={{
+          backgroundColor: '#0F172A',
+          color: '#F8FAFC',
+          borderRadius: '16px',
+          padding: '26px 28px',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'flex-start',
+          flexWrap: 'wrap',
+          gap: '18px',
+        }}
+      >
+        <div style={{ maxWidth: '760px' }}>
+          <div style={{ fontSize: '12.5px', color: '#93C5FD', fontWeight: 700, marginBottom: '6px' }}>
+            Streamable HTTP MCP · OAuth 2.1 + PKCE S256 · Public OpenAPI 3.1 Keys
+          </div>
+          <h1 style={{ margin: 0, fontSize: '26px', fontWeight: 800 }}>
+            Connect Your AI — Live MCP &amp; Developer Keys
+          </h1>
+          <p style={{ margin: '8px 0 0', fontSize: '14px', color: '#CBD5E1' }}>
+            Mint read-only Personal Access Tokens (<code>sx_pat_*</code>), govern OAuth 2.1 write agents with
+            Human-in-the-Loop approval rules, issue tiered Public REST API keys (<code>sx_pub_test_*</code> /{' '}
+            <code>sx_pub_live_*</code>), and inspect live MCP tool audit trails.
+          </p>
+          <div style={{ marginTop: '10px', fontSize: '13px', color: '#E2E8F0' }}>
+            Live MCP Endpoint:{' '}
+            <code
+              style={{
+                padding: '3px 8px',
+                borderRadius: '6px',
+                backgroundColor: '#1E293B',
+                color: '#93C5FD',
+                fontWeight: 700,
+              }}
+            >
+              {originMcpUrl}
+            </code>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <Link
+            href="/inbox/agent-actions"
+            style={{
+              padding: '9px 14px',
+              borderRadius: '9px',
+              backgroundColor: '#7C2D12',
+              border: '1px solid #F97316',
+              color: '#FFFFFF',
+              fontSize: '13px',
+              fontWeight: 700,
+              textDecoration: 'none',
+            }}
+          >
+            HITL Approvals Inbox
+          </Link>
+          <Link
+            href="/developers"
+            style={{
+              padding: '9px 14px',
+              borderRadius: '9px',
+              backgroundColor: '#1E3A8A',
+              color: '#FFFFFF',
+              fontSize: '13px',
+              fontWeight: 700,
+              textDecoration: 'none',
+            }}
+          >
+            OpenAPI Docs →
+          </Link>
+        </div>
+      </section>
+
+      {/* Ready-to-Copy Client Snippets (Always visible so developers can preview immediately) */}
+      <section
+        aria-labelledby="mcp-snippets-heading"
+        style={{
+          backgroundColor: '#FFFFFF',
+          border: '1px solid #CBD5E1',
+          borderRadius: '16px',
+          padding: '22px 24px',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '12px',
+            marginBottom: '14px',
+          }}
+        >
+          <div>
+            <h2 id="mcp-snippets-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800 }}>
+              Ready-to-Copy MCP Client Configurations
+            </h2>
+            <p style={{ margin: '2px 0 0', fontSize: '13px', color: '#64748B' }}>
+              Dynamically configured for <code>{originMcpUrl}</code> with strict zero-PII redaction.
+            </p>
+          </div>
+
+          {ephemeralPatPlaintext && (
+            <label
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                color: '#047857',
+                cursor: 'pointer',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={injectMintedPatInSnippets}
+                onChange={(e) => setInjectMintedPatInSnippets(e.target.checked)}
+              />
+              Embed freshly minted PAT in snippet
+            </label>
+          )}
+        </div>
+
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
+          {(['claude_desktop', 'gemini_cli', 'cursor', 'vscode'] as const).map((hostKey) => {
+            const active = activeSnippetHost === hostKey;
+            return (
+              <button
+                key={hostKey}
+                type="button"
+                onClick={() => setActiveSnippetHost(hostKey)}
+                style={{
+                  padding: '8px 14px',
+                  borderRadius: '8px',
+                  border: active ? '1px solid #1E3A8A' : '1px solid #CBD5E1',
+                  backgroundColor: active ? '#1E3A8A' : '#F8FAFC',
+                  color: active ? '#FFFFFF' : '#0F172A',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {snippetsByHost[hostKey].title}
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          style={{
+            backgroundColor: '#0F172A',
+            color: '#E2E8F0',
+            borderRadius: '12px',
+            padding: '16px',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: '10px',
+              fontSize: '12.5px',
+              color: '#94A3B8',
+            }}
+          >
+            <span>
+              File: <strong style={{ color: '#F8FAFC' }}>{snippetsByHost[activeSnippetHost].fileHint}</strong>
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                void copyToClipboard(
+                  snippetsByHost[activeSnippetHost].json,
+                  `snippet-${activeSnippetHost}`,
+                )
+              }
+              style={{
+                padding: '6px 12px',
+                borderRadius: '7px',
+                border: '1px solid #3B82F6',
+                backgroundColor: '#1E3A8A',
+                color: '#FFFFFF',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              {copiedTag === `snippet-${activeSnippetHost}` ? 'Copied JSON!' : 'Copy JSON'}
+            </button>
+          </div>
+          <pre
+            style={{
+              margin: 0,
+              overflowX: 'auto',
+              fontSize: '12.5px',
+              lineHeight: 1.5,
+              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+            }}
+          >
+            {snippetsByHost[activeSnippetHost].json}
+          </pre>
+        </div>
+      </section>
+
+      {!hydrated ? (
+        <div style={{ padding: '28px', color: '#475569' }}>Loading authentication state…</div>
+      ) : !session ? (
+        <section
+          style={{
+            backgroundColor: '#FFFFFF',
+            border: '1px solid #CBD5E1',
+            borderRadius: '16px',
+            padding: '32px',
+            textAlign: 'center',
+          }}
+        >
+          <h2 style={{ margin: '0 0 8px', fontSize: '21px', fontWeight: 800 }}>
+            Sign in to mint PATs, manage OAuth AI clients &amp; issue Public API keys
+          </h2>
+          <p style={{ margin: '0 0 18px', color: '#475569', fontSize: '14px' }}>
+            Anonymous MCP discovery supports 30 calls/hour. Sign in to unlock 600 Free / 10,000 Pro daily MCP calls.
+          </p>
+          <Link
+            href="/login"
+            style={{
+              display: 'inline-flex',
+              padding: '10px 20px',
+              borderRadius: '10px',
+              backgroundColor: '#1E3A8A',
+              color: '#FFFFFF',
+              fontWeight: 700,
+              textDecoration: 'none',
+            }}
+          >
+            Sign In
+          </Link>
+        </section>
+      ) : (
+        <>
+          {errorMsg && (
+            <div
+              role="alert"
+              style={{
+                backgroundColor: '#FEF2F2',
+                border: '1px solid #FCA5A5',
+                color: '#991B1B',
+                borderRadius: '12px',
+                padding: '12px 16px',
+                fontSize: '14px',
+                fontWeight: 600,
+              }}
+            >
+              {errorMsg}
+            </div>
+          )}
+
+          {successMsg && (
+            <div
+              role="status"
+              style={{
+                backgroundColor: '#ECFDF5',
+                border: '1px solid #6EE7B7',
+                color: '#065F46',
+                borderRadius: '12px',
+                padding: '12px 16px',
+                fontSize: '14px',
+                fontWeight: 600,
+              }}
+            >
+              {successMsg}
+            </div>
+          )}
+
+          {/* Live MCP Status & Quota Meter */}
+          <section
+            aria-labelledby="mcp-status-heading"
+            style={{
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #CBD5E1',
+              borderRadius: '16px',
+              padding: '22px 24px',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '12px',
+                marginBottom: '16px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                <h2 id="mcp-status-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800 }}>
+                  Live MCP Server Status &amp; Daily Quota
+                </h2>
+                {mcpStatus && (
+                  <span
+                    style={{
+                      padding: '3px 10px',
+                      borderRadius: '999px',
+                      fontSize: '11.5px',
+                      fontWeight: 800,
+                      backgroundColor:
+                        mcpStatus.serverStatus === 'ONLINE'
+                          ? '#ECFDF5'
+                          : mcpStatus.serverStatus === 'DEGRADED'
+                            ? '#FFFBEB'
+                            : '#FEF2F2',
+                      color:
+                        mcpStatus.serverStatus === 'ONLINE'
+                          ? '#047857'
+                          : mcpStatus.serverStatus === 'DEGRADED'
+                            ? '#B45309'
+                            : '#B91C1C',
+                    }}
+                  >
+                    ● {mcpStatus.serverStatus}
+                  </span>
+                )}
+              </div>
+
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => void loadAllAiConnectData(auditToolFilter)}
+                style={{
+                  padding: '7px 13px',
+                  borderRadius: '8px',
+                  border: '1px solid #CBD5E1',
+                  backgroundColor: '#F8FAFC',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  cursor: loading ? 'not-allowed' : 'pointer',
+                }}
+              >
+                {loading ? 'Refreshing…' : 'Refresh Telemetry'}
+              </button>
+            </div>
+
+            {mcpStatus ? (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                  gap: '14px',
+                }}
+              >
+                <div
+                  style={{
+                    padding: '14px',
+                    borderRadius: '12px',
+                    backgroundColor: '#F8FAFC',
+                    border: '1px solid #E2E8F0',
+                  }}
+                >
+                  <div style={{ fontSize: '12px', color: '#64748B', fontWeight: 600 }}>
+                    Daily Tool Calls ({mcpStatus.quota.tier})
+                  </div>
+                  <div style={{ fontSize: '20px', fontWeight: 800, margin: '4px 0 8px' }}>
+                    {mcpStatus.quota.dailyUsed.toLocaleString('en-IN')} /{' '}
+                    {mcpStatus.quota.dailyLimit.toLocaleString('en-IN')}
+                  </div>
+                  <div
+                    style={{
+                      height: '8px',
+                      borderRadius: '999px',
+                      backgroundColor: '#E2E8F0',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: `${quotaPct}%`,
+                        height: '100%',
+                        backgroundColor: quotaPct > 85 ? '#DC2626' : '#1E3A8A',
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    padding: '14px',
+                    borderRadius: '12px',
+                    backgroundColor: '#F8FAFC',
+                    border: '1px solid #E2E8F0',
+                  }}
+                >
+                  <div style={{ fontSize: '12px', color: '#64748B', fontWeight: 600 }}>
+                    Daily Export Rows
+                  </div>
+                  <div style={{ fontSize: '20px', fontWeight: 800, margin: '4px 0' }}>
+                    {mcpStatus.quota.exportsUsedRows.toLocaleString('en-IN')} /{' '}
+                    {mcpStatus.quota.exportsDailyLimitRows.toLocaleString('en-IN')}
+                  </div>
+                  <div style={{ fontSize: '11.5px', color: '#64748B' }}>
+                    Resets {new Date(mcpStatus.quota.resetAt).toLocaleString('en-IN')}
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    padding: '14px',
+                    borderRadius: '12px',
+                    backgroundColor: '#F8FAFC',
+                    border: '1px solid #E2E8F0',
+                  }}
+                >
+                  <div style={{ fontSize: '12px', color: '#64748B', fontWeight: 600 }}>
+                    Active Credentials
+                  </div>
+                  <div style={{ fontSize: '16px', fontWeight: 800, margin: '4px 0' }}>
+                    {mcpStatus.activePatCount} / {mcpStatus.maxActivePatLimit ?? 10} PATs ·{' '}
+                    {mcpStatus.connectedOauthClientsCount} OAuth Clients
+                  </div>
+                  <div style={{ fontSize: '12px', color: '#475569' }}>
+                    OAuth 2.1: <strong>{mcpStatus.oauthEnabled ? 'Enabled' : 'Disabled'}</strong> ·
+                    HITL Writes: <strong>{mcpStatus.writesEnabled ? 'Enabled' : 'Read-Only'}</strong>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div style={{ color: '#64748B', fontSize: '13.5px' }}>Loading MCP quota summary…</div>
+            )}
+          </section>
+
+          {/* Personal Access Tokens (sx_pat_*) */}
+          <section
+            aria-labelledby="pat-section-heading"
+            style={{
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #CBD5E1',
+              borderRadius: '16px',
+              padding: '22px 24px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '18px',
+            }}
+          >
+            <div>
+              <h2 id="pat-section-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800 }}>
+                Personal Access Tokens (<code>sx_pat_*</code>)
+              </h2>
+              <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#64748B' }}>
+                Read-only bearer tokens hashed with SHA-256 at rest. Plaintext is returned once in browser RAM only.
+              </p>
+            </div>
+
+            {ephemeralPatPlaintext && (
+              <div
+                role="alert"
+                style={{
+                  backgroundColor: '#FFFBEB',
+                  border: '2px solid #F59E0B',
+                  borderRadius: '12px',
+                  padding: '16px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px',
+                }}
+              >
+                <div style={{ fontWeight: 800, color: '#92400E', fontSize: '14px' }}>
+                  Copy your new Personal Access Token now — it will never be shown again!
+                </div>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <code
+                    style={{
+                      flex: 1,
+                      minWidth: '240px',
+                      padding: '10px 12px',
+                      borderRadius: '8px',
+                      backgroundColor: '#0F172A',
+                      color: '#6EE7B7',
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      wordBreak: 'break-all',
+                    }}
+                  >
+                    {ephemeralPatPlaintext}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => void copyToClipboard(ephemeralPatPlaintext, 'minted-pat')}
+                    style={{
+                      padding: '9px 16px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      backgroundColor: '#047857',
+                      color: '#FFFFFF',
+                      fontSize: '13px',
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {copiedTag === 'minted-pat' ? 'Copied!' : '1-Click Copy Token'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEphemeralPatPlaintext(null);
+                      setInjectMintedPatInSnippets(false);
+                    }}
+                    style={{
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #CBD5E1',
+                      backgroundColor: '#FFFFFF',
+                      fontSize: '12.5px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Clear from RAM
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Mint PAT Form */}
+            <form
+              onSubmit={(e) => void handleMintPat(e)}
+              style={{
+                backgroundColor: '#F8FAFC',
+                border: '1px solid #E2E8F0',
+                borderRadius: '12px',
+                padding: '16px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '14px',
+              }}
+            >
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                  gap: '12px',
+                }}
+              >
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700 }}>
+                  Token Name
+                  <input
+                    type="text"
+                    required
+                    minLength={2}
+                    maxLength={60}
+                    value={patName}
+                    onChange={(e) => setPatName(e.target.value)}
+                    placeholder="e.g. Claude Desktop MacBook"
+                    style={{
+                      padding: '8px 11px',
+                      borderRadius: '8px',
+                      border: '1px solid #CBD5E1',
+                      fontSize: '13.5px',
+                      backgroundColor: '#FFFFFF',
+                    }}
+                  />
+                </label>
+
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700 }}>
+                  Expiry Window
+                  <select
+                    value={patExpiryDays}
+                    onChange={(e) => setPatExpiryDays(Number(e.target.value))}
+                    style={{
+                      padding: '8px 11px',
+                      borderRadius: '8px',
+                      border: '1px solid #CBD5E1',
+                      fontSize: '13.5px',
+                      backgroundColor: '#FFFFFF',
+                    }}
+                  >
+                    <option value={30}>30 days</option>
+                    <option value={90}>90 days (Recommended)</option>
+                    <option value={180}>180 days</option>
+                    <option value={365}>365 days</option>
+                  </select>
+                </label>
+              </div>
+
+              <fieldset
+                style={{
+                  border: 'none',
+                  margin: 0,
+                  padding: 0,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '6px',
+                }}
+              >
+                <legend style={{ fontSize: '13px', fontWeight: 700, marginBottom: '4px' }}>
+                  Read-Only Scopes (at least 1 required)
+                </legend>
+                {PAT_READ_SCOPES.map((item) => (
+                  <label
+                    key={item.scope}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      fontSize: '13px',
+                      color: '#1E293B',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={patScopes.includes(item.scope)}
+                      onChange={() => togglePatScope(item.scope)}
+                    />
+                    <span>{item.label}</span>
+                  </label>
+                ))}
+              </fieldset>
+
+              <div>
+                <button
+                  type="submit"
+                  disabled={mintingPat}
+                  style={{
+                    padding: '9px 18px',
+                    borderRadius: '9px',
+                    border: 'none',
+                    backgroundColor: '#1E3A8A',
+                    color: '#FFFFFF',
+                    fontSize: '13.5px',
+                    fontWeight: 800,
+                    cursor: mintingPat ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  {mintingPat ? 'Minting sx_pat_*…' : '+ Mint New PAT'}
+                </button>
+              </div>
+            </form>
+
+            {/* Active PAT List */}
+            {patTokens.length === 0 ? (
+              <div style={{ fontSize: '13.5px', color: '#64748B' }}>
+                No active Personal Access Tokens yet. Mint one above to connect Claude, Gemini CLI, Cursor, or VS Code.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {patTokens.map((t) => (
+                  <div
+                    key={t.id}
+                    style={{
+                      border: '1px solid #CBD5E1',
+                      borderRadius: '10px',
+                      padding: '13px 15px',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: '12px',
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <strong style={{ fontSize: '14.5px' }}>{t.name}</strong>
+                        <code
+                          style={{
+                            padding: '2px 7px',
+                            borderRadius: '6px',
+                            backgroundColor: '#F1F5F9',
+                            fontSize: '12px',
+                          }}
+                        >
+                          {t.tokenPrefix}…
+                        </code>
+                        <span style={{ fontSize: '12px', color: '#475569' }}>
+                          Scopes: {t.scopes.join(', ')}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '12px', color: '#64748B', marginTop: '3px' }}>
+                        Created {new Date(t.createdAt).toLocaleDateString('en-IN')}
+                        {t.expiresAt &&
+                          ` · Expires ${new Date(t.expiresAt).toLocaleDateString('en-IN')}`}
+                        {t.lastUsedAt
+                          ? ` · Last used ${new Date(t.lastUsedAt).toLocaleString('en-IN')}`
+                          : ' · Never used yet'}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => void handleRevokePat(t.id, t.tokenPrefix)}
+                      style={{
+                        padding: '7px 13px',
+                        borderRadius: '8px',
+                        border: '1px solid #FCA5A5',
+                        backgroundColor: '#FEF2F2',
+                        color: '#B91C1C',
+                        fontSize: '12.5px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Revoke
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Connected OAuth Clients & Per-Client HITL Approval Policies */}
+          <section
+            aria-labelledby="oauth-clients-heading"
+            style={{
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #CBD5E1',
+              borderRadius: '16px',
+              padding: '22px 24px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '16px',
+            }}
+          >
+            <div>
+              <h2 id="oauth-clients-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800 }}>
+                Connected OAuth 2.1 Clients &amp; Per-Client Approval Policies
+              </h2>
+              <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#64748B' }}>
+                Control whether OAuth-connected AI agents must always ask in your HITL Inbox (<code>ALWAYS_ASK</code>),
+                auto-allow low-risk proposals (<code>ALLOW_LOW_RISK</code>), or block writes (<code>NEVER_ALLOW</code>).
+              </p>
+            </div>
+
+            {oauthClients.length === 0 && clientPolicies.length === 0 ? (
+              <div
+                style={{
+                  padding: '16px',
+                  borderRadius: '10px',
+                  backgroundColor: '#F8FAFC',
+                  fontSize: '13.5px',
+                  color: '#475569',
+                }}
+              >
+                No OAuth 2.1 MCP clients currently connected. You can also pre-configure a policy by Client ID below.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {oauthClients.map((client) => {
+                  const policy = policyByClientId.get(client.clientId);
+                  const currentRule = policy?.defaultRule ?? 'ALLOW_LOW_RISK';
+                  const isSaving = savingPolicyClientId === client.clientId;
+                  return (
+                    <div
+                      key={client.id}
+                      style={{
+                        border: '1px solid #CBD5E1',
+                        borderRadius: '12px',
+                        padding: '14px 16px',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: '12px',
+                      }}
+                    >
+                      <div>
+                        <strong style={{ fontSize: '15px' }}>{client.clientName}</strong>{' '}
+                        <code style={{ fontSize: '12px', color: '#64748B' }}>({client.clientId})</code>
+                        <div style={{ fontSize: '12.5px', color: '#475569', marginTop: '3px' }}>
+                          Scopes: {client.scopes.join(', ')}
+                          {client.lastUsedAt &&
+                            ` · Last active ${new Date(client.lastUsedAt).toLocaleString('en-IN')}`}
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <select
+                          aria-label={`Approval policy for ${client.clientName}`}
+                          value={currentRule}
+                          disabled={isSaving}
+                          onChange={(e) =>
+                            void handleSaveClientPolicy(
+                              client.clientId,
+                              e.target.value as McpClientApprovalRule,
+                              policy?.kindOverrides,
+                            )
+                          }
+                          style={{
+                            padding: '7px 10px',
+                            borderRadius: '8px',
+                            border: '1px solid #CBD5E1',
+                            fontSize: '12.5px',
+                            fontWeight: 700,
+                            backgroundColor: '#FFFFFF',
+                          }}
+                        >
+                          {APPROVAL_RULES.map((rule) => (
+                            <option key={rule} value={rule}>
+                              {rule}
+                            </option>
+                          ))}
+                        </select>
+
+                        <button
+                          type="button"
+                          onClick={() => void handleDisconnectOauthClient(client.clientId)}
+                          style={{
+                            padding: '7px 12px',
+                            borderRadius: '8px',
+                            border: '1px solid #FCA5A5',
+                            backgroundColor: '#FEF2F2',
+                            color: '#B91C1C',
+                            fontSize: '12.5px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Disconnect
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {/* Policies configured for clients not currently in oauthClients */}
+                {clientPolicies
+                  .filter((p) => !oauthClients.some((c) => c.clientId === p.clientId))
+                  .map((p) => (
+                    <div
+                      key={p.clientId}
+                      style={{
+                        border: '1px solid #CBD5E1',
+                        borderRadius: '12px',
+                        padding: '14px 16px',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: '12px',
+                      }}
+                    >
+                      <div>
+                        <strong>{p.clientName}</strong>{' '}
+                        <code style={{ fontSize: '12px', color: '#64748B' }}>({p.clientId})</code>
+                        <div style={{ fontSize: '12px', color: '#64748B' }}>
+                          Default Rule: <strong>{p.defaultRule}</strong> · Overrides:{' '}
+                          {Object.keys(p.kindOverrides).length > 0
+                            ? JSON.stringify(p.kindOverrides)
+                            : 'None'}
+                        </div>
+                      </div>
+                      <select
+                        value={p.defaultRule}
+                        disabled={savingPolicyClientId === p.clientId}
+                        onChange={(e) =>
+                          void handleSaveClientPolicy(
+                            p.clientId,
+                            e.target.value as McpClientApprovalRule,
+                            p.kindOverrides,
+                          )
+                        }
+                        style={{
+                          padding: '7px 10px',
+                          borderRadius: '8px',
+                          border: '1px solid #CBD5E1',
+                          fontSize: '12.5px',
+                          fontWeight: 700,
+                          backgroundColor: '#FFFFFF',
+                        }}
+                      >
+                        {APPROVAL_RULES.map((rule) => (
+                          <option key={rule} value={rule}>
+                            {rule}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ))}
+              </div>
+            )}
+
+            {/* Direct Policy Upsert Form */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!policyClientIdInput.trim()) return;
+                const overrides = includeKindOverride
+                  ? { [policyOverrideKind]: policyOverrideRule }
+                  : undefined;
+                void handleSaveClientPolicy(
+                  policyClientIdInput.trim(),
+                  policyDefaultRuleInput,
+                  overrides,
+                );
+              }}
+              style={{
+                backgroundColor: '#F8FAFC',
+                border: '1px solid #E2E8F0',
+                borderRadius: '12px',
+                padding: '14px 16px',
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '10px',
+                alignItems: 'end',
+              }}
+            >
+              <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12.5px', fontWeight: 700 }}>
+                OAuth Client ID
+                <input
+                  type="text"
+                  minLength={4}
+                  maxLength={128}
+                  value={policyClientIdInput}
+                  onChange={(e) => setPolicyClientIdInput(e.target.value)}
+                  placeholder="e.g. claude-desktop"
+                  style={{
+                    padding: '7px 10px',
+                    borderRadius: '8px',
+                    border: '1px solid #CBD5E1',
+                    fontSize: '13px',
+                    backgroundColor: '#FFFFFF',
+                  }}
+                />
+              </label>
+
+              <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12.5px', fontWeight: 700 }}>
+                Default Approval Rule
+                <select
+                  value={policyDefaultRuleInput}
+                  onChange={(e) =>
+                    setPolicyDefaultRuleInput(e.target.value as McpClientApprovalRule)
+                  }
+                  style={{
+                    padding: '7px 10px',
+                    borderRadius: '8px',
+                    border: '1px solid #CBD5E1',
+                    fontSize: '13px',
+                    backgroundColor: '#FFFFFF',
+                  }}
+                >
+                  {APPROVAL_RULES.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  paddingBottom: '8px',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={includeKindOverride}
+                  onChange={(e) => setIncludeKindOverride(e.target.checked)}
+                />
+                Add Action-Kind Override
+              </label>
+
+              {includeKindOverride && (
+                <>
+                  <select
+                    value={policyOverrideKind}
+                    onChange={(e) => setPolicyOverrideKind(e.target.value as AgentActionKind)}
+                    style={{
+                      padding: '7px 10px',
+                      borderRadius: '8px',
+                      border: '1px solid #CBD5E1',
+                      fontSize: '12.5px',
+                      backgroundColor: '#FFFFFF',
+                    }}
+                  >
+                    {ACTION_KINDS.map((k) => (
+                      <option key={k} value={k}>
+                        {k}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={policyOverrideRule}
+                    onChange={(e) =>
+                      setPolicyOverrideRule(e.target.value as McpClientApprovalRule)
+                    }
+                    style={{
+                      padding: '7px 10px',
+                      borderRadius: '8px',
+                      border: '1px solid #CBD5E1',
+                      fontSize: '12.5px',
+                      backgroundColor: '#FFFFFF',
+                    }}
+                  >
+                    {APPROVAL_RULES.map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
+
+              <button
+                type="submit"
+                disabled={!policyClientIdInput.trim() || savingPolicyClientId !== null}
+                style={{
+                  padding: '8px 14px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  backgroundColor: '#1E3A8A',
+                  color: '#FFFFFF',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: !policyClientIdInput.trim() ? 'not-allowed' : 'pointer',
+                }}
+              >
+                Save Policy
+              </button>
+            </form>
+          </section>
+
+          {/* Public REST API Developer Keys (/public/v1/*) */}
+          <section
+            aria-labelledby="public-api-keys-heading"
+            style={{
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #CBD5E1',
+              borderRadius: '16px',
+              padding: '22px 24px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '16px',
+            }}
+          >
+            <div>
+              <h2 id="public-api-keys-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800 }}>
+                Public REST API Developer Keys (<code>/public/v1/*</code>)
+              </h2>
+              <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#64748B' }}>
+                Issue tiered <code>sx_pub_test_*</code> (Sandbox) or <code>sx_pub_live_*</code> (Starter / Partner)
+                keys for third-party REST integrations and partner webhooks.
+              </p>
+            </div>
+
+            {ephemeralPubKeyPlaintext && (
+              <div
+                role="alert"
+                style={{
+                  backgroundColor: '#EFF6FF',
+                  border: '2px solid #2563EB',
+                  borderRadius: '12px',
+                  padding: '16px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px',
+                }}
+              >
+                <div style={{ fontWeight: 800, color: '#1E3A8A', fontSize: '14px' }}>
+                  Copy your Public REST API Key now — plaintext is displayed once in RAM only!
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                  <code
+                    style={{
+                      flex: 1,
+                      minWidth: '240px',
+                      padding: '10px 12px',
+                      borderRadius: '8px',
+                      backgroundColor: '#0F172A',
+                      color: '#93C5FD',
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      wordBreak: 'break-all',
+                    }}
+                  >
+                    {ephemeralPubKeyPlaintext}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void copyToClipboard(ephemeralPubKeyPlaintext, 'minted-pubkey')
+                    }
+                    style={{
+                      padding: '9px 16px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      backgroundColor: '#1E3A8A',
+                      color: '#FFFFFF',
+                      fontSize: '13px',
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {copiedTag === 'minted-pubkey' ? 'Copied!' : '1-Click Copy API Key'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEphemeralPubKeyPlaintext(null)}
+                    style={{
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #CBD5E1',
+                      backgroundColor: '#FFFFFF',
+                      fontSize: '12.5px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Clear from RAM
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <form
+              onSubmit={(e) => void handleMintPublicKey(e)}
+              style={{
+                backgroundColor: '#F8FAFC',
+                border: '1px solid #E2E8F0',
+                borderRadius: '12px',
+                padding: '16px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px',
+              }}
+            >
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                  gap: '12px',
+                }}
+              >
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700 }}>
+                  Application / Integration Name
+                  <input
+                    type="text"
+                    required
+                    minLength={2}
+                    maxLength={80}
+                    value={pubKeyName}
+                    onChange={(e) => setPubKeyName(e.target.value)}
+                    placeholder="e.g. Kochi Price Tracker Bot"
+                    style={{
+                      padding: '8px 11px',
+                      borderRadius: '8px',
+                      border: '1px solid #CBD5E1',
+                      fontSize: '13.5px',
+                      backgroundColor: '#FFFFFF',
+                    }}
+                  />
+                </label>
+
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700 }}>
+                  Quota Tier
+                  <select
+                    value={pubKeyTier}
+                    onChange={(e) => setPubKeyTier(e.target.value as PublicApiTier)}
+                    style={{
+                      padding: '8px 11px',
+                      borderRadius: '8px',
+                      border: '1px solid #CBD5E1',
+                      fontSize: '13.5px',
+                      backgroundColor: '#FFFFFF',
+                    }}
+                  >
+                    <option value="SANDBOX">SANDBOX (sx_pub_test_* · 30 RPM / 1k RPD)</option>
+                    <option value="STARTER">STARTER (sx_pub_live_* · 120 RPM / 10k RPD)</option>
+                    <option value="PARTNER">PARTNER (sx_pub_live_* · 600 RPM / 100k RPD)</option>
+                  </select>
+                </label>
+
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700 }}>
+                  Expiry (Days)
+                  <select
+                    value={pubKeyExpiryDays}
+                    onChange={(e) => setPubKeyExpiryDays(Number(e.target.value))}
+                    style={{
+                      padding: '8px 11px',
+                      borderRadius: '8px',
+                      border: '1px solid #CBD5E1',
+                      fontSize: '13.5px',
+                      backgroundColor: '#FFFFFF',
+                    }}
+                  >
+                    <option value={30}>30 days</option>
+                    <option value={90}>90 days</option>
+                    <option value={365}>365 days</option>
+                  </select>
+                </label>
+              </div>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+                {PUBLIC_KEY_SCOPES.map((sc) => (
+                  <label
+                    key={sc}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      fontSize: '12.5px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={pubKeyScopes.includes(sc)}
+                      onChange={() => togglePubKeyScope(sc)}
+                    />
+                    <code>{sc}</code>
+                  </label>
+                ))}
+              </div>
+
+              <div>
+                <button
+                  type="submit"
+                  disabled={mintingPubKey}
+                  style={{
+                    padding: '9px 18px',
+                    borderRadius: '9px',
+                    border: 'none',
+                    backgroundColor: '#047857',
+                    color: '#FFFFFF',
+                    fontSize: '13.5px',
+                    fontWeight: 800,
+                    cursor: mintingPubKey ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  {mintingPubKey ? 'Issuing Key…' : '+ Issue Public REST API Key'}
+                </button>
+              </div>
+            </form>
+
+            {publicKeys.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {publicKeys.map((k) => (
+                  <div
+                    key={k.id}
+                    style={{
+                      border: '1px solid #CBD5E1',
+                      borderRadius: '10px',
+                      padding: '13px 15px',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: '12px',
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <strong>{k.name}</strong>
+                        <code
+                          style={{
+                            padding: '2px 7px',
+                            borderRadius: '6px',
+                            backgroundColor: '#F1F5F9',
+                            fontSize: '12px',
+                          }}
+                        >
+                          {k.keyPrefix}…
+                        </code>
+                        <span
+                          style={{
+                            padding: '2px 8px',
+                            borderRadius: '999px',
+                            fontSize: '11px',
+                            fontWeight: 800,
+                            backgroundColor: k.status === 'ACTIVE' ? '#ECFDF5' : '#F1F5F9',
+                            color: k.status === 'ACTIVE' ? '#047857' : '#64748B',
+                          }}
+                        >
+                          {k.tier} · {k.status}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '12px', color: '#64748B', marginTop: '3px' }}>
+                        {k.rateLimitRpm} RPM / {k.dailyQuota.toLocaleString('en-IN')} RPD · Scopes:{' '}
+                        {k.scopes.join(', ')}
+                      </div>
+                    </div>
+
+                    {k.status === 'ACTIVE' && (
+                      <button
+                        type="button"
+                        onClick={() => void handleRevokePublicKey(k.id, k.keyPrefix)}
+                        style={{
+                          padding: '7px 13px',
+                          borderRadius: '8px',
+                          border: '1px solid #FCA5A5',
+                          backgroundColor: '#FEF2F2',
+                          color: '#B91C1C',
+                          fontSize: '12.5px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Revoke
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Live MCP Audit Activity Table */}
+          <section
+            aria-labelledby="mcp-audit-heading"
+            style={{
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #CBD5E1',
+              borderRadius: '16px',
+              padding: '22px 24px',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '12px',
+                marginBottom: '14px',
+              }}
+            >
+              <h2 id="mcp-audit-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800 }}>
+                Live MCP Tool Invocation Audit Trail
+              </h2>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void loadAllAiConnectData(auditToolFilter);
+                }}
+                style={{ display: 'flex', gap: '8px' }}
+              >
+                <input
+                  type="text"
+                  value={auditToolFilter}
+                  onChange={(e) => setAuditToolFilter(e.target.value)}
+                  placeholder="Filter by tool (e.g. search_listings)"
+                  style={{
+                    padding: '7px 11px',
+                    borderRadius: '8px',
+                    border: '1px solid #CBD5E1',
+                    fontSize: '13px',
+                  }}
+                />
+                <button
+                  type="submit"
+                  style={{
+                    padding: '7px 13px',
+                    borderRadius: '8px',
+                    border: '1px solid #CBD5E1',
+                    backgroundColor: '#F8FAFC',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Filter
+                </button>
+              </form>
+            </div>
+
+            {auditEntries.length === 0 ? (
+              <div
+                style={{
+                  padding: '24px',
+                  textAlign: 'center',
+                  backgroundColor: '#F8FAFC',
+                  borderRadius: '12px',
+                  color: '#64748B',
+                  fontSize: '13.5px',
+                }}
+              >
+                No MCP tool invocations recorded yet for your account.
+              </div>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <table
+                  style={{
+                    width: '100%',
+                    borderCollapse: 'collapse',
+                    fontSize: '13px',
+                    textAlign: 'left',
+                  }}
+                >
+                  <thead>
+                    <tr style={{ borderBottom: '2px solid #E2E8F0', color: '#475569' }}>
+                      <th style={{ padding: '10px 8px' }}>Time</th>
+                      <th style={{ padding: '10px 8px' }}>Tool</th>
+                      <th style={{ padding: '10px 8px' }}>Client / Auth</th>
+                      <th style={{ padding: '10px 8px' }}>Status</th>
+                      <th style={{ padding: '10px 8px' }}>Latency</th>
+                      <th style={{ padding: '10px 8px' }}>Rows</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {auditEntries.map((entry) => (
+                      <tr key={entry.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                        <td style={{ padding: '10px 8px', color: '#64748B', whiteSpace: 'nowrap' }}>
+                          {new Date(entry.createdAt).toLocaleString('en-IN')}
+                        </td>
+                        <td style={{ padding: '10px 8px', fontWeight: 700 }}>
+                          <code>{entry.tool}</code>
+                        </td>
+                        <td style={{ padding: '10px 8px' }}>
+                          {entry.clientName ?? 'PAT Client'}{' '}
+                          {entry.tokenKind && (
+                            <span style={{ fontSize: '11.5px', color: '#64748B' }}>
+                              ({entry.tokenKind})
+                            </span>
+                          )}
+                        </td>
+                        <td style={{ padding: '10px 8px' }}>
+                          <span
+                            style={{
+                              padding: '2px 8px',
+                              borderRadius: '999px',
+                              fontSize: '11.5px',
+                              fontWeight: 800,
+                              backgroundColor:
+                                entry.status === 'OK'
+                                  ? '#ECFDF5'
+                                  : entry.status === 'APPROVAL_REQUIRED'
+                                    ? '#FFFBEB'
+                                    : '#FEF2F2',
+                              color:
+                                entry.status === 'OK'
+                                  ? '#047857'
+                                  : entry.status === 'APPROVAL_REQUIRED'
+                                    ? '#B45309'
+                                    : '#B91C1C',
+                            }}
+                          >
+                            {entry.status}
+                          </span>
+                        </td>
+                        <td style={{ padding: '10px 8px', color: '#334155' }}>
+                          {entry.durationMs} ms
+                        </td>
+                        <td style={{ padding: '10px 8px', color: '#334155' }}>
+                          {entry.resultCount ?? '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </>
+      )}
+    </div>
+  );
+}

@@ -5,6 +5,8 @@ import {
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ListingInteractiveActions } from '../../../components/ListingInteractiveActions';
+import { MODE_THEMES } from '../../../lib/consumerApi';
 import {
   buildCanonicalListingUrl,
   buildListingPageMetadata,
@@ -89,6 +91,10 @@ export function ListingDetailView({
   const verdictMeta = describeFairPriceVerdict(listing.fairPriceVerdict);
   const maxTokenHoldInr = computeMaxReservationHoldInr(listing.price.amountInr);
   const radiusMeters = listing.approxRadiusMeters ?? 400;
+  const modeTheme = MODE_THEMES[listing.modeKey] ?? MODE_THEMES.all;
+  const attributeEntries = Object.entries(listing.attributes ?? {}).filter(
+    ([, val]) => val !== null && val !== undefined && String(val) !== '',
+  );
 
   return (
     <article
@@ -220,8 +226,9 @@ export function ListingDetailView({
                 fontWeight: 700,
                 padding: '4px 10px',
                 borderRadius: '999px',
-                backgroundColor: '#F1F5F9',
-                color: '#0F172A',
+                backgroundColor: modeTheme.softBg,
+                color: modeTheme.accent,
+                border: `1px solid ${modeTheme.border}`,
               }}
             >
               {listing.publicCode} · {listing.categoryKey}
@@ -403,6 +410,83 @@ export function ListingDetailView({
                 `${listing.title} available in ${listing.localityName}, ${listing.district}.`}
             </p>
           </section>
+
+          {attributeEntries.length > 0 ? (
+            <section
+              aria-labelledby="listing-schema-attributes-heading"
+              style={{ marginTop: '20px' }}
+            >
+              <h2
+                id="listing-schema-attributes-heading"
+                style={{ margin: '0 0 10px', fontSize: '15px', fontWeight: 700 }}
+              >
+                Full Category Specifications
+              </h2>
+              <dl
+                style={{
+                  margin: 0,
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                  gap: '8px',
+                }}
+              >
+                {attributeEntries.map(([attrKey, attrVal]) => (
+                  <div
+                    key={attrKey}
+                    style={{
+                      padding: '8px 10px',
+                      borderRadius: '8px',
+                      backgroundColor: '#F8FAFC',
+                      border: '1px solid #E2E8F0',
+                    }}
+                  >
+                    <dt
+                      style={{
+                        fontSize: '11.5px',
+                        color: '#64748B',
+                        fontWeight: 600,
+                        textTransform: 'capitalize',
+                      }}
+                    >
+                      {attrKey.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ')}
+                    </dt>
+                    <dd
+                      style={{
+                        margin: '2px 0 0',
+                        fontSize: '13.5px',
+                        fontWeight: 700,
+                        color: '#0F172A',
+                      }}
+                    >
+                      {Array.isArray(attrVal)
+                        ? attrVal.join(', ')
+                        : typeof attrVal === 'boolean'
+                          ? attrVal
+                            ? 'Yes'
+                            : 'No'
+                          : String(attrVal)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ) : null}
+
+          <div style={{ marginTop: '24px' }}>
+            <ListingInteractiveActions
+              listingId={listing.id}
+              publicCode={listing.publicCode}
+              modeKey={listing.modeKey}
+              title={listing.title}
+              askingPriceInr={listing.price.amountInr}
+              localityName={listing.localityName}
+              district={listing.district}
+              state={listing.state}
+              sellerId={listing.seller.id}
+              sellerDisplayName={listing.seller.displayName}
+              initialFairPriceBand={listing.fairPriceBand ?? null}
+            />
+          </div>
         </section>
 
         {/* Right Column: Universal Link CTA, Fuzzed Map Summary, Seller & Safety */}
@@ -546,12 +630,42 @@ export function ListingDetailView({
               padding: '20px',
             }}
           >
-            <h2
-              id="seller-trust-heading"
-              style={{ margin: '0 0 8px', fontSize: '16px', fontWeight: 700 }}
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '8px',
+                marginBottom: '8px',
+              }}
             >
-              {listing.seller.displayName}
-            </h2>
+              <h2
+                id="seller-trust-heading"
+                style={{ margin: 0, fontSize: '16px', fontWeight: 700 }}
+              >
+                <Link
+                  href={`/seller/${encodeURIComponent(listing.seller.id)}`}
+                  style={{ color: '#0F172A', textDecoration: 'none' }}
+                >
+                  {listing.seller.displayName}
+                </Link>
+              </h2>
+              {listing.seller.isProSeller ? (
+                <span
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 800,
+                    padding: '2px 8px',
+                    borderRadius: '999px',
+                    backgroundColor: '#EEF2FF',
+                    color: '#4338CA',
+                    border: '1px solid #A5B4FC',
+                  }}
+                >
+                  PRO Seller
+                </span>
+              ) : null}
+            </div>
             <div
               style={{
                 display: 'flex',
@@ -577,11 +691,23 @@ export function ListingDetailView({
                 </span>
               ))}
             </div>
-            <div style={{ fontSize: '13px', color: '#334155' }}>
+            <div style={{ fontSize: '13px', color: '#334155', marginBottom: '10px' }}>
               {listing.seller.ratingAvg !== null
                 ? `★ ${listing.seller.ratingAvg.toFixed(1)} (${listing.seller.ratingCount} reviews)`
                 : 'New community member'}
             </div>
+            <Link
+              href={`/seller/${encodeURIComponent(listing.seller.id)}`}
+              style={{
+                display: 'inline-block',
+                fontSize: '13px',
+                fontWeight: 700,
+                color: '#1E3A8A',
+                textDecoration: 'underline',
+              }}
+            >
+              View Seller Profile, Active Listings &amp; Verified Reviews →
+            </Link>
           </section>
 
           {/* Localized Safety Checklist */}

@@ -27,8 +27,8 @@ Hostinger's `monarx-agent` (malware scanner) was preinstalled and is left runnin
 | Redis 7 (`noeviction`, AOF) | Docker `sellox-redis` | `127.0.0.1:6379` |
 | SeaweedFS (S3 API) | Docker `sellox-storage` | `127.0.0.1:8333` |
 
-nginx routes: `/v1`, `/socket.io`, `/health`, `/healthz`, `/readyz` → api; `/mcp`, `/.well-known/oauth*` → mcp;
-`/sellox-media/` → storage; everything else → web.
+nginx routes: `/v1`, `/public/v1`, `/socket.io`, `/health`, `/healthz`, `/readyz` → api; `/mcp`, `/oauth`, `/.well-known/oauth*` → mcp;
+`/sellox-media/` → storage; everything else → web (`@sellox/web` full 16-route consumer marketplace & developer portal).
 
 SeaweedFS replaces MinIO on this box because MinIO's open-source releases are discontinued.
 Anonymous users can read only `sellox-media/listings/*`.

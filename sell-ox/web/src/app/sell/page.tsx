@@ -1,0 +1,3235 @@
+'use client';
+
+import {
+  MAX_IMAGE_UPLOAD_BYTES,
+  evaluateVisibleWhen,
+  validateListingAttributesAgainstSchema,
+  type AiDraftJobDto,
+  type CategoryFieldDef,
+  type CategoryNodeDto,
+  type CategorySchemaDto,
+  type CompleteUploadResponse,
+  type GeoPoint,
+  type GeoPolygon,
+  type GeoPositionTuple,
+  type ItemCondition,
+  type ListingDetailDto,
+  type ListingStatusChangeResponse,
+  type ListingType,
+  type LocalityDto,
+  type LocationPrecision,
+  type ModeKey,
+  type ModeSummaryDto,
+  type PresignUploadResponse,
+} from '@sellox/contracts';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type MouseEvent,
+} from 'react';
+import {
+  ConsumerApiError,
+  MODE_THEMES,
+  apiFetch,
+  formatInr,
+  readWebSession,
+  subscribeWebSession,
+  type WebAuthSession,
+} from '../../lib/consumerApi';
+
+type ConcreteModeKey = Exclude<ModeKey, 'all'>;
+
+const CONCRETE_MODES_ORDER: readonly ConcreteModeKey[] = [
+  'real_estate',
+  'motors',
+  'gadgets',
+  'appliances',
+  'furniture',
+  'fashion',
+  'hobbies',
+  'pets',
+  'commercial',
+  'free',
+];
+
+const ITEM_CONDITIONS: ReadonlyArray<{
+  readonly value: ItemCondition;
+  readonly label: string;
+  readonly hint: string;
+}> = [
+  { value: 'NEW', label: 'Brand New', hint: 'Unused / sealed' },
+  { value: 'LIKE_NEW', label: 'Like New', hint: 'Minimal use, Mint' },
+  { value: 'GOOD', label: 'Good', hint: 'Normal wear, 100% working' },
+  { value: 'FAIR', label: 'Fair', hint: 'Visible wear, functional' },
+  { value: 'FOR_PARTS', label: 'For Parts / Repair', hint: 'Needs servicing' },
+];
+
+interface CityLocalityPreset {
+  readonly id: string;
+  readonly city: string;
+  readonly locality: string;
+  readonly district: string;
+  readonly lat: number;
+  readonly lng: number;
+  readonly activeSellZone: boolean;
+}
+
+const HYPERLOCAL_PRESETS: readonly CityLocalityPreset[] = [
+  {
+    id: 'tvm-kazhakkoottam',
+    city: 'Thiruvananthapuram',
+    locality: 'Kazhakkoottam / Technopark',
+    district: 'Thiruvananthapuram',
+    lat: 8.5581,
+    lng: 76.8816,
+    activeSellZone: true,
+  },
+  {
+    id: 'tvm-pattom',
+    city: 'Thiruvananthapuram',
+    locality: 'Pattom',
+    district: 'Thiruvananthapuram',
+    lat: 8.5241,
+    lng: 76.9436,
+    activeSellZone: true,
+  },
+  {
+    id: 'tvm-kowdiar',
+    city: 'Thiruvananthapuram',
+    locality: 'Kowdiar',
+    district: 'Thiruvananthapuram',
+    lat: 8.5263,
+    lng: 76.9606,
+    activeSellZone: true,
+  },
+  {
+    id: 'tvm-vazhuthacaud',
+    city: 'Thiruvananthapuram',
+    locality: 'Vazhuthacaud',
+    district: 'Thiruvananthapuram',
+    lat: 8.5008,
+    lng: 76.9591,
+    activeSellZone: true,
+  },
+  {
+    id: 'kochi-kakkanad',
+    city: 'Kochi',
+    locality: 'Kakkanad / Infopark',
+    district: 'Ernakulam',
+    lat: 10.0159,
+    lng: 76.3419,
+    activeSellZone: false,
+  },
+  {
+    id: 'kozhikode-mavoor',
+    city: 'Kozhikode',
+    locality: 'Mavoor Road',
+    district: 'Kozhikode',
+    lat: 11.2588,
+    lng: 75.7804,
+    activeSellZone: false,
+  },
+  {
+    id: 'thrissur-swaraj',
+    city: 'Thrissur',
+    locality: 'Swaraj Round',
+    district: 'Thrissur',
+    lat: 10.5276,
+    lng: 76.2144,
+    activeSellZone: false,
+  },
+  {
+    id: 'cbe-rs-puram',
+    city: 'Coimbatore',
+    locality: 'RS Puram',
+    district: 'Coimbatore',
+    lat: 11.0085,
+    lng: 76.9516,
+    activeSellZone: false,
+  },
+  {
+    id: 'blr-indiranagar',
+    city: 'Bengaluru',
+    locality: 'Indiranagar',
+    district: 'Bengaluru Urban',
+    lat: 12.9784,
+    lng: 77.6408,
+    activeSellZone: false,
+  },
+];
+
+const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const MAX_PHOTOS = 15;
+
+interface UploadedPhotoItem {
+  readonly localId: string;
+  readonly filename: string;
+  readonly sizeBytes: number;
+  readonly previewUrl: string;
+  readonly mediaId: string | null;
+  readonly status: 'UPLOADING' | 'PROCESSING' | 'READY' | 'FAILED';
+  readonly errorText?: string;
+}
+
+/**
+ * Computes signed shoelace area in `(lng, lat)` space and returns a closed
+ * counter-clockwise (CCW, positive signed area per RFC 7946 right-hand rule)
+ * GeoJSON Polygon when 3+ distinct vertices are provided.
+ */
+function buildClosedCcwGeoPolygon(vertices: readonly GeoPoint[]): GeoPolygon | null {
+  if (vertices.length < 3) {
+    return null;
+  }
+  const rounded: GeoPositionTuple[] = vertices.map((pt) => [
+    Number(pt.lng.toFixed(6)),
+    Number(pt.lat.toFixed(6)),
+  ]);
+
+  const distinct = new Set(rounded.map(([lng, lat]) => `${lng},${lat}`));
+  if (distinct.size < 3) {
+    return null;
+  }
+
+  // Signed shoelace sum: 0.5 * sum(x_i * y_{i+1} - x_{i+1} * y_i). Positive => CCW.
+  let doubleSignedArea = 0;
+  for (let i = 0; i < rounded.length; i += 1) {
+    const curr = rounded[i];
+    const next = rounded[(i + 1) % rounded.length];
+    if (!curr || !next) continue;
+    doubleSignedArea += curr[0] * next[1] - next[0] * curr[1];
+  }
+
+  const ordered = doubleSignedArea < 0 ? [...rounded].reverse() : [...rounded];
+  const first = ordered[0];
+  if (!first) {
+    return null;
+  }
+  const closedRing: GeoPositionTuple[] = [...ordered, [first[0], first[1]]];
+
+  return {
+    type: 'Polygon',
+    coordinates: [closedRing],
+  };
+}
+
+/**
+ * Approximates planar polygon area in square feet and Kerala cents (1 cent = 435.6 sq.ft).
+ */
+function estimatePlotAreaSqFt(vertices: readonly GeoPoint[]): {
+  readonly sqFt: number;
+  readonly cents: number;
+} {
+  if (vertices.length < 3) {
+    return { sqFt: 0, cents: 0 };
+  }
+  const ref = vertices[0];
+  if (!ref) {
+    return { sqFt: 0, cents: 0 };
+  }
+  const latRad = (ref.lat * Math.PI) / 180;
+  const metersPerDegLat = 111_132;
+  const metersPerDegLng = 111_320 * Math.cos(latRad);
+
+  let areaM2Twice = 0;
+  for (let i = 0; i < vertices.length; i += 1) {
+    const a = vertices[i];
+    const b = vertices[(i + 1) % vertices.length];
+    if (!a || !b) continue;
+    const ax = (a.lng - ref.lng) * metersPerDegLng;
+    const ay = (a.lat - ref.lat) * metersPerDegLat;
+    const bx = (b.lng - ref.lng) * metersPerDegLng;
+    const by = (b.lat - ref.lat) * metersPerDegLat;
+    areaM2Twice += ax * by - bx * ay;
+  }
+  const areaSqMeters = Math.abs(areaM2Twice) * 0.5;
+  const sqFt = areaSqMeters * 10.7639104;
+  return {
+    sqFt: Math.round(sqFt),
+    cents: Number((sqFt / 435.6).toFixed(2)),
+  };
+}
+
+type WizardStep = 1 | 2 | 3 | 4;
+
+export default function SellWizardPage() {
+  const router = useRouter();
+  const [session, setSession] = useState<WebAuthSession | null>(null);
+  const [sessionChecked, setSessionChecked] = useState<boolean>(false);
+
+  const [step, setStep] = useState<WizardStep>(1);
+
+  // Step 1: Modes & Categories
+  const [modes, setModes] = useState<readonly ModeSummaryDto[]>([]);
+  const [modesLoading, setModesLoading] = useState<boolean>(false);
+  const [selectedMode, setSelectedMode] = useState<ConcreteModeKey>('real_estate');
+  const [categoriesByMode, setCategoriesByMode] = useState<
+    Readonly<Record<string, readonly CategoryNodeDto[]>>
+  >({});
+  const [categoriesLoading, setCategoriesLoading] = useState<boolean>(false);
+  const [selectedCategoryKey, setSelectedCategoryKey] = useState<string>('');
+
+  // Draft listing tracking (created lazily on Step 2 upload or Step 4 publish)
+  const [draftListingId, setDraftListingId] = useState<string | null>(null);
+  const [draftPublicCode, setDraftPublicCode] = useState<string | null>(null);
+  const draftPromiseRef = useRef<Promise<string> | null>(null);
+
+  // Step 2: Photos & AI Draft Auto-Fill
+  const [photos, setPhotos] = useState<readonly UploadedPhotoItem[]>([]);
+  const [aiJob, setAiJob] = useState<AiDraftJobDto | null>(null);
+  const [aiPolling, setAiPolling] = useState<boolean>(false);
+  const [aiUserNote, setAiUserNote] = useState<string>('');
+  const [aiSuggestedFields, setAiSuggestedFields] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+
+  // Step 3: Category Schema & Dynamic Attributes
+  const [categorySchema, setCategorySchema] = useState<CategorySchemaDto | null>(null);
+  const [schemaLoading, setSchemaLoading] = useState<boolean>(false);
+  const [listingType, setListingType] = useState<ListingType>('SALE');
+  const [title, setTitle] = useState<string>('');
+  const [description, setDescription] = useState<string>('');
+  const [priceInrInput, setPriceInrInput] = useState<string>('');
+  const [negotiable, setNegotiable] = useState<boolean>(true);
+  const [openToExchange, setOpenToExchange] = useState<boolean>(false);
+  const [condition, setCondition] = useState<ItemCondition | null>(null);
+  const [attributes, setAttributes] = useState<Readonly<Record<string, unknown>>>({});
+
+  // Step 4: Location, Plot Boundary & Publish
+  const defaultPreset = HYPERLOCAL_PRESETS[0]!;
+  const [selectedPresetId, setSelectedPresetId] = useState<string>(defaultPreset.id);
+  const [localitySearchQuery, setLocalitySearchQuery] = useState<string>('');
+  const [localityResults, setLocalityResults] = useState<readonly LocalityDto[]>([]);
+  const [selectedLocalityId, setSelectedLocalityId] = useState<string | undefined>(undefined);
+  const [selectedLocalityLabel, setSelectedLocalityLabel] = useState<string>(
+    `${defaultPreset.locality}, ${defaultPreset.city}`,
+  );
+  const [pinPoint, setPinPoint] = useState<GeoPoint>({
+    lat: defaultPreset.lat,
+    lng: defaultPreset.lng,
+  });
+  const [mapCenter, setMapCenter] = useState<GeoPoint>({
+    lat: defaultPreset.lat,
+    lng: defaultPreset.lng,
+  });
+  const [canvasTool, setCanvasTool] = useState<'PIN' | 'POLYGON'>('PIN');
+  const [boundaryVertices, setBoundaryVertices] = useState<readonly GeoPoint[]>([]);
+  const [locationPrecision, setLocationPrecision] =
+    useState<LocationPrecision>('APPROXIMATE');
+
+  // Errors & submission state
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [validationDetails, setValidationDetails] = useState<readonly string[]>([]);
+  const [publishing, setPublishing] = useState<boolean>(false);
+
+  const activeTheme = MODE_THEMES[selectedMode] ?? MODE_THEMES.all;
+  const isRealEstate =
+    selectedMode === 'real_estate' || selectedCategoryKey.startsWith('real_estate.');
+  const isFreeMode = selectedMode === 'free';
+
+  useEffect(() => {
+    setSession(readWebSession());
+    setSessionChecked(true);
+    return subscribeWebSession(() => {
+      setSession(readWebSession());
+    });
+  }, []);
+
+  // Load enabled concrete modes
+  useEffect(() => {
+    let cancelled = false;
+    const loadModes = async () => {
+      setModesLoading(true);
+      try {
+        const list = await apiFetch<ModeSummaryDto[]>('/v1/modes', { auth: false });
+        if (cancelled) return;
+        const concrete = list.filter(
+          (m) => m.enabled && !m.isVirtual && m.key !== 'all',
+        );
+        setModes(concrete);
+        const firstConcrete = concrete[0];
+        if (
+          firstConcrete &&
+          firstConcrete.key !== 'all' &&
+          !concrete.some((m) => m.key === selectedMode)
+        ) {
+          setSelectedMode(firstConcrete.key);
+        }
+      } catch {
+        // Fallback relies on CONCRETE_MODES_ORDER & MODE_THEMES
+      } finally {
+        if (!cancelled) {
+          setModesLoading(false);
+        }
+      }
+    };
+    void loadModes();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Load categories for the selected mode
+  useEffect(() => {
+    if (categoriesByMode[selectedMode]) {
+      const existing = categoriesByMode[selectedMode] ?? [];
+      if (
+        existing.length > 0 &&
+        !existing.some((c) => c.key === selectedCategoryKey)
+      ) {
+        setSelectedCategoryKey(existing[0]?.key ?? '');
+      }
+      return;
+    }
+
+    let cancelled = false;
+    const loadCategories = async () => {
+      setCategoriesLoading(true);
+      try {
+        const cats = await apiFetch<CategoryNodeDto[]>('/v1/categories', {
+          auth: false,
+          query: { mode: selectedMode },
+        });
+        if (cancelled) return;
+        const enabledCats = cats.filter((c) => c.enabled);
+        setCategoriesByMode((prev) => ({ ...prev, [selectedMode]: enabledCats }));
+        if (
+          enabledCats.length > 0 &&
+          !enabledCats.some((c) => c.key === selectedCategoryKey)
+        ) {
+          setSelectedCategoryKey(enabledCats[0]?.key ?? '');
+        }
+      } catch (err) {
+        if (!cancelled && err instanceof ConsumerApiError) {
+          setErrorMessage(`Could not load categories for ${selectedMode}: ${err.message}`);
+        }
+      } finally {
+        if (!cancelled) {
+          setCategoriesLoading(false);
+        }
+      }
+    };
+    void loadCategories();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedMode, categoriesByMode, selectedCategoryKey]);
+
+  // Enforce mode-level invariants when switching mode/category
+  useEffect(() => {
+    if (isRealEstate) {
+      setCondition(null);
+    }
+    if (isFreeMode) {
+      setListingType('GIVEAWAY');
+      setPriceInrInput('0');
+      setNegotiable(false);
+    } else if (listingType === 'GIVEAWAY') {
+      setListingType('SALE');
+      if (priceInrInput === '0') {
+        setPriceInrInput('');
+      }
+    }
+    if (!isRealEstate) {
+      setCanvasTool('PIN');
+      setBoundaryVertices([]);
+    }
+  }, [isRealEstate, isFreeMode]);
+
+  // Fetch dynamic category schema whenever selectedCategoryKey changes
+  useEffect(() => {
+    if (!selectedCategoryKey) {
+      setCategorySchema(null);
+      return;
+    }
+    let cancelled = false;
+    const loadSchema = async () => {
+      setSchemaLoading(true);
+      try {
+        const dto = await apiFetch<CategorySchemaDto>(
+          `/v1/categories/${encodeURIComponent(selectedCategoryKey)}/schema`,
+          { auth: false },
+        );
+        if (cancelled) return;
+        setCategorySchema(dto);
+
+        if (isFreeMode) {
+          setListingType('GIVEAWAY');
+          setPriceInrInput('0');
+        } else if (!dto.allowedListingTypes.includes(listingType)) {
+          const fallbackType = dto.allowedListingTypes[0] ?? 'SALE';
+          setListingType(fallbackType);
+          if (fallbackType === 'GIVEAWAY') {
+            setPriceInrInput('0');
+          }
+        }
+
+        if (dto.modeKey === 'real_estate' || dto.categoryKey.startsWith('real_estate.')) {
+          setCondition(null);
+        } else if (dto.requiresCondition && condition === null) {
+          setCondition('GOOD');
+        }
+      } catch (err) {
+        if (!cancelled && err instanceof ConsumerApiError) {
+          setErrorMessage(`Failed to load schema for ${selectedCategoryKey}: ${err.message}`);
+        }
+      } finally {
+        if (!cancelled) {
+          setSchemaLoading(false);
+        }
+      }
+    };
+    void loadSchema();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedCategoryKey]);
+
+  // Search localities when typing in Step 4 gazetteer search
+  useEffect(() => {
+    const trimmed = localitySearchQuery.trim();
+    if (trimmed.length < 2) {
+      setLocalityResults([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        try {
+          const results = await apiFetch<LocalityDto[]>('/v1/localities/search', {
+            auth: false,
+            query: { q: trimmed, limit: 8 },
+          });
+          if (!cancelled) {
+            setLocalityResults(results);
+          }
+        } catch {
+          if (!cancelled) {
+            setLocalityResults([]);
+          }
+        }
+      })();
+    }, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [localitySearchQuery]);
+
+  /**
+   * Ensures a server-side `DRAFT` listing exists so presigned `LISTING` media
+   * uploads attach directly to `ListingMedia` and enqueue `media.process`.
+   */
+  const ensureDraftListing = useCallback(async (): Promise<string> => {
+    if (draftListingId) {
+      return draftListingId;
+    }
+    if (draftPromiseRef.current) {
+      return draftPromiseRef.current;
+    }
+    if (!selectedCategoryKey) {
+      throw new Error('Select a category in Step 1 before uploading photos.');
+    }
+
+    const promise = (async () => {
+      const effectiveType: ListingType = isFreeMode ? 'GIVEAWAY' : listingType;
+      const created = await apiFetch<
+        ListingDetailDto | { id: string; publicCode: string }
+      >('/v1/listings', {
+        method: 'POST',
+        body: {
+          categoryKey: selectedCategoryKey,
+          listingType: effectiveType,
+          ...(title.trim().length >= 5 ? { title: title.trim() } : {}),
+          ...(description.trim().length > 0 ? { description: description.trim() } : {}),
+          ...(effectiveType === 'GIVEAWAY' ? { priceInr: 0 } : {}),
+          negotiable: effectiveType === 'GIVEAWAY' ? false : negotiable,
+          openToExchange,
+          condition: isRealEstate ? null : condition,
+          attributes: {},
+          location: pinPoint,
+          locationPrecision,
+          ...(selectedLocalityId ? { localityId: selectedLocalityId } : {}),
+        },
+      });
+      setDraftListingId(created.id);
+      setDraftPublicCode(created.publicCode);
+      return created.id;
+    })();
+
+    draftPromiseRef.current = promise;
+    try {
+      return await promise;
+    } finally {
+      draftPromiseRef.current = null;
+    }
+  }, [
+    draftListingId,
+    selectedCategoryKey,
+    isFreeMode,
+    listingType,
+    title,
+    description,
+    negotiable,
+    openToExchange,
+    isRealEstate,
+    condition,
+    pinPoint,
+    locationPrecision,
+    selectedLocalityId,
+  ]);
+
+  const handlePhotoFilesSelected = async (e: ChangeEvent<HTMLInputElement>) => {
+    const fileList = e.target.files;
+    if (!fileList || fileList.length === 0) {
+      return;
+    }
+    const incoming = Array.from(fileList);
+    e.target.value = '';
+
+    setErrorMessage(null);
+    setValidationDetails([]);
+
+    const remainingSlots = MAX_PHOTOS - photos.length;
+    if (remainingSlots <= 0) {
+      setErrorMessage(`Maximum ${MAX_PHOTOS} photos allowed per listing.`);
+      return;
+    }
+
+    const toUpload = incoming.slice(0, remainingSlots);
+    for (const file of toUpload) {
+      if (!ALLOWED_MIME_TYPES.has(file.type)) {
+        setErrorMessage(
+          `Unsupported file "${file.name}" (${file.type || 'unknown'}). Allowed: JPEG, PNG, WebP.`,
+        );
+        return;
+      }
+      if (file.size > MAX_IMAGE_UPLOAD_BYTES) {
+        setErrorMessage(
+          `"${file.name}" exceeds the 15 MB photo size limit (${(file.size / (1024 * 1024)).toFixed(1)} MB).`,
+        );
+        return;
+      }
+    }
+
+    let targetListingId: string;
+    try {
+      targetListingId = await ensureDraftListing();
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Unable to initialize listing draft.',
+      );
+      return;
+    }
+
+    for (const file of toUpload) {
+      const localId = `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const previewUrl = URL.createObjectURL(file);
+      const placeholder: UploadedPhotoItem = {
+        localId,
+        filename: file.name,
+        sizeBytes: file.size,
+        previewUrl,
+        mediaId: null,
+        status: 'UPLOADING',
+      };
+      setPhotos((prev) => [...prev, placeholder]);
+
+      try {
+        // 1. Request presigned S3/R2 PUT URL
+        const presigned = await apiFetch<PresignUploadResponse>(
+          '/v1/media/upload-url',
+          {
+            method: 'POST',
+            body: {
+              purpose: 'LISTING',
+              listingId: targetListingId,
+              type: 'IMAGE',
+              filename: file.name,
+              mimeType: file.type,
+              sizeBytes: file.size,
+            },
+          },
+        );
+
+        // 2. Direct binary PUT to presigned S3/MinIO URL
+        const putHeaders: Record<string, string> = {
+          ...(presigned.requiredHeaders ?? {}),
+        };
+        if (!putHeaders['Content-Type'] && !putHeaders['content-type']) {
+          putHeaders['Content-Type'] = file.type;
+        }
+        const putRes = await fetch(presigned.uploadUrl, {
+          method: presigned.method ?? 'PUT',
+          headers: putHeaders,
+          body: file,
+        });
+        if (!putRes.ok) {
+          throw new Error(`Direct storage PUT failed (${putRes.status})`);
+        }
+        const etagHeader = putRes.headers.get('etag') ?? undefined;
+
+        // 3. Complete upload & enqueue media.process
+        const completed = await apiFetch<CompleteUploadResponse>(
+          `/v1/media/${presigned.mediaId}/complete`,
+          {
+            method: 'POST',
+            body: etagHeader ? { etag: etagHeader } : {},
+          },
+        );
+
+        setPhotos((prev) =>
+          prev.map((item) =>
+            item.localId === localId
+              ? {
+                  ...item,
+                  mediaId: completed.id,
+                  status:
+                    completed.status === 'READY'
+                      ? 'READY'
+                      : completed.status === 'PROCESSING'
+                        ? 'PROCESSING'
+                        : 'READY',
+                }
+              : item,
+          ),
+        );
+      } catch (err) {
+        const msg =
+          err instanceof ConsumerApiError
+            ? `${err.message} (${err.code})`
+            : err instanceof Error
+              ? err.message
+              : 'Upload failed';
+        setPhotos((prev) =>
+          prev.map((item) =>
+            item.localId === localId
+              ? { ...item, status: 'FAILED', errorText: msg }
+              : item,
+          ),
+        );
+        setErrorMessage(`Photo upload failed for "${file.name}": ${msg}`);
+      }
+    }
+  };
+
+  const handleRemovePhoto = async (photo: UploadedPhotoItem) => {
+    if (photo.mediaId) {
+      try {
+        await apiFetch(`/v1/media/${photo.mediaId}`, { method: 'DELETE' });
+      } catch {
+        // Allow removing from local UI even if already deleted
+      }
+    }
+    URL.revokeObjectURL(photo.previewUrl);
+    setPhotos((prev) => prev.filter((p) => p.localId !== photo.localId));
+  };
+
+  const uploadedMediaIds = useMemo(
+    () =>
+      photos
+        .map((p) => p.mediaId)
+        .filter((id): id is string => typeof id === 'string' && id.length > 0),
+    [photos],
+  );
+
+  // Refresh PROCESSING media status in background when draft exists
+  useEffect(() => {
+    if (!draftListingId) return;
+    const hasProcessing = photos.some((p) => p.status === 'PROCESSING');
+    if (!hasProcessing) return;
+
+    let cancelled = false;
+    const interval = window.setInterval(() => {
+      void (async () => {
+        try {
+          const detail = await apiFetch<ListingDetailDto>(
+            `/v1/listings/${draftListingId}`,
+          );
+          if (cancelled || !Array.isArray(detail.media)) return;
+          const statusById = new Map(detail.media.map((m) => [m.id, m.status]));
+          setPhotos((prev) =>
+            prev.map((item) => {
+              if (!item.mediaId) return item;
+              const serverStatus = statusById.get(item.mediaId);
+              if (serverStatus === 'READY') {
+                return { ...item, status: 'READY' };
+              }
+              if (serverStatus === 'FAILED' || serverStatus === 'REJECTED') {
+                return {
+                  ...item,
+                  status: 'FAILED',
+                  errorText: `Media processing ${serverStatus}`,
+                };
+              }
+              return item;
+            }),
+          );
+        } catch {
+          // Ignore background poll error
+        }
+      })();
+    }, 2000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [draftListingId, photos]);
+
+  const handleAutoFillWithAi = async () => {
+    if (uploadedMediaIds.length === 0) {
+      setErrorMessage('Upload at least 1 photo before running Auto-Fill with AI.');
+      return;
+    }
+    setErrorMessage(null);
+    setAiPolling(true);
+
+    try {
+      const createdJob = await apiFetch<AiDraftJobDto>('/v1/ai/listing-draft', {
+        method: 'POST',
+        timeoutMs: 12000,
+        body: {
+          mediaIds: uploadedMediaIds.slice(0, 12),
+          modeKeyHint: selectedMode,
+          modeHint: selectedMode,
+          ...(selectedCategoryKey ? { categoryKeyHint: selectedCategoryKey } : {}),
+          listingTypeHint: isFreeMode ? 'GIVEAWAY' : listingType,
+          ...(aiUserNote.trim() ? { userNote: aiUserNote.trim() } : {}),
+          locale: 'en',
+        },
+      });
+      setAiJob(createdJob);
+
+      // Poll GET /v1/ai/jobs/:id until SUCCEEDED or FAILED (up to 20 attempts)
+      let current = createdJob;
+      let attempts = 0;
+      while (
+        (current.status === 'QUEUED' || current.status === 'RUNNING') &&
+        attempts < 20
+      ) {
+        await new Promise((resolve) => window.setTimeout(resolve, 1200));
+        current = await apiFetch<AiDraftJobDto>(`/v1/ai/jobs/${createdJob.id}`);
+        setAiJob(current);
+        attempts += 1;
+      }
+
+      if (current.status === 'FAILED') {
+        setErrorMessage(
+          current.errorMessage ?? 'AI listing draft job failed. You can still fill details manually.',
+        );
+        return;
+      }
+
+      if (current.status === 'SUCCEEDED' && current.suggestion) {
+        const sug = current.suggestion;
+        const nextBadges = new Set<string>(aiSuggestedFields);
+
+        if (sug.title?.en) {
+          setTitle(sug.title.en.slice(0, 120));
+          nextBadges.add('title');
+        }
+        if (sug.description?.en) {
+          setDescription(sug.description.en.slice(0, 4000));
+          nextBadges.add('description');
+        }
+        if (!isRealEstate && sug.condition) {
+          setCondition(sug.condition);
+          nextBadges.add('condition');
+        }
+        if (!isFreeMode && sug.suggestedPriceInr !== null && sug.suggestedPriceInr > 0) {
+          setPriceInrInput(String(sug.suggestedPriceInr));
+          nextBadges.add('priceInr');
+        }
+        if (!isFreeMode && sug.listingType) {
+          setListingType(sug.listingType);
+        }
+        if (
+          sug.modeKey &&
+          sug.modeKey !== 'all' &&
+          sug.modeKey !== 'free' &&
+          !isFreeMode
+        ) {
+          setSelectedMode(sug.modeKey);
+        }
+        if (sug.categoryKey && !isFreeMode) {
+          setSelectedCategoryKey(sug.categoryKey);
+        }
+        if (sug.attributes && typeof sug.attributes === 'object') {
+          const merged: Record<string, unknown> = { ...attributes };
+          for (const [k, v] of Object.entries(sug.attributes)) {
+            if (v !== undefined && v !== null) {
+              merged[k] = v;
+              nextBadges.add(`attr:${k}`);
+            }
+          }
+          setAttributes(merged);
+        }
+        setAiSuggestedFields(nextBadges);
+      }
+    } catch (err) {
+      if (err instanceof ConsumerApiError) {
+        setErrorMessage(`AI Auto-Fill error: ${err.message} (${err.code})`);
+      } else {
+        setErrorMessage('Could not complete AI Auto-Fill right now.');
+      }
+    } finally {
+      setAiPolling(false);
+    }
+  };
+
+  const setAttributeValue = (key: string, value: unknown) => {
+    setAttributes((prev) => {
+      const next: Record<string, unknown> = { ...prev };
+      if (
+        value === undefined ||
+        value === null ||
+        value === '' ||
+        (Array.isArray(value) && value.length === 0)
+      ) {
+        delete next[key];
+      } else {
+        next[key] = value;
+      }
+      return next;
+    });
+  };
+
+  const effectiveListingType: ListingType = isFreeMode ? 'GIVEAWAY' : listingType;
+  const parsedPriceInr = useMemo(() => {
+    if (isFreeMode || effectiveListingType === 'GIVEAWAY') {
+      return 0;
+    }
+    const trimmed = priceInrInput.trim();
+    if (!trimmed) return NaN;
+    const n = Number(trimmed);
+    return Number.isFinite(n) ? Math.trunc(n) : NaN;
+  }, [isFreeMode, effectiveListingType, priceInrInput]);
+
+  const visibleSchemaFields = useMemo((): readonly CategoryFieldDef[] => {
+    if (!categorySchema) return [];
+    return categorySchema.fields.filter((field) => {
+      if (
+        field.applicableListingTypes &&
+        field.applicableListingTypes.length > 0 &&
+        !field.applicableListingTypes.includes(effectiveListingType)
+      ) {
+        return false;
+      }
+      if (field.visibleWhen && !evaluateVisibleWhen(field.visibleWhen, attributes)) {
+        return false;
+      }
+      return true;
+    });
+  }, [categorySchema, effectiveListingType, attributes]);
+
+  const validateStep3BeforeAdvance = (): boolean => {
+    setErrorMessage(null);
+    setValidationDetails([]);
+    const errs: string[] = [];
+
+    if (title.trim().length < 5 || title.trim().length > 120) {
+      errs.push('Title must be between 5 and 120 characters.');
+    }
+    if (effectiveListingType !== 'GIVEAWAY') {
+      if (!Number.isInteger(parsedPriceInr) || parsedPriceInr <= 0) {
+        errs.push('Enter a valid positive whole-rupee price in INR.');
+      }
+    }
+    if (!isRealEstate && categorySchema?.requiresCondition && !condition) {
+      errs.push('Select an item condition.');
+    }
+
+    if (categorySchema) {
+      const check = validateListingAttributesAgainstSchema(
+        attributes,
+        categorySchema,
+        effectiveListingType,
+        {
+          priceInr: Number.isNaN(parsedPriceInr) ? undefined : parsedPriceInr,
+          condition: isRealEstate ? null : condition,
+        },
+      );
+      if (!check.valid) {
+        for (const d of check.errors) {
+          errs.push(`${d.field}: ${d.message}`);
+        }
+      }
+    }
+
+    if (errs.length > 0) {
+      setErrorMessage('Please fix the highlighted fields before continuing:');
+      setValidationDetails(errs);
+      return false;
+    }
+    return true;
+  };
+
+  // Interactive Location & Plot Boundary Canvas (~480m x 320m local metric window around mapCenter)
+  const CANVAS_WIDTH = 560;
+  const CANVAS_HEIGHT = 340;
+  const HALF_SPAN_DEG = 0.0022; // ~245m half-span (~490m full span)
+
+  const geoToCanvas = useCallback(
+    (pt: GeoPoint): { readonly x: number; readonly y: number } => {
+      const normX = (pt.lng - (mapCenter.lng - HALF_SPAN_DEG)) / (2 * HALF_SPAN_DEG);
+      const normY = (mapCenter.lat + HALF_SPAN_DEG - pt.lat) / (2 * HALF_SPAN_DEG);
+      return {
+        x: Math.max(0, Math.min(CANVAS_WIDTH, normX * CANVAS_WIDTH)),
+        y: Math.max(0, Math.min(CANVAS_HEIGHT, normY * CANVAS_HEIGHT)),
+      };
+    },
+    [mapCenter],
+  );
+
+  const handleCanvasClick = (e: MouseEvent<SVGSVGElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const relX = (e.clientX - rect.left) / rect.width;
+    const relY = (e.clientY - rect.top) / rect.height;
+
+    const clickedLng = Number(
+      (mapCenter.lng - HALF_SPAN_DEG + relX * 2 * HALF_SPAN_DEG).toFixed(6),
+    );
+    const clickedLat = Number(
+      (mapCenter.lat + HALF_SPAN_DEG - relY * 2 * HALF_SPAN_DEG).toFixed(6),
+    );
+
+    if (canvasTool === 'POLYGON' && isRealEstate) {
+      if (boundaryVertices.length >= 60) return;
+      setBoundaryVertices((prev) => [...prev, { lat: clickedLat, lng: clickedLng }]);
+    } else {
+      setPinPoint({ lat: clickedLat, lng: clickedLng });
+    }
+  };
+
+  const closedPlotPolygon = useMemo(
+    () => (isRealEstate ? buildClosedCcwGeoPolygon(boundaryVertices) : null),
+    [isRealEstate, boundaryVertices],
+  );
+
+  const plotAreaEstimate = useMemo(
+    () => estimatePlotAreaSqFt(boundaryVertices),
+    [boundaryVertices],
+  );
+
+  const handleSelectPreset = (preset: CityLocalityPreset) => {
+    setSelectedPresetId(preset.id);
+    setSelectedLocalityId(undefined);
+    setSelectedLocalityLabel(`${preset.locality}, ${preset.city}`);
+    const pt = { lat: preset.lat, lng: preset.lng };
+    setPinPoint(pt);
+    setMapCenter(pt);
+    setBoundaryVertices([]);
+  };
+
+  const handleSelectGazetteerLocality = (loc: LocalityDto) => {
+    setSelectedLocalityId(loc.id);
+    setSelectedPresetId('');
+    setSelectedLocalityLabel(`${loc.name}, ${loc.district}`);
+    setPinPoint(loc.center);
+    setMapCenter(loc.center);
+    setBoundaryVertices([]);
+    setLocalitySearchQuery('');
+    setLocalityResults([]);
+  };
+
+  const handleUseBrowserGps = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setErrorMessage('Browser geolocation is not available on this device.');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const pt = {
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6)),
+        };
+        setPinPoint(pt);
+        setMapCenter(pt);
+        setSelectedPresetId('');
+        setSelectedLocalityLabel('Current GPS Coordinates');
+      },
+      () => {
+        setErrorMessage('Unable to read GPS location. Select a locality preset or click the map.');
+      },
+      { enableHighAccuracy: true, timeout: 6000 },
+    );
+  };
+
+  const handleCreateAndPublish = async () => {
+    setErrorMessage(null);
+    setValidationDetails([]);
+
+    if (!validateStep3BeforeAdvance()) {
+      setStep(3);
+      return;
+    }
+    if (uploadedMediaIds.length === 0) {
+      setErrorMessage('Please upload at least 1 photo in Step 2 before publishing.');
+      setStep(2);
+      return;
+    }
+    if (isRealEstate && boundaryVertices.length > 0 && boundaryVertices.length < 3) {
+      setErrorMessage(
+        'A Real Estate plot boundary requires at least 3 distinct vertices (or clear the boundary).',
+      );
+      return;
+    }
+
+    const sanitizedAttrs = categorySchema
+      ? validateListingAttributesAgainstSchema(
+          attributes,
+          categorySchema,
+          effectiveListingType,
+          {
+            priceInr: parsedPriceInr,
+            condition: isRealEstate ? null : condition,
+          },
+        ).sanitizedAttributes
+      : { ...attributes };
+
+    const finalPriceInr = effectiveListingType === 'GIVEAWAY' ? 0 : parsedPriceInr;
+    const finalCondition = isRealEstate ? null : condition;
+    const finalBoundary = isRealEstate ? closedPlotPolygon : null;
+
+    setPublishing(true);
+    try {
+      let listingId = draftListingId;
+
+      if (!listingId) {
+        const created = await apiFetch<
+          ListingDetailDto | { id: string; publicCode: string }
+        >('/v1/listings', {
+          method: 'POST',
+          body: {
+            categoryKey: selectedCategoryKey,
+            listingType: effectiveListingType,
+            title: title.trim(),
+            description: description.trim(),
+            priceInr: finalPriceInr,
+            negotiable: effectiveListingType === 'GIVEAWAY' ? false : negotiable,
+            openToExchange,
+            condition: finalCondition,
+            attributes: sanitizedAttrs,
+            location: pinPoint,
+            locationPrecision,
+            boundary: finalBoundary,
+            ...(selectedLocalityId ? { localityId: selectedLocalityId } : {}),
+          },
+        });
+        listingId = created.id;
+        setDraftListingId(created.id);
+        setDraftPublicCode(created.publicCode);
+      } else {
+        await apiFetch<ListingDetailDto>(`/v1/listings/${listingId}`, {
+          method: 'PATCH',
+          body: {
+            categoryKey: selectedCategoryKey,
+            listingType: effectiveListingType,
+            title: title.trim(),
+            description: description.trim(),
+            priceInr: finalPriceInr,
+            negotiable: effectiveListingType === 'GIVEAWAY' ? false : negotiable,
+            openToExchange,
+            condition: finalCondition,
+            attributes: sanitizedAttrs,
+            location: pinPoint,
+            locationPrecision,
+            boundary: finalBoundary,
+            ...(selectedLocalityId ? { localityId: selectedLocalityId } : {}),
+          },
+        });
+      }
+
+      // Ensure media order is synced if 2+ uploaded photos exist
+      if (uploadedMediaIds.length > 1) {
+        try {
+          await apiFetch(`/v1/listings/${listingId}/media/order`, {
+            method: 'PATCH',
+            body: { mediaIds: uploadedMediaIds },
+          });
+        } catch {
+          // Non-fatal if media set differs
+        }
+      }
+
+      // Wait briefly if media worker is finishing PROCESSING -> READY
+      for (let waitAttempt = 0; waitAttempt < 4; waitAttempt += 1) {
+        try {
+          const detail = await apiFetch<ListingDetailDto>(`/v1/listings/${listingId}`);
+          const hasReady = detail.media?.some((m) => m.status === 'READY');
+          if (hasReady) break;
+        } catch {
+          break;
+        }
+        await new Promise((resolve) => window.setTimeout(resolve, 900));
+      }
+
+      await apiFetch<ListingStatusChangeResponse>(
+        `/v1/listings/${listingId}/publish`,
+        {
+          method: 'POST',
+          body: { acceptWarnings: true },
+        },
+      );
+
+      router.push(`/listing/${listingId}`);
+    } catch (err) {
+      if (err instanceof ConsumerApiError) {
+        setErrorMessage(`${err.message} (${err.code})`);
+        const detailLines = err.details
+          .map((d) => {
+            if (d && typeof d === 'object' && 'message' in d) {
+              const field =
+                'field' in d && typeof d.field === 'string' ? `${d.field}: ` : '';
+              return `${field}${String((d as { message: unknown }).message)}`;
+            }
+            return null;
+          })
+          .filter((x): x is string => Boolean(x));
+        setValidationDetails(detailLines);
+      } else {
+        setErrorMessage('Failed to publish listing. Your draft is preserved.');
+      }
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  const renderAiBadge = (fieldId: string) => {
+    if (!aiSuggestedFields.has(fieldId)) return null;
+    return (
+      <span
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '4px',
+          marginLeft: '8px',
+          padding: '2px 8px',
+          borderRadius: '999px',
+          backgroundColor: '#EEF2FF',
+          border: '1px solid #A5B4FC',
+          color: '#4338CA',
+          fontSize: '11px',
+          fontWeight: 700,
+        }}
+      >
+        ✨ AI suggested
+      </span>
+    );
+  };
+
+  const renderDynamicSchemaField = (field: CategoryFieldDef) => {
+    const isRequired = field.requiredForPublish || field.required === true;
+    const val = attributes[field.key];
+    const unitLabel = field.unit?.en;
+    const badgeKey = `attr:${field.key}`;
+
+    return (
+      <div
+        key={field.key}
+        style={{
+          padding: '14px',
+          borderRadius: '12px',
+          backgroundColor: '#F8FAFC',
+          border: '1px solid #E2E8F0',
+        }}
+      >
+        <label
+          htmlFor={`schema-field-${field.key}`}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            fontSize: '13.5px',
+            fontWeight: 700,
+            color: '#0F172A',
+            marginBottom: '8px',
+          }}
+        >
+          <span>
+            {field.label.en}
+            {unitLabel ? ` (${unitLabel})` : ''}
+          </span>
+          {isRequired && (
+            <span style={{ color: '#B91C1C', marginLeft: '4px' }} aria-label="required">
+              *
+            </span>
+          )}
+          {renderAiBadge(badgeKey)}
+        </label>
+
+        {field.type === 'boolean' && (
+          <div style={{ display: 'flex', gap: '8px' }}>
+            {[
+              { boolVal: true, text: 'Yes' },
+              { boolVal: false, text: 'No' },
+            ].map((item) => {
+              const active = val === item.boolVal;
+              return (
+                <button
+                  key={item.text}
+                  type="button"
+                  onClick={() => setAttributeValue(field.key, item.boolVal)}
+                  style={{
+                    padding: '8px 16px',
+                    borderRadius: '8px',
+                    border: active
+                      ? `2px solid ${activeTheme.accent}`
+                      : '1px solid #CBD5E1',
+                    backgroundColor: active ? activeTheme.softBg : '#FFFFFF',
+                    color: active ? activeTheme.accent : '#334155',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {item.text}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {field.type === 'enum' && field.options && (
+          field.options.length <= 6 && field.uiHint?.widget !== 'dropdown' ? (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+              {field.options.map((opt) => {
+                const active = val === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() =>
+                      setAttributeValue(field.key, active && !isRequired ? undefined : opt.value)
+                    }
+                    style={{
+                      padding: '7px 13px',
+                      borderRadius: '999px',
+                      border: active
+                        ? `2px solid ${activeTheme.accent}`
+                        : '1px solid #CBD5E1',
+                      backgroundColor: active ? activeTheme.softBg : '#FFFFFF',
+                      color: active ? activeTheme.accent : '#0F172A',
+                      fontSize: '13px',
+                      fontWeight: active ? 700 : 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {opt.label.en}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <select
+              id={`schema-field-${field.key}`}
+              value={typeof val === 'string' ? val : ''}
+              onChange={(e) => setAttributeValue(field.key, e.target.value || undefined)}
+              style={{
+                width: '100%',
+                padding: '10px 12px',
+                borderRadius: '8px',
+                border: '1px solid #94A3B8',
+                backgroundColor: '#FFFFFF',
+                fontSize: '14px',
+                color: '#0F172A',
+              }}
+            >
+              <option value="">Select {field.label.en}…</option>
+              {field.options.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label.en}
+                </option>
+              ))}
+            </select>
+          )
+        )}
+
+        {field.type === 'multi_enum' && field.options && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            {field.options.map((opt) => {
+              const currentArr = Array.isArray(val)
+                ? val.filter((v): v is string => typeof v === 'string')
+                : [];
+              const selected = currentArr.includes(opt.value);
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => {
+                    const nextArr = selected
+                      ? currentArr.filter((v) => v !== opt.value)
+                      : [...currentArr, opt.value];
+                    setAttributeValue(field.key, nextArr);
+                  }}
+                  style={{
+                    padding: '7px 12px',
+                    borderRadius: '999px',
+                    border: selected
+                      ? `2px solid ${activeTheme.accent}`
+                      : '1px solid #CBD5E1',
+                    backgroundColor: selected ? activeTheme.softBg : '#FFFFFF',
+                    color: selected ? activeTheme.accent : '#334155',
+                    fontSize: '12.5px',
+                    fontWeight: selected ? 700 : 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {selected ? '✓ ' : '+ '}
+                  {opt.label.en}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {(field.type === 'integer' || field.type === 'number') && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <input
+              id={`schema-field-${field.key}`}
+              type="number"
+              step={field.type === 'integer' ? 1 : 'any'}
+              min={field.validation?.min}
+              max={field.validation?.max}
+              placeholder={field.uiHint?.placeholder?.en ?? `Enter ${field.label.en.toLowerCase()}`}
+              value={typeof val === 'number' && Number.isFinite(val) ? String(val) : ''}
+              onChange={(e) => {
+                const raw = e.target.value;
+                if (raw.trim() === '') {
+                  setAttributeValue(field.key, undefined);
+                  return;
+                }
+                const num = Number(raw);
+                if (Number.isFinite(num)) {
+                  setAttributeValue(
+                    field.key,
+                    field.type === 'integer' ? Math.trunc(num) : num,
+                  );
+                }
+              }}
+              style={{
+                flex: 1,
+                padding: '10px 12px',
+                borderRadius: '8px',
+                border: '1px solid #94A3B8',
+                backgroundColor: '#FFFFFF',
+                fontSize: '14px',
+                color: '#0F172A',
+              }}
+            />
+            {unitLabel && (
+              <span
+                style={{
+                  padding: '8px 10px',
+                  borderRadius: '8px',
+                  backgroundColor: '#E2E8F0',
+                  color: '#334155',
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                }}
+              >
+                {unitLabel}
+              </span>
+            )}
+          </div>
+        )}
+
+        {(field.type === 'string' || field.type === 'text') && (
+          field.type === 'text' || (field.validation?.maxLength ?? 0) > 200 ? (
+            <textarea
+              id={`schema-field-${field.key}`}
+              rows={3}
+              maxLength={field.validation?.maxLength}
+              placeholder={field.uiHint?.placeholder?.en ?? ''}
+              value={typeof val === 'string' ? val : ''}
+              onChange={(e) => setAttributeValue(field.key, e.target.value)}
+              style={{
+                width: '100%',
+                boxSizing: 'border-box',
+                padding: '10px 12px',
+                borderRadius: '8px',
+                border: '1px solid #94A3B8',
+                backgroundColor: '#FFFFFF',
+                fontSize: '14px',
+                color: '#0F172A',
+                fontFamily: 'inherit',
+              }}
+            />
+          ) : (
+            <input
+              id={`schema-field-${field.key}`}
+              type="text"
+              maxLength={field.validation?.maxLength}
+              placeholder={field.uiHint?.placeholder?.en ?? ''}
+              value={typeof val === 'string' ? val : ''}
+              onChange={(e) => setAttributeValue(field.key, e.target.value)}
+              style={{
+                width: '100%',
+                boxSizing: 'border-box',
+                padding: '10px 12px',
+                borderRadius: '8px',
+                border: '1px solid #94A3B8',
+                backgroundColor: '#FFFFFF',
+                fontSize: '14px',
+                color: '#0F172A',
+              }}
+            />
+          )
+        )}
+
+        {field.type === 'date' && (
+          <input
+            id={`schema-field-${field.key}`}
+            type="date"
+            value={typeof val === 'string' ? val : ''}
+            onChange={(e) => setAttributeValue(field.key, e.target.value || undefined)}
+            style={{
+              padding: '10px 12px',
+              borderRadius: '8px',
+              border: '1px solid #94A3B8',
+              backgroundColor: '#FFFFFF',
+              fontSize: '14px',
+              color: '#0F172A',
+            }}
+          />
+        )}
+
+        {(field.validation?.min !== undefined || field.validation?.max !== undefined) && (
+          <div style={{ marginTop: '4px', fontSize: '11.5px', color: '#64748B' }}>
+            {field.validation.min !== undefined ? `Min: ${field.validation.min}` : ''}
+            {field.validation.min !== undefined && field.validation.max !== undefined
+              ? ' · '
+              : ''}
+            {field.validation.max !== undefined ? `Max: ${field.validation.max}` : ''}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  if (!sessionChecked) {
+    return (
+      <div style={{ padding: '32px', color: '#475569', fontSize: '14px' }}>
+        Checking seller session…
+      </div>
+    );
+  }
+
+  // Signed-out Auth Gate -> /login?from=/sell
+  if (!session) {
+    return (
+      <div
+        style={{
+          maxWidth: '640px',
+          margin: '28px auto',
+          padding: '32px',
+          borderRadius: '18px',
+          backgroundColor: '#FFFFFF',
+          border: '1px solid #CBD5E1',
+          boxShadow: '0 4px 18px rgba(15, 23, 42, 0.05)',
+        }}
+      >
+        <div
+          style={{
+            display: 'inline-block',
+            padding: '4px 11px',
+            borderRadius: '999px',
+            backgroundColor: '#ECFDF5',
+            border: '1px solid #6EE7B7',
+            color: '#047857',
+            fontSize: '12px',
+            fontWeight: 700,
+            marginBottom: '12px',
+          }}
+        >
+          ✨ AI-Assisted Schema-Driven Sell Wizard
+        </div>
+        <h1 style={{ margin: '0 0 10px', fontSize: '26px', color: '#0F172A' }}>
+          Sign in to list on Sell-Ox
+        </h1>
+        <p style={{ margin: '0 0 22px', fontSize: '15px', color: '#475569' }}>
+          Post across 10 specialized modes — Real Estate (with interactive plot polygon
+          boundaries), Motors, Gadgets, Appliances, Furniture, Fashion, Hobbies, Pets,
+          Commercial, and Free Giveaways — with 1-click AI photo auto-fill and 250–600m
+          neighbourhood location fuzzing.
+        </p>
+        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+          <Link
+            href="/login?from=/sell"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              padding: '12px 20px',
+              borderRadius: '10px',
+              backgroundColor: '#047857',
+              color: '#FFFFFF',
+              textDecoration: 'none',
+              fontSize: '15px',
+              fontWeight: 700,
+            }}
+          >
+            Sign In with Phone OTP →
+          </Link>
+          <Link
+            href="/"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              padding: '12px 18px',
+              borderRadius: '10px',
+              backgroundColor: '#F1F5F9',
+              border: '1px solid #CBD5E1',
+              color: '#0F172A',
+              textDecoration: 'none',
+              fontSize: '14px',
+              fontWeight: 600,
+            }}
+          >
+            Browse Listings
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const modeCardsToRender: ReadonlyArray<{
+    readonly key: ConcreteModeKey;
+    readonly label: string;
+    readonly mlName?: string;
+  }> =
+    modes.length > 0
+      ? modes
+          .filter((m): m is ModeSummaryDto & { key: ConcreteModeKey } => m.key !== 'all')
+          .map((m) => ({
+            key: m.key,
+            label: m.names?.en ?? m.name,
+            mlName: m.names?.ml,
+          }))
+      : CONCRETE_MODES_ORDER.map((k) => ({
+          key: k,
+          label: MODE_THEMES[k].label,
+        }));
+
+  const currentModeCategories = categoriesByMode[selectedMode] ?? [];
+  const pinCanvasCoords = geoToCanvas(pinPoint);
+
+  return (
+    <div style={{ maxWidth: '980px', margin: '0 auto 40px' }}>
+      {/* Themed Wizard Banner */}
+      <div
+        style={{
+          padding: '22px 26px',
+          borderRadius: '16px',
+          backgroundColor: activeTheme.softBg,
+          border: `1.5px solid ${activeTheme.border}`,
+          marginBottom: '20px',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '14px',
+        }}
+      >
+        <div>
+          <div
+            style={{
+              fontSize: '12px',
+              fontWeight: 800,
+              textTransform: 'uppercase',
+              letterSpacing: '0.05em',
+              color: activeTheme.accent,
+            }}
+          >
+            Sell-Ox Creator Studio · {activeTheme.label}
+          </div>
+          <h1 style={{ margin: '4px 0 0', fontSize: '24px', color: '#0F172A' }}>
+            Create Hyperlocal Listing
+          </h1>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          {draftPublicCode && (
+            <span
+              style={{
+                padding: '6px 12px',
+                borderRadius: '999px',
+                backgroundColor: '#FFFFFF',
+                border: `1px solid ${activeTheme.border}`,
+                color: '#0F172A',
+                fontSize: '12.5px',
+                fontWeight: 700,
+              }}
+            >
+              Draft: {draftPublicCode}
+            </span>
+          )}
+          <span style={{ fontSize: '13px', color: '#334155', fontWeight: 600 }}>
+            Seller: {session.user.displayName}
+          </span>
+        </div>
+      </div>
+
+      {/* 4-Step Stepper */}
+      <nav
+        aria-label="Sell Wizard Steps"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+          gap: '10px',
+          marginBottom: '20px',
+        }}
+      >
+        {(
+          [
+            { num: 1 as const, title: '1. Mode & Category' },
+            { num: 2 as const, title: '2. Photos & AI Draft' },
+            { num: 3 as const, title: '3. Dynamic Details' },
+            { num: 4 as const, title: '4. Location & Publish' },
+          ] as const
+        ).map((item) => {
+          const isCurrent = step === item.num;
+          const isDone = step > item.num;
+          return (
+            <button
+              key={item.num}
+              type="button"
+              onClick={() => {
+                if (item.num <= step || selectedCategoryKey) {
+                  if (item.num === 4 && step === 3 && !validateStep3BeforeAdvance()) {
+                    return;
+                  }
+                  setStep(item.num);
+                }
+              }}
+              style={{
+                padding: '12px 14px',
+                borderRadius: '12px',
+                textAlign: 'left',
+                border: isCurrent
+                  ? `2px solid ${activeTheme.accent}`
+                  : '1px solid #CBD5E1',
+                backgroundColor: isCurrent
+                  ? activeTheme.accent
+                  : isDone
+                    ? activeTheme.softBg
+                    : '#FFFFFF',
+                color: isCurrent ? '#FFFFFF' : '#0F172A',
+                fontSize: '13.5px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              {isDone ? '✓ ' : ''}
+              {item.title}
+            </button>
+          );
+        })}
+      </nav>
+
+      {errorMessage && (
+        <div
+          role="alert"
+          style={{
+            padding: '14px 16px',
+            borderRadius: '12px',
+            backgroundColor: '#FEF2F2',
+            border: '1px solid #FCA5A5',
+            color: '#991B1B',
+            fontSize: '13.5px',
+            fontWeight: 600,
+            marginBottom: '18px',
+          }}
+        >
+          <div>{errorMessage}</div>
+          {validationDetails.length > 0 && (
+            <ul style={{ margin: '8px 0 0', paddingLeft: '20px', fontWeight: 500 }}>
+              {validationDetails.map((line, i) => (
+                <li key={`${line}-${i}`}>{line}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {/* ==================================================================== */}
+      {/* STEP 1: MODE & CATEGORY                                              */}
+      {/* ==================================================================== */}
+      {step === 1 && (
+        <section
+          style={{
+            backgroundColor: '#FFFFFF',
+            border: '1px solid #CBD5E1',
+            borderRadius: '16px',
+            padding: '24px',
+          }}
+        >
+          <h2 style={{ margin: '0 0 6px', fontSize: '19px', color: '#0F172A' }}>
+            Step 1 — Choose Marketplace Mode &amp; Category
+          </h2>
+          <p style={{ margin: '0 0 18px', fontSize: '13.5px', color: '#475569' }}>
+            Each mode unlocks tailored specs, price intelligence, and privacy defaults.
+          </p>
+
+          {modesLoading && (
+            <div style={{ fontSize: '13px', color: '#64748B', marginBottom: '12px' }}>
+              Loading marketplace modes…
+            </div>
+          )}
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(165px, 1fr))',
+              gap: '10px',
+              marginBottom: '24px',
+            }}
+          >
+            {modeCardsToRender.map((m) => {
+              const theme = MODE_THEMES[m.key] ?? MODE_THEMES.all;
+              const active = selectedMode === m.key;
+              return (
+                <button
+                  key={m.key}
+                  type="button"
+                  onClick={() => {
+                    setSelectedMode(m.key);
+                    setErrorMessage(null);
+                  }}
+                  style={{
+                    padding: '13px 14px',
+                    borderRadius: '12px',
+                    textAlign: 'left',
+                    border: active
+                      ? `2px solid ${theme.accent}`
+                      : `1px solid ${theme.border}`,
+                    backgroundColor: active ? theme.softBg : '#FFFFFF',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: '14px',
+                      fontWeight: 800,
+                      color: theme.accent,
+                    }}
+                  >
+                    {m.label}
+                  </div>
+                  {m.mlName && (
+                    <div style={{ fontSize: '12px', color: '#475569', marginTop: '2px' }}>
+                      {m.mlName}
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <h3 style={{ margin: '0 0 10px', fontSize: '15.5px', color: '#0F172A' }}>
+            Select {activeTheme.label} Category
+          </h3>
+
+          {categoriesLoading ? (
+            <div style={{ padding: '16px', color: '#64748B', fontSize: '13.5px' }}>
+              Loading categories for {activeTheme.label}…
+            </div>
+          ) : currentModeCategories.length === 0 ? (
+            <div style={{ padding: '16px', color: '#64748B', fontSize: '13.5px' }}>
+              No active categories returned for {activeTheme.label}. Check API connectivity.
+            </div>
+          ) : (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))',
+                gap: '10px',
+                marginBottom: '24px',
+              }}
+            >
+              {currentModeCategories.map((cat) => {
+                const isSelected = selectedCategoryKey === cat.key;
+                return (
+                  <button
+                    key={cat.key}
+                    type="button"
+                    onClick={() => {
+                      setSelectedCategoryKey(cat.key);
+                      setAttributes({});
+                      setErrorMessage(null);
+                    }}
+                    style={{
+                      padding: '12px 14px',
+                      borderRadius: '10px',
+                      textAlign: 'left',
+                      border: isSelected
+                        ? `2px solid ${activeTheme.accent}`
+                        : '1px solid #CBD5E1',
+                      backgroundColor: isSelected ? activeTheme.softBg : '#F8FAFC',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <div style={{ fontSize: '14px', fontWeight: 700, color: '#0F172A' }}>
+                      {cat.names?.en ?? cat.name}
+                    </div>
+                    <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '2px' }}>
+                      {cat.names?.ml ? `${cat.names.ml} · ` : ''}
+                      <code>{cat.key}</code>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {isFreeMode && (
+            <div
+              style={{
+                padding: '12px 14px',
+                borderRadius: '10px',
+                backgroundColor: '#F0FDF4',
+                border: '1px solid #86EFAC',
+                color: '#166534',
+                fontSize: '13px',
+                fontWeight: 600,
+                marginBottom: '18px',
+              }}
+            >
+              🎁 Free / Giveaway Mode selected: Listing type is automatically locked to{' '}
+              <code>GIVEAWAY</code> at <strong>₹0 (Free)</strong>.
+            </div>
+          )}
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <button
+              type="button"
+              disabled={!selectedCategoryKey}
+              onClick={() => setStep(2)}
+              style={{
+                padding: '12px 22px',
+                borderRadius: '10px',
+                border: 'none',
+                backgroundColor: !selectedCategoryKey ? '#94A3B8' : activeTheme.accent,
+                color: '#FFFFFF',
+                fontSize: '14.5px',
+                fontWeight: 700,
+                cursor: !selectedCategoryKey ? 'not-allowed' : 'pointer',
+              }}
+            >
+              Next: Photos &amp; AI Auto-Fill →
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* ==================================================================== */}
+      {/* STEP 2: PHOTOS & AI DRAFT AUTO-FILL                                  */}
+      {/* ==================================================================== */}
+      {step === 2 && (
+        <section
+          style={{
+            backgroundColor: '#FFFFFF',
+            border: '1px solid #CBD5E1',
+            borderRadius: '16px',
+            padding: '24px',
+          }}
+        >
+          <h2 style={{ margin: '0 0 6px', fontSize: '19px', color: '#0F172A' }}>
+            Step 2 — Direct Presigned Photo Upload &amp; AI Auto-Fill
+          </h2>
+          <p style={{ margin: '0 0 18px', fontSize: '13.5px', color: '#475569' }}>
+            Upload up to {MAX_PHOTOS} photos (JPEG, PNG, or WebP · max 15 MB each). Files
+            upload directly to object storage via presigned PUT URLs with automatic EXIF GPS
+            stripping.
+          </p>
+
+          <div
+            style={{
+              padding: '22px',
+              borderRadius: '14px',
+              border: `2px dashed ${activeTheme.border}`,
+              backgroundColor: activeTheme.softBg,
+              textAlign: 'center',
+              marginBottom: '20px',
+            }}
+          >
+            <label
+              htmlFor="sell-photo-picker"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '11px 20px',
+                borderRadius: '10px',
+                backgroundColor: activeTheme.accent,
+                color: '#FFFFFF',
+                fontSize: '14px',
+                fontWeight: 700,
+                cursor: photos.length >= MAX_PHOTOS ? 'not-allowed' : 'pointer',
+              }}
+            >
+              📷 Select Photos ({photos.length}/{MAX_PHOTOS})
+            </label>
+            <input
+              id="sell-photo-picker"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              disabled={photos.length >= MAX_PHOTOS}
+              onChange={(e) => void handlePhotoFilesSelected(e)}
+              style={{ display: 'none' }}
+            />
+            <div style={{ marginTop: '8px', fontSize: '12px', color: '#475569' }}>
+              First photo becomes the cover card thumbnail. SVG files are strictly blocked.
+            </div>
+          </div>
+
+          {photos.length > 0 && (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
+                gap: '12px',
+                marginBottom: '22px',
+              }}
+            >
+              {photos.map((photo, index) => (
+                <div
+                  key={photo.localId}
+                  style={{
+                    border: '1px solid #CBD5E1',
+                    borderRadius: '12px',
+                    overflow: 'hidden',
+                    backgroundColor: '#F8FAFC',
+                  }}
+                >
+                  <div
+                    style={{
+                      position: 'relative',
+                      height: '120px',
+                      backgroundColor: '#E2E8F0',
+                    }}
+                  >
+                    <img
+                      src={photo.previewUrl}
+                      alt={photo.filename}
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        display: 'block',
+                      }}
+                    />
+                    {index === 0 && (
+                      <span
+                        style={{
+                          position: 'absolute',
+                          top: '6px',
+                          left: '6px',
+                          padding: '2px 8px',
+                          borderRadius: '999px',
+                          backgroundColor: '#0F172A',
+                          color: '#FFFFFF',
+                          fontSize: '10.5px',
+                          fontWeight: 700,
+                        }}
+                      >
+                        Cover
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ padding: '8px 10px' }}>
+                    <div
+                      style={{
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        color:
+                          photo.status === 'FAILED'
+                            ? '#B91C1C'
+                            : photo.status === 'UPLOADING'
+                              ? '#1E3A8A'
+                              : '#047857',
+                      }}
+                    >
+                      {photo.status === 'UPLOADING'
+                        ? 'Uploading PUT…'
+                        : photo.status === 'PROCESSING'
+                          ? '✓ Uploaded (Processing)'
+                          : photo.status === 'READY'
+                            ? '✓ Ready'
+                            : '✕ Upload Failed'}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleRemovePhoto(photo)}
+                      style={{
+                        marginTop: '6px',
+                        padding: '4px 8px',
+                        borderRadius: '6px',
+                        border: '1px solid #CBD5E1',
+                        backgroundColor: '#FFFFFF',
+                        color: '#475569',
+                        fontSize: '11.5px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* AI Auto-Fill Card */}
+          <div
+            style={{
+              padding: '18px',
+              borderRadius: '14px',
+              backgroundColor: '#EEF2FF',
+              border: '1px solid #A5B4FC',
+              marginBottom: '22px',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '12px',
+              }}
+            >
+              <div style={{ maxWidth: '540px' }}>
+                <div style={{ fontSize: '15px', fontWeight: 800, color: '#312E81' }}>
+                  ✨ Auto-Fill Listing Details from Photos
+                </div>
+                <div style={{ fontSize: '12.5px', color: '#4338CA', marginTop: '3px' }}>
+                  Analyzes your uploaded photos via <code>POST /v1/ai/listing-draft</code> to
+                  pre-populate title, description, condition, and category schema specs.
+                </div>
+              </div>
+
+              <button
+                type="button"
+                disabled={aiPolling || uploadedMediaIds.length === 0}
+                onClick={() => void handleAutoFillWithAi()}
+                style={{
+                  padding: '11px 18px',
+                  borderRadius: '10px',
+                  border: 'none',
+                  backgroundColor:
+                    aiPolling || uploadedMediaIds.length === 0 ? '#94A3B8' : '#4338CA',
+                  color: '#FFFFFF',
+                  fontSize: '14px',
+                  fontWeight: 700,
+                  cursor:
+                    aiPolling || uploadedMediaIds.length === 0 ? 'not-allowed' : 'pointer',
+                }}
+              >
+                {aiPolling ? '✨ Analyzing Photos…' : '✨ Auto-Fill with AI'}
+              </button>
+            </div>
+
+            <div style={{ marginTop: '12px' }}>
+              <input
+                type="text"
+                maxLength={500}
+                placeholder="Optional note for AI (e.g. '2021 single owner, 32,000 km, full service history')"
+                value={aiUserNote}
+                onChange={(e) => setAiUserNote(e.target.value)}
+                style={{
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  padding: '9px 12px',
+                  borderRadius: '8px',
+                  border: '1px solid #A5B4FC',
+                  backgroundColor: '#FFFFFF',
+                  fontSize: '13px',
+                  color: '#0F172A',
+                }}
+              />
+            </div>
+
+            {aiJob && (
+              <div
+                style={{
+                  marginTop: '12px',
+                  padding: '10px 12px',
+                  borderRadius: '8px',
+                  backgroundColor: '#FFFFFF',
+                  border: '1px solid #C7D2FE',
+                  fontSize: '12.5px',
+                  color: '#1E1B4B',
+                }}
+              >
+                <strong>AI Job Status:</strong> {aiJob.status}
+                {aiJob.suggestion && (
+                  <span>
+                    {' '}
+                    — Populated <strong>{aiSuggestedFields.size}</strong> field(s) with{' '}
+                    <em>&ldquo;✨ AI suggested&rdquo;</em> badges in Step 3!
+                  </span>
+                )}
+                {aiJob.suggestion?.qualityWarnings &&
+                  aiJob.suggestion.qualityWarnings.length > 0 && (
+                    <ul style={{ margin: '6px 0 0', paddingLeft: '18px', color: '#92400E' }}>
+                      {aiJob.suggestion.qualityWarnings.map((w) => (
+                        <li key={`${w.code}-${w.message}`}>{w.message}</li>
+                      ))}
+                    </ul>
+                  )}
+              </div>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
+            <button
+              type="button"
+              onClick={() => setStep(1)}
+              style={{
+                padding: '11px 18px',
+                borderRadius: '10px',
+                border: '1px solid #CBD5E1',
+                backgroundColor: '#FFFFFF',
+                color: '#334155',
+                fontSize: '14px',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              ← Back to Category
+            </button>
+            <button
+              type="button"
+              onClick={() => setStep(3)}
+              style={{
+                padding: '12px 22px',
+                borderRadius: '10px',
+                border: 'none',
+                backgroundColor: activeTheme.accent,
+                color: '#FFFFFF',
+                fontSize: '14.5px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              Next: Core Details &amp; Specs →
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* ==================================================================== */}
+      {/* STEP 3: CORE DETAILS & DYNAMIC SCHEMA ATTRIBUTES                     */}
+      {/* ==================================================================== */}
+      {step === 3 && (
+        <section
+          style={{
+            backgroundColor: '#FFFFFF',
+            border: '1px solid #CBD5E1',
+            borderRadius: '16px',
+            padding: '24px',
+          }}
+        >
+          <h2 style={{ margin: '0 0 6px', fontSize: '19px', color: '#0F172A' }}>
+            Step 3 — Core Details &amp; Dynamic {categorySchema?.name.en ?? selectedCategoryKey}{' '}
+            Specs
+          </h2>
+          <p style={{ margin: '0 0 20px', fontSize: '13.5px', color: '#475569' }}>
+            Schema v{categorySchema?.schemaVersion ?? 1} · Fields adapt live to listing type
+            and conditional <code>visibleWhen</code> rules.
+          </p>
+
+          {/* Listing Type */}
+          <div style={{ marginBottom: '18px' }}>
+            <div
+              style={{
+                fontSize: '13.5px',
+                fontWeight: 700,
+                color: '#0F172A',
+                marginBottom: '8px',
+              }}
+            >
+              Listing Type
+            </div>
+            {isFreeMode ? (
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  padding: '9px 14px',
+                  borderRadius: '10px',
+                  backgroundColor: '#F0FDF4',
+                  border: '1.5px solid #15803D',
+                  color: '#15803D',
+                  fontSize: '13.5px',
+                  fontWeight: 800,
+                }}
+              >
+                🔒 GIVEAWAY (Locked for Free Mode · ₹0)
+              </div>
+            ) : (
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                {(categorySchema?.allowedListingTypes ?? ['SALE']).map((lt) => {
+                  const active = listingType === lt;
+                  return (
+                    <button
+                      key={lt}
+                      type="button"
+                      onClick={() => {
+                        setListingType(lt);
+                        if (lt === 'GIVEAWAY') {
+                          setPriceInrInput('0');
+                        }
+                      }}
+                      style={{
+                        padding: '9px 16px',
+                        borderRadius: '10px',
+                        border: active
+                          ? `2px solid ${activeTheme.accent}`
+                          : '1px solid #CBD5E1',
+                        backgroundColor: active ? activeTheme.softBg : '#FFFFFF',
+                        color: active ? activeTheme.accent : '#334155',
+                        fontSize: '13.5px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {lt === 'SALE' ? 'For Sale' : lt === 'RENT' ? 'For Rent' : 'Free Giveaway'}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Title */}
+          <div style={{ marginBottom: '18px' }}>
+            <label
+              htmlFor="sell-title-input"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                fontSize: '13.5px',
+                fontWeight: 700,
+                color: '#0F172A',
+                marginBottom: '6px',
+              }}
+            >
+              <span>Listing Title (5–120 chars) *</span>
+              {renderAiBadge('title')}
+            </label>
+            <input
+              id="sell-title-input"
+              type="text"
+              minLength={5}
+              maxLength={120}
+              required
+              placeholder="e.g. 3 BHK Independent House near Kowdiar or iPhone 15 Pro 256GB"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              style={{
+                width: '100%',
+                boxSizing: 'border-box',
+                padding: '11px 14px',
+                borderRadius: '10px',
+                border: '1px solid #94A3B8',
+                fontSize: '15px',
+                color: '#0F172A',
+              }}
+            />
+          </div>
+
+          {/* Description */}
+          <div style={{ marginBottom: '18px' }}>
+            <label
+              htmlFor="sell-description-input"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                fontSize: '13.5px',
+                fontWeight: 700,
+                color: '#0F172A',
+                marginBottom: '6px',
+              }}
+            >
+              <span>Description</span>
+              {renderAiBadge('description')}
+            </label>
+            <textarea
+              id="sell-description-input"
+              rows={4}
+              maxLength={4000}
+              placeholder="Highlight ownership history, condition, included accessories, or landmark proximity (do not include phone numbers)."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              style={{
+                width: '100%',
+                boxSizing: 'border-box',
+                padding: '11px 14px',
+                borderRadius: '10px',
+                border: '1px solid #94A3B8',
+                fontSize: '14px',
+                color: '#0F172A',
+                fontFamily: 'inherit',
+              }}
+            />
+          </div>
+
+          {/* Price INR & Negotiable / Exchange */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+              gap: '16px',
+              marginBottom: '20px',
+            }}
+          >
+            <div>
+              <label
+                htmlFor="sell-price-inr"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  fontSize: '13.5px',
+                  fontWeight: 700,
+                  color: '#0F172A',
+                  marginBottom: '6px',
+                }}
+              >
+                <span>
+                  {effectiveListingType === 'RENT' ? 'Monthly Rent (₹ INR) *' : 'Price (₹ INR) *'}
+                </span>
+                {renderAiBadge('priceInr')}
+              </label>
+              <input
+                id="sell-price-inr"
+                type="number"
+                min={0}
+                step={1}
+                disabled={isFreeMode || effectiveListingType === 'GIVEAWAY'}
+                placeholder="Whole rupees (e.g. 45000)"
+                value={
+                  isFreeMode || effectiveListingType === 'GIVEAWAY' ? '0' : priceInrInput
+                }
+                onChange={(e) => setPriceInrInput(e.target.value)}
+                style={{
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  padding: '11px 14px',
+                  borderRadius: '10px',
+                  border: '1px solid #94A3B8',
+                  backgroundColor:
+                    isFreeMode || effectiveListingType === 'GIVEAWAY'
+                      ? '#F0FDF4'
+                      : '#FFFFFF',
+                  fontSize: '15px',
+                  fontWeight: 700,
+                  color: '#0F172A',
+                }}
+              />
+              <div style={{ marginTop: '4px', fontSize: '12px', color: '#047857', fontWeight: 700 }}>
+                Display:{' '}
+                {isFreeMode || effectiveListingType === 'GIVEAWAY'
+                  ? 'Free (₹0 Giveaway)'
+                  : Number.isFinite(parsedPriceInr) && parsedPriceInr > 0
+                    ? formatInr(parsedPriceInr)
+                    : 'Enter integer INR amount'}
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                gap: '10px',
+              }}
+            >
+              {effectiveListingType !== 'GIVEAWAY' && (
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    fontSize: '13.5px',
+                    fontWeight: 600,
+                    color: '#0F172A',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={negotiable}
+                    onChange={(e) => setNegotiable(e.target.checked)}
+                  />
+                  Open to structured price offers (Negotiable)
+                </label>
+              )}
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  fontSize: '13.5px',
+                  fontWeight: 600,
+                  color: '#0F172A',
+                  cursor: 'pointer',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={openToExchange}
+                  onChange={(e) => setOpenToExchange(e.target.checked)}
+                />
+                Open to item exchange / swap proposals
+              </label>
+            </div>
+          </div>
+
+          {/* Item Condition — strictly hidden for real_estate.* */}
+          {!isRealEstate && (
+            <div style={{ marginBottom: '22px' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  fontSize: '13.5px',
+                  fontWeight: 700,
+                  color: '#0F172A',
+                  marginBottom: '8px',
+                }}
+              >
+                <span>
+                  Item Condition {categorySchema?.requiresCondition ? '*' : '(Optional)'}
+                </span>
+                {renderAiBadge('condition')}
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                {ITEM_CONDITIONS.map((item) => {
+                  const active = condition === item.value;
+                  return (
+                    <button
+                      key={item.value}
+                      type="button"
+                      onClick={() => setCondition(item.value)}
+                      style={{
+                        padding: '9px 13px',
+                        borderRadius: '10px',
+                        textAlign: 'left',
+                        border: active
+                          ? `2px solid ${activeTheme.accent}`
+                          : '1px solid #CBD5E1',
+                        backgroundColor: active ? activeTheme.softBg : '#F8FAFC',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontSize: '13px',
+                          fontWeight: 700,
+                          color: active ? activeTheme.accent : '#0F172A',
+                        }}
+                      >
+                        {item.label}
+                      </div>
+                      <div style={{ fontSize: '11px', color: '#64748B' }}>{item.hint}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Dynamic Category Schema Fields */}
+          <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: '18px', marginBottom: '24px' }}>
+            <h3 style={{ margin: '0 0 12px', fontSize: '16px', color: '#0F172A' }}>
+              Category Specifications ({visibleSchemaFields.length} active fields)
+            </h3>
+
+            {schemaLoading ? (
+              <div style={{ padding: '16px', color: '#64748B', fontSize: '13.5px' }}>
+                Loading dynamic schema fields…
+              </div>
+            ) : visibleSchemaFields.length === 0 ? (
+              <div style={{ padding: '14px', color: '#64748B', fontSize: '13.5px' }}>
+                No additional category attributes required for this selection.
+              </div>
+            ) : (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                  gap: '12px',
+                }}
+              >
+                {visibleSchemaFields.map(renderDynamicSchemaField)}
+              </div>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
+            <button
+              type="button"
+              onClick={() => setStep(2)}
+              style={{
+                padding: '11px 18px',
+                borderRadius: '10px',
+                border: '1px solid #CBD5E1',
+                backgroundColor: '#FFFFFF',
+                color: '#334155',
+                fontSize: '14px',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              ← Back to Photos
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (validateStep3BeforeAdvance()) {
+                  setStep(4);
+                }
+              }}
+              style={{
+                padding: '12px 22px',
+                borderRadius: '10px',
+                border: 'none',
+                backgroundColor: activeTheme.accent,
+                color: '#FFFFFF',
+                fontSize: '14.5px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              Next: Location &amp; Publish →
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* ==================================================================== */}
+      {/* STEP 4: HYPERLOCAL LOCATION, PLOT POLYGON DRAWER & PUBLISH           */}
+      {/* ==================================================================== */}
+      {step === 4 && (
+        <section
+          style={{
+            backgroundColor: '#FFFFFF',
+            border: '1px solid #CBD5E1',
+            borderRadius: '16px',
+            padding: '24px',
+          }}
+        >
+          <h2 style={{ margin: '0 0 6px', fontSize: '19px', color: '#0F172A' }}>
+            Step 4 — Hyperlocal Location, Privacy Precision &amp; Publish
+          </h2>
+          <p style={{ margin: '0 0 18px', fontSize: '13.5px', color: '#475569' }}>
+            Pick a locality or search the gazetteer, click the coordinate pad to place your
+            pin{isRealEstate ? ' or draw a closed CCW Real Estate plot boundary polygon' : ''},
+            and choose public location precision.
+          </p>
+
+          {/* City/Locality Presets + Gazetteer Search */}
+          <div style={{ marginBottom: '18px' }}>
+            <div
+              style={{
+                fontSize: '13.5px',
+                fontWeight: 700,
+                color: '#0F172A',
+                marginBottom: '8px',
+              }}
+            >
+              Quick Kerala &amp; South India Locality Presets
+            </div>
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '7px',
+                marginBottom: '12px',
+              }}
+            >
+              {HYPERLOCAL_PRESETS.map((preset) => {
+                const active = selectedPresetId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => handleSelectPreset(preset)}
+                    style={{
+                      padding: '6px 11px',
+                      borderRadius: '999px',
+                      border: active
+                        ? `2px solid ${activeTheme.accent}`
+                        : '1px solid #CBD5E1',
+                      backgroundColor: active ? activeTheme.softBg : '#F8FAFC',
+                      color: active ? activeTheme.accent : '#334155',
+                      fontSize: '12px',
+                      fontWeight: active ? 700 : 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {preset.activeSellZone ? '🟢 ' : ''}
+                    {preset.locality} ({preset.city})
+                  </button>
+                );
+              })}
+            </div>
+
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <div style={{ flex: 1, minWidth: '240px', position: 'relative' }}>
+                <input
+                  type="text"
+                  placeholder="Search gazetteer localities (English / Malayalam / Manglish)…"
+                  value={localitySearchQuery}
+                  onChange={(e) => setLocalitySearchQuery(e.target.value)}
+                  style={{
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    padding: '10px 12px',
+                    borderRadius: '10px',
+                    border: '1px solid #94A3B8',
+                    fontSize: '13.5px',
+                  }}
+                />
+                {localityResults.length > 0 && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: '100%',
+                      left: 0,
+                      right: 0,
+                      zIndex: 20,
+                      marginTop: '4px',
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid #CBD5E1',
+                      borderRadius: '10px',
+                      boxShadow: '0 8px 20px rgba(15, 23, 42, 0.12)',
+                      maxHeight: '220px',
+                      overflowY: 'auto',
+                    }}
+                  >
+                    {localityResults.map((loc) => (
+                      <button
+                        key={loc.id}
+                        type="button"
+                        onClick={() => handleSelectGazetteerLocality(loc)}
+                        style={{
+                          display: 'block',
+                          width: '100%',
+                          padding: '9px 12px',
+                          textAlign: 'left',
+                          border: 'none',
+                          borderBottom: '1px solid #F1F5F9',
+                          backgroundColor: '#FFFFFF',
+                          fontSize: '13px',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <strong>{loc.name}</strong> · {loc.district}, {loc.state}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleUseBrowserGps}
+                style={{
+                  padding: '10px 14px',
+                  borderRadius: '10px',
+                  border: '1px solid #93C5FD',
+                  backgroundColor: '#EFF6FF',
+                  color: '#1E3A8A',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                📍 Use My GPS
+              </button>
+            </div>
+          </div>
+
+          {/* Manual Lat/Lng Inputs */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+              gap: '12px',
+              marginBottom: '16px',
+            }}
+          >
+            <div>
+              <label
+                htmlFor="pin-lat-input"
+                style={{ display: 'block', fontSize: '12.5px', fontWeight: 700, marginBottom: '4px' }}
+              >
+                Latitude (WGS84)
+              </label>
+              <input
+                id="pin-lat-input"
+                type="number"
+                step="0.000001"
+                min={-90}
+                max={90}
+                value={pinPoint.lat}
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  if (Number.isFinite(n) && n >= -90 && n <= 90) {
+                    setPinPoint((prev) => ({ ...prev, lat: n }));
+                    setMapCenter((prev) => ({ ...prev, lat: n }));
+                  }
+                }}
+                style={{
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  padding: '9px 12px',
+                  borderRadius: '8px',
+                  border: '1px solid #94A3B8',
+                  fontSize: '13.5px',
+                }}
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="pin-lng-input"
+                style={{ display: 'block', fontSize: '12.5px', fontWeight: 700, marginBottom: '4px' }}
+              >
+                Longitude (WGS84)
+              </label>
+              <input
+                id="pin-lng-input"
+                type="number"
+                step="0.000001"
+                min={-180}
+                max={180}
+                value={pinPoint.lng}
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  if (Number.isFinite(n) && n >= -180 && n <= 180) {
+                    setPinPoint((prev) => ({ ...prev, lng: n }));
+                    setMapCenter((prev) => ({ ...prev, lng: n }));
+                  }
+                }}
+                style={{
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  padding: '9px 12px',
+                  borderRadius: '8px',
+                  border: '1px solid #94A3B8',
+                  fontSize: '13.5px',
+                }}
+              />
+            </div>
+            <div
+              style={{
+                padding: '10px 12px',
+                borderRadius: '8px',
+                backgroundColor: '#F8FAFC',
+                border: '1px solid #E2E8F0',
+                fontSize: '12.5px',
+              }}
+            >
+              <div style={{ color: '#64748B' }}>Active Area</div>
+              <div style={{ fontWeight: 700, color: '#0F172A' }}>{selectedLocalityLabel}</div>
+            </div>
+          </div>
+
+          {/* Interactive Pin & Real Estate Plot Polygon Boundary Drawer */}
+          <div
+            style={{
+              border: '1px solid #CBD5E1',
+              borderRadius: '14px',
+              padding: '14px',
+              backgroundColor: '#F8FAFC',
+              marginBottom: '20px',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '10px',
+                marginBottom: '10px',
+              }}
+            >
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => setCanvasTool('PIN')}
+                  style={{
+                    padding: '7px 13px',
+                    borderRadius: '8px',
+                    border:
+                      canvasTool === 'PIN'
+                        ? `2px solid ${activeTheme.accent}`
+                        : '1px solid #CBD5E1',
+                    backgroundColor: canvasTool === 'PIN' ? activeTheme.softBg : '#FFFFFF',
+                    color: canvasTool === 'PIN' ? activeTheme.accent : '#334155',
+                    fontSize: '12.5px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  📍 Click-to-Place Pin
+                </button>
+
+                {isRealEstate && (
+                  <button
+                    type="button"
+                    onClick={() => setCanvasTool('POLYGON')}
+                    style={{
+                      padding: '7px 13px',
+                      borderRadius: '8px',
+                      border:
+                        canvasTool === 'POLYGON'
+                          ? '2px solid #047857'
+                          : '1px solid #CBD5E1',
+                      backgroundColor: canvasTool === 'POLYGON' ? '#ECFDF5' : '#FFFFFF',
+                      color: canvasTool === 'POLYGON' ? '#047857' : '#334155',
+                      fontSize: '12.5px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    📐 Draw Plot Boundary Polygon ({boundaryVertices.length} pts)
+                  </button>
+                )}
+              </div>
+
+              {isRealEstate && (
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const d = 0.00035;
+                      setBoundaryVertices([
+                        { lat: Number((pinPoint.lat - d).toFixed(6)), lng: Number((pinPoint.lng - d).toFixed(6)) },
+                        { lat: Number((pinPoint.lat - d).toFixed(6)), lng: Number((pinPoint.lng + d).toFixed(6)) },
+                        { lat: Number((pinPoint.lat + d).toFixed(6)), lng: Number((pinPoint.lng + d).toFixed(6)) },
+                        { lat: Number((pinPoint.lat + d).toFixed(6)), lng: Number((pinPoint.lng - d).toFixed(6)) },
+                      ]);
+                    }}
+                    style={{
+                      padding: '6px 10px',
+                      borderRadius: '6px',
+                      border: '1px solid #6EE7B7',
+                      backgroundColor: '#ECFDF5',
+                      color: '#065F46',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Auto-Rect Around Pin
+                  </button>
+                  <button
+                    type="button"
+                    disabled={boundaryVertices.length === 0}
+                    onClick={() => setBoundaryVertices((prev) => prev.slice(0, -1))}
+                    style={{
+                      padding: '6px 10px',
+                      borderRadius: '6px',
+                      border: '1px solid #CBD5E1',
+                      backgroundColor: '#FFFFFF',
+                      color: '#334155',
+                      fontSize: '12px',
+                      cursor: boundaryVertices.length === 0 ? 'not-allowed' : 'pointer',
+                    }}
+                  >
+                    Undo Vertex
+                  </button>
+                  <button
+                    type="button"
+                    disabled={boundaryVertices.length === 0}
+                    onClick={() => setBoundaryVertices([])}
+                    style={{
+                      padding: '6px 10px',
+                      borderRadius: '6px',
+                      border: '1px solid #FCA5A5',
+                      backgroundColor: '#FEF2F2',
+                      color: '#991B1B',
+                      fontSize: '12px',
+                      cursor: boundaryVertices.length === 0 ? 'not-allowed' : 'pointer',
+                    }}
+                  >
+                    Clear Boundary
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <svg
+              role="application"
+              aria-label="Interactive hyperlocal pin and plot boundary canvas"
+              viewBox={`0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`}
+              onClick={handleCanvasClick}
+              style={{
+                width: '100%',
+                height: 'auto',
+                maxHeight: '340px',
+                borderRadius: '10px',
+                border: '1px solid #94A3B8',
+                backgroundColor: '#ECFEFF',
+                cursor: 'crosshair',
+                display: 'block',
+                userSelect: 'none',
+              }}
+            >
+              {/* Metric survey grid lines */}
+              {[1, 2, 3, 4, 5, 6, 7].map((idx) => (
+                <line
+                  key={`v-${idx}`}
+                  x1={(CANVAS_WIDTH / 8) * idx}
+                  y1={0}
+                  x2={(CANVAS_WIDTH / 8) * idx}
+                  y2={CANVAS_HEIGHT}
+                  stroke="#BAE6FD"
+                  strokeWidth={1}
+                />
+              ))}
+              {[1, 2, 3, 4].map((idx) => (
+                <line
+                  key={`h-${idx}`}
+                  x1={0}
+                  y1={(CANVAS_HEIGHT / 5) * idx}
+                  x2={CANVAS_WIDTH}
+                  y2={(CANVAS_HEIGHT / 5) * idx}
+                  stroke="#BAE6FD"
+                  strokeWidth={1}
+                />
+              ))}
+
+              {/* APPROXIMATE 250-600m privacy fuzz circle preview */}
+              {locationPrecision === 'APPROXIMATE' && (
+                <circle
+                  cx={pinCanvasCoords.x}
+                  cy={pinCanvasCoords.y}
+                  r={96}
+                  fill="rgba(30, 58, 138, 0.10)"
+                  stroke="#1E3A8A"
+                  strokeWidth={1.5}
+                  strokeDasharray="6 4"
+                />
+              )}
+
+              {/* Real Estate Plot Boundary Polygon */}
+              {isRealEstate && boundaryVertices.length >= 2 && (
+                <polygon
+                  points={boundaryVertices
+                    .map((v) => {
+                      const c = geoToCanvas(v);
+                      return `${c.x},${c.y}`;
+                    })
+                    .join(' ')}
+                  fill="rgba(4, 120, 87, 0.22)"
+                  stroke="#047857"
+                  strokeWidth={2.5}
+                />
+              )}
+
+              {isRealEstate &&
+                boundaryVertices.map((v, idx) => {
+                  const c = geoToCanvas(v);
+                  return (
+                    <g key={`vertex-${idx}-${v.lat}-${v.lng}`}>
+                      <circle
+                        cx={c.x}
+                        cy={c.y}
+                        r={5.5}
+                        fill="#047857"
+                        stroke="#FFFFFF"
+                        strokeWidth={2}
+                      />
+                      <text
+                        x={c.x + 8}
+                        y={c.y - 6}
+                        fontSize="11"
+                        fontWeight="700"
+                        fill="#064E3B"
+                      >
+                        V{idx + 1}
+                      </text>
+                    </g>
+                  );
+                })}
+
+              {/* Exact Pin Marker */}
+              <circle
+                cx={pinCanvasCoords.x}
+                cy={pinCanvasCoords.y}
+                r={8}
+                fill={activeTheme.accent}
+                stroke="#FFFFFF"
+                strokeWidth={2.5}
+              />
+              <text
+                x={pinCanvasCoords.x + 12}
+                y={pinCanvasCoords.y + 4}
+                fontSize="12"
+                fontWeight="800"
+                fill="#0F172A"
+              >
+                Pin ({pinPoint.lat.toFixed(4)}, {pinPoint.lng.toFixed(4)})
+              </text>
+            </svg>
+
+            <div
+              style={{
+                marginTop: '8px',
+                display: 'flex',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '8px',
+                fontSize: '12px',
+                color: '#334155',
+              }}
+            >
+              <span>
+                {canvasTool === 'POLYGON' && isRealEstate
+                  ? 'Click 3+ corners on the canvas to trace a closed CCW GeoJSON Polygon around the plot.'
+                  : 'Click anywhere on the survey grid to place your listing pin (~500m local view).'}
+              </span>
+              {isRealEstate && closedPlotPolygon && (
+                <strong style={{ color: '#047857' }}>
+                  ✓ Valid Closed CCW Polygon ({boundaryVertices.length} vertices · ~
+                  {plotAreaEstimate.cents} cents / {plotAreaEstimate.sqFt.toLocaleString('en-IN')}{' '}
+                  sq.ft)
+                </strong>
+              )}
+            </div>
+          </div>
+
+          {/* LocationPrecision Selector */}
+          <div style={{ marginBottom: '24px' }}>
+            <div
+              style={{
+                fontSize: '13.5px',
+                fontWeight: 700,
+                color: '#0F172A',
+                marginBottom: '8px',
+              }}
+            >
+              Public Location Privacy Precision
+            </div>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                gap: '12px',
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setLocationPrecision('APPROXIMATE')}
+                style={{
+                  padding: '14px',
+                  borderRadius: '12px',
+                  textAlign: 'left',
+                  border:
+                    locationPrecision === 'APPROXIMATE'
+                      ? '2px solid #1E3A8A'
+                      : '1px solid #CBD5E1',
+                  backgroundColor:
+                    locationPrecision === 'APPROXIMATE' ? '#EFF6FF' : '#FFFFFF',
+                  cursor: 'pointer',
+                }}
+              >
+                <div style={{ fontSize: '14px', fontWeight: 800, color: '#1E3A8A' }}>
+                  🛡️ APPROXIMATE (250–600m Neighbourhood Circle)
+                </div>
+                <div style={{ fontSize: '12.5px', color: '#334155', marginTop: '4px' }}>
+                  Recommended for homes &amp; personal items. Public buyers only see a
+                  deterministically fuzzed neighbourhood circle until you confirm a visit.
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setLocationPrecision('EXACT')}
+                style={{
+                  padding: '14px',
+                  borderRadius: '12px',
+                  textAlign: 'left',
+                  border:
+                    locationPrecision === 'EXACT'
+                      ? '2px solid #047857'
+                      : '1px solid #CBD5E1',
+                  backgroundColor: locationPrecision === 'EXACT' ? '#ECFDF5' : '#FFFFFF',
+                  cursor: 'pointer',
+                }}
+              >
+                <div style={{ fontSize: '14px', fontWeight: 800, color: '#047857' }}>
+                  📍 EXACT (Plot Pin{isRealEstate ? ' & Polygon Boundary' : ''})
+                </div>
+                <div style={{ fontSize: '12.5px', color: '#334155', marginTop: '4px' }}>
+                  Best for land plots, commercial spaces, and storefronts where buyers inspect
+                  exact road frontage on the map.
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '12px',
+            }}
+          >
+            <button
+              type="button"
+              disabled={publishing}
+              onClick={() => setStep(3)}
+              style={{
+                padding: '11px 18px',
+                borderRadius: '10px',
+                border: '1px solid #CBD5E1',
+                backgroundColor: '#FFFFFF',
+                color: '#334155',
+                fontSize: '14px',
+                fontWeight: 600,
+                cursor: publishing ? 'not-allowed' : 'pointer',
+              }}
+            >
+              ← Back to Details
+            </button>
+
+            <button
+              type="button"
+              disabled={publishing}
+              onClick={() => void handleCreateAndPublish()}
+              style={{
+                padding: '13px 26px',
+                borderRadius: '10px',
+                border: 'none',
+                backgroundColor: publishing ? '#94A3B8' : '#047857',
+                color: '#FFFFFF',
+                fontSize: '15px',
+                fontWeight: 800,
+                cursor: publishing ? 'not-allowed' : 'pointer',
+              }}
+            >
+              {publishing ? 'Publishing Listing…' : '🚀 Publish Listing Now'}
+            </button>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
