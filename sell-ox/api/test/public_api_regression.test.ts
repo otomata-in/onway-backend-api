@@ -777,7 +777,7 @@ describe('P4-QA-01: Public Third-Party REST API, Partner Webhooks & Compliance-G
           'Original factory paint verified',
           'Engine compression & OBD diagnostics clean',
         ],
-        reportUrl: 'https://reports.sellox.app/inspections/rep_auto_kl_9001',
+        reportUrl: 'https://reports.onwaymarket.in/inspections/rep_auto_kl_9001',
         inspectedAt: nowIso,
         badgeEligible: true,
       },

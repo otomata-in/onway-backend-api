@@ -29,11 +29,11 @@ export {
   type WebLocaleMetadata,
 };
 
-export const SELLOX_CANONICAL_ORIGIN = 'https://sellox.app' as const;
+export const SELLOX_CANONICAL_ORIGIN = 'https://onwaymarket.in' as const;
 export const SELLOX_APP_SCHEME = 'sellox' as const;
 
 /**
- * Generates the canonical HTTPS universal deep-link URL (`https://sellox.app/listing/:id`)
+ * Generates the canonical HTTPS universal deep-link URL (`https://onwaymarket.in/listing/:id`)
  * matching Sell-Ox Android App Links and iOS Universal Links (`00 §3`, `DEC-001 REC-04`).
  */
 export function buildCanonicalListingUrl(
@@ -49,7 +49,7 @@ export function buildCanonicalListingUrl(
 
 /**
  * Generates the native custom-scheme fallback URI (`sellox://listing/:id`) paired
- * with the primary `https://sellox.app/listing/:id` universal link CTA.
+ * with the primary `https://onwaymarket.in/listing/:id` universal link CTA.
  */
 export function buildNativeAppDeepLink(
   idOrListing: string | Pick<PublicListingDto, 'id'>,
@@ -213,7 +213,7 @@ function mapStatusToSchemaOrgAvailability(
 
 /**
  * Generates Schema.org `Product` & `Offer` JSON-LD structured data for a public
- * listing (`https://sellox.app/listing/:id`).
+ * listing (`https://onwaymarket.in/listing/:id`).
  *
  * PRIVACY GUARANTEE:
  * - Validates input via `assertZeroPiiPublicListing` so leaked seller phone/email

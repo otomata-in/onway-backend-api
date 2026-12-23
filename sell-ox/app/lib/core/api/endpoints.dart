@@ -59,7 +59,8 @@ abstract final class Endpoints {
   // ---------------------------------------------------------------------------
   static const String verificationEmailRequest = '/v1/verification/email/request';
   static const String verificationEmailVerify = '/v1/verification/email/verify';
-  static const String verificationGovtId = '/v1/verification/govt-id';
+  static const String verificationGovtId = '/v1/verification/govt-id/init';
+  static const String verificationGovtIdStatus = '/v1/verification/govt-id/status';
 
   // ---------------------------------------------------------------------------
   // Config, Modes, Categories & Localities (00 §7)
@@ -74,7 +75,7 @@ abstract final class Endpoints {
   // ---------------------------------------------------------------------------
   static const String feed = '/v1/feed';
   static const String listings = '/v1/listings';
-  static const String listingsBatchDrafts = '/v1/listings/batch-drafts';
+  static const String listingsBatchDrafts = '/v1/listings/batch-draft';
   static const String listingsCompare = '/v1/listings/compare';
   static String listing(String id) => '/v1/listings/${_seg(id)}';
   static String listingPublish(String id) => '/v1/listings/${_seg(id)}/publish';
@@ -194,13 +195,14 @@ abstract final class Endpoints {
   static const String meMcpClients = '/v1/me/mcp-clients';
   static String meMcpClient(String id) => '/v1/me/mcp-clients/${_seg(id)}';
   static String meMcpClientPolicy(String id) =>
-      '/v1/me/mcp-clients/${_seg(id)}/policy';
+      '/v1/me/mcp-client-policies/${_seg(id)}';
   static const String meMcpStatus = '/v1/me/mcp-status';
 
   // ---------------------------------------------------------------------------
   // Boosts & Payments (00 §7 — Phase 2)
   // ---------------------------------------------------------------------------
-  static const String boostPlans = '/v1/boost-plans';
+  static const String boostPlans = '/v1/boosts/plans';
+  static const String boostsCheckout = '/v1/boosts/checkout';
   static const String paymentsWebhook = '/v1/payments/webhook';
 }
 

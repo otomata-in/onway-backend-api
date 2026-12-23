@@ -2370,7 +2370,7 @@
   "info": {
     "contact": {
       "name": "Sell-Ox Platform & Partner Engineering",
-      "url": "https://sellox.app/developers"
+      "url": "https://onwaymarket.in/developers"
     },
     "description": "Versioned OpenAPI 3.1 specification for third-party developers, logistics movers, and vehicle/property inspection partners (`/public/v1/*`). Enforces strict PII and approximate-location redaction in parity with MCP.",
     "title": "Sell-Ox Public Developer & Partner REST API",
@@ -3173,11 +3173,11 @@
     },
     {
       "description": "Staging API (Sandbox & Partner testing)",
-      "url": "https://api-staging.sellox.app"
+      "url": "https://api.onwaymarket.in"
     },
     {
       "description": "Production Public API",
-      "url": "https://api.sellox.app"
+      "url": "https://api.onwaymarket.in"
     }
   ],
   "tags": [

@@ -703,6 +703,8 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
                       ),
                     SellMediaItemStatus.failed => Text(
                         item.errorMessage ?? strings.failedBadge,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(color: SellOxColors.dangerRed),
                       ),
                     _ => Text(item.fileName),

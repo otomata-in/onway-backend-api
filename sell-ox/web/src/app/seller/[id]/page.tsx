@@ -719,21 +719,13 @@ export default function PublicSellerProfilePage({
           setReviews(revRes.items);
         }
       } catch (err) {
-        const fallback = buildFallbackSellerBundle(id);
         if (!cancelled) {
-          if (fallback) {
-            setProfile(fallback.profile);
-            setListings(
-              statusTab === 'ACTIVE' ? fallback.listings : [],
-            );
-            setReviews(fallback.reviews.items);
-          } else {
-            setErrorMsg(
-              err instanceof ConsumerApiError && err.status === 404
-                ? 'Seller profile not found.'
-                : 'Unable to load seller profile right now.',
-            );
-          }
+          setProfile(null);
+          setErrorMsg(
+            err instanceof ConsumerApiError && err.status === 404
+              ? 'Seller profile not found.'
+              : 'Unable to load seller profile right now.',
+          );
         }
       } finally {
         if (!cancelled) {

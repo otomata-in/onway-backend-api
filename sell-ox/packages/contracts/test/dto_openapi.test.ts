@@ -144,7 +144,7 @@ describe('@sellox/contracts — Phase 0 DTOs & Deterministic OpenAPI 3.1 (P0-CNT
       const me = UserMeDtoSchema.parse({
         id: 'a1b2c3d4-0000-4000-8000-000000000001',
         displayName: 'Anjali Nair',
-        avatarUrl: 'https://cdn.sellox.app/uploads/u1/thumb_320.webp',
+        avatarUrl: 'https://cdn.onwaymarket.in/uploads/u1/thumb_320.webp',
         phoneMasked: '+91******3210',
         email: 'anjali@example.com',
         language: 'en',
@@ -252,8 +252,8 @@ describe('@sellox/contracts — Phase 0 DTOs & Deterministic OpenAPI 3.1 (P0-CNT
           latestVersion: { android: '1.0.0', ios: '1.0.0' },
           forceUpdate: false,
           map: {
-            tileUrl: 'https://tiles.sellox.app/light/{z}/{x}/{y}.png',
-            darkTileUrl: 'https://tiles.sellox.app/dark/{z}/{x}/{y}.png',
+            tileUrl: 'https://tiles.onwaymarket.in/light/{z}/{x}/{y}.png',
+            darkTileUrl: 'https://tiles.onwaymarket.in/dark/{z}/{x}/{y}.png',
             attribution: '© OpenStreetMap contributors',
             defaultCenter: { lat: 8.5581, lng: 76.8816 },
             defaultZoom: 14,
@@ -292,7 +292,7 @@ describe('@sellox/contracts — Phase 0 DTOs & Deterministic OpenAPI 3.1 (P0-CNT
               en: 'DPDP Act 2023 compliant privacy policy',
               ml: 'ഡിപിഡിപി നിയമം അനുസരിച്ചുള്ള സ്വകാര്യതാ നയം',
             },
-            url: 'https://sellox.app/legal/privacy',
+            url: 'https://onwaymarket.in/legal/privacy',
           },
           termsOfService: {
             version: '1.0',
@@ -302,7 +302,7 @@ describe('@sellox/contracts — Phase 0 DTOs & Deterministic OpenAPI 3.1 (P0-CNT
               en: 'Marketplace rules and user responsibilities',
               ml: 'സേവന നിബന്ധനകളും ഉത്തരവാദിത്തങ്ങളും',
             },
-            url: 'https://sellox.app/legal/terms',
+            url: 'https://onwaymarket.in/legal/terms',
           },
           grievanceOfficer: {
             name: 'Grievance Officer — Sell-Ox India',
@@ -389,9 +389,9 @@ describe('@sellox/contracts — Phase 0 DTOs & Deterministic OpenAPI 3.1 (P0-CNT
       blurHash: 'LEHV6nWB2yk8pyo0adR*.7kCMdnj',
       takenInApp: true,
       variants: {
-        thumb320: 'https://cdn.sellox.app/listings/1/thumb_320.webp',
-        card720: 'https://cdn.sellox.app/listings/1/card_720.webp',
-        full1440: 'https://cdn.sellox.app/listings/1/full_1440.webp',
+        thumb320: 'https://cdn.onwaymarket.in/listings/1/thumb_320.webp',
+        card720: 'https://cdn.onwaymarket.in/listings/1/card_720.webp',
+        full1440: 'https://cdn.onwaymarket.in/listings/1/full_1440.webp',
       },
     };
 
@@ -629,7 +629,7 @@ describe('@sellox/contracts — Phase 0 DTOs & Deterministic OpenAPI 3.1 (P0-CNT
       expect(
         PresignUploadResponseSchema.safeParse({
           mediaId: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
-          uploadUrl: 'https://r2.sellox.app/sellox-media/orig?sig=123',
+          uploadUrl: 'https://r2.onwaymarket.in/sellox-media/orig?sig=123',
           method: 'PUT',
           requiredHeaders: { 'Content-Type': 'image/webp' },
           objectKey: 'listings/b1c2/7c9e/orig',

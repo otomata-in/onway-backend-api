@@ -13722,7 +13722,7 @@
   "info": {
     "contact": {
       "name": "Sell-Ox Engineering",
-      "url": "https://sellox.app"
+      "url": "https://onwaymarket.in"
     },
     "description": "Canonical OpenAPI 3.1 specification generated from @sellox/contracts Zod schemas (Phases 0–4).",
     "title": "Sell-Ox Hyperlocal Marketplace API",
@@ -27136,11 +27136,11 @@
     },
     {
       "description": "Staging API",
-      "url": "https://api-staging.sellox.app"
+      "url": "https://api.onwaymarket.in"
     },
     {
       "description": "Production API",
-      "url": "https://api.sellox.app"
+      "url": "https://api.onwaymarket.in"
     }
   ],
   "tags": [

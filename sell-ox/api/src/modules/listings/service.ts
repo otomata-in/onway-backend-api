@@ -143,8 +143,10 @@ export function mapBrowseRowToCardDto(row: BrowseListingRow): ListingCardDto {
 
 /**
  * Projects a DB `ListingDetailRow` into a public `ListingDetailDto`.
- * Strictly enforces `00 D-26`: NEVER projects private `location`, `APPROXIMATE` boundary polygons,
- * or seller PII (`phone`, `email`, raw `RiskSignal.details`/`riskScore`).
+ * Strictly enforces `00 D-26`: NEVER projects private `location`, non-owner `APPROXIMATE`
+ * boundary polygons, or seller PII (`phone`, `email`, raw `RiskSignal.details`/`riskScore`).
+ * When `row.isOwner` is true (`viewerId === row.sellerId`), preserves the seller's own
+ * `boundary` polygon so editing an `APPROXIMATE` listing restores its drawn plot boundary.
  */
 export function mapDetailRowToDto(
   row: ListingDetailRow,
@@ -154,8 +156,9 @@ export function mapDetailRowToDto(
   const thumbnail = media[0] ?? null;
 
   const isExact = row.locationPrecision === 'EXACT';
+  const canViewBoundary = isExact || (Boolean(viewerId) && row.isOwner);
   const boundary =
-    isExact && row.boundary
+    canViewBoundary && row.boundary
       ? {
           type: 'Polygon' as const,
           coordinates: row.boundary.coordinates.map((ring) =>
@@ -332,7 +335,10 @@ export class ListingsApiService {
   ): Promise<ListingDetailDto> {
     const row = await this.getDetailFn(
       idOrCode,
-      { viewerId: viewerId ?? null, allowOwnerApproximateBoundary: false },
+      {
+        viewerId: viewerId ?? null,
+        allowOwnerApproximateBoundary: Boolean(viewerId),
+      },
       this.prisma,
     );
     if (!row) {
@@ -482,7 +488,7 @@ export class ListingsApiService {
 
     const detail = await this.getDetailFn(
       created.id,
-      { viewerId: userId, allowOwnerApproximateBoundary: false },
+      { viewerId: userId, allowOwnerApproximateBoundary: true },
       this.prisma,
     );
     if (detail) {

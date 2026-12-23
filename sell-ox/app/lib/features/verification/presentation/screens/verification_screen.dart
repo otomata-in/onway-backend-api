@@ -266,7 +266,13 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: <Widget>[
-                        Text(s.trustScoreTitle, style: modeTheme.typography.title),
+                        Flexible(
+                          child: Text(
+                            s.trustScoreTitle,
+                            style: modeTheme.typography.title,
+                          ),
+                        ),
+                        const SizedBox(width: SellOxSpacing.sm),
                         Text(
                           s.trustScoreValue(state.trustScore),
                           style: modeTheme.typography.h2.copyWith(
@@ -496,10 +502,14 @@ class _VerificationStepCard extends StatelessWidget {
                     children: <Widget>[
                       Icon(badgeIcon, size: 15, color: badgeFg),
                       const SizedBox(width: 4),
-                      Text(
-                        badgeLabel,
-                        style: modeTheme.typography.badge
-                            .copyWith(color: badgeFg, fontSize: 12),
+                      Flexible(
+                        child: Text(
+                          badgeLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: modeTheme.typography.badge
+                              .copyWith(color: badgeFg, fontSize: 12),
+                        ),
                       ),
                     ],
                   ),

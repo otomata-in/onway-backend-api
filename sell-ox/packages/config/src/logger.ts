@@ -16,6 +16,8 @@ const SENSITIVE_FIELD_NAMES = [
   'cookie',
   'otp',
   'otpCode',
+  'staticOtp',
+  'APP_REVIEW_STATIC_OTP',
   'code',
   'token',
   'accessToken',

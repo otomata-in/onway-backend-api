@@ -414,7 +414,7 @@ export function makeUser(overrides: MakeUserOverrides = {}): UserFixture {
     email:
       overrides.email !== undefined
         ? overrides.email
-        : `user${String(seq)}@test.sellox.app`,
+        : `user${String(seq)}@test.onwaymarket.in`,
     displayName: overrides.displayName ?? `Kerala User ${String(seq)}`,
     avatarUrl: overrides.avatarUrl ?? null,
     role,

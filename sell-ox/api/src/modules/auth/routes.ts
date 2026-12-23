@@ -24,12 +24,17 @@ import {
   createOtpProvider,
   hashOtpCode,
 } from './otpProvider.js';
-import { AuthService } from './service.js';
+import {
+  type AppReviewAccountConfig,
+  AuthService,
+  resolveAppReviewAccount,
+} from './service.js';
 
 export interface AuthRoutesOptions {
   readonly otpProvider?: OtpProviderAdapter;
   readonly onConsoleOtpDispatch?: (record: DispatchedOtpRecord) => void;
   readonly googleVerifier?: GoogleTokenVerifier;
+  readonly appReviewAccount?: AppReviewAccountConfig;
   readonly now?: () => Date;
 }
 
@@ -58,6 +63,9 @@ const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (
       clientIds: app.config.GOOGLE_OAUTH_CLIENT_IDS,
     });
 
+  const appReviewAccount =
+    opts.appReviewAccount ?? resolveAppReviewAccount(app.config);
+
   const service = new AuthService({
     config: app.config,
     prisma: app.prisma,
@@ -65,6 +73,8 @@ const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (
     otpProvider,
     googleVerifier,
     signAccessToken: (input) => app.signAccessToken(input),
+    logger: app.log,
+    ...(appReviewAccount !== undefined ? { appReviewAccount } : {}),
     ...(opts.now !== undefined ? { now: opts.now } : {}),
   });
 

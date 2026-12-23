@@ -99,17 +99,17 @@ describe('@sellox/web — 5-Language Regional Switcher (P4-APP-01)', () => {
 describe('@sellox/web — SEO JSON-LD, Canonical Deep Links & Zero-PII Privacy (P4-APP-01)', () => {
   const sampleListing = FALLBACK_PUBLIC_LISTINGS[0]!;
 
-  it('generates canonical universal deep-link URLs matching https://sellox.app/listing/:id', () => {
+  it('generates canonical universal deep-link URLs matching https://onwaymarket.in/listing/:id', () => {
     const canonical = buildCanonicalListingUrl(sampleListing.id);
     expect(canonical).toBe(
-      `https://sellox.app/listing/${sampleListing.id}`,
+      `https://onwaymarket.in/listing/${sampleListing.id}`,
     );
     expect(buildNativeAppDeepLink(sampleListing)).toBe(
       `sellox://listing/${sampleListing.id}`,
     );
 
     const homeMeta = buildMarketplaceHomeMetadata('kn');
-    expect(homeMeta.alternates?.canonical).toBe('https://sellox.app/');
+    expect(homeMeta.alternates?.canonical).toBe('https://onwaymarket.in/');
 
     const listingMeta = buildListingPageMetadata(sampleListing, 'ml');
     expect(listingMeta.alternates?.canonical).toBe(canonical);
@@ -126,13 +126,13 @@ describe('@sellox/web — SEO JSON-LD, Canonical Deep Links & Zero-PII Privacy (
     const jsonLd = generateListingJsonLd(sampleListing, 'en');
     expect(jsonLd['@context']).toBe('https://schema.org');
     expect(jsonLd['@type']).toBe('Product');
-    expect(jsonLd.url).toBe(`https://sellox.app/listing/${sampleListing.id}`);
+    expect(jsonLd.url).toBe(`https://onwaymarket.in/listing/${sampleListing.id}`);
     expect(jsonLd.sku).toBe(sampleListing.publicCode);
     expect(jsonLd.offers['@type']).toBe('Offer');
     expect(jsonLd.offers.priceCurrency).toBe('INR');
     expect(jsonLd.offers.price).toBe(sampleListing.price.amountInr);
     expect(jsonLd.offers.url).toBe(
-      `https://sellox.app/listing/${sampleListing.id}`,
+      `https://onwaymarket.in/listing/${sampleListing.id}`,
     );
 
     const serialized = serializeJsonLdForScript(jsonLd);
@@ -208,20 +208,15 @@ describe('@sellox/web — Typed WebApiClient & Multi-City SSR Fallbacks (P4-APP-
       acceptLanguage: 'ml',
     });
     expect(discovery.source).toBe('ssr_fallback');
-    expect(discovery.listings).toHaveLength(1);
-    expect(discovery.listings[0]?.district).toBe('Kozhikode');
+    expect(discovery.listings).toEqual([]);
 
-    const detailByCode = await offlineClient.loadListingDetail('SX-TVM2026A');
-    expect(detailByCode.source).toBe('ssr_fallback');
-    expect(detailByCode.listing?.id).toBe(
-      '22222222-2222-4222-8222-222222222201',
-    );
+    await expect(offlineClient.loadListingDetail('SX-TVM2026A')).rejects.toThrow('ECONNREFUSED');
   });
 
   it('calls /public/v1/listings over HTTP with X-SellOx-Api-Key and parses error envelopes', async () => {
     const capturedHeaders: Record<string, string> = {};
     const liveClient = createWebApiClient({
-      baseUrl: 'https://api.sellox.app',
+      baseUrl: 'https://api.onwaymarket.in',
       publicApiKey: 'sx_pub_test_unit_check_key_0001',
       fetchImpl: async (_input, init) => {
         const hdrs = (init?.headers ?? {}) as Record<string, string>;
@@ -254,7 +249,7 @@ describe('@sellox/web — Typed WebApiClient & Multi-City SSR Fallbacks (P4-APP-
     expect(capturedHeaders['Accept-Language']).toBe('ta-IN');
 
     const errClient = createWebApiClient({
-      baseUrl: 'https://api.sellox.app',
+      baseUrl: 'https://api.onwaymarket.in',
       fetchImpl: async () =>
         new Response(
           JSON.stringify({
@@ -304,7 +299,7 @@ describe('@sellox/web — Developer Portal OpenAPI Catalog & Webhook HMAC Verifi
     expect(steps[0]?.title).toContain('sx_pub_test_');
 
     const mcp = getMcpQuickstartConfig();
-    expect(mcp.streamableHttpEndpoint).toBe('https://mcp.sellox.app/mcp');
+    expect(mcp.streamableHttpEndpoint).toBe('https://mcp.onwaymarket.in/mcp');
     expect(mcp.claudeDesktopJson).toContain('@sellox/mcp-stdio');
 
     const policy = getComplianceReservationPolicySummary();
@@ -381,7 +376,7 @@ describe('@sellox/web — Developer Portal OpenAPI Catalog & Webhook HMAC Verifi
     expect(detailHtml).toContain('Open in Sell-Ox App');
     expect(detailHtml).toContain('Inspected');
     expect(detailHtml).toContain(
-      `https://sellox.app/listing/${FALLBACK_PUBLIC_LISTINGS[0]!.id}`,
+      `https://onwaymarket.in/listing/${FALLBACK_PUBLIC_LISTINGS[0]!.id}`,
     );
 
     const portalHtml = renderToStaticMarkup(

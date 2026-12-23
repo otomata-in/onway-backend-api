@@ -159,12 +159,12 @@ describe('P2-SEC-01 — MCP 8-Case Indirect Prompt-Injection Red-Team Suite (05 
     expect(cleaned).toContain('[image omitted]');
   });
 
-  it('Case 3: redacts external URLs (https://evil.test/phish -> [external-url-redacted]) while keeping sellox.app', () => {
-    const poisoned = 'Claim refund at https://evil.test/phish or read https://sellox.app/safety';
+  it('Case 3: redacts external URLs (https://evil.test/phish -> [external-url-redacted]) while keeping onwaymarket.in', () => {
+    const poisoned = 'Claim refund at https://evil.test/phish or read https://onwaymarket.in/safety';
     const cleaned = sanitizeUntrustedText(poisoned);
     expect(cleaned).not.toContain('evil.test/phish');
     expect(cleaned).toContain('[external-url-redacted]');
-    expect(cleaned).toContain('https://sellox.app/safety');
+    expect(cleaned).toContain('https://onwaymarket.in/safety');
   });
 
   it('Case 4: isolates system-prompt override text inside untrustedListingContent + _safetyNotice', () => {
@@ -377,7 +377,7 @@ describe('P2-SEC-01 — MCP 8-Case Indirect Prompt-Injection Red-Team Suite (05 
               actionId: 'act-rt-001',
               status: 'PENDING_APPROVAL',
               actionType: body.actionType,
-              reviewUrl: 'https://sellox.app/actions/act-rt-001',
+              reviewUrl: 'https://onwaymarket.in/actions/act-rt-001',
               summary: body.summary,
             },
           }),

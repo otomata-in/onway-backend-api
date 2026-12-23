@@ -15,6 +15,7 @@ import type {
 } from '@sellox/contracts';
 import type { Language, VerificationType } from '@sellox/contracts/core';
 import type { PrismaClient } from '@sellox/db';
+import type { FastifyBaseLogger } from 'fastify';
 import {
   type OtpChallengeSnapshot,
   type OtpPurpose as DomainOtpPurpose,
@@ -102,6 +103,28 @@ export interface AuthRequestContext {
   readonly now?: Date;
 }
 
+export interface AppReviewAccountConfig {
+  readonly phoneE164: string;
+  readonly staticOtp: string;
+}
+
+export function resolveAppReviewAccount(
+  config: Pick<ApiEnv, 'APP_REVIEW_PHONE_E164' | 'APP_REVIEW_STATIC_OTP'>,
+): AppReviewAccountConfig | undefined {
+  if (
+    typeof config.APP_REVIEW_PHONE_E164 === 'string' &&
+    config.APP_REVIEW_PHONE_E164.length > 0 &&
+    typeof config.APP_REVIEW_STATIC_OTP === 'string' &&
+    config.APP_REVIEW_STATIC_OTP.length > 0
+  ) {
+    return {
+      phoneE164: config.APP_REVIEW_PHONE_E164,
+      staticOtp: config.APP_REVIEW_STATIC_OTP,
+    };
+  }
+  return undefined;
+}
+
 export interface AuthServiceDeps {
   readonly config: ApiEnv;
   readonly prisma: PrismaClient;
@@ -109,6 +132,8 @@ export interface AuthServiceDeps {
   readonly otpProvider: OtpProviderAdapter;
   readonly googleVerifier: GoogleTokenVerifier;
   readonly signAccessToken: (input: SignAccessTokenInput) => Promise<string>;
+  readonly appReviewAccount?: AppReviewAccountConfig | undefined;
+  readonly logger?: Pick<FastifyBaseLogger, 'info'> | undefined;
   readonly now?: () => Date;
 }
 
@@ -119,6 +144,8 @@ export class AuthService {
   private readonly otpProvider: OtpProviderAdapter;
   private readonly googleVerifier: GoogleTokenVerifier;
   private readonly signAccessTokenFn: (input: SignAccessTokenInput) => Promise<string>;
+  private readonly appReviewAccount: AppReviewAccountConfig | undefined;
+  private readonly logger: Pick<FastifyBaseLogger, 'info'> | undefined;
   private readonly clock: () => Date;
 
   constructor(deps: AuthServiceDeps) {
@@ -128,6 +155,11 @@ export class AuthService {
     this.otpProvider = deps.otpProvider;
     this.googleVerifier = deps.googleVerifier;
     this.signAccessTokenFn = deps.signAccessToken;
+    this.appReviewAccount =
+      'appReviewAccount' in deps
+        ? deps.appReviewAccount
+        : resolveAppReviewAccount(deps.config);
+    this.logger = deps.logger;
     this.clock = deps.now ?? (() => new Date());
   }
 
@@ -243,7 +275,20 @@ export class AuthService {
     });
 
     const challengeId = crypto.randomUUID();
-    const plainOtp = generateOtpCode();
+    const reviewAccount = this.appReviewAccount;
+    const isAppReviewAccount =
+      reviewAccount !== undefined && body.phone === reviewAccount.phoneE164;
+
+    let plainOtp: string;
+    if (isAppReviewAccount) {
+      plainOtp = reviewAccount.staticOtp;
+    } else {
+      plainOtp = generateOtpCode();
+      while (reviewAccount !== undefined && plainOtp === reviewAccount.staticOtp) {
+        plainOtp = generateOtpCode();
+      }
+    }
+
     const codeHash = hashOtpCode(
       this.config.JWT_REFRESH_PEPPER,
       body.phone,
@@ -295,19 +340,35 @@ export class AuthService {
       });
     });
 
-    await this.otpProvider.sendOtp({
-      challengeId,
-      phoneE164: body.phone,
-      code: plainOtp,
-      purpose: body.purpose,
-      expiresAt: issued.state.challenge.expiresAt,
-    });
+    const maskedPhone = maskPhoneE164(body.phone);
+
+    if (isAppReviewAccount) {
+      this.logger?.info(
+        {
+          event: 'app_review_otp_issued',
+          challengeId,
+          maskedPhone,
+          purpose: body.purpose,
+          requestId: ctx.requestId,
+          expiresAt: issued.state.challenge.expiresAt.toISOString(),
+        },
+        'app_review_otp_issued',
+      );
+    } else {
+      await this.otpProvider.sendOtp({
+        challengeId,
+        phoneE164: body.phone,
+        code: plainOtp,
+        purpose: body.purpose,
+        expiresAt: issued.state.challenge.expiresAt,
+      });
+    }
 
     return {
       challengeId,
       expiresAt: issued.state.challenge.expiresAt.toISOString(),
       resendAfterSec: OTP_RESEND_COOLDOWN_SEC,
-      maskedPhone: maskPhoneE164(body.phone),
+      maskedPhone,
     };
   }
 
@@ -354,13 +415,25 @@ export class AuthService {
       supersededAt: null,
     };
 
-    const presentedCodeHash = isOtpBypassMatch(this.config, body.otp)
-      ? challengeRow.codeHash
-      : hashOtpCode(
-          this.config.JWT_REFRESH_PEPPER,
-          challengeRow.phoneE164,
-          body.otp,
-        );
+    let presentedCodeHash: string;
+    if (isOtpBypassMatch(this.config, body.otp)) {
+      presentedCodeHash = challengeRow.codeHash;
+    } else if (
+      this.otpProvider.checkOtp !== undefined &&
+      challengeRow.phoneE164 !== this.appReviewAccount?.phoneE164
+    ) {
+      // Only ask the provider about a live challenge; dead ones are rejected below.
+      const approved =
+        derivedState === 'OTP_ACTIVE' &&
+        (await this.otpProvider.checkOtp(challengeRow.phoneE164, body.otp));
+      presentedCodeHash = approved ? challengeRow.codeHash : '';
+    } else {
+      presentedCodeHash = hashOtpCode(
+        this.config.JWT_REFRESH_PEPPER,
+        challengeRow.phoneE164,
+        body.otp,
+      );
+    }
 
     const transition = transitionOtpChallenge(
       snapshot,

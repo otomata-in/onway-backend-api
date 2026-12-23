@@ -364,19 +364,19 @@ void main() {
   });
 
   group('P1-QA-06: DeepLinkNormalizer cold-start routes', () {
-    test('normalizes sellox:// and https://sellox.app cold-start links', () {
+    test('normalizes sellox:// and https://onwaymarket.in cold-start links', () {
       expect(
         DeepLinkNormalizer.normalize('sellox://listing/SX-7K3P9Q'),
         '/listing/SX-7K3P9Q',
       );
       expect(
         DeepLinkNormalizer.normalize(
-          'https://sellox.app/listing/SX-7K3P9Q?ref=share',
+          'https://onwaymarket.in/listing/SX-7K3P9Q?ref=share',
         ),
         '/listing/SX-7K3P9Q?ref=share',
       );
       expect(
-        DeepLinkNormalizer.normalize('https://www.sellox.app/explore'),
+        DeepLinkNormalizer.normalize('https://www.onwaymarket.in/explore'),
         RoutePaths.explore,
       );
       expect(

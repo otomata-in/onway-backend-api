@@ -279,7 +279,7 @@ export class PublicApiService {
   constructor(deps: PublicApiServiceDeps) {
     this.prisma = deps.prisma;
     this.redis = deps.redis;
-    this.webBaseUrl = (deps.webBaseUrl ?? 'https://sellox.app').replace(/\/+$/, '');
+    this.webBaseUrl = (deps.webBaseUrl ?? 'https://onwaymarket.in').replace(/\/+$/, '');
     this.getNow = deps.now ?? (() => new Date());
   }
 

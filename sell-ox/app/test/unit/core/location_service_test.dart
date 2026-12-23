@@ -80,6 +80,12 @@ void main() {
       expect(result.position.latitude, closeTo(8.5592, 0.0001));
       expect(result.position.longitude, closeTo(76.8825, 0.0001));
       expect(result.accuracyMeters, 12.5);
+      expect(result.localityLabel, contains('Kazhakkoottam'));
+      expect(service.lastGpsResolution, isNotNull);
+      expect(
+        inferLocalityForPosition(const LatLng(10.5934, 76.0801)).localityLabel,
+        'Guruvayur, Thrissur',
+      );
       expect(adapter.getCurrentPositionCalls, 1);
       expect(adapter.requestPermissionCalls, 0);
       expect(adapter.lastLocationSettings?.timeLimit, LocationService.defaultTimeLimit);
@@ -221,7 +227,7 @@ void main() {
         },
       );
 
-      const url = 'https://tiles.sellox.app/14/11689/7801.png';
+      const url = 'https://tiles.onwaymarket.in/14/11689/7801.png';
       // 1. Miss -> downloads and stores.
       final first = await provider.fetchTileBytes(url);
       expect(first, Uint8List.fromList(<int>[9, 1, 7]));
@@ -253,7 +259,7 @@ void main() {
       );
 
       final layer = TileLayer(
-        urlTemplate: 'https://tiles.sellox.app/{z}/{x}/{y}.png',
+        urlTemplate: 'https://tiles.onwaymarket.in/{z}/{x}/{y}.png',
       );
       final imageProvider = provider.getImage(
         const TileCoordinates(11689, 7801, 14),
@@ -263,7 +269,7 @@ void main() {
       expect(imageProvider, isA<CachedTileImageProvider>());
       expect(
         (imageProvider as CachedTileImageProvider).url,
-        'https://tiles.sellox.app/14/11689/7801.png',
+        'https://tiles.onwaymarket.in/14/11689/7801.png',
       );
     });
   });

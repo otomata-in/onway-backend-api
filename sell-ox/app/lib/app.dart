@@ -8,6 +8,7 @@ import 'package:sellox/core/router/app_router.dart';
 import 'package:sellox/core/storage/prefs_provider.dart';
 import 'package:sellox/core/theme/mode_theme_provider.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
+import 'package:sellox/core/widgets/sx_force_update_gate.dart';
 
 /// Persisted light / dark / system theme mode preference (`07 §3.1`).
 class ThemeModeSettingNotifier extends Notifier<ThemeMode> {
@@ -97,6 +98,11 @@ class _SellOxAppState extends ConsumerState<SellOxApp>
       themeMode: themeMode,
       themeAnimationDuration: sellOxModeThemeAnimationDuration,
       themeAnimationCurve: SellOxCurves.modeSwitch,
+      builder: (BuildContext context, Widget? child) {
+        return SxForceUpdateGate(
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
     );
   }
 }

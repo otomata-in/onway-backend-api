@@ -1,0 +1,13 @@
+# Sell-Ox Android Play App Signing — Upload Key Configuration Template
+# Copy this file to `app/android/key.properties` (gitignored, chmod 600) for local release builds.
+# Never commit real keystore files (*.jks / *.keystore) or `key.properties` to source control.
+# In CI (.github/workflows/release-gate.yml), credentials fall back to environment variables:
+#   ANDROID_KEYSTORE_PATH (defaults to app/android/upload-keystore.jks)
+#   ANDROID_KEYSTORE_PASSWORD
+#   ANDROID_KEY_ALIAS
+#   ANDROID_KEY_PASSWORD
+
+storePassword=CHANGE_ME_UPLOAD_KEYSTORE_PASSWORD
+keyPassword=CHANGE_ME_UPLOAD_KEY_PASSWORD
+keyAlias=upload
+storeFile=/path/to/.sellox-keys/upload-keystore.jks

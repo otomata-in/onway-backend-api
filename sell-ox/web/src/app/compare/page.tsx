@@ -636,18 +636,13 @@ export default function CompareListingsPage() {
           setCompareData(res);
         }
       } catch (err) {
-        const fallback = buildFallbackCompareResponse(ids);
         if (!cancelled) {
-          if (fallback) {
-            setCompareData(fallback);
-          } else {
-            setCompareData(null);
-            setErrorMsg(
-              err instanceof ConsumerApiError
-                ? err.message
-                : 'Unable to load comparison right now.',
-            );
-          }
+          setCompareData(null);
+          setErrorMsg(
+            err instanceof ConsumerApiError
+              ? err.message
+              : 'Unable to load comparison right now.',
+          );
         }
       } finally {
         if (!cancelled) {
@@ -882,30 +877,6 @@ export default function CompareListingsPage() {
             >
               Browse Marketplace
             </Link>
-            <button
-              type="button"
-              onClick={() => {
-                const sampleIds = [
-                  FALLBACK_PUBLIC_LISTINGS[0]!.id,
-                  FALLBACK_PUBLIC_LISTINGS[1]!.id,
-                  FALLBACK_PUBLIC_LISTINGS[2]!.id,
-                ];
-                setIds(sampleIds);
-                syncUrlIds(sampleIds);
-              }}
-              style={{
-                padding: '10px 16px',
-                borderRadius: '10px',
-                border: '1px solid #A5B4FC',
-                backgroundColor: '#EEF2FF',
-                color: '#4338CA',
-                fontSize: '13.5px',
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              Load Sample 3-Listing Comparison
-            </button>
           </div>
         </section>
       ) : null}

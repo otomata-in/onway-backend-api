@@ -13,6 +13,9 @@ import {
   getLocalizedModeLabel,
   normalizeWebLocale,
   type SupportedWebLocale,
+  SELLOX_CANONICAL_ORIGIN,
+  SUPPORTED_WEB_LOCALES,
+  WEB_LOCALE_METADATA,
 } from '../lib/seoMetadata';
 import {
   FALLBACK_PUBLIC_LISTINGS,
@@ -799,7 +802,7 @@ export function MarketplaceHomeView({
                 border: `1px solid ${dataSource === 'live_api' ? '#6EE7B7' : '#CBD5E1'}`,
               }}
             >
-              {dataSource === 'live_api' ? '● Live /v1 Feed' : '○ Preview Fixtures'}
+              {dataSource === 'live_api' ? '● Live /v1 Feed' : '○ Listings unavailable'}
             </span>
             <Link
               href={exploreHref}
@@ -826,7 +829,9 @@ export function MarketplaceHomeView({
             }}
           >
             <p style={{ margin: 0, fontSize: '15px', color: '#334155' }}>
-              No active listings matched this filter combination.{' '}
+              {dataSource === 'live_api'
+                ? 'No active listings matched this filter combination.'
+                : 'We could not load listings right now. Please try again shortly.'}{' '}
               <Link href="/" style={{ color: '#1E3A8A', fontWeight: 700 }}>
                 Reset filters
               </Link>
@@ -1072,7 +1077,9 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const sp = await searchParams;
   const locale = normalizeWebLocale(firstParam(sp['lang']));
-  return buildMarketplaceHomeMetadata(locale);
+  // Next drops the query string from root URLs, so the page renders its own language links.
+  const { alternates: _alternates, ...metadata } = buildMarketplaceHomeMetadata(locale);
+  return metadata;
 }
 
 export default async function MarketplaceHomePage({
@@ -1127,7 +1134,21 @@ export default async function MarketplaceHomePage({
     acceptLanguage: locale,
   });
 
+  const homeUrl = (code: string): string =>
+    code === 'en' ? `${SELLOX_CANONICAL_ORIGIN}/` : `${SELLOX_CANONICAL_ORIGIN}/?lang=${code}`;
+
   return (
+    <>
+      <link rel="canonical" href={homeUrl(locale)} />
+      {SUPPORTED_WEB_LOCALES.map((code) => (
+        <link
+          key={code}
+          rel="alternate"
+          hrefLang={WEB_LOCALE_METADATA[code].bcp47}
+          href={homeUrl(code)}
+        />
+      ))}
+      <link rel="alternate" hrefLang="x-default" href={homeUrl('en')} />
     <MarketplaceHomeView
       locale={locale}
       activeMode={activeMode}
@@ -1141,6 +1162,7 @@ export default async function MarketplaceHomePage({
       modes={discovery.modes}
       dataSource={discovery.source}
     />
+    </>
   );
 }
 

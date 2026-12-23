@@ -1,15 +1,16 @@
 # Sell-Ox — Google Play & Apple App Store Compliance Checklist
 
 > **Phase Scope:** Phase 1 MVP Launch — Thiruvananthapuram (`01 §9.5`, `01 §12`, `01 §13.2`, `11 §10`).
-> **App Identity:** Package / Bundle ID `app.sellox` (`sellox`), deep-link scheme `sellox://`, domain `sellox.app`.
+> **App Identity:** Android `applicationId` `app.sellox.android` (`prod` flavor), iOS Bundle ID `app.sellox`, deep-link scheme `sellox://`, domain `onwaymarket.in`.
+> **Submission Runbook & Store Assets:** See [`docs/ops/PLAY_CONSOLE_SUBMISSION_GUIDE.md`](./PLAY_CONSOLE_SUBMISSION_GUIDE.md) and [`docs/ops/play-store-listing/`](./play-store-listing/).
 
 ---
 
 ## 1. Mandatory Legal, Policy & Grievance Artifacts
 
-- [ ] **Privacy Policy URL live & accessible unauthenticated** (`https://sellox.app/legal/privacy`, bilingual `en` / `ml`) covering DPDP Act 2023 notice, purpose limitation, data retention, and third-party processors (Neon PostgreSQL, R2/S3, Firebase FCM, Sentry, Gemini AI in Phase 2).
-- [ ] **Terms of Use URL live** (`https://sellox.app/legal/terms`, bilingual `en` / `ml`).
-- [ ] **Prohibited Items Policy live & linked in-app** (`https://sellox.app/legal/prohibited-items`) mirroring `01 §12`: weapons/explosives, narcotics/alcohol/vapes, protected wildlife, prescription drugs, stolen/iCloud-locked/counterfeit goods, adult/NCII content, hazardous chemicals, and financial scams.
+- [ ] **Privacy Policy URL live & accessible unauthenticated** (`https://onwaymarket.in/legal/privacy`, bilingual `en` / `ml`) covering DPDP Act 2023 notice, purpose limitation, data retention, and third-party processors (Neon PostgreSQL, R2/S3, Firebase FCM, Sentry, Gemini AI in Phase 2).
+- [ ] **Terms of Use URL live** (`https://onwaymarket.in/legal/terms`, bilingual `en` / `ml`).
+- [ ] **Prohibited Items Policy live & linked in-app** (`https://onwaymarket.in/legal/prohibited-items`) mirroring `01 §12`: weapons/explosives, narcotics/alcohol/vapes, protected wildlife, prescription drugs, stolen/iCloud-locked/counterfeit goods, adult/NCII content, hazardous chemicals, and financial scams.
 - [ ] **Grievance Officer published (IT Rules 2021)** in-app (`/me/settings` → Legal), via `GET /v1/meta/legal`, and on store listings:
   - Designation: Grievance Officer — Sell-Ox India (`GRIEVANCE_OFFICER_NAME`)
   - Email / Channel: `grievance@sellox.app` + in-app `POST /v1/grievances` (`GrievanceTicket`)
@@ -21,7 +22,7 @@
 
 ## 2. DPDP Act 2023 — Data Export & Account Deletion
 
-- [ ] **In-app Account Deletion flow live** (`Me -> Settings -> Delete Account` / `DELETE /v1/me`) plus **external web deletion URL** required by Google Play (`https://sellox.app/account/delete`).
+- [ ] **In-app Account Deletion flow live** (`Me -> Settings -> Delete Account` / `DELETE /v1/me`) plus **external web deletion URL** required by Google Play (`https://onwaymarket.in/account/delete`).
 - [ ] **Immediate PII scrub on deletion:** Revokes refresh tokens, PATs, and sessions; anonymizes user profile PII; moves non-sold listings to `REMOVED`; scrubs `listings.location = public_location` and sets `boundary = NULL`; disables `phone_revealed_to_buyer`.
 - [ ] **Secondary media & cache purge SLA:** `media.purge` worker removes R2 objects and Redis keys within **`<= 72 hours`**.
 - [ ] **Data Export flow wired:** `POST /v1/me/export` & `GET /v1/me/export/:jobId` (where enabled) returns structured JSON/ZIP of user-owned profile, listings, saved searches, and messages without exposing other users' PII.
@@ -31,11 +32,11 @@
 
 ## 3. Location Permission & Privacy Rationale (`whileInUse` Only)
 
-- [ ] **`whenInUse` / `whileInUse` ONLY:** Never request `ACCESS_BACKGROUND_LOCATION` (Android) or `NSLocationAlwaysAndWhenInUseUsageDescription` (iOS).
-- [ ] **iOS `Info.plist` (`NSLocationWhenInUseUsageDescription`):** *"Sell-Ox uses your location while using the app to show nearby listings on the map and help you place items you sell within Thiruvananthapuram. Public pins are automatically fuzzed by 250–600 m for your safety."*
-- [ ] **Android `AndroidManifest.xml`:** Only `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION` (with clear in-app pre-prompt rationale explaining nearby discovery & approximate pin fuzzing). No foreground/background location service declared.
-- [ ] **Graceful denial verified:** When location permission is denied, map centers cleanly on Technopark Phase 1 gate (`8.5581, 76.8816`, zoom `14`) with zero crash or nagging loop.
-- [ ] **EXIF stripping verified:** Uploaded listing photos strip all GPS/EXIF/XMP/device metadata unconditionally in `workers/` (`media.process`) before public CDN storage.
+- [x] **whenInUse / whileInUse ONLY:** Never request `ACCESS_BACKGROUND_LOCATION` (Android) or `NSLocationAlwaysAndWhenInUseUsageDescription` (iOS) — enforced automatically in `.github/workflows/release-gate.yml`.
+- [x] **iOS `Info.plist` (`NSLocationWhenInUseUsageDescription`):** *"Sell-Ox uses your location while using the app to show nearby listings on the map and help you place items you sell within Thiruvananthapuram. Public pins are automatically fuzzed by 250–600 m for your safety."*
+- [x] **Android `AndroidManifest.xml`:** Only `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION` (with clear in-app pre-prompt rationale explaining nearby discovery & approximate pin fuzzing). No foreground/background location service, `AD_ID`, or `READ_MEDIA_IMAGES` declared; `network_security_config.xml` enforces `cleartextTrafficPermitted="false"`.
+- [x] **Graceful denial verified:** When location permission is denied, map centers cleanly on Technopark Phase 1 gate (`8.5581, 76.8816`, zoom `14`) with zero crash or nagging loop.
+- [x] **EXIF stripping verified:** Uploaded listing photos strip all GPS/EXIF/XMP/device metadata unconditionally in `workers/` (`media.process`) before public CDN storage.
 
 ---
 
@@ -52,17 +53,19 @@
 | **Financial / Card Data (Phase 1)** | **No** | N/A | N/A (Phase 1 has no in-app payments) | No |
 | **Advertising ID / Cross-App Tracking** | **No** | N/A | Zero third-party ad SDKs or ATT tracking | No |
 
-- [ ] **Google Play Data Safety Form** matches table above (Encrypted in transit: Yes · Account deletion supported: Yes).
+- [x] **Google Play Data Safety Form & CSV prepared** matching table above (Encrypted in transit: Yes · Account deletion supported: Yes · `https://onwaymarket.in/account/delete` — see [`docs/ops/play-store-listing/data-safety-answers.md`](./play-store-listing/data-safety-answers.md)).
 - [ ] **Apple App Privacy Nutrition Labels** match table above (Tracking: None · Data Used to Track You: None).
 
 ---
 
 ## 5. Build, Size Budget & Pre-Submission QA Gate
 
-- [ ] **Android split-ABI APK size budget (`01 §9.3`):** Release split-ABI APK (`flutter build apk --split-per-abi --release`) **`<= 25 MB`** per ABI (`arm64-v8a`, `armeabi-v7a`). Upload signed AAB to Play Console.
+- [x] **Android split-ABI APK size budget (`01 §9.3`):** Release split-ABI APK (`flutter build apk --release --split-per-abi --flavor prod`) **`<= 25 MB` (`26,214,400` bytes)** enforced in `.github/workflows/release-gate.yml`, plus signed `app-prod-release.aab` + debug symbols artifact upload & conditional `internal` track upload (`r0adkll/upload-google-play@v1`).
 - [ ] **iOS release archive:** Signed IPA validated via Xcode Organizer / `altool` (`xcrun altool --validate-app`), minimum iOS version confirmed, export compliance (`ITSAppUsesNonExemptEncryption = false` or standard TLS exemption) set.
-- [ ] **Bilingual store metadata (`en` & `ml`):** App name (`Sell-Ox`), short description, full description, feature graphic, and phone screenshots (6+ screens covering Map, Browse, Listing Detail, Sell, Chat, Connect Your AI).
-- [ ] **Review credentials provided:** Test phone number + fixed review OTP (or test Google account) clearly noted in Play Console **App Access** and App Store **App Review Notes**.
+- [x] **Bilingual store metadata & graphics (`en-IN` & `ml-IN`) prepared:**
+  - Store metadata: [`docs/ops/play-store-listing/en-IN.md`](./play-store-listing/en-IN.md) & [`docs/ops/play-store-listing/ml-IN.md`](./play-store-listing/ml-IN.md) (`<= 30` title, `<= 80` short desc, `<= 4,000` full desc, zero competitor trademarks).
+  - Graphics: [`icon-512.png`](./play-store-listing/icon-512.png) (`512×512` full-bleed RGBA), [`feature-graphic-1024x500.png`](./play-store-listing/feature-graphic-1024x500.png) (`1024×500` 24-bit RGB), and 8 verified `1080×2400` phone screenshots in [`docs/ops/play-store-listing/screenshots/`](./play-store-listing/screenshots/).
+- [x] **Review credentials & Play Console runbook documented:** `APP_REVIEW_PHONE_E164` + `APP_REVIEW_STATIC_OTP` and Play App Signing `ANDROID_APP_SHA256_CERT_FINGERPRINTS` documented step-by-step in [`docs/ops/PLAY_CONSOLE_SUBMISSION_GUIDE.md`](./PLAY_CONSOLE_SUBMISSION_GUIDE.md).
 - [ ] **Phase 1 Launch Gate (`01 §13.2`):**
   - `>= 500` `ACTIVE` listings in Thiruvananthapuram (`>= 50` per concrete MVP mode).
   - `0` open P0/S1 bugs and `0` PII/exact-coordinate leakage defects.

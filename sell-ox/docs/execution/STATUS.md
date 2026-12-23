@@ -1,7 +1,7 @@
 # Sell-Ox — Live Execution Status Board (`STATUS.md`)
 
-> **Current Gate:** `All 4 Roadmap Phases (Phases 0–4) + Full 16-Route Consumer Web Marketplace Deployed Live on Staging VPS (http://193.203.163.77)`  
-> **Active Wave:** `Live Staging Testing on VPS (193.203.163.77) · Remaining: Flutter P2–P4 Screen Wiring/APK, Non-Media Worker Prisma Adapters & Pre-Prod TLS/Keys`  
+> **Current Gate:** `Google Play Store Release Bundle (app-prod-release.aab) Signed, R8-Shrunk (23.74 MiB <= 25 MiB), 16 KB ELF-Aligned & Web Legal/Deletion/AssetLinks Live`  
+> **Active Wave:** `Play Store Submission Ready · Remaining Manual Steps: Point Production Domain/TLS + Upload app-prod-release.aab to Play Console Internal/Closed Track`  
 > **Last Updated:** `2026-12-23`  
 > **Authoritative Backlog:** [../15_WORK_BREAKDOWN.md](../15_WORK_BREAKDOWN.md)  
 > **Decision Ledger:** [./DECISIONS.md](./DECISIONS.md)  
@@ -217,4 +217,22 @@ The **Lead / Architect Agent** maintains this board at every wave kickoff and wa
 |---|---|---|---|
 | **`W11a` Foundations (3/3)** | `P4-CNTR-01`, `P4-DB-01`, `P4-DOM-01` | `DONE` | Contracts `97/97` + `openapi_public.json`; Config `27/27` (`en`, `ml`, `ta`, `kn`, `hi`); Migration `0003_p4_platform` + **144 multi-city listings** (**1,220 total active** across TVM, Kochi, Kozhikode, Thrissur, Coimbatore, Bengaluru; `phase4_multicity` `6/6`); Domain `285/285` (**`97.13%` branch cov**) |
 | **`W11b` Public API, Partners & Reservations (3/3)** | `P4-API-01`, `P4-API-02`, `P4-QA-01` | `DONE` | Wired in `api/src/modules/index.ts`; `boot_wiring` + live Postgres/Redis `public_api_regression` **8/8 passed** (`sx_pub_*` keys, tiered `429`, MCP-parity redaction, HMAC partner webhooks + `"Inspected"` badge, fail-closed `403` vs enabled `<= 5%`/`₹25k` holds) |
-| **`W11`/`W12` Consumer Web & Dev Portal (3/3)** | `P4-APP-01`, `P4-DOCS-01`, `P4-SEC-01` | `DONE` / `IN_REVIEW` | `@sellox/web` Next.js `15.5.31` SSR/SEO build (`/`, `/listing/[id]`, `/developers`, `106 kB` First Load JS), strict DAG `#10b`, `web_marketplace.test.ts` `10/10` (**`84.98%` cov**); `pnpm turbo run build typecheck lint` **37/37 passed** across all 12 packages; see [PHASE4_GATE_REPORT.md](./PHASE4_GATE_REPORT.md) |
+| **`W11`/`W12` Consumer Web & Dev Portal (3/3)** | `P4-APP-01`, `P4-DOCS-01`, `P4-SEC-01` | `DONE` | `@sellox/web` Next.js `15.5.31` full 16-route marketplace (`/`, `/explore`, `/listing/[id]`, `/compare`, `/seller/[id]`, `/login`, `/sell`, `/deals`, `/me`, `/me/saved`, `/me/alerts`, `/me/ai`, `/assistant`, `/inbox/agent-actions`, `/developers`), strict DAG `#10b`, `13/13` web tests; `pnpm turbo run build typecheck lint test` **49/49 passed** across all 12 packages; see [PHASE4_GATE_REPORT.md](./PHASE4_GATE_REPORT.md) |
+
+
+---
+
+## 7. Staging VPS (`193.203.163.77`) & Physical Android Device (`192.168.1.2:46417`) Verification (`2026-12-23`)
+
+- **VPS Deployment (`sellox-vps` / `http://193.203.163.77`)**:
+  - All 5 systemd services (`sellox-api`, `sellox-workers`, `sellox-mcp`, `sellox-web`, `sellox-admin`) + `nginx` + `127.0.0.1`-bound Docker (`postgres` PG16+PostGIS+pgvector, `redis` 7.4, `seaweedfs` S3) `active` and healthy (`/readyz` `200 OK`).
+  - `sellox-workers` running all **19 Phase 1–3 BullMQ queues** and **10 singleton cron schedulers** against Prisma/Redis/SeaweedFS.
+  - Reference + token-free showcase catalog seeded (`11` modes, `53` categories, `41` active localities across 6 South India cities, `33` `SafeMeetSpot`s, `60` bilingual active showcase listings with `12` CCW plot polygons, and **`token_rows = 0`**).
+  - Phase 2 AI & MCP evaluation suites verified (`P2-QA-03` `5/5` PASS: NL `98.13%` F1, Fair-Price `2.99%` MAPE & `100% UNKNOWN` `< 5` peers, AI Draft `100%`, `pHash` `100%`, Scam Shield `97.50%` recall / `0.00%` FPR; `P2-QA-04` `2/2` PASS: `28/28` `100%` tool selection & `218` fuzzed inputs `0` unhandled exceptions).
+- **Physical Android 15 Device Verification (`motorola edge (2022)`, `arm64-v8a`, `192.168.1.2:46417`)**:
+  - Built and installed `app-arm64-v8a-staging-release.apk` (`flutter analyze` `0` issues, `flutter test` `289/289` PASS) connected to `http://193.203.163.77`.
+  - Manually verified via ADB UI automation (`ZERO_CRASHES` in `adb logcat`):
+    1. **Onboarding & Explore Map (`/explore`)**: Bilingual `en`/`ml` launch, OpenStreetMap street tiles, live VPS price pills & plot boundaries, `Heatmap` / `Draw` / `Ask AI` overlays, and full theme + subcategory switching across `All Items`, `Real Estate` (emerald), and `Motors` (crimson).
+    2. **Browse Feed (`/browse`), NL Search (`/search`) & Visual Image Search (`/search/image`)**: Live GPS proximity matching (`Guruvayur` Malayalam listing `3.7 km` away), cross-city NL search (`"plot kazhakkoottam"` -> `Kazhakkoottam` + `real_estate.land` chips -> 3 bilingual Kazhakkoottam plot listings), and Photo Search screen.
+    3. **Listing Detail (`/listing/:id`) & Public Seller Profile (`/seller/:id`)**: `Taken in Sell-Ox` provenance badge, `Inspected` partner card, `< 5` peer Fair-Price suppression guard, Price History, Area & Unit Rate (`₹/cent`, `₹/sqft`), privacy-radius mini-map (`~450m`), Public Q&A, dark-mode high-contrast verification badges (`Phone Verified`, `Email Verified`, `ID Verified`), `Active Listings (19)`, `Sold (15)`, and `Reviews (22)`.
+    4. **Live End-to-End Phone OTP Auth & Authenticated Flows**: Live OTP request/verify (`POST /v1/auth/otp/request` & `/verify` `200`, Socket.IO `/rt` WebSocket `101`), `Me` Seller Funnel analytics (`7d`/`30d`/`90d`), `Connect Your AI (MCP)` (`http://193.203.163.77/mcp` online, client config snippets, 6-scope PAT creation sheet & OAuth `ALWAYS_ASK` policy selector), `Verification & Trust` (`50/100` trust score + tokenized DigiLocker/DL/Passport KYC), Malayalam `ക്രമീകരണങ്ങൾ` (`ml` toggle, Night Map, Low-Data, Approximate Location, Quiet Hours), `+ Sell` 5-step wizard (`Auto-fill with AI` + short video), `Deals` + `AI Approvals`, and `Sell-Ox AI Assistant`.

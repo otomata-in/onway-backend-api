@@ -1020,8 +1020,8 @@ async function createPhase0TestHarness(
       MCP_PUBLIC_BASE_URL: 'http://localhost:4200',
       API_INTERNAL_BASE_URL: 'http://localhost:4100',
       MCP_INTERNAL_SERVICE_TOKEN: 'phase0-mcp-internal-service-token-min-32-chars!!',
-      MAP_TILE_URL: 'https://tiles.sellox.app/light/{z}/{x}/{y}.png',
-      MAP_DARK_TILE_URL: 'https://tiles.sellox.app/dark/{z}/{x}/{y}.png',
+      MAP_TILE_URL: 'https://tiles.onwaymarket.in/light/{z}/{x}/{y}.png',
+      MAP_DARK_TILE_URL: 'https://tiles.onwaymarket.in/dark/{z}/{x}/{y}.png',
       MAP_TILE_ATTRIBUTION: '© OpenStreetMap contributors',
       GRIEVANCE_OFFICER_NAME: 'Meera Krishnan',
       GRIEVANCE_OFFICER_EMAIL: 'grievance@sellox.app',
@@ -1125,8 +1125,8 @@ describe('P0-API-02 & P0-API-03: Health, Meta, Modes/Categories/Localities, Auth
     expect(verData.forceUpdate).toBe(false);
     expect(verData.minSupportedAppVersion).toBe('1.0.0');
     expect(verData.latestAppVersion).toBe('1.0.0');
-    expect(verData.mapTileUrl).toBe('https://tiles.sellox.app/light/{z}/{x}/{y}.png');
-    expect(verData.mapDarkTileUrl).toBe('https://tiles.sellox.app/dark/{z}/{x}/{y}.png');
+    expect(verData.mapTileUrl).toBe('https://tiles.onwaymarket.in/light/{z}/{x}/{y}.png');
+    expect(verData.mapDarkTileUrl).toBe('https://tiles.onwaymarket.in/dark/{z}/{x}/{y}.png');
     expect(verData.defaultCenter).toEqual({ lat: 8.5581, lng: 76.8816 });
     expect(verData.features.mcpWritesEnabled).toBe(false);
     expect(verData.features.oauthEnabled).toBe(false);
@@ -1448,7 +1448,7 @@ describe('P0-API-02 & P0-API-03: Health, Meta, Modes/Categories/Localities, Auth
       email: 'anjali@sellox.app',
       emailVerified: true,
       name: 'Anjali Menon',
-      picture: 'https://cdn.sellox.app/avatars/anjali.webp',
+      picture: 'https://cdn.onwaymarket.in/avatars/anjali.webp',
     });
 
     // 1. Google Sign-In

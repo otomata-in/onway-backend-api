@@ -180,8 +180,8 @@ jobs:
 
       - name: Execute k6 release load test at 2x-5x phase target (01 §9.6, L-01..L-04)
         env:
-          K6_API_BASE_URL: ${{ vars.STAGING_API_BASE_URL || 'https://api-staging.sellox.app' }}
-          K6_MCP_URL: ${{ vars.STAGING_MCP_URL || 'https://mcp-staging.sellox.app/mcp' }}
+          K6_API_BASE_URL: ${{ vars.STAGING_API_BASE_URL || 'https://api.onwaymarket.in' }}
+          K6_MCP_URL: ${{ vars.STAGING_MCP_URL || 'https://mcp.onwaymarket.in/mcp' }}
           K6_TEST_PAT: ${{ secrets.STAGING_K6_MCP_PAT }}
           K6_PROFILE: release_stress
           K6_PHASE_GATE: ${{ github.event.inputs.phase_gate || 'P1' }}
@@ -283,14 +283,14 @@ jobs:
       - name: Sustained 60s Production Canary Health & Contract Probe
         run: |
           for attempt in $(seq 1 24); do
-            STATUS_API=$(curl -s -o /dev/null -w "%{http_code}" https://api.sellox.app/readyz || true)
-            STATUS_MCP=$(curl -s -o /dev/null -w "%{http_code}" https://mcp.sellox.app/readyz || true)
+            STATUS_API=$(curl -s -o /dev/null -w "%{http_code}" https://api.onwaymarket.in/readyz || true)
+            STATUS_MCP=$(curl -s -o /dev/null -w "%{http_code}" https://mcp.onwaymarket.in/readyz || true)
             if [ "$STATUS_API" = "200" ] && [ "$STATUS_MCP" = "200" ]; then break; fi
             sleep 10
           done
           [ "$STATUS_API" = "200" ] && [ "$STATUS_MCP" = "200" ]
           for i in $(seq 1 6); do
-            curl -fsSL https://api.sellox.app/v1/modes | jq -e '.data | length >= 6'
+            curl -fsSL https://api.onwaymarket.in/v1/modes | jq -e '.data | length >= 6'
             sleep 10
           done
 
@@ -300,6 +300,8 @@ jobs:
     if: github.event.inputs.mobile_release_mode != 'none'
     runs-on: ubuntu-latest
     environment: production
+    env:
+      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -321,7 +323,7 @@ jobs:
           echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > app/android/upload-keystore.jks
           echo "${{ secrets.FLUTTER_PROD_ENV_JSON }}" > app/env/prod.json
 
-      - name: Build obfuscated AppBundle + split-per-ABI APKs & enforce <= 25 MB ceiling
+      - name: Build obfuscated AppBundle + split-per-ABI APKs
         working-directory: app
         run: |
           flutter pub get
@@ -331,8 +333,75 @@ jobs:
             --obfuscate --split-debug-info=build/symbols/android
           flutter build apk --release --split-per-abi --flavor prod \
             --dart-define-from-file=env/prod.json
-          for apk in build/app/outputs/flutter-apk/*arm64-v8a*-release.apk; do
+
+      - name: Automated Google Play readiness audit (size budget, forbidden permissions, TLS cleartext)
+        run: |
+          set -euo pipefail
+
+          # (a) Verify signed prodRelease AAB exists and split arm64-v8a APK <= 26,214,400 bytes (25.0 MiB)
+          AAB_PATH="app/build/app/outputs/bundle/prodRelease/app-prod-release.aab"
+          test -f "$AAB_PATH"
+          FOUND_ARM64=0
+          for apk in app/build/app/outputs/flutter-apk/*arm64-v8a*-release.apk; do
+            test -f "$apk" || continue
+            FOUND_ARM64=1
             SIZE=$(stat -c%s "$apk")
-            echo "Release APK $apk: $SIZE bytes"
-            test "$SIZE" -le 26214400
+            echo "Verified arm64-v8a release APK $apk: $SIZE bytes (ceiling: 26214400 bytes / 25.0 MiB)"
+            if [ "$SIZE" -gt 26214400 ]; then
+              echo "::error::Split arm64-v8a APK ($SIZE bytes) exceeds 25.0 MiB (26,214,400 bytes) budget."
+              exit 1
+            fi
           done
+          if [ "$FOUND_ARM64" -ne 1 ]; then
+            echo "::error::No arm64-v8a prodRelease split APK found under app/build/app/outputs/flutter-apk/."
+            exit 1
+          fi
+
+          # (b) Verify merged prodRelease AndroidManifest.xml files exclude forbidden Play permissions
+          mapfile -t MANIFESTS < <(find app/build/app/intermediates/merged_manifests/prodRelease -name "AndroidManifest.xml" 2>/dev/null)
+          if [ "${#MANIFESTS[@]}" -eq 0 ]; then
+            echo "::error::No merged prodRelease AndroidManifest.xml found for permission audit."
+            exit 1
+          fi
+          for perm in "ACCESS_BACKGROUND_LOCATION" "com.google.android.gms.permission.AD_ID" "READ_MEDIA_IMAGES"; do
+            for mf in "${MANIFESTS[@]}"; do
+              if grep -Fq "$perm" "$mf"; then
+                echo "::error::Forbidden permission '$perm' detected in merged manifest $mf."
+                exit 1
+              fi
+            done
+          done
+          echo "Verified ${#MANIFESTS[@]} merged prodRelease manifest(s): zero forbidden permissions."
+
+          # (c) Verify network_security_config.xml enforces cleartextTrafficPermitted="false" with zero "true" blocks
+          NET_SEC="app/android/app/src/main/res/xml/network_security_config.xml"
+          test -f "$NET_SEC"
+          if ! grep -Fq 'cleartextTrafficPermitted="false"' "$NET_SEC"; then
+            echo "::error::$NET_SEC is missing cleartextTrafficPermitted=\"false\"."
+            exit 1
+          fi
+          if grep -Fq 'cleartextTrafficPermitted="true"' "$NET_SEC"; then
+            echo "::error::$NET_SEC contains forbidden cleartextTrafficPermitted=\"true\" block."
+            exit 1
+          fi
+          echo "Verified $NET_SEC: cleartext traffic strictly disabled."
+
+      - name: Upload production AAB & obfuscation/native debug symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: sellox-android-prod-${{ needs.full-contract-security-and-suite-gate.outputs.release_version }}
+          path: |
+            app/build/app/outputs/bundle/prodRelease/app-prod-release.aab
+            app/build/symbols/android
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload signed prodRelease AAB to Google Play internal track
+        if: env.PLAY_SERVICE_ACCOUNT_JSON != ''
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ env.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: app.sellox.android
+          releaseFiles: app/build/app/outputs/bundle/prodRelease/app-prod-release.aab
+          track: internal
+          status: completed

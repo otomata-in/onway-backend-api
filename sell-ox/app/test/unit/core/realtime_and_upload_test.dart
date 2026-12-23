@@ -145,12 +145,12 @@ void main() {
         'http://localhost:4100/rt',
       );
       expect(
-        SocketService.normalizeRtNamespaceUrl('https://api.sellox.app/rt'),
-        'https://api.sellox.app/rt',
+        SocketService.normalizeRtNamespaceUrl('https://api.onwaymarket.in/rt'),
+        'https://api.onwaymarket.in/rt',
       );
       expect(
-        SocketService.normalizeRtNamespaceUrl('https://api.sellox.app'),
-        'https://api.sellox.app/rt',
+        SocketService.normalizeRtNamespaceUrl('https://api.onwaymarket.in'),
+        'https://api.onwaymarket.in/rt',
       );
     });
 
@@ -464,7 +464,7 @@ void main() {
             return _jsonResponse(<String, Object?>{
               'data': <String, Object?>{
                 'mediaId': 'media-$idx',
-                'uploadUrl': 'https://r2.sellox.app/upload/$idx',
+                'uploadUrl': 'https://r2.onwaymarket.in/upload/$idx',
                 'requiredHeaders': <String, Object?>{
                   'Content-Type': 'image/jpeg',
                   'Authorization': 'should-be-stripped',

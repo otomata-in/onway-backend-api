@@ -149,7 +149,7 @@ void main() {
         'thumbnail': <String, Object?>{
           'blurHash': 'LEHV6nWB2yk8',
           'variants': <String, Object?>{
-            'thumb320': 'https://cdn.sellox.app/t320.webp',
+            'thumb320': 'https://cdn.onwaymarket.in/t320.webp',
           },
         },
         'stats': <String, Object?>{
@@ -159,7 +159,7 @@ void main() {
         },
       });
       expect(item.priceInr, 72000);
-      expect(item.thumbnailUrl, 'https://cdn.sellox.app/t320.webp');
+      expect(item.thumbnailUrl, 'https://cdn.onwaymarket.in/t320.webp');
       expect(item.viewsCount, 88);
       expect(item.savesCount, 12);
       expect(item.chatsCount, 4);

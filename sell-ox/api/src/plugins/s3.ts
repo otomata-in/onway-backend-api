@@ -236,6 +236,11 @@ const s3Plugin = fp<S3PluginOptions>(
       region: opts.region,
       endpoint: opts.endpoint,
       forcePathStyle,
+      // Disable empty-body CRC32 pre-calculation on presigned PutObject URLs
+      // (`x-amz-checksum-crc32=AAAAAA==`), which causes S3/R2/SeaweedFS to reject
+      // non-empty client uploads with HTTP 400 BadDigest / checksum mismatch.
+      requestChecksumCalculation: 'WHEN_REQUIRED',
+      responseChecksumValidation: 'WHEN_REQUIRED',
       credentials: {
         accessKeyId: opts.accessKeyId,
         secretAccessKey: opts.secretAccessKey,

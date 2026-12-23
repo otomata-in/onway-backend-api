@@ -166,12 +166,12 @@ class McpStatusDto {
     final rawStatus = json['status']?.toString().toUpperCase();
     final endpoint = (json['mcpEndpointUrl'] ??
             json['endpointUrl'] ??
-            'https://mcp.sellox.app/mcp')
+            'https://mcp.onwaymarket.in/mcp')
         .toString()
         .trim();
 
     return McpStatusDto(
-      endpointUrl: endpoint.isEmpty ? 'https://mcp.sellox.app/mcp' : endpoint,
+      endpointUrl: endpoint.isEmpty ? 'https://mcp.onwaymarket.in/mcp' : endpoint,
       isOnline: json['online'] == true ||
           rawStatus == null ||
           rawStatus == 'ONLINE' ||
@@ -338,7 +338,7 @@ abstract final class McpClientConfigSnippetBuilder {
         ? rawToken.trim()
         : placeholderToken;
     final cleanUrl = endpointUrl.trim().isEmpty
-        ? 'https://mcp.sellox.app/mcp'
+        ? 'https://mcp.onwaymarket.in/mcp'
         : endpointUrl.trim();
     final lang = languageCode == 'ml' ? 'ml' : 'en';
 
@@ -412,7 +412,7 @@ class AiConnectState {
   const AiConnectState({
     this.isLoading = false,
     this.isSubmitting = false,
-    this.status = const McpStatusDto(endpointUrl: 'https://mcp.sellox.app/mcp'),
+    this.status = const McpStatusDto(endpointUrl: 'https://mcp.onwaymarket.in/mcp'),
     this.tokens = const <ApiTokenMetaDto>[],
     this.activity = const <McpAuditLogDto>[],
     this.activityNextCursor,

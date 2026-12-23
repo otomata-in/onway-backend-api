@@ -11,7 +11,8 @@ Set up 2026-12-23. **No passwords or secrets belong in this file or anywhere in 
 | OS | Ubuntu 24.04 LTS, x86_64, 2 vCPU, 8 GB RAM, 96 GB disk, 4 GB swap |
 | Access | `ssh sellox-vps` (alias in the owner's `~/.ssh/config`, key `~/.ssh/id_sellox_vps`) |
 | Root password | Held by the owner only |
-| Stage | **Staging**, plain HTTP on the IP (no domain or TLS yet) |
+| Stage | **Staging** (mock AI, push and payments), HTTPS on `onwaymarket.in` |
+| Domain | `onwaymarket.in`, `www`, `api`, `mcp`; DNS at Hostinger. No mail (null MX) |
 
 On another machine: add that machine's public key to `/root/.ssh/authorized_keys`, then add the alias.
 Hostinger's `monarx-agent` (malware scanner) was preinstalled and is left running.
@@ -61,8 +62,8 @@ ssh -L 4300:127.0.0.1:4300 sellox-vps
 # Database shell
 ssh -t sellox-vps 'docker exec -it sellox-postgres psql -U sellox sellox'
 
-# Login OTP (console provider: codes are only written to the API log)
-ssh sellox-vps 'journalctl -u sellox-api --since -5m | grep -i otp'
+# OTP problems: SMS goes through Twilio Verify
+ssh sellox-vps 'journalctl -u sellox-api --since -15m | grep -i twilio'
 
 # Re-run base setup after changing compose, nginx or unit definitions
 rsync -a infra/vps/ sellox-vps:/root/sellox-provision/
@@ -80,11 +81,30 @@ ssh sellox-vps 'docker exec -i sellox-postgres pg_restore -U sellox -d sellox --
 - Do not run the full `pnpm db:seed` here: it creates demo users and API tokens. Deploys load reference data only.
 - Keep `LOCATION_FUZZ_SECRET` and the peppers stable; changing them breaks existing data or sessions.
 
+## SMS OTP (Twilio Verify)
+
+- `OTP_PROVIDER=twilio` with `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` in `/etc/sellox/sellox.env`.
+- Uses the Zipfoo Twilio account, with a separate Verify service named `Sell-Ox` (6-digit codes).
+  The `onwaymarket` service sends 5 digits and must not be reused.
+- The account is a **trial**: SMS reaches only numbers verified in the Twilio console. Upgrade it for real users.
+- To go back to log-only codes: set `OTP_PROVIDER=console` and restart `sellox-api`.
+
+## HTTPS
+
+Let's Encrypt via `certbot` (webroot `/var/www/acme`), auto-renewed by `certbot.timer`.
+nginx config is in the repo (`infra/vps/nginx*.conf`, installed by `install-nginx.sh` on every deploy);
+do not use `certbot --nginx`, a deploy would overwrite its edits.
+
+## Website reads and rate limits
+
+The web server renders pages for all visitors from one address. It sends `SELLOX_WEB_SSR_TOKEN`
+(in `sellox.env`, 32+ chars) so its GET requests skip the API rate limit. Never expose it as `NEXT_PUBLIC_*`.
+Search engine indexing stays off until `SEO_INDEXING=true` is set there.
+
 ## Before production
 
-1. Domain and TLS (`certbot --nginx`), then update `S3_ENDPOINT`, `CDN_BASE_URL`, `MCP_PUBLIC_BASE_URL`,
-   `CORS_ALLOWED_ORIGINS` to `https://`. Until then, logins and tokens travel unencrypted.
-2. SMS OTP (MSG91 or Twilio), Gemini key, FCM credentials, payment provider; then `NODE_ENV=production`
+1. Set up mail for the domain and update the `@sellox.app` contact addresses in app and web.
+2. Gemini key, FCM credentials, payment provider; then `NODE_ENV=production`
    (the app refuses to start in production while any mock provider is set).
 3. Rotate the root password and set `PasswordAuthentication no` once key login is confirmed.
 4. Copy backups off the server. They currently sit on the same disk as the data.

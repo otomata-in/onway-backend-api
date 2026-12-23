@@ -3,7 +3,7 @@
  *
  * Source of truth:
  * - docs/00_FOUNDATION_DECISIONS.md v1.1 (§1, §3, §4.1, §8, §10, §13, §14)
- * - docs/execution/DECISIONS.md (DEC-001: REC-01 full_1440, REC-02 25/100 saved searches, REC-04 sellox.app)
+ * - docs/execution/DECISIONS.md (DEC-001: REC-01 full_1440, REC-02 25/100 saved searches, REC-04 onwaymarket.in)
  *
  * Zero imports from other @sellox/* packages (leaf node of the DAG).
  */
@@ -12,7 +12,7 @@ export const BRAND_CONSTANTS = {
   CODE_ID: 'sellox',
   DISPLAY_NAME: 'Sell-Ox',
   DEEP_LINK_SCHEME: 'sellox',
-  PRIMARY_DOMAIN: 'sellox.app',
+  PRIMARY_DOMAIN: 'onwaymarket.in',
   ANDROID_APP_ID: 'app.sellox.android',
   IOS_BUNDLE_ID: 'app.sellox.ios',
   PUBLIC_CODE_PREFIX: 'SX-',

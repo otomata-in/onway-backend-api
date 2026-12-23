@@ -14,6 +14,30 @@ export const metadata: Metadata = {
     'Discover partner-inspected cars, homes, mobiles, and local deals across Thiruvananthapuram, Kochi, Kozhikode, Thrissur, Coimbatore, and Bengaluru with strict approximate-location privacy.',
 };
 
+const SITE_JSON_LD = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': `${SELLOX_CANONICAL_ORIGIN}/#organization`,
+      name: 'Sell-Ox',
+      url: SELLOX_CANONICAL_ORIGIN,
+      areaServed: 'Kerala and South India',
+    },
+    {
+      '@type': 'WebSite',
+      name: 'Sell-Ox',
+      url: SELLOX_CANONICAL_ORIGIN,
+      publisher: { '@id': `${SELLOX_CANONICAL_ORIGIN}/#organization` },
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: `${SELLOX_CANONICAL_ORIGIN}/explore?q={search_term_string}`,
+        'query-input': 'required name=search_term_string',
+      },
+    },
+  ],
+});
+
 export default function RootLayout({
   children,
 }: {
@@ -34,6 +58,7 @@ export default function RootLayout({
           lineHeight: 1.5,
         }}
       >
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: SITE_JSON_LD }} />
         <a
           href="#main-content"
           style={{
@@ -163,7 +188,7 @@ export default function RootLayout({
           >
             <div style={{ maxWidth: '560px' }}>
               <div style={{ fontWeight: 700, fontSize: '15px' }}>
-                Sell-Ox Hyperlocal Marketplace · sellox.app
+                Sell-Ox Hyperlocal Marketplace · onwaymarket.in
               </div>
               <p style={{ margin: '6px 0 0', color: '#CBD5E1' }}>
                 Privacy-first discovery across Thiruvananthapuram, Kochi,

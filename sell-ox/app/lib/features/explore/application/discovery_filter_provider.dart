@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/api/generated/models.dart';
+import 'package:sellox/core/location/location_service.dart';
 import 'package:sellox/core/mode/active_mode_provider.dart';
 import 'package:sellox/core/mode/mode_key.dart';
 import 'package:sellox/features/explore/domain/discovery_filter_state.dart';
@@ -17,6 +18,11 @@ class DiscoveryFilterNotifier extends Notifier<DiscoveryFilterState> {
   @override
   DiscoveryFilterState build() {
     final activeMode = ref.read(activeModeProvider);
+    final locService = ref.read(locationServiceProvider);
+    final gpsFix = locService.lastGpsResolution;
+    final lastFix = locService.lastResolution;
+    final seedFix = gpsFix ??
+        (lastFix?.source == LocationFixSource.manualLocality ? lastFix : null);
 
     ref.listen<int>(modeSwitchEpochProvider, (prev, next) {
       if (prev != next) {
@@ -27,6 +33,8 @@ class DiscoveryFilterNotifier extends Notifier<DiscoveryFilterState> {
 
     return DiscoveryFilterState(
       mode: activeMode,
+      center: seedFix?.position ?? kTechnoparkDefaultCenter,
+      localityName: seedFix?.localityLabel,
       radiusKm: activeMode.defaultRadiusKm,
     );
   }

@@ -82,7 +82,7 @@ function inferScopeForOperation(
 }
 
 function buildCurlExample(path: string, method: string): string {
-  const baseUrl = 'https://api.sellox.app';
+  const baseUrl = 'https://api.onwaymarket.in';
   if (path === '/public/v1/listings' && method === 'GET') {
     return [
       `curl -sS "${baseUrl}/public/v1/listings?mode=motors&district=Thiruvananthapuram&limit=10" \\`,
@@ -237,7 +237,7 @@ export function getSandboxWalkthroughSteps(): readonly SandboxWalkthroughStep[] 
       summary:
         'Pass X-SellOx-Api-Key on /public/v1/* calls. Responses enforce strict zero-PII & 250–600m fuzzed publicPoint parity with MCP.',
       codeSnippet: [
-        'curl -sS "https://api-staging.sellox.app/public/v1/listings?mode=motors&district=Kozhikode&limit=5" \\',
+        'curl -sS "https://api.onwaymarket.in/public/v1/listings?mode=motors&district=Kozhikode&limit=5" \\',
         `  -H "${PUBLIC_API_KEY_HEADER}: ${PUBLIC_API_KEY_PREFIX_SANDBOX}kerala01_sandbox_example"`,
       ].join('\n'),
     },
@@ -269,7 +269,7 @@ export function getMcpQuickstartConfig(): McpQuickstartConfig {
         command: 'npx',
         args: ['-y', '@sellox/mcp-stdio'],
         env: {
-          SELLOX_MCP_URL: 'https://mcp.sellox.app/mcp',
+          SELLOX_MCP_URL: 'https://mcp.onwaymarket.in/mcp',
           SELLOX_PAT: '<YOUR_SELLOX_MCP_PAT>',
         },
       },
@@ -277,7 +277,7 @@ export function getMcpQuickstartConfig(): McpQuickstartConfig {
   };
 
   return {
-    streamableHttpEndpoint: 'https://mcp.sellox.app/mcp',
+    streamableHttpEndpoint: 'https://mcp.onwaymarket.in/mcp',
     localDevEndpoint: 'http://localhost:4200/mcp',
     authModes: [
       'OAuth 2.1 Authorization Code + PKCE (Claude, ChatGPT, Cursor)',

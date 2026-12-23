@@ -503,7 +503,7 @@ describe('userMachine — statuses, bans, DPDP erasure & verification gates', ()
         displayName: 'Lakshmi Devi',
         phoneE164: '+919447001122',
         email: 'lakshmi@example.com',
-        avatarUrl: 'https://cdn.sellox.app/avatars/u-del.webp',
+        avatarUrl: 'https://cdn.onwaymarket.in/avatars/u-del.webp',
       },
       { now: createdAt },
     ).state;

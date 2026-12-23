@@ -463,7 +463,7 @@ export function buildPublicOpenApiDocument(): SellOxOpenApiDocument {
         'Versioned OpenAPI 3.1 specification for third-party developers, logistics movers, and vehicle/property inspection partners (`/public/v1/*`). Enforces strict PII and approximate-location redaction in parity with MCP.',
       contact: {
         name: 'Sell-Ox Platform & Partner Engineering',
-        url: 'https://sellox.app/developers',
+        url: 'https://onwaymarket.in/developers',
       },
     },
     servers: [
@@ -472,11 +472,11 @@ export function buildPublicOpenApiDocument(): SellOxOpenApiDocument {
         description: 'Local development API',
       },
       {
-        url: 'https://api-staging.sellox.app',
+        url: 'https://api.onwaymarket.in',
         description: 'Staging API (Sandbox & Partner testing)',
       },
       {
-        url: 'https://api.sellox.app',
+        url: 'https://api.onwaymarket.in',
         description: 'Production Public API',
       },
     ],

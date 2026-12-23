@@ -33,7 +33,6 @@ import {
   toggleCompareId,
 } from '../../lib/consumerApi';
 import {
-  FALLBACK_PUBLIC_LISTINGS,
   MULTI_CITY_HUBS,
   resolveCityHub,
   resolveModeKey,
@@ -226,49 +225,6 @@ function serializeAttributeQueryParams(
     }
   }
   return out;
-}
-
-function buildFallbackPinsForBounds(
-  bounds: GeoBoundsDto,
-  mode: ModeKey,
-  minPrice?: number,
-  maxPrice?: number,
-): MapPinDto[] {
-  return FALLBACK_PUBLIC_LISTINGS.filter((item) => {
-    if (mode !== 'all' && item.modeKey !== mode) {
-      return false;
-    }
-    if (minPrice !== undefined && item.price.amountInr < minPrice) {
-      return false;
-    }
-    if (maxPrice !== undefined && item.price.amountInr > maxPrice) {
-      return false;
-    }
-    const { lat, lng } = item.publicPoint;
-    return (
-      lat >= bounds.minLat &&
-      lat <= bounds.maxLat &&
-      lng >= bounds.minLng &&
-      lng <= bounds.maxLng
-    );
-  }).map((item) => ({
-    listingId: item.id,
-    publicCode: item.publicCode,
-    publicLocation: item.publicPoint,
-    locationPrecision: item.locationPrecision,
-    priceInr: item.price.amountInr,
-    shortPrice: formatCompactInr(item.price.amountInr),
-    modeKey: item.modeKey,
-    categoryKey: item.categoryKey,
-    listingType: item.listingType,
-    priceVerdict: item.fairPriceVerdict,
-    isPromoted: false,
-    isNewSince: false,
-    hasBoundary: item.hasBoundary,
-    boundary: item.locationPrecision === 'EXACT' ? item.boundary : null,
-    title: item.title,
-    thumbnailUrl: item.thumbnail?.variants.thumb320 ?? null,
-  }));
 }
 
 export default function ExploreMapPage() {
@@ -496,15 +452,9 @@ export default function ExploreMapPage() {
         }
       } catch {
         if (!cancelled) {
-          const fallbackPins = buildFallbackPinsForBounds(
-            bounds,
-            activeMode,
-            minPriceNum,
-            maxPriceNum,
-          );
-          setPins(fallbackPins);
+          setPins([]);
           setClusters([]);
-          setTotalInViewport(fallbackPins.length);
+          setTotalInViewport(0);
           setListItems([]);
           setApiOfflineFallback(true);
         }
@@ -1493,7 +1443,7 @@ export default function ExploreMapPage() {
               {loadingViewport
                 ? 'Refreshing viewport…'
                 : `${totalInViewport} in viewport · z=${zoom}`}
-              {apiOfflineFallback ? ' · Offline fixtures' : ''}
+              {apiOfflineFallback ? ' · Listings unavailable right now' : ''}
             </div>
 
             {/* Top-Right Zoom (`11..16`) & Pan Controls */}

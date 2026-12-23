@@ -81,9 +81,9 @@ function makeBrowseRow(overrides: Partial<BrowseListingRow> = {}): BrowseListing
       type: 'IMAGE',
       status: 'READY',
       sortOrder: 0,
-      urlThumb: 'https://cdn.sellox.app/t/1.webp',
-      urlCard: 'https://cdn.sellox.app/c/1.webp',
-      urlFull: 'https://cdn.sellox.app/f/1.webp',
+      urlThumb: 'https://cdn.onwaymarket.in/t/1.webp',
+      urlCard: 'https://cdn.onwaymarket.in/c/1.webp',
+      urlFull: 'https://cdn.onwaymarket.in/f/1.webp',
       width: 1080,
       height: 720,
       durationS: null,
@@ -205,10 +205,39 @@ async function createTestApp(fakePrisma: unknown, redis = createInMemoryRedis())
 }
 
 describe('P1-API-04 listings routes', () => {
-  it('GET /v1/listings/:id suppresses APPROXIMATE boundary and leaks zero private location/PII', async () => {
+  it('GET /v1/listings/:id suppresses APPROXIMATE boundary for public viewers, returns it to the listing owner, and leaks zero private location/PII', async () => {
     const app = await createTestApp({});
     await app.register(listingsRoutes, {
-      getDetail: vi.fn(async () => makeDetailRow()),
+      getDetail: vi.fn(async (_id, opts) => {
+        const viewerId = typeof opts === 'object' && opts !== null ? opts.viewerId : opts;
+        const allowOwner =
+          typeof opts === 'object' && opts !== null
+            ? Boolean(opts.allowOwnerApproximateBoundary)
+            : false;
+        const base = makeDetailRow({
+          locationPrecision: 'APPROXIMATE',
+          hasBoundary: true,
+        });
+        const isOwner = viewerId === base.seller.id;
+        return {
+          ...base,
+          isOwner,
+          boundary:
+            allowOwner && isOwner
+              ? {
+                  type: 'Polygon',
+                  coordinates: [
+                    [
+                      [76.876, 8.57],
+                      [76.877, 8.57],
+                      [76.877, 8.571],
+                      [76.876, 8.57],
+                    ],
+                  ],
+                }
+              : null,
+        };
+      }),
       getSimilar: vi.fn(async () => ({ similar: [], cheaperNearby: [] })),
     });
 
@@ -225,6 +254,21 @@ describe('P1-API-04 listings routes', () => {
     expect(body.data.seller.phone).toBeUndefined();
     expect(body.data.seller.phoneE164).toBeUndefined();
     expect(body.data.seller.email).toBeUndefined();
+
+    // Owner viewing their own APPROXIMATE listing receives their saved boundary for editing
+    const sellerId = makeDetailRow().seller.id;
+    const ownerToken = await makeToken(sellerId);
+    const ownerRes = await app.inject({
+      method: 'GET',
+      url: `/v1/listings/${LISTING_ID_1}`,
+      headers: { authorization: `Bearer ${ownerToken}` },
+    });
+    expect(ownerRes.statusCode).toBe(200);
+    const ownerBody = ownerRes.json();
+    expect(ownerBody.data.viewerContext?.isOwner).toBe(true);
+    expect(ownerBody.data.boundary?.type).toBe('Polygon');
+    expect(ownerBody.data.boundary?.coordinates[0]).toHaveLength(4);
+    expect(ownerBody.data.location).toBeUndefined();
     await app.close();
   });
 

@@ -93,7 +93,10 @@ class SellerPublicProfile {
       ratingAvg: (json['ratingAvg'] as num?)?.toDouble(),
       ratingCount: (json['ratingCount'] as num?)?.toInt() ?? 0,
       soldCount: (json['soldCount'] as num?)?.toInt() ?? 0,
-      activeListingsCount: (json['activeListingsCount'] as num?)?.toInt() ?? 0,
+      activeListingsCount:
+          ((json['activeListingsCount'] ?? json['activeListingCount']) as num?)
+                  ?.toInt() ??
+              0,
       responseTimeMinutes: (json['responseTimeMinutes'] as num?)?.toInt(),
       lastActiveBand: json['lastActiveBand']?.toString(),
       isBlockedByMe: json['isBlockedByMe'] == true,

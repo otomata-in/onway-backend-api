@@ -80,21 +80,21 @@ function makeValidProdRaw(): NodeJS.ProcessEnv {
     S3_ACCESS_KEY_ID: 'r2_live_key_id',
     S3_SECRET_ACCESS_KEY: 'r2_live_secret_access_key',
     S3_FORCE_PATH_STYLE: 'false',
-    CDN_BASE_URL: 'https://cdn.sellox.app',
+    CDN_BASE_URL: 'https://cdn.onwaymarket.in',
     AI_PROVIDER: 'gemini',
     GEMINI_API_KEY: 'AIzaSyProdGeminiKeyExample123456789',
     FCM_MODE: 'fcm',
     FCM_PROJECT_ID: 'sellox-prod',
     FCM_CLIENT_EMAIL: 'firebase-adminsdk@sellox-prod.iam.gserviceaccount.com',
     FCM_PRIVATE_KEY: '-----BEGIN PRIVATE KEY-----\\nMIIEvQIBADANBg\\n-----END PRIVATE KEY-----\\n',
-    MCP_PUBLIC_BASE_URL: 'https://mcp.sellox.app',
+    MCP_PUBLIC_BASE_URL: 'https://mcp.onwaymarket.in',
     API_INTERNAL_BASE_URL: 'http://sellox-api:4100',
     MCP_INTERNAL_SERVICE_TOKEN: 'prod_mcp_internal_service_token_min_32_bytes_entropy_05',
     FEATURE_MCP_WRITES: 'false',
     OAUTH_ENABLED: 'false',
     METRICS_AUTH_TOKEN: 'prod_metrics_scrape_bearer_token_32_chars_minimum',
     SENTRY_DSN: 'https://public@o123.ingest.sentry.io/456',
-    CORS_ALLOWED_ORIGINS: 'https://sellox.app,https://claude.ai,https://chatgpt.com',
+    CORS_ALLOWED_ORIGINS: 'https://onwaymarket.in,https://claude.ai,https://chatgpt.com',
   };
 }
 
@@ -194,7 +194,7 @@ describe('@sellox/config — parseEnv Validation & Service Profiles', () => {
     expect(env.MOCK_AI_FAULT).toBeUndefined();
     expect(env.FCM_PRIVATE_KEY).toContain('\nMIIEvQIBADANBg\n');
     expect(env.CORS_ALLOWED_ORIGINS).toEqual([
-      'https://sellox.app',
+      'https://onwaymarket.in',
       'https://claude.ai',
       'https://chatgpt.com',
     ]);
@@ -284,6 +284,52 @@ describe('@sellox/config — parseEnv Validation & Service Profiles', () => {
     missingIssuer.OAUTH_ENABLED = 'true';
     delete missingIssuer.OAUTH_ISSUER;
     expect(() => parseEnv(missingIssuer)).toThrow(/OAUTH_ISSUER is required when OAUTH_ENABLED=true/);
+  });
+
+  it('validates scoped APP_REVIEW_PHONE_E164 and APP_REVIEW_STATIC_OTP pairing and trivial prod rejection', () => {
+    const emptyStrings = parseEnv({
+      ...makeValidDevRaw(),
+      APP_REVIEW_PHONE_E164: '   ',
+      APP_REVIEW_STATIC_OTP: '',
+    });
+    expect(emptyStrings.APP_REVIEW_PHONE_E164).toBeUndefined();
+    expect(emptyStrings.APP_REVIEW_STATIC_OTP).toBeUndefined();
+
+    expect(() =>
+      parseEnv({
+        ...makeValidDevRaw(),
+        APP_REVIEW_PHONE_E164: '+919999000111',
+      }),
+    ).toThrow(
+      /APP_REVIEW_PHONE_E164 and APP_REVIEW_STATIC_OTP must both be set together or both omitted/,
+    );
+
+    expect(() =>
+      parseEnv({
+        ...makeValidDevRaw(),
+        APP_REVIEW_STATIC_OTP: '739184',
+      }),
+    ).toThrow(
+      /APP_REVIEW_PHONE_E164 and APP_REVIEW_STATIC_OTP must both be set together or both omitted/,
+    );
+
+    for (const trivialCode of ['000000', '111111', '123456', '654321', '999999']) {
+      expect(() =>
+        parseEnv({
+          ...makeValidProdRaw(),
+          APP_REVIEW_PHONE_E164: '+919999000111',
+          APP_REVIEW_STATIC_OTP: trivialCode,
+        }),
+      ).toThrow(/APP_REVIEW_STATIC_OTP cannot use a trivial code/);
+    }
+
+    const validProdWithReviewer = parseEnv({
+      ...makeValidProdRaw(),
+      APP_REVIEW_PHONE_E164: '+919999000111',
+      APP_REVIEW_STATIC_OTP: '739184',
+    });
+    expect(validProdWithReviewer.APP_REVIEW_PHONE_E164).toBe('+919999000111');
+    expect(validProdWithReviewer.APP_REVIEW_STATIC_OTP).toBe('739184');
   });
 });
 
@@ -475,5 +521,35 @@ describe('@sellox/config — Pino Redacting Logger (02 §6.5, 13 §6.1)', () => 
 
     const sellerObj = parsed.seller as Record<string, unknown>;
     expect(sellerObj.email).toBe(DEFAULT_REDACT_CENSOR);
+  });
+
+  it('redacts APP_REVIEW_STATIC_OTP when config dumps are logged', () => {
+    const chunks: string[] = [];
+    const sink = new Writable({
+      write(chunk, _encoding, callback) {
+        chunks.push(Buffer.isBuffer(chunk) ? chunk.toString('utf8') : String(chunk));
+        callback();
+      },
+    });
+
+    const logger = createLogger({
+      service: 'sellox-api',
+      env: 'production',
+      level: 'info',
+      destination: sink,
+    });
+
+    const env = parseEnv({
+      ...makeValidProdRaw(),
+      APP_REVIEW_PHONE_E164: '+919999000111',
+      APP_REVIEW_STATIC_OTP: '739184',
+    });
+
+    logger.info({ config: { ...env } }, 'startup config dump');
+
+    const rawOutput = chunks.join('');
+    expect(rawOutput).not.toContain('739184');
+    const parsed = JSON.parse(rawOutput.trim()) as { config: Record<string, unknown> };
+    expect(parsed.config.APP_REVIEW_STATIC_OTP).toBe(DEFAULT_REDACT_CENSOR);
   });
 });

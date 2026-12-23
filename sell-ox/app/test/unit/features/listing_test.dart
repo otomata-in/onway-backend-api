@@ -65,8 +65,8 @@ void main() {
             'id': 'm1',
             'takenInApp': true,
             'variants': <String, Object?>{
-              'full1440': 'https://cdn.sellox.app/m1.webp',
-              'card720': 'https://cdn.sellox.app/m1-card.webp',
+              'full1440': 'https://cdn.onwaymarket.in/m1.webp',
+              'card720': 'https://cdn.onwaymarket.in/m1-card.webp',
             },
           },
         ],

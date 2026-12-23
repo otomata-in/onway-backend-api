@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { RATE_LIMITS, TTLS } from '@sellox/config';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import fp from 'fastify-plugin';
+import { constantTimeTokenEquals } from './auth.js';
 import { ApiHttpError } from './error-handler.js';
 import { SLIDING_WINDOW_LUA_SCRIPT } from './redis.js';
 
@@ -96,6 +97,18 @@ export interface ConsumeRateLimitInput {
   readonly identifier: string;
   readonly limit: number;
   readonly windowSec: number;
+}
+
+/** Reads made by our own web server while rendering pages are not rate limited. */
+function isTrustedWebRead(req: FastifyRequest, token: string | undefined): boolean {
+  const presented = req.headers['x-sellox-web-token'];
+  return (
+    req.method === 'GET' &&
+    token !== undefined &&
+    token.length >= 32 &&
+    typeof presented === 'string' &&
+    constantTimeTokenEquals(presented, token)
+  );
 }
 
 declare module 'fastify' {
@@ -196,6 +209,10 @@ const rateLimitPlugin = fp<RateLimitPluginOptions>(
     // Runs in `preValidation` so `auth` `onRequest` has already populated `req.authUser`,
     // while excessive floods are rejected with 429 before expensive body validation/handlers.
     app.addHook('preValidation', async (req, reply) => {
+      if (isTrustedWebRead(req, process.env['SELLOX_WEB_SSR_TOKEN'])) {
+        return;
+      }
+
       const routeCfg = normalizeRouteRateLimit(req.routeOptions.config?.rateLimit);
       if (routeCfg === false) {
         return;

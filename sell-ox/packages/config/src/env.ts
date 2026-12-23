@@ -188,7 +188,7 @@ export const LOG_LEVEL_VALUES = [
 ] as const;
 export type LogLevel = (typeof LOG_LEVEL_VALUES)[number];
 
-export const OTP_PROVIDER_VALUES = ['console', 'msg91', 'twilio'] as const;
+export const OTP_PROVIDER_VALUES = ['console', 'msg91', 'twilio', 'twofactor'] as const;
 export type OtpProvider = (typeof OTP_PROVIDER_VALUES)[number];
 
 export const AI_PROVIDER_VALUES = ['gemini', 'mock'] as const;
@@ -205,6 +205,15 @@ export type MaskedCallProvider = (typeof MASKED_CALL_PROVIDER_VALUES)[number];
 
 export const MOCK_AI_FAULT_VALUES = ['none', 'timeout', 'http_503', 'malformed_json'] as const;
 export type MockAiFault = (typeof MOCK_AI_FAULT_VALUES)[number];
+
+export const FORBIDDEN_PROD_APP_REVIEW_OTPS = [
+  '000000',
+  '111111',
+  '123456',
+  '654321',
+  '999999',
+] as const;
+const FORBIDDEN_PROD_APP_REVIEW_OTP_SET = new Set<string>(FORBIDDEN_PROD_APP_REVIEW_OTPS);
 
 const baseEnvObjectSchema = z.object({
   NODE_ENV: z.preprocess((v) => trimToUndefined(v) ?? 'development', z.enum(NODE_ENV_VALUES)),
@@ -237,11 +246,34 @@ const baseEnvObjectSchema = z.object({
   // Auth: OTP & Google OAuth (00 §13, 12 §10)
   OTP_PROVIDER: z.preprocess(trimToUndefined, z.enum(OTP_PROVIDER_VALUES)),
   OTP_PROVIDER_API_KEY: optionalNonEmptyString(),
+  // Optional 2Factor.in approved DLT OTP template name (e.g. "sell-ox")
+  TWOFACTOR_TEMPLATE_NAME: optionalNonEmptyString(),
+  // Required when OTP_PROVIDER="twilio" (Twilio Verify)
+  TWILIO_ACCOUNT_SID: optionalNonEmptyString(),
+  TWILIO_AUTH_TOKEN: optionalNonEmptyString(),
+  TWILIO_VERIFY_SERVICE_SID: optionalNonEmptyString(),
   OTP_BYPASS_TEST_CODE: z.preprocess(
     trimToUndefined,
     z
       .string()
       .regex(/^\d{6}$/, 'OTP_BYPASS_TEST_CODE must be a 6-digit numeric code')
+      .optional(),
+  ),
+  APP_REVIEW_PHONE_E164: z.preprocess(
+    trimToUndefined,
+    z
+      .string()
+      .regex(
+        /^\+[1-9]\d{9,14}$/,
+        'APP_REVIEW_PHONE_E164 must be a valid E.164 phone number (e.g. +919999000111)',
+      )
+      .optional(),
+  ),
+  APP_REVIEW_STATIC_OTP: z.preprocess(
+    trimToUndefined,
+    z
+      .string()
+      .regex(/^\d{6}$/, 'APP_REVIEW_STATIC_OTP must be a 6-digit numeric code')
       .optional(),
   ),
   GOOGLE_OAUTH_CLIENT_IDS: csvStringArraySchema([]),
@@ -538,11 +570,11 @@ function assertProductionFailClosed(
   const rawOtpProvider = trimToUndefined(raw.OTP_PROVIDER);
   if (rawOtpProvider === 'console') {
     violations.push(
-      'OTP_PROVIDER="console" is strictly forbidden in production (must use "msg91" or "twilio").',
+      'OTP_PROVIDER="console" is strictly forbidden in production (must use "msg91", "twilio", or "twofactor").',
     );
   } else if (rawOtpProvider === undefined && (profile === 'all' || profile === 'api')) {
     violations.push(
-      'OTP_PROVIDER must be explicitly configured to "msg91" or "twilio" in production.',
+      'OTP_PROVIDER must be explicitly configured to "msg91", "twilio", or "twofactor" in production.',
     );
   }
 
@@ -653,7 +685,56 @@ export function parseEnv(
       });
     }
 
+    if ((profile === 'all' || profile === 'api') && data.OTP_PROVIDER === 'twilio') {
+      for (const key of [
+        'TWILIO_ACCOUNT_SID',
+        'TWILIO_AUTH_TOKEN',
+        'TWILIO_VERIFY_SERVICE_SID',
+      ] as const) {
+        if (data[key] === undefined) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [key],
+            message: `${key} is required when OTP_PROVIDER="twilio"`,
+          });
+        }
+      }
+    }
+
+    if (
+      (profile === 'all' || profile === 'api') &&
+      data.OTP_PROVIDER === 'twofactor' &&
+      data.OTP_PROVIDER_API_KEY === undefined
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['OTP_PROVIDER_API_KEY'],
+        message: 'OTP_PROVIDER_API_KEY is required when OTP_PROVIDER="twofactor"',
+      });
+    }
+
+    const hasAppReviewPhone = data.APP_REVIEW_PHONE_E164 !== undefined;
+    const hasAppReviewOtp = data.APP_REVIEW_STATIC_OTP !== undefined;
+    if (hasAppReviewPhone !== hasAppReviewOtp) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [hasAppReviewPhone ? 'APP_REVIEW_STATIC_OTP' : 'APP_REVIEW_PHONE_E164'],
+        message:
+          'APP_REVIEW_PHONE_E164 and APP_REVIEW_STATIC_OTP must both be set together or both omitted',
+      });
+    }
+
     if (data.NODE_ENV === 'production') {
+      if (
+        data.APP_REVIEW_STATIC_OTP !== undefined &&
+        FORBIDDEN_PROD_APP_REVIEW_OTP_SET.has(data.APP_REVIEW_STATIC_OTP)
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['APP_REVIEW_STATIC_OTP'],
+          message: `APP_REVIEW_STATIC_OTP cannot use a trivial code (${FORBIDDEN_PROD_APP_REVIEW_OTPS.join(', ')}) in production`,
+        });
+      }
       if (
         profile !== 'db' &&
         data.AI_PROVIDER === 'gemini' &&
@@ -668,7 +749,7 @@ export function parseEnv(
 
       if (
         (profile === 'all' || profile === 'api') &&
-        (data.OTP_PROVIDER === 'msg91' || data.OTP_PROVIDER === 'twilio') &&
+        (data.OTP_PROVIDER === 'msg91' || data.OTP_PROVIDER === 'twofactor') &&
         data.OTP_PROVIDER_API_KEY === undefined
       ) {
         ctx.addIssue({

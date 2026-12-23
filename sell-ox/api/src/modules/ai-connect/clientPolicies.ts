@@ -299,36 +299,41 @@ export const clientPoliciesRoutes: FastifyPluginAsync<
     },
   });
 
-  typed.route({
-    method: 'PUT',
-    url: '/v1/me/mcp-client-policies/:clientId',
-    config: { rateLimit: 'RATE_WRITE' },
-    preHandler: [app.authenticate],
-    schema: {
-      tags: ['AI Connect'],
-      summary: 'Create or update per-client MCP approval policy (ALWAYS_ASK | ALLOW_LOW_RISK | NEVER_ALLOW)',
-      params: ClientIdParamSchema,
-      body: UpsertMcpClientPolicyRequestSchema,
-      response: {
-        200: apiSuccessSchema(McpClientPolicyDtoSchema),
+  for (const putPolicyUrl of [
+    '/v1/me/mcp-client-policies/:clientId',
+    '/v1/me/mcp-clients/:clientId/policy',
+  ] as const) {
+    typed.route({
+      method: 'PUT',
+      url: putPolicyUrl,
+      config: { rateLimit: 'RATE_WRITE' },
+      preHandler: [app.authenticate],
+      schema: {
+        tags: ['AI Connect'],
+        summary: 'Create or update per-client MCP approval policy (ALWAYS_ASK | ALLOW_LOW_RISK | NEVER_ALLOW)',
+        params: ClientIdParamSchema,
+        body: UpsertMcpClientPolicyRequestSchema,
+        response: {
+          200: apiSuccessSchema(McpClientPolicyDtoSchema),
+        },
       },
-    },
-    handler: async (req, reply) => {
-      reply.header('Cache-Control', 'no-store');
-      if (!req.authUser) {
-        throw new ApiHttpError('UNAUTHORIZED', 'Authentication required');
-      }
-      const data = await service.upsertClientPolicy(
-        req.authUser.userId,
-        req.params.clientId,
-        req.body,
-      );
-      return {
-        data,
-        meta: { requestId: req.requestId },
-      };
-    },
-  });
+      handler: async (req, reply) => {
+        reply.header('Cache-Control', 'no-store');
+        if (!req.authUser) {
+          throw new ApiHttpError('UNAUTHORIZED', 'Authentication required');
+        }
+        const data = await service.upsertClientPolicy(
+          req.authUser.userId,
+          req.params.clientId,
+          req.body,
+        );
+        return {
+          data,
+          meta: { requestId: req.requestId },
+        };
+      },
+    });
+  }
 };
 
 export default clientPoliciesRoutes;

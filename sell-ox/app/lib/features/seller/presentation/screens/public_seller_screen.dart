@@ -109,12 +109,16 @@ class _PublicSellerScreenState extends ConsumerState<PublicSellerScreen> {
     final currentUser = ref.watch(currentUserProvider);
     final isSelf = currentUser?.id == widget.sellerId;
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final profileAsync = ref.watch(sellerProfileProvider(widget.sellerId));
     final typo = SellOxTypography.forLocale(
       locale,
       inkPrimary: Theme.of(context).colorScheme.onSurface,
-      inkSecondary: SellOxColors.inkSecondaryLight,
-      inkMuted: SellOxColors.inkMutedLight,
+      inkSecondary: isDark
+          ? SellOxColors.inkSecondaryDark
+          : SellOxColors.inkSecondaryLight,
+      inkMuted:
+          isDark ? SellOxColors.inkMutedDark : SellOxColors.inkMutedLight,
     );
 
     return profileAsync.when(
@@ -217,13 +221,30 @@ class _PublicSellerScreenState extends ConsumerState<PublicSellerScreen> {
                           runSpacing: 6,
                           children: profile.verifications.map((v) {
                             return Chip(
-                              avatar: const Icon(
+                              avatar: Icon(
                                 Icons.verified_rounded,
                                 size: 16,
-                                color: SellOxColors.verifiedGreen,
+                                color: isDark
+                                    ? const Color(0xFF6EE7B7)
+                                    : SellOxColors.verifiedGreen,
                               ),
-                              backgroundColor: SellOxColors.verifiedGreenSoftLight,
-                              label: Text(_badgeLabel(v, s)),
+                              backgroundColor: isDark
+                                  ? SellOxColors.verifiedGreen
+                                      .withValues(alpha: 0.18)
+                                  : SellOxColors.verifiedGreenSoftLight,
+                              side: BorderSide(
+                                color: SellOxColors.verifiedGreen
+                                    .withValues(alpha: isDark ? 0.45 : 0.25),
+                              ),
+                              label: Text(
+                                _badgeLabel(v, s),
+                                style: typo.caption.copyWith(
+                                  color: isDark
+                                      ? const Color(0xFF6EE7B7)
+                                      : SellOxColors.verifiedGreen,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                             );
                           }).toList(growable: false),
                         ),

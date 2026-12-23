@@ -2318,7 +2318,7 @@ export function buildOpenApiDocument(): SellOxOpenApiDocument {
         'Canonical OpenAPI 3.1 specification generated from @sellox/contracts Zod schemas (Phases 0–4).',
       contact: {
         name: 'Sell-Ox Engineering',
-        url: 'https://sellox.app',
+        url: 'https://onwaymarket.in',
       },
     },
     servers: [
@@ -2327,11 +2327,11 @@ export function buildOpenApiDocument(): SellOxOpenApiDocument {
         description: 'Local development API (`DEC-001`)',
       },
       {
-        url: 'https://api-staging.sellox.app',
+        url: 'https://api.onwaymarket.in',
         description: 'Staging API',
       },
       {
-        url: 'https://api.sellox.app',
+        url: 'https://api.onwaymarket.in',
         description: 'Production API',
       },
     ],

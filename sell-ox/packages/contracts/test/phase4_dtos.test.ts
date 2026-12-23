@@ -341,7 +341,7 @@ describe('@sellox/contracts — Phase 4 Public API, Partners, Reservations & Pub
         'Engine compression & OBD-II scan clean',
         'Rear tyres at ~35% tread life',
       ],
-      reportUrl: 'https://partners.sellox.app/reports/INSP-KL-2026-0042.pdf',
+      reportUrl: 'https://partners.onwaymarket.in/reports/INSP-KL-2026-0042.pdf',
       inspectedAt: NOW,
       badgeEligible: true,
     };

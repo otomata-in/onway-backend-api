@@ -218,7 +218,7 @@ void main() {
         });
 
         final dio = createApiDio(
-          baseUrl: 'https://api.sellox.app/v1',
+          baseUrl: 'https://api.onwaymarket.in/v1',
           tokenStore: tokenStore,
           resolveLanguageCode: () => 'ml',
           retryDelayFn: (_) async {},
@@ -433,7 +433,7 @@ void main() {
 
         final storageDio = container.read(storageDioProvider);
         final res = await storageDio.put<String>(
-          'https://r2.sellox.app/raw/u1/m1.jpg?X-Amz-Signature=sig123',
+          'https://r2.onwaymarket.in/raw/u1/m1.jpg?X-Amz-Signature=sig123',
           data: Uint8List.fromList(<int>[1, 2, 3, 4]),
           options: Options(
             headers: <String, Object?>{'Content-Type': 'image/jpeg'},

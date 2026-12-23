@@ -137,13 +137,13 @@ class LegalInfoDto {
     required this.resolutionSlaMl,
     required this.prohibitedSummaryEn,
     required this.prohibitedSummaryMl,
-    this.privacyUrl = 'https://sellox.app/privacy',
-    this.termsUrl = 'https://sellox.app/terms',
+    this.privacyUrl = 'https://onwaymarket.in/legal/privacy',
+    this.termsUrl = 'https://onwaymarket.in/legal/terms',
   });
 
   static const LegalInfoDto defaults = LegalInfoDto(
     grievanceOfficerName: 'Grievance Officer, Sell-Ox India',
-    grievanceEmail: 'grievance@sellox.app',
+    grievanceEmail: 'grievance@onwaymarket.in',
     ackSlaEn: 'Acknowledgement within 24 hours',
     ackSlaMl: '24 മണിക്കൂറിനുള്ളിൽ മറുപടി',
     resolutionSlaEn: 'Resolution within 15 days (IT Rules 2021)',

@@ -15,8 +15,7 @@ pnpm db:migrate
 cd packages/db
 pnpm exec tsx prisma/seed_reference_all.ts
 APP
-cp /srv/sellox/app/infra/vps/nginx.conf /etc/nginx/sites-available/sellox
-nginx -t && systemctl reload nginx
+bash /srv/sellox/app/infra/vps/install-nginx.sh
 systemctl enable -q sellox-{api,workers,mcp,web,admin}
 systemctl restart sellox-{api,workers,mcp,web,admin}
 sleep 8

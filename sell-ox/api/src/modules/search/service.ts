@@ -49,7 +49,7 @@ export function buildNlParseCacheKey(body: NlSearchParseBody): string {
     lng: body.lng !== undefined ? Number(body.lng.toFixed(3)) : null,
   });
   const hash = crypto.createHash('sha256').update(normalized).digest('hex').slice(0, 24);
-  return `search:parse:${hash}`;
+  return `search:parse:v2:${hash}`;
 }
 
 function toBrowseSort(sort: SearchListingsQuery['sort']): BrowseSort {
@@ -169,11 +169,13 @@ export class SearchApiService {
       }
     }
 
+    // Do not pass caller proximity hints (`body.lat` / `body.lng`) as explicit
+    // geo overrides into `composeP1SearchQuery`; otherwise a user in another
+    // city searching "plot kazhakkoottam" gets their GPS coordinates instead of
+    // Kazhakkoottam's parsed locality coordinates.
     const composed = composeP1SearchQuery({
       queryText: body.query,
       ...(body.modeHint ? { modeKey: body.modeHint } : {}),
-      ...(body.lat !== undefined ? { lat: body.lat } : {}),
-      ...(body.lng !== undefined ? { lng: body.lng } : {}),
     });
 
     const si = composed.searchInput;

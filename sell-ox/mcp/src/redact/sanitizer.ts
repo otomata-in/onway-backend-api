@@ -56,7 +56,7 @@ function isAllowedSelloxUrl(rawUrl: string): boolean {
       return false;
     }
     const hostname = parsed.hostname.toLowerCase().replace(/\.+$/, '');
-    return hostname === 'sellox.app' || hostname.endsWith('.sellox.app');
+    return hostname === 'onwaymarket.in' || hostname.endsWith('.onwaymarket.in');
   } catch {
     return false;
   }
@@ -65,7 +65,7 @@ function isAllowedSelloxUrl(rawUrl: string): boolean {
 /**
  * Strips control chars, Unicode bidi overrides, zero-width chars, HTML tags,
  * neutralizes Markdown images (`![...](...)` -> `[image omitted]`), and redacts
- * non-`sellox.app` URLs (`[external-url-redacted]`).
+ * non-`onwaymarket.in` URLs (`[external-url-redacted]`).
  */
 export function sanitizeUntrustedText(
   input: string,

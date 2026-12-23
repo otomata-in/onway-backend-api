@@ -9,7 +9,7 @@ import 'package:sellox/core/router/route_paths.dart';
 
 void main() {
   group('P0-APP-04: RoutePaths & DeepLinkNormalizer', () {
-    test('normalizes custom sellox:// host+path URIs and https://sellox.app App Links', () {
+    test('normalizes custom sellox:// host+path URIs and https://onwaymarket.in App Links', () {
       expect(
         DeepLinkNormalizer.toRouterPath(Uri.parse('sellox://listing/SX-7K3P9Q')),
         '/listing/SX-7K3P9Q',
@@ -40,29 +40,29 @@ void main() {
       );
       expect(
         DeepLinkNormalizer.toRouterPath(
-          Uri.parse('https://sellox.app/deals/conv-001'),
+          Uri.parse('https://onwaymarket.in/deals/conv-001'),
         ),
         '/deals/conv-001',
       );
       expect(
         DeepLinkNormalizer.toRouterPath(
-          Uri.parse('https://www.sellox.app/compare?ids=a1,b2'),
+          Uri.parse('https://www.onwaymarket.in/compare?ids=a1,b2'),
         ),
         '/compare?ids=a1%2Cb2',
       );
       expect(
-        DeepLinkNormalizer.toRouterPath(Uri.parse('https://sellox.app/')),
+        DeepLinkNormalizer.toRouterPath(Uri.parse('https://onwaymarket.in/')),
         RoutePaths.explore,
       );
     });
 
-    test('canonicalizes all 5 redirect aliases across sellox:// and https://sellox.app', () {
+    test('canonicalizes all 5 redirect aliases across sellox:// and https://onwaymarket.in', () {
       expect(
         DeepLinkNormalizer.normalize('sellox://auth/login'),
         RoutePaths.login,
       );
       expect(
-        DeepLinkNormalizer.normalize('https://sellox.app/auth/otp?challengeId=c1'),
+        DeepLinkNormalizer.normalize('https://onwaymarket.in/auth/otp?challengeId=c1'),
         '/login/otp?challengeId=c1',
       );
       expect(
@@ -70,7 +70,7 @@ void main() {
         RoutePaths.agentActionsInbox,
       );
       expect(
-        DeepLinkNormalizer.normalize('https://www.sellox.app/me/connect-ai'),
+        DeepLinkNormalizer.normalize('https://www.onwaymarket.in/me/connect-ai'),
         RoutePaths.meAi,
       );
       expect(
@@ -88,7 +88,7 @@ void main() {
         '/%5cevil.com',
         'http://evil.com/explore',
         'https://evil.com/listing/SX-1',
-        'https://sellox.app/explore',
+        'https://onwaymarket.in/explore',
         'javascript:alert(1)',
         'JAVASCRIPT:prompt(document.cookie)',
         'data:text/html,<script>alert(1)</script>',
@@ -124,11 +124,11 @@ void main() {
 
       // Unsafe ?from= inside a login deep link is stripped while safe ?from= is preserved.
       expect(
-        DeepLinkNormalizer.normalize('https://sellox.app/login?from=//evil.com'),
+        DeepLinkNormalizer.normalize('https://onwaymarket.in/login?from=//evil.com'),
         '/login',
       );
       expect(
-        DeepLinkNormalizer.normalize('https://sellox.app/login?from=%2Fsell'),
+        DeepLinkNormalizer.normalize('https://onwaymarket.in/login?from=%2Fsell'),
         '/login?from=%2Fsell',
       );
 

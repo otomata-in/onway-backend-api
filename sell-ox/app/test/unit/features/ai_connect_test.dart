@@ -10,7 +10,7 @@ import 'package:sellox/features/ai_connect/presentation/screens/connect_ai_scree
 
 class _FakeAiConnectRepository implements AiConnectRepository {
   McpStatusDto status = const McpStatusDto(
-    endpointUrl: 'https://mcp.sellox.app/mcp',
+    endpointUrl: 'https://mcp.onwaymarket.in/mcp',
     dailyCallsUsed: 12,
     dailyCallsLimit: 600,
     writesEnabled: false,
@@ -151,7 +151,7 @@ void main() {
 
       final snippet = McpClientConfigSnippetBuilder.build(
         client: McpSnippetClient.claudeDesktop,
-        endpointUrl: 'https://mcp.sellox.app/mcp',
+        endpointUrl: 'https://mcp.onwaymarket.in/mcp',
         rawToken: container.read(newlyMintedPatProvider),
       );
       expect(snippet, contains('sx_pat_abcd_secret_once_only_xyz'));

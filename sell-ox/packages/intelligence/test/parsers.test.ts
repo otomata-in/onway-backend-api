@@ -326,7 +326,7 @@ describe('scamPatterns — chat false-positive guards', () => {
     'I will pay advance after seeing the bike',
     'never share your otp with anyone',
     'Here is the location https://maps.app.goo.gl/abc123',
-    'Listing on https://sellox.app/l/abc',
+    'Listing on https://onwaymarket.in/l/abc',
     'ബൈക്ക് നാളെ കാണാൻ വരാം',
     'Pin code 695581 postal code',
   ];
@@ -349,7 +349,7 @@ describe('scamPatterns — chat false-positive guards', () => {
   });
 
   it('extractExternalLinks skips sellox + Google Maps and marks shorteners high risk', () => {
-    const links = extractExternalLinks('a https://sellox.app/x b https://bit.ly/z c https://example.org/q');
+    const links = extractExternalLinks('a https://onwaymarket.in/x b https://bit.ly/z c https://example.org/q');
     expect(links.map((l) => l.host)).toEqual(['bit.ly', 'example.org']);
     expect(links[0]?.isHighRiskPhishingOrShortener).toBe(true);
     expect(links[1]?.isHighRiskPhishingOrShortener).toBe(false);

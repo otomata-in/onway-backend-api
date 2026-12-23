@@ -24,6 +24,8 @@ import {
   ConsoleOtpProvider,
   type DispatchedOtpRecord,
   HttpSmsOtpProvider,
+  TwilioVerifyOtpProvider,
+  TwoFactorOtpProvider,
   type OtpProviderAdapter,
   type SendOtpInput,
   createOtpProvider,
@@ -35,9 +37,12 @@ import {
 } from './modules/auth/otpProvider.js';
 import authRoutes, { type AuthRoutesOptions } from './modules/auth/routes.js';
 import {
+  type AppReviewAccountConfig,
   AuthService,
+  type AuthServiceDeps,
   generateOpaqueRefreshToken,
   hashRefreshToken,
+  resolveAppReviewAccount,
 } from './modules/auth/service.js';
 import configRoutes from './modules/config/routes.js';
 import {
@@ -414,8 +419,13 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<FastifyInsta
 
   // 15. Phase 0 & Phase 1 Domain Modules (`P0-API-02`, `P0-API-03`, `P1-API-11`)
   if (!opts.disableDefaultRoutes) {
+    const appReviewAccount =
+      opts.auth?.appReviewAccount ?? resolveAppReviewAccount(config);
     await app.register(configRoutes);
-    await app.register(authRoutes, opts.auth ?? {});
+    await app.register(authRoutes, {
+      ...opts.auth,
+      ...(appReviewAccount !== undefined ? { appReviewAccount } : {}),
+    });
     await app.register(meProfileRoutes);
     await app.register(meDevicesRoutes);
     const phase1Modules = opts.phase1Modules ?? {};
@@ -458,6 +468,8 @@ export {
   ConsoleOtpProvider,
   DEFAULT_ERROR_MESSAGES,
   HttpSmsOtpProvider,
+  TwilioVerifyOtpProvider,
+  TwoFactorOtpProvider,
   InMemoryRedis,
   JwksGoogleTokenVerifier,
   PHASE1_MODULE_NAMES,
@@ -496,11 +508,14 @@ export {
   registerPhase2Modules,
   registerPhase3Modules,
   registerPhase4Modules,
+  resolveAppReviewAccount,
   signAccessToken,
   validatePresignMediaConstraints,
   verifyAccessToken,
   type ApiHttpErrorOptions,
+  type AppReviewAccountConfig,
   type AuthRoutesOptions,
+  type AuthServiceDeps,
   type AuthUser,
   type CreatePresignedPutUrlParams,
   type DbPluginOptions,

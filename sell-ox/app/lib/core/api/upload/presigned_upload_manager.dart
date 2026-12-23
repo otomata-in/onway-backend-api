@@ -448,10 +448,26 @@ class PresignedUploadManager {
     } on DioException catch (err) {
       final isCancelled =
           err.type == DioExceptionType.cancel || job.cancelToken.isCancelled;
+      AppFailure? mappedFailure;
+      if (!isCancelled) {
+        final rawFailure = AppFailure.fromDioException(err);
+        final statusCode = err.response?.statusCode;
+        if (rawFailure.message.contains('RequestOptions.validateStatus')) {
+          mappedFailure = ServerFailure(
+            errorCode: rawFailure.errorCode ?? ApiErrorCode.unknown,
+            statusCode: statusCode,
+            message: statusCode != null
+                ? 'Upload failed (HTTP $statusCode). Tap retry.'
+                : 'Upload failed. Tap retry.',
+          );
+        } else {
+          mappedFailure = rawFailure;
+        }
+      }
       final terminal = MediaUploadState(
         localAssetId: id,
         stage: isCancelled ? MediaUploadStage.cancelled : MediaUploadStage.failed,
-        failure: isCancelled ? null : AppFailure.fromDioException(err),
+        failure: mappedFailure,
       );
       _updateState(terminal);
       if (!job.completer.isCompleted) {

@@ -261,7 +261,7 @@ class _FakeSocketAdapter implements SocketClientAdapter {
 class _FakeAiConnectRepo implements AiConnectRepository {
   @override
   Future<McpStatusDto> fetchStatus() async => const McpStatusDto(
-        endpointUrl: 'https://mcp.sellox.app/mcp',
+        endpointUrl: 'https://mcp.onwaymarket.in/mcp',
         dailyCallsUsed: 4,
         dailyCallsLimit: 600,
       );

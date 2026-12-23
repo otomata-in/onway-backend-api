@@ -93,6 +93,7 @@ CDN_BASE_URL=http://$PUBLIC_IP/sellox-media
 MCP_PUBLIC_BASE_URL=http://$PUBLIC_IP
 API_INTERNAL_BASE_URL=http://127.0.0.1:4100
 SELLOX_API_BASE_URL=http://127.0.0.1:4100
+SELLOX_WEB_SSR_TOKEN=$(rand)
 E
   chgrp sellox /etc/sellox/sellox.env
 fi
@@ -104,10 +105,7 @@ docker compose --env-file /opt/sellox/data.env -f /opt/sellox/docker-compose.yml
 docker exec sellox-storage sh -c 'echo "s3.bucket.create -name sellox-media" | weed shell' >/dev/null
 
 # Reverse proxy, app units, backups
-cp "$HERE/nginx.conf" /etc/nginx/sites-available/sellox
-ln -sf ../sites-available/sellox /etc/nginx/sites-enabled/sellox
-rm -f /etc/nginx/sites-enabled/default
-nginx -t && systemctl enable nginx && systemctl reload-or-restart nginx
+bash "$HERE/install-nginx.sh"
 
 unit() { # name, directory, command, extra-environment
   cat > "/etc/systemd/system/sellox-$1.service" <<E

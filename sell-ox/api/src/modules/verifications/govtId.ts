@@ -328,34 +328,36 @@ const govtIdVerificationRoutes: FastifyPluginAsync<
     ...(opts.now !== undefined ? { now: opts.now } : {}),
   });
 
-  typed.route({
-    method: 'POST',
-    url: '/v1/verification/govt-id/init',
-    config: { rateLimit: 'RATE_WRITE', idempotency: true },
-    preHandler: [app.authenticate],
-    preValidation: async (req) => {
-      assertZeroRawGovtIdPii(req.body);
-    },
-    schema: {
-      tags: ['Verification'],
-      summary: 'Initialize a tokenized GOVT_ID KYC session (strictly rejects raw Aadhaar/PAN; 409 on duplicate providerRef across users)',
-      body: GovtIdInitRouteBodySchema,
-      response: {
-        200: apiSuccessSchema(GovtIdVerificationStatusDtoSchema),
+  for (const initUrl of ['/v1/verification/govt-id/init', '/v1/verification/govt-id'] as const) {
+    typed.route({
+      method: 'POST',
+      url: initUrl,
+      config: { rateLimit: 'RATE_WRITE', idempotency: true },
+      preHandler: [app.authenticate],
+      preValidation: async (req) => {
+        assertZeroRawGovtIdPii(req.body);
       },
-    },
-    handler: async (req, reply) => {
-      reply.header('Cache-Control', 'no-store');
-      if (!req.authUser) {
-        throw new ApiHttpError('UNAUTHORIZED', 'Authentication required');
-      }
-      const data = await service.initVerification(req.authUser.userId, req.body);
-      return {
-        data,
-        meta: { requestId: req.requestId },
-      };
-    },
-  });
+      schema: {
+        tags: ['Verification'],
+        summary: 'Initialize a tokenized GOVT_ID KYC session (strictly rejects raw Aadhaar/PAN; 409 on duplicate providerRef across users)',
+        body: GovtIdInitRouteBodySchema,
+        response: {
+          200: apiSuccessSchema(GovtIdVerificationStatusDtoSchema),
+        },
+      },
+      handler: async (req, reply) => {
+        reply.header('Cache-Control', 'no-store');
+        if (!req.authUser) {
+          throw new ApiHttpError('UNAUTHORIZED', 'Authentication required');
+        }
+        const data = await service.initVerification(req.authUser.userId, req.body);
+        return {
+          data,
+          meta: { requestId: req.requestId },
+        };
+      },
+    });
+  }
 
   typed.route({
     method: 'GET',

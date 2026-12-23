@@ -28,6 +28,7 @@ import {
   type PublicListingsResponse,
   type SortOrder,
 } from '@sellox/contracts';
+import { ssrHeaders } from './ssrHeaders';
 import { z } from 'zod';
 
 // ============================================================================
@@ -368,9 +369,9 @@ export const FALLBACK_PUBLIC_LISTINGS: readonly PublicListingDto[] =
         blurHash: 'L6PZfSi_.AyE_3t7t7R**0o#DgR4',
         takenInApp: true,
         variants: {
-          thumb320: 'https://cdn.sellox.app/media/creta-320.webp',
-          card720: 'https://cdn.sellox.app/media/creta-720.webp',
-          full1440: 'https://cdn.sellox.app/media/creta-1440.webp',
+          thumb320: 'https://cdn.onwaymarket.in/media/creta-320.webp',
+          card720: 'https://cdn.onwaymarket.in/media/creta-720.webp',
+          full1440: 'https://cdn.onwaymarket.in/media/creta-1440.webp',
         },
       },
       media: [
@@ -384,9 +385,9 @@ export const FALLBACK_PUBLIC_LISTINGS: readonly PublicListingDto[] =
           blurHash: 'L6PZfSi_.AyE_3t7t7R**0o#DgR4',
           takenInApp: true,
           variants: {
-            thumb320: 'https://cdn.sellox.app/media/creta-320.webp',
-            card720: 'https://cdn.sellox.app/media/creta-720.webp',
-            full1440: 'https://cdn.sellox.app/media/creta-1440.webp',
+            thumb320: 'https://cdn.onwaymarket.in/media/creta-320.webp',
+            card720: 'https://cdn.onwaymarket.in/media/creta-720.webp',
+            full1440: 'https://cdn.onwaymarket.in/media/creta-1440.webp',
           },
         },
       ],
@@ -418,7 +419,7 @@ export const FALLBACK_PUBLIC_LISTINGS: readonly PublicListingDto[] =
         isProSeller: false,
       },
       canonicalWebUrl:
-        'https://sellox.app/listing/22222222-2222-4222-8222-222222222201',
+        'https://onwaymarket.in/listing/22222222-2222-4222-8222-222222222201',
       publishedAt: '2026-12-18T10:15:00.000Z',
       expiresAt: '2027-01-17T10:15:00.000Z',
     },
@@ -476,9 +477,9 @@ export const FALLBACK_PUBLIC_LISTINGS: readonly PublicListingDto[] =
         blurHash: 'L9R{#8t7_Nt7t7RjWBof00WB9FWB',
         takenInApp: true,
         variants: {
-          thumb320: 'https://cdn.sellox.app/media/kakkanad-apt-320.webp',
-          card720: 'https://cdn.sellox.app/media/kakkanad-apt-720.webp',
-          full1440: 'https://cdn.sellox.app/media/kakkanad-apt-1440.webp',
+          thumb320: 'https://cdn.onwaymarket.in/media/kakkanad-apt-320.webp',
+          card720: 'https://cdn.onwaymarket.in/media/kakkanad-apt-720.webp',
+          full1440: 'https://cdn.onwaymarket.in/media/kakkanad-apt-1440.webp',
         },
       },
       mediaCount: 9,
@@ -509,7 +510,7 @@ export const FALLBACK_PUBLIC_LISTINGS: readonly PublicListingDto[] =
         isProSeller: true,
       },
       canonicalWebUrl:
-        'https://sellox.app/listing/22222222-2222-4222-8222-222222222202',
+        'https://onwaymarket.in/listing/22222222-2222-4222-8222-222222222202',
       publishedAt: '2026-12-19T08:45:00.000Z',
       expiresAt: '2027-02-17T08:45:00.000Z',
     },
@@ -563,9 +564,9 @@ export const FALLBACK_PUBLIC_LISTINGS: readonly PublicListingDto[] =
         blurHash: 'L35O{x~q00IU9F%M-;Rj00WB_3of',
         takenInApp: true,
         variants: {
-          thumb320: 'https://cdn.sellox.app/media/mbp14-320.webp',
-          card720: 'https://cdn.sellox.app/media/mbp14-720.webp',
-          full1440: 'https://cdn.sellox.app/media/mbp14-1440.webp',
+          thumb320: 'https://cdn.onwaymarket.in/media/mbp14-320.webp',
+          card720: 'https://cdn.onwaymarket.in/media/mbp14-720.webp',
+          full1440: 'https://cdn.onwaymarket.in/media/mbp14-1440.webp',
         },
       },
       mediaCount: 5,
@@ -596,7 +597,7 @@ export const FALLBACK_PUBLIC_LISTINGS: readonly PublicListingDto[] =
         isProSeller: false,
       },
       canonicalWebUrl:
-        'https://sellox.app/listing/22222222-2222-4222-8222-222222222203',
+        'https://onwaymarket.in/listing/22222222-2222-4222-8222-222222222203',
       publishedAt: '2026-12-20T14:00:00.000Z',
       expiresAt: '2027-01-19T14:00:00.000Z',
     },
@@ -666,7 +667,7 @@ export const FALLBACK_PUBLIC_LISTINGS: readonly PublicListingDto[] =
         isProSeller: false,
       },
       canonicalWebUrl:
-        'https://sellox.app/listing/22222222-2222-4222-8222-222222222204',
+        'https://onwaymarket.in/listing/22222222-2222-4222-8222-222222222204',
       publishedAt: '2026-12-21T09:10:00.000Z',
       expiresAt: '2027-01-20T09:10:00.000Z',
     },
@@ -737,7 +738,7 @@ export const FALLBACK_PUBLIC_LISTINGS: readonly PublicListingDto[] =
         isProSeller: true,
       },
       canonicalWebUrl:
-        'https://sellox.app/listing/22222222-2222-4222-8222-222222222205',
+        'https://onwaymarket.in/listing/22222222-2222-4222-8222-222222222205',
       publishedAt: '2026-12-21T12:30:00.000Z',
       expiresAt: '2027-01-20T12:30:00.000Z',
     },
@@ -796,7 +797,7 @@ export const FALLBACK_PUBLIC_LISTINGS: readonly PublicListingDto[] =
         isProSeller: false,
       },
       canonicalWebUrl:
-        'https://sellox.app/listing/22222222-2222-4222-8222-222222222206',
+        'https://onwaymarket.in/listing/22222222-2222-4222-8222-222222222206',
       publishedAt: '2026-12-22T06:00:00.000Z',
       expiresAt: '2027-01-21T06:00:00.000Z',
     },
@@ -945,7 +946,7 @@ export function mapConsumerListingToPublicListingDto(
       typeof raw['canonicalWebUrl'] === 'string'
         ? raw['canonicalWebUrl']
         : id
-          ? `https://sellox.app/listing/${encodeURIComponent(id)}`
+          ? `https://onwaymarket.in/listing/${encodeURIComponent(id)}`
           : undefined,
     seller: {
       ...rawSeller,
@@ -1058,6 +1059,7 @@ export class WebApiClient {
   }): Promise<T> {
     const headers: Record<string, string> = {
       Accept: 'application/json',
+      ...(params.method === 'GET' ? ssrHeaders() : {}),
     };
     if (this.publicApiKey) {
       headers['X-SellOx-Api-Key'] = this.publicApiKey;
@@ -1318,7 +1320,7 @@ export class WebApiClient {
    * - Uses `/public/v1/listings` + `/public/v1/modes` when `this.publicApiKey` is set.
    * - Otherwise calls anonymous consumer `/v1/search` + `/v1/modes` directly so live
    *   API data loads even when `SELLOX_PUBLIC_WEB_API_KEY` is unset!
-   * - Gracefully falls back to `FALLBACK_PUBLIC_LISTINGS` only when the API is unreachable.
+   * - Returns no listings (`source: 'ssr_fallback'`) when the API call fails.
    */
   public async loadMarketplaceDiscovery(params: {
     readonly mode?: ModeKey;
@@ -1429,47 +1431,10 @@ export class WebApiClient {
         localities: MULTI_CITY_HUBS.map((hub) => hub.locality),
         source: 'live_api',
       };
-    } catch {
-      const filteredFallback = FALLBACK_PUBLIC_LISTINGS.filter((item) => {
-        assertZeroPiiPublicListing(item);
-        if (selectedMode !== 'all' && item.modeKey !== selectedMode) {
-          return false;
-        }
-        if (
-          cityFilter &&
-          item.district.toLowerCase() !== cityFilter.district.toLowerCase()
-        ) {
-          return false;
-        }
-        if (minPriceInr !== undefined && item.price.amountInr < minPriceInr) {
-          return false;
-        }
-        if (maxPriceInr !== undefined && item.price.amountInr > maxPriceInr) {
-          return false;
-        }
-        if (searchQuery) {
-          const needle = searchQuery.toLowerCase();
-          const haystack = `${item.title} ${item.description ?? ''} ${item.localityName} ${item.district}`.toLowerCase();
-          if (!haystack.includes(needle)) {
-            return false;
-          }
-        }
-        return true;
-      });
-
-      const sortedFallback = [...filteredFallback];
-      if (effectiveSort === 'price_asc') {
-        sortedFallback.sort((a, b) => a.price.amountInr - b.price.amountInr);
-      } else if (effectiveSort === 'price_desc') {
-        sortedFallback.sort((a, b) => b.price.amountInr - a.price.amountInr);
-      } else if (effectiveSort === 'newest') {
-        sortedFallback.sort((a, b) =>
-          (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''),
-        );
-      }
-
+    } catch (err) {
+      console.error('marketplace listings unavailable', err);
       return {
-        listings: sortedFallback,
+        listings: [],
         modes: FALLBACK_PUBLIC_MODES,
         localities: MULTI_CITY_HUBS.map((hub) => hub.locality),
         source: 'ssr_fallback',
@@ -1481,7 +1446,7 @@ export class WebApiClient {
    * SSR Listing Detail loader by UUID or `SX-*` publicCode:
    * - Calls `/public/v1/listings/:id` when `this.publicApiKey` is set.
    * - Calls anonymous consumer `/v1/listings/:id` when `this.publicApiKey` is unset.
-   * - Falls back to verified fixtures only when the API is unreachable.
+   * - Rethrows API failures other than 404.
    */
   public async loadListingDetail(
     idOrCode: string,
@@ -1504,16 +1469,8 @@ export class WebApiClient {
       if (err instanceof WebApiHttpError && err.status === 404) {
         return { listing: null, source: 'live_api' };
       }
-      const match =
-        FALLBACK_PUBLIC_LISTINGS.find(
-          (item) =>
-            item.id.toLowerCase() === normalized.toLowerCase() ||
-            item.publicCode.toLowerCase() === normalized.toLowerCase(),
-        ) ?? null;
-      return {
-        listing: match ? assertZeroPiiPublicListing(match) : null,
-        source: 'ssr_fallback',
-      };
+      // Surface the failure: a 5xx is retried by crawlers, a 404 would drop the page.
+      throw err;
     }
   }
 }

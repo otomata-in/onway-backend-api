@@ -7,7 +7,7 @@
 
 import readline from 'node:readline';
 
-export const DEFAULT_MCP_URL = 'https://mcp.sellox.app/mcp' as const;
+export const DEFAULT_MCP_URL = 'https://mcp.onwaymarket.in/mcp' as const;
 export const DEFAULT_MCP_LANG = 'en' as const;
 export const DEFAULT_TIMEOUT_MS = 30_000 as const;
 export const CLIENT_USER_AGENT = 'sellox-mcp-stdio/0.1.0' as const;

@@ -1,3 +1,4 @@
+import { ssrHeaders } from './ssrHeaders';
 import type { ModeKey } from '@sellox/contracts';
 
 // ============================================================================
@@ -316,6 +317,7 @@ export async function apiFetch<T = unknown>(
   const execute = async (tokenOverride?: string): Promise<Response> => {
     const headers: Record<string, string> = {
       Accept: 'application/json',
+      ...(method === 'GET' ? ssrHeaders() : {}),
       ...(options.headers ?? {}),
     };
     const session = readWebSession();

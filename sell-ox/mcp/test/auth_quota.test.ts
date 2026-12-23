@@ -260,7 +260,7 @@ describe('P1-MCP-01 — Streamable HTTP /mcp Host, Session Store, PAT Auth & Lua
       registry: buildTestToolRegistry(),
       allowedOrigins: ['http://localhost:4300', 'https://claude.ai', 'https://chatgpt.com'],
       featureMcpWrites: false,
-      mcpPublicBaseUrl: 'https://mcp.sellox.app',
+      mcpPublicBaseUrl: 'https://mcp.onwaymarket.in',
       sseKeepaliveMs: 35,
       dbHealthCheck: async () => {
         if (!dbHealthy) {

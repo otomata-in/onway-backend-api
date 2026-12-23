@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Sell-Ox Adaptive Icon & Android 12+ SplashScreen Foreground (108x108dp viewport).
+    Mapped from 64x64 brand SVG via x' = 18 + 1.125*x, y' = 18 + 1.125*y so all artwork
+    sits cleanly at [33.75..74.25, 31.5..77.0625] inside the 66x66 safe zone [21..87, 21..87]
+    (max radial distance 25.16dp <= 33dp circular safe-zone radius).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Left bull-horn wing -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M33.75,40.5 C33.75,35.5294 37.7794,31.5 42.75,31.5 H46.125 C46.125,38.9558 52.1692,45 59.625,45 H48.375 C40.2978,45 33.75,40.5 33.75,40.5 Z" />
+
+    <!-- Right bull-horn wing -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M74.25,40.5 C74.25,35.5294 70.2206,31.5 65.25,31.5 H61.875 C61.875,38.9558 55.8308,45 48.375,45 H59.625 C67.7022,45 74.25,40.5 74.25,40.5 Z" />
+
+    <!-- Map-target ring (annulus: cx=54, cy=61.875, r_out=15.1875 CW, r_in=9.5625 CCW) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,46.6875 A15.1875,15.1875 0 1,1 54,77.0625 A15.1875,15.1875 0 1,1 54,46.6875 Z M54,52.3125 A9.5625,9.5625 0 1,0 54,71.4375 A9.5625,9.5625 0 1,0 54,52.3125 Z" />
+
+    <!-- Center pin dot (cx=54, cy=61.875, r=3.375) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,58.5 A3.375,3.375 0 1,1 54,65.25 A3.375,3.375 0 1,1 54,58.5 Z" />
+</vector>

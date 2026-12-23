@@ -589,7 +589,7 @@ describe('Phase 3 DTOs — P3 Modes, Pets < 8 Weeks Guard, Batch Drafts, MCP Cli
     expect(
       GovtIdVerificationInitRequestSchema.safeParse({
         documentType: 'DIGILOCKER',
-        redirectReturnUrl: 'https://sellox.app/me/verification/callback',
+        redirectReturnUrl: 'https://onwaymarket.in/me/verification/callback',
       }).success,
     ).toBe(true);
 
@@ -616,7 +616,7 @@ describe('Phase 3 DTOs — P3 Modes, Pets < 8 Weeks Guard, Batch Drafts, MCP Cli
       expect(
         GovtIdVerificationInitRequestSchema.safeParse({
           documentType: 'DIGILOCKER',
-          redirectReturnUrl: 'https://sellox.app/cb',
+          redirectReturnUrl: 'https://onwaymarket.in/cb',
           [forbidden]: '234567890123',
         }).success,
         `GovtIdVerificationInitRequest must reject field '${forbidden}'`,

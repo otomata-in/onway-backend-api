@@ -157,6 +157,8 @@ export function createWorkerS3Adapter(options: CreateWorkerS3Options): WorkerS3A
       region: options.region,
       endpoint: options.endpoint,
       forcePathStyle,
+      requestChecksumCalculation: 'WHEN_REQUIRED',
+      responseChecksumValidation: 'WHEN_REQUIRED',
       credentials: {
         accessKeyId: options.accessKeyId,
         secretAccessKey: options.secretAccessKey,

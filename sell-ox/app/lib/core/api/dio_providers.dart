@@ -54,7 +54,7 @@ final tokenStoreDelegateProvider = Provider<TokenStoreDelegate>((ref) {
   return InMemoryTokenStoreDelegate();
 });
 
-/// Origin-normalized API base URL (e.g. `http://10.0.2.2:4100` or `https://api.sellox.app`)
+/// Origin-normalized API base URL (e.g. `http://10.0.2.2:4100` or `https://api.onwaymarket.in`)
 /// so both `/health`, `/readyz`, and `/v1/*` routes resolve cleanly (`00 §7`, `00 §13`).
 final apiBaseUrlProvider = Provider<String>((ref) {
   return Endpoints.normalizeBaseUrl(AppEnv.apiBaseUrl);

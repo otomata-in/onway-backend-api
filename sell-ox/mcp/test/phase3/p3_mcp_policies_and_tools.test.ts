@@ -148,7 +148,7 @@ function makeFakeBridgeFetch() {
             actionId: '33333333-3333-4333-8333-333333333333',
             status: 'PENDING_APPROVAL',
             actionType: String(body?.actionType ?? 'UNKNOWN'),
-            reviewUrl: 'https://sellox.app/inbox/agent-actions/33333333-3333-4333-8333-333333333333',
+            reviewUrl: 'https://onwaymarket.in/inbox/agent-actions/33333333-3333-4333-8333-333333333333',
             expiresAt: '2026-12-23T15:00:00.000Z',
             summary: String(body?.summary ?? ''),
           },

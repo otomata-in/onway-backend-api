@@ -51,8 +51,8 @@ export interface ProhibitedContentScanResult {
 }
 
 const SAFE_ALLOWED_DOMAINS = [
-  'sellox.app',
-  'www.sellox.app',
+  'onwaymarket.in',
+  'www.onwaymarket.in',
   'maps.google.com',
   'maps.app.goo.gl',
   'goo.gl',

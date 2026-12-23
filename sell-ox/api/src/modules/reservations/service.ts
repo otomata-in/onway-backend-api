@@ -177,7 +177,7 @@ export class ReservationsApiService {
     this.redis = deps.redis;
     this.complianceGate = deps.complianceApproved;
     this.checkoutBaseUrl = (
-      deps.checkoutBaseUrl ?? 'https://pay.sellox.app/reservations'
+      deps.checkoutBaseUrl ?? 'https://pay.onwaymarket.in/reservations'
     ).replace(/\/+$/, '');
     this.getNow = deps.now ?? (() => new Date());
 

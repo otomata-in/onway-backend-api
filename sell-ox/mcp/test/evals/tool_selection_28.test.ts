@@ -292,7 +292,7 @@ function makeMockBridgeClient() {
               actionId: 'act-eval-303',
               status: 'PENDING_APPROVAL',
               actionType: String(body.actionType ?? 'PUBLISH_LISTING'),
-              reviewUrl: 'https://sellox.app/inbox/agent-actions/act-eval-303',
+              reviewUrl: 'https://onwaymarket.in/inbox/agent-actions/act-eval-303',
               expiresAt: '2026-12-25T00:00:00.000Z',
               summary: String(body.summary ?? 'Pending user confirmation'),
             },
@@ -1189,7 +1189,7 @@ describe('P2-QA-04 — MCP 28-Prompt Tool-Selection & 200+ Schema Boundary Fuzz 
       { label: 'find_similar:ssrf-file-proto', toolName: 'find_similar', args: { imageUrl: 'file:///etc/passwd' }, expectedErrorCodes: ['FORBIDDEN'] },
       { label: 'find_similar:ssrf-decimal-ip', toolName: 'find_similar', args: { imageUrl: 'http://2130706433/secret.png' }, expectedErrorCodes: ['FORBIDDEN'] },
       { label: 'find_similar:ssrf-hex-ip', toolName: 'find_similar', args: { imageUrl: 'http://0x7f000001/secret.png' }, expectedErrorCodes: ['FORBIDDEN'] },
-      { label: 'find_similar:ssrf-embedded-creds', toolName: 'find_similar', args: { imageUrl: 'https://user:pass@cdn.sellox.app/img.png' }, expectedErrorCodes: ['FORBIDDEN'] },
+      { label: 'find_similar:ssrf-embedded-creds', toolName: 'find_similar', args: { imageUrl: 'https://user:pass@cdn.onwaymarket.in/img.png' }, expectedErrorCodes: ['FORBIDDEN'] },
 
       // Anonymous access denied on authenticated-only write & private read tools
       { label: 'anon:list_my_listings', toolName: 'list_my_listings', args: {}, anonymous: true, expectedErrorCodes: ['UNAUTHORIZED'] },

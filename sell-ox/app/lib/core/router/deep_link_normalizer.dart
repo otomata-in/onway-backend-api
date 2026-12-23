@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sellox/core/router/route_paths.dart';
 
-/// Holds a cold-start deep link (`sellox://...` or `https://sellox.app/...` or
+/// Holds a cold-start deep link (`sellox://...` or `https://onwaymarket.in/...` or
 /// terminated FCM push target) captured while `/splash` finishes bootstrap (`07 §4.3`, `08 §1.3`).
 class PendingDeepLinkNotifier extends Notifier<String?> {
   @override
@@ -32,15 +32,15 @@ final pendingDeepLinkProvider =
 );
 
 /// Normalizes custom-scheme (`sellox://...`) and Universal / App Link
-/// (`https://sellox.app/...`, `https://www.sellox.app/...`) URIs into canonical
+/// (`https://onwaymarket.in/...`, `https://www.onwaymarket.in/...`) URIs into canonical
 /// `GoRouter` locations, resolves route aliases, and blocks open-redirect
 /// attacks on `?from=` targets (`00 D-18`, `00 §12`, `07 §4.2–4.4`, `DEC-001 REC-04`).
 abstract final class DeepLinkNormalizer {
   static const String customScheme = 'sellox';
 
   static const Set<String> allowedWebHosts = <String>{
-    'sellox.app',
-    'www.sellox.app',
+    'onwaymarket.in',
+    'www.onwaymarket.in',
     'sellox.in',
     'www.sellox.in',
   };
@@ -48,7 +48,7 @@ abstract final class DeepLinkNormalizer {
   static final RegExp _controlOrBackslashPattern =
       RegExp(r'[\x00-\x1F\x7F\\]');
 
-  /// Converts a raw deep-link string (`sellox://...`, `https://sellox.app/...`,
+  /// Converts a raw deep-link string (`sellox://...`, `https://onwaymarket.in/...`,
   /// or internal `/path`) into a safe canonical `GoRouter` location, falling
   /// back to [RoutePaths.explore] for unrecognized or untrusted links.
   static String normalize(String rawLink) {

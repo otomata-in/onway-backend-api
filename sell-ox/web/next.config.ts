@@ -13,6 +13,13 @@ const nextConfig: NextConfig = {
     // Monorepo ESLint 9 flat config + DAG boundaries run via `pnpm --filter @sellox/web lint`
     ignoreDuringBuilds: true,
   },
+  async redirects() {
+    return [
+      { source: '/privacy', destination: '/legal/privacy', permanent: true },
+      { source: '/terms', destination: '/legal/terms', permanent: true },
+      { source: '/legal/guidelines', destination: '/legal/prohibited-items', permanent: true },
+    ];
+  },
   webpack: (config, { isServer, webpack }) => {
     if (!isServer) {
       config.plugins.push(

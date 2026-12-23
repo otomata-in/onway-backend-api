@@ -47,6 +47,12 @@ app/android/captures/
 app/android/gradlew
 app/android/gradlew.bat
 app/android/local.properties
+app/android/key.properties
+key.properties
+**/key.properties
+!**/key.properties.example
+*.jks
+*.keystore
 app/ios/Pods/
 app/ios/.symlinks/
 app/ios/Flutter/Flutter.framework

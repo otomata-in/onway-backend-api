@@ -473,9 +473,9 @@ describe('P1-API-01 media routes', () => {
       blurhash: 'abc',
       takenInApp: false,
       capturedAt: null,
-      urlThumb: 'https://cdn.sellox.app/t1.webp',
-      urlCard: 'https://cdn.sellox.app/c1.webp',
-      urlFull: 'https://cdn.sellox.app/f1.webp',
+      urlThumb: 'https://cdn.onwaymarket.in/t1.webp',
+      urlCard: 'https://cdn.onwaymarket.in/c1.webp',
+      urlFull: 'https://cdn.onwaymarket.in/f1.webp',
     });
 
     const blockedDelete = await app.inject({
@@ -501,9 +501,9 @@ describe('P1-API-01 media routes', () => {
       blurhash: 'def',
       takenInApp: false,
       capturedAt: null,
-      urlThumb: 'https://cdn.sellox.app/t2.webp',
-      urlCard: 'https://cdn.sellox.app/c2.webp',
-      urlFull: 'https://cdn.sellox.app/f2.webp',
+      urlThumb: 'https://cdn.onwaymarket.in/t2.webp',
+      urlCard: 'https://cdn.onwaymarket.in/c2.webp',
+      urlFull: 'https://cdn.onwaymarket.in/f2.webp',
     });
 
     const badOrder = await app.inject({

@@ -282,38 +282,40 @@ const batchDraftRoutes: FastifyPluginAsync<BatchDraftRoutesOptions> = async (
     ...(opts.now !== undefined ? { now: opts.now } : {}),
   });
 
-  typed.route({
-    method: 'POST',
-    url: '/v1/listings/batch-draft',
-    config: {
-      rateLimit: 'RATE_WRITE',
-      idempotency: true,
-    },
-    preHandler: [app.authenticate],
-    schema: {
-      tags: ['Listings'],
-      summary: 'Batch-create up to 50 listing drafts with wildlife & underage pet policy screening',
-      body: BatchCreateListingDraftsRequestSchema,
-      response: {
-        201: apiSuccessSchema(BatchCreateListingDraftsResponseSchema),
+  for (const batchUrl of ['/v1/listings/batch-draft', '/v1/listings/batch-drafts'] as const) {
+    typed.route({
+      method: 'POST',
+      url: batchUrl,
+      config: {
+        rateLimit: 'RATE_WRITE',
+        idempotency: true,
       },
-    },
-    handler: async (req, reply) => {
-      reply.header('Cache-Control', 'no-store');
-      if (!req.authUser) {
-        throw new ApiHttpError('UNAUTHORIZED', 'Authentication required');
-      }
-      const data = await service.createBatchDrafts(
-        req.authUser.userId,
-        req.authUser.role,
-        req.body.items,
-      );
-      return reply.code(201).send({
-        data,
-        meta: { requestId: req.requestId },
-      });
-    },
-  });
+      preHandler: [app.authenticate],
+      schema: {
+        tags: ['Listings'],
+        summary: 'Batch-create up to 50 listing drafts with wildlife & underage pet policy screening',
+        body: BatchCreateListingDraftsRequestSchema,
+        response: {
+          201: apiSuccessSchema(BatchCreateListingDraftsResponseSchema),
+        },
+      },
+      handler: async (req, reply) => {
+        reply.header('Cache-Control', 'no-store');
+        if (!req.authUser) {
+          throw new ApiHttpError('UNAUTHORIZED', 'Authentication required');
+        }
+        const data = await service.createBatchDrafts(
+          req.authUser.userId,
+          req.authUser.role,
+          req.body.items,
+        );
+        return reply.code(201).send({
+          data,
+          meta: { requestId: req.requestId },
+        });
+      },
+    });
+  }
 };
 
 export default batchDraftRoutes;

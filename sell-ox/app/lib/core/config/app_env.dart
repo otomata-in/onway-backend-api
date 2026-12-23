@@ -7,7 +7,7 @@ abstract final class AppEnv {
     defaultValue: 'development',
   );
 
-  /// REST API `/v1` base URL (e.g. `http://10.0.2.2:4100/v1` or `https://api.sellox.app/v1`).
+  /// REST API `/v1` base URL (e.g. `http://10.0.2.2:4100/v1` or `https://api.onwaymarket.in/v1`).
   static const String apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: 'http://10.0.2.2:4100/v1',
@@ -39,7 +39,7 @@ abstract final class AppEnv {
   static const String _mapDarkTileUrlPrimary = String.fromEnvironment('MAP_DARK_TILE_URL');
   static const String _mapDarkTileUrlTemplateFallback = String.fromEnvironment(
     'MAP_DARK_TILE_URL_TEMPLATE',
-    defaultValue: 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
+    defaultValue: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   );
 
   /// Default dark-mode map tile URL template (`{z}/{x}/{y}`).

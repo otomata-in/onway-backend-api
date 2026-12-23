@@ -4,7 +4,7 @@
   "RT_BASE_URL": "http://10.0.2.2:4100",
   "MCP_PUBLIC_BASE_URL": "http://localhost:4200/mcp",
   "MAP_TILE_URL": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-  "MAP_DARK_TILE_URL": "https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",
+  "MAP_DARK_TILE_URL": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
   "MAP_TILE_ATTRIBUTION": "© OpenStreetMap contributors",
   "GOOGLE_SERVER_CLIENT_ID": "",
   "SENTRY_DSN": ""

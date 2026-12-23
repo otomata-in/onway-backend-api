@@ -131,7 +131,7 @@ describe('P2-MCP-02 & P2-MCP-03: Phase 2 Read/Analysis Tools, Resources, Prompts
     for (const url of blocked) {
       expect(assertSafeExternalImageUrl(url).safe, `expected ${url} to be blocked`).toBe(false);
     }
-    expect(assertSafeExternalImageUrl('https://cdn.sellox.app/photos/123.jpg').safe).toBe(true);
+    expect(assertSafeExternalImageUrl('https://cdn.onwaymarket.in/photos/123.jpg').safe).toBe(true);
   });
 
   it('CSV formula injection escaping prefixes =, +, -, @ cells with a single quote', () => {
@@ -358,7 +358,7 @@ describe('P2-MCP-02 & P2-MCP-03: Phase 2 Read/Analysis Tools, Resources, Prompts
               actionId: 'act-1',
               status: 'PENDING_APPROVAL',
               actionType: body.actionType,
-              reviewUrl: 'https://sellox.app/actions/act-1',
+              reviewUrl: 'https://onwaymarket.in/actions/act-1',
               summary: body.summary,
             },
           }),

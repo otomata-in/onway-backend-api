@@ -613,9 +613,9 @@ void main() {
               'data': <String, Object?>{
                 'forceUpdate': false,
                 'map': <String, Object?>{
-                  'tileUrl': 'https://tiles.sellox.app/light/{z}/{x}/{y}.png',
+                  'tileUrl': 'https://tiles.onwaymarket.in/light/{z}/{x}/{y}.png',
                   'darkTileUrl':
-                      'https://tiles.sellox.app/dark/{z}/{x}/{y}.png',
+                      'https://tiles.onwaymarket.in/dark/{z}/{x}/{y}.png',
                   'attribution': '© OpenStreetMap contributors',
                   'defaultCenter': <String, Object?>{
                     'lat': 8.5581,
@@ -668,7 +668,7 @@ void main() {
             await container1.read(bootstrapConfigProvider.future);
         expect(
           bootConfig.mapTileUrl,
-          'https://tiles.sellox.app/light/{z}/{x}/{y}.png',
+          'https://tiles.onwaymarket.in/light/{z}/{x}/{y}.png',
         );
         expect(bootConfig.defaultLat, 8.5581);
         expect(bootConfig.defaultLng, 76.8816);

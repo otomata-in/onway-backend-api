@@ -914,7 +914,7 @@ describe('P4-DOM-01 — partnerOrderMachine (pure zero-I/O)', () => {
         webhookEventId: 'wh-v1-done',
         inspection: {
           passed: true,
-          reportUrl: 'https://reports.sellox.app/veh-1.pdf',
+          reportUrl: 'https://reports.onwaymarket.in/veh-1.pdf',
           summary: 'Engine & chassis verified',
         },
       },
@@ -1551,7 +1551,7 @@ describe('P4-DOM-01 — PartnerService', () => {
         status: 'COMPLETED',
         inspection: {
           passed: true,
-          reportUrl: 'https://cdn.sellox.app/inspections/lst-car.pdf',
+          reportUrl: 'https://cdn.onwaymarket.in/inspections/lst-car.pdf',
           summary: '200-point check passed',
         },
       },

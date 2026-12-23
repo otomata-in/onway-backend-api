@@ -254,6 +254,9 @@ export class ConfigService {
       lng: TECHNOPARK_CENTER.LNG,
     };
 
+    const resolvedDarkTileUrl =
+      this.config.MAP_DARK_TILE_URL ?? this.config.MAP_TILE_URL;
+
     return {
       minSupportedVersion: minSupported,
       latestVersion: latest,
@@ -261,31 +264,36 @@ export class ConfigService {
       latestAppVersion: latest[platformKey],
       forceUpdate,
       mapTileUrl: this.config.MAP_TILE_URL,
-      mapDarkTileUrl: this.config.MAP_DARK_TILE_URL ?? null,
+      mapDarkTileUrl: resolvedDarkTileUrl,
       mapTileAttribution: this.config.MAP_TILE_ATTRIBUTION,
       defaultCenter,
       map: {
         tileUrl: this.config.MAP_TILE_URL,
-        ...(this.config.MAP_DARK_TILE_URL !== undefined
-          ? { darkTileUrl: this.config.MAP_DARK_TILE_URL }
-          : {}),
+        darkTileUrl: resolvedDarkTileUrl,
         attribution: this.config.MAP_TILE_ATTRIBUTION,
         defaultCenter,
         defaultZoom: TECHNOPARK_CENTER.ZOOM,
       },
       serviceArea: {
-        sellAllowedDistricts: ['Thiruvananthapuram'],
+        sellAllowedDistricts: [
+          'Thiruvananthapuram',
+          'Ernakulam',
+          'Kozhikode',
+          'Thrissur',
+          'Coimbatore',
+          'Bengaluru Urban',
+        ],
         browseRestricted: false,
       },
       features: {
         aiListingDraft: aiDraftEnabled,
         fairPriceBands: true,
-        structuredOffers: false,
-        maskedCalls: false,
-        visits: false,
-        boosts: false,
+        structuredOffers: true,
+        maskedCalls: true,
+        visits: true,
+        boosts: true,
         mcpWrites: mcpWritesEnabled,
-        videoUploads: false,
+        videoUploads: true,
         mcpWritesEnabled,
         oauthEnabled,
         aiDraftEnabled,

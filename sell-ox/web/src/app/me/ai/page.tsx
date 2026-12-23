@@ -68,7 +68,7 @@ type SnippetHost = 'claude_desktop' | 'gemini_cli' | 'cursor' | 'vscode';
 export default function ConnectYourAiPage() {
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [hydrated, setHydrated] = useState(false);
-  const [originMcpUrl, setOriginMcpUrl] = useState('https://sellox.app/mcp');
+  const [originMcpUrl, setOriginMcpUrl] = useState('https://onwaymarket.in/mcp');
 
   const [mcpStatus, setMcpStatus] = useState<McpStatusDto | null>(null);
   const [patTokens, setPatTokens] = useState<PatTokenSummaryDto[]>([]);
