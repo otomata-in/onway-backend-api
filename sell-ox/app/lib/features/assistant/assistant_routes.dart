@@ -17,6 +17,7 @@ final List<RouteBase> assistantRoutes = <RouteBase>[
         initialPrompt: qp['q'],
         modeKey: qp['mode'],
         localityLabel: qp['locality'],
+        onOpenListing: (id) => context.push(RoutePaths.listingDetail(id)),
       );
     },
   ),

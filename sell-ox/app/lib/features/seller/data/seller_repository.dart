@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sellox/core/api/dio_providers.dart';
 import 'package:sellox/core/api/endpoints.dart';
 import 'package:sellox/features/seller/domain/seller_models.dart';
+import 'package:sellox/features/seller/seller_p3_exports.dart';
 
 /// Repository for public seller profile, paginated listings, report & block.
 class SellerRepository {
@@ -95,6 +96,78 @@ class SellerRepository {
 
   Future<void> unblockSeller(String sellerId) async {
     await _dio.delete<Object?>(Endpoints.userBlock(sellerId));
+  }
+
+  /// Fetches verified post-deal reviews (`GET /v1/users/:id/reviews`) with
+  /// graceful fallback when offline or unpopulated.
+  Future<List<VerifiedDealReviewDto>> fetchReviews(
+    String sellerId, {
+    CancelToken? cancelToken,
+  }) async {
+    try {
+      final response = await _dio.get<Object?>(
+        Endpoints.userReviews(sellerId),
+        cancelToken: cancelToken,
+      );
+      final raw = response.data;
+      Object? listObj = raw;
+      if (raw is Map<Object?, Object?>) {
+        final map = Map<String, Object?>.from(raw);
+        final data = map['data'];
+        if (data is List<Object?>) {
+          listObj = data;
+        } else if (data is Map<Object?, Object?>) {
+          listObj = data['items'] ?? data['reviews'];
+        } else {
+          listObj = map['items'] ?? map['reviews'];
+        }
+      }
+      if (listObj is List<Object?>) {
+        return listObj
+            .whereType<Map<Object?, Object?>>()
+            .map((item) {
+              final m = Map<String, Object?>.from(item);
+              final reviewer = m['reviewer'];
+              var reviewerName =
+                  (m['reviewerDisplayName'] ?? 'Verified Buyer').toString();
+              if (reviewer is Map<Object?, Object?> &&
+                  reviewer['displayName'] != null) {
+                reviewerName = reviewer['displayName'].toString();
+              }
+              final rawRating = ((m['rating'] as num?)?.toInt() ?? 5).clamp(1, 5);
+              final rawTags = m['tags'];
+              final tags = <DealReviewTag>[];
+              if (rawTags is List<Object?>) {
+                for (final t in rawTags) {
+                  final code = t?.toString().toUpperCase();
+                  for (final candidate in DealReviewTag.values) {
+                    if (candidate.wireValue == code) {
+                      tags.add(candidate);
+                    }
+                  }
+                }
+              }
+              return VerifiedDealReviewDto(
+                id: (m['id'] ?? 'rev').toString(),
+                conversationId: (m['conversationId'] ?? 'conv').toString(),
+                reviewerDisplayName: reviewerName,
+                listingTitle: m['listingTitle']?.toString(),
+                rating: rawRating,
+                comment: m['comment']?.toString(),
+                tags: tags,
+                editCount: (m['editCount'] as num?)?.toInt() ?? 0,
+                createdAt: DateTime.tryParse(
+                      (m['createdAt'] ?? '').toString(),
+                    ) ??
+                    DateTime.now().toUtc(),
+              );
+            })
+            .toList(growable: false);
+      }
+    } on Object {
+      // Return empty list gracefully when offline.
+    }
+    return const <VerifiedDealReviewDto>[];
   }
 }
 

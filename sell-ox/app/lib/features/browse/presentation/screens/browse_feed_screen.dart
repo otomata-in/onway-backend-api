@@ -16,7 +16,9 @@ import 'package:sellox/core/widgets/sx_listing_card.dart';
 import 'package:sellox/core/widgets/sx_offline_banner.dart';
 import 'package:sellox/features/browse/application/browse_controller.dart';
 import 'package:sellox/features/browse/domain/browse_models.dart';
+import 'package:sellox/features/browse/domain/browse_p2_models.dart';
 import 'package:sellox/features/browse/presentation/browse_strings.dart';
+import 'package:sellox/features/browse/presentation/widgets/p2_discovery_rails.dart';
 import 'package:sellox/features/browse/presentation/widgets/sort_selector_sheet.dart';
 import 'package:sellox/features/explore/application/discovery_filter_provider.dart';
 import 'package:sellox/features/explore/domain/discovery_filter_state.dart';
@@ -427,10 +429,41 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
     }
 
     final isGrid = feed.layoutMode == BrowseLayoutMode.grid;
+    final railItems = feed.items
+        .take(4)
+        .map(
+          (item) => DiscoveryRailItem(
+            id: item.id,
+            title: item.title,
+            priceInr: item.price.amountInr,
+            localityName: item.localityName,
+            priceVerdict: item.fairPriceVerdict,
+          ),
+        )
+        .toList(growable: false);
+
     return CustomScrollView(
       controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: <Widget>[
+        if (railItems.length >= 2)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(top: SellOxSpacing.md),
+              child: SxDiscoveryRails(
+                locale: locale,
+                sections: <DiscoveryRailSection>[
+                  DiscoveryRailSection(
+                    kind: DiscoveryRailKind.becauseYouSaved,
+                    items: railItems,
+                  ),
+                ],
+                onItemTap: (railItem) => context.push(
+                  RoutePaths.listingDetail(railItem.id),
+                ),
+              ),
+            ),
+          ),
         SliverPadding(
           padding: const EdgeInsets.all(SellOxSpacing.md),
           sliver: isGrid

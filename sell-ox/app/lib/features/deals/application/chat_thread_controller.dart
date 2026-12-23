@@ -624,7 +624,13 @@ final chatThreadControllerProvider = StateNotifierProvider.autoDispose
       currentUserId: userId,
       uploadManager: ref.watch(presignedUploadManagerProvider),
       onActiveConversationChanged: (id) {
-        ref.read(activeConversationIdProvider.notifier).state = id;
+        Future<void>.microtask(() {
+          try {
+            ref.read(activeConversationIdProvider.notifier).state = id;
+          } on Object {
+            // Container may already be disposed during autoDispose teardown.
+          }
+        });
       },
     );
   },

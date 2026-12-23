@@ -11,6 +11,7 @@ import 'package:sellox/core/widgets/sx_offline_banner.dart';
 import 'package:sellox/features/saved/application/saved_controller.dart';
 import 'package:sellox/features/saved/domain/saved_models.dart';
 import 'package:sellox/features/saved/presentation/saved_strings.dart';
+import 'package:sellox/features/saved/presentation/widgets/saved_p2_widgets.dart';
 
 /// `/me/saved` Watchlist screen (`P1-APP-18`, `09 §7`).
 class SavedItemsScreen extends ConsumerWidget {
@@ -369,15 +370,10 @@ class _WatchlistCard extends StatelessWidget {
             ),
             child: Wrap(
               spacing: SellOxSpacing.sm,
+              runSpacing: SellOxSpacing.xs,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: <Widget>[
-                Icon(
-                  Icons.trending_down_rounded,
-                  size: 16,
-                  color: isDark
-                      ? SellOxColors.greatDealTextDark
-                      : SellOxColors.greatDealTextLight,
-                ),
+                SavedPriceDropBadge(delta: drop, locale: locale),
                 Text(
                   s.priceDropSinceSaved(
                     InrFormatter.formatExact(drop.dropInr, locale: locale),

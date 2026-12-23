@@ -10,6 +10,7 @@ import 'package:sellox/core/theme/sellox_typography.dart';
 import 'package:sellox/core/widgets/mode_top_bar.dart';
 import 'package:sellox/core/widgets/sx_offline_banner.dart';
 import 'package:sellox/features/me/application/me_controller.dart';
+import 'package:sellox/features/me/me_p3_exports.dart';
 import 'package:sellox/features/me/presentation/me_strings.dart';
 
 /// `/me` Profile Hub screen (`P1-APP-17`, `09 §5`).
@@ -28,6 +29,31 @@ class MeDashboardScreen extends ConsumerWidget {
     final ext = SellOxModeThemeExtension.of(context);
     final authState = ref.watch(authStateProvider);
     final dashboardAsync = ref.watch(meDashboardProvider);
+    final activeWindow = ref.watch(sellerAnalyticsWindowProvider);
+    final funnelAsync = authState.isAuthenticated
+        ? ref.watch(sellerFunnelAnalyticsProvider)
+        : null;
+    final fallbackStats =
+        dashboardAsync.valueOrNull?.stats ??
+        const SellerFunnelAnalyticsData(
+          window: SellerAnalyticsWindow.w30d,
+          views: 0,
+          saves: 0,
+          chats: 0,
+          offers: 0,
+          deals: 0,
+        );
+    final funnelData = funnelAsync?.valueOrNull ??
+        (fallbackStats is SellerFunnelAnalyticsData
+            ? fallbackStats
+            : SellerFunnelAnalyticsData(
+                window: activeWindow,
+                views: dashboardAsync.valueOrNull?.stats.totalViews ?? 0,
+                saves: dashboardAsync.valueOrNull?.stats.totalSaves ?? 0,
+                chats: dashboardAsync.valueOrNull?.stats.totalChats ?? 0,
+                offers: 0,
+                deals: dashboardAsync.valueOrNull?.stats.soldCount ?? 0,
+              ));
 
     return Scaffold(
       appBar: SxModeSwitcherBar(
@@ -41,8 +67,12 @@ class MeDashboardScreen extends ConsumerWidget {
           ? _AuthenticatedMeBody(
               dashboardAsync: dashboardAsync,
               fallbackUser: authState.userOrNull!,
+              funnelAnalytics: funnelData,
+              onFunnelWindowChanged: (next) =>
+                  ref.read(sellerAnalyticsWindowProvider.notifier).state = next,
               s: s,
               ext: ext,
+              locale: locale,
               onRefresh: () => ref.read(meDashboardProvider.notifier).refresh(),
               onEditName: (name) => ref
                   .read(meDashboardProvider.notifier)
@@ -127,16 +157,22 @@ class _AuthenticatedMeBody extends StatelessWidget {
   const _AuthenticatedMeBody({
     required this.dashboardAsync,
     required this.fallbackUser,
+    required this.funnelAnalytics,
+    required this.onFunnelWindowChanged,
     required this.s,
     required this.ext,
+    required this.locale,
     required this.onRefresh,
     required this.onEditName,
   });
 
   final AsyncValue<MeDashboardState> dashboardAsync;
   final AuthUserSummary fallbackUser;
+  final SellerFunnelAnalyticsData funnelAnalytics;
+  final ValueChanged<SellerAnalyticsWindow> onFunnelWindowChanged;
   final MeStrings s;
   final SellOxModeThemeExtension ext;
+  final Locale locale;
   final Future<void> Function() onRefresh;
   final Future<AuthUserSummary> Function(String) onEditName;
 
@@ -433,6 +469,15 @@ class _AuthenticatedMeBody extends StatelessWidget {
 
                 const SizedBox(height: SellOxSpacing.md),
 
+                // Seller 7d / 30d / 90d funnel analytics card (P3-APP-02)
+                SxSellerFunnelAnalyticsCard(
+                  analytics: funnelAnalytics,
+                  onWindowChanged: onFunnelWindowChanged,
+                  locale: locale,
+                ),
+
+                const SizedBox(height: SellOxSpacing.md),
+
                 // AI connection status pill
                 Card(
                   color: ext.primarySoft,
@@ -556,6 +601,31 @@ class _AuthenticatedMeBody extends StatelessWidget {
                         : null,
                     ext: ext,
                     onTap: () => context.push(RoutePaths.notifications),
+                  ),
+                ),
+                const SizedBox(height: SellOxSpacing.sm),
+                _QuickGridRow(
+                  left: _QuickGridTile(
+                    tileKey: const ValueKey<String>('me_tile_assistant'),
+                    icon: Icons.assistant_outlined,
+                    label: s.isMl ? 'AI സഹായി' : 'AI Assistant',
+                    ext: ext,
+                    onTap: () => context.push(RoutePaths.assistant),
+                  ),
+                  right: _QuickGridTile(
+                    tileKey: const ValueKey<String>('me_tile_agent_approvals'),
+                    icon: Icons.fact_check_outlined,
+                    label: s.isMl
+                        ? 'AI അനുമതികൾ'
+                        : 'Agent Action Approvals',
+                    badge: (mcp.pendingAgentActions > 0
+                                ? mcp.pendingAgentActions
+                                : unread.pendingAgentActions) >
+                            0
+                        ? '${mcp.pendingAgentActions > 0 ? mcp.pendingAgentActions : unread.pendingAgentActions}'
+                        : null,
+                    ext: ext,
+                    onTap: () => context.push(RoutePaths.agentActionsInbox),
                   ),
                 ),
                 const SizedBox(height: SellOxSpacing.sm),
@@ -879,6 +949,7 @@ class _QuickGridRow extends StatelessWidget {
 
 class _QuickGridTile extends StatelessWidget {
   const _QuickGridTile({
+    this.tileKey,
     required this.icon,
     required this.label,
     required this.ext,
@@ -886,6 +957,7 @@ class _QuickGridTile extends StatelessWidget {
     this.badge,
   });
 
+  final Key? tileKey;
   final IconData icon;
   final String label;
   final String? badge;
@@ -895,6 +967,7 @@ class _QuickGridTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
+      key: tileKey,
       margin: EdgeInsets.zero,
       child: InkWell(
         borderRadius: BorderRadius.circular(SellOxRadius.md),

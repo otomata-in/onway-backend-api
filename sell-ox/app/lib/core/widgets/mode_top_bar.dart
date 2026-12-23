@@ -30,6 +30,7 @@ class ModeTopBar extends ConsumerWidget implements PreferredSizeWidget {
     this.showSearchAction = true,
     this.showAssistantAction = true,
     this.showNotificationsAction = true,
+    this.extraActions = const <Widget>[],
   });
 
   static const Key modePillKey = ValueKey<String>('mode_top_bar_pill');
@@ -48,6 +49,7 @@ class ModeTopBar extends ConsumerWidget implements PreferredSizeWidget {
   final bool showSearchAction;
   final bool showAssistantAction;
   final bool showNotificationsAction;
+  final List<Widget> extraActions;
 
   @override
   Size get preferredSize => const Size.fromHeight(56);
@@ -239,6 +241,7 @@ class ModeTopBar extends ConsumerWidget implements PreferredSizeWidget {
                     modeTheme: modeTheme,
                     onTap: onAssistantTap,
                   ),
+                ...extraActions,
                 if (showNotificationsAction)
                   _TopBarUtilityButton(
                     buttonKey: notificationsActionKey,

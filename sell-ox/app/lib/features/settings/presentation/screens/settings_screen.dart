@@ -11,6 +11,7 @@ import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/features/settings/application/settings_controller.dart';
 import 'package:sellox/features/settings/domain/settings_models.dart';
 import 'package:sellox/features/settings/presentation/settings_strings.dart';
+import 'package:sellox/features/settings/presentation/widgets/settings_p2_widgets.dart';
 
 /// Settings screen (`/me/settings`, `09 §11`).
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -148,6 +149,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final themePref = ref.watch(themePreferenceProvider);
     final nightMapPref = ref.watch(nightMapPreferenceProvider);
     final lowData = ref.watch(lowDataModeProvider);
+    final quietHours = ref.watch(quietHoursConfigProvider);
     final state = ref.watch(settingsControllerProvider);
 
     return Scaffold(
@@ -283,16 +285,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ],
                   ),
                 ),
-                const Divider(height: 1),
-                SwitchListTile(
-                  value: lowData,
-                  onChanged: (v) =>
-                      ref.read(lowDataModeProvider.notifier).state = v,
-                  title: Text(s.lowDataTitle),
-                  subtitle: Text(s.lowDataSubtitle),
-                ),
               ],
             ),
+          ),
+          const SizedBox(height: SellOxSpacing.sm),
+          LowDataModeToggleTile(
+            value: lowData,
+            locale: locale,
+            onChanged: (v) =>
+                ref.read(lowDataModeProvider.notifier).state = v,
           ),
           const SizedBox(height: SellOxSpacing.lg),
 
@@ -414,12 +415,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           state.notifications.copyWith(marketing: v),
                         ),
                   ),
-                  ListTile(
-                    leading: const Icon(Icons.bedtime_outlined),
-                    title: Text(s.quietHoursTitle),
-                    enabled: false,
-                  ),
                 ],
+              ),
+            ),
+            const SizedBox(height: SellOxSpacing.sm),
+            QuietHoursPickerTile(
+              value: quietHours,
+              locale: locale,
+              onChanged: (next) => unawaited(
+                ref
+                    .read(settingsControllerProvider.notifier)
+                    .updateQuietHours(next),
               ),
             ),
             const SizedBox(height: SellOxSpacing.lg),

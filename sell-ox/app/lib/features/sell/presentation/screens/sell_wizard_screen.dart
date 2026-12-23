@@ -26,6 +26,7 @@ import 'package:sellox/features/sell/application/sell_draft_controller.dart';
 import 'package:sellox/features/sell/domain/sell_models.dart';
 import 'package:sellox/features/sell/presentation/sell_strings.dart';
 import 'package:sellox/features/sell/presentation/widgets/sell_boundary_drawer.dart';
+import 'package:sellox/features/sell/sell_p2_exports.dart';
 
 /// 5-step schema-driven Sell / Edit Listing Wizard (`P1-APP-15`, `09 §1`).
 class SellWizardScreen extends ConsumerStatefulWidget {
@@ -51,6 +52,10 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
   late final TextEditingController _priceController;
   final ImagePicker _picker = ImagePicker();
   bool _initialized = false;
+  VideoAttachmentDescriptor? _attachedVideo;
+  VideoAttachmentValidationResult? _videoValidationError;
+  bool _isVoiceDictating = false;
+  bool? _voiceIsMlOverride;
 
   @override
   void initState() {
@@ -110,6 +115,148 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
           takenInApp: isCamera,
           localPath: picked.path,
         );
+  }
+
+  Future<void> _pickShortVideo() async {
+    try {
+      final picked = await _picker.pickVideo(
+        source: ImageSource.gallery,
+        maxDuration: const Duration(seconds: 60),
+      );
+      if (picked == null || !mounted) return;
+      final sizeBytes = await picked.length();
+      if (!mounted) return;
+      final candidate = VideoAttachmentDescriptor(
+        fileName: picked.name,
+        sizeBytes: sizeBytes > 0 ? sizeBytes : 1024 * 512,
+        durationSeconds: 30.0,
+        mimeType: picked.mimeType,
+        localPath: picked.path,
+      );
+      final validation = VideoAttachmentValidator.validate(
+        candidate,
+        existingVideoCount: _attachedVideo != null ? 1 : 0,
+      );
+      setState(() {
+        if (validation.isValid) {
+          _attachedVideo = candidate;
+          _videoValidationError = null;
+        } else {
+          _videoValidationError = validation;
+        }
+      });
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _videoValidationError = const VideoAttachmentValidationResult(
+          isValid: false,
+          error: VideoValidationError.unsupportedFormat,
+          messageEn: 'Video picker is unavailable on this device.',
+          messageMl: 'ഈ ഉപകരണത്തിൽ വീഡിയോ തിരഞ്ഞെടുക്കാനാവില്ല.',
+        );
+      });
+    }
+  }
+
+  void _applyAiSuggestion(
+    AiDraftFieldSuggestion suggestion,
+    SellDraftController notifier,
+  ) {
+    final key = suggestion.fieldKey;
+    final val = suggestion.value;
+    if (key == 'title') {
+      notifier.setTitle(val.toString());
+    } else if (key == 'description') {
+      notifier.setDescription(val.toString());
+    } else if (key == 'categoryKey') {
+      final cat = val.toString();
+      final dot = cat.indexOf('.');
+      if (dot > 0) {
+        notifier.selectMode(cat.substring(0, dot));
+      }
+      notifier.selectCategory(cat);
+    } else if (key == 'modeKey') {
+      notifier.selectMode(val.toString());
+    } else if (key == 'priceInr' || key == 'suggestedPriceInr') {
+      final parsed = val is num ? val.toInt() : int.tryParse(val.toString());
+      if (parsed != null) {
+        notifier.setPriceInr(parsed);
+      }
+    } else {
+      notifier.setAttribute(key, val);
+    }
+    ref.read(aiDraftControllerProvider.notifier).markAccepted(key);
+  }
+
+  Future<void> _handleVoiceDictationToggle(
+    String localeId,
+    SellDraftController notifier,
+  ) async {
+    if (_isVoiceDictating) {
+      setState(() => _isVoiceDictating = false);
+      return;
+    }
+    setState(() => _isVoiceDictating = true);
+    final dictatingMl = localeId.startsWith('ml');
+    final inputCtrl = TextEditingController();
+    final transcript = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetCtx) {
+        final ext = SellOxModeThemeExtension.of(sheetCtx);
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            SellOxSpacing.lg,
+            SellOxSpacing.lg,
+            SellOxSpacing.lg,
+            MediaQuery.viewInsetsOf(sheetCtx).bottom + SellOxSpacing.lg,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                dictatingMl
+                    ? 'ശബ്ദം വഴി വിവരണം ($localeId)'
+                    : 'Voice description ($localeId)',
+                style: ext.typography.h2,
+              ),
+              const SizedBox(height: SellOxSpacing.sm),
+              TextField(
+                controller: inputCtrl,
+                autofocus: true,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  hintText: dictatingMl
+                      ? 'കീബോർഡ് മൈക്ക് ഉപയോഗിച്ച് വിവരണം പറയുക...'
+                      : 'Use keyboard mic or type spoken highlights...',
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: SellOxSpacing.md),
+              FilledButton.icon(
+                onPressed: () => Navigator.of(sheetCtx).pop(inputCtrl.text),
+                icon: const Icon(Icons.check_rounded),
+                label: Text(
+                  dictatingMl ? 'വിവരണത്തിൽ ചേർക്കുക' : 'Append to description',
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    inputCtrl.dispose();
+    if (!mounted) return;
+    setState(() => _isVoiceDictating = false);
+    if (transcript != null && transcript.trim().isNotEmpty) {
+      final merged = VoiceDescriptionHelper.appendTranscript(
+        _descController.text,
+        transcript,
+      );
+      notifier.setDescription(merged);
+    }
   }
 
   Future<void> _useCurrentGps() async {
@@ -401,6 +548,13 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
     required SellStrings strings,
     required SellOxModeThemeExtension ext,
   }) {
+    final aiState = ref.watch(aiDraftControllerProvider);
+    final aiNotifier = ref.read(aiDraftControllerProvider.notifier);
+    final mediaIds = draft.mediaItems
+        .map((m) => m.mediaId ?? m.localAssetId)
+        .where((id) => id.isNotEmpty)
+        .toList(growable: false);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -410,34 +564,60 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
           style: ext.typography.bodySm.copyWith(color: ext.inkSecondary),
         ),
         const SizedBox(height: SellOxSpacing.md),
-        Row(
+        Wrap(
+          spacing: SellOxSpacing.sm,
+          runSpacing: SellOxSpacing.xs,
           children: <Widget>[
-            Expanded(
-              child: FilledButton.tonalIcon(
-                onPressed: draft.mediaItems.length >= 15
-                    ? null
-                    : () => _pickPhoto(ImageSource.camera),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(SellOxSpacing.touchMin),
-                ),
-                icon: const Icon(Icons.camera_alt_rounded),
-                label: Text(strings.addFromCamera),
+            FilledButton.tonalIcon(
+              onPressed: draft.mediaItems.length >= 15
+                  ? null
+                  : () => _pickPhoto(ImageSource.camera),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(140, SellOxSpacing.touchMin),
               ),
+              icon: const Icon(Icons.camera_alt_rounded),
+              label: Text(strings.addFromCamera),
             ),
-            const SizedBox(width: SellOxSpacing.sm),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: draft.mediaItems.length >= 15
-                    ? null
-                    : () => _pickPhoto(ImageSource.gallery),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(SellOxSpacing.touchMin),
-                ),
-                icon: const Icon(Icons.photo_library_rounded),
-                label: Text(strings.addFromGallery),
+            OutlinedButton.icon(
+              onPressed: draft.mediaItems.length >= 15
+                  ? null
+                  : () => _pickPhoto(ImageSource.gallery),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(140, SellOxSpacing.touchMin),
               ),
+              icon: const Icon(Icons.photo_library_rounded),
+              label: Text(strings.addFromGallery),
             ),
           ],
+        ),
+        const SizedBox(height: SellOxSpacing.md),
+        AiDraftCard(
+          state: aiState,
+          onAutoFill: () => unawaited(
+            aiNotifier.requestAutoFill(
+              mediaIds: mediaIds,
+              modeKey: draft.modeKey,
+            ),
+          ),
+          onApplySuggestion: (suggestion) =>
+              _applyAiSuggestion(suggestion, notifier),
+          onApplyAll: () {
+            for (final suggestion in aiState.suggestions.values) {
+              _applyAiSuggestion(suggestion, notifier);
+            }
+            aiNotifier.markAllAccepted();
+          },
+          onContinueManually: aiNotifier.continueManually,
+        ),
+        const SizedBox(height: SellOxSpacing.md),
+        ShortVideoSlot(
+          attachedVideo: _attachedVideo,
+          validationError: _videoValidationError,
+          onPickVideo: _pickShortVideo,
+          onRemoveVideo: () => setState(() {
+            _attachedVideo = null;
+            _videoValidationError = null;
+          }),
         ),
         const SizedBox(height: SellOxSpacing.md),
         if (draft.mediaItems.isEmpty)
@@ -682,6 +862,14 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
             border: const OutlineInputBorder(),
           ),
           onChanged: notifier.setDescription,
+        ),
+        const SizedBox(height: SellOxSpacing.sm),
+        VoiceDescriptionButton(
+          isListening: _isVoiceDictating,
+          isMl: _voiceIsMlOverride ?? (locale.languageCode == 'ml'),
+          onLocaleChanged: (val) => setState(() => _voiceIsMlOverride = val),
+          onToggle: (localeId) =>
+              unawaited(_handleVoiceDictationToggle(localeId, notifier)),
         ),
         if (schemaAsync != null) ...<Widget>[
           const SizedBox(height: SellOxSpacing.lg),
@@ -962,11 +1150,19 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
       if (draft.boundaryVertices.isNotEmpty)
         (strings.checkBoundary, draft.hasValidBoundary),
     ];
+    final prePublishHints = PrePublishHintEvaluator.evaluate(draft);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Text(strings.reviewTitle, style: ext.typography.h2),
+        if (prePublishHints.isNotEmpty) ...<Widget>[
+          const SizedBox(height: SellOxSpacing.md),
+          PrePublishHintsBanner(
+            hints: prePublishHints,
+            locale: locale,
+          ),
+        ],
         const SizedBox(height: SellOxSpacing.md),
         Card(
           child: Padding(

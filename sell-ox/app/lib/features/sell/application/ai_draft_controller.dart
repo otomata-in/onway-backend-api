@@ -1,6 +1,9 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sellox/core/api/dio_providers.dart';
+import 'package:sellox/core/api/endpoints.dart';
 import 'package:sellox/features/sell/domain/sell_p2_models.dart';
 
 /// Result returned when polling an AI photo draft job.
@@ -151,26 +154,133 @@ class AiDraftController extends StateNotifier<AiDraftState> {
   }
 }
 
-/// Default no-op data source until wired to `Dio` in the host screen.
-class _UnconfiguredAiDraftDataSource implements AiDraftDataSource {
-  const _UnconfiguredAiDraftDataSource();
+/// Concrete `Dio` data source hitting `POST /v1/ai/listing-draft` and
+/// `GET /v1/ai/jobs/:id` (`P2-APP-04`).
+class DioAiDraftDataSource implements AiDraftDataSource {
+  const DioAiDraftDataSource(this._dio);
+
+  final Dio _dio;
 
   @override
   Future<String> createDraftJob({
     required List<String> mediaIds,
     String? modeKey,
-  }) {
-    throw StateError('AiDraftDataSource is not configured.');
+  }) async {
+    final response = await _dio.post<Object?>(
+      Endpoints.aiListingDraft,
+      data: <String, Object?>{
+        'mediaIds': mediaIds,
+        if (modeKey != null && modeKey.isNotEmpty && modeKey != 'all')
+          'modeKeyHint': modeKey,
+      },
+    );
+    final map = _unwrap(response.data);
+    final jobId = (map['jobId'] ?? map['id'] ?? '').toString();
+    if (jobId.isEmpty) {
+      throw const FormatException('Missing AI draft job ID.');
+    }
+    return jobId;
   }
 
   @override
-  Future<AiDraftPollResult> pollDraftJob(String jobId) {
-    throw StateError('AiDraftDataSource is not configured.');
+  Future<AiDraftPollResult> pollDraftJob(String jobId) async {
+    final response = await _dio.get<Object?>(Endpoints.aiJob(jobId));
+    final map = _unwrap(response.data);
+    final status = (map['status'] ?? '').toString().toUpperCase();
+    if (status == 'FAILED' || status == 'ERROR') {
+      return AiDraftPollResult(
+        isComplete: false,
+        errorMessage:
+            (map['errorMessage'] ?? 'AI draft analysis failed.').toString(),
+      );
+    }
+    if (status != 'COMPLETED' && status != 'SUCCEEDED' && status != 'DONE') {
+      return const AiDraftPollResult(isComplete: false);
+    }
+
+    final suggestions = <String, AiDraftFieldSuggestion>{};
+    final rawSuggestion = map['suggestion'] ?? map['suggestions'];
+    if (rawSuggestion is Map<Object?, Object?>) {
+      final sMap = Map<String, Object?>.from(rawSuggestion);
+      final confMap = sMap['confidenceMap'] is Map<Object?, Object?>
+          ? Map<String, Object?>.from(
+              sMap['confidenceMap']! as Map<Object?, Object?>,
+            )
+          : const <String, Object?>{};
+      double confFor(String key, [double fallback = 0.85]) =>
+          (confMap[key] as num?)?.toDouble() ?? fallback;
+
+      final titleObj = sMap['title'];
+      if (titleObj is Map<Object?, Object?> && titleObj['en'] != null) {
+        suggestions['title'] = AiDraftFieldSuggestion(
+          fieldKey: 'title',
+          value: titleObj['en'].toString(),
+          confidence: confFor('title', 0.90),
+        );
+      } else if (titleObj is String && titleObj.trim().isNotEmpty) {
+        suggestions['title'] = AiDraftFieldSuggestion(
+          fieldKey: 'title',
+          value: titleObj.trim(),
+          confidence: confFor('title', 0.90),
+        );
+      }
+
+      final descObj = sMap['description'];
+      if (descObj is Map<Object?, Object?> && descObj['en'] != null) {
+        suggestions['description'] = AiDraftFieldSuggestion(
+          fieldKey: 'description',
+          value: descObj['en'].toString(),
+          confidence: confFor('description', 0.84),
+        );
+      } else if (descObj is String && descObj.trim().isNotEmpty) {
+        suggestions['description'] = AiDraftFieldSuggestion(
+          fieldKey: 'description',
+          value: descObj.trim(),
+          confidence: confFor('description', 0.84),
+        );
+      }
+
+      final cat = sMap['categoryKey']?.toString();
+      if (cat != null && cat.isNotEmpty) {
+        suggestions['categoryKey'] = AiDraftFieldSuggestion(
+          fieldKey: 'categoryKey',
+          value: cat,
+          confidence: confFor('categoryKey', 0.88),
+        );
+      }
+
+      final price =
+          ((sMap['suggestedPriceInr'] ?? sMap['priceInr']) as num?)?.toInt();
+      if (price != null && price > 0) {
+        suggestions['priceInr'] = AiDraftFieldSuggestion(
+          fieldKey: 'priceInr',
+          value: price,
+          confidence: confFor('suggestedPriceInr', 0.78),
+        );
+      }
+    }
+
+    return AiDraftPollResult(
+      isComplete: true,
+      suggestions: suggestions,
+    );
+  }
+
+  static Map<String, Object?> _unwrap(Object? raw) {
+    if (raw is Map<Object?, Object?>) {
+      final map = Map<String, Object?>.from(raw);
+      final data = map['data'];
+      if (data is Map<Object?, Object?>) {
+        return Map<String, Object?>.from(data);
+      }
+      return map;
+    }
+    return const <String, Object?>{};
   }
 }
 
 final aiDraftDataSourceProvider = Provider<AiDraftDataSource>(
-  (ref) => const _UnconfiguredAiDraftDataSource(),
+  (ref) => DioAiDraftDataSource(ref.watch(apiDioProvider)),
 );
 
 final aiDraftControllerProvider =

@@ -4,12 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:sellox/core/auth/auth_state.dart';
 import 'package:sellox/core/auth/auth_state_provider.dart';
 import 'package:sellox/core/config/bootstrap_provider.dart';
-import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/mode/active_mode_provider.dart';
 import 'package:sellox/core/router/deep_link_normalizer.dart';
 import 'package:sellox/core/router/route_paths.dart';
-import 'package:sellox/core/theme/sellox_colors.dart';
-import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/widgets/sx_bottom_nav.dart';
 import 'package:sellox/features/agent_actions/agent_actions_routes.dart';
 import 'package:sellox/features/ai_connect/ai_connect_routes.dart';
@@ -29,6 +26,7 @@ import 'package:sellox/features/notifications/notifications_routes.dart';
 import 'package:sellox/features/onboarding/application/onboarding_controller.dart';
 import 'package:sellox/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:sellox/features/saved/saved_routes.dart';
+import 'package:sellox/features/search/presentation/screens/visual_image_search_screen.dart';
 import 'package:sellox/features/search/search_routes.dart';
 import 'package:sellox/features/sell/sell_routes.dart';
 import 'package:sellox/features/seller/seller_routes.dart';
@@ -323,7 +321,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ...notificationRoutes.map(_onRootNavigator),
 
       // -----------------------------------------------------------------------
-      // Phase 2+ Placeholder Routes (canonical 00 §12 paths)
+      // Phase 2–4 Feature Routes (canonical 00 §12 paths)
       // -----------------------------------------------------------------------
       ...agentActionsRoutes
           .whereType<GoRoute>()
@@ -335,11 +333,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.searchImage,
         name: 'searchImage',
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const _Phase2PlaceholderScreen(
-          routeLabel: RoutePaths.searchImage,
-          titleKey: 'searchImage',
-          icon: Icons.image_search_rounded,
-        ),
+        builder: (context, state) => const VisualImageSearchScreen(),
       ),
     ],
   );
@@ -375,84 +369,6 @@ class _SellOxShellScaffold extends ConsumerWidget {
             initialLocation: index == navigationShell.currentIndex,
           );
         },
-      ),
-    );
-  }
-}
-
-class _Phase2PlaceholderScreen extends StatelessWidget {
-  const _Phase2PlaceholderScreen({
-    required this.routeLabel,
-    required this.titleKey,
-    required this.icon,
-  });
-
-  final String routeLabel;
-  final String titleKey;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final modeTheme = SellOxModeThemeExtension.of(context);
-
-    final (title, subtitle) = switch (titleKey) {
-      'agentActions' => (l10n.agentActionsTitle, l10n.agentActionsSubtitle),
-      'assistant' => (l10n.assistantTitle, l10n.assistantSubtitle),
-      'searchImage' => (l10n.searchImageTitle, l10n.searchImageSubtitle),
-      _ => (routeLabel, l10n.placeholderComingSoon),
-    };
-
-    return Scaffold(
-      backgroundColor: modeTheme.canvas,
-      appBar: AppBar(
-        leading: IconButton(
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go(RoutePaths.explore);
-            }
-          },
-          icon: const Icon(Icons.arrow_back_rounded),
-          tooltip: l10n.actionBack,
-        ),
-        title: Text(title),
-      ),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(SellOxSpacing.xxl),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Icon(icon, size: 48, color: modeTheme.primary),
-                const SizedBox(height: SellOxSpacing.md),
-                Text(
-                  title,
-                  style: modeTheme.typography.h2,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: SellOxSpacing.sm),
-                Text(
-                  subtitle,
-                  style: modeTheme.typography.body.copyWith(
-                    color: modeTheme.inkSecondary,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: SellOxSpacing.md),
-                Text(
-                  l10n.placeholderComingSoon,
-                  style: modeTheme.typography.caption.copyWith(
-                    color: modeTheme.inkMuted,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

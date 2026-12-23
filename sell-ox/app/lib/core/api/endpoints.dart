@@ -46,6 +46,7 @@ abstract final class Endpoints {
   static String meDevice(String id) => '/v1/me/devices/${_seg(id)}';
   static const String meListings = '/v1/me/listings';
   static const String meStats = '/v1/me/stats';
+  static const String meAnalytics = '/v1/me/analytics';
   static const String meVerifications = '/v1/me/verifications';
   static const String meBlocks = '/v1/me/blocks';
   static const String meBoosts = '/v1/me/boosts';
@@ -73,6 +74,7 @@ abstract final class Endpoints {
   // ---------------------------------------------------------------------------
   static const String feed = '/v1/feed';
   static const String listings = '/v1/listings';
+  static const String listingsBatchDrafts = '/v1/listings/batch-drafts';
   static const String listingsCompare = '/v1/listings/compare';
   static String listing(String id) => '/v1/listings/${_seg(id)}';
   static String listingPublish(String id) => '/v1/listings/${_seg(id)}/publish';
@@ -191,6 +193,8 @@ abstract final class Endpoints {
   static const String meMcpActivity = '/v1/me/mcp-activity';
   static const String meMcpClients = '/v1/me/mcp-clients';
   static String meMcpClient(String id) => '/v1/me/mcp-clients/${_seg(id)}';
+  static String meMcpClientPolicy(String id) =>
+      '/v1/me/mcp-clients/${_seg(id)}/policy';
   static const String meMcpStatus = '/v1/me/mcp-status';
 
   // ---------------------------------------------------------------------------

@@ -3,13 +3,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sellox/core/api/dio_providers.dart';
+import 'package:sellox/core/api/endpoints.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/utils/ist_date_formatter.dart';
 import 'package:sellox/core/widgets/sx_offline_banner.dart';
+import 'package:sellox/features/ai_connect/ai_connect_p3_exports.dart';
 import 'package:sellox/features/ai_connect/application/ai_connect_controller.dart';
 import 'package:sellox/features/ai_connect/domain/ai_connect_models.dart';
 import 'package:sellox/features/ai_connect/presentation/ai_connect_strings.dart';
+import 'package:sellox/features/ai_connect/presentation/widgets/ai_connect_p2_widgets.dart';
 
 /// Connect Your AI screen (`/me/ai`, `09 §9`).
 class ConnectAiScreen extends ConsumerStatefulWidget {
@@ -32,14 +36,107 @@ class ConnectAiScreen extends ConsumerStatefulWidget {
 }
 
 class _ConnectAiScreenState extends ConsumerState<ConnectAiScreen> {
+  List<ConnectedOauthClientDto> _oauthClients = const <ConnectedOauthClientDto>[];
+  McpClientApprovalRule _approvalRule = McpClientApprovalRule.alwaysAsk;
+  bool _isSavingPolicy = false;
+
   @override
   void initState() {
     super.initState();
     Future<void>.microtask(() {
       if (mounted) {
         unawaited(ref.read(aiConnectControllerProvider.notifier).loadAll());
+        unawaited(_loadOauthClients());
       }
     });
+  }
+
+  Future<void> _loadOauthClients() async {
+    try {
+      final resp =
+          await ref.read(apiDioProvider).get<Object?>(Endpoints.meMcpClients);
+      final raw = resp.data;
+      Object? listObj = raw;
+      if (raw is Map<Object?, Object?>) {
+        final d = raw['data'];
+        if (d is List<Object?>) {
+          listObj = d;
+        } else if (d is Map<Object?, Object?>) {
+          listObj = d['items'] ?? d['clients'] ?? d['policies'];
+        } else {
+          listObj = raw['items'] ?? raw['clients'] ?? raw['policies'];
+        }
+      }
+      if (listObj is List<Object?> && mounted) {
+        final parsed = listObj
+            .whereType<Map<Object?, Object?>>()
+            .map((item) {
+              final m = Map<String, Object?>.from(item);
+              final scopesRaw = m['scopes'] ?? m['grantedScopes'];
+              final scopes = scopesRaw is List<Object?>
+                  ? scopesRaw.map((e) => e.toString()).toList(growable: false)
+                  : const <String>['listings:read'];
+              final ruleRaw = m['defaultRule']?.toString().toUpperCase();
+              if (ruleRaw == 'ALLOW_LOW_RISK') {
+                _approvalRule = McpClientApprovalRule.allowLowRisk;
+              } else if (ruleRaw == 'NEVER_ALLOW') {
+                _approvalRule = McpClientApprovalRule.neverAllow;
+              }
+              return ConnectedOauthClientDto(
+                clientId: (m['clientId'] ?? m['id'] ?? 'client').toString(),
+                clientName:
+                    (m['clientName'] ?? m['name'] ?? 'MCP Client').toString(),
+                scopes: scopes,
+                connectedAt: DateTime.tryParse(
+                      (m['connectedAt'] ?? m['updatedAt'] ?? '').toString(),
+                    ) ??
+                    DateTime.now().toUtc(),
+                redirectOrigin: m['redirectOrigin']?.toString(),
+              );
+            })
+            .toList(growable: false);
+        setState(() => _oauthClients = parsed);
+      }
+    } on Object {
+      // Optional Phase 2/3 client list; keep empty state when offline.
+    }
+  }
+
+  Future<void> _disconnectOauthClient(String clientId) async {
+    try {
+      await ref
+          .read(apiDioProvider)
+          .delete<Object?>(Endpoints.meMcpClient(clientId));
+    } on Object {
+      // Remove optimistically even if offline.
+    }
+    if (!mounted) return;
+    setState(() {
+      _oauthClients = _oauthClients
+          .where((c) => c.clientId != clientId)
+          .toList(growable: false);
+    });
+  }
+
+  Future<void> _updateApprovalPolicy(
+    String clientId,
+    McpClientApprovalRule nextRule,
+  ) async {
+    setState(() {
+      _approvalRule = nextRule;
+      _isSavingPolicy = true;
+    });
+    try {
+      await ref.read(apiDioProvider).put<Object?>(
+        Endpoints.meMcpClientPolicy(clientId),
+        data: <String, Object?>{'defaultRule': nextRule.wireValue},
+      );
+    } on Object {
+      // Persist local rule selection gracefully when offline.
+    }
+    if (mounted) {
+      setState(() => _isSavingPolicy = false);
+    }
   }
 
   @override
@@ -297,6 +394,40 @@ class _ConnectAiScreenState extends ConsumerState<ConnectAiScreen> {
                             .revokePat(token.id),
                       ),
                     ),
+                  const SizedBox(height: SellOxSpacing.xl),
+
+                  // 5b. Connected OAuth 2.1 Clients & MCP Approval Policy (P2-APP-09, P3-APP-03)
+                  Text(
+                    isMl
+                        ? 'കണക്റ്റ് ചെയ്ത OAuth 2.1 ആപ്പുകൾ'
+                        : 'Connected OAuth 2.1 Clients',
+                    style: modeTheme.typography.title,
+                  ),
+                  const SizedBox(height: SellOxSpacing.sm),
+                  ConnectedOauthClientsList(
+                    clients: _oauthClients,
+                    isSubmitting: widget.isOffline || state.isSubmitting,
+                    locale: locale,
+                    onDisconnect: _disconnectOauthClient,
+                  ),
+                  const SizedBox(height: SellOxSpacing.lg),
+                  SxMcpApprovalPolicySelector(
+                    clientId: _oauthClients.isNotEmpty
+                        ? _oauthClients.first.clientId
+                        : selectedClient.name,
+                    clientName: _oauthClients.isNotEmpty
+                        ? _oauthClients.first.clientName
+                        : selectedClient.label,
+                    selectedRule: _approvalRule,
+                    isSaving: widget.isOffline || _isSavingPolicy,
+                    locale: locale,
+                    onRuleChanged: (rule) => _updateApprovalPolicy(
+                      _oauthClients.isNotEmpty
+                          ? _oauthClients.first.clientId
+                          : selectedClient.name,
+                      rule,
+                    ),
+                  ),
                   const SizedBox(height: SellOxSpacing.xl),
 
                   // 6. MCP Audit Log

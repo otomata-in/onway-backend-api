@@ -6,6 +6,7 @@ import 'package:sellox/features/verification/application/verification_controller
 import 'package:sellox/features/verification/data/verification_repository.dart';
 import 'package:sellox/features/verification/domain/verification_models.dart';
 import 'package:sellox/features/verification/presentation/screens/verification_screen.dart';
+import 'package:sellox/features/verification/verification_p3_exports.dart';
 
 class _FakeVerificationRepository implements VerificationRepository {
   List<VerificationEntry> entries = const <VerificationEntry>[
@@ -170,7 +171,8 @@ void main() {
         find.byKey(VerificationScreen.requiredForSellBannerKey),
         findsOneWidget,
       );
-      expect(find.text('Coming in Phase 3'), findsNWidgets(2));
+      expect(find.byType(SxGovtIdKycSessionCard), findsOneWidget);
+      expect(find.text('Coming in Phase 3'), findsNothing);
       expect(find.byKey(VerificationScreen.verifyPhoneButtonKey), findsOneWidget);
       expect(find.byKey(VerificationScreen.verifyEmailButtonKey), findsOneWidget);
     });

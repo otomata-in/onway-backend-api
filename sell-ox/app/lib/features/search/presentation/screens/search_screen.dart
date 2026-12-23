@@ -10,7 +10,9 @@ import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
 import 'package:sellox/core/widgets/sx_listing_card.dart';
 import 'package:sellox/features/search/application/search_controller.dart';
+import 'package:sellox/features/search/domain/search_p2_models.dart';
 import 'package:sellox/features/search/presentation/search_strings.dart';
+import 'package:sellox/features/search/presentation/widgets/p2_search_inputs.dart';
 
 /// Unified Search screen (`/search`, `P1-APP-10`, `08 §7`).
 class SearchScreen extends ConsumerStatefulWidget {
@@ -23,6 +25,8 @@ class SearchScreen extends ConsumerStatefulWidget {
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final TextEditingController _textController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  VoiceSearchLocaleTag? _voiceLocaleOverride;
+  bool _isVoiceListening = false;
 
   @override
   void initState() {
@@ -96,12 +100,108 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     await ref.read(searchControllerProvider.notifier).editPriceMax(result);
   }
 
+  Future<void> _handleVoiceSearchTap(VoiceSearchLocaleTag tag) async {
+    if (_isVoiceListening) {
+      setState(() => _isVoiceListening = false);
+      return;
+    }
+    setState(() => _isVoiceListening = true);
+    final isMl = tag == VoiceSearchLocaleTag.mlIn;
+    final spokenCtrl = TextEditingController(text: _textController.text);
+    final spoken = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetCtx) {
+        final ext = SellOxModeThemeExtension.of(sheetCtx);
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            SellOxSpacing.lg,
+            SellOxSpacing.lg,
+            SellOxSpacing.lg,
+            MediaQuery.viewInsetsOf(sheetCtx).bottom + SellOxSpacing.lg,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Icon(Icons.mic_rounded, color: ext.primary),
+                  const SizedBox(width: SellOxSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      isMl
+                          ? 'ശബ്ദ തിരയൽ (${tag.bcp47})'
+                          : 'Voice search (${tag.bcp47})',
+                      style: ext.typography.h2,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: SellOxSpacing.sm),
+              TextField(
+                controller: spokenCtrl,
+                autofocus: true,
+                textInputAction: TextInputAction.search,
+                onSubmitted: (v) => Navigator.of(sheetCtx).pop(v),
+                decoration: InputDecoration(
+                  hintText: isMl
+                      ? 'കീബോർഡ് മൈക്ക് ഉപയോഗിച്ച് സംസാരിക്കുക...'
+                      : 'Speak using keyboard mic or tap a quick phrase...',
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: SellOxSpacing.sm),
+              Wrap(
+                spacing: SellOxSpacing.xs,
+                runSpacing: SellOxSpacing.xs,
+                children: (isMl
+                        ? const <String>[
+                            'കഴക്കൂട്ടം സ്കൂട്ടർ',
+                            'വാഷിംഗ് മെഷീൻ',
+                            '10 സെന്റ് സ്ഥലം',
+                          ]
+                        : const <String>[
+                            'Activa under 60k near Technopark',
+                            'iPhone 14 Kazhakkoottam',
+                            '2 BHK rent Pattom',
+                          ])
+                    .map(
+                      (sample) => ActionChip(
+                        label: Text(sample),
+                        onPressed: () => Navigator.of(sheetCtx).pop(sample),
+                      ),
+                    )
+                    .toList(growable: false),
+              ),
+              const SizedBox(height: SellOxSpacing.md),
+              FilledButton.icon(
+                onPressed: () => Navigator.of(sheetCtx).pop(spokenCtrl.text),
+                icon: const Icon(Icons.search_rounded),
+                label: Text(isMl ? 'തിരയുക' : 'Search'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    spokenCtrl.dispose();
+    if (!mounted) return;
+    setState(() => _isVoiceListening = false);
+    if (spoken != null && spoken.trim().isNotEmpty) {
+      _submit(spoken.trim());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
     final locale = Localizations.localeOf(context);
     final strings = SearchStrings.of(context);
     final state = ref.watch(searchControllerProvider);
+    final voiceTag =
+        _voiceLocaleOverride ?? VoiceSearchLocaleTag.fromLocale(locale);
 
     return Scaffold(
       backgroundColor: ext.canvas,
@@ -172,6 +272,49 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                             : const Icon(Icons.search_rounded, size: 20),
                       ),
                     ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              SellOxSpacing.md,
+              0,
+              SellOxSpacing.md,
+              SellOxSpacing.xs,
+            ),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Wrap(
+                spacing: SellOxSpacing.sm,
+                runSpacing: SellOxSpacing.xs,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  SxVoiceSearchButton(
+                    localeTag: voiceTag,
+                    isListening: _isVoiceListening,
+                    onTap: () => _handleVoiceSearchTap(voiceTag),
+                    onToggleLocale: () => setState(
+                      () => _voiceLocaleOverride = voiceTag.toggled,
+                    ),
+                  ),
+                  ActionChip(
+                    key: const ValueKey<String>('search_open_visual_chip'),
+                    avatar: Icon(
+                      Icons.image_search_rounded,
+                      size: 18,
+                      color: ext.primary,
+                    ),
+                    label: Text(
+                      locale.languageCode == 'ml'
+                          ? 'ഫോട്ടോ തിരയൽ'
+                          : 'Photo search',
+                      textHeightBehavior:
+                          SellOxTypography.safeTextHeightBehavior,
+                    ),
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
+                    onPressed: () => context.push(RoutePaths.searchImage),
                   ),
                 ],
               ),
@@ -400,6 +543,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 ),
               )
               .toList(growable: false),
+        ),
+        const SizedBox(height: SellOxSpacing.lg),
+        SxVisualSearchCard(
+          state: const VisualSearchState(),
+          locale: locale,
+          onPickImage: () => context.push(RoutePaths.searchImage),
         ),
       ],
     );

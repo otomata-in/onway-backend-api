@@ -5,6 +5,7 @@ import 'package:sellox/core/auth/auth_state_provider.dart';
 import 'package:sellox/core/l10n/locale_provider.dart';
 import 'package:sellox/features/settings/data/settings_repository.dart';
 import 'package:sellox/features/settings/domain/settings_models.dart';
+import 'package:sellox/features/settings/presentation/widgets/settings_p2_widgets.dart';
 
 /// Overridable repository provider for tests.
 final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
@@ -23,6 +24,11 @@ final nightMapPreferenceProvider = StateProvider<NightMapPreference>(
 
 /// Low-data mode toggle (uses compact `thumb_320` images).
 final lowDataModeProvider = StateProvider<bool>((ref) => false);
+
+/// Overnight IST quiet-hours preference (`22:30–07:00 IST` default, `P2-APP-08`).
+final quietHoursConfigProvider = StateProvider<QuietHoursIstConfig>(
+  (ref) => const QuietHoursIstConfig(),
+);
 
 /// Controller managing `/me/settings` language sync, privacy, blocks, DPDP export,
 /// account deletion (`DELETE` phrase + `409 CONFLICT` active deal), and legal copy.
@@ -102,6 +108,24 @@ class SettingsController extends Notifier<SettingsState> {
         notifications: previous,
         errorMessage: e.displayMessage,
       );
+    }
+  }
+
+  Future<void> updateQuietHours(QuietHoursIstConfig next) async {
+    ref.read(quietHoursConfigProvider.notifier).state = next;
+    if (!ref.read(isAuthenticatedProvider)) return;
+    try {
+      await _repo.patchMe(
+        preferences: <String, Object?>{
+          'quietHours': <String, Object?>{
+            'enabled': next.enabled,
+            'startMinutesIst': next.startMinutes,
+            'endMinutesIst': next.endMinutes,
+          },
+        },
+      );
+    } on AppFailure catch (e) {
+      state = state.copyWith(errorMessage: e.displayMessage);
     }
   }
 

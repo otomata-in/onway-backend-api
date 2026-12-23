@@ -187,20 +187,19 @@ class _MotorsEmiCardState extends State<_MotorsEmiCard> {
               value: _rate,
               onChanged: (v) => setState(() => _rate = v),
             ),
-            Row(
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: <Widget>[
                 Text('${widget.strings.tenureLabel}: '),
-                const SizedBox(width: 8),
-                Wrap(
-                  spacing: 6,
-                  children: <int>[12, 24, 36, 48, 60].map((m) {
-                    return ChoiceChip(
-                      label: Text('${m}m'),
-                      selected: _tenureMonths == m,
-                      onSelected: (_) => setState(() => _tenureMonths = m),
-                    );
-                  }).toList(growable: false),
-                ),
+                ...<int>[12, 24, 36, 48, 60].map((m) {
+                  return ChoiceChip(
+                    label: Text('${m}m'),
+                    selected: _tenureMonths == m,
+                    onSelected: (_) => setState(() => _tenureMonths = m),
+                  );
+                }),
               ],
             ),
           ],

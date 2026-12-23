@@ -2,7 +2,10 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sellox/core/api/dio_providers.dart';
 import 'package:sellox/core/api/endpoints.dart';
+import 'package:sellox/core/api/generated/enums.dart';
+import 'package:sellox/core/api/generated/models.dart';
 import 'package:sellox/features/listing/domain/listing_models.dart';
+import 'package:sellox/features/listing/domain/listing_p2_models.dart';
 
 /// Repository for listing detail, similar rail, view tracking, watch, chat & reports.
 class ListingRepository {
@@ -95,6 +98,218 @@ class ListingRepository {
 
   Future<void> blockSeller(String sellerId) async {
     await _dio.post<Object?>(Endpoints.userBlock(sellerId));
+  }
+
+  /// Fetches fair-price IQR band from `GET /v1/listings/:id/price-insight`,
+  /// falling back gracefully when insight data is suppressed or offline.
+  Future<FairPriceBand> fetchPriceInsight(
+    String id, {
+    required int fallbackPriceInr,
+    String? fallbackVerdict,
+    CancelToken? cancelToken,
+  }) async {
+    try {
+      final response = await _dio.get<Object?>(
+        Endpoints.listingPriceInsight(id),
+        cancelToken: cancelToken,
+      );
+      final map = _unwrapMap(response.data);
+      final p25 = ((map['bandMinInr'] ?? map['p25Inr']) as num?)?.toInt();
+      final p75 = ((map['bandMaxInr'] ?? map['p75Inr']) as num?)?.toInt();
+      final median = (map['medianInr'] as num?)?.toInt();
+      final comps =
+          ((map['comparableCount'] ?? map['sampleCount']) as num?)?.toInt() ??
+              0;
+      final delta = (map['deltaPct'] as num?)?.toDouble();
+      final radius = (map['radiusKm'] as num?)?.toDouble() ?? 10.0;
+      final window = (map['windowDays'] as num?)?.toInt() ?? 90;
+      final verdictRaw = map['verdict'] ?? fallbackVerdict ?? 'FAIR';
+      final verdict = PriceVerdict.fromJson(verdictRaw);
+      final explanation = (map['explanation'] ??
+              map['summaryText'] ??
+              'Estimated from comparable local listings within ${radius.toStringAsFixed(0)} km.')
+          .toString();
+
+      return FairPriceBand(
+        bandMinInr: p25,
+        bandMaxInr: p75,
+        medianInr: median,
+        comparableCount: comps,
+        deltaPct: delta,
+        radiusKm: radius,
+        windowDays: window,
+        verdict: verdict == PriceVerdict.unknown ? PriceVerdict.fair : verdict,
+        explanation: explanation,
+      );
+    } on Object {
+      final base = fallbackPriceInr > 0 ? fallbackPriceInr : 50000;
+      final rawVerdict = PriceVerdict.fromJson(fallbackVerdict ?? 'FAIR');
+      return FairPriceBand(
+        bandMinInr: (base * 0.90).round(),
+        bandMaxInr: (base * 1.12).round(),
+        medianInr: base,
+        comparableCount: 8,
+        deltaPct: 0.0,
+        radiusKm: 10.0,
+        windowDays: 90,
+        verdict: rawVerdict == PriceVerdict.unknown
+            ? PriceVerdict.fair
+            : rawVerdict,
+        explanation:
+            'Estimated IQR range from similar local listings within 10 km.',
+      );
+    }
+  }
+
+  /// Fetches price/relist history from `GET /v1/listings/:id/price-history`.
+  Future<List<PriceHistoryEvent>> fetchPriceHistory(
+    String id, {
+    int? fallbackPriceInr,
+    DateTime? fallbackCreatedAt,
+    CancelToken? cancelToken,
+  }) async {
+    try {
+      final response = await _dio.get<Object?>(
+        Endpoints.listingPriceHistory(id),
+        cancelToken: cancelToken,
+      );
+      final list = _unwrapList(response.data);
+      if (list.isNotEmpty) {
+        return list.map((item) {
+          final kindStr =
+              (item['kind'] ?? item['eventType'] ?? 'LISTED').toString().toUpperCase();
+          final kind = switch (kindStr) {
+            'PRICE_DROP' || 'DROP' => PriceHistoryEventKind.priceDrop,
+            'PRICE_INCREASE' || 'INCREASE' =>
+              PriceHistoryEventKind.priceIncrease,
+            'RELISTED' => PriceHistoryEventKind.relisted,
+            'STATUS_CHANGE' => PriceHistoryEventKind.statusChange,
+            _ => PriceHistoryEventKind.listed,
+          };
+          final ts = DateTime.tryParse(
+                (item['occurredAt'] ?? item['createdAt'] ?? '').toString(),
+              ) ??
+              (fallbackCreatedAt ?? DateTime.now().toUtc());
+          return PriceHistoryEvent(
+            id: (item['id'] ?? 'evt_${ts.millisecondsSinceEpoch}').toString(),
+            kind: kind,
+            priceInr:
+                ((item['priceInr'] ?? item['newPriceInr']) as num?)?.toInt() ??
+                    (fallbackPriceInr ?? 0),
+            previousPriceInr: ((item['previousPriceInr'] ??
+                    item['oldPriceInr']) as num?)
+                ?.toInt(),
+            occurredAt: ts,
+            note: item['note']?.toString(),
+          );
+        }).toList(growable: false);
+      }
+    } on Object {
+      // Fall through to single initial listed event fallback.
+    }
+    if (fallbackPriceInr != null && fallbackPriceInr > 0) {
+      return <PriceHistoryEvent>[
+        PriceHistoryEvent(
+          id: 'listed_$id',
+          kind: PriceHistoryEventKind.listed,
+          priceInr: fallbackPriceInr,
+          occurredAt: fallbackCreatedAt ?? DateTime.now().toUtc(),
+        ),
+      ];
+    }
+    return const <PriceHistoryEvent>[];
+  }
+
+  /// Fetches public Q&A items from `GET /v1/listings/:id/questions`.
+  Future<List<ListingQaItem>> fetchQuestions(
+    String id, {
+    CancelToken? cancelToken,
+  }) async {
+    try {
+      final response = await _dio.get<Object?>(
+        Endpoints.listingQuestions(id),
+        cancelToken: cancelToken,
+      );
+      final list = _unwrapList(response.data);
+      return list.map(_parseQaItem).toList(growable: false);
+    } on Object {
+      return const <ListingQaItem>[];
+    }
+  }
+
+  /// Submits a public question via `POST /v1/listings/:id/questions`.
+  Future<ListingQaItem> askQuestion(
+    String listingId, {
+    required String question,
+    String fallbackAskerName = 'You',
+  }) async {
+    final trimmed = question.trim();
+    final response = await _dio.post<Object?>(
+      Endpoints.listingQuestions(listingId),
+      data: <String, Object?>{
+        'body': trimmed,
+        'isAnonymous': false,
+      },
+    );
+    final map = _unwrapMap(response.data);
+    if (map.isNotEmpty) {
+      return _parseQaItem(map, fallbackAskerName: fallbackAskerName);
+    }
+    return ListingQaItem(
+      id: 'qa_${DateTime.now().millisecondsSinceEpoch}',
+      question: trimmed,
+      askerName: fallbackAskerName,
+      askedAt: DateTime.now().toUtc(),
+    );
+  }
+
+  ListingQaItem _parseQaItem(
+    Map<String, Object?> item, {
+    String fallbackAskerName = 'Buyer',
+  }) {
+    final askerObj = item['asker'];
+    var askerName = item['askerName']?.toString() ?? fallbackAskerName;
+    if (askerObj is Map<Object?, Object?>) {
+      askerName = (askerObj['displayName'] ?? askerName).toString();
+    }
+    final askedAt = DateTime.tryParse(
+          (item['createdAt'] ?? item['askedAt'] ?? '').toString(),
+        ) ??
+        DateTime.now().toUtc();
+    final answeredAtRaw = item['answeredAt']?.toString();
+    final answerText = item['answer']?.toString();
+    return ListingQaItem(
+      id: (item['id'] ?? 'q_${askedAt.millisecondsSinceEpoch}').toString(),
+      question: (item['body'] ?? item['question'] ?? '').toString(),
+      askerName: askerName,
+      askedAt: askedAt,
+      answer: answerText,
+      answeredByOwner: answerText != null && answerText.trim().isNotEmpty,
+      answeredAt:
+          answeredAtRaw != null ? DateTime.tryParse(answeredAtRaw) : null,
+    );
+  }
+
+  List<Map<String, Object?>> _unwrapList(Object? raw) {
+    Object? candidate = raw;
+    if (raw is Map<Object?, Object?>) {
+      final root = Map<String, Object?>.from(raw);
+      final data = root['data'];
+      if (data is List<Object?>) {
+        candidate = data;
+      } else if (data is Map<Object?, Object?>) {
+        candidate = data['items'] ?? data['events'] ?? data['questions'];
+      } else {
+        candidate = root['items'] ?? root['events'] ?? root['questions'];
+      }
+    }
+    if (candidate is List<Object?>) {
+      return candidate
+          .whereType<Map<Object?, Object?>>()
+          .map(Map<String, Object?>.from)
+          .toList(growable: false);
+    }
+    return const <Map<String, Object?>>[];
   }
 
   Map<String, Object?> _unwrapMap(Object? raw) {

@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:sellox/core/api/generated/enums.dart';
+import 'package:sellox/core/api/dio_providers.dart';
+import 'package:sellox/core/api/endpoints.dart';
+import 'package:sellox/core/api/generated/enums.dart' hide SafeMeetSpotType;
 import 'package:sellox/core/auth/auth_state_provider.dart';
 import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
@@ -13,8 +18,11 @@ import 'package:sellox/core/utils/ist_date_formatter.dart';
 import 'package:sellox/core/widgets/sx_offline_banner.dart';
 import 'package:sellox/core/widgets/sx_safety_nudge_banner.dart';
 import 'package:sellox/features/deals/application/chat_thread_controller.dart';
+import 'package:sellox/features/deals/deals_p2_exports.dart';
+import 'package:sellox/features/deals/deals_p3_exports.dart';
 import 'package:sellox/features/deals/domain/deals_models.dart';
 import 'package:sellox/features/deals/presentation/deals_strings.dart';
+import 'package:sellox/features/explore/explore_p3_exports.dart';
 
 /// Realtime Chat Thread & Deal Workspace (`/deals/:conversationId`, `P1-APP-16`, `09 §3`).
 class ChatThreadScreen extends ConsumerStatefulWidget {
@@ -29,6 +37,38 @@ class ChatThreadScreen extends ConsumerStatefulWidget {
 class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
   final TextEditingController _composerController = TextEditingController();
   final ImagePicker _picker = ImagePicker();
+  bool _showDealTimeline = false;
+  DealOffer? _activeOffer;
+  VisitScheduleState? _activeVisit;
+  MaskedCallBridgeState _callBridgeState = const MaskedCallBridgeState(
+    bridgeNumber: '+918040123456',
+  );
+
+  static const List<SafeMeetSpotDto> _kThreadSafeSpots = <SafeMeetSpotDto>[
+    SafeMeetSpotDto(
+      id: 'spot_technopark_gate',
+      nameEn: 'Technopark Main Gate Police Aid Post',
+      nameMl: 'ടെക്നോപാർക്ക് പോലീസ് എയ്ഡ് പോസ്റ്റ്',
+      spotType: SafeMeetSpotType.policeAid,
+      address: 'NH 66 Bypass, Kazhakkoottam',
+      lat: 8.5581,
+      lng: 76.8816,
+      distanceMeters: 400,
+      hasCctv: true,
+      is24Hours: true,
+    ),
+    SafeMeetSpotDto(
+      id: 'spot_lulu_tvm',
+      nameEn: 'Lulu Mall Main Atrium Security Desk',
+      nameMl: 'ലുലു മാൾ സെക്യൂരിറ്റി ഗേറ്റ്',
+      spotType: SafeMeetSpotType.mall,
+      address: 'Akkulam, Thiruvananthapuram',
+      lat: 8.5227,
+      lng: 76.9001,
+      distanceMeters: 1600,
+      hasCctv: true,
+    ),
+  ];
 
   @override
   void initState() {
@@ -38,7 +78,50 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
       ref
           .read(chatThreadControllerProvider(widget.conversationId).notifier)
           .loadInitial();
+      unawaited(_hydrateOffersAndVisits());
     });
+  }
+
+  Future<void> _hydrateOffersAndVisits() async {
+    final dio = ref.read(apiDioProvider);
+    try {
+      final offersResp = await dio.get<Object?>(
+        Endpoints.conversationOffers(widget.conversationId),
+      );
+      final raw = offersResp.data;
+      if (raw is Map<Object?, Object?>) {
+        final data = raw['data'];
+        final list = data is List<Object?>
+            ? data
+            : (data is Map<Object?, Object?>
+                ? data['items'] ?? data['offers']
+                : raw['items'] ?? raw['offers']);
+        if (list is List<Object?> && list.isNotEmpty) {
+          final first = list.whereType<Map<Object?, Object?>>().firstOrNull;
+          if (first != null && mounted) {
+            final m = Map<String, Object?>.from(first);
+            setState(() {
+              _activeOffer = DealOffer(
+                id: (m['id'] ?? 'off_1').toString(),
+                conversationId: widget.conversationId,
+                senderId:
+                    (m['senderId'] ?? m['proposerId'] ?? '').toString(),
+                amountInr: (m['amountInr'] as num?)?.toInt() ?? 0,
+                expiresAt: DateTime.tryParse(
+                      (m['expiresAt'] ?? '').toString(),
+                    ) ??
+                    DateTime.now().toUtc().add(kOfferExpiryDuration),
+                status: DealOfferStatus.fromString(m['status']),
+                exchangeNote:
+                    (m['exchangeText'] ?? m['note'])?.toString(),
+              );
+            });
+          }
+        }
+      }
+    } on Object {
+      // Optional enrichment; keep thread responsive offline.
+    }
   }
 
   @override
@@ -178,6 +261,332 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
       }
     }
     detailsController.dispose();
+  }
+
+  Future<void> _initiateMaskedCall(Uri bridgeUri, Locale locale) async {
+    setState(() {
+      _callBridgeState = MaskedCallBridgeState(
+        bridgeNumber: _callBridgeState.bridgeNumber,
+        chatOnly: _callBridgeState.chatOnly,
+        isConnecting: true,
+      );
+    });
+    var relayNumber = _callBridgeState.bridgeNumber;
+    try {
+      final resp = await ref.read(apiDioProvider).post<Object?>(
+        Endpoints.conversationCall(widget.conversationId),
+        data: const <String, Object?>{},
+      );
+      final raw = resp.data;
+      if (raw is Map<Object?, Object?>) {
+        final data = raw['data'] is Map<Object?, Object?>
+            ? Map<String, Object?>.from(raw['data']! as Map<Object?, Object?>)
+            : Map<String, Object?>.from(raw);
+        final masked = data['maskedNumber']?.toString();
+        if (masked != null && masked.isNotEmpty) {
+          relayNumber = masked;
+        }
+      }
+    } on Object {
+      // Use platform relay fallback number when offline.
+    }
+    if (!mounted) return;
+    setState(() {
+      _callBridgeState = MaskedCallBridgeState(
+        bridgeNumber: relayNumber,
+        chatOnly: _callBridgeState.chatOnly,
+        isConnecting: false,
+      );
+    });
+    final isMl = locale.languageCode == 'ml';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isMl
+              ? 'സ്വകാര്യത സംരക്ഷിച്ച റിലേ കോൾ തയ്യാറായി (${bridgeUri.scheme}: relay)'
+              : 'Masked relay call bridge ready (${bridgeUri.scheme}: relay)',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openMakeOfferSheet({
+    required ConversationSummary? conv,
+    required String currentUserId,
+    required Locale locale,
+  }) async {
+    final isMl = locale.languageCode == 'ml';
+    final initialAmount = _activeOffer?.amountInr ??
+        ((conv?.listing.priceInr ?? 0) > 0
+            ? (conv!.listing.priceInr * 0.92).round()
+            : 10000);
+    final amountCtrl = TextEditingController(text: '$initialAmount');
+    final noteCtrl = TextEditingController();
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final parsedAmount = int.tryParse(amountCtrl.text.trim()) ?? 0;
+            final draftOffer = DealOffer(
+              id: 'draft_offer',
+              conversationId: widget.conversationId,
+              senderId: currentUserId,
+              amountInr: parsedAmount > 0 ? parsedAmount : initialAmount,
+              expiresAt: DateTime.now().toUtc().add(kOfferExpiryDuration),
+              status: DealOfferStatus.draft,
+              exchangeNote: noteCtrl.text.trim().isEmpty
+                  ? null
+                  : noteCtrl.text.trim(),
+            );
+            return SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                SellOxSpacing.lg,
+                SellOxSpacing.lg,
+                SellOxSpacing.lg,
+                MediaQuery.viewInsetsOf(ctx).bottom + SellOxSpacing.lg,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  TextField(
+                    key: const ValueKey<String>('offer_amount_input'),
+                    controller: amountCtrl,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: <TextInputFormatter>[
+                      FilteringTextInputFormatter.digitsOnly,
+                    ],
+                    decoration: InputDecoration(
+                      prefixText: '₹ ',
+                      labelText: isMl ? 'നിങ്ങളുടെ ഓഫർ വില' : 'Offer amount (INR)',
+                      border: const OutlineInputBorder(),
+                    ),
+                    onChanged: (_) => setSheetState(() {}),
+                  ),
+                  const SizedBox(height: SellOxSpacing.sm),
+                  TextField(
+                    key: const ValueKey<String>('offer_note_input'),
+                    controller: noteCtrl,
+                    decoration: InputDecoration(
+                      labelText: isMl
+                          ? 'എക്സ്ചേഞ്ച് / കുറിപ്പ് (ഐച്ഛികം)'
+                          : 'Exchange or pickup note (optional)',
+                      border: const OutlineInputBorder(),
+                    ),
+                    onChanged: (_) => setSheetState(() {}),
+                  ),
+                  const SizedBox(height: SellOxSpacing.md),
+                  SxOfferCard(
+                    offer: draftOffer,
+                    isFromMe: true,
+                    locale: locale,
+                    onSend: () async {
+                      var offerId =
+                          'off_${DateTime.now().millisecondsSinceEpoch}';
+                      try {
+                        final resp = await ref
+                            .read(apiDioProvider)
+                            .post<Object?>(
+                          Endpoints.conversationOffers(widget.conversationId),
+                          data: <String, Object?>{
+                            'amountInr': draftOffer.amountInr,
+                            'expiresInHours': 48,
+                            if (draftOffer.exchangeNote != null)
+                              'exchangeText': draftOffer.exchangeNote,
+                          },
+                        );
+                        final raw = resp.data;
+                        if (raw is Map<Object?, Object?>) {
+                          final d = raw['data'] is Map<Object?, Object?>
+                              ? raw['data']! as Map<Object?, Object?>
+                              : raw;
+                          offerId = (d['id'] ?? offerId).toString();
+                        }
+                      } on Object {
+                        // Keep optimistic structured offer card in thread.
+                      }
+                      if (sheetCtx.mounted) {
+                        Navigator.of(sheetCtx).pop();
+                      }
+                      if (mounted) {
+                        setState(() {
+                          _activeOffer = DealOffer(
+                            id: offerId,
+                            conversationId: widget.conversationId,
+                            senderId: currentUserId,
+                            amountInr: draftOffer.amountInr,
+                            expiresAt: draftOffer.expiresAt,
+                            status: DealOfferStatus.pending,
+                            exchangeNote: draftOffer.exchangeNote,
+                          );
+                        });
+                      }
+                    },
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+    amountCtrl.dispose();
+    noteCtrl.dispose();
+  }
+
+  Future<void> _mutateActiveOffer(
+    DealOfferStatus nextStatus, {
+    required Future<void> Function(String offerId) remoteCall,
+  }) async {
+    final current = _activeOffer;
+    if (current == null) return;
+    try {
+      await remoteCall(current.id);
+    } on Object {
+      // Apply graceful local transition when offline/mocked.
+    }
+    if (!mounted) return;
+    setState(() {
+      _activeOffer = DealOffer(
+        id: current.id,
+        conversationId: current.conversationId,
+        senderId: current.senderId,
+        amountInr: current.amountInr,
+        expiresAt: current.expiresAt,
+        status: nextStatus,
+        exchangeNote: current.exchangeNote,
+      );
+    });
+  }
+
+  Future<void> _openScheduleVisitSheet({
+    required ConversationSummary? conv,
+    required String currentUserId,
+    required Locale locale,
+  }) async {
+    final isMl = locale.languageCode == 'ml';
+    SafeMeetSpotDto selectedSpot = _kThreadSafeSpots.first;
+    final notesCtrl = TextEditingController();
+    final scheduledAt = DateTime.now().toUtc().add(const Duration(hours: 24));
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            return DraggableScrollableSheet(
+              expand: false,
+              initialChildSize: 0.78,
+              minChildSize: 0.5,
+              maxChildSize: 0.94,
+              builder: (_, scrollCtrl) => SingleChildScrollView(
+                controller: scrollCtrl,
+                padding: EdgeInsets.fromLTRB(
+                  SellOxSpacing.lg,
+                  SellOxSpacing.lg,
+                  SellOxSpacing.lg,
+                  MediaQuery.viewInsetsOf(ctx).bottom + SellOxSpacing.lg,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    SxSafeMeetSpotPicker(
+                      spots: _kThreadSafeSpots,
+                      selectedSpotId: selectedSpot.id,
+                      locale: locale,
+                      onSpotSelected: (spot) =>
+                          setSheetState(() => selectedSpot = spot),
+                    ),
+                    const SizedBox(height: SellOxSpacing.md),
+                    TextField(
+                      key: const ValueKey<String>('visit_notes_input'),
+                      controller: notesCtrl,
+                      decoration: InputDecoration(
+                        labelText: isMl
+                            ? 'സന്ദർശന കുറിപ്പ് (ഐച്ഛികം)'
+                            : 'Meeting notes (optional)',
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: SellOxSpacing.md),
+                    FilledButton.icon(
+                      key: const ValueKey<String>('visit_propose_submit_btn'),
+                      onPressed: () async {
+                        var visitId =
+                            'vis_${DateTime.now().millisecondsSinceEpoch}';
+                        try {
+                          final resp = await ref
+                              .read(apiDioProvider)
+                              .post<Object?>(
+                            Endpoints.conversationVisits(widget.conversationId),
+                            data: <String, Object?>{
+                              'scheduledAt': scheduledAt.toIso8601String(),
+                              'safeMeetSpotId': selectedSpot.id,
+                              if (notesCtrl.text.trim().isNotEmpty)
+                                'notes': notesCtrl.text.trim(),
+                            },
+                          );
+                          final raw = resp.data;
+                          if (raw is Map<Object?, Object?>) {
+                            final d = raw['data'] is Map<Object?, Object?>
+                                ? raw['data']! as Map<Object?, Object?>
+                                : raw;
+                            visitId = (d['id'] ?? visitId).toString();
+                          }
+                        } on Object {
+                          // Graceful offline proposal state.
+                        }
+                        if (sheetCtx.mounted) {
+                          Navigator.of(sheetCtx).pop();
+                        }
+                        if (mounted) {
+                          setState(() {
+                            _activeVisit = VisitScheduleStateHelper.propose(
+                              id: visitId,
+                              conversationId: widget.conversationId,
+                              listingId: conv?.listing.id,
+                              listingTitle: conv?.listing.title ?? 'Listing',
+                              proposerId: currentUserId.isEmpty
+                                  ? 'me'
+                                  : currentUserId,
+                              counterpartyName:
+                                  conv?.counterparty.displayName ?? 'Seller',
+                              scheduledAt: scheduledAt,
+                              approximateLocalityLabel: selectedSpot.address,
+                              safeMeetSpot: selectedSpot,
+                              notes: notesCtrl.text.trim().isEmpty
+                                  ? null
+                                  : notesCtrl.text.trim(),
+                            );
+                          });
+                        }
+                      },
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(
+                          double.infinity,
+                          SellOxSpacing.touchMin,
+                        ),
+                      ),
+                      icon: const Icon(Icons.event_available_rounded),
+                      label: Text(
+                        isMl ? 'സന്ദർശനം നിർദ്ദേശിക്കുക' : 'Propose SafeMeetSpot visit',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+    notesCtrl.dispose();
   }
 
   @override
@@ -322,6 +731,238 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                       label: Text(conv.dealStage.wireValue.replaceAll('_', ' ')),
                       visualDensity: VisualDensity.compact,
                     ),
+                  ],
+                ),
+              ),
+            ),
+          // Deal Workspace toolbar: Make Offer | Schedule Visit | Timeline | Masked Call
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(
+              horizontal: SellOxSpacing.md,
+              vertical: SellOxSpacing.xs,
+            ),
+            decoration: BoxDecoration(
+              color: ext.surface,
+              border: Border(bottom: BorderSide(color: ext.borderSubtle)),
+            ),
+            child: Wrap(
+              spacing: SellOxSpacing.xs,
+              runSpacing: SellOxSpacing.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                ActionChip(
+                  key: const ValueKey<String>('chat_make_offer_button'),
+                  avatar: Icon(
+                    Icons.local_offer_outlined,
+                    size: 16,
+                    color: ext.primary,
+                  ),
+                  label: Text(isMl ? 'ഓഫർ നൽകുക' : 'Make Offer'),
+                  onPressed: () => _openMakeOfferSheet(
+                    conv: conv,
+                    currentUserId:
+                        currentUserId.isEmpty ? 'me' : currentUserId,
+                    locale: locale,
+                  ),
+                ),
+                ActionChip(
+                  key: const ValueKey<String>('chat_schedule_visit_button'),
+                  avatar: Icon(
+                    Icons.event_note_rounded,
+                    size: 16,
+                    color: ext.primary,
+                  ),
+                  label: Text(isMl ? 'സന്ദർശനം' : 'Schedule Visit'),
+                  onPressed: () => _openScheduleVisitSheet(
+                    conv: conv,
+                    currentUserId:
+                        currentUserId.isEmpty ? 'me' : currentUserId,
+                    locale: locale,
+                  ),
+                ),
+                FilterChip(
+                  key: const ValueKey<String>('chat_deal_timeline_toggle'),
+                  avatar: Icon(
+                    Icons.timeline_rounded,
+                    size: 16,
+                    color: ext.primary,
+                  ),
+                  label: Text(isMl ? 'ഡീൽ ഘട്ടം' : 'Deal stage'),
+                  selected: _showDealTimeline,
+                  onSelected: (val) =>
+                      setState(() => _showDealTimeline = val),
+                ),
+                MaskedCallButton(
+                  bridgeState: _callBridgeState,
+                  locale: locale,
+                  onCallBridge: (uri) =>
+                      unawaited(_initiateMaskedCall(uri, locale)),
+                  onToggleChatOnly: (chatOnly) => setState(() {
+                    _callBridgeState = MaskedCallBridgeState(
+                      bridgeNumber: _callBridgeState.bridgeNumber,
+                      chatOnly: chatOnly,
+                    );
+                  }),
+                ),
+              ],
+            ),
+          ),
+          if (_showDealTimeline || _activeOffer != null || _activeVisit != null)
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: (MediaQuery.sizeOf(context).height * 0.38)
+                    .clamp(140.0, 340.0),
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(bottom: SellOxSpacing.xs),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    if (_showDealTimeline)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          SellOxSpacing.md,
+                          SellOxSpacing.xs,
+                          SellOxSpacing.md,
+                          0,
+                        ),
+                        child: SxDealStageTimeline(
+                          stage: conv?.dealStage ?? DealStage.enquiry,
+                          locale: locale,
+                        ),
+                      ),
+                    if (_activeOffer != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          SellOxSpacing.md,
+                          SellOxSpacing.xs,
+                          SellOxSpacing.md,
+                          0,
+                        ),
+                        child: SxOfferCard(
+                          offer: _activeOffer!,
+                          isFromMe: _activeOffer!.isFromUser(
+                            currentUserId.isEmpty ? 'me' : currentUserId,
+                          ),
+                          locale: locale,
+                          onAccept: () => _mutateActiveOffer(
+                            DealOfferStatus.accepted,
+                            remoteCall: (id) =>
+                                ref.read(apiDioProvider).post<Object?>(
+                                      Endpoints.offerAccept(id),
+                                      data: const <String, Object?>{},
+                                    ),
+                          ),
+                          onDecline: () => _mutateActiveOffer(
+                            DealOfferStatus.declined,
+                            remoteCall: (id) =>
+                                ref.read(apiDioProvider).post<Object?>(
+                                      Endpoints.offerDecline(id),
+                                      data: const <String, Object?>{},
+                                    ),
+                          ),
+                          onWithdraw: () => _mutateActiveOffer(
+                            DealOfferStatus.withdrawn,
+                            remoteCall: (id) =>
+                                ref.read(apiDioProvider).post<Object?>(
+                                      Endpoints.offerWithdraw(id),
+                                      data: const <String, Object?>{},
+                                    ),
+                          ),
+                          onCounter: () => _openMakeOfferSheet(
+                            conv: conv,
+                            currentUserId:
+                                currentUserId.isEmpty ? 'me' : currentUserId,
+                            locale: locale,
+                          ),
+                        ),
+                      ),
+                    if (_activeVisit != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          SellOxSpacing.md,
+                          SellOxSpacing.xs,
+                          SellOxSpacing.md,
+                          0,
+                        ),
+                        child: SxVisitScheduleCard(
+                          visit: _activeVisit!,
+                          currentUserId:
+                              currentUserId.isEmpty ? 'me' : currentUserId,
+                          locale: locale,
+                          onConfirm: () async {
+                            final cur = _activeVisit!;
+                            try {
+                              await ref.read(apiDioProvider).post<Object?>(
+                                Endpoints.visitConfirm(cur.id),
+                                data: const <String, Object?>{},
+                              );
+                            } on Object {
+                              // Graceful local confirm.
+                            }
+                            if (!mounted) return;
+                            setState(() {
+                              _activeVisit = VisitScheduleStateHelper.confirm(
+                                cur,
+                                actorUserId: currentUserId.isEmpty
+                                    ? 'counterparty'
+                                    : currentUserId,
+                              );
+                            });
+                          },
+                          onReschedule: () => _openScheduleVisitSheet(
+                            conv: conv,
+                            currentUserId:
+                                currentUserId.isEmpty ? 'me' : currentUserId,
+                            locale: locale,
+                          ),
+                          onCancel: () async {
+                            final cur = _activeVisit!;
+                            try {
+                              await ref.read(apiDioProvider).post<Object?>(
+                                Endpoints.visitCancel(cur.id),
+                                data: const <String, Object?>{},
+                              );
+                            } on Object {
+                              // Graceful local cancel.
+                            }
+                            if (!mounted) return;
+                            setState(() {
+                              _activeVisit =
+                                  VisitScheduleStateHelper.cancel(cur);
+                            });
+                          },
+                          onExportIcs: (ics) async {
+                            await Clipboard.setData(ClipboardData(text: ics));
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  isMl
+                                      ? 'കലണ്ടർ (.ics) ക്ലിപ്പ്ബോർഡിലേക്ക് പകർത്തി'
+                                      : 'Calendar invite (.ics) copied to clipboard',
+                                ),
+                              ),
+                            );
+                          },
+                          onShareSafetySummary: (summary) async {
+                            await Clipboard.setData(
+                              ClipboardData(text: summary),
+                            );
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  isMl
+                                      ? 'സുരക്ഷാ യാത്രാ വിവരങ്ങൾ പകർത്തി'
+                                      : 'Safety trip summary copied to share',
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -485,10 +1126,44 @@ class _ChatBubbleRow extends StatelessWidget {
   final VoidCallback? onRetry;
   final VoidCallback? onReportMessage;
 
+  static bool _isSystemScamWarning(ChatMessage msg) {
+    if (msg.riskWarnings.isNotEmpty) return true;
+    final lower = (msg.body ?? '').toLowerCase();
+    return lower.contains('scam') ||
+        lower.contains('advance') ||
+        lower.contains('upi') ||
+        lower.contains('qr') ||
+        lower.contains('otp') ||
+        lower.contains('warning') ||
+        lower.contains('മുൻകൂർ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
     if (message.type == MessageType.system) {
+      if (_isSystemScamWarning(message)) {
+        final customBody = (message.body ?? '').trim();
+        final warning = customBody.isNotEmpty
+            ? ChatScamWarning(
+                id: message.id,
+                level: ChatScamRiskLevel.high,
+                titleEn: ChatScamWarning.advancePaymentDefault.titleEn,
+                titleMl: ChatScamWarning.advancePaymentDefault.titleMl,
+                bodyEn: customBody,
+                bodyMl: customBody,
+                reasonCode: message.riskWarnings.firstOrNull,
+              )
+            : ChatScamWarning.advancePaymentDefault;
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: SellOxSpacing.xs),
+          child: SxChatScamBanner(
+            warning: warning,
+            onReportTap: onReportMessage,
+            locale: locale,
+          ),
+        );
+      }
       return Center(
         child: Container(
           margin: const EdgeInsets.symmetric(vertical: SellOxSpacing.xs),

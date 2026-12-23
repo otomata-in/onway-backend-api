@@ -2,11 +2,13 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sellox/core/api/app_failure.dart';
-import 'package:sellox/core/api/generated/enums.dart';
+import 'package:sellox/core/api/generated/enums.dart'
+    hide SellerAnalyticsWindow;
 import 'package:sellox/core/auth/auth_state.dart';
 import 'package:sellox/core/auth/auth_state_provider.dart';
 import 'package:sellox/features/me/data/me_repository.dart';
 import 'package:sellox/features/me/domain/me_models.dart';
+import 'package:sellox/features/me/me_p3_exports.dart';
 
 /// Combined state for the `/me` profile hub (`09 §5`).
 @immutable
@@ -329,4 +331,21 @@ final myListingsControllerProvider = AsyncNotifierProvider.family<
 final listingConversationsForSoldProvider = FutureProvider.family<
     List<SellerListingConversationOption>, String>((ref, listingId) {
   return ref.watch(meRepositoryProvider).fetchConversationsForListing(listingId);
+});
+
+/// Selected lookback window (`7d` / `30d` / `90d`) on `/me` funnel analytics card.
+final sellerAnalyticsWindowProvider = StateProvider<SellerAnalyticsWindow>(
+  (ref) => SellerAnalyticsWindow.w30d,
+);
+
+/// Fetches fallback-safe seller funnel analytics for `/me` (`P3-APP-02`).
+final sellerFunnelAnalyticsProvider =
+    FutureProvider.autoDispose<SellerFunnelAnalyticsData>((ref) async {
+  final window = ref.watch(sellerAnalyticsWindowProvider);
+  final fallbackStats =
+      ref.watch(meDashboardProvider).valueOrNull?.stats ?? const MeStats();
+  return ref.watch(meRepositoryProvider).fetchFunnelAnalytics(
+        window: window,
+        fallbackStats: fallbackStats,
+      );
 });

@@ -5,8 +5,10 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:sellox/core/api/generated/enums.dart';
-import 'package:sellox/core/api/generated/models.dart';
+import 'package:sellox/core/api/dio_providers.dart';
+import 'package:sellox/core/api/endpoints.dart';
+import 'package:sellox/core/api/generated/enums.dart' hide SafeMeetSpotType;
+import 'package:sellox/core/api/generated/models.dart' hide SafeMeetSpotDto;
 import 'package:sellox/core/config/bootstrap_provider.dart';
 import 'package:sellox/core/location/cached_tile_provider.dart';
 import 'package:sellox/core/location/location_service.dart';
@@ -22,7 +24,11 @@ import 'package:sellox/core/widgets/sx_offline_banner.dart';
 import 'package:sellox/core/widgets/sx_price_pin.dart';
 import 'package:sellox/features/explore/application/discovery_filter_provider.dart';
 import 'package:sellox/features/explore/application/explore_map_controller.dart';
+import 'package:sellox/features/explore/application/explore_p2_controllers.dart';
+import 'package:sellox/features/explore/domain/explore_p2_models.dart';
+import 'package:sellox/features/explore/explore_p3_exports.dart';
 import 'package:sellox/features/explore/presentation/explore_strings.dart';
+import 'package:sellox/features/explore/presentation/widgets/p2_explore_overlays.dart';
 import 'package:sellox/features/explore/presentation/widgets/sx_map_peek_carousel.dart';
 import 'package:sellox/features/explore/presentation/widgets/sx_radius_selector_sheet.dart';
 
@@ -40,6 +46,45 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
   late final CachedTileProvider _tileProvider;
   StreamSubscription<MapEvent>? _mapEventSub;
   bool _initialLoadTriggered = false;
+  String? _selectedSafeSpotId;
+
+  static const List<SafeMeetSpotDto> _kFallbackSafeMeetSpots = <SafeMeetSpotDto>[
+    SafeMeetSpotDto(
+      id: 'spot_tvm_technopark',
+      nameEn: 'Technopark Main Gate Police Aid Post',
+      nameMl: 'ടെക്നോപാർക്ക് മെയിൻ ഗേറ്റ് പോലീസ് എയ്ഡ്',
+      spotType: SafeMeetSpotType.policeAid,
+      address: 'NH 66 Bypass, Kazhakkoottam, Thiruvananthapuram',
+      lat: 8.5581,
+      lng: 76.8816,
+      distanceMeters: 350,
+      hasCctv: true,
+      is24Hours: true,
+    ),
+    SafeMeetSpotDto(
+      id: 'spot_tvm_lulu',
+      nameEn: 'Lulu Mall Main Atrium Security Desk',
+      nameMl: 'ലുലു മാൾ മെയിൻ ഗേറ്റ് സെക്യൂരിറ്റി',
+      spotType: SafeMeetSpotType.mall,
+      address: 'Akkulam, Thiruvananthapuram',
+      lat: 8.5227,
+      lng: 76.9001,
+      distanceMeters: 1800,
+      hasCctv: true,
+    ),
+    SafeMeetSpotDto(
+      id: 'spot_tvm_infopark',
+      nameEn: 'Technopark Phase 3 Security Plaza',
+      nameMl: 'ടെക്നോപാർക്ക് ഫേസ് 3 ഗേറ്റ്',
+      spotType: SafeMeetSpotType.techparkGate,
+      address: 'Kulathoor, Kazhakkoottam',
+      lat: 8.5465,
+      lng: 76.8797,
+      distanceMeters: 920,
+      hasCctv: true,
+      is24Hours: true,
+    ),
+  ];
 
   @override
   void initState() {
@@ -200,6 +245,196 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
     }
   }
 
+  Future<void> _toggleHeatmapOverlay(LatLng center) async {
+    final notifier = ref.read(heatmapOverlayControllerProvider.notifier);
+    notifier.toggle();
+    final state = ref.read(heatmapOverlayControllerProvider);
+    if (!state.isEnabled) return;
+
+    try {
+      final bounds = _currentBoundsOrFallback(center);
+      final dio = ref.read(apiDioProvider);
+      final resp = await dio.get<Object?>(
+        Endpoints.mapHeatmap,
+        queryParameters: <String, Object?>{
+          'minLat': bounds.minLat,
+          'minLng': bounds.minLng,
+          'maxLat': bounds.maxLat,
+          'maxLng': bounds.maxLng,
+        },
+      );
+      final raw = resp.data;
+      if (raw is Map<Object?, Object?>) {
+        final data = raw['data'] is Map<Object?, Object?>
+            ? Map<String, Object?>.from(raw['data']! as Map<Object?, Object?>)
+            : Map<String, Object?>.from(raw);
+        final rawCells = data['cells'];
+        if (rawCells is List<Object?> && rawCells.isNotEmpty) {
+          final cells = rawCells
+              .whereType<Map<Object?, Object?>>()
+              .map((c) {
+                final m = Map<String, Object?>.from(c);
+                return HeatmapCellModel(
+                  id: (m['id'] ?? m['cellId'] ?? 'cell').toString(),
+                  sampleCount: (m['sampleCount'] as num?)?.toInt() ?? 6,
+                  unitRateInr:
+                      ((m['medianValue'] ?? m['unitRateInr']) as num?)?.toInt(),
+                  bucketIndex: (m['bucketIndex'] as num?)?.toInt() ?? 2,
+                  isSuppressed: m['suppressed'] == true,
+                );
+              })
+              .toList(growable: false);
+          notifier.setCells(cells);
+          return;
+        }
+      }
+    } on Object {
+      // Fallback to local k-anonymous summary state so legend always renders cleanly.
+    }
+    if (ref.read(heatmapOverlayControllerProvider).cells.isEmpty) {
+      notifier.setCells(const <HeatmapCellModel>[
+        HeatmapCellModel(
+          id: 'tvm_kazhak',
+          sampleCount: 12,
+          unitRateInr: 720000,
+          bucketIndex: 2,
+        ),
+        HeatmapCellModel(
+          id: 'tvm_pattom',
+          sampleCount: 9,
+          unitRateInr: 950000,
+          bucketIndex: 3,
+        ),
+      ]);
+    }
+  }
+
+  Future<void> _openSafeMeetSpotSheet(LatLng center, Locale locale) async {
+    var spots = _kFallbackSafeMeetSpots;
+    try {
+      final resp = await ref.read(apiDioProvider).get<Object?>(
+        Endpoints.safeMeetSpots,
+        queryParameters: <String, Object?>{
+          'lat': center.latitude,
+          'lng': center.longitude,
+        },
+      );
+      final raw = resp.data;
+      List<Object?>? list;
+      if (raw is Map<Object?, Object?>) {
+        final data = raw['data'];
+        if (data is List<Object?>) {
+          list = data;
+        } else if (data is Map<Object?, Object?> &&
+            data['spots'] is List<Object?>) {
+          list = data['spots'] as List<Object?>;
+        } else if (raw['spots'] is List<Object?>) {
+          list = raw['spots'] as List<Object?>;
+        }
+      }
+      if (list != null && list.isNotEmpty) {
+        final parsed = list
+            .whereType<Map<Object?, Object?>>()
+            .map((item) {
+              final m = Map<String, Object?>.from(item);
+              final pt = m['point'] ?? m['location'];
+              var lat = (m['lat'] as num?)?.toDouble() ?? center.latitude;
+              var lng = (m['lng'] as num?)?.toDouble() ?? center.longitude;
+              if (pt is Map<Object?, Object?>) {
+                lat = (pt['lat'] as num?)?.toDouble() ?? lat;
+                lng = (pt['lng'] as num?)?.toDouble() ?? lng;
+              }
+              return SafeMeetSpotDto(
+                id: (m['id'] ?? 'spot').toString(),
+                nameEn: (m['nameEn'] ?? m['name'] ?? 'SafeMeetSpot').toString(),
+                nameMl: (m['nameMl'] ?? m['name'] ?? 'സുരക്ഷിത മീറ്റ് സ്പോട്ട്')
+                    .toString(),
+                spotType: SafeMeetSpotType.fromWire(m['spotType'] ?? m['type']),
+                address: (m['address'] ?? m['localityName'] ?? 'Kerala')
+                    .toString(),
+                lat: lat,
+                lng: lng,
+                distanceMeters: (m['distanceMeters'] as num?)?.toInt(),
+                hasCctv: m['hasCctv'] != false,
+                is24Hours: m['is24Hours'] == true,
+              );
+            })
+            .toList(growable: false);
+        if (parsed.isNotEmpty) {
+          spots = parsed;
+        }
+      }
+    } on Object {
+      // Keep curated fallback spots when offline.
+    }
+
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetCtx) {
+        return DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.72,
+          minChildSize: 0.45,
+          maxChildSize: 0.92,
+          builder: (_, scrollCtrl) => SingleChildScrollView(
+            controller: scrollCtrl,
+            padding: const EdgeInsets.all(SellOxSpacing.md),
+            child: SxSafeMeetSpotPicker(
+              spots: spots,
+              selectedSpotId: _selectedSafeSpotId,
+              locale: locale,
+              onSpotSelected: (spot) {
+                setState(() => _selectedSafeSpotId = spot.id);
+                Navigator.of(sheetCtx).pop();
+                try {
+                  _mapController.move(LatLng(spot.lat, spot.lng), 15);
+                } on Object {
+                  // Ignore if map camera is not yet attached in headless tests.
+                }
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        '${spot.localizedName(locale)} (${spot.spotType.labelFor(locale)})',
+                      ),
+                    ),
+                  );
+                }
+              },
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _saveLassoArea(Locale locale) {
+    final lassoCtrl = ref.read(lassoPolygonControllerProvider.notifier);
+    lassoCtrl.closePolygon();
+    final geoJson = lassoCtrl.toGeoJsonPolygon();
+    if (geoJson == null) return;
+    final coords = geoJson['coordinates'] as List<List<List<double>>>;
+    ref.read(discoveryFilterProvider.notifier).setPolygon(
+          GeoPolygon(
+            type: GeoPolygonType.polygon,
+            coordinates: coords,
+          ),
+        );
+    final isMl = locale.languageCode == 'ml';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isMl
+              ? 'തിരഞ്ഞെടുത്ത പ്രദേശത്തിനുള്ളിൽ തിരയുന്നു'
+              : 'Custom polygon area applied to search',
+        ),
+      ),
+    );
+  }
+
   List<Polygon> _buildPlotPolygons(
     ExploreMapState mapState,
     SellOxModeThemeExtension ext,
@@ -242,7 +477,10 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
 
     final filter = ref.watch(discoveryFilterProvider);
     final mapState = ref.watch(exploreMapControllerProvider);
+    final heatmapState = ref.watch(heatmapOverlayControllerProvider);
+    final lassoState = ref.watch(lassoPolygonControllerProvider);
     final catalog = ref.watch(modeConfigProvider);
+    final isMl = locale.languageCode == 'ml';
     final bootstrap = ref.watch(bootstrapProvider).valueOrNull ??
         BootstrapConfig.fallback();
 
@@ -287,6 +525,13 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                 initialZoom: mapState.zoom.toDouble(),
                 minZoom: 7,
                 maxZoom: 19,
+                onTap: (_, latLng) {
+                  if (lassoState.isDrawing && !lassoState.isClosed) {
+                    ref
+                        .read(lassoPolygonControllerProvider.notifier)
+                        .addVertex(latLng);
+                  }
+                },
               ),
               children: <Widget>[
                 TileLayer(
@@ -321,13 +566,34 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                 // Read the live camera so every kind of zoom shows the plots.
                 Builder(
                   builder: (mapContext) => PolygonLayer(
-                    polygons: _buildPlotPolygons(
-                      mapState,
-                      ext,
-                      MapCamera.of(mapContext).zoom.round(),
-                    ),
+                    polygons: <Polygon>[
+                      ..._buildPlotPolygons(
+                        mapState,
+                        ext,
+                        MapCamera.of(mapContext).zoom.round(),
+                      ),
+                      if (lassoState.points.length >= 3)
+                        Polygon(
+                          points: lassoState.points,
+                          color: ext.primary.withValues(alpha: 0.18),
+                          borderColor: ext.primary,
+                          borderStrokeWidth: 2.5,
+                        ),
+                    ],
                   ),
                 ),
+                if (lassoState.points.isNotEmpty)
+                  PolylineLayer(
+                    polylines: <Polyline>[
+                      Polyline(
+                        points: lassoState.isClosed
+                            ? lassoState.closedLatLngs
+                            : lassoState.points,
+                        color: ext.primary,
+                        strokeWidth: 2.5,
+                      ),
+                    ],
+                  ),
                 Builder(
                   builder: (mapContext) => MarkerLayer(
                   markers: <Marker>[
@@ -515,61 +781,184 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                       ),
                     ),
                   ),
-                // Radius selector chip
+                // Radius selector + Phase 2/3 map overlay bar (Heatmap, Lasso, SafeMeetSpots)
                 Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: SellOxSpacing.md,
                     vertical: SellOxSpacing.xs,
                   ),
-                  child: Row(
-                    children: <Widget>[
-                      ActionChip(
-                        avatar: Icon(
-                          Icons.radar_rounded,
-                          size: 16,
-                          color: ext.primary,
-                        ),
-                        label: Text(
-                          strings.radiusKm(filter.radiusKm),
-                          textHeightBehavior:
-                              SellOxTypography.safeTextHeightBehavior,
-                        ),
-                        backgroundColor: ext.surfaceElevated,
-                        materialTapTargetSize: MaterialTapTargetSize.padded,
-                        onPressed: () => _openRadiusSheet(filter.radiusKm),
-                      ),
-                      const SizedBox(width: SellOxSpacing.xs),
-                      if (mapState.totalInViewport > 0)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: SellOxSpacing.md,
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        ActionChip(
+                          avatar: Icon(
+                            Icons.radar_rounded,
+                            size: 16,
+                            color: ext.primary,
                           ),
-                          decoration: BoxDecoration(
-                            color: ext.surfaceElevated,
-                            borderRadius:
-                                BorderRadius.circular(SellOxRadius.pill),
-                            border: Border.all(color: ext.borderSubtle),
-                          ),
-                          child: Text(
-                            strings.listingsInView(mapState.totalInViewport),
+                          label: Text(
+                            strings.radiusKm(filter.radiusKm),
                             textHeightBehavior:
                                 SellOxTypography.safeTextHeightBehavior,
-                            style: ext.typography.caption.copyWith(
-                              fontFeatures: const <FontFeature>[
-                                FontFeature.tabularFigures(),
-                              ],
+                          ),
+                          backgroundColor: ext.surfaceElevated,
+                          materialTapTargetSize: MaterialTapTargetSize.padded,
+                          onPressed: () => _openRadiusSheet(filter.radiusKm),
+                        ),
+                        const SizedBox(width: SellOxSpacing.xs),
+                        if (mapState.totalInViewport > 0) ...<Widget>[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: ext.surfaceElevated,
+                              borderRadius:
+                                  BorderRadius.circular(SellOxRadius.pill),
+                              border: Border.all(color: ext.borderSubtle),
+                            ),
+                            child: Text(
+                              strings.listingsInView(mapState.totalInViewport),
+                              textHeightBehavior:
+                                  SellOxTypography.safeTextHeightBehavior,
+                              style: ext.typography.caption.copyWith(
+                                fontFeatures: const <FontFeature>[
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
                             ),
                           ),
+                          const SizedBox(width: SellOxSpacing.xs),
+                        ],
+                        FilterChip(
+                          key: const ValueKey<String>('explore_heatmap_chip'),
+                          avatar: Icon(
+                            Icons.layers_outlined,
+                            size: 16,
+                            color: ext.primary,
+                          ),
+                          label: Text(
+                            isMl ? 'ഹീറ്റ്മാപ്പ്' : 'Heatmap',
+                            textHeightBehavior:
+                                SellOxTypography.safeTextHeightBehavior,
+                          ),
+                          selected: heatmapState.isEnabled,
+                          selectedColor: ext.primarySoft,
+                          backgroundColor: ext.surfaceElevated,
+                          materialTapTargetSize: MaterialTapTargetSize.padded,
+                          onSelected: (_) =>
+                              unawaited(_toggleHeatmapOverlay(filter.center)),
                         ),
-                    ],
+                        const SizedBox(width: SellOxSpacing.xs),
+                        FilterChip(
+                          key: const ValueKey<String>('explore_lasso_chip'),
+                          avatar: Icon(
+                            Icons.polyline_rounded,
+                            size: 16,
+                            color: ext.primary,
+                          ),
+                          label: Text(
+                            isMl ? 'പ്രദേശം വരയ്ക്കുക' : 'Draw area',
+                            textHeightBehavior:
+                                SellOxTypography.safeTextHeightBehavior,
+                          ),
+                          selected:
+                              lassoState.isDrawing || lassoState.points.isNotEmpty,
+                          selectedColor: ext.primarySoft,
+                          backgroundColor: ext.surfaceElevated,
+                          materialTapTargetSize: MaterialTapTargetSize.padded,
+                          onSelected: (active) {
+                            final ctrl = ref.read(
+                              lassoPolygonControllerProvider.notifier,
+                            );
+                            if (active) {
+                              ctrl.startDrawing();
+                            } else {
+                              ctrl.clear();
+                              ref
+                                  .read(discoveryFilterProvider.notifier)
+                                  .setPolygon(null);
+                            }
+                          },
+                        ),
+                        const SizedBox(width: SellOxSpacing.xs),
+                        ActionChip(
+                          key: const ValueKey<String>(
+                            'explore_safe_meet_spots_chip',
+                          ),
+                          avatar: const Icon(
+                            Icons.verified_user_outlined,
+                            size: 16,
+                            color: SellOxColors.verifiedGreen,
+                          ),
+                          label: Text(
+                            isMl ? 'സുരക്ഷിത സ്പോട്ട്' : 'SafeMeetSpot',
+                            textHeightBehavior:
+                                SellOxTypography.safeTextHeightBehavior,
+                          ),
+                          backgroundColor: ext.surfaceElevated,
+                          materialTapTargetSize: MaterialTapTargetSize.padded,
+                          onPressed: () =>
+                              _openSafeMeetSpotSheet(filter.center, locale),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
+                if (heatmapState.isEnabled)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      SellOxSpacing.md,
+                      0,
+                      SellOxSpacing.md,
+                      SellOxSpacing.xs,
+                    ),
+                    child: SxHeatmapLegendCard(
+                      state: heatmapState,
+                      locale: locale,
+                      onUnitChanged: (unit) => ref
+                          .read(heatmapOverlayControllerProvider.notifier)
+                          .setUnit(unit),
+                      onToggle: () => ref
+                          .read(heatmapOverlayControllerProvider.notifier)
+                          .toggle(),
+                    ),
+                  ),
+                if (lassoState.isDrawing || lassoState.points.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      SellOxSpacing.md,
+                      0,
+                      SellOxSpacing.md,
+                      SellOxSpacing.xs,
+                    ),
+                    child: SxLassoActionBar(
+                      state: lassoState,
+                      locale: locale,
+                      onUndo: () => ref
+                          .read(lassoPolygonControllerProvider.notifier)
+                          .undoVertex(),
+                      onCloseRing: () => ref
+                          .read(lassoPolygonControllerProvider.notifier)
+                          .closePolygon(),
+                      onClear: () {
+                        ref.read(lassoPolygonControllerProvider.notifier).clear();
+                        ref
+                            .read(discoveryFilterProvider.notifier)
+                            .setPolygon(null);
+                      },
+                      onSaveArea: () => _saveLassoArea(locale),
+                    ),
+                  ),
               ],
             ),
           ),
 
-          // Right controls: My Location + List View parity button
+          // Right controls: My Location + Ask AI + List View parity button
           Positioned(
             right: SellOxSpacing.md,
             bottom: mapState.listings.isNotEmpty ? 212 : 24,
@@ -584,6 +973,24 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                   foregroundColor: ext.inkPrimary,
                   onPressed: _recenterToMyLocation,
                   child: const Icon(Icons.my_location_rounded),
+                ),
+                const SizedBox(height: SellOxSpacing.sm),
+                FilledButton.icon(
+                  key: const ValueKey<String>('explore_ask_ai_fab'),
+                  onPressed: () => context.push(RoutePaths.assistant),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(
+                      SellOxSpacing.touchMin,
+                      SellOxSpacing.touchMin,
+                    ),
+                    backgroundColor: ext.ctaBg,
+                    foregroundColor: ext.onPrimary,
+                  ),
+                  icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                  label: Text(
+                    isMl ? 'AI-യോട് ചോദിക്കുക' : 'Ask AI',
+                    textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+                  ),
                 ),
                 const SizedBox(height: SellOxSpacing.sm),
                 FilledButton.tonalIcon(

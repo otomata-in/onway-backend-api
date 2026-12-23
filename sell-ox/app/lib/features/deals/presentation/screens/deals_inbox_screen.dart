@@ -75,7 +75,28 @@ class _DealsInboxScreenState extends ConsumerState<DealsInboxScreen> {
       appBar: ModeTopBar(
         unreadNotificationsCount: state.unread.unreadNotifications,
         onSearchTap: () => context.push(RoutePaths.search),
+        onAssistantTap: () => context.push(RoutePaths.assistant),
         onNotificationsTap: () => context.push(RoutePaths.notifications),
+        extraActions: <Widget>[
+          IconButton(
+            key: const ValueKey<String>('deals_appbar_ai_approvals_button'),
+            tooltip: isMl ? 'AI അനുമതികൾ' : 'AI Approvals',
+            constraints: const BoxConstraints(
+              minWidth: SellOxSpacing.touchMin,
+              minHeight: SellOxSpacing.touchMin,
+            ),
+            onPressed: () => context.push(RoutePaths.agentActionsInbox),
+            icon: Badge(
+              isLabelVisible: state.unread.pendingAgentActions > 0,
+              label: Text('${state.unread.pendingAgentActions}'),
+              child: Icon(
+                Icons.fact_check_outlined,
+                size: 22,
+                color: ext.primary,
+              ),
+            ),
+          ),
+        ],
       ),
       body: Column(
         children: <Widget>[
@@ -138,6 +159,17 @@ class _DealsInboxScreenState extends ConsumerState<DealsInboxScreen> {
                     onSelected: (_) => notifier.toggleModeScope(activeMode.wireKey),
                   ),
                 ],
+                const SizedBox(width: SellOxSpacing.xs),
+                ActionChip(
+                  key: const ValueKey<String>('deals_ai_approvals_chip'),
+                  avatar: Icon(
+                    Icons.fact_check_outlined,
+                    size: 16,
+                    color: ext.primary,
+                  ),
+                  label: Text(isMl ? 'AI അനുമതികൾ' : 'AI Approvals'),
+                  onPressed: () => context.push(RoutePaths.agentActionsInbox),
+                ),
               ],
             ),
           ),

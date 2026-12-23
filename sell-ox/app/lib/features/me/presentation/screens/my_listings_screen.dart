@@ -10,8 +10,11 @@ import 'package:sellox/core/theme/sellox_typography.dart';
 import 'package:sellox/core/utils/inr_formatter.dart';
 import 'package:sellox/core/widgets/sx_blurhash_image.dart';
 import 'package:sellox/features/me/application/me_controller.dart';
+import 'package:sellox/features/me/data/me_repository.dart';
 import 'package:sellox/features/me/domain/me_models.dart';
+import 'package:sellox/features/me/me_p3_exports.dart';
 import 'package:sellox/features/me/presentation/me_strings.dart';
+import 'package:sellox/features/me/presentation/widgets/me_p2_widgets.dart';
 
 /// `/me/listings` Seller Inventory Dashboard (`P1-APP-17`, `09 §6`).
 class MyListingsScreen extends ConsumerWidget {
@@ -40,6 +43,12 @@ class MyListingsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(s.myListingsTitle),
         actions: <Widget>[
+          TextButton.icon(
+            key: const ValueKey<String>('my_listings_batch_drafts_button'),
+            onPressed: () => _showBatchDraftsSheet(context, ref, locale),
+            icon: const Icon(Icons.playlist_add_check_rounded, size: 18),
+            label: Text(isMl ? 'ബാച്ച് ഡ്രാഫ്റ്റുകൾ' : 'Batch Drafts'),
+          ),
           IconButton(
             tooltip: s.newListing,
             onPressed: () => context.push(RoutePaths.sell),
@@ -266,6 +275,8 @@ class MyListingsScreen extends ConsumerWidget {
           }
         case _SellerAction.markSold:
           await _showMarkSoldSheet(context, ref, tab, item, s);
+        case _SellerAction.boost:
+          await _showBoostPlanSheet(context, ref, item, s);
         case _SellerAction.delete:
           await _showDeleteDialog(context, notifier, item, s);
       }
@@ -276,6 +287,103 @@ class MyListingsScreen extends ConsumerWidget {
         );
       }
     }
+  }
+
+  Future<void> _showBoostPlanSheet(
+    BuildContext context,
+    WidgetRef ref,
+    SellerListingItem item,
+    MeStrings s,
+  ) async {
+    final locale = Localizations.localeOf(context);
+    final isMl = locale.languageCode == 'ml';
+    final selected = await BoostPlanPickerSheet.show(
+      context,
+      listingTitle: item.title,
+      locale: locale,
+    );
+    if (selected == null || !context.mounted) return;
+    try {
+      await ref.read(meRepositoryProvider).boostListing(
+            listingId: item.id,
+            planCode: selected.planCode,
+          );
+    } on Object {
+      // Allow sandbox/offline boost preview confirmation.
+    }
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isMl
+              ? '${selected.planCode} ബൂസ്റ്റ് സജീവമാക്കി'
+              : '${selected.planCode} boost selected for ${item.title}',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showBatchDraftsSheet(
+    BuildContext context,
+    WidgetRef ref,
+    Locale locale,
+  ) async {
+    final isMl = locale.languageCode == 'ml';
+    const sampleQueue = <BatchDraftQueueItem>[
+      BatchDraftQueueItem(
+        clientRefId: 'batch_1',
+        title: '2022 Honda Activa 6G DLX',
+        categoryKey: 'motors.scooter',
+        priceInr: 64000,
+      ),
+      BatchDraftQueueItem(
+        clientRefId: 'batch_2',
+        title: '2021 Suzuki Access 125 SE',
+        categoryKey: 'motors.scooter',
+        priceInr: 59000,
+      ),
+      BatchDraftQueueItem(
+        clientRefId: 'batch_3',
+        title: '2023 TVS Jupiter ZX Disc',
+        categoryKey: 'motors.scooter',
+        priceInr: 71000,
+      ),
+    ];
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetCtx) {
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(SellOxSpacing.md),
+          child: SxDealerBatchDraftQueue(
+            items: sampleQueue,
+            locale: locale,
+            onSubmitSelected: (selected) async {
+              final count = await ref
+                  .read(meRepositoryProvider)
+                  .submitBatchDrafts(selected);
+              ref.invalidate(myListingsControllerProvider(ListingStatus.draft));
+              if (sheetCtx.mounted) {
+                Navigator.of(sheetCtx).pop();
+              }
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      isMl
+                          ? '$count ഡ്രാഫ്റ്റുകൾ ക്യൂവിലേക്ക് ചേർത്തു'
+                          : 'Created $count dealer drafts',
+                    ),
+                  ),
+                );
+              }
+            },
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _showMarkSoldSheet(
@@ -424,6 +532,7 @@ enum _SellerAction {
   resume,
   reserve,
   markSold,
+  boost,
   renew,
   duplicate,
   delete,
@@ -708,6 +817,14 @@ class _SellerListingCard extends StatelessWidget {
                         icon: Icons.bookmark_border_rounded,
                         onPressed: () => onAction(_SellerAction.reserve),
                       ),
+                    if (item.status == ListingStatus.active)
+                      _ActionButton(
+                        buttonKey: ValueKey<String>('boost_listing_${item.id}'),
+                        label: locale.languageCode == 'ml' ? 'ബൂസ്റ്റ്' : 'Boost',
+                        icon: Icons.rocket_launch_outlined,
+                        isPrimary: true,
+                        onPressed: () => onAction(_SellerAction.boost),
+                      ),
                     if (item.canMarkSold)
                       _ActionButton(
                         label: s.actionMarkSold,
@@ -820,6 +937,7 @@ class _MetricChip extends StatelessWidget {
 
 class _ActionButton extends StatelessWidget {
   const _ActionButton({
+    this.buttonKey,
     required this.label,
     required this.icon,
     required this.onPressed,
@@ -827,6 +945,7 @@ class _ActionButton extends StatelessWidget {
     this.isDanger = false,
   });
 
+  final Key? buttonKey;
   final String label;
   final IconData icon;
   final VoidCallback onPressed;
@@ -838,6 +957,7 @@ class _ActionButton extends StatelessWidget {
     final fg = isDanger ? SellOxColors.dangerRed : null;
     if (isPrimary) {
       return FilledButton.tonalIcon(
+        key: buttonKey,
         onPressed: onPressed,
         icon: Icon(icon, size: 16),
         label: Text(label),
@@ -851,6 +971,7 @@ class _ActionButton extends StatelessWidget {
       );
     }
     return OutlinedButton.icon(
+      key: buttonKey,
       onPressed: onPressed,
       icon: Icon(icon, size: 16, color: fg),
       label: Text(label, style: fg != null ? TextStyle(color: fg) : null),

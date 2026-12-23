@@ -13,6 +13,7 @@ import 'package:sellox/core/widgets/sx_offline_banner.dart';
 import 'package:sellox/features/alerts/application/alerts_controller.dart';
 import 'package:sellox/features/alerts/domain/alerts_models.dart';
 import 'package:sellox/features/alerts/presentation/alerts_strings.dart';
+import 'package:sellox/features/alerts/presentation/widgets/alerts_p2_widgets.dart';
 
 /// `/me/alerts` Saved Searches & Alerts screen (`P1-APP-19`, `09 §8`).
 class AlertsScreen extends ConsumerWidget {
@@ -478,15 +479,26 @@ class _SavedSearchCard extends StatelessWidget {
 
             const SizedBox(height: SellOxSpacing.xs),
 
-            // Alert title (tap to open in /browse)
-            InkWell(
-              onTap: onOpenBrowse,
-              child: Text(
-                alert.name,
-                style: ext.typography.h2.copyWith(
-                  color: alert.isPaused ? ext.inkMuted : ext.inkPrimary,
+            // Alert title (tap to open in /browse), with polygon thumbnail when spatial ring exists
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                if (alert.hasPolygon) ...<Widget>[
+                  PolygonAlertThumbnail(locale: locale),
+                  const SizedBox(width: SellOxSpacing.sm),
+                ],
+                Expanded(
+                  child: InkWell(
+                    onTap: onOpenBrowse,
+                    child: Text(
+                      alert.name,
+                      style: ext.typography.h2.copyWith(
+                        color: alert.isPaused ? ext.inkMuted : ext.inkPrimary,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
 
             if (filterChips.isNotEmpty) ...<Widget>[
@@ -518,15 +530,20 @@ class _SavedSearchCard extends StatelessWidget {
 
             const SizedBox(height: SellOxSpacing.sm),
 
-            // Inline AlertFrequency selector (INSTANT / DAILY / OFF)
+            // Inline AlertFrequency selector (INSTANT / DAILY / WEEKLY / OFF)
             Wrap(
               spacing: SellOxSpacing.xs,
               runSpacing: SellOxSpacing.xs,
-              children: phase1AlertFrequencies.map((freq) {
+              children: AlertFrequencyP2Helper.phase2AlertFrequencies.map((freq) {
                 final selected = alert.alertFrequency == freq;
                 return ChoiceChip(
+                  key: ValueKey<String>(
+                    'alert_freq_${alert.id}_${freq.wireValue}',
+                  ),
                   selected: selected,
-                  label: Text(s.frequencyLabel(freq)),
+                  label: Text(
+                    AlertFrequencyP2Helper.labelFor(freq, locale: locale),
+                  ),
                   onSelected: (isOffline || alert.isPaused)
                       ? null
                       : (_) => onFrequencyChanged(freq),

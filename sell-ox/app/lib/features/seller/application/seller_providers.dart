@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sellox/features/seller/data/seller_repository.dart';
 import 'package:sellox/features/seller/domain/seller_models.dart';
+import 'package:sellox/features/seller/seller_p3_exports.dart';
 
 /// Fetches the public seller profile for [sellerId].
 final sellerProfileProvider =
@@ -56,4 +57,17 @@ class SellerListingsNotifier
 final sellerListingsProvider = AsyncNotifierProvider.autoDispose
     .family<SellerListingsNotifier, SellerListingsPage, SellerListingsQuery>(
   SellerListingsNotifier.new,
+);
+
+/// Fetches verified post-deal reviews for [sellerId] (`P3-APP-02`).
+final sellerReviewsProvider =
+    FutureProvider.autoDispose.family<List<VerifiedDealReviewDto>, String>(
+  (ref, sellerId) async {
+    final cancelToken = CancelToken();
+    ref.onDispose(cancelToken.cancel);
+    return ref.watch(sellerRepositoryProvider).fetchReviews(
+          sellerId,
+          cancelToken: cancelToken,
+        );
+  },
 );

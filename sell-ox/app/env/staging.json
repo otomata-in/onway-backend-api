@@ -1,11 +1,11 @@
 {
   "ENV": "staging",
-  "API_BASE_URL": "https://api-staging.sellox.app/v1",
-  "RT_BASE_URL": "https://api-staging.sellox.app",
-  "MCP_PUBLIC_BASE_URL": "https://mcp-staging.sellox.app/mcp",
-  "MAP_TILE_URL": "https://tiles-staging.sellox.app/styles/day/{z}/{x}/{y}.png",
-  "MAP_DARK_TILE_URL": "https://tiles-staging.sellox.app/styles/night/{z}/{x}/{y}.png",
-  "MAP_TILE_ATTRIBUTION": "© OpenStreetMap contributors · Sell-Ox Maps",
+  "API_BASE_URL": "http://193.203.163.77/v1",
+  "RT_BASE_URL": "http://193.203.163.77",
+  "MCP_PUBLIC_BASE_URL": "http://193.203.163.77/mcp",
+  "MAP_TILE_URL": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  "MAP_DARK_TILE_URL": "https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",
+  "MAP_TILE_ATTRIBUTION": "© OpenStreetMap contributors",
   "GOOGLE_SERVER_CLIENT_ID": "",
   "SENTRY_DSN": ""
 }

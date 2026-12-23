@@ -4,12 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sellox/core/api/dio_providers.dart';
+import 'package:sellox/core/api/endpoints.dart';
+import 'package:sellox/core/api/generated/enums.dart' hide GovtIdDocumentType;
 import 'package:sellox/core/router/deep_link_normalizer.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/features/verification/application/verification_controller.dart';
 import 'package:sellox/features/verification/domain/verification_models.dart';
 import 'package:sellox/features/verification/presentation/verification_strings.dart';
+import 'package:sellox/features/verification/verification_p3_exports.dart';
 
 /// Verification & Trust Centre screen (`/me/verification`, `09 §10`).
 class VerificationScreen extends ConsumerStatefulWidget {
@@ -34,6 +38,9 @@ class VerificationScreen extends ConsumerStatefulWidget {
 }
 
 class _VerificationScreenState extends ConsumerState<VerificationScreen> {
+  TokenizedGovtIdSession? _kycSession;
+  bool _isLaunchingKyc = false;
+
   @override
   void initState() {
     super.initState();
@@ -44,6 +51,75 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
         );
       }
     });
+  }
+
+  Future<void> _launchTokenizedGovtIdKyc(
+    GovtIdDocumentType docType,
+    Locale locale,
+  ) async {
+    setState(() => _isLaunchingKyc = true);
+    TokenizedGovtIdSession nextSession;
+    try {
+      final resp = await ref.read(apiDioProvider).post<Object?>(
+        Endpoints.verificationGovtId,
+        data: <String, Object?>{
+          'documentType': docType.wireValue,
+          'consentGranted': true,
+          'redirectReturnUrl': 'sellox://me/verification',
+        },
+      );
+      final raw = resp.data;
+      final map = raw is Map<Object?, Object?>
+          ? (raw['data'] is Map<Object?, Object?>
+              ? Map<String, Object?>.from(raw['data']! as Map<Object?, Object?>)
+              : Map<String, Object?>.from(raw))
+          : const <String, Object?>{};
+      final rawMask = map['maskedTarget']?.toString();
+      final safeMask = (rawMask != null &&
+              rawMask.isNotEmpty &&
+              !TokenizedGovtIdPrivacyGuard.containsRawGovtId(rawMask) &&
+              RegExp(r'[*X]').hasMatch(rawMask))
+          ? rawMask
+          : 'XXXX-XXXX-4210';
+      final rawRef = (map['providerRef'] ?? 'kyc_${docType.wireValue.toLowerCase()}_tok')
+          .toString();
+      final statusWire = (map['status'] ?? 'PENDING').toString();
+      nextSession = TokenizedGovtIdSession(
+        verificationId: (map['verificationId'] ?? 'ver_govt_1').toString(),
+        documentType: docType,
+        providerRef: TokenizedGovtIdPrivacyGuard.containsRawGovtId(rawRef)
+            ? 'kyc_session_tok'
+            : rawRef,
+        maskedTarget: safeMask,
+        status: VerificationStatus.fromJson(statusWire) ==
+                VerificationStatus.unknown
+            ? VerificationStatus.pending
+            : VerificationStatus.fromJson(statusWire),
+      );
+    } on Object {
+      nextSession = TokenizedGovtIdSession(
+        verificationId: 'ver_govt_pending',
+        documentType: docType,
+        providerRef: 'kyc_${docType.wireValue.toLowerCase()}_ref',
+        maskedTarget: 'XXXX-XXXX-4210',
+        status: VerificationStatus.pending,
+      );
+    }
+    if (!mounted) return;
+    setState(() {
+      _kycSession = nextSession;
+      _isLaunchingKyc = false;
+    });
+    final isMl = locale.languageCode == 'ml';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isMl
+              ? 'ടോക്കണൈസ് ചെയ്ത KYC സെഷൻ ആരംഭിച്ചു (${docType.labelFor(locale)})'
+              : 'Tokenized KYC session initiated via ${docType.labelFor(locale)}',
+        ),
+      ),
+    );
   }
 
   Future<void> _openPhoneOtpSheet(VerificationStrings s) async {
@@ -85,7 +161,8 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isMl = Localizations.localeOf(context).languageCode == 'ml';
+    final locale = Localizations.localeOf(context);
+    final isMl = locale.languageCode == 'ml';
     final s = VerificationStrings.of(isMl);
     final modeTheme = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -95,6 +172,22 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
     final email = state.entryFor(VerificationKind.email);
     final govtId = state.entryFor(VerificationKind.govtId);
     final dealerGst = state.entryFor(VerificationKind.dealerGst);
+
+    final effectiveKycSession = _kycSession ??
+        (govtId.isVerified
+            ? TokenizedGovtIdSession(
+                verificationId: 'ver_govt_verified',
+                providerRef: 'kyc_verified_tok',
+                maskedTarget: (govtId.maskedValue != null &&
+                        RegExp(r'[*X]').hasMatch(govtId.maskedValue!) &&
+                        !TokenizedGovtIdPrivacyGuard.containsRawGovtId(
+                          govtId.maskedValue!,
+                        ))
+                    ? govtId.maskedValue
+                    : 'XXXX-XXXX-4210',
+                status: VerificationStatus.verified,
+              )
+            : null);
 
     return Scaffold(
       appBar: AppBar(title: Text(s.appBarTitle)),
@@ -199,6 +292,14 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
                       style: modeTheme.typography.bodySm
                           .copyWith(color: modeTheme.inkSecondary),
                     ),
+                    if (govtId.isVerified ||
+                        (effectiveKycSession?.isVerified ?? false)) ...<Widget>[
+                      const SizedBox(height: SellOxSpacing.sm),
+                      SxIdVerifiedShieldBadge(
+                        maskedTarget: effectiveKycSession?.maskedTarget,
+                        locale: locale,
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -239,21 +340,28 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
                 onAction:
                     email.isVerified ? null : () => _openEmailOtpSheet(s),
               ),
-              _VerificationStepCard(
-                strings: s,
-                icon: Icons.badge_outlined,
-                title: s.govtIdTitle,
-                subtitle: s.govtIdSubtitle,
-                entry: govtId,
-                modeTheme: modeTheme,
-                isDark: isDark,
+              Padding(
+                padding: const EdgeInsets.only(bottom: SellOxSpacing.md),
+                child: SxGovtIdKycSessionCard(
+                  session: effectiveKycSession,
+                  isLaunching: _isLaunchingKyc,
+                  locale: locale,
+                  onLaunchTokenizedKyc: (docType) =>
+                      _launchTokenizedGovtIdKyc(docType, locale),
+                ),
               ),
               _VerificationStepCard(
                 strings: s,
                 icon: Icons.storefront_outlined,
                 title: s.dealerGstTitle,
                 subtitle: s.dealerGstSubtitle,
-                entry: dealerGst,
+                entry: VerificationEntry(
+                  kind: dealerGst.kind,
+                  status: dealerGst.status,
+                  maskedValue: dealerGst.maskedValue,
+                  rejectionReason: dealerGst.rejectionReason,
+                  verifiedAt: dealerGst.verifiedAt,
+                ),
                 modeTheme: modeTheme,
                 isDark: isDark,
               ),

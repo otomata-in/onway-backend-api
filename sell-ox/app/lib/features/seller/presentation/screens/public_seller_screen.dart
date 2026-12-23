@@ -12,6 +12,7 @@ import 'package:sellox/features/seller/application/seller_providers.dart';
 import 'package:sellox/features/seller/data/seller_repository.dart';
 import 'package:sellox/features/seller/domain/seller_models.dart';
 import 'package:sellox/features/seller/presentation/seller_strings.dart';
+import 'package:sellox/features/seller/seller_p3_exports.dart';
 
 /// Public seller profile screen (`/seller/:id`, `P1-APP-13`).
 ///
@@ -140,7 +141,7 @@ class _PublicSellerScreenState extends ConsumerState<PublicSellerScreen> {
       data: (profile) {
         final isBlocked = _localBlocked ?? profile.isBlockedByMe;
         return DefaultTabController(
-          length: 2,
+          length: 3,
           child: Scaffold(
             appBar: AppBar(
               title: Text(profile.displayName),
@@ -274,6 +275,11 @@ class _PublicSellerScreenState extends ConsumerState<PublicSellerScreen> {
                   tabs: <Tab>[
                     Tab(text: '${s.activeTab} (${profile.activeListingsCount})'),
                     Tab(text: '${s.soldTab} (${profile.soldCount})'),
+                    Tab(
+                      key: const ValueKey<String>('seller_reviews_tab'),
+                      text:
+                          '${isMl ? 'റിവ്യൂകൾ' : 'Reviews'} (${profile.ratingCount})',
+                    ),
                   ],
                 ),
                 Expanded(
@@ -291,6 +297,10 @@ class _PublicSellerScreenState extends ConsumerState<PublicSellerScreen> {
                         status: 'SOLD',
                         emptyText: s.noSoldListings,
                         loadMoreLabel: s.loadMore,
+                        locale: locale,
+                      ),
+                      _SellerReviewsTab(
+                        sellerId: widget.sellerId,
                         locale: locale,
                       ),
                     ],
@@ -366,6 +376,53 @@ class _SellerListingsTab extends ConsumerWidget {
                   ),
                 );
               },
+            );
+          },
+        );
+  }
+}
+
+class _SellerReviewsTab extends ConsumerWidget {
+  const _SellerReviewsTab({
+    required this.sellerId,
+    required this.locale,
+  });
+
+  final String sellerId;
+  final Locale locale;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isMl = locale.languageCode == 'ml';
+    return ref.watch(sellerReviewsProvider(sellerId)).when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, __) => Center(
+            child: Text(
+              isMl ? 'റിവ്യൂകൾ ലഭ്യമല്ല' : 'No verified reviews yet.',
+            ),
+          ),
+          data: (reviews) {
+            if (reviews.isEmpty) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    isMl
+                        ? 'ഇതുവരെ വെരിഫൈഡ് ഡീൽ റിവ്യൂകൾ ഇല്ല.'
+                        : 'No verified deal reviews yet.',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              );
+            }
+            return ListView.separated(
+              padding: const EdgeInsets.all(12),
+              itemCount: reviews.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              itemBuilder: (_, index) => SxVerifiedReviewCard(
+                review: reviews[index],
+                locale: locale,
+              ),
             );
           },
         );

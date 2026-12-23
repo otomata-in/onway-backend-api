@@ -93,8 +93,6 @@ import {
 } from './processors/mediaGc.js';
 import {
   type MediaProcessDeps,
-  type PrismaMediaProcessClientLike,
-  createPrismaMediaProcessRepository,
   processMediaJob,
 } from './processors/mediaProcess.js';
 import {
@@ -123,6 +121,10 @@ import {
   VisitReminderJobPayloadSchema,
   processVisitReminderJob,
 } from './processors/visitReminder.js';
+import {
+  type ProductionWorkerDepsBundle,
+  buildProductionWorkerDeps,
+} from './repositories/prismaWorkerRepos.js';
 
 export * from './lib/redis.js';
 export * from './lib/socket-emitter.js';
@@ -130,13 +132,46 @@ export * from './lib/s3.js';
 export * from './lib/otel.js';
 export * from './health.js';
 export * from './schedulers/index.js';
+export * from './repositories/prismaWorkerRepos.js';
 export {
+  type AgentActionsExpireDeps,
+  processAgentActionsExpireJob,
+  type AiListingDraftDeps,
+  processAiListingDraftJob,
+  type AlertsDigestDeps,
+  processAlertsDigestJob,
+  type AlertsMatchDeps,
+  processAlertsMatchJob,
   AUTO_ANSWER_QA_QUEUE_NAME,
   type AutoAnswerQaDeps,
   processAutoAnswerQaJob,
+  type ChatRiskScanDeps,
+  processChatRiskScanJob,
+  type DpdpPurgeDeps,
+  processDpdpPurgeJob,
+  type IntelAggregateDeps,
+  processIntelAggregateJob,
   KYC_RETENTION_QUEUE_NAME,
   type KycRetentionDeps,
   processKycRetentionJob,
+  type ListingEmbedDeps,
+  processListingEmbedJob,
+  type ListingExpireDeps,
+  processListingExpireJob,
+  type ListingPriceEvalDeps,
+  processListingPriceEvalJob,
+  type ListingRiskScanDeps,
+  processListingRiskScanJob,
+  type McpAuditRollupDeps,
+  processMcpAuditRollupJob,
+  type MediaGcDeps,
+  processMediaGcJob,
+  type MediaProcessDeps,
+  processMediaJob,
+  type NotificationsPushDeps,
+  processNotificationsPushJob,
+  type OfferExpireDeps,
+  processOfferExpireJob,
   VISIT_REMINDER_QUEUE_NAME,
   type VisitReminderDeps,
   processVisitReminderJob,
@@ -194,11 +229,7 @@ export function registerPhase1Processors(
     PHASE1_PROCESSOR_SPECS.map((s) => [s.queueName, s.concurrency]),
   );
 
-  host.registerQueueProcessor(
-    QUEUE_NAMES.MEDIA_PROCESS,
-    (payload, ctx) => processMediaJob(payload, { ...deps.mediaProcess, logger: deps.mediaProcess.logger ?? ctx.logger }, ctx.trace),
-    { concurrency: concurrencyByQueue.get(QUEUE_NAMES.MEDIA_PROCESS) ?? 4 },
-  );
+  registerMediaProcessor(host, deps.mediaProcess);
 
   host.registerQueueProcessor(
     QUEUE_NAMES.MEDIA_GC,
@@ -266,8 +297,9 @@ export function registerMediaProcessor(host: WorkerHost, deps: MediaProcessDeps)
         // BullMQ stores the result as JSON, which cannot hold the bigint `phash` (`phashHex` stays).
         return result.status === 'READY' ? { ...result, phash: undefined } : result;
       } catch (err) {
-        const attempts = ctx.job.opts.attempts ?? 1;
-        if (ctx.job.attemptsMade + 1 >= attempts) {
+        const attempts = ctx.job?.opts?.attempts ?? 1;
+        const attemptsMade = ctx.job?.attemptsMade ?? 0;
+        if (attemptsMade + 1 >= attempts) {
           await deps.repo.markFailed?.(payload.mediaId).catch((markErr: unknown) => {
             logger.warn(
               { mediaId: payload.mediaId, err: markErr },
@@ -423,15 +455,35 @@ export interface Phase3ProcessorDeps {
   readonly kycRetention: KycRetentionDeps;
 }
 
-/** Registers all 3 Phase 3 BullMQ processors on a custom queue registrar (`P3-WRK-01`). */
-export function registerPhase3Processors(
-  register: (
+export type RawQueueRegistrarFn = (
+  queueName: string,
+  handler: (payload: unknown, ctx: { readonly logger: Logger }) => Promise<unknown>,
+  opts: { readonly concurrency: number },
+) => void;
+
+export interface RawQueueRegistrarHostLike {
+  registerRawQueueProcessor(
     queueName: string,
     handler: (payload: unknown, ctx: { readonly logger: Logger }) => Promise<unknown>,
-    opts: { readonly concurrency: number },
-  ) => void,
+    workerOptions?: { readonly concurrency?: number },
+  ): unknown;
+}
+
+/** Registers all 3 Phase 3 BullMQ processors on `WorkerHost` or a custom queue registrar (`P3-WRK-01`). */
+export function registerPhase3Processors(
+  hostOrRegister: RawQueueRegistrarHostLike | RawQueueRegistrarFn,
   deps: Phase3ProcessorDeps,
 ): readonly string[] {
+  const register: RawQueueRegistrarFn =
+    typeof hostOrRegister === 'function'
+      ? hostOrRegister
+      : (queueName, handler, opts) => {
+          hostOrRegister.registerRawQueueProcessor(queueName, handler, opts);
+        };
+  const concurrencyByQueue = new Map<string, number>(
+    PHASE3_PROCESSOR_SPECS.map((s) => [s.queueName, s.concurrency]),
+  );
+
   register(
     VISIT_REMINDER_QUEUE_NAME,
     (payload, ctx) =>
@@ -439,7 +491,7 @@ export function registerPhase3Processors(
         ...deps.visitReminder,
         logger: deps.visitReminder.logger ?? ctx.logger,
       }),
-    { concurrency: 2 },
+    { concurrency: concurrencyByQueue.get(VISIT_REMINDER_QUEUE_NAME) ?? 2 },
   );
   register(
     AUTO_ANSWER_QA_QUEUE_NAME,
@@ -448,7 +500,7 @@ export function registerPhase3Processors(
         ...deps.autoAnswerQa,
         logger: deps.autoAnswerQa.logger ?? ctx.logger,
       }),
-    { concurrency: 4 },
+    { concurrency: concurrencyByQueue.get(AUTO_ANSWER_QA_QUEUE_NAME) ?? 4 },
   );
   register(
     KYC_RETENTION_QUEUE_NAME,
@@ -457,7 +509,7 @@ export function registerPhase3Processors(
         ...deps.kycRetention,
         logger: deps.kycRetention.logger ?? ctx.logger,
       }),
-    { concurrency: 1 },
+    { concurrency: concurrencyByQueue.get(KYC_RETENTION_QUEUE_NAME) ?? 1 },
   );
   return PHASE3_PROCESSOR_SPECS.map((s) => s.queueName);
 }
@@ -692,6 +744,75 @@ export class WorkerHost {
     });
 
     this.registerWorker(validatedQueue, bullWorker);
+    return bullWorker;
+  }
+
+  /**
+   * Creates and registers a live BullMQ `Worker` for custom/Phase 3 queue names whose
+   * Zod payload validation runs inside the processor handler (`visit.reminder`,
+   * `qa.auto_answer`, `kyc.retention`), preserving Upstash Redis settings, 7-day DLQ
+   * telemetry, OTel child logger propagation, and 25-second `SIGTERM` drain.
+   */
+  public registerRawQueueProcessor<TPayload = unknown, TResult = unknown>(
+    queueName: string,
+    handler: (
+      payload: TPayload,
+      ctx: {
+        readonly queueName: string;
+        readonly job: Job<TPayload>;
+        readonly logger: Logger;
+        readonly trace: WorkerJobTraceContext;
+      },
+    ) => Promise<TResult>,
+    workerOptions?: Omit<WorkerOptions, 'connection' | 'removeOnComplete' | 'removeOnFail'> & {
+      readonly removeOnComplete?: WorkerOptions['removeOnComplete'];
+      readonly removeOnFail?: WorkerOptions['removeOnFail'];
+    },
+  ): Worker<TPayload, TResult> {
+    const trimmedQueue = queueName.trim();
+    if (trimmedQueue.length === 0) {
+      throw new Error('Queue name must be non-empty');
+    }
+    if (!this.redisUrl) {
+      throw new Error(
+        `WorkerHost requires options.redisUrl to instantiate BullMQ Worker for "${trimmedQueue}"`,
+      );
+    }
+
+    const connection = buildWorkerRedisOptions(this.redisUrl, {
+      connectionName: `sellox-worker:${trimmedQueue}`,
+      lazyConnect: false,
+    }) as unknown as ConnectionOptions;
+
+    const processor: Processor<TPayload, TResult> = async (job) => {
+      const { logger: jobLogger, trace } = createJobLogger(this.logger, job, trimmedQueue);
+      const startedAt = Date.now();
+
+      jobLogger.info('Starting BullMQ job execution');
+      const result = await handler(job.data, {
+        queueName: trimmedQueue,
+        job,
+        logger: jobLogger,
+        trace,
+      });
+      jobLogger.info({ durationMs: Date.now() - startedAt }, 'Completed BullMQ job execution');
+      return result;
+    };
+
+    const bullWorker = new Worker<TPayload, TResult>(trimmedQueue, processor, {
+      ...workerOptions,
+      connection,
+      removeOnComplete: workerOptions?.removeOnComplete ?? {
+        age: WORKER_COMPLETED_RETENTION_SECONDS,
+        count: WORKER_COMPLETED_MAX_COUNT,
+      },
+      removeOnFail: workerOptions?.removeOnFail ?? {
+        age: WORKER_DLQ_RETENTION_SECONDS,
+        count: WORKER_DLQ_MAX_COUNT,
+      },
+    });
+
+    this.registerWorker(trimmedQueue, bullWorker);
     return bullWorker;
   }
 
@@ -1020,21 +1141,57 @@ const isMainModule =
   fileURLToPath(import.meta.url) === process.argv[1];
 
 /**
- * Production entrypoint: bootstraps the runtime and registers the processors that have production
- * repositories. The remaining `registerPhase1/2/3Processors` queues still need theirs.
+ * Production entrypoint: bootstraps the runtime, builds Prisma/Redis/S3/FCM/Intelligence
+ * repositories & downstream BullMQ producers, registers all 19 Phase 1–3 queue consumers,
+ * and idempotently registers singleton BullMQ cron schedulers.
  */
 export function startWorkers(rawEnv: NodeJS.ProcessEnv = process.env): BootstrappedWorkerRuntime {
-  const runtime = bootstrapWorkerRuntime(rawEnv, { onCleanup: disconnectDb });
-  registerMediaProcessor(runtime.host, {
-    s3: runtime.s3,
-    // Prisma's `update` type only includes `listing` when the call's `select` is known statically.
-    repo: createPrismaMediaProcessRepository(
-      getPrismaClient() as unknown as PrismaMediaProcessClientLike,
-    ),
+  const state: { workerDeps?: ProductionWorkerDepsBundle } = {};
+  const runtime = bootstrapWorkerRuntime(rawEnv, {
+    onCleanup: async () => {
+      await state.workerDeps?.close();
+      await disconnectDb();
+    },
   });
+
+  const workerDeps = buildProductionWorkerDeps({
+    env: runtime.env,
+    s3: runtime.s3,
+    prisma: getPrismaClient(),
+    socketEmitter: runtime.socketEmitter,
+    emitterRedis: runtime.emitterRedis,
+    logger: runtime.logger,
+  });
+  state.workerDeps = workerDeps;
+
+  registerPhase1Processors(runtime.host, workerDeps.phase1);
+  registerPhase2Processors(runtime.host, workerDeps.phase2);
+  registerPhase3Processors(runtime.host, workerDeps.phase3);
+
+  void workerDeps
+    .registerCronSchedulers()
+    .then((schedulers) => {
+      runtime.logger.info(
+        {
+          schedulerCount: schedulers.length,
+          schedulers: schedulers.map((s) => s.schedulerId),
+        },
+        'Registered singleton BullMQ cron schedulers',
+      );
+    })
+    .catch((err: unknown) => {
+      runtime.logger.warn(
+        { err },
+        'Failed to register singleton BullMQ cron schedulers during startup; workers remain active',
+      );
+    });
+
   runtime.logger.info(
-    { queues: runtime.host.listRegisteredQueues() },
-    'sellox-workers consuming queues',
+    {
+      queueCount: runtime.host.listRegisteredQueues().length,
+      queues: runtime.host.listRegisteredQueues(),
+    },
+    'sellox-workers consuming all 19 Phase 1-3 queues',
   );
   return runtime;
 }
