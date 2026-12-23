@@ -707,11 +707,133 @@ describe('@sellox/contracts — Phase 0 DTOs & Deterministic OpenAPI 3.1 (P0-CNT
         );
       }
 
+      const expectedPhase2To4Paths = [
+        // Phase 2
+        '/v1/conversations/{id}/offers',
+        '/v1/offers/{id}/accept',
+        '/v1/offers/{id}/decline',
+        '/v1/offers/{id}/counter',
+        '/v1/offers/{id}/withdraw',
+        '/v1/conversations/{id}/call',
+        '/v1/listings/{id}/questions',
+        '/v1/questions/{id}/answer',
+        '/v1/intel/price-estimate',
+        '/v1/intel/price-trend',
+        '/v1/map/heatmap',
+        '/v1/listings/{id}/price-insight',
+        '/v1/ai/listing-draft',
+        '/v1/ai/jobs/{id}',
+        '/v1/ai/chat',
+        '/v1/search/image',
+        '/v1/agent-actions',
+        '/v1/agent-actions/{id}',
+        '/v1/agent-actions/{id}/approve',
+        '/v1/agent-actions/{id}/reject',
+        '/v1/boosts/plans',
+        '/v1/boosts/checkout',
+        '/v1/me/boosts',
+        '/v1/payments/webhook',
+        '/v1/me/mcp-clients',
+        '/v1/me/mcp-clients/{clientId}',
+        // Phase 3
+        '/v1/conversations/{id}/visits',
+        '/v1/visits/{id}/confirm',
+        '/v1/visits/{id}/reschedule',
+        '/v1/visits/{id}/cancel',
+        '/v1/visits/{id}/complete',
+        '/v1/safe-meet-spots',
+        '/v1/conversations/{id}/review',
+        '/v1/reviews/{id}',
+        '/v1/users/{id}/reviews',
+        '/v1/me/analytics',
+        '/v1/me/appeals',
+        '/v1/listings/batch-draft',
+        '/v1/verification/govt-id/init',
+        '/v1/verification/govt-id/status',
+        '/v1/me/mcp-client-policies',
+        '/v1/me/mcp-client-policies/{clientId}',
+        '/v1/admin/appeals',
+        '/v1/admin/appeals/{id}/decide',
+        '/v1/admin/localities/{id}',
+        '/v1/admin/categories/{key}/schema',
+        '/v1/admin/mcp-usage',
+        '/v1/admin/api-tokens/{id}',
+        // Phase 4
+        '/v1/me/public-api-keys',
+        '/v1/me/public-api-keys/{id}',
+        '/v1/partners/quotes',
+        '/v1/partners/bookings',
+        '/v1/listings/{id}/inspection',
+        '/v1/reservations',
+        '/v1/reservations/{id}',
+        '/v1/reservations/{id}/capture',
+        '/v1/reservations/{id}/release',
+        '/v1/reservations/{id}/refund',
+      ];
+
+      for (const expectedPath of expectedPhase2To4Paths) {
+        expect(paths, `Missing Phase 2-4 OpenAPI path ${expectedPath}`).toContain(
+          expectedPath,
+        );
+      }
+
       // Verify OpenAPI component schemas for public listing/seller DTOs also contain zero private location/PII properties
       const schemas = (doc.components?.schemas ?? {}) as Record<
         string,
         { properties?: Record<string, unknown> }
       >;
+
+      const expectedPhase2To4Schemas = [
+        'CreateOfferRequest',
+        'OfferActionResponse',
+        'MaskedCallStatus',
+        'MaskedCallResponse',
+        'ListingQuestionDto',
+        'PriceInsightDto',
+        'PriceEstimateResponse',
+        'PriceTrendResponse',
+        'HeatmapMetric',
+        'HeatmapResponse',
+        'AiDraftJobDto',
+        'AiChatRequest',
+        'AiChatSseEventDto',
+        'ImageSearchResponse',
+        'AgentActionDto',
+        'BoostPlanDto',
+        'BoostCheckoutResponse',
+        'ConnectedOAuthClientDto',
+        'SafeMeetSpotType',
+        'SafeMeetSpotDto',
+        'VisitDto',
+        'DealReviewTag',
+        'DealReviewDto',
+        'ModerationAppealDto',
+        'BatchCreateListingDraftsRequest',
+        'McpClientApprovalRule',
+        'McpClientPolicyDto',
+        'SellerAnalyticsWindow',
+        'SellerFunnelAnalyticsDto',
+        'GovtIdDocumentType',
+        'GovtIdVerificationStatusDto',
+        'AdminLocalityDto',
+        'AdminMcpUsageResponse',
+        'PublicApiTier',
+        'PublicApiKeyDto',
+        'PublicListingDto',
+        'PartnerType',
+        'PartnerQuoteDto',
+        'PartnerBookingDto',
+        'ListingInspectionStatusDto',
+        'ReservationHoldStatus',
+        'ReservationHoldDto',
+      ];
+
+      for (const schemaName of expectedPhase2To4Schemas) {
+        expect(
+          schemas[schemaName],
+          `Missing Phase 2-4 component schema ${schemaName}`,
+        ).toBeDefined();
+      }
       for (const publicSchemaName of ['ListingCardDto', 'ListingDetailDto']) {
         const props = Object.keys(schemas[publicSchemaName]?.properties ?? {});
         expect(props).toContain('publicPoint');

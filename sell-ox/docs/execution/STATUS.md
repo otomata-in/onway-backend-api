@@ -1,8 +1,8 @@
 # Sell-Ox — Live Execution Status Board (`STATUS.md`)
 
-> **Current Gate:** `All 4 Roadmap Phases (Phases 0–4, Waves W0–W12) Code-Complete & Verified (37/37 Turbo tasks across 12 packages + Flutter 0 issues)`  
+> **Current Gate:** `All 4 Roadmap Phases (Phases 0–4, Waves W0–W12) 100% Green: 49/49 Turbo Tasks (build/typecheck/lint/test across 12 TS packages) + Flutter 0 issues / 282/282 tests + OpenAPI/Dart Synced`  
 > **Active Wave:** `CI / External Hardware & Legal Sign-Offs Only (k6, gitleaks CLI, oasdiff CLI, Patrol emulator, Lighthouse CLI, RBI PA sign-off)`  
-> **Last Updated:** `2026-12-22`  
+> **Last Updated:** `2026-12-23`  
 > **Authoritative Backlog:** [../15_WORK_BREAKDOWN.md](../15_WORK_BREAKDOWN.md)  
 > **Decision Ledger:** [./DECISIONS.md](./DECISIONS.md)  
 > **Handoff Template & Artifacts:** [./HANDOFFS/README.md](./HANDOFFS/README.md)
@@ -191,9 +191,9 @@ The **Lead / Architect Agent** maintains this board at every wave kickoff and wa
 |---|---|---|---|
 | **`W7a` (6/6)** | `P2-CNTR-01`, `P2-DB-01`, `P2-DOM-01`, `P2-DOM-02`, `P2-INT-01`, `P2-INT-02` | `DONE` | Contracts `84/84`, DB `phase2_queries` `13/13`, Domain `263/263` (`98.38%` branch cov on new machines), Intelligence `96/96` (incl. `gemini_phase2.test.ts` `11/11`) |
 | **`W7b` (14/14)** | `P2-API-01..06`, `P2-WRK-01..05`, `P2-MCP-01..03` | `DONE` | API `81/81` (incl. `p2_core_apis` `8/8`, `p2_ai_hitl_boosts_apis` `6/6`), Workers `49/49`, MCP `56/56` (OAuth 2.1 PKCE `S256` `8/8`, P2 tools/resources/HITL `6/6`, zero Fastify/BullMQ imports) |
-| **`W8a` (10/11)** | `P2-APP-01..10` + `app_router.dart` (`/assistant`, `/inbox/agent-actions`) | `DONE` | Flutter `flutter analyze` `0` issues, `flutter test` `262/262` passed (`merge-arb.py --check --strict` **`268`** bilingual keys OK, `l10n_arb_parity_test.dart` `6/6`) |
+| **`W8a` (11/11)** | `P2-CNTR-02`, `P2-APP-01..10` + `app_router.dart` (`/assistant`, `/inbox/agent-actions`) | `DONE` | `openapi.json` (**125 paths, 397 schemas**) + Dart codegen (**127 enums, 299 DTOs**); Flutter `flutter analyze` `0` issues, `flutter test` **`282/282`** passed (`268` bilingual ARB keys OK); `oasdiff` CLI deferred to CI |
 | **`W8b` Wiring & Security** | `P2-WIRING` (17 API routes + 7 worker processors), `P2-SEC-01`, `P2-QA-01` | `DONE` | `boot_wiring` `3/3`, `wiring` `6/6`, `red_team_injection` `8/8`, `p2_webhooks_ssrf` + `p2_races` `6/6`; see [PHASE2_GATE_REPORT.md](./PHASE2_GATE_REPORT.md) |
-| **Deferred / CI (`W8`)** | `P2-CNTR-02` (`oasdiff`), `P2-QA-02..06` (expanded evals, Patrol E2E, goldens, `k6` 50k load) | `NOT_STARTED` | `k6`, `gitleaks`, `oasdiff`, and Android emulator are not installed on this host |
+| **Deferred / CI (`W8`)** | `P2-QA-02..06` (expanded evals, Patrol E2E, goldens, `k6` 50k load) | `NOT_STARTED` | `k6`, `gitleaks`, `oasdiff`, and Android emulator are not installed on this host |
 
 
 ---

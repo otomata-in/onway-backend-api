@@ -182,7 +182,8 @@ describe('Phase 1 OpenAPI registration', () => {
     for (const [name, schema] of Object.entries(doc.components.schemas)) {
       // NL parse echoes a geocoded public locality the user typed, not a listing location.
       if (name === 'NlParsedFiltersDto') continue;
-      if (/(Body|Query|Param)$/.test(name)) continue;
+      // Skip request input schemas (e.g. CreateListingDraftBody, BatchListingDraftItem).
+      if (/(Body|Request|Query|Param)$/.test(name) || name === 'BatchListingDraftItem') continue;
       const props = new Set<string>();
       collectPropertyNames(schema, props);
       for (const p of props) {

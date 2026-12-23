@@ -80,6 +80,204 @@ enum AgentActionStatus {
   };
 }
 
+enum AiChatDoneEventDataFinishReason {
+  @JsonValue('stop')
+  stop('stop'),
+  @JsonValue('length')
+  length('length'),
+  @JsonValue('tool_wait')
+  toolWait('tool_wait'),
+  @JsonValue('cancelled')
+  cancelled('cancelled'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const AiChatDoneEventDataFinishReason(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == AiChatDoneEventDataFinishReason.unknown;
+
+  String toJson() => wireValue;
+
+  static AiChatDoneEventDataFinishReason fromJson(Object? raw) => switch (raw) {
+    'stop' => AiChatDoneEventDataFinishReason.stop,
+    'length' => AiChatDoneEventDataFinishReason.length,
+    'tool_wait' => AiChatDoneEventDataFinishReason.toolWait,
+    'cancelled' => AiChatDoneEventDataFinishReason.cancelled,
+    _ => AiChatDoneEventDataFinishReason.unknown,
+  };
+}
+
+enum AiChatDoneEventEvent {
+  @JsonValue('done')
+  done('done'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const AiChatDoneEventEvent(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == AiChatDoneEventEvent.unknown;
+
+  String toJson() => wireValue;
+
+  static AiChatDoneEventEvent fromJson(Object? raw) => switch (raw) {
+    'done' => AiChatDoneEventEvent.done,
+    _ => AiChatDoneEventEvent.unknown,
+  };
+}
+
+enum AiChatErrorEventEvent {
+  @JsonValue('error')
+  error('error'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const AiChatErrorEventEvent(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == AiChatErrorEventEvent.unknown;
+
+  String toJson() => wireValue;
+
+  static AiChatErrorEventEvent fromJson(Object? raw) => switch (raw) {
+    'error' => AiChatErrorEventEvent.error,
+    _ => AiChatErrorEventEvent.unknown,
+  };
+}
+
+enum AiChatHitlConfirmEventEvent {
+  @JsonValue('hitl_confirm')
+  hitlConfirm('hitl_confirm'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const AiChatHitlConfirmEventEvent(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == AiChatHitlConfirmEventEvent.unknown;
+
+  String toJson() => wireValue;
+
+  static AiChatHitlConfirmEventEvent fromJson(Object? raw) => switch (raw) {
+    'hitl_confirm' => AiChatHitlConfirmEventEvent.hitlConfirm,
+    _ => AiChatHitlConfirmEventEvent.unknown,
+  };
+}
+
+enum AiChatListingCardsEventEvent {
+  @JsonValue('listing_cards')
+  listingCards('listing_cards'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const AiChatListingCardsEventEvent(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == AiChatListingCardsEventEvent.unknown;
+
+  String toJson() => wireValue;
+
+  static AiChatListingCardsEventEvent fromJson(Object? raw) => switch (raw) {
+    'listing_cards' => AiChatListingCardsEventEvent.listingCards,
+    _ => AiChatListingCardsEventEvent.unknown,
+  };
+}
+
+enum AiChatRole {
+  @JsonValue('user')
+  user('user'),
+  @JsonValue('assistant')
+  assistant('assistant'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const AiChatRole(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == AiChatRole.unknown;
+
+  String toJson() => wireValue;
+
+  static AiChatRole fromJson(Object? raw) => switch (raw) {
+    'user' => AiChatRole.user,
+    'assistant' => AiChatRole.assistant,
+    _ => AiChatRole.unknown,
+  };
+}
+
+enum AiChatTextDeltaEventEvent {
+  @JsonValue('text_delta')
+  textDelta('text_delta'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const AiChatTextDeltaEventEvent(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == AiChatTextDeltaEventEvent.unknown;
+
+  String toJson() => wireValue;
+
+  static AiChatTextDeltaEventEvent fromJson(Object? raw) => switch (raw) {
+    'text_delta' => AiChatTextDeltaEventEvent.textDelta,
+    _ => AiChatTextDeltaEventEvent.unknown,
+  };
+}
+
+enum AiChatToolCallEventDataStatus {
+  @JsonValue('STARTED')
+  started('STARTED'),
+  @JsonValue('SUCCEEDED')
+  succeeded('SUCCEEDED'),
+  @JsonValue('FAILED')
+  failed('FAILED'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const AiChatToolCallEventDataStatus(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == AiChatToolCallEventDataStatus.unknown;
+
+  String toJson() => wireValue;
+
+  static AiChatToolCallEventDataStatus fromJson(Object? raw) => switch (raw) {
+    'STARTED' => AiChatToolCallEventDataStatus.started,
+    'SUCCEEDED' => AiChatToolCallEventDataStatus.succeeded,
+    'FAILED' => AiChatToolCallEventDataStatus.failed,
+    _ => AiChatToolCallEventDataStatus.unknown,
+  };
+}
+
+enum AiChatToolCallEventEvent {
+  @JsonValue('tool_call')
+  toolCall('tool_call'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const AiChatToolCallEventEvent(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == AiChatToolCallEventEvent.unknown;
+
+  String toJson() => wireValue;
+
+  static AiChatToolCallEventEvent fromJson(Object? raw) => switch (raw) {
+    'tool_call' => AiChatToolCallEventEvent.toolCall,
+    _ => AiChatToolCallEventEvent.unknown,
+  };
+}
+
 enum AiJobStatus {
   @JsonValue('QUEUED')
   queued('QUEUED'),
@@ -135,6 +333,32 @@ enum AiJobType {
     'IMAGE_EMBED' => AiJobType.imageEmbed,
     'TEXT_EMBED' => AiJobType.textEmbed,
     _ => AiJobType.unknown,
+  };
+}
+
+enum AiQualityWarningSeverity {
+  @JsonValue('INFO')
+  info('INFO'),
+  @JsonValue('WARNING')
+  warning('WARNING'),
+  @JsonValue('ERROR')
+  error('ERROR'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const AiQualityWarningSeverity(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == AiQualityWarningSeverity.unknown;
+
+  String toJson() => wireValue;
+
+  static AiQualityWarningSeverity fromJson(Object? raw) => switch (raw) {
+    'INFO' => AiQualityWarningSeverity.info,
+    'WARNING' => AiQualityWarningSeverity.warning,
+    'ERROR' => AiQualityWarningSeverity.error,
+    _ => AiQualityWarningSeverity.unknown,
   };
 }
 
@@ -248,6 +472,32 @@ enum AppealStatus {
   };
 }
 
+enum AppealableModerationActionType {
+  @JsonValue('REJECT')
+  reject('REJECT'),
+  @JsonValue('REMOVE')
+  remove('REMOVE'),
+  @JsonValue('SUSPEND_USER')
+  suspendUser('SUSPEND_USER'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const AppealableModerationActionType(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == AppealableModerationActionType.unknown;
+
+  String toJson() => wireValue;
+
+  static AppealableModerationActionType fromJson(Object? raw) => switch (raw) {
+    'REJECT' => AppealableModerationActionType.reject,
+    'REMOVE' => AppealableModerationActionType.remove,
+    'SUSPEND_USER' => AppealableModerationActionType.suspendUser,
+    _ => AppealableModerationActionType.unknown,
+  };
+}
+
 enum AuthProvider {
   @JsonValue('PHONE')
   phone('PHONE'),
@@ -268,6 +518,72 @@ enum AuthProvider {
     'PHONE' => AuthProvider.phone,
     'GOOGLE' => AuthProvider.google,
     _ => AuthProvider.unknown,
+  };
+}
+
+enum BatchDraftCreatedItemDtoStatus {
+  @JsonValue('DRAFT')
+  draft('DRAFT'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const BatchDraftCreatedItemDtoStatus(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == BatchDraftCreatedItemDtoStatus.unknown;
+
+  String toJson() => wireValue;
+
+  static BatchDraftCreatedItemDtoStatus fromJson(Object? raw) => switch (raw) {
+    'DRAFT' => BatchDraftCreatedItemDtoStatus.draft,
+    _ => BatchDraftCreatedItemDtoStatus.unknown,
+  };
+}
+
+enum BatchDraftSource {
+  @JsonValue('CSV_IMPORT')
+  csvImport('CSV_IMPORT'),
+  @JsonValue('MCP_BATCH')
+  mcpBatch('MCP_BATCH'),
+  @JsonValue('DEALER_API')
+  dealerApi('DEALER_API'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const BatchDraftSource(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == BatchDraftSource.unknown;
+
+  String toJson() => wireValue;
+
+  static BatchDraftSource fromJson(Object? raw) => switch (raw) {
+    'CSV_IMPORT' => BatchDraftSource.csvImport,
+    'MCP_BATCH' => BatchDraftSource.mcpBatch,
+    'DEALER_API' => BatchDraftSource.dealerApi,
+    _ => BatchDraftSource.unknown,
+  };
+}
+
+enum BoostCheckoutResponseCurrency {
+  @JsonValue('INR')
+  inr('INR'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const BoostCheckoutResponseCurrency(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == BoostCheckoutResponseCurrency.unknown;
+
+  String toJson() => wireValue;
+
+  static BoostCheckoutResponseCurrency fromJson(Object? raw) => switch (raw) {
+    'INR' => BoostCheckoutResponseCurrency.inr,
+    _ => BoostCheckoutResponseCurrency.unknown,
   };
 }
 
@@ -489,6 +805,38 @@ enum ConversationStatus {
   };
 }
 
+enum DealReviewTag {
+  @JsonValue('PUNCTUAL')
+  punctual('PUNCTUAL'),
+  @JsonValue('FAIR_PRICE')
+  fairPrice('FAIR_PRICE'),
+  @JsonValue('ITEM_AS_DESCRIBED')
+  itemAsDescribed('ITEM_AS_DESCRIBED'),
+  @JsonValue('RESPONSIVE')
+  responsive('RESPONSIVE'),
+  @JsonValue('POLITE')
+  polite('POLITE'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const DealReviewTag(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == DealReviewTag.unknown;
+
+  String toJson() => wireValue;
+
+  static DealReviewTag fromJson(Object? raw) => switch (raw) {
+    'PUNCTUAL' => DealReviewTag.punctual,
+    'FAIR_PRICE' => DealReviewTag.fairPrice,
+    'ITEM_AS_DESCRIBED' => DealReviewTag.itemAsDescribed,
+    'RESPONSIVE' => DealReviewTag.responsive,
+    'POLITE' => DealReviewTag.polite,
+    _ => DealReviewTag.unknown,
+  };
+}
+
 enum DealStage {
   @JsonValue('ENQUIRY')
   enquiry('ENQUIRY'),
@@ -667,6 +1015,52 @@ enum GeoPolygonType {
   };
 }
 
+enum GovtIdDocumentType {
+  @JsonValue('DIGILOCKER')
+  digilocker('DIGILOCKER'),
+  @JsonValue('DRIVING_LICENSE')
+  drivingLicense('DRIVING_LICENSE'),
+  @JsonValue('PASSPORT')
+  passport('PASSPORT'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const GovtIdDocumentType(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == GovtIdDocumentType.unknown;
+
+  String toJson() => wireValue;
+
+  static GovtIdDocumentType fromJson(Object? raw) => switch (raw) {
+    'DIGILOCKER' => GovtIdDocumentType.digilocker,
+    'DRIVING_LICENSE' => GovtIdDocumentType.drivingLicense,
+    'PASSPORT' => GovtIdDocumentType.passport,
+    _ => GovtIdDocumentType.unknown,
+  };
+}
+
+enum GovtIdVerificationStatusDtoType {
+  @JsonValue('GOVT_ID')
+  govtId('GOVT_ID'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const GovtIdVerificationStatusDtoType(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == GovtIdVerificationStatusDtoType.unknown;
+
+  String toJson() => wireValue;
+
+  static GovtIdVerificationStatusDtoType fromJson(Object? raw) => switch (raw) {
+    'GOVT_ID' => GovtIdVerificationStatusDtoType.govtId,
+    _ => GovtIdVerificationStatusDtoType.unknown,
+  };
+}
+
 enum GrievanceCategory {
   @JsonValue('IT_RULES_TAKEDOWN')
   itRulesTakedown('IT_RULES_TAKEDOWN'),
@@ -757,6 +1151,38 @@ enum HealthStatusValue {
   };
 }
 
+enum HeatmapMetric {
+  @JsonValue('MEDIAN_PRICE')
+  medianPrice('MEDIAN_PRICE'),
+  @JsonValue('PRICE_PER_SQFT')
+  pricePerSqft('PRICE_PER_SQFT'),
+  @JsonValue('PRICE_PER_CENT')
+  pricePerCent('PRICE_PER_CENT'),
+  @JsonValue('LISTING_DENSITY')
+  listingDensity('LISTING_DENSITY'),
+  @JsonValue('DEMAND_INDEX')
+  demandIndex('DEMAND_INDEX'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const HeatmapMetric(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == HeatmapMetric.unknown;
+
+  String toJson() => wireValue;
+
+  static HeatmapMetric fromJson(Object? raw) => switch (raw) {
+    'MEDIAN_PRICE' => HeatmapMetric.medianPrice,
+    'PRICE_PER_SQFT' => HeatmapMetric.pricePerSqft,
+    'PRICE_PER_CENT' => HeatmapMetric.pricePerCent,
+    'LISTING_DENSITY' => HeatmapMetric.listingDensity,
+    'DEMAND_INDEX' => HeatmapMetric.demandIndex,
+    _ => HeatmapMetric.unknown,
+  };
+}
+
 enum IdempotencyStatus {
   @JsonValue('IN_PROGRESS')
   inProgress('IN_PROGRESS'),
@@ -780,6 +1206,55 @@ enum IdempotencyStatus {
     'COMPLETED' => IdempotencyStatus.completed,
     'FAILED' => IdempotencyStatus.failed,
     _ => IdempotencyStatus.unknown,
+  };
+}
+
+enum InspectionPartnerType {
+  @JsonValue('VEHICLE_INSPECTION')
+  vehicleInspection('VEHICLE_INSPECTION'),
+  @JsonValue('PROPERTY_LEGAL_CHECK')
+  propertyLegalCheck('PROPERTY_LEGAL_CHECK'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const InspectionPartnerType(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == InspectionPartnerType.unknown;
+
+  String toJson() => wireValue;
+
+  static InspectionPartnerType fromJson(Object? raw) => switch (raw) {
+    'VEHICLE_INSPECTION' => InspectionPartnerType.vehicleInspection,
+    'PROPERTY_LEGAL_CHECK' => InspectionPartnerType.propertyLegalCheck,
+    _ => InspectionPartnerType.unknown,
+  };
+}
+
+enum InspectionVerdict {
+  @JsonValue('PASS')
+  pass('PASS'),
+  @JsonValue('PASS_WITH_ADVISORIES')
+  passWithAdvisories('PASS_WITH_ADVISORIES'),
+  @JsonValue('FAIL')
+  fail('FAIL'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const InspectionVerdict(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == InspectionVerdict.unknown;
+
+  String toJson() => wireValue;
+
+  static InspectionVerdict fromJson(Object? raw) => switch (raw) {
+    'PASS' => InspectionVerdict.pass,
+    'PASS_WITH_ADVISORIES' => InspectionVerdict.passWithAdvisories,
+    'FAIL' => InspectionVerdict.fail,
+    _ => InspectionVerdict.unknown,
   };
 }
 
@@ -835,6 +1310,26 @@ enum Language {
     'en' => Language.en,
     'ml' => Language.ml,
     _ => Language.unknown,
+  };
+}
+
+enum ListingInspectionStatusDtoBadgeLabel {
+  @JsonValue('Inspected')
+  inspected('Inspected'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const ListingInspectionStatusDtoBadgeLabel(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == ListingInspectionStatusDtoBadgeLabel.unknown;
+
+  String toJson() => wireValue;
+
+  static ListingInspectionStatusDtoBadgeLabel fromJson(Object? raw) => switch (raw) {
+    'Inspected' => ListingInspectionStatusDtoBadgeLabel.inspected,
+    _ => ListingInspectionStatusDtoBadgeLabel.unknown,
   };
 }
 
@@ -960,6 +1455,38 @@ enum LocationPrecision {
   };
 }
 
+enum MaskedCallStatus {
+  @JsonValue('INITIATED')
+  initiated('INITIATED'),
+  @JsonValue('RINGING')
+  ringing('RINGING'),
+  @JsonValue('CONNECTED')
+  connected('CONNECTED'),
+  @JsonValue('ENDED')
+  ended('ENDED'),
+  @JsonValue('FAILED')
+  failed('FAILED'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const MaskedCallStatus(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == MaskedCallStatus.unknown;
+
+  String toJson() => wireValue;
+
+  static MaskedCallStatus fromJson(Object? raw) => switch (raw) {
+    'INITIATED' => MaskedCallStatus.initiated,
+    'RINGING' => MaskedCallStatus.ringing,
+    'CONNECTED' => MaskedCallStatus.connected,
+    'ENDED' => MaskedCallStatus.ended,
+    'FAILED' => MaskedCallStatus.failed,
+    _ => MaskedCallStatus.unknown,
+  };
+}
+
 enum McpAuditStatus {
   @JsonValue('OK')
   ok('OK'),
@@ -992,6 +1519,32 @@ enum McpAuditStatus {
     'RATE_LIMITED' => McpAuditStatus.rateLimited,
     'FORBIDDEN' => McpAuditStatus.forbidden,
     _ => McpAuditStatus.unknown,
+  };
+}
+
+enum McpClientApprovalRule {
+  @JsonValue('ALWAYS_ASK')
+  alwaysAsk('ALWAYS_ASK'),
+  @JsonValue('ALLOW_LOW_RISK')
+  allowLowRisk('ALLOW_LOW_RISK'),
+  @JsonValue('NEVER_ALLOW')
+  neverAllow('NEVER_ALLOW'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const McpClientApprovalRule(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == McpClientApprovalRule.unknown;
+
+  String toJson() => wireValue;
+
+  static McpClientApprovalRule fromJson(Object? raw) => switch (raw) {
+    'ALWAYS_ASK' => McpClientApprovalRule.alwaysAsk,
+    'ALLOW_LOW_RISK' => McpClientApprovalRule.allowLowRisk,
+    'NEVER_ALLOW' => McpClientApprovalRule.neverAllow,
+    _ => McpClientApprovalRule.unknown,
   };
 }
 
@@ -1321,6 +1874,29 @@ enum ModerationActionType {
   };
 }
 
+enum ModerationAppealDecision {
+  @JsonValue('APPROVE_OVERTURN')
+  approveOverturn('APPROVE_OVERTURN'),
+  @JsonValue('REJECT_UPHOLD')
+  rejectUphold('REJECT_UPHOLD'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const ModerationAppealDecision(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == ModerationAppealDecision.unknown;
+
+  String toJson() => wireValue;
+
+  static ModerationAppealDecision fromJson(Object? raw) => switch (raw) {
+    'APPROVE_OVERTURN' => ModerationAppealDecision.approveOverturn,
+    'REJECT_UPHOLD' => ModerationAppealDecision.rejectUphold,
+    _ => ModerationAppealDecision.unknown,
+  };
+}
+
 enum ModerationQueueFilterKind {
   @JsonValue('ALL')
   all('ALL'),
@@ -1607,6 +2183,204 @@ enum NotificationType {
   };
 }
 
+enum OAuthAuthCodeTokenRequestGrantType {
+  @JsonValue('authorization_code')
+  authorizationCode('authorization_code'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const OAuthAuthCodeTokenRequestGrantType(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == OAuthAuthCodeTokenRequestGrantType.unknown;
+
+  String toJson() => wireValue;
+
+  static OAuthAuthCodeTokenRequestGrantType fromJson(Object? raw) => switch (raw) {
+    'authorization_code' => OAuthAuthCodeTokenRequestGrantType.authorizationCode,
+    _ => OAuthAuthCodeTokenRequestGrantType.unknown,
+  };
+}
+
+enum OAuthAuthorizeDecisionRequestCodeChallengeMethod {
+  @JsonValue('S256')
+  s256('S256'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const OAuthAuthorizeDecisionRequestCodeChallengeMethod(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == OAuthAuthorizeDecisionRequestCodeChallengeMethod.unknown;
+
+  String toJson() => wireValue;
+
+  static OAuthAuthorizeDecisionRequestCodeChallengeMethod fromJson(Object? raw) => switch (raw) {
+    'S256' => OAuthAuthorizeDecisionRequestCodeChallengeMethod.s256,
+    _ => OAuthAuthorizeDecisionRequestCodeChallengeMethod.unknown,
+  };
+}
+
+enum OAuthAuthorizeRequestResponseType {
+  @JsonValue('code')
+  code('code'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const OAuthAuthorizeRequestResponseType(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == OAuthAuthorizeRequestResponseType.unknown;
+
+  String toJson() => wireValue;
+
+  static OAuthAuthorizeRequestResponseType fromJson(Object? raw) => switch (raw) {
+    'code' => OAuthAuthorizeRequestResponseType.code,
+    _ => OAuthAuthorizeRequestResponseType.unknown,
+  };
+}
+
+enum OAuthAuthorizeResponseError {
+  @JsonValue('access_denied')
+  accessDenied('access_denied'),
+  @JsonValue('invalid_scope')
+  invalidScope('invalid_scope'),
+  @JsonValue('invalid_request')
+  invalidRequest('invalid_request'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const OAuthAuthorizeResponseError(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == OAuthAuthorizeResponseError.unknown;
+
+  String toJson() => wireValue;
+
+  static OAuthAuthorizeResponseError fromJson(Object? raw) => switch (raw) {
+    'access_denied' => OAuthAuthorizeResponseError.accessDenied,
+    'invalid_scope' => OAuthAuthorizeResponseError.invalidScope,
+    'invalid_request' => OAuthAuthorizeResponseError.invalidRequest,
+    _ => OAuthAuthorizeResponseError.unknown,
+  };
+}
+
+enum OAuthClientAuthMethod {
+  @JsonValue('none')
+  none('none'),
+  @JsonValue('client_secret_post')
+  clientSecretPost('client_secret_post'),
+  @JsonValue('client_secret_basic')
+  clientSecretBasic('client_secret_basic'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const OAuthClientAuthMethod(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == OAuthClientAuthMethod.unknown;
+
+  String toJson() => wireValue;
+
+  static OAuthClientAuthMethod fromJson(Object? raw) => switch (raw) {
+    'none' => OAuthClientAuthMethod.none,
+    'client_secret_post' => OAuthClientAuthMethod.clientSecretPost,
+    'client_secret_basic' => OAuthClientAuthMethod.clientSecretBasic,
+    _ => OAuthClientAuthMethod.unknown,
+  };
+}
+
+enum OAuthGrantType {
+  @JsonValue('authorization_code')
+  authorizationCode('authorization_code'),
+  @JsonValue('refresh_token')
+  refreshToken('refresh_token'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const OAuthGrantType(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == OAuthGrantType.unknown;
+
+  String toJson() => wireValue;
+
+  static OAuthGrantType fromJson(Object? raw) => switch (raw) {
+    'authorization_code' => OAuthGrantType.authorizationCode,
+    'refresh_token' => OAuthGrantType.refreshToken,
+    _ => OAuthGrantType.unknown,
+  };
+}
+
+enum OAuthRefreshTokenRequestGrantType {
+  @JsonValue('refresh_token')
+  refreshToken('refresh_token'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const OAuthRefreshTokenRequestGrantType(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == OAuthRefreshTokenRequestGrantType.unknown;
+
+  String toJson() => wireValue;
+
+  static OAuthRefreshTokenRequestGrantType fromJson(Object? raw) => switch (raw) {
+    'refresh_token' => OAuthRefreshTokenRequestGrantType.refreshToken,
+    _ => OAuthRefreshTokenRequestGrantType.unknown,
+  };
+}
+
+enum OAuthRevokeRequestTokenTypeHint {
+  @JsonValue('access_token')
+  accessToken('access_token'),
+  @JsonValue('refresh_token')
+  refreshToken('refresh_token'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const OAuthRevokeRequestTokenTypeHint(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == OAuthRevokeRequestTokenTypeHint.unknown;
+
+  String toJson() => wireValue;
+
+  static OAuthRevokeRequestTokenTypeHint fromJson(Object? raw) => switch (raw) {
+    'access_token' => OAuthRevokeRequestTokenTypeHint.accessToken,
+    'refresh_token' => OAuthRevokeRequestTokenTypeHint.refreshToken,
+    _ => OAuthRevokeRequestTokenTypeHint.unknown,
+  };
+}
+
+enum OAuthTokenResponseTokenType {
+  @JsonValue('Bearer')
+  bearer('Bearer'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const OAuthTokenResponseTokenType(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == OAuthTokenResponseTokenType.unknown;
+
+  String toJson() => wireValue;
+
+  static OAuthTokenResponseTokenType fromJson(Object? raw) => switch (raw) {
+    'Bearer' => OAuthTokenResponseTokenType.bearer,
+    _ => OAuthTokenResponseTokenType.unknown,
+  };
+}
+
 enum OfferStatus {
   @JsonValue('PENDING')
   pending('PENDING'),
@@ -1738,6 +2512,166 @@ enum ParsedSearchChipKind {
   };
 }
 
+enum PartnerBookingStatus {
+  @JsonValue('QUOTE_ISSUED')
+  quoteIssued('QUOTE_ISSUED'),
+  @JsonValue('BOOKING_REQUESTED')
+  bookingRequested('BOOKING_REQUESTED'),
+  @JsonValue('CONFIRMED')
+  confirmed('CONFIRMED'),
+  @JsonValue('ASSIGNED')
+  assigned('ASSIGNED'),
+  @JsonValue('IN_PROGRESS')
+  inProgress('IN_PROGRESS'),
+  @JsonValue('COMPLETED')
+  completed('COMPLETED'),
+  @JsonValue('CANCELLED')
+  cancelled('CANCELLED'),
+  @JsonValue('SLA_BREACHED')
+  slaBreached('SLA_BREACHED'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const PartnerBookingStatus(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == PartnerBookingStatus.unknown;
+
+  String toJson() => wireValue;
+
+  static PartnerBookingStatus fromJson(Object? raw) => switch (raw) {
+    'QUOTE_ISSUED' => PartnerBookingStatus.quoteIssued,
+    'BOOKING_REQUESTED' => PartnerBookingStatus.bookingRequested,
+    'CONFIRMED' => PartnerBookingStatus.confirmed,
+    'ASSIGNED' => PartnerBookingStatus.assigned,
+    'IN_PROGRESS' => PartnerBookingStatus.inProgress,
+    'COMPLETED' => PartnerBookingStatus.completed,
+    'CANCELLED' => PartnerBookingStatus.cancelled,
+    'SLA_BREACHED' => PartnerBookingStatus.slaBreached,
+    _ => PartnerBookingStatus.unknown,
+  };
+}
+
+enum PartnerSlaStatus {
+  @JsonValue('ON_TRACK')
+  onTrack('ON_TRACK'),
+  @JsonValue('AT_RISK')
+  atRisk('AT_RISK'),
+  @JsonValue('BREACHED')
+  breached('BREACHED'),
+  @JsonValue('MET')
+  met('MET'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const PartnerSlaStatus(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == PartnerSlaStatus.unknown;
+
+  String toJson() => wireValue;
+
+  static PartnerSlaStatus fromJson(Object? raw) => switch (raw) {
+    'ON_TRACK' => PartnerSlaStatus.onTrack,
+    'AT_RISK' => PartnerSlaStatus.atRisk,
+    'BREACHED' => PartnerSlaStatus.breached,
+    'MET' => PartnerSlaStatus.met,
+    _ => PartnerSlaStatus.unknown,
+  };
+}
+
+enum PartnerType {
+  @JsonValue('MOVERS')
+  movers('MOVERS'),
+  @JsonValue('VEHICLE_INSPECTION')
+  vehicleInspection('VEHICLE_INSPECTION'),
+  @JsonValue('PROPERTY_LEGAL_CHECK')
+  propertyLegalCheck('PROPERTY_LEGAL_CHECK'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const PartnerType(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == PartnerType.unknown;
+
+  String toJson() => wireValue;
+
+  static PartnerType fromJson(Object? raw) => switch (raw) {
+    'MOVERS' => PartnerType.movers,
+    'VEHICLE_INSPECTION' => PartnerType.vehicleInspection,
+    'PROPERTY_LEGAL_CHECK' => PartnerType.propertyLegalCheck,
+    _ => PartnerType.unknown,
+  };
+}
+
+enum PartnerWebhookEventType {
+  @JsonValue('partner.booking.confirmed')
+  partnerBookingConfirmed('partner.booking.confirmed'),
+  @JsonValue('partner.agent.assigned')
+  partnerAgentAssigned('partner.agent.assigned'),
+  @JsonValue('partner.service.started')
+  partnerServiceStarted('partner.service.started'),
+  @JsonValue('partner.inspection.report_ready')
+  partnerInspectionReportReady('partner.inspection.report_ready'),
+  @JsonValue('partner.booking.completed')
+  partnerBookingCompleted('partner.booking.completed'),
+  @JsonValue('partner.booking.cancelled')
+  partnerBookingCancelled('partner.booking.cancelled'),
+  @JsonValue('partner.sla.breached')
+  partnerSlaBreached('partner.sla.breached'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const PartnerWebhookEventType(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == PartnerWebhookEventType.unknown;
+
+  String toJson() => wireValue;
+
+  static PartnerWebhookEventType fromJson(Object? raw) => switch (raw) {
+    'partner.booking.confirmed' => PartnerWebhookEventType.partnerBookingConfirmed,
+    'partner.agent.assigned' => PartnerWebhookEventType.partnerAgentAssigned,
+    'partner.service.started' => PartnerWebhookEventType.partnerServiceStarted,
+    'partner.inspection.report_ready' => PartnerWebhookEventType.partnerInspectionReportReady,
+    'partner.booking.completed' => PartnerWebhookEventType.partnerBookingCompleted,
+    'partner.booking.cancelled' => PartnerWebhookEventType.partnerBookingCancelled,
+    'partner.sla.breached' => PartnerWebhookEventType.partnerSlaBreached,
+    _ => PartnerWebhookEventType.unknown,
+  };
+}
+
+enum PaymentProvider {
+  @JsonValue('RAZORPAY')
+  razorpay('RAZORPAY'),
+  @JsonValue('STRIPE')
+  stripe('STRIPE'),
+  @JsonValue('MANUAL_TEST')
+  manualTest('MANUAL_TEST'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const PaymentProvider(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == PaymentProvider.unknown;
+
+  String toJson() => wireValue;
+
+  static PaymentProvider fromJson(Object? raw) => switch (raw) {
+    'RAZORPAY' => PaymentProvider.razorpay,
+    'STRIPE' => PaymentProvider.stripe,
+    'MANUAL_TEST' => PaymentProvider.manualTest,
+    _ => PaymentProvider.unknown,
+  };
+}
+
 enum PaymentStatus {
   @JsonValue('PENDING')
   pending('PENDING'),
@@ -1770,6 +2704,38 @@ enum PaymentStatus {
   };
 }
 
+enum PaymentWebhookEventType {
+  @JsonValue('payment.authorized')
+  paymentAuthorized('payment.authorized'),
+  @JsonValue('payment.captured')
+  paymentCaptured('payment.captured'),
+  @JsonValue('payment.failed')
+  paymentFailed('payment.failed'),
+  @JsonValue('refund.processed')
+  refundProcessed('refund.processed'),
+  @JsonValue('order.paid')
+  orderPaid('order.paid'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const PaymentWebhookEventType(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == PaymentWebhookEventType.unknown;
+
+  String toJson() => wireValue;
+
+  static PaymentWebhookEventType fromJson(Object? raw) => switch (raw) {
+    'payment.authorized' => PaymentWebhookEventType.paymentAuthorized,
+    'payment.captured' => PaymentWebhookEventType.paymentCaptured,
+    'payment.failed' => PaymentWebhookEventType.paymentFailed,
+    'refund.processed' => PaymentWebhookEventType.refundProcessed,
+    'order.paid' => PaymentWebhookEventType.orderPaid,
+    _ => PaymentWebhookEventType.unknown,
+  };
+}
+
 enum Phase1McpReadScope {
   @JsonValue('listings:read')
   listingsRead('listings:read'),
@@ -1793,6 +2759,171 @@ enum Phase1McpReadScope {
     'market:read' => Phase1McpReadScope.marketRead,
     'account:read' => Phase1McpReadScope.accountRead,
     _ => Phase1McpReadScope.unknown,
+  };
+}
+
+enum Phase3CategoryKey {
+  @JsonValue('fashion.mens')
+  fashionMens('fashion.mens'),
+  @JsonValue('fashion.womens')
+  fashionWomens('fashion.womens'),
+  @JsonValue('fashion.kids')
+  fashionKids('fashion.kids'),
+  @JsonValue('fashion.footwear')
+  fashionFootwear('fashion.footwear'),
+  @JsonValue('fashion.watches')
+  fashionWatches('fashion.watches'),
+  @JsonValue('fashion.bags_accessories')
+  fashionBagsAccessories('fashion.bags_accessories'),
+  @JsonValue('fashion.ethnic_bridal')
+  fashionEthnicBridal('fashion.ethnic_bridal'),
+  @JsonValue('hobbies.books')
+  hobbiesBooks('hobbies.books'),
+  @JsonValue('hobbies.musical_instruments')
+  hobbiesMusicalInstruments('hobbies.musical_instruments'),
+  @JsonValue('hobbies.sports_fitness')
+  hobbiesSportsFitness('hobbies.sports_fitness'),
+  @JsonValue('hobbies.cycles_outdoor')
+  hobbiesCyclesOutdoor('hobbies.cycles_outdoor'),
+  @JsonValue('hobbies.art_collectibles')
+  hobbiesArtCollectibles('hobbies.art_collectibles'),
+  @JsonValue('hobbies.board_games')
+  hobbiesBoardGames('hobbies.board_games'),
+  @JsonValue('pets.dogs')
+  petsDogs('pets.dogs'),
+  @JsonValue('pets.cats')
+  petsCats('pets.cats'),
+  @JsonValue('pets.fish_aquarium')
+  petsFishAquarium('pets.fish_aquarium'),
+  @JsonValue('pets.birds_legal')
+  petsBirdsLegal('pets.birds_legal'),
+  @JsonValue('pets.food_accessories')
+  petsFoodAccessories('pets.food_accessories'),
+  @JsonValue('pets.adoption')
+  petsAdoption('pets.adoption'),
+  @JsonValue('commercial.machinery')
+  commercialMachinery('commercial.machinery'),
+  @JsonValue('commercial.restaurant_kitchen')
+  commercialRestaurantKitchen('commercial.restaurant_kitchen'),
+  @JsonValue('commercial.medical_clinic')
+  commercialMedicalClinic('commercial.medical_clinic'),
+  @JsonValue('commercial.office_pos')
+  commercialOfficePos('commercial.office_pos'),
+  @JsonValue('commercial.agricultural')
+  commercialAgricultural('commercial.agricultural'),
+  @JsonValue('commercial.wholesale_lot')
+  commercialWholesaleLot('commercial.wholesale_lot'),
+  @JsonValue('free.household')
+  freeHousehold('free.household'),
+  @JsonValue('free.books_study')
+  freeBooksStudy('free.books_study'),
+  @JsonValue('free.electronics')
+  freeElectronics('free.electronics'),
+  @JsonValue('free.furniture')
+  freeFurniture('free.furniture'),
+  @JsonValue('free.kids_baby')
+  freeKidsBaby('free.kids_baby'),
+  @JsonValue('free.moving_out')
+  freeMovingOut('free.moving_out'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const Phase3CategoryKey(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == Phase3CategoryKey.unknown;
+
+  String toJson() => wireValue;
+
+  static Phase3CategoryKey fromJson(Object? raw) => switch (raw) {
+    'fashion.mens' => Phase3CategoryKey.fashionMens,
+    'fashion.womens' => Phase3CategoryKey.fashionWomens,
+    'fashion.kids' => Phase3CategoryKey.fashionKids,
+    'fashion.footwear' => Phase3CategoryKey.fashionFootwear,
+    'fashion.watches' => Phase3CategoryKey.fashionWatches,
+    'fashion.bags_accessories' => Phase3CategoryKey.fashionBagsAccessories,
+    'fashion.ethnic_bridal' => Phase3CategoryKey.fashionEthnicBridal,
+    'hobbies.books' => Phase3CategoryKey.hobbiesBooks,
+    'hobbies.musical_instruments' => Phase3CategoryKey.hobbiesMusicalInstruments,
+    'hobbies.sports_fitness' => Phase3CategoryKey.hobbiesSportsFitness,
+    'hobbies.cycles_outdoor' => Phase3CategoryKey.hobbiesCyclesOutdoor,
+    'hobbies.art_collectibles' => Phase3CategoryKey.hobbiesArtCollectibles,
+    'hobbies.board_games' => Phase3CategoryKey.hobbiesBoardGames,
+    'pets.dogs' => Phase3CategoryKey.petsDogs,
+    'pets.cats' => Phase3CategoryKey.petsCats,
+    'pets.fish_aquarium' => Phase3CategoryKey.petsFishAquarium,
+    'pets.birds_legal' => Phase3CategoryKey.petsBirdsLegal,
+    'pets.food_accessories' => Phase3CategoryKey.petsFoodAccessories,
+    'pets.adoption' => Phase3CategoryKey.petsAdoption,
+    'commercial.machinery' => Phase3CategoryKey.commercialMachinery,
+    'commercial.restaurant_kitchen' => Phase3CategoryKey.commercialRestaurantKitchen,
+    'commercial.medical_clinic' => Phase3CategoryKey.commercialMedicalClinic,
+    'commercial.office_pos' => Phase3CategoryKey.commercialOfficePos,
+    'commercial.agricultural' => Phase3CategoryKey.commercialAgricultural,
+    'commercial.wholesale_lot' => Phase3CategoryKey.commercialWholesaleLot,
+    'free.household' => Phase3CategoryKey.freeHousehold,
+    'free.books_study' => Phase3CategoryKey.freeBooksStudy,
+    'free.electronics' => Phase3CategoryKey.freeElectronics,
+    'free.furniture' => Phase3CategoryKey.freeFurniture,
+    'free.kids_baby' => Phase3CategoryKey.freeKidsBaby,
+    'free.moving_out' => Phase3CategoryKey.freeMovingOut,
+    _ => Phase3CategoryKey.unknown,
+  };
+}
+
+enum Phase3ModeKey {
+  @JsonValue('fashion')
+  fashion('fashion'),
+  @JsonValue('hobbies')
+  hobbies('hobbies'),
+  @JsonValue('pets')
+  pets('pets'),
+  @JsonValue('commercial')
+  commercial('commercial'),
+  @JsonValue('free')
+  free('free'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const Phase3ModeKey(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == Phase3ModeKey.unknown;
+
+  String toJson() => wireValue;
+
+  static Phase3ModeKey fromJson(Object? raw) => switch (raw) {
+    'fashion' => Phase3ModeKey.fashion,
+    'hobbies' => Phase3ModeKey.hobbies,
+    'pets' => Phase3ModeKey.pets,
+    'commercial' => Phase3ModeKey.commercial,
+    'free' => Phase3ModeKey.free,
+    _ => Phase3ModeKey.unknown,
+  };
+}
+
+enum PriceTrendGranularity {
+  @JsonValue('WEEK')
+  week('WEEK'),
+  @JsonValue('MONTH')
+  month('MONTH'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const PriceTrendGranularity(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == PriceTrendGranularity.unknown;
+
+  String toJson() => wireValue;
+
+  static PriceTrendGranularity fromJson(Object? raw) => switch (raw) {
+    'WEEK' => PriceTrendGranularity.week,
+    'MONTH' => PriceTrendGranularity.month,
+    _ => PriceTrendGranularity.unknown,
   };
 }
 
@@ -1820,6 +2951,107 @@ enum PriceVerdict {
     'HIGH' => PriceVerdict.high,
     'UNKNOWN' => PriceVerdict.unknown,
     _ => PriceVerdict.unknown,
+  };
+}
+
+enum PublicApiKeyStatus {
+  @JsonValue('ACTIVE')
+  active('ACTIVE'),
+  @JsonValue('REVOKED')
+  revoked('REVOKED'),
+  @JsonValue('EXPIRED')
+  expired('EXPIRED'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const PublicApiKeyStatus(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == PublicApiKeyStatus.unknown;
+
+  String toJson() => wireValue;
+
+  static PublicApiKeyStatus fromJson(Object? raw) => switch (raw) {
+    'ACTIVE' => PublicApiKeyStatus.active,
+    'REVOKED' => PublicApiKeyStatus.revoked,
+    'EXPIRED' => PublicApiKeyStatus.expired,
+    _ => PublicApiKeyStatus.unknown,
+  };
+}
+
+enum PublicApiScope {
+  @JsonValue('public:listings:read')
+  publicListingsRead('public:listings:read'),
+  @JsonValue('public:catalog:read')
+  publicCatalogRead('public:catalog:read'),
+  @JsonValue('public:partners:quotes')
+  publicPartnersQuotes('public:partners:quotes'),
+  @JsonValue('public:partners:webhooks')
+  publicPartnersWebhooks('public:partners:webhooks'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const PublicApiScope(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == PublicApiScope.unknown;
+
+  String toJson() => wireValue;
+
+  static PublicApiScope fromJson(Object? raw) => switch (raw) {
+    'public:listings:read' => PublicApiScope.publicListingsRead,
+    'public:catalog:read' => PublicApiScope.publicCatalogRead,
+    'public:partners:quotes' => PublicApiScope.publicPartnersQuotes,
+    'public:partners:webhooks' => PublicApiScope.publicPartnersWebhooks,
+    _ => PublicApiScope.unknown,
+  };
+}
+
+enum PublicApiTier {
+  @JsonValue('SANDBOX')
+  sandbox('SANDBOX'),
+  @JsonValue('STARTER')
+  starter('STARTER'),
+  @JsonValue('PARTNER')
+  partner('PARTNER'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const PublicApiTier(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == PublicApiTier.unknown;
+
+  String toJson() => wireValue;
+
+  static PublicApiTier fromJson(Object? raw) => switch (raw) {
+    'SANDBOX' => PublicApiTier.sandbox,
+    'STARTER' => PublicApiTier.starter,
+    'PARTNER' => PublicApiTier.partner,
+    _ => PublicApiTier.unknown,
+  };
+}
+
+enum PublicListingDtoApiVersion {
+  @JsonValue('v1')
+  v1('v1'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const PublicListingDtoApiVersion(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == PublicListingDtoApiVersion.unknown;
+
+  String toJson() => wireValue;
+
+  static PublicListingDtoApiVersion fromJson(Object? raw) => switch (raw) {
+    'v1' => PublicListingDtoApiVersion.v1,
+    _ => PublicListingDtoApiVersion.unknown,
   };
 }
 
@@ -2020,6 +3252,79 @@ enum ReportTargetType {
   };
 }
 
+enum ReservationHoldStatus {
+  @JsonValue('PENDING_CAPTURE')
+  pendingCapture('PENDING_CAPTURE'),
+  @JsonValue('HELD')
+  held('HELD'),
+  @JsonValue('RELEASED_TO_SELLER')
+  releasedToSeller('RELEASED_TO_SELLER'),
+  @JsonValue('REFUNDED_TO_BUYER')
+  refundedToBuyer('REFUNDED_TO_BUYER'),
+  @JsonValue('EXPIRED')
+  expired('EXPIRED'),
+  @JsonValue('CANCELLED')
+  cancelled('CANCELLED'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const ReservationHoldStatus(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == ReservationHoldStatus.unknown;
+
+  String toJson() => wireValue;
+
+  static ReservationHoldStatus fromJson(Object? raw) => switch (raw) {
+    'PENDING_CAPTURE' => ReservationHoldStatus.pendingCapture,
+    'HELD' => ReservationHoldStatus.held,
+    'RELEASED_TO_SELLER' => ReservationHoldStatus.releasedToSeller,
+    'REFUNDED_TO_BUYER' => ReservationHoldStatus.refundedToBuyer,
+    'EXPIRED' => ReservationHoldStatus.expired,
+    'CANCELLED' => ReservationHoldStatus.cancelled,
+    _ => ReservationHoldStatus.unknown,
+  };
+}
+
+enum ReservationRefundReason {
+  @JsonValue('BUYER_CANCELLED_WITHIN_WINDOW')
+  buyerCancelledWithinWindow('BUYER_CANCELLED_WITHIN_WINDOW'),
+  @JsonValue('SELLER_NO_SHOW')
+  sellerNoShow('SELLER_NO_SHOW'),
+  @JsonValue('INSPECTION_FAILED')
+  inspectionFailed('INSPECTION_FAILED'),
+  @JsonValue('ITEM_MISREPRESENTED')
+  itemMisrepresented('ITEM_MISREPRESENTED'),
+  @JsonValue('MUTUAL_CANCELLATION')
+  mutualCancellation('MUTUAL_CANCELLATION'),
+  @JsonValue('HOLD_EXPIRED')
+  holdExpired('HOLD_EXPIRED'),
+  @JsonValue('ADMIN_DISPUTE_RESOLUTION')
+  adminDisputeResolution('ADMIN_DISPUTE_RESOLUTION'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const ReservationRefundReason(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == ReservationRefundReason.unknown;
+
+  String toJson() => wireValue;
+
+  static ReservationRefundReason fromJson(Object? raw) => switch (raw) {
+    'BUYER_CANCELLED_WITHIN_WINDOW' => ReservationRefundReason.buyerCancelledWithinWindow,
+    'SELLER_NO_SHOW' => ReservationRefundReason.sellerNoShow,
+    'INSPECTION_FAILED' => ReservationRefundReason.inspectionFailed,
+    'ITEM_MISREPRESENTED' => ReservationRefundReason.itemMisrepresented,
+    'MUTUAL_CANCELLATION' => ReservationRefundReason.mutualCancellation,
+    'HOLD_EXPIRED' => ReservationRefundReason.holdExpired,
+    'ADMIN_DISPUTE_RESOLUTION' => ReservationRefundReason.adminDisputeResolution,
+    _ => ReservationRefundReason.unknown,
+  };
+}
+
 enum RiskLevel {
   @JsonValue('LOW')
   low('LOW'),
@@ -2099,6 +3404,67 @@ enum RiskSignalType {
     'HIGH_REPORT_VELOCITY' => RiskSignalType.highReportVelocity,
     'COORDINATED_ABUSE' => RiskSignalType.coordinatedAbuse,
     _ => RiskSignalType.unknown,
+  };
+}
+
+enum SafeMeetSpotType {
+  @JsonValue('TECHPARK_GATE')
+  techparkGate('TECHPARK_GATE'),
+  @JsonValue('POLICE_AID')
+  policeAid('POLICE_AID'),
+  @JsonValue('MALL')
+  mall('MALL'),
+  @JsonValue('FUEL_STATION')
+  fuelStation('FUEL_STATION'),
+  @JsonValue('METRO')
+  metro('METRO'),
+  @JsonValue('PUBLIC_LANDMARK')
+  publicLandmark('PUBLIC_LANDMARK'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const SafeMeetSpotType(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == SafeMeetSpotType.unknown;
+
+  String toJson() => wireValue;
+
+  static SafeMeetSpotType fromJson(Object? raw) => switch (raw) {
+    'TECHPARK_GATE' => SafeMeetSpotType.techparkGate,
+    'POLICE_AID' => SafeMeetSpotType.policeAid,
+    'MALL' => SafeMeetSpotType.mall,
+    'FUEL_STATION' => SafeMeetSpotType.fuelStation,
+    'METRO' => SafeMeetSpotType.metro,
+    'PUBLIC_LANDMARK' => SafeMeetSpotType.publicLandmark,
+    _ => SafeMeetSpotType.unknown,
+  };
+}
+
+enum SellerAnalyticsWindow {
+  @JsonValue('7d')
+  v7d('7d'),
+  @JsonValue('30d')
+  v30d('30d'),
+  @JsonValue('90d')
+  v90d('90d'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const SellerAnalyticsWindow(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == SellerAnalyticsWindow.unknown;
+
+  String toJson() => wireValue;
+
+  static SellerAnalyticsWindow fromJson(Object? raw) => switch (raw) {
+    '7d' => SellerAnalyticsWindow.v7d,
+    '30d' => SellerAnalyticsWindow.v30d,
+    '90d' => SellerAnalyticsWindow.v90d,
+    _ => SellerAnalyticsWindow.unknown,
   };
 }
 
@@ -2414,6 +3780,29 @@ enum VisibleWhenOperator {
     'in' => VisibleWhenOperator.inList,
     'not_in' => VisibleWhenOperator.notIn,
     _ => VisibleWhenOperator.unknown,
+  };
+}
+
+enum VisitCompletionOutcome {
+  @JsonValue('COMPLETED')
+  completed('COMPLETED'),
+  @JsonValue('NO_SHOW')
+  noShow('NO_SHOW'),
+  @JsonValue('__UNKNOWN__')
+  unknown('__UNKNOWN__');
+
+  const VisitCompletionOutcome(this.wireValue);
+
+  final String wireValue;
+
+  bool get isUnknown => this == VisitCompletionOutcome.unknown;
+
+  String toJson() => wireValue;
+
+  static VisitCompletionOutcome fromJson(Object? raw) => switch (raw) {
+    'COMPLETED' => VisitCompletionOutcome.completed,
+    'NO_SHOW' => VisitCompletionOutcome.noShow,
+    _ => VisitCompletionOutcome.unknown,
   };
 }
 

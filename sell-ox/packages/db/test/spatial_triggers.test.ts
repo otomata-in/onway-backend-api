@@ -541,14 +541,27 @@ describe('SP-05: Zero exact-location leak in public query helpers', () => {
   });
 });
 
-describe('SP-06: Phase 1 launch-boundary check (Thiruvananthapuram vs Kochi)', () => {
-  it('accepts Thiruvananthapuram coordinates and rejects Kakkanad, Kochi', async () => {
+describe('SP-06: Active service-boundary check', () => {
+  it('accepts active service localities (Thiruvananthapuram, plus Kochi when activated) and rejects unserved coordinates', async () => {
     const technopark = await resolveLaunchServiceBoundaryLocality(8.5581, 76.8816, db);
     expect(technopark.inside).toBe(true);
     expect(technopark.district).toBe('Thiruvananthapuram');
 
+    const kochiActiveRows = await db.$queryRaw<Array<{ active: boolean }>>`
+      SELECT coalesce(bool_or(is_service_active), false) AS active
+      FROM public.localities
+      WHERE district = 'Ernakulam'`;
+    const isKochiActivated = Boolean(kochiActiveRows[0]?.active);
+
     const kochi = await resolveLaunchServiceBoundaryLocality(10.0099, 76.3616, db);
-    expect(kochi.inside).toBe(false);
-    expect(kochi.localityId).toBeNull();
+    expect(kochi.inside).toBe(isKochiActivated);
+    if (!isKochiActivated) {
+      expect(kochi.localityId).toBeNull();
+    }
+
+    // Unactivated district (Kannur) and offshore Arabian Sea must always be rejected
+    const kannur = await resolveLaunchServiceBoundaryLocality(11.8745, 75.3704, db);
+    expect(kannur.inside).toBe(false);
+    expect(kannur.localityId).toBeNull();
   });
 });

@@ -1,0 +1,50 @@
+# Sell-Ox VPS data services. Every port is bound to loopback: Docker bypasses ufw.
+name: sellox
+services:
+  postgres:
+    build: { context: ., dockerfile: postgres.Dockerfile }
+    container_name: sellox-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sellox
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: sellox
+      TZ: UTC
+    ports: ['127.0.0.1:5432:5432']
+    shm_size: 512mb
+    command: >
+      postgres -c shared_buffers=1GB -c effective_cache_size=4GB -c work_mem=16MB
+      -c maintenance_work_mem=256MB -c max_connections=100 -c log_min_duration_statement=200
+      -c random_page_cost=1.1
+    volumes: ['pg_data:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U sellox -d sellox']
+      interval: 5s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    container_name: sellox-redis
+    restart: unless-stopped
+    ports: ['127.0.0.1:6379:6379']
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    command: redis-server --requirepass ${REDIS_PASSWORD} --appendonly yes --maxmemory 512mb --maxmemory-policy noeviction
+    volumes: ['redis_data:/data']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      retries: 20
+  storage:
+    # S3-compatible object storage (MinIO's open-source releases are discontinued).
+    image: chrislusf/seaweedfs:4.59
+    container_name: sellox-storage
+    restart: unless-stopped
+    command: server -dir=/data -ip.bind=0.0.0.0 -master.volumeSizeLimitMB=1024 -volume.max=50 -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
+    ports: ['127.0.0.1:8333:8333']
+    volumes:
+      - 'storage_data:/data'
+      - '/opt/sellox/s3.json:/etc/seaweedfs/s3.json:ro'
+volumes:
+  pg_data:
+  redis_data:
+  storage_data:

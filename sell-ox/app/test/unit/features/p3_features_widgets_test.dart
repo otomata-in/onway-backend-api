@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sellox/core/api/generated/enums.dart';
+import 'package:sellox/core/api/generated/enums.dart'
+    hide
+        DealReviewTag,
+        GovtIdDocumentType,
+        McpClientApprovalRule,
+        SafeMeetSpotType,
+        SellerAnalyticsWindow;
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/features/ai_connect/ai_connect_p3_exports.dart';
 import 'package:sellox/features/deals/deals_p3_exports.dart';

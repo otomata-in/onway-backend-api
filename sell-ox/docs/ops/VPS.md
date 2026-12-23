@@ -1,0 +1,91 @@
+# Sell-Ox VPS (context for operators and future AI chat sessions)
+
+Set up 2026-12-23. **No passwords or secrets belong in this file or anywhere in the repo.**
+
+## Server
+
+| Item | Value |
+|---|---|
+| Provider | Hostinger VPS |
+| IP | `193.203.163.77` |
+| OS | Ubuntu 24.04 LTS, x86_64, 2 vCPU, 8 GB RAM, 96 GB disk, 4 GB swap |
+| Access | `ssh sellox-vps` (alias in the owner's `~/.ssh/config`, key `~/.ssh/id_sellox_vps`) |
+| Root password | Held by the owner only |
+| Stage | **Staging**, plain HTTP on the IP (no domain or TLS yet) |
+
+On another machine: add that machine's public key to `/root/.ssh/authorized_keys`, then add the alias.
+Hostinger's `monarx-agent` (malware scanner) was preinstalled and is left running.
+
+## Layout
+
+| Component | How it runs | Listens on |
+|---|---|---|
+| nginx | system package | public `:80` (`:443` open, unused) |
+| api / workers / mcp | systemd `sellox-api`, `sellox-workers`, `sellox-mcp` | `:4100` / none / `:4200` (blocked by ufw) |
+| web / admin | systemd `sellox-web`, `sellox-admin` (Next.js) | `127.0.0.1:4400` / `127.0.0.1:4300` |
+| PostgreSQL 16 + PostGIS + pgvector | Docker `sellox-postgres` | `127.0.0.1:5432` |
+| Redis 7 (`noeviction`, AOF) | Docker `sellox-redis` | `127.0.0.1:6379` |
+| SeaweedFS (S3 API) | Docker `sellox-storage` | `127.0.0.1:8333` |
+
+nginx routes: `/v1`, `/socket.io`, `/health`, `/healthz`, `/readyz` → api; `/mcp`, `/.well-known/oauth*` → mcp;
+`/sellox-media/` → storage; everything else → web.
+
+SeaweedFS replaces MinIO on this box because MinIO's open-source releases are discontinued.
+Anonymous users can read only `sellox-media/listings/*`.
+
+| Path on server | Contents |
+|---|---|
+| `/srv/sellox/app` | deployed code (owned by user `sellox`) |
+| `/etc/sellox/sellox.env` | app environment and secrets, generated on the server |
+| `/opt/sellox/` | compose file, `data.env` (DB/Redis passwords), `s3.json` |
+| `/var/backups/sellox/` | nightly backups |
+
+Scripts live in [`infra/vps/`](../../infra/vps/).
+
+## Common tasks
+
+```bash
+# Deploy the current working tree (includes uncommitted changes)
+./infra/vps/deploy.sh
+
+# Status and logs
+ssh sellox-vps 'systemctl status "sellox-*" --no-pager; docker ps'
+ssh sellox-vps 'journalctl -u sellox-api -f'
+
+# Restart (needed after editing /etc/sellox/sellox.env)
+ssh sellox-vps 'systemctl restart sellox-api sellox-workers sellox-mcp'
+
+# Admin console: tunnel, then open http://localhost:4300
+ssh -L 4300:127.0.0.1:4300 sellox-vps
+
+# Database shell
+ssh -t sellox-vps 'docker exec -it sellox-postgres psql -U sellox sellox'
+
+# Login OTP (console provider: codes are only written to the API log)
+ssh sellox-vps 'journalctl -u sellox-api --since -5m | grep -i otp'
+
+# Re-run base setup after changing compose, nginx or unit definitions
+rsync -a infra/vps/ sellox-vps:/root/sellox-provision/
+ssh sellox-vps 'bash /root/sellox-provision/provision.sh'
+
+# Backup now / restore the database (stop the app services first)
+ssh sellox-vps sellox-backup
+ssh sellox-vps 'docker exec -i sellox-postgres pg_restore -U sellox -d sellox --clean --if-exists' < db.dump
+```
+
+## Rules for anyone changing this server
+
+- Never publish a Docker port without the `127.0.0.1:` prefix. Docker bypasses ufw.
+- Never set `OTP_BYPASS_TEST_CODE` here. The box is public.
+- Do not run the full `pnpm db:seed` here: it creates demo users and API tokens. Deploys load reference data only.
+- Keep `LOCATION_FUZZ_SECRET` and the peppers stable; changing them breaks existing data or sessions.
+
+## Before production
+
+1. Domain and TLS (`certbot --nginx`), then update `S3_ENDPOINT`, `CDN_BASE_URL`, `MCP_PUBLIC_BASE_URL`,
+   `CORS_ALLOWED_ORIGINS` to `https://`. Until then, logins and tokens travel unencrypted.
+2. SMS OTP (MSG91 or Twilio), Gemini key, FCM credentials, payment provider; then `NODE_ENV=production`
+   (the app refuses to start in production while any mock provider is set).
+3. Rotate the root password and set `PasswordAuthentication no` once key login is confirmed.
+4. Copy backups off the server. They currently sit on the same disk as the data.
+5. Workers only register the media processor; the other queues have no production processor in code yet.

@@ -30,6 +30,613 @@ List<Object?> _asJsonList(Object? raw) {
 }
 
 @immutable
+class AcceptOfferRequest {
+  const AcceptOfferRequest({
+    this.note,
+  });
+
+  factory AcceptOfferRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AcceptOfferRequest(
+      note: data['note'] as String?,
+    );
+  }
+
+  final String? note;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (note != null) 'note': note,
+  };
+
+  AcceptOfferRequest copyWith({
+    Object? note = _unset,
+  }) => AcceptOfferRequest(
+    note: identical(note, _unset) ? this.note : note as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AcceptOfferRequest &&
+          other.note == note);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    note,
+  ]);
+
+  @override
+  String toString() => 'AcceptOfferRequest(note: $note)';
+}
+
+@immutable
+class ActiveBoostSummaryDto {
+  const ActiveBoostSummaryDto({
+    required this.amountInr,
+    required this.createdAt,
+    this.endsAt,
+    required this.id,
+    required this.listingId,
+    required this.listingPublicCode,
+    required this.listingTitle,
+    required this.paymentStatus,
+    required this.plan,
+    this.startsAt,
+    required this.status,
+  });
+
+  factory ActiveBoostSummaryDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return ActiveBoostSummaryDto(
+      amountInr: (data['amountInr'] as num).toInt(),
+      createdAt: data['createdAt'] as String,
+      endsAt: data['endsAt'] as String?,
+      id: data['id'] as String,
+      listingId: data['listingId'] as String,
+      listingPublicCode: data['listingPublicCode'] as String,
+      listingTitle: data['listingTitle'] as String,
+      paymentStatus: PaymentStatus.fromJson(data['paymentStatus']),
+      plan: BoostPlan.fromJson(data['plan']),
+      startsAt: data['startsAt'] as String?,
+      status: BoostStatus.fromJson(data['status']),
+    );
+  }
+
+  final int amountInr;
+  final String createdAt;
+  final String? endsAt;
+  final String id;
+  final String listingId;
+  final String listingPublicCode;
+  final String listingTitle;
+  final PaymentStatus paymentStatus;
+  final BoostPlan plan;
+  final String? startsAt;
+  final BoostStatus status;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'amountInr': amountInr,
+    'createdAt': createdAt,
+    'endsAt': endsAt,
+    'id': id,
+    'listingId': listingId,
+    'listingPublicCode': listingPublicCode,
+    'listingTitle': listingTitle,
+    'paymentStatus': paymentStatus.toJson(),
+    'plan': plan.toJson(),
+    'startsAt': startsAt,
+    'status': status.toJson(),
+  };
+
+  ActiveBoostSummaryDto copyWith({
+    int? amountInr,
+    String? createdAt,
+    Object? endsAt = _unset,
+    String? id,
+    String? listingId,
+    String? listingPublicCode,
+    String? listingTitle,
+    PaymentStatus? paymentStatus,
+    BoostPlan? plan,
+    Object? startsAt = _unset,
+    BoostStatus? status,
+  }) => ActiveBoostSummaryDto(
+    amountInr: amountInr ?? this.amountInr,
+    createdAt: createdAt ?? this.createdAt,
+    endsAt: identical(endsAt, _unset) ? this.endsAt : endsAt as String?,
+    id: id ?? this.id,
+    listingId: listingId ?? this.listingId,
+    listingPublicCode: listingPublicCode ?? this.listingPublicCode,
+    listingTitle: listingTitle ?? this.listingTitle,
+    paymentStatus: paymentStatus ?? this.paymentStatus,
+    plan: plan ?? this.plan,
+    startsAt: identical(startsAt, _unset) ? this.startsAt : startsAt as String?,
+    status: status ?? this.status,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ActiveBoostSummaryDto &&
+          other.amountInr == amountInr &&
+          other.createdAt == createdAt &&
+          other.endsAt == endsAt &&
+          other.id == id &&
+          other.listingId == listingId &&
+          other.listingPublicCode == listingPublicCode &&
+          other.listingTitle == listingTitle &&
+          other.paymentStatus == paymentStatus &&
+          other.plan == plan &&
+          other.startsAt == startsAt &&
+          other.status == status);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    amountInr,
+    createdAt,
+    endsAt,
+    id,
+    listingId,
+    listingPublicCode,
+    listingTitle,
+    paymentStatus,
+    plan,
+    startsAt,
+    status,
+  ]);
+
+  @override
+  String toString() => 'ActiveBoostSummaryDto(amountInr: $amountInr, createdAt: $createdAt, endsAt: $endsAt, id: $id, listingId: $listingId, listingPublicCode: $listingPublicCode, listingTitle: $listingTitle, paymentStatus: $paymentStatus, plan: $plan, startsAt: $startsAt, status: $status)';
+}
+
+@immutable
+class AdminAppealsListResponse {
+  const AdminAppealsListResponse({
+    required this.items,
+    required this.pagination,
+  });
+
+  factory AdminAppealsListResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AdminAppealsListResponse(
+      items: _asJsonList(data['items']).map<ModerationAppealDto>((Object? item0) => ModerationAppealDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+      pagination: PaginationMeta.fromJson(_asJsonMap(data['pagination'])),
+    );
+  }
+
+  final List<ModerationAppealDto> items;
+  final PaginationMeta pagination;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'items': items.map<Map<String, dynamic>>((ModerationAppealDto item0) => item0.toJson()).toList(growable: false),
+    'pagination': pagination.toJson(),
+  };
+
+  AdminAppealsListResponse copyWith({
+    List<ModerationAppealDto>? items,
+    PaginationMeta? pagination,
+  }) => AdminAppealsListResponse(
+    items: items ?? this.items,
+    pagination: pagination ?? this.pagination,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AdminAppealsListResponse &&
+          _deepEquals.equals(other.items, items) &&
+          other.pagination == pagination);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(items),
+    pagination,
+  ]);
+
+  @override
+  String toString() => 'AdminAppealsListResponse(items: $items, pagination: $pagination)';
+}
+
+@immutable
+class AdminFlaggedMcpSignalDto {
+  const AdminFlaggedMcpSignalDto({
+    required this.createdAt,
+    required this.riskLevel,
+    required this.score,
+    required this.signalId,
+    required this.targetId,
+    required this.targetType,
+  });
+
+  factory AdminFlaggedMcpSignalDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AdminFlaggedMcpSignalDto(
+      createdAt: data['createdAt'] as String,
+      riskLevel: data['riskLevel'] as String,
+      score: (data['score'] as num).toInt(),
+      signalId: data['signalId'] as String,
+      targetId: data['targetId'] as String,
+      targetType: data['targetType'] as String,
+    );
+  }
+
+  final String createdAt;
+  final String riskLevel;
+  final int score;
+  final String signalId;
+  final String targetId;
+  final String targetType;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'createdAt': createdAt,
+    'riskLevel': riskLevel,
+    'score': score,
+    'signalId': signalId,
+    'targetId': targetId,
+    'targetType': targetType,
+  };
+
+  AdminFlaggedMcpSignalDto copyWith({
+    String? createdAt,
+    String? riskLevel,
+    int? score,
+    String? signalId,
+    String? targetId,
+    String? targetType,
+  }) => AdminFlaggedMcpSignalDto(
+    createdAt: createdAt ?? this.createdAt,
+    riskLevel: riskLevel ?? this.riskLevel,
+    score: score ?? this.score,
+    signalId: signalId ?? this.signalId,
+    targetId: targetId ?? this.targetId,
+    targetType: targetType ?? this.targetType,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AdminFlaggedMcpSignalDto &&
+          other.createdAt == createdAt &&
+          other.riskLevel == riskLevel &&
+          other.score == score &&
+          other.signalId == signalId &&
+          other.targetId == targetId &&
+          other.targetType == targetType);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    createdAt,
+    riskLevel,
+    score,
+    signalId,
+    targetId,
+    targetType,
+  ]);
+
+  @override
+  String toString() => 'AdminFlaggedMcpSignalDto(createdAt: $createdAt, riskLevel: $riskLevel, score: $score, signalId: $signalId, targetId: $targetId, targetType: $targetType)';
+}
+
+@immutable
+class AdminLocalityDto {
+  const AdminLocalityDto({
+    required this.aliases,
+    required this.center,
+    required this.defaultRadiusKm,
+    required this.district,
+    required this.hasBoundary,
+    required this.id,
+    required this.isServiceActive,
+    required this.launchPhase,
+    required this.name,
+    required this.names,
+    required this.slug,
+    required this.state,
+    required this.updatedAt,
+  });
+
+  factory AdminLocalityDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AdminLocalityDto(
+      aliases: _asJsonList(data['aliases']).map<String>((Object? item0) => item0 as String).toList(growable: false),
+      center: GeoPoint.fromJson(_asJsonMap(data['center'])),
+      defaultRadiusKm: (data['defaultRadiusKm'] as num).toDouble(),
+      district: data['district'] as String,
+      hasBoundary: data['hasBoundary'] as bool,
+      id: data['id'] as String,
+      isServiceActive: data['isServiceActive'] as bool,
+      launchPhase: (data['launchPhase'] as num).toInt(),
+      name: data['name'] as String,
+      names: LocalizedText.fromJson(_asJsonMap(data['names'])),
+      slug: data['slug'] as String,
+      state: data['state'] as String,
+      updatedAt: data['updatedAt'] as String,
+    );
+  }
+
+  final List<String> aliases;
+  final GeoPoint center;
+  final double defaultRadiusKm;
+  final String district;
+  final bool hasBoundary;
+  final String id;
+  final bool isServiceActive;
+  final int launchPhase;
+  final String name;
+  final LocalizedText names;
+  final String slug;
+  final String state;
+  final String updatedAt;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'aliases': aliases,
+    'center': center.toJson(),
+    'defaultRadiusKm': defaultRadiusKm,
+    'district': district,
+    'hasBoundary': hasBoundary,
+    'id': id,
+    'isServiceActive': isServiceActive,
+    'launchPhase': launchPhase,
+    'name': name,
+    'names': names.toJson(),
+    'slug': slug,
+    'state': state,
+    'updatedAt': updatedAt,
+  };
+
+  AdminLocalityDto copyWith({
+    List<String>? aliases,
+    GeoPoint? center,
+    double? defaultRadiusKm,
+    String? district,
+    bool? hasBoundary,
+    String? id,
+    bool? isServiceActive,
+    int? launchPhase,
+    String? name,
+    LocalizedText? names,
+    String? slug,
+    String? state,
+    String? updatedAt,
+  }) => AdminLocalityDto(
+    aliases: aliases ?? this.aliases,
+    center: center ?? this.center,
+    defaultRadiusKm: defaultRadiusKm ?? this.defaultRadiusKm,
+    district: district ?? this.district,
+    hasBoundary: hasBoundary ?? this.hasBoundary,
+    id: id ?? this.id,
+    isServiceActive: isServiceActive ?? this.isServiceActive,
+    launchPhase: launchPhase ?? this.launchPhase,
+    name: name ?? this.name,
+    names: names ?? this.names,
+    slug: slug ?? this.slug,
+    state: state ?? this.state,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AdminLocalityDto &&
+          _deepEquals.equals(other.aliases, aliases) &&
+          other.center == center &&
+          other.defaultRadiusKm == defaultRadiusKm &&
+          other.district == district &&
+          other.hasBoundary == hasBoundary &&
+          other.id == id &&
+          other.isServiceActive == isServiceActive &&
+          other.launchPhase == launchPhase &&
+          other.name == name &&
+          other.names == names &&
+          other.slug == slug &&
+          other.state == state &&
+          other.updatedAt == updatedAt);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(aliases),
+    center,
+    defaultRadiusKm,
+    district,
+    hasBoundary,
+    id,
+    isServiceActive,
+    launchPhase,
+    name,
+    names,
+    slug,
+    state,
+    updatedAt,
+  ]);
+
+  @override
+  String toString() => 'AdminLocalityDto(aliases: $aliases, center: $center, defaultRadiusKm: $defaultRadiusKm, district: $district, hasBoundary: $hasBoundary, id: $id, isServiceActive: $isServiceActive, launchPhase: $launchPhase, name: $name, names: $names, slug: $slug, state: $state, updatedAt: $updatedAt)';
+}
+
+@immutable
+class AdminMcpTopClientDto {
+  const AdminMcpTopClientDto({
+    required this.callCount,
+    required this.clientId,
+    required this.clientName,
+    required this.errorCount,
+    required this.totalResultRows,
+  });
+
+  factory AdminMcpTopClientDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AdminMcpTopClientDto(
+      callCount: (data['callCount'] as num).toInt(),
+      clientId: data['clientId'] as String,
+      clientName: data['clientName'] as String,
+      errorCount: (data['errorCount'] as num).toInt(),
+      totalResultRows: (data['totalResultRows'] as num).toInt(),
+    );
+  }
+
+  final int callCount;
+  final String clientId;
+  final String clientName;
+  final int errorCount;
+  final int totalResultRows;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'callCount': callCount,
+    'clientId': clientId,
+    'clientName': clientName,
+    'errorCount': errorCount,
+    'totalResultRows': totalResultRows,
+  };
+
+  AdminMcpTopClientDto copyWith({
+    int? callCount,
+    String? clientId,
+    String? clientName,
+    int? errorCount,
+    int? totalResultRows,
+  }) => AdminMcpTopClientDto(
+    callCount: callCount ?? this.callCount,
+    clientId: clientId ?? this.clientId,
+    clientName: clientName ?? this.clientName,
+    errorCount: errorCount ?? this.errorCount,
+    totalResultRows: totalResultRows ?? this.totalResultRows,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AdminMcpTopClientDto &&
+          other.callCount == callCount &&
+          other.clientId == clientId &&
+          other.clientName == clientName &&
+          other.errorCount == errorCount &&
+          other.totalResultRows == totalResultRows);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    callCount,
+    clientId,
+    clientName,
+    errorCount,
+    totalResultRows,
+  ]);
+
+  @override
+  String toString() => 'AdminMcpTopClientDto(callCount: $callCount, clientId: $clientId, clientName: $clientName, errorCount: $errorCount, totalResultRows: $totalResultRows)';
+}
+
+@immutable
+class AdminMcpUsageResponse {
+  const AdminMcpUsageResponse({
+    required this.activeOauthTokenCount,
+    required this.activePatCount,
+    required this.errorCalls,
+    required this.flaggedScrapingSignals,
+    required this.generatedAt,
+    required this.quotaExceededCalls,
+    required this.topClients,
+    required this.totalCalls,
+    required this.windowHours,
+  });
+
+  factory AdminMcpUsageResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AdminMcpUsageResponse(
+      activeOauthTokenCount: (data['activeOauthTokenCount'] as num).toInt(),
+      activePatCount: (data['activePatCount'] as num).toInt(),
+      errorCalls: (data['errorCalls'] as num).toInt(),
+      flaggedScrapingSignals: _asJsonList(data['flaggedScrapingSignals']).map<AdminFlaggedMcpSignalDto>((Object? item0) => AdminFlaggedMcpSignalDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+      generatedAt: data['generatedAt'] as String,
+      quotaExceededCalls: (data['quotaExceededCalls'] as num).toInt(),
+      topClients: _asJsonList(data['topClients']).map<AdminMcpTopClientDto>((Object? item0) => AdminMcpTopClientDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+      totalCalls: (data['totalCalls'] as num).toInt(),
+      windowHours: (data['windowHours'] as num).toInt(),
+    );
+  }
+
+  final int activeOauthTokenCount;
+  final int activePatCount;
+  final int errorCalls;
+  final List<AdminFlaggedMcpSignalDto> flaggedScrapingSignals;
+  final String generatedAt;
+  final int quotaExceededCalls;
+  final List<AdminMcpTopClientDto> topClients;
+  final int totalCalls;
+  final int windowHours;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'activeOauthTokenCount': activeOauthTokenCount,
+    'activePatCount': activePatCount,
+    'errorCalls': errorCalls,
+    'flaggedScrapingSignals': flaggedScrapingSignals.map<Map<String, dynamic>>((AdminFlaggedMcpSignalDto item0) => item0.toJson()).toList(growable: false),
+    'generatedAt': generatedAt,
+    'quotaExceededCalls': quotaExceededCalls,
+    'topClients': topClients.map<Map<String, dynamic>>((AdminMcpTopClientDto item0) => item0.toJson()).toList(growable: false),
+    'totalCalls': totalCalls,
+    'windowHours': windowHours,
+  };
+
+  AdminMcpUsageResponse copyWith({
+    int? activeOauthTokenCount,
+    int? activePatCount,
+    int? errorCalls,
+    List<AdminFlaggedMcpSignalDto>? flaggedScrapingSignals,
+    String? generatedAt,
+    int? quotaExceededCalls,
+    List<AdminMcpTopClientDto>? topClients,
+    int? totalCalls,
+    int? windowHours,
+  }) => AdminMcpUsageResponse(
+    activeOauthTokenCount: activeOauthTokenCount ?? this.activeOauthTokenCount,
+    activePatCount: activePatCount ?? this.activePatCount,
+    errorCalls: errorCalls ?? this.errorCalls,
+    flaggedScrapingSignals: flaggedScrapingSignals ?? this.flaggedScrapingSignals,
+    generatedAt: generatedAt ?? this.generatedAt,
+    quotaExceededCalls: quotaExceededCalls ?? this.quotaExceededCalls,
+    topClients: topClients ?? this.topClients,
+    totalCalls: totalCalls ?? this.totalCalls,
+    windowHours: windowHours ?? this.windowHours,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AdminMcpUsageResponse &&
+          other.activeOauthTokenCount == activeOauthTokenCount &&
+          other.activePatCount == activePatCount &&
+          other.errorCalls == errorCalls &&
+          _deepEquals.equals(other.flaggedScrapingSignals, flaggedScrapingSignals) &&
+          other.generatedAt == generatedAt &&
+          other.quotaExceededCalls == quotaExceededCalls &&
+          _deepEquals.equals(other.topClients, topClients) &&
+          other.totalCalls == totalCalls &&
+          other.windowHours == windowHours);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    activeOauthTokenCount,
+    activePatCount,
+    errorCalls,
+    _deepEquals.hash(flaggedScrapingSignals),
+    generatedAt,
+    quotaExceededCalls,
+    _deepEquals.hash(topClients),
+    totalCalls,
+    windowHours,
+  ]);
+
+  @override
+  String toString() => 'AdminMcpUsageResponse(activeOauthTokenCount: $activeOauthTokenCount, activePatCount: $activePatCount, errorCalls: $errorCalls, flaggedScrapingSignals: $flaggedScrapingSignals, generatedAt: $generatedAt, quotaExceededCalls: $quotaExceededCalls, topClients: $topClients, totalCalls: $totalCalls, windowHours: $windowHours)';
+}
+
+@immutable
 class AdminMetricsDto {
   const AdminMetricsDto({
     required this.activeListingsByMode,
@@ -116,6 +723,1444 @@ class AdminMetricsDto {
 
   @override
   String toString() => 'AdminMetricsDto(activeListingsByMode: $activeListingsByMode, highRiskListingsLast24h: $highRiskListingsLast24h, mcpCallsLast24h: $mcpCallsLast24h, medianModerationSlaMinutes: $medianModerationSlaMinutes, newUsersLast24h: $newUsersLast24h, openReports: $openReports, pendingReviewListings: $pendingReviewListings)';
+}
+
+@immutable
+class AdminRevokeApiTokenResponse {
+  const AdminRevokeApiTokenResponse({
+    required this.cacheKeyEvicted,
+    required this.id,
+    required this.revoked,
+    required this.revokedAt,
+    required this.tokenPrefix,
+  });
+
+  factory AdminRevokeApiTokenResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AdminRevokeApiTokenResponse(
+      cacheKeyEvicted: data['cacheKeyEvicted'] as bool,
+      id: data['id'] as String,
+      revoked: data['revoked'] as bool,
+      revokedAt: data['revokedAt'] as String,
+      tokenPrefix: data['tokenPrefix'] as String,
+    );
+  }
+
+  final bool cacheKeyEvicted;
+  final String id;
+  final bool revoked;
+  final String revokedAt;
+  final String tokenPrefix;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'cacheKeyEvicted': cacheKeyEvicted,
+    'id': id,
+    'revoked': revoked,
+    'revokedAt': revokedAt,
+    'tokenPrefix': tokenPrefix,
+  };
+
+  AdminRevokeApiTokenResponse copyWith({
+    bool? cacheKeyEvicted,
+    String? id,
+    bool? revoked,
+    String? revokedAt,
+    String? tokenPrefix,
+  }) => AdminRevokeApiTokenResponse(
+    cacheKeyEvicted: cacheKeyEvicted ?? this.cacheKeyEvicted,
+    id: id ?? this.id,
+    revoked: revoked ?? this.revoked,
+    revokedAt: revokedAt ?? this.revokedAt,
+    tokenPrefix: tokenPrefix ?? this.tokenPrefix,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AdminRevokeApiTokenResponse &&
+          other.cacheKeyEvicted == cacheKeyEvicted &&
+          other.id == id &&
+          other.revoked == revoked &&
+          other.revokedAt == revokedAt &&
+          other.tokenPrefix == tokenPrefix);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    cacheKeyEvicted,
+    id,
+    revoked,
+    revokedAt,
+    tokenPrefix,
+  ]);
+
+  @override
+  String toString() => 'AdminRevokeApiTokenResponse(cacheKeyEvicted: $cacheKeyEvicted, id: $id, revoked: $revoked, revokedAt: $revokedAt, tokenPrefix: $tokenPrefix)';
+}
+
+@immutable
+class AgentActionDecisionResponse {
+  const AgentActionDecisionResponse({
+    required this.action,
+  });
+
+  factory AgentActionDecisionResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AgentActionDecisionResponse(
+      action: AgentActionDto.fromJson(_asJsonMap(data['action'])),
+    );
+  }
+
+  final AgentActionDto action;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'action': action.toJson(),
+  };
+
+  AgentActionDecisionResponse copyWith({
+    AgentActionDto? action,
+  }) => AgentActionDecisionResponse(
+    action: action ?? this.action,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AgentActionDecisionResponse &&
+          other.action == action);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    action,
+  ]);
+
+  @override
+  String toString() => 'AgentActionDecisionResponse(action: $action)';
+}
+
+@immutable
+class AgentActionDto {
+  const AgentActionDto({
+    this.clientName,
+    required this.createdAt,
+    this.decidedAt,
+    this.errorMessage,
+    this.executedAt,
+    required this.expiresAt,
+    required this.id,
+    required this.kind,
+    required this.payload,
+    required this.payloadDigest,
+    this.resultSummary,
+    required this.status,
+    required this.summary,
+    this.targetConversationId,
+    this.targetListingId,
+    this.tokenId,
+    required this.updatedAt,
+    required this.userId,
+  });
+
+  factory AgentActionDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AgentActionDto(
+      clientName: data['clientName'] as String?,
+      createdAt: data['createdAt'] as String,
+      decidedAt: data['decidedAt'] as String?,
+      errorMessage: data['errorMessage'] as String?,
+      executedAt: data['executedAt'] as String?,
+      expiresAt: data['expiresAt'] as String,
+      id: data['id'] as String,
+      kind: AgentActionKind.fromJson(data['kind']),
+      payload: _asJsonMap(data['payload']),
+      payloadDigest: data['payloadDigest'] as String,
+      resultSummary: data['resultSummary'] as String?,
+      status: AgentActionStatus.fromJson(data['status']),
+      summary: data['summary'] as String,
+      targetConversationId: data['targetConversationId'] as String?,
+      targetListingId: data['targetListingId'] as String?,
+      tokenId: data['tokenId'] as String?,
+      updatedAt: data['updatedAt'] as String,
+      userId: data['userId'] as String,
+    );
+  }
+
+  final String? clientName;
+  final String createdAt;
+  final String? decidedAt;
+  final String? errorMessage;
+  final String? executedAt;
+  final String expiresAt;
+  final String id;
+  final AgentActionKind kind;
+  final Map<String, dynamic> payload;
+  final String payloadDigest;
+  final String? resultSummary;
+  final AgentActionStatus status;
+  final String summary;
+  final String? targetConversationId;
+  final String? targetListingId;
+  final String? tokenId;
+  final String updatedAt;
+  final String userId;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'clientName': clientName,
+    'createdAt': createdAt,
+    if (decidedAt != null) 'decidedAt': decidedAt,
+    if (errorMessage != null) 'errorMessage': errorMessage,
+    if (executedAt != null) 'executedAt': executedAt,
+    'expiresAt': expiresAt,
+    'id': id,
+    'kind': kind.toJson(),
+    'payload': payload,
+    'payloadDigest': payloadDigest,
+    if (resultSummary != null) 'resultSummary': resultSummary,
+    'status': status.toJson(),
+    'summary': summary,
+    if (targetConversationId != null) 'targetConversationId': targetConversationId,
+    if (targetListingId != null) 'targetListingId': targetListingId,
+    if (tokenId != null) 'tokenId': tokenId,
+    'updatedAt': updatedAt,
+    'userId': userId,
+  };
+
+  AgentActionDto copyWith({
+    Object? clientName = _unset,
+    String? createdAt,
+    Object? decidedAt = _unset,
+    Object? errorMessage = _unset,
+    Object? executedAt = _unset,
+    String? expiresAt,
+    String? id,
+    AgentActionKind? kind,
+    Map<String, dynamic>? payload,
+    String? payloadDigest,
+    Object? resultSummary = _unset,
+    AgentActionStatus? status,
+    String? summary,
+    Object? targetConversationId = _unset,
+    Object? targetListingId = _unset,
+    Object? tokenId = _unset,
+    String? updatedAt,
+    String? userId,
+  }) => AgentActionDto(
+    clientName: identical(clientName, _unset) ? this.clientName : clientName as String?,
+    createdAt: createdAt ?? this.createdAt,
+    decidedAt: identical(decidedAt, _unset) ? this.decidedAt : decidedAt as String?,
+    errorMessage: identical(errorMessage, _unset) ? this.errorMessage : errorMessage as String?,
+    executedAt: identical(executedAt, _unset) ? this.executedAt : executedAt as String?,
+    expiresAt: expiresAt ?? this.expiresAt,
+    id: id ?? this.id,
+    kind: kind ?? this.kind,
+    payload: payload ?? this.payload,
+    payloadDigest: payloadDigest ?? this.payloadDigest,
+    resultSummary: identical(resultSummary, _unset) ? this.resultSummary : resultSummary as String?,
+    status: status ?? this.status,
+    summary: summary ?? this.summary,
+    targetConversationId: identical(targetConversationId, _unset) ? this.targetConversationId : targetConversationId as String?,
+    targetListingId: identical(targetListingId, _unset) ? this.targetListingId : targetListingId as String?,
+    tokenId: identical(tokenId, _unset) ? this.tokenId : tokenId as String?,
+    updatedAt: updatedAt ?? this.updatedAt,
+    userId: userId ?? this.userId,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AgentActionDto &&
+          other.clientName == clientName &&
+          other.createdAt == createdAt &&
+          other.decidedAt == decidedAt &&
+          other.errorMessage == errorMessage &&
+          other.executedAt == executedAt &&
+          other.expiresAt == expiresAt &&
+          other.id == id &&
+          other.kind == kind &&
+          _deepEquals.equals(other.payload, payload) &&
+          other.payloadDigest == payloadDigest &&
+          other.resultSummary == resultSummary &&
+          other.status == status &&
+          other.summary == summary &&
+          other.targetConversationId == targetConversationId &&
+          other.targetListingId == targetListingId &&
+          other.tokenId == tokenId &&
+          other.updatedAt == updatedAt &&
+          other.userId == userId);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    clientName,
+    createdAt,
+    decidedAt,
+    errorMessage,
+    executedAt,
+    expiresAt,
+    id,
+    kind,
+    _deepEquals.hash(payload),
+    payloadDigest,
+    resultSummary,
+    status,
+    summary,
+    targetConversationId,
+    targetListingId,
+    tokenId,
+    updatedAt,
+    userId,
+  ]);
+
+  @override
+  String toString() => 'AgentActionDto(clientName: $clientName, createdAt: $createdAt, decidedAt: $decidedAt, errorMessage: $errorMessage, executedAt: $executedAt, expiresAt: $expiresAt, id: $id, kind: $kind, payload: $payload, payloadDigest: $payloadDigest, resultSummary: $resultSummary, status: $status, summary: $summary, targetConversationId: $targetConversationId, targetListingId: $targetListingId, tokenId: $tokenId, updatedAt: $updatedAt, userId: $userId)';
+}
+
+@immutable
+class AgentActionListResponse {
+  const AgentActionListResponse({
+    required this.items,
+    required this.pagination,
+    required this.pendingCount,
+  });
+
+  factory AgentActionListResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AgentActionListResponse(
+      items: _asJsonList(data['items']).map<AgentActionDto>((Object? item0) => AgentActionDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+      pagination: PaginationMeta.fromJson(_asJsonMap(data['pagination'])),
+      pendingCount: (data['pendingCount'] as num).toInt(),
+    );
+  }
+
+  final List<AgentActionDto> items;
+  final PaginationMeta pagination;
+  final int pendingCount;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'items': items.map<Map<String, dynamic>>((AgentActionDto item0) => item0.toJson()).toList(growable: false),
+    'pagination': pagination.toJson(),
+    'pendingCount': pendingCount,
+  };
+
+  AgentActionListResponse copyWith({
+    List<AgentActionDto>? items,
+    PaginationMeta? pagination,
+    int? pendingCount,
+  }) => AgentActionListResponse(
+    items: items ?? this.items,
+    pagination: pagination ?? this.pagination,
+    pendingCount: pendingCount ?? this.pendingCount,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AgentActionListResponse &&
+          _deepEquals.equals(other.items, items) &&
+          other.pagination == pagination &&
+          other.pendingCount == pendingCount);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(items),
+    pagination,
+    pendingCount,
+  ]);
+
+  @override
+  String toString() => 'AgentActionListResponse(items: $items, pagination: $pagination, pendingCount: $pendingCount)';
+}
+
+@immutable
+class AiChatDoneEvent {
+  const AiChatDoneEvent({
+    required this.data,
+    required this.event,
+  });
+
+  factory AiChatDoneEvent.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AiChatDoneEvent(
+      data: AiChatDoneEventData.fromJson(_asJsonMap(data['data'])),
+      event: AiChatDoneEventEvent.fromJson(data['event']),
+    );
+  }
+
+  final AiChatDoneEventData data;
+  final AiChatDoneEventEvent event;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'data': data.toJson(),
+    'event': event.toJson(),
+  };
+
+  AiChatDoneEvent copyWith({
+    AiChatDoneEventData? data,
+    AiChatDoneEventEvent? event,
+  }) => AiChatDoneEvent(
+    data: data ?? this.data,
+    event: event ?? this.event,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AiChatDoneEvent &&
+          other.data == data &&
+          other.event == event);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    data,
+    event,
+  ]);
+
+  @override
+  String toString() => 'AiChatDoneEvent(data: $data, event: $event)';
+}
+
+@immutable
+class AiChatDoneEventData {
+  const AiChatDoneEventData({
+    this.finishReason = AiChatDoneEventDataFinishReason.stop,
+    required this.requestId,
+    required this.sessionId,
+  });
+
+  factory AiChatDoneEventData.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AiChatDoneEventData(
+      finishReason: data['finishReason'] == null ? AiChatDoneEventDataFinishReason.stop : AiChatDoneEventDataFinishReason.fromJson(data['finishReason']),
+      requestId: data['requestId'] as String,
+      sessionId: data['sessionId'] as String,
+    );
+  }
+
+  final AiChatDoneEventDataFinishReason finishReason;
+  final String requestId;
+  final String sessionId;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'finishReason': finishReason.toJson(),
+    'requestId': requestId,
+    'sessionId': sessionId,
+  };
+
+  AiChatDoneEventData copyWith({
+    AiChatDoneEventDataFinishReason? finishReason,
+    String? requestId,
+    String? sessionId,
+  }) => AiChatDoneEventData(
+    finishReason: finishReason ?? this.finishReason,
+    requestId: requestId ?? this.requestId,
+    sessionId: sessionId ?? this.sessionId,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AiChatDoneEventData &&
+          other.finishReason == finishReason &&
+          other.requestId == requestId &&
+          other.sessionId == sessionId);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    finishReason,
+    requestId,
+    sessionId,
+  ]);
+
+  @override
+  String toString() => 'AiChatDoneEventData(finishReason: $finishReason, requestId: $requestId, sessionId: $sessionId)';
+}
+
+@immutable
+class AiChatErrorEvent {
+  const AiChatErrorEvent({
+    required this.data,
+    required this.event,
+  });
+
+  factory AiChatErrorEvent.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AiChatErrorEvent(
+      data: AiChatErrorEventData.fromJson(_asJsonMap(data['data'])),
+      event: AiChatErrorEventEvent.fromJson(data['event']),
+    );
+  }
+
+  final AiChatErrorEventData data;
+  final AiChatErrorEventEvent event;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'data': data.toJson(),
+    'event': event.toJson(),
+  };
+
+  AiChatErrorEvent copyWith({
+    AiChatErrorEventData? data,
+    AiChatErrorEventEvent? event,
+  }) => AiChatErrorEvent(
+    data: data ?? this.data,
+    event: event ?? this.event,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AiChatErrorEvent &&
+          other.data == data &&
+          other.event == event);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    data,
+    event,
+  ]);
+
+  @override
+  String toString() => 'AiChatErrorEvent(data: $data, event: $event)';
+}
+
+@immutable
+class AiChatErrorEventData {
+  const AiChatErrorEventData({
+    required this.code,
+    required this.message,
+    this.retryable = false,
+  });
+
+  factory AiChatErrorEventData.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AiChatErrorEventData(
+      code: ErrorCode.fromJson(data['code']),
+      message: data['message'] as String,
+      retryable: (data['retryable'] as bool?) ?? false,
+    );
+  }
+
+  final ErrorCode code;
+  final String message;
+  final bool retryable;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'code': code.toJson(),
+    'message': message,
+    'retryable': retryable,
+  };
+
+  AiChatErrorEventData copyWith({
+    ErrorCode? code,
+    String? message,
+    bool? retryable,
+  }) => AiChatErrorEventData(
+    code: code ?? this.code,
+    message: message ?? this.message,
+    retryable: retryable ?? this.retryable,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AiChatErrorEventData &&
+          other.code == code &&
+          other.message == message &&
+          other.retryable == retryable);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    code,
+    message,
+    retryable,
+  ]);
+
+  @override
+  String toString() => 'AiChatErrorEventData(code: $code, message: $message, retryable: $retryable)';
+}
+
+@immutable
+class AiChatHistoryMessage {
+  const AiChatHistoryMessage({
+    required this.content,
+    required this.role,
+  });
+
+  factory AiChatHistoryMessage.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AiChatHistoryMessage(
+      content: data['content'] as String,
+      role: AiChatRole.fromJson(data['role']),
+    );
+  }
+
+  final String content;
+  final AiChatRole role;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'content': content,
+    'role': role.toJson(),
+  };
+
+  AiChatHistoryMessage copyWith({
+    String? content,
+    AiChatRole? role,
+  }) => AiChatHistoryMessage(
+    content: content ?? this.content,
+    role: role ?? this.role,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AiChatHistoryMessage &&
+          other.content == content &&
+          other.role == role);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    content,
+    role,
+  ]);
+
+  @override
+  String toString() => 'AiChatHistoryMessage(content: $content, role: $role)';
+}
+
+@immutable
+class AiChatHitlConfirmEvent {
+  const AiChatHitlConfirmEvent({
+    required this.data,
+    required this.event,
+  });
+
+  factory AiChatHitlConfirmEvent.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AiChatHitlConfirmEvent(
+      data: AiChatHitlConfirmEventData.fromJson(_asJsonMap(data['data'])),
+      event: AiChatHitlConfirmEventEvent.fromJson(data['event']),
+    );
+  }
+
+  final AiChatHitlConfirmEventData data;
+  final AiChatHitlConfirmEventEvent event;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'data': data.toJson(),
+    'event': event.toJson(),
+  };
+
+  AiChatHitlConfirmEvent copyWith({
+    AiChatHitlConfirmEventData? data,
+    AiChatHitlConfirmEventEvent? event,
+  }) => AiChatHitlConfirmEvent(
+    data: data ?? this.data,
+    event: event ?? this.event,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AiChatHitlConfirmEvent &&
+          other.data == data &&
+          other.event == event);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    data,
+    event,
+  ]);
+
+  @override
+  String toString() => 'AiChatHitlConfirmEvent(data: $data, event: $event)';
+}
+
+@immutable
+class AiChatHitlConfirmEventData {
+  const AiChatHitlConfirmEventData({
+    required this.agentActionId,
+    required this.expiresAt,
+    required this.kind,
+    required this.payloadDigest,
+    required this.summary,
+  });
+
+  factory AiChatHitlConfirmEventData.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AiChatHitlConfirmEventData(
+      agentActionId: data['agentActionId'] as String,
+      expiresAt: data['expiresAt'] as String,
+      kind: AgentActionKind.fromJson(data['kind']),
+      payloadDigest: data['payloadDigest'] as String,
+      summary: data['summary'] as String,
+    );
+  }
+
+  final String agentActionId;
+  final String expiresAt;
+  final AgentActionKind kind;
+  final String payloadDigest;
+  final String summary;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'agentActionId': agentActionId,
+    'expiresAt': expiresAt,
+    'kind': kind.toJson(),
+    'payloadDigest': payloadDigest,
+    'summary': summary,
+  };
+
+  AiChatHitlConfirmEventData copyWith({
+    String? agentActionId,
+    String? expiresAt,
+    AgentActionKind? kind,
+    String? payloadDigest,
+    String? summary,
+  }) => AiChatHitlConfirmEventData(
+    agentActionId: agentActionId ?? this.agentActionId,
+    expiresAt: expiresAt ?? this.expiresAt,
+    kind: kind ?? this.kind,
+    payloadDigest: payloadDigest ?? this.payloadDigest,
+    summary: summary ?? this.summary,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AiChatHitlConfirmEventData &&
+          other.agentActionId == agentActionId &&
+          other.expiresAt == expiresAt &&
+          other.kind == kind &&
+          other.payloadDigest == payloadDigest &&
+          other.summary == summary);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    agentActionId,
+    expiresAt,
+    kind,
+    payloadDigest,
+    summary,
+  ]);
+
+  @override
+  String toString() => 'AiChatHitlConfirmEventData(agentActionId: $agentActionId, expiresAt: $expiresAt, kind: $kind, payloadDigest: $payloadDigest, summary: $summary)';
+}
+
+@immutable
+class AiChatListingCardsEvent {
+  const AiChatListingCardsEvent({
+    required this.data,
+    required this.event,
+  });
+
+  factory AiChatListingCardsEvent.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AiChatListingCardsEvent(
+      data: AiChatListingCardsEventData.fromJson(_asJsonMap(data['data'])),
+      event: AiChatListingCardsEventEvent.fromJson(data['event']),
+    );
+  }
+
+  final AiChatListingCardsEventData data;
+  final AiChatListingCardsEventEvent event;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'data': data.toJson(),
+    'event': event.toJson(),
+  };
+
+  AiChatListingCardsEvent copyWith({
+    AiChatListingCardsEventData? data,
+    AiChatListingCardsEventEvent? event,
+  }) => AiChatListingCardsEvent(
+    data: data ?? this.data,
+    event: event ?? this.event,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AiChatListingCardsEvent &&
+          other.data == data &&
+          other.event == event);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    data,
+    event,
+  ]);
+
+  @override
+  String toString() => 'AiChatListingCardsEvent(data: $data, event: $event)';
+}
+
+@immutable
+class AiChatListingCardsEventData {
+  const AiChatListingCardsEventData({
+    required this.listings,
+    this.querySummary,
+  });
+
+  factory AiChatListingCardsEventData.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AiChatListingCardsEventData(
+      listings: _asJsonList(data['listings']).map<ListingCardDto>((Object? item0) => ListingCardDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+      querySummary: data['querySummary'] as String?,
+    );
+  }
+
+  final List<ListingCardDto> listings;
+  final String? querySummary;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'listings': listings.map<Map<String, dynamic>>((ListingCardDto item0) => item0.toJson()).toList(growable: false),
+    if (querySummary != null) 'querySummary': querySummary,
+  };
+
+  AiChatListingCardsEventData copyWith({
+    List<ListingCardDto>? listings,
+    Object? querySummary = _unset,
+  }) => AiChatListingCardsEventData(
+    listings: listings ?? this.listings,
+    querySummary: identical(querySummary, _unset) ? this.querySummary : querySummary as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AiChatListingCardsEventData &&
+          _deepEquals.equals(other.listings, listings) &&
+          other.querySummary == querySummary);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(listings),
+    querySummary,
+  ]);
+
+  @override
+  String toString() => 'AiChatListingCardsEventData(listings: $listings, querySummary: $querySummary)';
+}
+
+@immutable
+class AiChatRequest {
+  const AiChatRequest({
+    this.history = const <AiChatHistoryMessage>[],
+    this.locale = Language.en,
+    required this.message,
+    this.modeKey,
+    this.point,
+    this.sessionId,
+  });
+
+  factory AiChatRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AiChatRequest(
+      history: data['history'] == null ? const <AiChatHistoryMessage>[] : _asJsonList(data['history']).map<AiChatHistoryMessage>((Object? item0) => AiChatHistoryMessage.fromJson(_asJsonMap(item0))).toList(growable: false),
+      locale: data['locale'] == null ? Language.en : Language.fromJson(data['locale']),
+      message: data['message'] as String,
+      modeKey: data['modeKey'] == null ? null : ModeKey.fromJson(data['modeKey']),
+      point: data['point'] == null ? null : GeoPoint.fromJson(_asJsonMap(data['point'])),
+      sessionId: data['sessionId'] as String?,
+    );
+  }
+
+  final List<AiChatHistoryMessage> history;
+  final Language locale;
+  final String message;
+  final ModeKey? modeKey;
+  final GeoPoint? point;
+  final String? sessionId;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'history': history.map<Map<String, dynamic>>((AiChatHistoryMessage item0) => item0.toJson()).toList(growable: false),
+    'locale': locale.toJson(),
+    'message': message,
+    if (modeKey != null) 'modeKey': modeKey!.toJson(),
+    if (point != null) 'point': point!.toJson(),
+    if (sessionId != null) 'sessionId': sessionId,
+  };
+
+  AiChatRequest copyWith({
+    List<AiChatHistoryMessage>? history,
+    Language? locale,
+    String? message,
+    Object? modeKey = _unset,
+    Object? point = _unset,
+    Object? sessionId = _unset,
+  }) => AiChatRequest(
+    history: history ?? this.history,
+    locale: locale ?? this.locale,
+    message: message ?? this.message,
+    modeKey: identical(modeKey, _unset) ? this.modeKey : modeKey as ModeKey?,
+    point: identical(point, _unset) ? this.point : point as GeoPoint?,
+    sessionId: identical(sessionId, _unset) ? this.sessionId : sessionId as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AiChatRequest &&
+          _deepEquals.equals(other.history, history) &&
+          other.locale == locale &&
+          other.message == message &&
+          other.modeKey == modeKey &&
+          other.point == point &&
+          other.sessionId == sessionId);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(history),
+    locale,
+    message,
+    modeKey,
+    point,
+    sessionId,
+  ]);
+
+  @override
+  String toString() => 'AiChatRequest(history: $history, locale: $locale, message: $message, modeKey: $modeKey, point: $point, sessionId: $sessionId)';
+}
+
+@immutable
+class AiChatTextDeltaEvent {
+  const AiChatTextDeltaEvent({
+    required this.data,
+    required this.event,
+  });
+
+  factory AiChatTextDeltaEvent.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AiChatTextDeltaEvent(
+      data: AiChatTextDeltaEventData.fromJson(_asJsonMap(data['data'])),
+      event: AiChatTextDeltaEventEvent.fromJson(data['event']),
+    );
+  }
+
+  final AiChatTextDeltaEventData data;
+  final AiChatTextDeltaEventEvent event;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'data': data.toJson(),
+    'event': event.toJson(),
+  };
+
+  AiChatTextDeltaEvent copyWith({
+    AiChatTextDeltaEventData? data,
+    AiChatTextDeltaEventEvent? event,
+  }) => AiChatTextDeltaEvent(
+    data: data ?? this.data,
+    event: event ?? this.event,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AiChatTextDeltaEvent &&
+          other.data == data &&
+          other.event == event);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    data,
+    event,
+  ]);
+
+  @override
+  String toString() => 'AiChatTextDeltaEvent(data: $data, event: $event)';
+}
+
+@immutable
+class AiChatTextDeltaEventData {
+  const AiChatTextDeltaEventData({
+    required this.delta,
+    this.sequence,
+  });
+
+  factory AiChatTextDeltaEventData.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AiChatTextDeltaEventData(
+      delta: data['delta'] as String,
+      sequence: (data['sequence'] as num?)?.toInt(),
+    );
+  }
+
+  final String delta;
+  final int? sequence;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'delta': delta,
+    if (sequence != null) 'sequence': sequence,
+  };
+
+  AiChatTextDeltaEventData copyWith({
+    String? delta,
+    Object? sequence = _unset,
+  }) => AiChatTextDeltaEventData(
+    delta: delta ?? this.delta,
+    sequence: identical(sequence, _unset) ? this.sequence : sequence as int?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AiChatTextDeltaEventData &&
+          other.delta == delta &&
+          other.sequence == sequence);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    delta,
+    sequence,
+  ]);
+
+  @override
+  String toString() => 'AiChatTextDeltaEventData(delta: $delta, sequence: $sequence)';
+}
+
+@immutable
+class AiChatToolCallEvent {
+  const AiChatToolCallEvent({
+    required this.data,
+    required this.event,
+  });
+
+  factory AiChatToolCallEvent.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AiChatToolCallEvent(
+      data: AiChatToolCallEventData.fromJson(_asJsonMap(data['data'])),
+      event: AiChatToolCallEventEvent.fromJson(data['event']),
+    );
+  }
+
+  final AiChatToolCallEventData data;
+  final AiChatToolCallEventEvent event;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'data': data.toJson(),
+    'event': event.toJson(),
+  };
+
+  AiChatToolCallEvent copyWith({
+    AiChatToolCallEventData? data,
+    AiChatToolCallEventEvent? event,
+  }) => AiChatToolCallEvent(
+    data: data ?? this.data,
+    event: event ?? this.event,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AiChatToolCallEvent &&
+          other.data == data &&
+          other.event == event);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    data,
+    event,
+  ]);
+
+  @override
+  String toString() => 'AiChatToolCallEvent(data: $data, event: $event)';
+}
+
+@immutable
+class AiChatToolCallEventData {
+  const AiChatToolCallEventData({
+    required this.callId,
+    required this.status,
+    this.summary,
+    required this.tool,
+  });
+
+  factory AiChatToolCallEventData.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AiChatToolCallEventData(
+      callId: data['callId'] as String,
+      status: AiChatToolCallEventDataStatus.fromJson(data['status']),
+      summary: data['summary'] as String?,
+      tool: data['tool'] as String,
+    );
+  }
+
+  final String callId;
+  final AiChatToolCallEventDataStatus status;
+  final String? summary;
+  final String tool;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'callId': callId,
+    'status': status.toJson(),
+    if (summary != null) 'summary': summary,
+    'tool': tool,
+  };
+
+  AiChatToolCallEventData copyWith({
+    String? callId,
+    AiChatToolCallEventDataStatus? status,
+    Object? summary = _unset,
+    String? tool,
+  }) => AiChatToolCallEventData(
+    callId: callId ?? this.callId,
+    status: status ?? this.status,
+    summary: identical(summary, _unset) ? this.summary : summary as String?,
+    tool: tool ?? this.tool,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AiChatToolCallEventData &&
+          other.callId == callId &&
+          other.status == status &&
+          other.summary == summary &&
+          other.tool == tool);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    callId,
+    status,
+    summary,
+    tool,
+  ]);
+
+  @override
+  String toString() => 'AiChatToolCallEventData(callId: $callId, status: $status, summary: $summary, tool: $tool)';
+}
+
+@immutable
+class AiDraftJobDto {
+  const AiDraftJobDto({
+    this.completedAt,
+    required this.createdAt,
+    this.errorMessage,
+    required this.id,
+    required this.mediaIds,
+    required this.status,
+    this.suggestion,
+    required this.updatedAt,
+  });
+
+  factory AiDraftJobDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AiDraftJobDto(
+      completedAt: data['completedAt'] as String?,
+      createdAt: data['createdAt'] as String,
+      errorMessage: data['errorMessage'] as String?,
+      id: data['id'] as String,
+      mediaIds: _asJsonList(data['mediaIds']).map<String>((Object? item0) => item0 as String).toList(growable: false),
+      status: AiJobStatus.fromJson(data['status']),
+      suggestion: data['suggestion'] == null ? null : AiDraftSuggestionDto.fromJson(_asJsonMap(data['suggestion'])),
+      updatedAt: data['updatedAt'] as String,
+    );
+  }
+
+  final String? completedAt;
+  final String createdAt;
+  final String? errorMessage;
+  final String id;
+  final List<String> mediaIds;
+  final AiJobStatus status;
+  final AiDraftSuggestionDto? suggestion;
+  final String updatedAt;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (completedAt != null) 'completedAt': completedAt,
+    'createdAt': createdAt,
+    if (errorMessage != null) 'errorMessage': errorMessage,
+    'id': id,
+    'mediaIds': mediaIds,
+    'status': status.toJson(),
+    'suggestion': suggestion?.toJson(),
+    'updatedAt': updatedAt,
+  };
+
+  AiDraftJobDto copyWith({
+    Object? completedAt = _unset,
+    String? createdAt,
+    Object? errorMessage = _unset,
+    String? id,
+    List<String>? mediaIds,
+    AiJobStatus? status,
+    Object? suggestion = _unset,
+    String? updatedAt,
+  }) => AiDraftJobDto(
+    completedAt: identical(completedAt, _unset) ? this.completedAt : completedAt as String?,
+    createdAt: createdAt ?? this.createdAt,
+    errorMessage: identical(errorMessage, _unset) ? this.errorMessage : errorMessage as String?,
+    id: id ?? this.id,
+    mediaIds: mediaIds ?? this.mediaIds,
+    status: status ?? this.status,
+    suggestion: identical(suggestion, _unset) ? this.suggestion : suggestion as AiDraftSuggestionDto?,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AiDraftJobDto &&
+          other.completedAt == completedAt &&
+          other.createdAt == createdAt &&
+          other.errorMessage == errorMessage &&
+          other.id == id &&
+          _deepEquals.equals(other.mediaIds, mediaIds) &&
+          other.status == status &&
+          other.suggestion == suggestion &&
+          other.updatedAt == updatedAt);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    completedAt,
+    createdAt,
+    errorMessage,
+    id,
+    _deepEquals.hash(mediaIds),
+    status,
+    suggestion,
+    updatedAt,
+  ]);
+
+  @override
+  String toString() => 'AiDraftJobDto(completedAt: $completedAt, createdAt: $createdAt, errorMessage: $errorMessage, id: $id, mediaIds: $mediaIds, status: $status, suggestion: $suggestion, updatedAt: $updatedAt)';
+}
+
+@immutable
+class AiDraftSuggestionDto {
+  const AiDraftSuggestionDto({
+    required this.attributes,
+    required this.categoryKey,
+    this.condition,
+    required this.confidenceMap,
+    required this.description,
+    required this.listingType,
+    required this.modeKey,
+    this.qualityWarnings = const <AiQualityWarningDto>[],
+    this.suggestedPriceInr,
+    required this.title,
+  });
+
+  factory AiDraftSuggestionDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AiDraftSuggestionDto(
+      attributes: _asJsonMap(data['attributes']),
+      categoryKey: data['categoryKey'] as String,
+      condition: data['condition'] == null ? null : ItemCondition.fromJson(data['condition']),
+      confidenceMap: _asJsonMap(data['confidenceMap']).map<String, double>((String k0, Object? v0) => MapEntry<String, double>(k0, (v0 as num).toDouble())),
+      description: LocalizedText.fromJson(_asJsonMap(data['description'])),
+      listingType: ListingType.fromJson(data['listingType']),
+      modeKey: ModeKey.fromJson(data['modeKey']),
+      qualityWarnings: data['qualityWarnings'] == null ? const <AiQualityWarningDto>[] : _asJsonList(data['qualityWarnings']).map<AiQualityWarningDto>((Object? item0) => AiQualityWarningDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+      suggestedPriceInr: (data['suggestedPriceInr'] as num?)?.toInt(),
+      title: LocalizedText.fromJson(_asJsonMap(data['title'])),
+    );
+  }
+
+  final Map<String, dynamic> attributes;
+  final String categoryKey;
+  final ItemCondition? condition;
+  final Map<String, double> confidenceMap;
+  final LocalizedText description;
+  final ListingType listingType;
+  final ModeKey modeKey;
+  final List<AiQualityWarningDto> qualityWarnings;
+  final int? suggestedPriceInr;
+  final LocalizedText title;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'attributes': attributes,
+    'categoryKey': categoryKey,
+    'condition': condition?.toJson(),
+    'confidenceMap': confidenceMap,
+    'description': description.toJson(),
+    'listingType': listingType.toJson(),
+    'modeKey': modeKey.toJson(),
+    'qualityWarnings': qualityWarnings.map<Map<String, dynamic>>((AiQualityWarningDto item0) => item0.toJson()).toList(growable: false),
+    'suggestedPriceInr': suggestedPriceInr,
+    'title': title.toJson(),
+  };
+
+  AiDraftSuggestionDto copyWith({
+    Map<String, dynamic>? attributes,
+    String? categoryKey,
+    Object? condition = _unset,
+    Map<String, double>? confidenceMap,
+    LocalizedText? description,
+    ListingType? listingType,
+    ModeKey? modeKey,
+    List<AiQualityWarningDto>? qualityWarnings,
+    Object? suggestedPriceInr = _unset,
+    LocalizedText? title,
+  }) => AiDraftSuggestionDto(
+    attributes: attributes ?? this.attributes,
+    categoryKey: categoryKey ?? this.categoryKey,
+    condition: identical(condition, _unset) ? this.condition : condition as ItemCondition?,
+    confidenceMap: confidenceMap ?? this.confidenceMap,
+    description: description ?? this.description,
+    listingType: listingType ?? this.listingType,
+    modeKey: modeKey ?? this.modeKey,
+    qualityWarnings: qualityWarnings ?? this.qualityWarnings,
+    suggestedPriceInr: identical(suggestedPriceInr, _unset) ? this.suggestedPriceInr : suggestedPriceInr as int?,
+    title: title ?? this.title,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AiDraftSuggestionDto &&
+          _deepEquals.equals(other.attributes, attributes) &&
+          other.categoryKey == categoryKey &&
+          other.condition == condition &&
+          _deepEquals.equals(other.confidenceMap, confidenceMap) &&
+          other.description == description &&
+          other.listingType == listingType &&
+          other.modeKey == modeKey &&
+          _deepEquals.equals(other.qualityWarnings, qualityWarnings) &&
+          other.suggestedPriceInr == suggestedPriceInr &&
+          other.title == title);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(attributes),
+    categoryKey,
+    condition,
+    _deepEquals.hash(confidenceMap),
+    description,
+    listingType,
+    modeKey,
+    _deepEquals.hash(qualityWarnings),
+    suggestedPriceInr,
+    title,
+  ]);
+
+  @override
+  String toString() => 'AiDraftSuggestionDto(attributes: $attributes, categoryKey: $categoryKey, condition: $condition, confidenceMap: $confidenceMap, description: $description, listingType: $listingType, modeKey: $modeKey, qualityWarnings: $qualityWarnings, suggestedPriceInr: $suggestedPriceInr, title: $title)';
+}
+
+@immutable
+class AiQualityWarningDto {
+  const AiQualityWarningDto({
+    required this.code,
+    this.field,
+    required this.message,
+    required this.severity,
+  });
+
+  factory AiQualityWarningDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AiQualityWarningDto(
+      code: data['code'] as String,
+      field: data['field'] as String?,
+      message: data['message'] as String,
+      severity: AiQualityWarningSeverity.fromJson(data['severity']),
+    );
+  }
+
+  final String code;
+  final String? field;
+  final String message;
+  final AiQualityWarningSeverity severity;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'code': code,
+    if (field != null) 'field': field,
+    'message': message,
+    'severity': severity.toJson(),
+  };
+
+  AiQualityWarningDto copyWith({
+    String? code,
+    Object? field = _unset,
+    String? message,
+    AiQualityWarningSeverity? severity,
+  }) => AiQualityWarningDto(
+    code: code ?? this.code,
+    field: identical(field, _unset) ? this.field : field as String?,
+    message: message ?? this.message,
+    severity: severity ?? this.severity,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AiQualityWarningDto &&
+          other.code == code &&
+          other.field == field &&
+          other.message == message &&
+          other.severity == severity);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    code,
+    field,
+    message,
+    severity,
+  ]);
+
+  @override
+  String toString() => 'AiQualityWarningDto(code: $code, field: $field, message: $message, severity: $severity)';
+}
+
+@immutable
+class AnswerQuestionRequest {
+  const AnswerQuestionRequest({
+    required this.answer,
+  });
+
+  factory AnswerQuestionRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return AnswerQuestionRequest(
+      answer: data['answer'] as String,
+    );
+  }
+
+  final String answer;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'answer': answer,
+  };
+
+  AnswerQuestionRequest copyWith({
+    String? answer,
+  }) => AnswerQuestionRequest(
+    answer: answer ?? this.answer,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AnswerQuestionRequest &&
+          other.answer == answer);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    answer,
+  ]);
+
+  @override
+  String toString() => 'AnswerQuestionRequest(answer: $answer)';
 }
 
 @immutable
@@ -287,6 +2332,71 @@ class ApiErrorEnvelope {
 
   @override
   String toString() => 'ApiErrorEnvelope(error: $error)';
+}
+
+@immutable
+class ApproveAgentActionRequest {
+  const ApproveAgentActionRequest({
+    this.amountInr,
+    this.note,
+    this.payloadDigest,
+    this.priceInr,
+  });
+
+  factory ApproveAgentActionRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return ApproveAgentActionRequest(
+      amountInr: (data['amountInr'] as num?)?.toInt(),
+      note: data['note'] as String?,
+      payloadDigest: data['payloadDigest'] as String?,
+      priceInr: (data['priceInr'] as num?)?.toInt(),
+    );
+  }
+
+  final int? amountInr;
+  final String? note;
+  final String? payloadDigest;
+  final int? priceInr;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (amountInr != null) 'amountInr': amountInr,
+    if (note != null) 'note': note,
+    if (payloadDigest != null) 'payloadDigest': payloadDigest,
+    if (priceInr != null) 'priceInr': priceInr,
+  };
+
+  ApproveAgentActionRequest copyWith({
+    Object? amountInr = _unset,
+    Object? note = _unset,
+    Object? payloadDigest = _unset,
+    Object? priceInr = _unset,
+  }) => ApproveAgentActionRequest(
+    amountInr: identical(amountInr, _unset) ? this.amountInr : amountInr as int?,
+    note: identical(note, _unset) ? this.note : note as String?,
+    payloadDigest: identical(payloadDigest, _unset) ? this.payloadDigest : payloadDigest as String?,
+    priceInr: identical(priceInr, _unset) ? this.priceInr : priceInr as int?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ApproveAgentActionRequest &&
+          other.amountInr == amountInr &&
+          other.note == note &&
+          other.payloadDigest == payloadDigest &&
+          other.priceInr == priceInr);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    amountInr,
+    note,
+    payloadDigest,
+    priceInr,
+  ]);
+
+  @override
+  String toString() => 'ApproveAgentActionRequest(amountInr: $amountInr, note: $note, payloadDigest: $payloadDigest, priceInr: $priceInr)';
 }
 
 @immutable
@@ -607,6 +2717,419 @@ class AuthSessionUser {
 }
 
 @immutable
+class BatchCreateListingDraftsRequest {
+  const BatchCreateListingDraftsRequest({
+    required this.items,
+    this.source = BatchDraftSource.csvImport,
+  });
+
+  factory BatchCreateListingDraftsRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return BatchCreateListingDraftsRequest(
+      items: _asJsonList(data['items']).map<BatchListingDraftItem>((Object? item0) => BatchListingDraftItem.fromJson(_asJsonMap(item0))).toList(growable: false),
+      source: data['source'] == null ? BatchDraftSource.csvImport : BatchDraftSource.fromJson(data['source']),
+    );
+  }
+
+  final List<BatchListingDraftItem> items;
+  final BatchDraftSource source;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'items': items.map<Map<String, dynamic>>((BatchListingDraftItem item0) => item0.toJson()).toList(growable: false),
+    'source': source.toJson(),
+  };
+
+  BatchCreateListingDraftsRequest copyWith({
+    List<BatchListingDraftItem>? items,
+    BatchDraftSource? source,
+  }) => BatchCreateListingDraftsRequest(
+    items: items ?? this.items,
+    source: source ?? this.source,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BatchCreateListingDraftsRequest &&
+          _deepEquals.equals(other.items, items) &&
+          other.source == source);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(items),
+    source,
+  ]);
+
+  @override
+  String toString() => 'BatchCreateListingDraftsRequest(items: $items, source: $source)';
+}
+
+@immutable
+class BatchCreateListingDraftsResponse {
+  const BatchCreateListingDraftsResponse({
+    required this.created,
+    required this.createdCount,
+    this.errors = const <BatchDraftRowErrorDto>[],
+    this.failedCount = 0,
+  });
+
+  factory BatchCreateListingDraftsResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return BatchCreateListingDraftsResponse(
+      created: _asJsonList(data['created']).map<BatchDraftCreatedItemDto>((Object? item0) => BatchDraftCreatedItemDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+      createdCount: (data['createdCount'] as num).toInt(),
+      errors: data['errors'] == null ? const <BatchDraftRowErrorDto>[] : _asJsonList(data['errors']).map<BatchDraftRowErrorDto>((Object? item0) => BatchDraftRowErrorDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+      failedCount: (data['failedCount'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  final List<BatchDraftCreatedItemDto> created;
+  final int createdCount;
+  final List<BatchDraftRowErrorDto> errors;
+  final int failedCount;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'created': created.map<Map<String, dynamic>>((BatchDraftCreatedItemDto item0) => item0.toJson()).toList(growable: false),
+    'createdCount': createdCount,
+    'errors': errors.map<Map<String, dynamic>>((BatchDraftRowErrorDto item0) => item0.toJson()).toList(growable: false),
+    'failedCount': failedCount,
+  };
+
+  BatchCreateListingDraftsResponse copyWith({
+    List<BatchDraftCreatedItemDto>? created,
+    int? createdCount,
+    List<BatchDraftRowErrorDto>? errors,
+    int? failedCount,
+  }) => BatchCreateListingDraftsResponse(
+    created: created ?? this.created,
+    createdCount: createdCount ?? this.createdCount,
+    errors: errors ?? this.errors,
+    failedCount: failedCount ?? this.failedCount,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BatchCreateListingDraftsResponse &&
+          _deepEquals.equals(other.created, created) &&
+          other.createdCount == createdCount &&
+          _deepEquals.equals(other.errors, errors) &&
+          other.failedCount == failedCount);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(created),
+    createdCount,
+    _deepEquals.hash(errors),
+    failedCount,
+  ]);
+
+  @override
+  String toString() => 'BatchCreateListingDraftsResponse(created: $created, createdCount: $createdCount, errors: $errors, failedCount: $failedCount)';
+}
+
+@immutable
+class BatchDraftCreatedItemDto {
+  const BatchDraftCreatedItemDto({
+    required this.categoryKey,
+    this.clientRefId,
+    required this.index,
+    required this.listingId,
+    required this.publicCode,
+    this.status = BatchDraftCreatedItemDtoStatus.draft,
+  });
+
+  factory BatchDraftCreatedItemDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return BatchDraftCreatedItemDto(
+      categoryKey: data['categoryKey'] as String,
+      clientRefId: data['clientRefId'] as String?,
+      index: (data['index'] as num).toInt(),
+      listingId: data['listingId'] as String,
+      publicCode: data['publicCode'] as String,
+      status: data['status'] == null ? BatchDraftCreatedItemDtoStatus.draft : BatchDraftCreatedItemDtoStatus.fromJson(data['status']),
+    );
+  }
+
+  final String categoryKey;
+  final String? clientRefId;
+  final int index;
+  final String listingId;
+  final String publicCode;
+  final BatchDraftCreatedItemDtoStatus status;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'categoryKey': categoryKey,
+    if (clientRefId != null) 'clientRefId': clientRefId,
+    'index': index,
+    'listingId': listingId,
+    'publicCode': publicCode,
+    'status': status.toJson(),
+  };
+
+  BatchDraftCreatedItemDto copyWith({
+    String? categoryKey,
+    Object? clientRefId = _unset,
+    int? index,
+    String? listingId,
+    String? publicCode,
+    BatchDraftCreatedItemDtoStatus? status,
+  }) => BatchDraftCreatedItemDto(
+    categoryKey: categoryKey ?? this.categoryKey,
+    clientRefId: identical(clientRefId, _unset) ? this.clientRefId : clientRefId as String?,
+    index: index ?? this.index,
+    listingId: listingId ?? this.listingId,
+    publicCode: publicCode ?? this.publicCode,
+    status: status ?? this.status,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BatchDraftCreatedItemDto &&
+          other.categoryKey == categoryKey &&
+          other.clientRefId == clientRefId &&
+          other.index == index &&
+          other.listingId == listingId &&
+          other.publicCode == publicCode &&
+          other.status == status);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    categoryKey,
+    clientRefId,
+    index,
+    listingId,
+    publicCode,
+    status,
+  ]);
+
+  @override
+  String toString() => 'BatchDraftCreatedItemDto(categoryKey: $categoryKey, clientRefId: $clientRefId, index: $index, listingId: $listingId, publicCode: $publicCode, status: $status)';
+}
+
+@immutable
+class BatchDraftRowErrorDto {
+  const BatchDraftRowErrorDto({
+    this.clientRefId,
+    required this.code,
+    required this.index,
+    required this.message,
+  });
+
+  factory BatchDraftRowErrorDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return BatchDraftRowErrorDto(
+      clientRefId: data['clientRefId'] as String?,
+      code: ErrorCode.fromJson(data['code']),
+      index: (data['index'] as num).toInt(),
+      message: data['message'] as String,
+    );
+  }
+
+  final String? clientRefId;
+  final ErrorCode code;
+  final int index;
+  final String message;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (clientRefId != null) 'clientRefId': clientRefId,
+    'code': code.toJson(),
+    'index': index,
+    'message': message,
+  };
+
+  BatchDraftRowErrorDto copyWith({
+    Object? clientRefId = _unset,
+    ErrorCode? code,
+    int? index,
+    String? message,
+  }) => BatchDraftRowErrorDto(
+    clientRefId: identical(clientRefId, _unset) ? this.clientRefId : clientRefId as String?,
+    code: code ?? this.code,
+    index: index ?? this.index,
+    message: message ?? this.message,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BatchDraftRowErrorDto &&
+          other.clientRefId == clientRefId &&
+          other.code == code &&
+          other.index == index &&
+          other.message == message);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    clientRefId,
+    code,
+    index,
+    message,
+  ]);
+
+  @override
+  String toString() => 'BatchDraftRowErrorDto(clientRefId: $clientRefId, code: $code, index: $index, message: $message)';
+}
+
+@immutable
+class BatchListingDraftItem {
+  const BatchListingDraftItem({
+    this.attributes = const <String, dynamic>{},
+    this.boundary,
+    required this.categoryKey,
+    this.clientRefId,
+    this.condition,
+    this.description,
+    this.listingType = ListingType.sale,
+    this.localityId,
+    required this.location,
+    this.locationPrecision = LocationPrecision.approximate,
+    this.mediaIds,
+    this.negotiable = true,
+    this.openToExchange = false,
+    this.priceInr,
+    this.title,
+  });
+
+  factory BatchListingDraftItem.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return BatchListingDraftItem(
+      attributes: data['attributes'] == null ? const <String, dynamic>{} : _asJsonMap(data['attributes']),
+      boundary: data['boundary'] == null ? null : GeoPolygon.fromJson(_asJsonMap(data['boundary'])),
+      categoryKey: data['categoryKey'] as String,
+      clientRefId: data['clientRefId'] as String?,
+      condition: data['condition'] == null ? null : ItemCondition.fromJson(data['condition']),
+      description: data['description'] as String?,
+      listingType: data['listingType'] == null ? ListingType.sale : ListingType.fromJson(data['listingType']),
+      localityId: data['localityId'] as String?,
+      location: GeoPoint.fromJson(_asJsonMap(data['location'])),
+      locationPrecision: data['locationPrecision'] == null ? LocationPrecision.approximate : LocationPrecision.fromJson(data['locationPrecision']),
+      mediaIds: data['mediaIds'] == null ? null : _asJsonList(data['mediaIds']).map<String>((Object? item0) => item0 as String).toList(growable: false),
+      negotiable: (data['negotiable'] as bool?) ?? true,
+      openToExchange: (data['openToExchange'] as bool?) ?? false,
+      priceInr: (data['priceInr'] as num?)?.toInt(),
+      title: data['title'] as String?,
+    );
+  }
+
+  final Map<String, dynamic> attributes;
+  final GeoPolygon? boundary;
+  final String categoryKey;
+  final String? clientRefId;
+  final ItemCondition? condition;
+  final String? description;
+  final ListingType listingType;
+  final String? localityId;
+  final GeoPoint location;
+  final LocationPrecision locationPrecision;
+  final List<String>? mediaIds;
+  final bool negotiable;
+  final bool openToExchange;
+  final int? priceInr;
+  final String? title;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'attributes': attributes,
+    if (boundary != null) 'boundary': boundary!.toJson(),
+    'categoryKey': categoryKey,
+    if (clientRefId != null) 'clientRefId': clientRefId,
+    if (condition != null) 'condition': condition!.toJson(),
+    if (description != null) 'description': description,
+    'listingType': listingType.toJson(),
+    if (localityId != null) 'localityId': localityId,
+    'location': location.toJson(),
+    'locationPrecision': locationPrecision.toJson(),
+    if (mediaIds != null) 'mediaIds': mediaIds,
+    'negotiable': negotiable,
+    'openToExchange': openToExchange,
+    if (priceInr != null) 'priceInr': priceInr,
+    if (title != null) 'title': title,
+  };
+
+  BatchListingDraftItem copyWith({
+    Map<String, dynamic>? attributes,
+    Object? boundary = _unset,
+    String? categoryKey,
+    Object? clientRefId = _unset,
+    Object? condition = _unset,
+    Object? description = _unset,
+    ListingType? listingType,
+    Object? localityId = _unset,
+    GeoPoint? location,
+    LocationPrecision? locationPrecision,
+    Object? mediaIds = _unset,
+    bool? negotiable,
+    bool? openToExchange,
+    Object? priceInr = _unset,
+    Object? title = _unset,
+  }) => BatchListingDraftItem(
+    attributes: attributes ?? this.attributes,
+    boundary: identical(boundary, _unset) ? this.boundary : boundary as GeoPolygon?,
+    categoryKey: categoryKey ?? this.categoryKey,
+    clientRefId: identical(clientRefId, _unset) ? this.clientRefId : clientRefId as String?,
+    condition: identical(condition, _unset) ? this.condition : condition as ItemCondition?,
+    description: identical(description, _unset) ? this.description : description as String?,
+    listingType: listingType ?? this.listingType,
+    localityId: identical(localityId, _unset) ? this.localityId : localityId as String?,
+    location: location ?? this.location,
+    locationPrecision: locationPrecision ?? this.locationPrecision,
+    mediaIds: identical(mediaIds, _unset) ? this.mediaIds : mediaIds as List<String>?,
+    negotiable: negotiable ?? this.negotiable,
+    openToExchange: openToExchange ?? this.openToExchange,
+    priceInr: identical(priceInr, _unset) ? this.priceInr : priceInr as int?,
+    title: identical(title, _unset) ? this.title : title as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BatchListingDraftItem &&
+          _deepEquals.equals(other.attributes, attributes) &&
+          other.boundary == boundary &&
+          other.categoryKey == categoryKey &&
+          other.clientRefId == clientRefId &&
+          other.condition == condition &&
+          other.description == description &&
+          other.listingType == listingType &&
+          other.localityId == localityId &&
+          other.location == location &&
+          other.locationPrecision == locationPrecision &&
+          _deepEquals.equals(other.mediaIds, mediaIds) &&
+          other.negotiable == negotiable &&
+          other.openToExchange == openToExchange &&
+          other.priceInr == priceInr &&
+          other.title == title);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(attributes),
+    boundary,
+    categoryKey,
+    clientRefId,
+    condition,
+    description,
+    listingType,
+    localityId,
+    location,
+    locationPrecision,
+    _deepEquals.hash(mediaIds),
+    negotiable,
+    openToExchange,
+    priceInr,
+    title,
+  ]);
+
+  @override
+  String toString() => 'BatchListingDraftItem(attributes: $attributes, boundary: $boundary, categoryKey: $categoryKey, clientRefId: $clientRefId, condition: $condition, description: $description, listingType: $listingType, localityId: $localityId, location: $location, locationPrecision: $locationPrecision, mediaIds: $mediaIds, negotiable: $negotiable, openToExchange: $openToExchange, priceInr: $priceInr, title: $title)';
+}
+
+@immutable
 class BlockActionResponse {
   const BlockActionResponse({
     required this.blocked,
@@ -718,6 +3241,379 @@ class BlockUserDto {
 
   @override
   String toString() => 'BlockUserDto(avatarUrl: $avatarUrl, blockedAt: $blockedAt, displayName: $displayName, userId: $userId)';
+}
+
+@immutable
+class BoostCheckoutResponse {
+  const BoostCheckoutResponse({
+    required this.amountInr,
+    required this.boostId,
+    this.checkoutUrl,
+    this.currency = BoostCheckoutResponseCurrency.inr,
+    required this.expiresAt,
+    required this.listingId,
+    required this.paymentId,
+    required this.plan,
+    required this.provider,
+    required this.providerOrderId,
+    required this.status,
+  });
+
+  factory BoostCheckoutResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return BoostCheckoutResponse(
+      amountInr: (data['amountInr'] as num).toInt(),
+      boostId: data['boostId'] as String,
+      checkoutUrl: data['checkoutUrl'] as String?,
+      currency: data['currency'] == null ? BoostCheckoutResponseCurrency.inr : BoostCheckoutResponseCurrency.fromJson(data['currency']),
+      expiresAt: data['expiresAt'] as String,
+      listingId: data['listingId'] as String,
+      paymentId: data['paymentId'] as String,
+      plan: BoostPlan.fromJson(data['plan']),
+      provider: PaymentProvider.fromJson(data['provider']),
+      providerOrderId: data['providerOrderId'] as String,
+      status: PaymentStatus.fromJson(data['status']),
+    );
+  }
+
+  final int amountInr;
+  final String boostId;
+  final String? checkoutUrl;
+  final BoostCheckoutResponseCurrency currency;
+  final String expiresAt;
+  final String listingId;
+  final String paymentId;
+  final BoostPlan plan;
+  final PaymentProvider provider;
+  final String providerOrderId;
+  final PaymentStatus status;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'amountInr': amountInr,
+    'boostId': boostId,
+    if (checkoutUrl != null) 'checkoutUrl': checkoutUrl,
+    'currency': currency.toJson(),
+    'expiresAt': expiresAt,
+    'listingId': listingId,
+    'paymentId': paymentId,
+    'plan': plan.toJson(),
+    'provider': provider.toJson(),
+    'providerOrderId': providerOrderId,
+    'status': status.toJson(),
+  };
+
+  BoostCheckoutResponse copyWith({
+    int? amountInr,
+    String? boostId,
+    Object? checkoutUrl = _unset,
+    BoostCheckoutResponseCurrency? currency,
+    String? expiresAt,
+    String? listingId,
+    String? paymentId,
+    BoostPlan? plan,
+    PaymentProvider? provider,
+    String? providerOrderId,
+    PaymentStatus? status,
+  }) => BoostCheckoutResponse(
+    amountInr: amountInr ?? this.amountInr,
+    boostId: boostId ?? this.boostId,
+    checkoutUrl: identical(checkoutUrl, _unset) ? this.checkoutUrl : checkoutUrl as String?,
+    currency: currency ?? this.currency,
+    expiresAt: expiresAt ?? this.expiresAt,
+    listingId: listingId ?? this.listingId,
+    paymentId: paymentId ?? this.paymentId,
+    plan: plan ?? this.plan,
+    provider: provider ?? this.provider,
+    providerOrderId: providerOrderId ?? this.providerOrderId,
+    status: status ?? this.status,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BoostCheckoutResponse &&
+          other.amountInr == amountInr &&
+          other.boostId == boostId &&
+          other.checkoutUrl == checkoutUrl &&
+          other.currency == currency &&
+          other.expiresAt == expiresAt &&
+          other.listingId == listingId &&
+          other.paymentId == paymentId &&
+          other.plan == plan &&
+          other.provider == provider &&
+          other.providerOrderId == providerOrderId &&
+          other.status == status);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    amountInr,
+    boostId,
+    checkoutUrl,
+    currency,
+    expiresAt,
+    listingId,
+    paymentId,
+    plan,
+    provider,
+    providerOrderId,
+    status,
+  ]);
+
+  @override
+  String toString() => 'BoostCheckoutResponse(amountInr: $amountInr, boostId: $boostId, checkoutUrl: $checkoutUrl, currency: $currency, expiresAt: $expiresAt, listingId: $listingId, paymentId: $paymentId, plan: $plan, provider: $provider, providerOrderId: $providerOrderId, status: $status)';
+}
+
+@immutable
+class BoostPlanDto {
+  const BoostPlanDto({
+    this.currency = BoostCheckoutResponseCurrency.inr,
+    required this.description,
+    required this.durationDays,
+    required this.features,
+    required this.name,
+    required this.plan,
+    required this.priceInr,
+    this.recommended = false,
+  });
+
+  factory BoostPlanDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return BoostPlanDto(
+      currency: data['currency'] == null ? BoostCheckoutResponseCurrency.inr : BoostCheckoutResponseCurrency.fromJson(data['currency']),
+      description: LocalizedText.fromJson(_asJsonMap(data['description'])),
+      durationDays: (data['durationDays'] as num).toInt(),
+      features: _asJsonList(data['features']).map<String>((Object? item0) => item0 as String).toList(growable: false),
+      name: LocalizedText.fromJson(_asJsonMap(data['name'])),
+      plan: BoostPlan.fromJson(data['plan']),
+      priceInr: (data['priceInr'] as num).toInt(),
+      recommended: (data['recommended'] as bool?) ?? false,
+    );
+  }
+
+  final BoostCheckoutResponseCurrency currency;
+  final LocalizedText description;
+  final int durationDays;
+  final List<String> features;
+  final LocalizedText name;
+  final BoostPlan plan;
+  final int priceInr;
+  final bool recommended;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'currency': currency.toJson(),
+    'description': description.toJson(),
+    'durationDays': durationDays,
+    'features': features,
+    'name': name.toJson(),
+    'plan': plan.toJson(),
+    'priceInr': priceInr,
+    'recommended': recommended,
+  };
+
+  BoostPlanDto copyWith({
+    BoostCheckoutResponseCurrency? currency,
+    LocalizedText? description,
+    int? durationDays,
+    List<String>? features,
+    LocalizedText? name,
+    BoostPlan? plan,
+    int? priceInr,
+    bool? recommended,
+  }) => BoostPlanDto(
+    currency: currency ?? this.currency,
+    description: description ?? this.description,
+    durationDays: durationDays ?? this.durationDays,
+    features: features ?? this.features,
+    name: name ?? this.name,
+    plan: plan ?? this.plan,
+    priceInr: priceInr ?? this.priceInr,
+    recommended: recommended ?? this.recommended,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BoostPlanDto &&
+          other.currency == currency &&
+          other.description == description &&
+          other.durationDays == durationDays &&
+          _deepEquals.equals(other.features, features) &&
+          other.name == name &&
+          other.plan == plan &&
+          other.priceInr == priceInr &&
+          other.recommended == recommended);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    currency,
+    description,
+    durationDays,
+    _deepEquals.hash(features),
+    name,
+    plan,
+    priceInr,
+    recommended,
+  ]);
+
+  @override
+  String toString() => 'BoostPlanDto(currency: $currency, description: $description, durationDays: $durationDays, features: $features, name: $name, plan: $plan, priceInr: $priceInr, recommended: $recommended)';
+}
+
+@immutable
+class BoostPlansListResponse {
+  const BoostPlansListResponse({
+    required this.plans,
+  });
+
+  factory BoostPlansListResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return BoostPlansListResponse(
+      plans: _asJsonList(data['plans']).map<BoostPlanDto>((Object? item0) => BoostPlanDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+    );
+  }
+
+  final List<BoostPlanDto> plans;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'plans': plans.map<Map<String, dynamic>>((BoostPlanDto item0) => item0.toJson()).toList(growable: false),
+  };
+
+  BoostPlansListResponse copyWith({
+    List<BoostPlanDto>? plans,
+  }) => BoostPlansListResponse(
+    plans: plans ?? this.plans,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BoostPlansListResponse &&
+          _deepEquals.equals(other.plans, plans));
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(plans),
+  ]);
+
+  @override
+  String toString() => 'BoostPlansListResponse(plans: $plans)';
+}
+
+@immutable
+class CancelVisitRequest {
+  const CancelVisitRequest({
+    this.expectedVersion,
+    this.reason,
+  });
+
+  factory CancelVisitRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return CancelVisitRequest(
+      expectedVersion: (data['expectedVersion'] as num?)?.toInt(),
+      reason: data['reason'] as String?,
+    );
+  }
+
+  final int? expectedVersion;
+  final String? reason;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (expectedVersion != null) 'expectedVersion': expectedVersion,
+    if (reason != null) 'reason': reason,
+  };
+
+  CancelVisitRequest copyWith({
+    Object? expectedVersion = _unset,
+    Object? reason = _unset,
+  }) => CancelVisitRequest(
+    expectedVersion: identical(expectedVersion, _unset) ? this.expectedVersion : expectedVersion as int?,
+    reason: identical(reason, _unset) ? this.reason : reason as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CancelVisitRequest &&
+          other.expectedVersion == expectedVersion &&
+          other.reason == reason);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    expectedVersion,
+    reason,
+  ]);
+
+  @override
+  String toString() => 'CancelVisitRequest(expectedVersion: $expectedVersion, reason: $reason)';
+}
+
+@immutable
+class CaptureReservationRequest {
+  const CaptureReservationRequest({
+    this.expectedVersion,
+    this.holdDurationHours,
+    this.providerEventId,
+    this.providerPaymentId,
+  });
+
+  factory CaptureReservationRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return CaptureReservationRequest(
+      expectedVersion: (data['expectedVersion'] as num?)?.toInt(),
+      holdDurationHours: (data['holdDurationHours'] as num?)?.toInt(),
+      providerEventId: data['providerEventId'] as String?,
+      providerPaymentId: data['providerPaymentId'] as String?,
+    );
+  }
+
+  final int? expectedVersion;
+  final int? holdDurationHours;
+  final String? providerEventId;
+  final String? providerPaymentId;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (expectedVersion != null) 'expectedVersion': expectedVersion,
+    if (holdDurationHours != null) 'holdDurationHours': holdDurationHours,
+    if (providerEventId != null) 'providerEventId': providerEventId,
+    if (providerPaymentId != null) 'providerPaymentId': providerPaymentId,
+  };
+
+  CaptureReservationRequest copyWith({
+    Object? expectedVersion = _unset,
+    Object? holdDurationHours = _unset,
+    Object? providerEventId = _unset,
+    Object? providerPaymentId = _unset,
+  }) => CaptureReservationRequest(
+    expectedVersion: identical(expectedVersion, _unset) ? this.expectedVersion : expectedVersion as int?,
+    holdDurationHours: identical(holdDurationHours, _unset) ? this.holdDurationHours : holdDurationHours as int?,
+    providerEventId: identical(providerEventId, _unset) ? this.providerEventId : providerEventId as String?,
+    providerPaymentId: identical(providerPaymentId, _unset) ? this.providerPaymentId : providerPaymentId as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CaptureReservationRequest &&
+          other.expectedVersion == expectedVersion &&
+          other.holdDurationHours == holdDurationHours &&
+          other.providerEventId == providerEventId &&
+          other.providerPaymentId == providerPaymentId);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    expectedVersion,
+    holdDurationHours,
+    providerEventId,
+    providerPaymentId,
+  ]);
+
+  @override
+  String toString() => 'CaptureReservationRequest(expectedVersion: $expectedVersion, holdDurationHours: $holdDurationHours, providerEventId: $providerEventId, providerPaymentId: $providerPaymentId)';
 }
 
 @immutable
@@ -2125,6 +5021,250 @@ class CompleteUploadResponse {
 }
 
 @immutable
+class CompleteVisitRequest {
+  const CompleteVisitRequest({
+    this.expectedVersion,
+    this.notes,
+    this.outcome = VisitCompletionOutcome.completed,
+  });
+
+  factory CompleteVisitRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return CompleteVisitRequest(
+      expectedVersion: (data['expectedVersion'] as num?)?.toInt(),
+      notes: data['notes'] as String?,
+      outcome: data['outcome'] == null ? VisitCompletionOutcome.completed : VisitCompletionOutcome.fromJson(data['outcome']),
+    );
+  }
+
+  final int? expectedVersion;
+  final String? notes;
+  final VisitCompletionOutcome outcome;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (expectedVersion != null) 'expectedVersion': expectedVersion,
+    if (notes != null) 'notes': notes,
+    'outcome': outcome.toJson(),
+  };
+
+  CompleteVisitRequest copyWith({
+    Object? expectedVersion = _unset,
+    Object? notes = _unset,
+    VisitCompletionOutcome? outcome,
+  }) => CompleteVisitRequest(
+    expectedVersion: identical(expectedVersion, _unset) ? this.expectedVersion : expectedVersion as int?,
+    notes: identical(notes, _unset) ? this.notes : notes as String?,
+    outcome: outcome ?? this.outcome,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CompleteVisitRequest &&
+          other.expectedVersion == expectedVersion &&
+          other.notes == notes &&
+          other.outcome == outcome);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    expectedVersion,
+    notes,
+    outcome,
+  ]);
+
+  @override
+  String toString() => 'CompleteVisitRequest(expectedVersion: $expectedVersion, notes: $notes, outcome: $outcome)';
+}
+
+@immutable
+class ConfirmVisitRequest {
+  const ConfirmVisitRequest({
+    this.expectedVersion,
+    this.note,
+    this.revealExactLocation = false,
+  });
+
+  factory ConfirmVisitRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return ConfirmVisitRequest(
+      expectedVersion: (data['expectedVersion'] as num?)?.toInt(),
+      note: data['note'] as String?,
+      revealExactLocation: (data['revealExactLocation'] as bool?) ?? false,
+    );
+  }
+
+  final int? expectedVersion;
+  final String? note;
+  final bool revealExactLocation;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (expectedVersion != null) 'expectedVersion': expectedVersion,
+    if (note != null) 'note': note,
+    'revealExactLocation': revealExactLocation,
+  };
+
+  ConfirmVisitRequest copyWith({
+    Object? expectedVersion = _unset,
+    Object? note = _unset,
+    bool? revealExactLocation,
+  }) => ConfirmVisitRequest(
+    expectedVersion: identical(expectedVersion, _unset) ? this.expectedVersion : expectedVersion as int?,
+    note: identical(note, _unset) ? this.note : note as String?,
+    revealExactLocation: revealExactLocation ?? this.revealExactLocation,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ConfirmVisitRequest &&
+          other.expectedVersion == expectedVersion &&
+          other.note == note &&
+          other.revealExactLocation == revealExactLocation);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    expectedVersion,
+    note,
+    revealExactLocation,
+  ]);
+
+  @override
+  String toString() => 'ConfirmVisitRequest(expectedVersion: $expectedVersion, note: $note, revealExactLocation: $revealExactLocation)';
+}
+
+@immutable
+class ConnectedOAuthClientDto {
+  const ConnectedOAuthClientDto({
+    required this.clientId,
+    required this.clientName,
+    required this.createdAt,
+    this.expiresAt,
+    required this.id,
+    this.lastUsedAt,
+    required this.scopes,
+  });
+
+  factory ConnectedOAuthClientDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return ConnectedOAuthClientDto(
+      clientId: data['clientId'] as String,
+      clientName: data['clientName'] as String,
+      createdAt: data['createdAt'] as String,
+      expiresAt: data['expiresAt'] as String?,
+      id: data['id'] as String,
+      lastUsedAt: data['lastUsedAt'] as String?,
+      scopes: _asJsonList(data['scopes']).map<McpScope>((Object? item0) => McpScope.fromJson(item0)).toList(growable: false),
+    );
+  }
+
+  final String clientId;
+  final String clientName;
+  final String createdAt;
+  final String? expiresAt;
+  final String id;
+  final String? lastUsedAt;
+  final List<McpScope> scopes;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'clientId': clientId,
+    'clientName': clientName,
+    'createdAt': createdAt,
+    'expiresAt': expiresAt,
+    'id': id,
+    'lastUsedAt': lastUsedAt,
+    'scopes': scopes.map<String>((McpScope item0) => item0.toJson()).toList(growable: false),
+  };
+
+  ConnectedOAuthClientDto copyWith({
+    String? clientId,
+    String? clientName,
+    String? createdAt,
+    Object? expiresAt = _unset,
+    String? id,
+    Object? lastUsedAt = _unset,
+    List<McpScope>? scopes,
+  }) => ConnectedOAuthClientDto(
+    clientId: clientId ?? this.clientId,
+    clientName: clientName ?? this.clientName,
+    createdAt: createdAt ?? this.createdAt,
+    expiresAt: identical(expiresAt, _unset) ? this.expiresAt : expiresAt as String?,
+    id: id ?? this.id,
+    lastUsedAt: identical(lastUsedAt, _unset) ? this.lastUsedAt : lastUsedAt as String?,
+    scopes: scopes ?? this.scopes,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ConnectedOAuthClientDto &&
+          other.clientId == clientId &&
+          other.clientName == clientName &&
+          other.createdAt == createdAt &&
+          other.expiresAt == expiresAt &&
+          other.id == id &&
+          other.lastUsedAt == lastUsedAt &&
+          _deepEquals.equals(other.scopes, scopes));
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    clientId,
+    clientName,
+    createdAt,
+    expiresAt,
+    id,
+    lastUsedAt,
+    _deepEquals.hash(scopes),
+  ]);
+
+  @override
+  String toString() => 'ConnectedOAuthClientDto(clientId: $clientId, clientName: $clientName, createdAt: $createdAt, expiresAt: $expiresAt, id: $id, lastUsedAt: $lastUsedAt, scopes: $scopes)';
+}
+
+@immutable
+class ConnectedOAuthClientsResponse {
+  const ConnectedOAuthClientsResponse({
+    required this.clients,
+  });
+
+  factory ConnectedOAuthClientsResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return ConnectedOAuthClientsResponse(
+      clients: _asJsonList(data['clients']).map<ConnectedOAuthClientDto>((Object? item0) => ConnectedOAuthClientDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+    );
+  }
+
+  final List<ConnectedOAuthClientDto> clients;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'clients': clients.map<Map<String, dynamic>>((ConnectedOAuthClientDto item0) => item0.toJson()).toList(growable: false),
+  };
+
+  ConnectedOAuthClientsResponse copyWith({
+    List<ConnectedOAuthClientDto>? clients,
+  }) => ConnectedOAuthClientsResponse(
+    clients: clients ?? this.clients,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ConnectedOAuthClientsResponse &&
+          _deepEquals.equals(other.clients, clients));
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(clients),
+  ]);
+
+  @override
+  String toString() => 'ConnectedOAuthClientsResponse(clients: $clients)';
+}
+
+@immutable
 class ConversationCounterpartDto {
   const ConversationCounterpartDto({
     this.avatarUrl,
@@ -2657,6 +5797,225 @@ class ConversationSummaryDto {
 }
 
 @immutable
+class CounterOfferRequest {
+  const CounterOfferRequest({
+    required this.amountInr,
+    this.exchangeText,
+    this.expiresAt,
+    this.expiresInHours = 48,
+    this.note,
+  });
+
+  factory CounterOfferRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return CounterOfferRequest(
+      amountInr: (data['amountInr'] as num).toInt(),
+      exchangeText: data['exchangeText'] as String?,
+      expiresAt: data['expiresAt'] as String?,
+      expiresInHours: (data['expiresInHours'] as num?)?.toInt() ?? 48,
+      note: data['note'] as String?,
+    );
+  }
+
+  final int amountInr;
+  final String? exchangeText;
+  final String? expiresAt;
+  final int expiresInHours;
+  final String? note;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'amountInr': amountInr,
+    if (exchangeText != null) 'exchangeText': exchangeText,
+    if (expiresAt != null) 'expiresAt': expiresAt,
+    'expiresInHours': expiresInHours,
+    if (note != null) 'note': note,
+  };
+
+  CounterOfferRequest copyWith({
+    int? amountInr,
+    Object? exchangeText = _unset,
+    Object? expiresAt = _unset,
+    int? expiresInHours,
+    Object? note = _unset,
+  }) => CounterOfferRequest(
+    amountInr: amountInr ?? this.amountInr,
+    exchangeText: identical(exchangeText, _unset) ? this.exchangeText : exchangeText as String?,
+    expiresAt: identical(expiresAt, _unset) ? this.expiresAt : expiresAt as String?,
+    expiresInHours: expiresInHours ?? this.expiresInHours,
+    note: identical(note, _unset) ? this.note : note as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CounterOfferRequest &&
+          other.amountInr == amountInr &&
+          other.exchangeText == exchangeText &&
+          other.expiresAt == expiresAt &&
+          other.expiresInHours == expiresInHours &&
+          other.note == note);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    amountInr,
+    exchangeText,
+    expiresAt,
+    expiresInHours,
+    note,
+  ]);
+
+  @override
+  String toString() => 'CounterOfferRequest(amountInr: $amountInr, exchangeText: $exchangeText, expiresAt: $expiresAt, expiresInHours: $expiresInHours, note: $note)';
+}
+
+@immutable
+class CreateAiDraftRequest {
+  const CreateAiDraftRequest({
+    this.categoryKeyHint,
+    this.listingTypeHint,
+    this.locale = Language.en,
+    required this.mediaIds,
+    this.modeKeyHint,
+    this.userNote,
+  });
+
+  factory CreateAiDraftRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return CreateAiDraftRequest(
+      categoryKeyHint: data['categoryKeyHint'] as String?,
+      listingTypeHint: data['listingTypeHint'] == null ? null : ListingType.fromJson(data['listingTypeHint']),
+      locale: data['locale'] == null ? Language.en : Language.fromJson(data['locale']),
+      mediaIds: _asJsonList(data['mediaIds']).map<String>((Object? item0) => item0 as String).toList(growable: false),
+      modeKeyHint: data['modeKeyHint'] == null ? null : ModeKey.fromJson(data['modeKeyHint']),
+      userNote: data['userNote'] as String?,
+    );
+  }
+
+  final String? categoryKeyHint;
+  final ListingType? listingTypeHint;
+  final Language locale;
+  final List<String> mediaIds;
+  final ModeKey? modeKeyHint;
+  final String? userNote;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (categoryKeyHint != null) 'categoryKeyHint': categoryKeyHint,
+    if (listingTypeHint != null) 'listingTypeHint': listingTypeHint!.toJson(),
+    'locale': locale.toJson(),
+    'mediaIds': mediaIds,
+    if (modeKeyHint != null) 'modeKeyHint': modeKeyHint!.toJson(),
+    if (userNote != null) 'userNote': userNote,
+  };
+
+  CreateAiDraftRequest copyWith({
+    Object? categoryKeyHint = _unset,
+    Object? listingTypeHint = _unset,
+    Language? locale,
+    List<String>? mediaIds,
+    Object? modeKeyHint = _unset,
+    Object? userNote = _unset,
+  }) => CreateAiDraftRequest(
+    categoryKeyHint: identical(categoryKeyHint, _unset) ? this.categoryKeyHint : categoryKeyHint as String?,
+    listingTypeHint: identical(listingTypeHint, _unset) ? this.listingTypeHint : listingTypeHint as ListingType?,
+    locale: locale ?? this.locale,
+    mediaIds: mediaIds ?? this.mediaIds,
+    modeKeyHint: identical(modeKeyHint, _unset) ? this.modeKeyHint : modeKeyHint as ModeKey?,
+    userNote: identical(userNote, _unset) ? this.userNote : userNote as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CreateAiDraftRequest &&
+          other.categoryKeyHint == categoryKeyHint &&
+          other.listingTypeHint == listingTypeHint &&
+          other.locale == locale &&
+          _deepEquals.equals(other.mediaIds, mediaIds) &&
+          other.modeKeyHint == modeKeyHint &&
+          other.userNote == userNote);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    categoryKeyHint,
+    listingTypeHint,
+    locale,
+    _deepEquals.hash(mediaIds),
+    modeKeyHint,
+    userNote,
+  ]);
+
+  @override
+  String toString() => 'CreateAiDraftRequest(categoryKeyHint: $categoryKeyHint, listingTypeHint: $listingTypeHint, locale: $locale, mediaIds: $mediaIds, modeKeyHint: $modeKeyHint, userNote: $userNote)';
+}
+
+@immutable
+class CreateBoostCheckoutRequest {
+  const CreateBoostCheckoutRequest({
+    required this.listingId,
+    required this.plan,
+    this.provider = PaymentProvider.razorpay,
+    this.returnUrl,
+  });
+
+  factory CreateBoostCheckoutRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return CreateBoostCheckoutRequest(
+      listingId: data['listingId'] as String,
+      plan: BoostPlan.fromJson(data['plan']),
+      provider: data['provider'] == null ? PaymentProvider.razorpay : PaymentProvider.fromJson(data['provider']),
+      returnUrl: data['returnUrl'] as String?,
+    );
+  }
+
+  final String listingId;
+  final BoostPlan plan;
+  final PaymentProvider provider;
+  final String? returnUrl;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'listingId': listingId,
+    'plan': plan.toJson(),
+    'provider': provider.toJson(),
+    if (returnUrl != null) 'returnUrl': returnUrl,
+  };
+
+  CreateBoostCheckoutRequest copyWith({
+    String? listingId,
+    BoostPlan? plan,
+    PaymentProvider? provider,
+    Object? returnUrl = _unset,
+  }) => CreateBoostCheckoutRequest(
+    listingId: listingId ?? this.listingId,
+    plan: plan ?? this.plan,
+    provider: provider ?? this.provider,
+    returnUrl: identical(returnUrl, _unset) ? this.returnUrl : returnUrl as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CreateBoostCheckoutRequest &&
+          other.listingId == listingId &&
+          other.plan == plan &&
+          other.provider == provider &&
+          other.returnUrl == returnUrl);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    listingId,
+    plan,
+    provider,
+    returnUrl,
+  ]);
+
+  @override
+  String toString() => 'CreateBoostCheckoutRequest(listingId: $listingId, plan: $plan, provider: $provider, returnUrl: $returnUrl)';
+}
+
+@immutable
 class CreateConversationBody {
   const CreateConversationBody({
     this.initialMessage,
@@ -2703,6 +6062,63 @@ class CreateConversationBody {
 
   @override
   String toString() => 'CreateConversationBody(initialMessage: $initialMessage, listingId: $listingId)';
+}
+
+@immutable
+class CreateDealReviewRequest {
+  const CreateDealReviewRequest({
+    this.comment,
+    required this.rating,
+    this.tags = const <DealReviewTag>[],
+  });
+
+  factory CreateDealReviewRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return CreateDealReviewRequest(
+      comment: data['comment'] as String?,
+      rating: (data['rating'] as num).toInt(),
+      tags: data['tags'] == null ? const <DealReviewTag>[] : _asJsonList(data['tags']).map<DealReviewTag>((Object? item0) => DealReviewTag.fromJson(item0)).toList(growable: false),
+    );
+  }
+
+  final String? comment;
+  final int rating;
+  final List<DealReviewTag> tags;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (comment != null) 'comment': comment,
+    'rating': rating,
+    'tags': tags.map<String>((DealReviewTag item0) => item0.toJson()).toList(growable: false),
+  };
+
+  CreateDealReviewRequest copyWith({
+    Object? comment = _unset,
+    int? rating,
+    List<DealReviewTag>? tags,
+  }) => CreateDealReviewRequest(
+    comment: identical(comment, _unset) ? this.comment : comment as String?,
+    rating: rating ?? this.rating,
+    tags: tags ?? this.tags,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CreateDealReviewRequest &&
+          other.comment == comment &&
+          other.rating == rating &&
+          _deepEquals.equals(other.tags, tags));
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    comment,
+    rating,
+    _deepEquals.hash(tags),
+  ]);
+
+  @override
+  String toString() => 'CreateDealReviewRequest(comment: $comment, rating: $rating, tags: $tags)';
 }
 
 @immutable
@@ -2940,6 +6356,249 @@ class CreateListingDraftBody {
 }
 
 @immutable
+class CreateModerationAppealRequest {
+  const CreateModerationAppealRequest({
+    this.evidenceMediaIds = const <String>[],
+    required this.moderationActionId,
+    required this.reasonText,
+  });
+
+  factory CreateModerationAppealRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return CreateModerationAppealRequest(
+      evidenceMediaIds: data['evidenceMediaIds'] == null ? const <String>[] : _asJsonList(data['evidenceMediaIds']).map<String>((Object? item0) => item0 as String).toList(growable: false),
+      moderationActionId: data['moderationActionId'] as String,
+      reasonText: data['reasonText'] as String,
+    );
+  }
+
+  final List<String> evidenceMediaIds;
+  final String moderationActionId;
+  final String reasonText;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'evidenceMediaIds': evidenceMediaIds,
+    'moderationActionId': moderationActionId,
+    'reasonText': reasonText,
+  };
+
+  CreateModerationAppealRequest copyWith({
+    List<String>? evidenceMediaIds,
+    String? moderationActionId,
+    String? reasonText,
+  }) => CreateModerationAppealRequest(
+    evidenceMediaIds: evidenceMediaIds ?? this.evidenceMediaIds,
+    moderationActionId: moderationActionId ?? this.moderationActionId,
+    reasonText: reasonText ?? this.reasonText,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CreateModerationAppealRequest &&
+          _deepEquals.equals(other.evidenceMediaIds, evidenceMediaIds) &&
+          other.moderationActionId == moderationActionId &&
+          other.reasonText == reasonText);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(evidenceMediaIds),
+    moderationActionId,
+    reasonText,
+  ]);
+
+  @override
+  String toString() => 'CreateModerationAppealRequest(evidenceMediaIds: $evidenceMediaIds, moderationActionId: $moderationActionId, reasonText: $reasonText)';
+}
+
+@immutable
+class CreateOfferRequest {
+  const CreateOfferRequest({
+    required this.amountInr,
+    this.exchangeText,
+    this.expiresAt,
+    this.expiresInHours = 48,
+    this.note,
+  });
+
+  factory CreateOfferRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return CreateOfferRequest(
+      amountInr: (data['amountInr'] as num).toInt(),
+      exchangeText: data['exchangeText'] as String?,
+      expiresAt: data['expiresAt'] as String?,
+      expiresInHours: (data['expiresInHours'] as num?)?.toInt() ?? 48,
+      note: data['note'] as String?,
+    );
+  }
+
+  final int amountInr;
+  final String? exchangeText;
+  final String? expiresAt;
+  final int expiresInHours;
+  final String? note;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'amountInr': amountInr,
+    if (exchangeText != null) 'exchangeText': exchangeText,
+    if (expiresAt != null) 'expiresAt': expiresAt,
+    'expiresInHours': expiresInHours,
+    if (note != null) 'note': note,
+  };
+
+  CreateOfferRequest copyWith({
+    int? amountInr,
+    Object? exchangeText = _unset,
+    Object? expiresAt = _unset,
+    int? expiresInHours,
+    Object? note = _unset,
+  }) => CreateOfferRequest(
+    amountInr: amountInr ?? this.amountInr,
+    exchangeText: identical(exchangeText, _unset) ? this.exchangeText : exchangeText as String?,
+    expiresAt: identical(expiresAt, _unset) ? this.expiresAt : expiresAt as String?,
+    expiresInHours: expiresInHours ?? this.expiresInHours,
+    note: identical(note, _unset) ? this.note : note as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CreateOfferRequest &&
+          other.amountInr == amountInr &&
+          other.exchangeText == exchangeText &&
+          other.expiresAt == expiresAt &&
+          other.expiresInHours == expiresInHours &&
+          other.note == note);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    amountInr,
+    exchangeText,
+    expiresAt,
+    expiresInHours,
+    note,
+  ]);
+
+  @override
+  String toString() => 'CreateOfferRequest(amountInr: $amountInr, exchangeText: $exchangeText, expiresAt: $expiresAt, expiresInHours: $expiresInHours, note: $note)';
+}
+
+@immutable
+class CreatePartnerBookingRequest {
+  const CreatePartnerBookingRequest({
+    required this.contactName,
+    required this.contactPhoneE164,
+    this.conversationId,
+    this.dropoffLocation,
+    required this.listingId,
+    this.notes,
+    this.pickupLocation,
+    required this.quoteId,
+    required this.scheduledAt,
+    this.serviceLocation,
+  });
+
+  factory CreatePartnerBookingRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return CreatePartnerBookingRequest(
+      contactName: data['contactName'] as String,
+      contactPhoneE164: data['contactPhoneE164'] as String,
+      conversationId: data['conversationId'] as String?,
+      dropoffLocation: data['dropoffLocation'] == null ? null : PartnerServiceLocation.fromJson(_asJsonMap(data['dropoffLocation'])),
+      listingId: data['listingId'] as String,
+      notes: data['notes'] as String?,
+      pickupLocation: data['pickupLocation'] == null ? null : PartnerServiceLocation.fromJson(_asJsonMap(data['pickupLocation'])),
+      quoteId: data['quoteId'] as String,
+      scheduledAt: data['scheduledAt'] as String,
+      serviceLocation: data['serviceLocation'] == null ? null : PartnerServiceLocation.fromJson(_asJsonMap(data['serviceLocation'])),
+    );
+  }
+
+  final String contactName;
+  final String contactPhoneE164;
+  final String? conversationId;
+  final PartnerServiceLocation? dropoffLocation;
+  final String listingId;
+  final String? notes;
+  final PartnerServiceLocation? pickupLocation;
+  final String quoteId;
+  final String scheduledAt;
+  final PartnerServiceLocation? serviceLocation;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'contactName': contactName,
+    'contactPhoneE164': contactPhoneE164,
+    if (conversationId != null) 'conversationId': conversationId,
+    if (dropoffLocation != null) 'dropoffLocation': dropoffLocation!.toJson(),
+    'listingId': listingId,
+    if (notes != null) 'notes': notes,
+    if (pickupLocation != null) 'pickupLocation': pickupLocation!.toJson(),
+    'quoteId': quoteId,
+    'scheduledAt': scheduledAt,
+    if (serviceLocation != null) 'serviceLocation': serviceLocation!.toJson(),
+  };
+
+  CreatePartnerBookingRequest copyWith({
+    String? contactName,
+    String? contactPhoneE164,
+    Object? conversationId = _unset,
+    Object? dropoffLocation = _unset,
+    String? listingId,
+    Object? notes = _unset,
+    Object? pickupLocation = _unset,
+    String? quoteId,
+    String? scheduledAt,
+    Object? serviceLocation = _unset,
+  }) => CreatePartnerBookingRequest(
+    contactName: contactName ?? this.contactName,
+    contactPhoneE164: contactPhoneE164 ?? this.contactPhoneE164,
+    conversationId: identical(conversationId, _unset) ? this.conversationId : conversationId as String?,
+    dropoffLocation: identical(dropoffLocation, _unset) ? this.dropoffLocation : dropoffLocation as PartnerServiceLocation?,
+    listingId: listingId ?? this.listingId,
+    notes: identical(notes, _unset) ? this.notes : notes as String?,
+    pickupLocation: identical(pickupLocation, _unset) ? this.pickupLocation : pickupLocation as PartnerServiceLocation?,
+    quoteId: quoteId ?? this.quoteId,
+    scheduledAt: scheduledAt ?? this.scheduledAt,
+    serviceLocation: identical(serviceLocation, _unset) ? this.serviceLocation : serviceLocation as PartnerServiceLocation?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CreatePartnerBookingRequest &&
+          other.contactName == contactName &&
+          other.contactPhoneE164 == contactPhoneE164 &&
+          other.conversationId == conversationId &&
+          other.dropoffLocation == dropoffLocation &&
+          other.listingId == listingId &&
+          other.notes == notes &&
+          other.pickupLocation == pickupLocation &&
+          other.quoteId == quoteId &&
+          other.scheduledAt == scheduledAt &&
+          other.serviceLocation == serviceLocation);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    contactName,
+    contactPhoneE164,
+    conversationId,
+    dropoffLocation,
+    listingId,
+    notes,
+    pickupLocation,
+    quoteId,
+    scheduledAt,
+    serviceLocation,
+  ]);
+
+  @override
+  String toString() => 'CreatePartnerBookingRequest(contactName: $contactName, contactPhoneE164: $contactPhoneE164, conversationId: $conversationId, dropoffLocation: $dropoffLocation, listingId: $listingId, notes: $notes, pickupLocation: $pickupLocation, quoteId: $quoteId, scheduledAt: $scheduledAt, serviceLocation: $serviceLocation)';
+}
+
+@immutable
 class CreatePatTokenBody {
   const CreatePatTokenBody({
     this.expiresInDays = 90,
@@ -2994,6 +6653,136 @@ class CreatePatTokenBody {
 
   @override
   String toString() => 'CreatePatTokenBody(expiresInDays: $expiresInDays, name: $name, scopes: $scopes)';
+}
+
+@immutable
+class CreatePublicApiKeyRequest {
+  const CreatePublicApiKeyRequest({
+    this.allowedOrigins = const <String>[],
+    this.expiresInDays = 90,
+    required this.name,
+    this.scopes,
+    this.tier = PublicApiTier.sandbox,
+    this.webhookUrl,
+  });
+
+  factory CreatePublicApiKeyRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return CreatePublicApiKeyRequest(
+      allowedOrigins: data['allowedOrigins'] == null ? const <String>[] : _asJsonList(data['allowedOrigins']).map<String>((Object? item0) => item0 as String).toList(growable: false),
+      expiresInDays: (data['expiresInDays'] as num?)?.toInt() ?? 90,
+      name: data['name'] as String,
+      scopes: data['scopes'] == null ? null : _asJsonList(data['scopes']).map<PublicApiScope>((Object? item0) => PublicApiScope.fromJson(item0)).toList(growable: false),
+      tier: data['tier'] == null ? PublicApiTier.sandbox : PublicApiTier.fromJson(data['tier']),
+      webhookUrl: data['webhookUrl'] as String?,
+    );
+  }
+
+  final List<String> allowedOrigins;
+  final int expiresInDays;
+  final String name;
+  final List<PublicApiScope>? scopes;
+  final PublicApiTier tier;
+  final String? webhookUrl;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'allowedOrigins': allowedOrigins,
+    'expiresInDays': expiresInDays,
+    'name': name,
+    if (scopes != null) 'scopes': scopes!.map<String>((PublicApiScope item0) => item0.toJson()).toList(growable: false),
+    'tier': tier.toJson(),
+    if (webhookUrl != null) 'webhookUrl': webhookUrl,
+  };
+
+  CreatePublicApiKeyRequest copyWith({
+    List<String>? allowedOrigins,
+    int? expiresInDays,
+    String? name,
+    Object? scopes = _unset,
+    PublicApiTier? tier,
+    Object? webhookUrl = _unset,
+  }) => CreatePublicApiKeyRequest(
+    allowedOrigins: allowedOrigins ?? this.allowedOrigins,
+    expiresInDays: expiresInDays ?? this.expiresInDays,
+    name: name ?? this.name,
+    scopes: identical(scopes, _unset) ? this.scopes : scopes as List<PublicApiScope>?,
+    tier: tier ?? this.tier,
+    webhookUrl: identical(webhookUrl, _unset) ? this.webhookUrl : webhookUrl as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CreatePublicApiKeyRequest &&
+          _deepEquals.equals(other.allowedOrigins, allowedOrigins) &&
+          other.expiresInDays == expiresInDays &&
+          other.name == name &&
+          _deepEquals.equals(other.scopes, scopes) &&
+          other.tier == tier &&
+          other.webhookUrl == webhookUrl);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(allowedOrigins),
+    expiresInDays,
+    name,
+    _deepEquals.hash(scopes),
+    tier,
+    webhookUrl,
+  ]);
+
+  @override
+  String toString() => 'CreatePublicApiKeyRequest(allowedOrigins: $allowedOrigins, expiresInDays: $expiresInDays, name: $name, scopes: $scopes, tier: $tier, webhookUrl: $webhookUrl)';
+}
+
+@immutable
+class CreateQuestionRequest {
+  const CreateQuestionRequest({
+    required this.body,
+    this.isAnonymous = false,
+  });
+
+  factory CreateQuestionRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return CreateQuestionRequest(
+      body: data['body'] as String,
+      isAnonymous: (data['isAnonymous'] as bool?) ?? false,
+    );
+  }
+
+  final String body;
+  final bool isAnonymous;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'body': body,
+    'isAnonymous': isAnonymous,
+  };
+
+  CreateQuestionRequest copyWith({
+    String? body,
+    bool? isAnonymous,
+  }) => CreateQuestionRequest(
+    body: body ?? this.body,
+    isAnonymous: isAnonymous ?? this.isAnonymous,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CreateQuestionRequest &&
+          other.body == body &&
+          other.isAnonymous == isAnonymous);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    body,
+    isAnonymous,
+  ]);
+
+  @override
+  String toString() => 'CreateQuestionRequest(body: $body, isAnonymous: $isAnonymous)';
 }
 
 @immutable
@@ -3059,6 +6848,111 @@ class CreateReportBody {
 
   @override
   String toString() => 'CreateReportBody(details: $details, reason: $reason, targetId: $targetId, targetType: $targetType)';
+}
+
+@immutable
+class CreateReservationHoldRequest {
+  const CreateReservationHoldRequest({
+    this.complianceDisclosureAccepted = true,
+    required this.conversationId,
+    required this.holdAmountInr,
+    this.holdDurationHours = 48,
+    required this.listingId,
+    required this.listingPriceInr,
+    this.notes,
+    this.provider = PaymentProvider.razorpay,
+    this.returnUrl,
+  });
+
+  factory CreateReservationHoldRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return CreateReservationHoldRequest(
+      complianceDisclosureAccepted: (data['complianceDisclosureAccepted'] as bool?) ?? true,
+      conversationId: data['conversationId'] as String,
+      holdAmountInr: (data['holdAmountInr'] as num).toInt(),
+      holdDurationHours: (data['holdDurationHours'] as num?)?.toInt() ?? 48,
+      listingId: data['listingId'] as String,
+      listingPriceInr: (data['listingPriceInr'] as num).toInt(),
+      notes: data['notes'] as String?,
+      provider: data['provider'] == null ? PaymentProvider.razorpay : PaymentProvider.fromJson(data['provider']),
+      returnUrl: data['returnUrl'] as String?,
+    );
+  }
+
+  final bool complianceDisclosureAccepted;
+  final String conversationId;
+  final int holdAmountInr;
+  final int holdDurationHours;
+  final String listingId;
+  final int listingPriceInr;
+  final String? notes;
+  final PaymentProvider provider;
+  final String? returnUrl;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'complianceDisclosureAccepted': complianceDisclosureAccepted,
+    'conversationId': conversationId,
+    'holdAmountInr': holdAmountInr,
+    'holdDurationHours': holdDurationHours,
+    'listingId': listingId,
+    'listingPriceInr': listingPriceInr,
+    if (notes != null) 'notes': notes,
+    'provider': provider.toJson(),
+    if (returnUrl != null) 'returnUrl': returnUrl,
+  };
+
+  CreateReservationHoldRequest copyWith({
+    bool? complianceDisclosureAccepted,
+    String? conversationId,
+    int? holdAmountInr,
+    int? holdDurationHours,
+    String? listingId,
+    int? listingPriceInr,
+    Object? notes = _unset,
+    PaymentProvider? provider,
+    Object? returnUrl = _unset,
+  }) => CreateReservationHoldRequest(
+    complianceDisclosureAccepted: complianceDisclosureAccepted ?? this.complianceDisclosureAccepted,
+    conversationId: conversationId ?? this.conversationId,
+    holdAmountInr: holdAmountInr ?? this.holdAmountInr,
+    holdDurationHours: holdDurationHours ?? this.holdDurationHours,
+    listingId: listingId ?? this.listingId,
+    listingPriceInr: listingPriceInr ?? this.listingPriceInr,
+    notes: identical(notes, _unset) ? this.notes : notes as String?,
+    provider: provider ?? this.provider,
+    returnUrl: identical(returnUrl, _unset) ? this.returnUrl : returnUrl as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CreateReservationHoldRequest &&
+          other.complianceDisclosureAccepted == complianceDisclosureAccepted &&
+          other.conversationId == conversationId &&
+          other.holdAmountInr == holdAmountInr &&
+          other.holdDurationHours == holdDurationHours &&
+          other.listingId == listingId &&
+          other.listingPriceInr == listingPriceInr &&
+          other.notes == notes &&
+          other.provider == provider &&
+          other.returnUrl == returnUrl);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    complianceDisclosureAccepted,
+    conversationId,
+    holdAmountInr,
+    holdDurationHours,
+    listingId,
+    listingPriceInr,
+    notes,
+    provider,
+    returnUrl,
+  ]);
+
+  @override
+  String toString() => 'CreateReservationHoldRequest(complianceDisclosureAccepted: $complianceDisclosureAccepted, conversationId: $conversationId, holdAmountInr: $holdAmountInr, holdDurationHours: $holdDurationHours, listingId: $listingId, listingPriceInr: $listingPriceInr, notes: $notes, provider: $provider, returnUrl: $returnUrl)';
 }
 
 @immutable
@@ -3280,6 +7174,483 @@ class CreatedPatTokenResponse {
 }
 
 @immutable
+class CreatedPublicApiKeyResponse {
+  const CreatedPublicApiKeyResponse({
+    this.allowedOrigins = const <String>[],
+    required this.createdAt,
+    required this.dailyQuota,
+    this.expiresAt,
+    required this.id,
+    required this.keyPrefix,
+    this.lastUsedAt,
+    required this.name,
+    required this.plaintextKey,
+    required this.rateLimitRpm,
+    required this.scopes,
+    required this.status,
+    required this.tier,
+    this.webhookUrl,
+  });
+
+  factory CreatedPublicApiKeyResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return CreatedPublicApiKeyResponse(
+      allowedOrigins: data['allowedOrigins'] == null ? const <String>[] : _asJsonList(data['allowedOrigins']).map<String>((Object? item0) => item0 as String).toList(growable: false),
+      createdAt: data['createdAt'] as String,
+      dailyQuota: (data['dailyQuota'] as num).toInt(),
+      expiresAt: data['expiresAt'] as String?,
+      id: data['id'] as String,
+      keyPrefix: data['keyPrefix'] as String,
+      lastUsedAt: data['lastUsedAt'] as String?,
+      name: data['name'] as String,
+      plaintextKey: data['plaintextKey'] as String,
+      rateLimitRpm: (data['rateLimitRpm'] as num).toInt(),
+      scopes: _asJsonList(data['scopes']).map<PublicApiScope>((Object? item0) => PublicApiScope.fromJson(item0)).toList(growable: false),
+      status: PublicApiKeyStatus.fromJson(data['status']),
+      tier: PublicApiTier.fromJson(data['tier']),
+      webhookUrl: data['webhookUrl'] as String?,
+    );
+  }
+
+  final List<String> allowedOrigins;
+  final String createdAt;
+  final int dailyQuota;
+  final String? expiresAt;
+  final String id;
+  final String keyPrefix;
+  final String? lastUsedAt;
+  final String name;
+  final String plaintextKey;
+  final int rateLimitRpm;
+  final List<PublicApiScope> scopes;
+  final PublicApiKeyStatus status;
+  final PublicApiTier tier;
+  final String? webhookUrl;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'allowedOrigins': allowedOrigins,
+    'createdAt': createdAt,
+    'dailyQuota': dailyQuota,
+    'expiresAt': expiresAt,
+    'id': id,
+    'keyPrefix': keyPrefix,
+    'lastUsedAt': lastUsedAt,
+    'name': name,
+    'plaintextKey': plaintextKey,
+    'rateLimitRpm': rateLimitRpm,
+    'scopes': scopes.map<String>((PublicApiScope item0) => item0.toJson()).toList(growable: false),
+    'status': status.toJson(),
+    'tier': tier.toJson(),
+    if (webhookUrl != null) 'webhookUrl': webhookUrl,
+  };
+
+  CreatedPublicApiKeyResponse copyWith({
+    List<String>? allowedOrigins,
+    String? createdAt,
+    int? dailyQuota,
+    Object? expiresAt = _unset,
+    String? id,
+    String? keyPrefix,
+    Object? lastUsedAt = _unset,
+    String? name,
+    String? plaintextKey,
+    int? rateLimitRpm,
+    List<PublicApiScope>? scopes,
+    PublicApiKeyStatus? status,
+    PublicApiTier? tier,
+    Object? webhookUrl = _unset,
+  }) => CreatedPublicApiKeyResponse(
+    allowedOrigins: allowedOrigins ?? this.allowedOrigins,
+    createdAt: createdAt ?? this.createdAt,
+    dailyQuota: dailyQuota ?? this.dailyQuota,
+    expiresAt: identical(expiresAt, _unset) ? this.expiresAt : expiresAt as String?,
+    id: id ?? this.id,
+    keyPrefix: keyPrefix ?? this.keyPrefix,
+    lastUsedAt: identical(lastUsedAt, _unset) ? this.lastUsedAt : lastUsedAt as String?,
+    name: name ?? this.name,
+    plaintextKey: plaintextKey ?? this.plaintextKey,
+    rateLimitRpm: rateLimitRpm ?? this.rateLimitRpm,
+    scopes: scopes ?? this.scopes,
+    status: status ?? this.status,
+    tier: tier ?? this.tier,
+    webhookUrl: identical(webhookUrl, _unset) ? this.webhookUrl : webhookUrl as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CreatedPublicApiKeyResponse &&
+          _deepEquals.equals(other.allowedOrigins, allowedOrigins) &&
+          other.createdAt == createdAt &&
+          other.dailyQuota == dailyQuota &&
+          other.expiresAt == expiresAt &&
+          other.id == id &&
+          other.keyPrefix == keyPrefix &&
+          other.lastUsedAt == lastUsedAt &&
+          other.name == name &&
+          other.plaintextKey == plaintextKey &&
+          other.rateLimitRpm == rateLimitRpm &&
+          _deepEquals.equals(other.scopes, scopes) &&
+          other.status == status &&
+          other.tier == tier &&
+          other.webhookUrl == webhookUrl);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(allowedOrigins),
+    createdAt,
+    dailyQuota,
+    expiresAt,
+    id,
+    keyPrefix,
+    lastUsedAt,
+    name,
+    plaintextKey,
+    rateLimitRpm,
+    _deepEquals.hash(scopes),
+    status,
+    tier,
+    webhookUrl,
+  ]);
+
+  @override
+  String toString() => 'CreatedPublicApiKeyResponse(allowedOrigins: $allowedOrigins, createdAt: $createdAt, dailyQuota: $dailyQuota, expiresAt: $expiresAt, id: $id, keyPrefix: $keyPrefix, lastUsedAt: $lastUsedAt, name: $name, plaintextKey: $plaintextKey, rateLimitRpm: $rateLimitRpm, scopes: $scopes, status: $status, tier: $tier, webhookUrl: $webhookUrl)';
+}
+
+@immutable
+class DealReviewDto {
+  const DealReviewDto({
+    this.comment,
+    required this.conversationId,
+    required this.createdAt,
+    this.editCount = 0,
+    this.editableUntil,
+    this.editedAt,
+    required this.id,
+    this.isHidden = false,
+    this.listingId,
+    this.listingTitle,
+    required this.rating,
+    required this.revieweeId,
+    this.reviewer,
+    required this.reviewerId,
+    this.tags = const <DealReviewTag>[],
+    this.updatedAt,
+  });
+
+  factory DealReviewDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return DealReviewDto(
+      comment: data['comment'] as String?,
+      conversationId: data['conversationId'] as String,
+      createdAt: data['createdAt'] as String,
+      editCount: (data['editCount'] as num?)?.toInt() ?? 0,
+      editableUntil: data['editableUntil'] as String?,
+      editedAt: data['editedAt'] as String?,
+      id: data['id'] as String,
+      isHidden: (data['isHidden'] as bool?) ?? false,
+      listingId: data['listingId'] as String?,
+      listingTitle: data['listingTitle'] as String?,
+      rating: (data['rating'] as num).toInt(),
+      revieweeId: data['revieweeId'] as String,
+      reviewer: data['reviewer'] == null ? null : DealReviewerSummaryDto.fromJson(_asJsonMap(data['reviewer'])),
+      reviewerId: data['reviewerId'] as String,
+      tags: data['tags'] == null ? const <DealReviewTag>[] : _asJsonList(data['tags']).map<DealReviewTag>((Object? item0) => DealReviewTag.fromJson(item0)).toList(growable: false),
+      updatedAt: data['updatedAt'] as String?,
+    );
+  }
+
+  final String? comment;
+  final String conversationId;
+  final String createdAt;
+  final int editCount;
+  final String? editableUntil;
+  final String? editedAt;
+  final String id;
+  final bool isHidden;
+  final String? listingId;
+  final String? listingTitle;
+  final int rating;
+  final String revieweeId;
+  final DealReviewerSummaryDto? reviewer;
+  final String reviewerId;
+  final List<DealReviewTag> tags;
+  final String? updatedAt;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'comment': comment,
+    'conversationId': conversationId,
+    'createdAt': createdAt,
+    'editCount': editCount,
+    if (editableUntil != null) 'editableUntil': editableUntil,
+    if (editedAt != null) 'editedAt': editedAt,
+    'id': id,
+    'isHidden': isHidden,
+    if (listingId != null) 'listingId': listingId,
+    if (listingTitle != null) 'listingTitle': listingTitle,
+    'rating': rating,
+    'revieweeId': revieweeId,
+    if (reviewer != null) 'reviewer': reviewer!.toJson(),
+    'reviewerId': reviewerId,
+    'tags': tags.map<String>((DealReviewTag item0) => item0.toJson()).toList(growable: false),
+    if (updatedAt != null) 'updatedAt': updatedAt,
+  };
+
+  DealReviewDto copyWith({
+    Object? comment = _unset,
+    String? conversationId,
+    String? createdAt,
+    int? editCount,
+    Object? editableUntil = _unset,
+    Object? editedAt = _unset,
+    String? id,
+    bool? isHidden,
+    Object? listingId = _unset,
+    Object? listingTitle = _unset,
+    int? rating,
+    String? revieweeId,
+    Object? reviewer = _unset,
+    String? reviewerId,
+    List<DealReviewTag>? tags,
+    Object? updatedAt = _unset,
+  }) => DealReviewDto(
+    comment: identical(comment, _unset) ? this.comment : comment as String?,
+    conversationId: conversationId ?? this.conversationId,
+    createdAt: createdAt ?? this.createdAt,
+    editCount: editCount ?? this.editCount,
+    editableUntil: identical(editableUntil, _unset) ? this.editableUntil : editableUntil as String?,
+    editedAt: identical(editedAt, _unset) ? this.editedAt : editedAt as String?,
+    id: id ?? this.id,
+    isHidden: isHidden ?? this.isHidden,
+    listingId: identical(listingId, _unset) ? this.listingId : listingId as String?,
+    listingTitle: identical(listingTitle, _unset) ? this.listingTitle : listingTitle as String?,
+    rating: rating ?? this.rating,
+    revieweeId: revieweeId ?? this.revieweeId,
+    reviewer: identical(reviewer, _unset) ? this.reviewer : reviewer as DealReviewerSummaryDto?,
+    reviewerId: reviewerId ?? this.reviewerId,
+    tags: tags ?? this.tags,
+    updatedAt: identical(updatedAt, _unset) ? this.updatedAt : updatedAt as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DealReviewDto &&
+          other.comment == comment &&
+          other.conversationId == conversationId &&
+          other.createdAt == createdAt &&
+          other.editCount == editCount &&
+          other.editableUntil == editableUntil &&
+          other.editedAt == editedAt &&
+          other.id == id &&
+          other.isHidden == isHidden &&
+          other.listingId == listingId &&
+          other.listingTitle == listingTitle &&
+          other.rating == rating &&
+          other.revieweeId == revieweeId &&
+          other.reviewer == reviewer &&
+          other.reviewerId == reviewerId &&
+          _deepEquals.equals(other.tags, tags) &&
+          other.updatedAt == updatedAt);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    comment,
+    conversationId,
+    createdAt,
+    editCount,
+    editableUntil,
+    editedAt,
+    id,
+    isHidden,
+    listingId,
+    listingTitle,
+    rating,
+    revieweeId,
+    reviewer,
+    reviewerId,
+    _deepEquals.hash(tags),
+    updatedAt,
+  ]);
+
+  @override
+  String toString() => 'DealReviewDto(comment: $comment, conversationId: $conversationId, createdAt: $createdAt, editCount: $editCount, editableUntil: $editableUntil, editedAt: $editedAt, id: $id, isHidden: $isHidden, listingId: $listingId, listingTitle: $listingTitle, rating: $rating, revieweeId: $revieweeId, reviewer: $reviewer, reviewerId: $reviewerId, tags: $tags, updatedAt: $updatedAt)';
+}
+
+@immutable
+class DealReviewerSummaryDto {
+  const DealReviewerSummaryDto({
+    this.avatarUrl,
+    required this.displayName,
+    required this.id,
+    this.verifications = const <VerificationType>[],
+  });
+
+  factory DealReviewerSummaryDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return DealReviewerSummaryDto(
+      avatarUrl: data['avatarUrl'] as String?,
+      displayName: data['displayName'] as String,
+      id: data['id'] as String,
+      verifications: data['verifications'] == null ? const <VerificationType>[] : _asJsonList(data['verifications']).map<VerificationType>((Object? item0) => VerificationType.fromJson(item0)).toList(growable: false),
+    );
+  }
+
+  final String? avatarUrl;
+  final String displayName;
+  final String id;
+  final List<VerificationType> verifications;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'avatarUrl': avatarUrl,
+    'displayName': displayName,
+    'id': id,
+    'verifications': verifications.map<String>((VerificationType item0) => item0.toJson()).toList(growable: false),
+  };
+
+  DealReviewerSummaryDto copyWith({
+    Object? avatarUrl = _unset,
+    String? displayName,
+    String? id,
+    List<VerificationType>? verifications,
+  }) => DealReviewerSummaryDto(
+    avatarUrl: identical(avatarUrl, _unset) ? this.avatarUrl : avatarUrl as String?,
+    displayName: displayName ?? this.displayName,
+    id: id ?? this.id,
+    verifications: verifications ?? this.verifications,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DealReviewerSummaryDto &&
+          other.avatarUrl == avatarUrl &&
+          other.displayName == displayName &&
+          other.id == id &&
+          _deepEquals.equals(other.verifications, verifications));
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    avatarUrl,
+    displayName,
+    id,
+    _deepEquals.hash(verifications),
+  ]);
+
+  @override
+  String toString() => 'DealReviewerSummaryDto(avatarUrl: $avatarUrl, displayName: $displayName, id: $id, verifications: $verifications)';
+}
+
+@immutable
+class DecideModerationAppealRequest {
+  const DecideModerationAppealRequest({
+    required this.decision,
+    this.decisionNote,
+    this.expectedVersion,
+    required this.reasonCode,
+  });
+
+  factory DecideModerationAppealRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return DecideModerationAppealRequest(
+      decision: ModerationAppealDecision.fromJson(data['decision']),
+      decisionNote: data['decisionNote'] as String?,
+      expectedVersion: (data['expectedVersion'] as num?)?.toInt(),
+      reasonCode: data['reasonCode'] as String,
+    );
+  }
+
+  final ModerationAppealDecision decision;
+  final String? decisionNote;
+  final int? expectedVersion;
+  final String reasonCode;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'decision': decision.toJson(),
+    if (decisionNote != null) 'decisionNote': decisionNote,
+    if (expectedVersion != null) 'expectedVersion': expectedVersion,
+    'reasonCode': reasonCode,
+  };
+
+  DecideModerationAppealRequest copyWith({
+    ModerationAppealDecision? decision,
+    Object? decisionNote = _unset,
+    Object? expectedVersion = _unset,
+    String? reasonCode,
+  }) => DecideModerationAppealRequest(
+    decision: decision ?? this.decision,
+    decisionNote: identical(decisionNote, _unset) ? this.decisionNote : decisionNote as String?,
+    expectedVersion: identical(expectedVersion, _unset) ? this.expectedVersion : expectedVersion as int?,
+    reasonCode: reasonCode ?? this.reasonCode,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DecideModerationAppealRequest &&
+          other.decision == decision &&
+          other.decisionNote == decisionNote &&
+          other.expectedVersion == expectedVersion &&
+          other.reasonCode == reasonCode);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    decision,
+    decisionNote,
+    expectedVersion,
+    reasonCode,
+  ]);
+
+  @override
+  String toString() => 'DecideModerationAppealRequest(decision: $decision, decisionNote: $decisionNote, expectedVersion: $expectedVersion, reasonCode: $reasonCode)';
+}
+
+@immutable
+class DeclineOfferRequest {
+  const DeclineOfferRequest({
+    this.reason,
+  });
+
+  factory DeclineOfferRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return DeclineOfferRequest(
+      reason: data['reason'] as String?,
+    );
+  }
+
+  final String? reason;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (reason != null) 'reason': reason,
+  };
+
+  DeclineOfferRequest copyWith({
+    Object? reason = _unset,
+  }) => DeclineOfferRequest(
+    reason: identical(reason, _unset) ? this.reason : reason as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DeclineOfferRequest &&
+          other.reason == reason);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    reason,
+  ]);
+
+  @override
+  String toString() => 'DeclineOfferRequest(reason: $reason)';
+}
+
+@immutable
 class DeleteDeviceResponse {
   const DeleteDeviceResponse({
     required this.deleted,
@@ -3498,6 +7869,71 @@ class DeleteSavedSearchResponse {
 
   @override
   String toString() => 'DeleteSavedSearchResponse(deleted: $deleted)';
+}
+
+@immutable
+class DisconnectMcpClientResponse {
+  const DisconnectMcpClientResponse({
+    required this.clientId,
+    required this.disconnected,
+    required this.revokedAccessTokens,
+    required this.revokedRefreshTokens,
+  });
+
+  factory DisconnectMcpClientResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return DisconnectMcpClientResponse(
+      clientId: data['clientId'] as String,
+      disconnected: data['disconnected'] as bool,
+      revokedAccessTokens: (data['revokedAccessTokens'] as num).toInt(),
+      revokedRefreshTokens: (data['revokedRefreshTokens'] as num).toInt(),
+    );
+  }
+
+  final String clientId;
+  final bool disconnected;
+  final int revokedAccessTokens;
+  final int revokedRefreshTokens;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'clientId': clientId,
+    'disconnected': disconnected,
+    'revokedAccessTokens': revokedAccessTokens,
+    'revokedRefreshTokens': revokedRefreshTokens,
+  };
+
+  DisconnectMcpClientResponse copyWith({
+    String? clientId,
+    bool? disconnected,
+    int? revokedAccessTokens,
+    int? revokedRefreshTokens,
+  }) => DisconnectMcpClientResponse(
+    clientId: clientId ?? this.clientId,
+    disconnected: disconnected ?? this.disconnected,
+    revokedAccessTokens: revokedAccessTokens ?? this.revokedAccessTokens,
+    revokedRefreshTokens: revokedRefreshTokens ?? this.revokedRefreshTokens,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DisconnectMcpClientResponse &&
+          other.clientId == clientId &&
+          other.disconnected == disconnected &&
+          other.revokedAccessTokens == revokedAccessTokens &&
+          other.revokedRefreshTokens == revokedRefreshTokens);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    clientId,
+    disconnected,
+    revokedAccessTokens,
+    revokedRefreshTokens,
+  ]);
+
+  @override
+  String toString() => 'DisconnectMcpClientResponse(clientId: $clientId, disconnected: $disconnected, revokedAccessTokens: $revokedAccessTokens, revokedRefreshTokens: $revokedRefreshTokens)';
 }
 
 @immutable
@@ -4079,6 +8515,176 @@ class GoogleAuthBody {
 }
 
 @immutable
+class GovtIdVerificationInitRequest {
+  const GovtIdVerificationInitRequest({
+    this.consentGranted = true,
+    required this.documentType,
+    required this.redirectReturnUrl,
+  });
+
+  factory GovtIdVerificationInitRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return GovtIdVerificationInitRequest(
+      consentGranted: (data['consentGranted'] as bool?) ?? true,
+      documentType: GovtIdDocumentType.fromJson(data['documentType']),
+      redirectReturnUrl: data['redirectReturnUrl'] as String,
+    );
+  }
+
+  final bool consentGranted;
+  final GovtIdDocumentType documentType;
+  final String redirectReturnUrl;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'consentGranted': consentGranted,
+    'documentType': documentType.toJson(),
+    'redirectReturnUrl': redirectReturnUrl,
+  };
+
+  GovtIdVerificationInitRequest copyWith({
+    bool? consentGranted,
+    GovtIdDocumentType? documentType,
+    String? redirectReturnUrl,
+  }) => GovtIdVerificationInitRequest(
+    consentGranted: consentGranted ?? this.consentGranted,
+    documentType: documentType ?? this.documentType,
+    redirectReturnUrl: redirectReturnUrl ?? this.redirectReturnUrl,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is GovtIdVerificationInitRequest &&
+          other.consentGranted == consentGranted &&
+          other.documentType == documentType &&
+          other.redirectReturnUrl == redirectReturnUrl);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    consentGranted,
+    documentType,
+    redirectReturnUrl,
+  ]);
+
+  @override
+  String toString() => 'GovtIdVerificationInitRequest(consentGranted: $consentGranted, documentType: $documentType, redirectReturnUrl: $redirectReturnUrl)';
+}
+
+@immutable
+class GovtIdVerificationStatusDto {
+  const GovtIdVerificationStatusDto({
+    this.documentType,
+    this.expiresAt,
+    this.maskedTarget,
+    required this.providerRef,
+    this.providerSessionUrl,
+    this.rejectedReason,
+    required this.status,
+    this.type = GovtIdVerificationStatusDtoType.govtId,
+    required this.verificationId,
+    this.verifiedAt,
+  });
+
+  factory GovtIdVerificationStatusDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return GovtIdVerificationStatusDto(
+      documentType: data['documentType'] == null ? null : GovtIdDocumentType.fromJson(data['documentType']),
+      expiresAt: data['expiresAt'] as String?,
+      maskedTarget: data['maskedTarget'] as String?,
+      providerRef: data['providerRef'] as String,
+      providerSessionUrl: data['providerSessionUrl'] as String?,
+      rejectedReason: data['rejectedReason'] as String?,
+      status: VerificationStatus.fromJson(data['status']),
+      type: data['type'] == null ? GovtIdVerificationStatusDtoType.govtId : GovtIdVerificationStatusDtoType.fromJson(data['type']),
+      verificationId: data['verificationId'] as String,
+      verifiedAt: data['verifiedAt'] as String?,
+    );
+  }
+
+  final GovtIdDocumentType? documentType;
+  final String? expiresAt;
+  final String? maskedTarget;
+  final String providerRef;
+  final String? providerSessionUrl;
+  final String? rejectedReason;
+  final VerificationStatus status;
+  final GovtIdVerificationStatusDtoType type;
+  final String verificationId;
+  final String? verifiedAt;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (documentType != null) 'documentType': documentType!.toJson(),
+    if (expiresAt != null) 'expiresAt': expiresAt,
+    'maskedTarget': maskedTarget,
+    'providerRef': providerRef,
+    if (providerSessionUrl != null) 'providerSessionUrl': providerSessionUrl,
+    if (rejectedReason != null) 'rejectedReason': rejectedReason,
+    'status': status.toJson(),
+    'type': type.toJson(),
+    'verificationId': verificationId,
+    'verifiedAt': verifiedAt,
+  };
+
+  GovtIdVerificationStatusDto copyWith({
+    Object? documentType = _unset,
+    Object? expiresAt = _unset,
+    Object? maskedTarget = _unset,
+    String? providerRef,
+    Object? providerSessionUrl = _unset,
+    Object? rejectedReason = _unset,
+    VerificationStatus? status,
+    GovtIdVerificationStatusDtoType? type,
+    String? verificationId,
+    Object? verifiedAt = _unset,
+  }) => GovtIdVerificationStatusDto(
+    documentType: identical(documentType, _unset) ? this.documentType : documentType as GovtIdDocumentType?,
+    expiresAt: identical(expiresAt, _unset) ? this.expiresAt : expiresAt as String?,
+    maskedTarget: identical(maskedTarget, _unset) ? this.maskedTarget : maskedTarget as String?,
+    providerRef: providerRef ?? this.providerRef,
+    providerSessionUrl: identical(providerSessionUrl, _unset) ? this.providerSessionUrl : providerSessionUrl as String?,
+    rejectedReason: identical(rejectedReason, _unset) ? this.rejectedReason : rejectedReason as String?,
+    status: status ?? this.status,
+    type: type ?? this.type,
+    verificationId: verificationId ?? this.verificationId,
+    verifiedAt: identical(verifiedAt, _unset) ? this.verifiedAt : verifiedAt as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is GovtIdVerificationStatusDto &&
+          other.documentType == documentType &&
+          other.expiresAt == expiresAt &&
+          other.maskedTarget == maskedTarget &&
+          other.providerRef == providerRef &&
+          other.providerSessionUrl == providerSessionUrl &&
+          other.rejectedReason == rejectedReason &&
+          other.status == status &&
+          other.type == type &&
+          other.verificationId == verificationId &&
+          other.verifiedAt == verifiedAt);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    documentType,
+    expiresAt,
+    maskedTarget,
+    providerRef,
+    providerSessionUrl,
+    rejectedReason,
+    status,
+    type,
+    verificationId,
+    verifiedAt,
+  ]);
+
+  @override
+  String toString() => 'GovtIdVerificationStatusDto(documentType: $documentType, expiresAt: $expiresAt, maskedTarget: $maskedTarget, providerRef: $providerRef, providerSessionUrl: $providerSessionUrl, rejectedReason: $rejectedReason, status: $status, type: $type, verificationId: $verificationId, verifiedAt: $verifiedAt)';
+}
+
+@immutable
 class GrievanceOfficerDto {
   const GrievanceOfficerDto({
     required this.acknowledgementHours,
@@ -4378,6 +8984,557 @@ class HealthStatusDto {
 }
 
 @immutable
+class HeatmapCellDto {
+  const HeatmapCellDto({
+    required this.cellId,
+    required this.center,
+    this.medianInr,
+    required this.metric,
+    required this.sampleCount,
+    required this.suppressed,
+    this.value,
+  });
+
+  factory HeatmapCellDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return HeatmapCellDto(
+      cellId: data['cellId'] as String,
+      center: GeoPoint.fromJson(_asJsonMap(data['center'])),
+      medianInr: (data['medianInr'] as num?)?.toInt(),
+      metric: HeatmapMetric.fromJson(data['metric']),
+      sampleCount: (data['sampleCount'] as num).toInt(),
+      suppressed: data['suppressed'] as bool,
+      value: (data['value'] as num?)?.toDouble(),
+    );
+  }
+
+  final String cellId;
+  final GeoPoint center;
+  final int? medianInr;
+  final HeatmapMetric metric;
+  final int sampleCount;
+  final bool suppressed;
+  final double? value;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'cellId': cellId,
+    'center': center.toJson(),
+    'medianInr': medianInr,
+    'metric': metric.toJson(),
+    'sampleCount': sampleCount,
+    'suppressed': suppressed,
+    'value': value,
+  };
+
+  HeatmapCellDto copyWith({
+    String? cellId,
+    GeoPoint? center,
+    Object? medianInr = _unset,
+    HeatmapMetric? metric,
+    int? sampleCount,
+    bool? suppressed,
+    Object? value = _unset,
+  }) => HeatmapCellDto(
+    cellId: cellId ?? this.cellId,
+    center: center ?? this.center,
+    medianInr: identical(medianInr, _unset) ? this.medianInr : medianInr as int?,
+    metric: metric ?? this.metric,
+    sampleCount: sampleCount ?? this.sampleCount,
+    suppressed: suppressed ?? this.suppressed,
+    value: identical(value, _unset) ? this.value : value as double?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HeatmapCellDto &&
+          other.cellId == cellId &&
+          other.center == center &&
+          other.medianInr == medianInr &&
+          other.metric == metric &&
+          other.sampleCount == sampleCount &&
+          other.suppressed == suppressed &&
+          other.value == value);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    cellId,
+    center,
+    medianInr,
+    metric,
+    sampleCount,
+    suppressed,
+    value,
+  ]);
+
+  @override
+  String toString() => 'HeatmapCellDto(cellId: $cellId, center: $center, medianInr: $medianInr, metric: $metric, sampleCount: $sampleCount, suppressed: $suppressed, value: $value)';
+}
+
+@immutable
+class HeatmapResponse {
+  const HeatmapResponse({
+    required this.cells,
+    required this.generatedAt,
+    this.kThreshold = 5,
+    required this.metric,
+    required this.resolution,
+    required this.suppressedCellCount,
+  });
+
+  factory HeatmapResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return HeatmapResponse(
+      cells: _asJsonList(data['cells']).map<HeatmapCellDto>((Object? item0) => HeatmapCellDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+      generatedAt: data['generatedAt'] as String,
+      kThreshold: (data['kThreshold'] as num?)?.toInt() ?? 5,
+      metric: HeatmapMetric.fromJson(data['metric']),
+      resolution: (data['resolution'] as num).toInt(),
+      suppressedCellCount: (data['suppressedCellCount'] as num).toInt(),
+    );
+  }
+
+  final List<HeatmapCellDto> cells;
+  final String generatedAt;
+  final int kThreshold;
+  final HeatmapMetric metric;
+  final int resolution;
+  final int suppressedCellCount;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'cells': cells.map<Map<String, dynamic>>((HeatmapCellDto item0) => item0.toJson()).toList(growable: false),
+    'generatedAt': generatedAt,
+    'kThreshold': kThreshold,
+    'metric': metric.toJson(),
+    'resolution': resolution,
+    'suppressedCellCount': suppressedCellCount,
+  };
+
+  HeatmapResponse copyWith({
+    List<HeatmapCellDto>? cells,
+    String? generatedAt,
+    int? kThreshold,
+    HeatmapMetric? metric,
+    int? resolution,
+    int? suppressedCellCount,
+  }) => HeatmapResponse(
+    cells: cells ?? this.cells,
+    generatedAt: generatedAt ?? this.generatedAt,
+    kThreshold: kThreshold ?? this.kThreshold,
+    metric: metric ?? this.metric,
+    resolution: resolution ?? this.resolution,
+    suppressedCellCount: suppressedCellCount ?? this.suppressedCellCount,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HeatmapResponse &&
+          _deepEquals.equals(other.cells, cells) &&
+          other.generatedAt == generatedAt &&
+          other.kThreshold == kThreshold &&
+          other.metric == metric &&
+          other.resolution == resolution &&
+          other.suppressedCellCount == suppressedCellCount);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(cells),
+    generatedAt,
+    kThreshold,
+    metric,
+    resolution,
+    suppressedCellCount,
+  ]);
+
+  @override
+  String toString() => 'HeatmapResponse(cells: $cells, generatedAt: $generatedAt, kThreshold: $kThreshold, metric: $metric, resolution: $resolution, suppressedCellCount: $suppressedCellCount)';
+}
+
+@immutable
+class ImageSearchMatchDto {
+  const ImageSearchMatchDto({
+    required this.listing,
+    required this.similarity,
+  });
+
+  factory ImageSearchMatchDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return ImageSearchMatchDto(
+      listing: ListingCardDto.fromJson(_asJsonMap(data['listing'])),
+      similarity: (data['similarity'] as num).toDouble(),
+    );
+  }
+
+  final ListingCardDto listing;
+  final double similarity;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'listing': listing.toJson(),
+    'similarity': similarity,
+  };
+
+  ImageSearchMatchDto copyWith({
+    ListingCardDto? listing,
+    double? similarity,
+  }) => ImageSearchMatchDto(
+    listing: listing ?? this.listing,
+    similarity: similarity ?? this.similarity,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ImageSearchMatchDto &&
+          other.listing == listing &&
+          other.similarity == similarity);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    listing,
+    similarity,
+  ]);
+
+  @override
+  String toString() => 'ImageSearchMatchDto(listing: $listing, similarity: $similarity)';
+}
+
+@immutable
+class ImageSearchRequest {
+  const ImageSearchRequest({
+    required this.imageBase64,
+    this.limit = 12,
+    required this.mimeType,
+    this.modeKey,
+    this.queryMediaId,
+  });
+
+  factory ImageSearchRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return ImageSearchRequest(
+      imageBase64: data['imageBase64'] as String,
+      limit: (data['limit'] as num?)?.toInt() ?? 12,
+      mimeType: data['mimeType'] as String,
+      modeKey: data['modeKey'] == null ? null : ModeKey.fromJson(data['modeKey']),
+      queryMediaId: data['queryMediaId'] as String?,
+    );
+  }
+
+  final String imageBase64;
+  final int limit;
+  final String mimeType;
+  final ModeKey? modeKey;
+  final String? queryMediaId;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'imageBase64': imageBase64,
+    'limit': limit,
+    'mimeType': mimeType,
+    if (modeKey != null) 'modeKey': modeKey!.toJson(),
+    if (queryMediaId != null) 'queryMediaId': queryMediaId,
+  };
+
+  ImageSearchRequest copyWith({
+    String? imageBase64,
+    int? limit,
+    String? mimeType,
+    Object? modeKey = _unset,
+    Object? queryMediaId = _unset,
+  }) => ImageSearchRequest(
+    imageBase64: imageBase64 ?? this.imageBase64,
+    limit: limit ?? this.limit,
+    mimeType: mimeType ?? this.mimeType,
+    modeKey: identical(modeKey, _unset) ? this.modeKey : modeKey as ModeKey?,
+    queryMediaId: identical(queryMediaId, _unset) ? this.queryMediaId : queryMediaId as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ImageSearchRequest &&
+          other.imageBase64 == imageBase64 &&
+          other.limit == limit &&
+          other.mimeType == mimeType &&
+          other.modeKey == modeKey &&
+          other.queryMediaId == queryMediaId);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    imageBase64,
+    limit,
+    mimeType,
+    modeKey,
+    queryMediaId,
+  ]);
+
+  @override
+  String toString() => 'ImageSearchRequest(imageBase64: $imageBase64, limit: $limit, mimeType: $mimeType, modeKey: $modeKey, queryMediaId: $queryMediaId)';
+}
+
+@immutable
+class ImageSearchResponse {
+  const ImageSearchResponse({
+    required this.matches,
+    required this.modelVersion,
+    this.queryMediaId,
+    required this.tookMs,
+  });
+
+  factory ImageSearchResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return ImageSearchResponse(
+      matches: _asJsonList(data['matches']).map<ImageSearchMatchDto>((Object? item0) => ImageSearchMatchDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+      modelVersion: data['modelVersion'] as String,
+      queryMediaId: data['queryMediaId'] as String?,
+      tookMs: (data['tookMs'] as num).toInt(),
+    );
+  }
+
+  final List<ImageSearchMatchDto> matches;
+  final String modelVersion;
+  final String? queryMediaId;
+  final int tookMs;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'matches': matches.map<Map<String, dynamic>>((ImageSearchMatchDto item0) => item0.toJson()).toList(growable: false),
+    'modelVersion': modelVersion,
+    if (queryMediaId != null) 'queryMediaId': queryMediaId,
+    'tookMs': tookMs,
+  };
+
+  ImageSearchResponse copyWith({
+    List<ImageSearchMatchDto>? matches,
+    String? modelVersion,
+    Object? queryMediaId = _unset,
+    int? tookMs,
+  }) => ImageSearchResponse(
+    matches: matches ?? this.matches,
+    modelVersion: modelVersion ?? this.modelVersion,
+    queryMediaId: identical(queryMediaId, _unset) ? this.queryMediaId : queryMediaId as String?,
+    tookMs: tookMs ?? this.tookMs,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ImageSearchResponse &&
+          _deepEquals.equals(other.matches, matches) &&
+          other.modelVersion == modelVersion &&
+          other.queryMediaId == queryMediaId &&
+          other.tookMs == tookMs);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(matches),
+    modelVersion,
+    queryMediaId,
+    tookMs,
+  ]);
+
+  @override
+  String toString() => 'ImageSearchResponse(matches: $matches, modelVersion: $modelVersion, queryMediaId: $queryMediaId, tookMs: $tookMs)';
+}
+
+@immutable
+class InternalMcpWriteRequest {
+  const InternalMcpWriteRequest({
+    required this.clientName,
+    this.expiresInMinutes = 1440,
+    required this.idempotencyKey,
+    required this.kind,
+    required this.payload,
+    required this.payloadDigest,
+    required this.scopes,
+    required this.summary,
+    this.targetConversationId,
+    this.targetListingId,
+    required this.tokenId,
+    required this.userId,
+  });
+
+  factory InternalMcpWriteRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return InternalMcpWriteRequest(
+      clientName: data['clientName'] as String,
+      expiresInMinutes: (data['expiresInMinutes'] as num?)?.toInt() ?? 1440,
+      idempotencyKey: data['idempotencyKey'] as String,
+      kind: AgentActionKind.fromJson(data['kind']),
+      payload: _asJsonMap(data['payload']),
+      payloadDigest: data['payloadDigest'] as String,
+      scopes: _asJsonList(data['scopes']).map<McpScope>((Object? item0) => McpScope.fromJson(item0)).toList(growable: false),
+      summary: data['summary'] as String,
+      targetConversationId: data['targetConversationId'] as String?,
+      targetListingId: data['targetListingId'] as String?,
+      tokenId: data['tokenId'] as String,
+      userId: data['userId'] as String,
+    );
+  }
+
+  final String clientName;
+  final int expiresInMinutes;
+  final String idempotencyKey;
+  final AgentActionKind kind;
+  final Map<String, dynamic> payload;
+  final String payloadDigest;
+  final List<McpScope> scopes;
+  final String summary;
+  final String? targetConversationId;
+  final String? targetListingId;
+  final String tokenId;
+  final String userId;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'clientName': clientName,
+    'expiresInMinutes': expiresInMinutes,
+    'idempotencyKey': idempotencyKey,
+    'kind': kind.toJson(),
+    'payload': payload,
+    'payloadDigest': payloadDigest,
+    'scopes': scopes.map<String>((McpScope item0) => item0.toJson()).toList(growable: false),
+    'summary': summary,
+    if (targetConversationId != null) 'targetConversationId': targetConversationId,
+    if (targetListingId != null) 'targetListingId': targetListingId,
+    'tokenId': tokenId,
+    'userId': userId,
+  };
+
+  InternalMcpWriteRequest copyWith({
+    String? clientName,
+    int? expiresInMinutes,
+    String? idempotencyKey,
+    AgentActionKind? kind,
+    Map<String, dynamic>? payload,
+    String? payloadDigest,
+    List<McpScope>? scopes,
+    String? summary,
+    Object? targetConversationId = _unset,
+    Object? targetListingId = _unset,
+    String? tokenId,
+    String? userId,
+  }) => InternalMcpWriteRequest(
+    clientName: clientName ?? this.clientName,
+    expiresInMinutes: expiresInMinutes ?? this.expiresInMinutes,
+    idempotencyKey: idempotencyKey ?? this.idempotencyKey,
+    kind: kind ?? this.kind,
+    payload: payload ?? this.payload,
+    payloadDigest: payloadDigest ?? this.payloadDigest,
+    scopes: scopes ?? this.scopes,
+    summary: summary ?? this.summary,
+    targetConversationId: identical(targetConversationId, _unset) ? this.targetConversationId : targetConversationId as String?,
+    targetListingId: identical(targetListingId, _unset) ? this.targetListingId : targetListingId as String?,
+    tokenId: tokenId ?? this.tokenId,
+    userId: userId ?? this.userId,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is InternalMcpWriteRequest &&
+          other.clientName == clientName &&
+          other.expiresInMinutes == expiresInMinutes &&
+          other.idempotencyKey == idempotencyKey &&
+          other.kind == kind &&
+          _deepEquals.equals(other.payload, payload) &&
+          other.payloadDigest == payloadDigest &&
+          _deepEquals.equals(other.scopes, scopes) &&
+          other.summary == summary &&
+          other.targetConversationId == targetConversationId &&
+          other.targetListingId == targetListingId &&
+          other.tokenId == tokenId &&
+          other.userId == userId);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    clientName,
+    expiresInMinutes,
+    idempotencyKey,
+    kind,
+    _deepEquals.hash(payload),
+    payloadDigest,
+    _deepEquals.hash(scopes),
+    summary,
+    targetConversationId,
+    targetListingId,
+    tokenId,
+    userId,
+  ]);
+
+  @override
+  String toString() => 'InternalMcpWriteRequest(clientName: $clientName, expiresInMinutes: $expiresInMinutes, idempotencyKey: $idempotencyKey, kind: $kind, payload: $payload, payloadDigest: $payloadDigest, scopes: $scopes, summary: $summary, targetConversationId: $targetConversationId, targetListingId: $targetListingId, tokenId: $tokenId, userId: $userId)';
+}
+
+@immutable
+class InternalMcpWriteResponse {
+  const InternalMcpWriteResponse({
+    required this.actionId,
+    required this.expiresAt,
+    required this.payloadDigest,
+    required this.status,
+  });
+
+  factory InternalMcpWriteResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return InternalMcpWriteResponse(
+      actionId: data['actionId'] as String,
+      expiresAt: data['expiresAt'] as String,
+      payloadDigest: data['payloadDigest'] as String,
+      status: AgentActionStatus.fromJson(data['status']),
+    );
+  }
+
+  final String actionId;
+  final String expiresAt;
+  final String payloadDigest;
+  final AgentActionStatus status;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'actionId': actionId,
+    'expiresAt': expiresAt,
+    'payloadDigest': payloadDigest,
+    'status': status.toJson(),
+  };
+
+  InternalMcpWriteResponse copyWith({
+    String? actionId,
+    String? expiresAt,
+    String? payloadDigest,
+    AgentActionStatus? status,
+  }) => InternalMcpWriteResponse(
+    actionId: actionId ?? this.actionId,
+    expiresAt: expiresAt ?? this.expiresAt,
+    payloadDigest: payloadDigest ?? this.payloadDigest,
+    status: status ?? this.status,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is InternalMcpWriteResponse &&
+          other.actionId == actionId &&
+          other.expiresAt == expiresAt &&
+          other.payloadDigest == payloadDigest &&
+          other.status == status);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    actionId,
+    expiresAt,
+    payloadDigest,
+    status,
+  ]);
+
+  @override
+  String toString() => 'InternalMcpWriteResponse(actionId: $actionId, expiresAt: $expiresAt, payloadDigest: $payloadDigest, status: $status)';
+}
+
+@immutable
 class LegalDocumentLinkDto {
   const LegalDocumentLinkDto({
     required this.summary,
@@ -4448,6 +9605,55 @@ class LegalDocumentLinkDto {
 
   @override
   String toString() => 'LegalDocumentLinkDto(summary: $summary, title: $title, updatedAt: $updatedAt, url: $url, version: $version)';
+}
+
+@immutable
+class ListOffersResponse {
+  const ListOffersResponse({
+    required this.items,
+    required this.pagination,
+  });
+
+  factory ListOffersResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return ListOffersResponse(
+      items: _asJsonList(data['items']).map<OfferSummaryDto>((Object? item0) => OfferSummaryDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+      pagination: PaginationMeta.fromJson(_asJsonMap(data['pagination'])),
+    );
+  }
+
+  final List<OfferSummaryDto> items;
+  final PaginationMeta pagination;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'items': items.map<Map<String, dynamic>>((OfferSummaryDto item0) => item0.toJson()).toList(growable: false),
+    'pagination': pagination.toJson(),
+  };
+
+  ListOffersResponse copyWith({
+    List<OfferSummaryDto>? items,
+    PaginationMeta? pagination,
+  }) => ListOffersResponse(
+    items: items ?? this.items,
+    pagination: pagination ?? this.pagination,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ListOffersResponse &&
+          _deepEquals.equals(other.items, items) &&
+          other.pagination == pagination);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(items),
+    pagination,
+  ]);
+
+  @override
+  String toString() => 'ListOffersResponse(items: $items, pagination: $pagination)';
 }
 
 @immutable
@@ -5150,6 +10356,119 @@ class ListingDetailDto {
 }
 
 @immutable
+class ListingInspectionStatusDto {
+  const ListingInspectionStatusDto({
+    this.badgeLabel,
+    this.bookingId,
+    this.inspectedAt,
+    this.inspectionReport,
+    required this.isInspected,
+    required this.listingId,
+    this.partnerId,
+    this.partnerName,
+    this.partnerType,
+    this.status,
+  });
+
+  factory ListingInspectionStatusDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return ListingInspectionStatusDto(
+      badgeLabel: data['badgeLabel'] == null ? null : ListingInspectionStatusDtoBadgeLabel.fromJson(data['badgeLabel']),
+      bookingId: data['bookingId'] as String?,
+      inspectedAt: data['inspectedAt'] as String?,
+      inspectionReport: data['inspectionReport'] == null ? null : PartnerInspectionReportSummaryDto.fromJson(_asJsonMap(data['inspectionReport'])),
+      isInspected: data['isInspected'] as bool,
+      listingId: data['listingId'] as String,
+      partnerId: data['partnerId'] as String?,
+      partnerName: data['partnerName'] as String?,
+      partnerType: data['partnerType'] == null ? null : InspectionPartnerType.fromJson(data['partnerType']),
+      status: data['status'] == null ? null : PartnerBookingStatus.fromJson(data['status']),
+    );
+  }
+
+  final ListingInspectionStatusDtoBadgeLabel? badgeLabel;
+  final String? bookingId;
+  final String? inspectedAt;
+  final PartnerInspectionReportSummaryDto? inspectionReport;
+  final bool isInspected;
+  final String listingId;
+  final String? partnerId;
+  final String? partnerName;
+  final InspectionPartnerType? partnerType;
+  final PartnerBookingStatus? status;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'badgeLabel': badgeLabel?.toJson(),
+    'bookingId': bookingId,
+    'inspectedAt': inspectedAt,
+    'inspectionReport': inspectionReport?.toJson(),
+    'isInspected': isInspected,
+    'listingId': listingId,
+    'partnerId': partnerId,
+    'partnerName': partnerName,
+    'partnerType': partnerType?.toJson(),
+    'status': status?.toJson(),
+  };
+
+  ListingInspectionStatusDto copyWith({
+    Object? badgeLabel = _unset,
+    Object? bookingId = _unset,
+    Object? inspectedAt = _unset,
+    Object? inspectionReport = _unset,
+    bool? isInspected,
+    String? listingId,
+    Object? partnerId = _unset,
+    Object? partnerName = _unset,
+    Object? partnerType = _unset,
+    Object? status = _unset,
+  }) => ListingInspectionStatusDto(
+    badgeLabel: identical(badgeLabel, _unset) ? this.badgeLabel : badgeLabel as ListingInspectionStatusDtoBadgeLabel?,
+    bookingId: identical(bookingId, _unset) ? this.bookingId : bookingId as String?,
+    inspectedAt: identical(inspectedAt, _unset) ? this.inspectedAt : inspectedAt as String?,
+    inspectionReport: identical(inspectionReport, _unset) ? this.inspectionReport : inspectionReport as PartnerInspectionReportSummaryDto?,
+    isInspected: isInspected ?? this.isInspected,
+    listingId: listingId ?? this.listingId,
+    partnerId: identical(partnerId, _unset) ? this.partnerId : partnerId as String?,
+    partnerName: identical(partnerName, _unset) ? this.partnerName : partnerName as String?,
+    partnerType: identical(partnerType, _unset) ? this.partnerType : partnerType as InspectionPartnerType?,
+    status: identical(status, _unset) ? this.status : status as PartnerBookingStatus?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ListingInspectionStatusDto &&
+          other.badgeLabel == badgeLabel &&
+          other.bookingId == bookingId &&
+          other.inspectedAt == inspectedAt &&
+          other.inspectionReport == inspectionReport &&
+          other.isInspected == isInspected &&
+          other.listingId == listingId &&
+          other.partnerId == partnerId &&
+          other.partnerName == partnerName &&
+          other.partnerType == partnerType &&
+          other.status == status);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    badgeLabel,
+    bookingId,
+    inspectedAt,
+    inspectionReport,
+    isInspected,
+    listingId,
+    partnerId,
+    partnerName,
+    partnerType,
+    status,
+  ]);
+
+  @override
+  String toString() => 'ListingInspectionStatusDto(badgeLabel: $badgeLabel, bookingId: $bookingId, inspectedAt: $inspectedAt, inspectionReport: $inspectionReport, isInspected: $isInspected, listingId: $listingId, partnerId: $partnerId, partnerName: $partnerName, partnerType: $partnerType, status: $status)';
+}
+
+@immutable
 class ListingMediaDto {
   const ListingMediaDto({
     this.blurHash,
@@ -5260,6 +10579,192 @@ class ListingMediaDto {
 
   @override
   String toString() => 'ListingMediaDto(blurHash: $blurHash, durationSec: $durationSec, height: $height, id: $id, sortOrder: $sortOrder, status: $status, takenInApp: $takenInApp, type: $type, variants: $variants, width: $width)';
+}
+
+@immutable
+class ListingQuestionDto {
+  const ListingQuestionDto({
+    this.answer,
+    this.answeredAt,
+    this.answeredBy,
+    this.asker,
+    required this.body,
+    required this.createdAt,
+    required this.id,
+    this.isPinned = false,
+    this.isVisible = true,
+    required this.listingId,
+    required this.updatedAt,
+  });
+
+  factory ListingQuestionDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return ListingQuestionDto(
+      answer: data['answer'] as String?,
+      answeredAt: data['answeredAt'] as String?,
+      answeredBy: data['answeredBy'] == null ? null : QuestionAuthorSummaryDto.fromJson(_asJsonMap(data['answeredBy'])),
+      asker: data['asker'] == null ? null : QuestionAuthorSummaryDto.fromJson(_asJsonMap(data['asker'])),
+      body: data['body'] as String,
+      createdAt: data['createdAt'] as String,
+      id: data['id'] as String,
+      isPinned: (data['isPinned'] as bool?) ?? false,
+      isVisible: (data['isVisible'] as bool?) ?? true,
+      listingId: data['listingId'] as String,
+      updatedAt: data['updatedAt'] as String,
+    );
+  }
+
+  final String? answer;
+  final String? answeredAt;
+  final QuestionAuthorSummaryDto? answeredBy;
+  final QuestionAuthorSummaryDto? asker;
+  final String body;
+  final String createdAt;
+  final String id;
+  final bool isPinned;
+  final bool isVisible;
+  final String listingId;
+  final String updatedAt;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'answer': answer,
+    'answeredAt': answeredAt,
+    'answeredBy': answeredBy?.toJson(),
+    'asker': asker?.toJson(),
+    'body': body,
+    'createdAt': createdAt,
+    'id': id,
+    'isPinned': isPinned,
+    'isVisible': isVisible,
+    'listingId': listingId,
+    'updatedAt': updatedAt,
+  };
+
+  ListingQuestionDto copyWith({
+    Object? answer = _unset,
+    Object? answeredAt = _unset,
+    Object? answeredBy = _unset,
+    Object? asker = _unset,
+    String? body,
+    String? createdAt,
+    String? id,
+    bool? isPinned,
+    bool? isVisible,
+    String? listingId,
+    String? updatedAt,
+  }) => ListingQuestionDto(
+    answer: identical(answer, _unset) ? this.answer : answer as String?,
+    answeredAt: identical(answeredAt, _unset) ? this.answeredAt : answeredAt as String?,
+    answeredBy: identical(answeredBy, _unset) ? this.answeredBy : answeredBy as QuestionAuthorSummaryDto?,
+    asker: identical(asker, _unset) ? this.asker : asker as QuestionAuthorSummaryDto?,
+    body: body ?? this.body,
+    createdAt: createdAt ?? this.createdAt,
+    id: id ?? this.id,
+    isPinned: isPinned ?? this.isPinned,
+    isVisible: isVisible ?? this.isVisible,
+    listingId: listingId ?? this.listingId,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ListingQuestionDto &&
+          other.answer == answer &&
+          other.answeredAt == answeredAt &&
+          other.answeredBy == answeredBy &&
+          other.asker == asker &&
+          other.body == body &&
+          other.createdAt == createdAt &&
+          other.id == id &&
+          other.isPinned == isPinned &&
+          other.isVisible == isVisible &&
+          other.listingId == listingId &&
+          other.updatedAt == updatedAt);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    answer,
+    answeredAt,
+    answeredBy,
+    asker,
+    body,
+    createdAt,
+    id,
+    isPinned,
+    isVisible,
+    listingId,
+    updatedAt,
+  ]);
+
+  @override
+  String toString() => 'ListingQuestionDto(answer: $answer, answeredAt: $answeredAt, answeredBy: $answeredBy, asker: $asker, body: $body, createdAt: $createdAt, id: $id, isPinned: $isPinned, isVisible: $isVisible, listingId: $listingId, updatedAt: $updatedAt)';
+}
+
+@immutable
+class ListingQuestionsListResponse {
+  const ListingQuestionsListResponse({
+    required this.items,
+    required this.pagination,
+    required this.totalCount,
+    required this.unansweredCount,
+  });
+
+  factory ListingQuestionsListResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return ListingQuestionsListResponse(
+      items: _asJsonList(data['items']).map<ListingQuestionDto>((Object? item0) => ListingQuestionDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+      pagination: PaginationMeta.fromJson(_asJsonMap(data['pagination'])),
+      totalCount: (data['totalCount'] as num).toInt(),
+      unansweredCount: (data['unansweredCount'] as num).toInt(),
+    );
+  }
+
+  final List<ListingQuestionDto> items;
+  final PaginationMeta pagination;
+  final int totalCount;
+  final int unansweredCount;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'items': items.map<Map<String, dynamic>>((ListingQuestionDto item0) => item0.toJson()).toList(growable: false),
+    'pagination': pagination.toJson(),
+    'totalCount': totalCount,
+    'unansweredCount': unansweredCount,
+  };
+
+  ListingQuestionsListResponse copyWith({
+    List<ListingQuestionDto>? items,
+    PaginationMeta? pagination,
+    int? totalCount,
+    int? unansweredCount,
+  }) => ListingQuestionsListResponse(
+    items: items ?? this.items,
+    pagination: pagination ?? this.pagination,
+    totalCount: totalCount ?? this.totalCount,
+    unansweredCount: unansweredCount ?? this.unansweredCount,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ListingQuestionsListResponse &&
+          _deepEquals.equals(other.items, items) &&
+          other.pagination == pagination &&
+          other.totalCount == totalCount &&
+          other.unansweredCount == unansweredCount);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(items),
+    pagination,
+    totalCount,
+    unansweredCount,
+  ]);
+
+  @override
+  String toString() => 'ListingQuestionsListResponse(items: $items, pagination: $pagination, totalCount: $totalCount, unansweredCount: $unansweredCount)';
 }
 
 @immutable
@@ -6667,6 +12172,128 @@ class MarketStatsPricePerUnitDto {
 }
 
 @immutable
+class MaskedCallInitiateRequest {
+  const MaskedCallInitiateRequest({
+    this.conversationId,
+    this.listingId,
+  });
+
+  factory MaskedCallInitiateRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return MaskedCallInitiateRequest(
+      conversationId: data['conversationId'] as String?,
+      listingId: data['listingId'] as String?,
+    );
+  }
+
+  final String? conversationId;
+  final String? listingId;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (conversationId != null) 'conversationId': conversationId,
+    if (listingId != null) 'listingId': listingId,
+  };
+
+  MaskedCallInitiateRequest copyWith({
+    Object? conversationId = _unset,
+    Object? listingId = _unset,
+  }) => MaskedCallInitiateRequest(
+    conversationId: identical(conversationId, _unset) ? this.conversationId : conversationId as String?,
+    listingId: identical(listingId, _unset) ? this.listingId : listingId as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MaskedCallInitiateRequest &&
+          other.conversationId == conversationId &&
+          other.listingId == listingId);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    conversationId,
+    listingId,
+  ]);
+
+  @override
+  String toString() => 'MaskedCallInitiateRequest(conversationId: $conversationId, listingId: $listingId)';
+}
+
+@immutable
+class MaskedCallResponse {
+  const MaskedCallResponse({
+    required this.callId,
+    required this.expiresAt,
+    required this.maskedNumber,
+    this.providerRef,
+    required this.status,
+  });
+
+  factory MaskedCallResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return MaskedCallResponse(
+      callId: data['callId'] as String,
+      expiresAt: data['expiresAt'] as String,
+      maskedNumber: data['maskedNumber'] as String,
+      providerRef: data['providerRef'] as String?,
+      status: MaskedCallStatus.fromJson(data['status']),
+    );
+  }
+
+  final String callId;
+  final String expiresAt;
+  final String maskedNumber;
+  final String? providerRef;
+  final MaskedCallStatus status;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'callId': callId,
+    'expiresAt': expiresAt,
+    'maskedNumber': maskedNumber,
+    if (providerRef != null) 'providerRef': providerRef,
+    'status': status.toJson(),
+  };
+
+  MaskedCallResponse copyWith({
+    String? callId,
+    String? expiresAt,
+    String? maskedNumber,
+    Object? providerRef = _unset,
+    MaskedCallStatus? status,
+  }) => MaskedCallResponse(
+    callId: callId ?? this.callId,
+    expiresAt: expiresAt ?? this.expiresAt,
+    maskedNumber: maskedNumber ?? this.maskedNumber,
+    providerRef: identical(providerRef, _unset) ? this.providerRef : providerRef as String?,
+    status: status ?? this.status,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MaskedCallResponse &&
+          other.callId == callId &&
+          other.expiresAt == expiresAt &&
+          other.maskedNumber == maskedNumber &&
+          other.providerRef == providerRef &&
+          other.status == status);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    callId,
+    expiresAt,
+    maskedNumber,
+    providerRef,
+    status,
+  ]);
+
+  @override
+  String toString() => 'MaskedCallResponse(callId: $callId, expiresAt: $expiresAt, maskedNumber: $maskedNumber, providerRef: $providerRef, status: $status)';
+}
+
+@immutable
 class McpAuditEntryDto {
   const McpAuditEntryDto({
     this.clientName,
@@ -6777,6 +12404,217 @@ class McpAuditEntryDto {
 
   @override
   String toString() => 'McpAuditEntryDto(clientName: $clientName, createdAt: $createdAt, durationMs: $durationMs, errorCode: $errorCode, id: $id, resultCount: $resultCount, scopesUsed: $scopesUsed, status: $status, tokenKind: $tokenKind, tool: $tool)';
+}
+
+@immutable
+class McpClientPoliciesListResponse {
+  const McpClientPoliciesListResponse({
+    required this.policies,
+  });
+
+  factory McpClientPoliciesListResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return McpClientPoliciesListResponse(
+      policies: _asJsonList(data['policies']).map<McpClientPolicyDto>((Object? item0) => McpClientPolicyDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+    );
+  }
+
+  final List<McpClientPolicyDto> policies;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'policies': policies.map<Map<String, dynamic>>((McpClientPolicyDto item0) => item0.toJson()).toList(growable: false),
+  };
+
+  McpClientPoliciesListResponse copyWith({
+    List<McpClientPolicyDto>? policies,
+  }) => McpClientPoliciesListResponse(
+    policies: policies ?? this.policies,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is McpClientPoliciesListResponse &&
+          _deepEquals.equals(other.policies, policies));
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(policies),
+  ]);
+
+  @override
+  String toString() => 'McpClientPoliciesListResponse(policies: $policies)';
+}
+
+@immutable
+class McpClientPolicyDto {
+  const McpClientPolicyDto({
+    required this.clientId,
+    required this.clientName,
+    required this.defaultRule,
+    this.grantedScopes = const <McpScope>[],
+    this.kindOverrides,
+    required this.updatedAt,
+  });
+
+  factory McpClientPolicyDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return McpClientPolicyDto(
+      clientId: data['clientId'] as String,
+      clientName: data['clientName'] as String,
+      defaultRule: McpClientApprovalRule.fromJson(data['defaultRule']),
+      grantedScopes: data['grantedScopes'] == null ? const <McpScope>[] : _asJsonList(data['grantedScopes']).map<McpScope>((Object? item0) => McpScope.fromJson(item0)).toList(growable: false),
+      kindOverrides: data['kindOverrides'] == null ? null : McpClientPolicyDtoKindOverrides.fromJson(_asJsonMap(data['kindOverrides'])),
+      updatedAt: data['updatedAt'] as String,
+    );
+  }
+
+  final String clientId;
+  final String clientName;
+  final McpClientApprovalRule defaultRule;
+  final List<McpScope> grantedScopes;
+  final McpClientPolicyDtoKindOverrides? kindOverrides;
+  final String updatedAt;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'clientId': clientId,
+    'clientName': clientName,
+    'defaultRule': defaultRule.toJson(),
+    'grantedScopes': grantedScopes.map<String>((McpScope item0) => item0.toJson()).toList(growable: false),
+    if (kindOverrides != null) 'kindOverrides': kindOverrides!.toJson(),
+    'updatedAt': updatedAt,
+  };
+
+  McpClientPolicyDto copyWith({
+    String? clientId,
+    String? clientName,
+    McpClientApprovalRule? defaultRule,
+    List<McpScope>? grantedScopes,
+    Object? kindOverrides = _unset,
+    String? updatedAt,
+  }) => McpClientPolicyDto(
+    clientId: clientId ?? this.clientId,
+    clientName: clientName ?? this.clientName,
+    defaultRule: defaultRule ?? this.defaultRule,
+    grantedScopes: grantedScopes ?? this.grantedScopes,
+    kindOverrides: identical(kindOverrides, _unset) ? this.kindOverrides : kindOverrides as McpClientPolicyDtoKindOverrides?,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is McpClientPolicyDto &&
+          other.clientId == clientId &&
+          other.clientName == clientName &&
+          other.defaultRule == defaultRule &&
+          _deepEquals.equals(other.grantedScopes, grantedScopes) &&
+          other.kindOverrides == kindOverrides &&
+          other.updatedAt == updatedAt);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    clientId,
+    clientName,
+    defaultRule,
+    _deepEquals.hash(grantedScopes),
+    kindOverrides,
+    updatedAt,
+  ]);
+
+  @override
+  String toString() => 'McpClientPolicyDto(clientId: $clientId, clientName: $clientName, defaultRule: $defaultRule, grantedScopes: $grantedScopes, kindOverrides: $kindOverrides, updatedAt: $updatedAt)';
+}
+
+@immutable
+class McpClientPolicyDtoKindOverrides {
+  const McpClientPolicyDtoKindOverrides({
+    this.askQuestion,
+    this.markSold,
+    this.publishListing,
+    this.renewListing,
+    this.sendMessage,
+    this.sendOffer,
+    this.updateListing,
+  });
+
+  factory McpClientPolicyDtoKindOverrides.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return McpClientPolicyDtoKindOverrides(
+      askQuestion: data['ASK_QUESTION'] == null ? null : McpClientApprovalRule.fromJson(data['ASK_QUESTION']),
+      markSold: data['MARK_SOLD'] == null ? null : McpClientApprovalRule.fromJson(data['MARK_SOLD']),
+      publishListing: data['PUBLISH_LISTING'] == null ? null : McpClientApprovalRule.fromJson(data['PUBLISH_LISTING']),
+      renewListing: data['RENEW_LISTING'] == null ? null : McpClientApprovalRule.fromJson(data['RENEW_LISTING']),
+      sendMessage: data['SEND_MESSAGE'] == null ? null : McpClientApprovalRule.fromJson(data['SEND_MESSAGE']),
+      sendOffer: data['SEND_OFFER'] == null ? null : McpClientApprovalRule.fromJson(data['SEND_OFFER']),
+      updateListing: data['UPDATE_LISTING'] == null ? null : McpClientApprovalRule.fromJson(data['UPDATE_LISTING']),
+    );
+  }
+
+  final McpClientApprovalRule? askQuestion;
+  final McpClientApprovalRule? markSold;
+  final McpClientApprovalRule? publishListing;
+  final McpClientApprovalRule? renewListing;
+  final McpClientApprovalRule? sendMessage;
+  final McpClientApprovalRule? sendOffer;
+  final McpClientApprovalRule? updateListing;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (askQuestion != null) 'ASK_QUESTION': askQuestion!.toJson(),
+    if (markSold != null) 'MARK_SOLD': markSold!.toJson(),
+    if (publishListing != null) 'PUBLISH_LISTING': publishListing!.toJson(),
+    if (renewListing != null) 'RENEW_LISTING': renewListing!.toJson(),
+    if (sendMessage != null) 'SEND_MESSAGE': sendMessage!.toJson(),
+    if (sendOffer != null) 'SEND_OFFER': sendOffer!.toJson(),
+    if (updateListing != null) 'UPDATE_LISTING': updateListing!.toJson(),
+  };
+
+  McpClientPolicyDtoKindOverrides copyWith({
+    Object? askQuestion = _unset,
+    Object? markSold = _unset,
+    Object? publishListing = _unset,
+    Object? renewListing = _unset,
+    Object? sendMessage = _unset,
+    Object? sendOffer = _unset,
+    Object? updateListing = _unset,
+  }) => McpClientPolicyDtoKindOverrides(
+    askQuestion: identical(askQuestion, _unset) ? this.askQuestion : askQuestion as McpClientApprovalRule?,
+    markSold: identical(markSold, _unset) ? this.markSold : markSold as McpClientApprovalRule?,
+    publishListing: identical(publishListing, _unset) ? this.publishListing : publishListing as McpClientApprovalRule?,
+    renewListing: identical(renewListing, _unset) ? this.renewListing : renewListing as McpClientApprovalRule?,
+    sendMessage: identical(sendMessage, _unset) ? this.sendMessage : sendMessage as McpClientApprovalRule?,
+    sendOffer: identical(sendOffer, _unset) ? this.sendOffer : sendOffer as McpClientApprovalRule?,
+    updateListing: identical(updateListing, _unset) ? this.updateListing : updateListing as McpClientApprovalRule?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is McpClientPolicyDtoKindOverrides &&
+          other.askQuestion == askQuestion &&
+          other.markSold == markSold &&
+          other.publishListing == publishListing &&
+          other.renewListing == renewListing &&
+          other.sendMessage == sendMessage &&
+          other.sendOffer == sendOffer &&
+          other.updateListing == updateListing);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    askQuestion,
+    markSold,
+    publishListing,
+    renewListing,
+    sendMessage,
+    sendOffer,
+    updateListing,
+  ]);
+
+  @override
+  String toString() => 'McpClientPolicyDtoKindOverrides(askQuestion: $askQuestion, markSold: $markSold, publishListing: $publishListing, renewListing: $renewListing, sendMessage: $sendMessage, sendOffer: $sendOffer, updateListing: $updateListing)';
 }
 
 @immutable
@@ -6963,6 +12801,55 @@ class McpStatusDto {
 
   @override
   String toString() => 'McpStatusDto(activePatCount: $activePatCount, allowedScopes: $allowedScopes, connectedOauthClientsCount: $connectedOauthClientsCount, maxActivePatLimit: $maxActivePatLimit, mcpEndpointUrl: $mcpEndpointUrl, oauthEnabled: $oauthEnabled, quota: $quota, serverStatus: $serverStatus, writesEnabled: $writesEnabled)';
+}
+
+@immutable
+class MeBoostsResponse {
+  const MeBoostsResponse({
+    required this.active,
+    required this.history,
+  });
+
+  factory MeBoostsResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return MeBoostsResponse(
+      active: _asJsonList(data['active']).map<ActiveBoostSummaryDto>((Object? item0) => ActiveBoostSummaryDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+      history: _asJsonList(data['history']).map<ActiveBoostSummaryDto>((Object? item0) => ActiveBoostSummaryDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+    );
+  }
+
+  final List<ActiveBoostSummaryDto> active;
+  final List<ActiveBoostSummaryDto> history;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'active': active.map<Map<String, dynamic>>((ActiveBoostSummaryDto item0) => item0.toJson()).toList(growable: false),
+    'history': history.map<Map<String, dynamic>>((ActiveBoostSummaryDto item0) => item0.toJson()).toList(growable: false),
+  };
+
+  MeBoostsResponse copyWith({
+    List<ActiveBoostSummaryDto>? active,
+    List<ActiveBoostSummaryDto>? history,
+  }) => MeBoostsResponse(
+    active: active ?? this.active,
+    history: history ?? this.history,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MeBoostsResponse &&
+          _deepEquals.equals(other.active, active) &&
+          _deepEquals.equals(other.history, history));
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(active),
+    _deepEquals.hash(history),
+  ]);
+
+  @override
+  String toString() => 'MeBoostsResponse(active: $active, history: $history)';
 }
 
 @immutable
@@ -7887,6 +13774,191 @@ class ModerateListingResponse {
 
   @override
   String toString() => 'ModerateListingResponse(listingId: $listingId, moderationActionId: $moderationActionId, newStatus: $newStatus)';
+}
+
+@immutable
+class ModerationAppealDto {
+  const ModerationAppealDto({
+    this.actionCreatedAt,
+    this.actionType,
+    required this.appellantId,
+    required this.createdAt,
+    this.decidedAt,
+    this.decisionNote,
+    this.evidenceMediaIds = const <String>[],
+    required this.id,
+    this.isTier4PermanentBan = false,
+    required this.moderationActionId,
+    required this.originalModeratorId,
+    this.reasonCode,
+    required this.reasonText,
+    this.reviewerId,
+    required this.status,
+    this.targetId,
+    this.targetType,
+    required this.updatedAt,
+    this.version = 1,
+  });
+
+  factory ModerationAppealDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return ModerationAppealDto(
+      actionCreatedAt: data['actionCreatedAt'] as String?,
+      actionType: data['actionType'] == null ? null : ModerationActionType.fromJson(data['actionType']),
+      appellantId: data['appellantId'] as String,
+      createdAt: data['createdAt'] as String,
+      decidedAt: data['decidedAt'] as String?,
+      decisionNote: data['decisionNote'] as String?,
+      evidenceMediaIds: data['evidenceMediaIds'] == null ? const <String>[] : _asJsonList(data['evidenceMediaIds']).map<String>((Object? item0) => item0 as String).toList(growable: false),
+      id: data['id'] as String,
+      isTier4PermanentBan: (data['isTier4PermanentBan'] as bool?) ?? false,
+      moderationActionId: data['moderationActionId'] as String,
+      originalModeratorId: data['originalModeratorId'] as String,
+      reasonCode: data['reasonCode'] as String?,
+      reasonText: data['reasonText'] as String,
+      reviewerId: data['reviewerId'] as String?,
+      status: AppealStatus.fromJson(data['status']),
+      targetId: data['targetId'] as String?,
+      targetType: data['targetType'] == null ? null : ReportTargetType.fromJson(data['targetType']),
+      updatedAt: data['updatedAt'] as String,
+      version: (data['version'] as num?)?.toInt() ?? 1,
+    );
+  }
+
+  final String? actionCreatedAt;
+  final ModerationActionType? actionType;
+  final String appellantId;
+  final String createdAt;
+  final String? decidedAt;
+  final String? decisionNote;
+  final List<String> evidenceMediaIds;
+  final String id;
+  final bool isTier4PermanentBan;
+  final String moderationActionId;
+  final String originalModeratorId;
+  final String? reasonCode;
+  final String reasonText;
+  final String? reviewerId;
+  final AppealStatus status;
+  final String? targetId;
+  final ReportTargetType? targetType;
+  final String updatedAt;
+  final int version;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (actionCreatedAt != null) 'actionCreatedAt': actionCreatedAt,
+    if (actionType != null) 'actionType': actionType!.toJson(),
+    'appellantId': appellantId,
+    'createdAt': createdAt,
+    'decidedAt': decidedAt,
+    'decisionNote': decisionNote,
+    'evidenceMediaIds': evidenceMediaIds,
+    'id': id,
+    'isTier4PermanentBan': isTier4PermanentBan,
+    'moderationActionId': moderationActionId,
+    'originalModeratorId': originalModeratorId,
+    if (reasonCode != null) 'reasonCode': reasonCode,
+    'reasonText': reasonText,
+    'reviewerId': reviewerId,
+    'status': status.toJson(),
+    if (targetId != null) 'targetId': targetId,
+    if (targetType != null) 'targetType': targetType!.toJson(),
+    'updatedAt': updatedAt,
+    'version': version,
+  };
+
+  ModerationAppealDto copyWith({
+    Object? actionCreatedAt = _unset,
+    Object? actionType = _unset,
+    String? appellantId,
+    String? createdAt,
+    Object? decidedAt = _unset,
+    Object? decisionNote = _unset,
+    List<String>? evidenceMediaIds,
+    String? id,
+    bool? isTier4PermanentBan,
+    String? moderationActionId,
+    String? originalModeratorId,
+    Object? reasonCode = _unset,
+    String? reasonText,
+    Object? reviewerId = _unset,
+    AppealStatus? status,
+    Object? targetId = _unset,
+    Object? targetType = _unset,
+    String? updatedAt,
+    int? version,
+  }) => ModerationAppealDto(
+    actionCreatedAt: identical(actionCreatedAt, _unset) ? this.actionCreatedAt : actionCreatedAt as String?,
+    actionType: identical(actionType, _unset) ? this.actionType : actionType as ModerationActionType?,
+    appellantId: appellantId ?? this.appellantId,
+    createdAt: createdAt ?? this.createdAt,
+    decidedAt: identical(decidedAt, _unset) ? this.decidedAt : decidedAt as String?,
+    decisionNote: identical(decisionNote, _unset) ? this.decisionNote : decisionNote as String?,
+    evidenceMediaIds: evidenceMediaIds ?? this.evidenceMediaIds,
+    id: id ?? this.id,
+    isTier4PermanentBan: isTier4PermanentBan ?? this.isTier4PermanentBan,
+    moderationActionId: moderationActionId ?? this.moderationActionId,
+    originalModeratorId: originalModeratorId ?? this.originalModeratorId,
+    reasonCode: identical(reasonCode, _unset) ? this.reasonCode : reasonCode as String?,
+    reasonText: reasonText ?? this.reasonText,
+    reviewerId: identical(reviewerId, _unset) ? this.reviewerId : reviewerId as String?,
+    status: status ?? this.status,
+    targetId: identical(targetId, _unset) ? this.targetId : targetId as String?,
+    targetType: identical(targetType, _unset) ? this.targetType : targetType as ReportTargetType?,
+    updatedAt: updatedAt ?? this.updatedAt,
+    version: version ?? this.version,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ModerationAppealDto &&
+          other.actionCreatedAt == actionCreatedAt &&
+          other.actionType == actionType &&
+          other.appellantId == appellantId &&
+          other.createdAt == createdAt &&
+          other.decidedAt == decidedAt &&
+          other.decisionNote == decisionNote &&
+          _deepEquals.equals(other.evidenceMediaIds, evidenceMediaIds) &&
+          other.id == id &&
+          other.isTier4PermanentBan == isTier4PermanentBan &&
+          other.moderationActionId == moderationActionId &&
+          other.originalModeratorId == originalModeratorId &&
+          other.reasonCode == reasonCode &&
+          other.reasonText == reasonText &&
+          other.reviewerId == reviewerId &&
+          other.status == status &&
+          other.targetId == targetId &&
+          other.targetType == targetType &&
+          other.updatedAt == updatedAt &&
+          other.version == version);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    actionCreatedAt,
+    actionType,
+    appellantId,
+    createdAt,
+    decidedAt,
+    decisionNote,
+    _deepEquals.hash(evidenceMediaIds),
+    id,
+    isTier4PermanentBan,
+    moderationActionId,
+    originalModeratorId,
+    reasonCode,
+    reasonText,
+    reviewerId,
+    status,
+    targetId,
+    targetType,
+    updatedAt,
+    version,
+  ]);
+
+  @override
+  String toString() => 'ModerationAppealDto(actionCreatedAt: $actionCreatedAt, actionType: $actionType, appellantId: $appellantId, createdAt: $createdAt, decidedAt: $decidedAt, decisionNote: $decisionNote, evidenceMediaIds: $evidenceMediaIds, id: $id, isTier4PermanentBan: $isTier4PermanentBan, moderationActionId: $moderationActionId, originalModeratorId: $originalModeratorId, reasonCode: $reasonCode, reasonText: $reasonText, reviewerId: $reviewerId, status: $status, targetId: $targetId, targetType: $targetType, updatedAt: $updatedAt, version: $version)';
 }
 
 @immutable
@@ -8852,6 +14924,833 @@ class NotificationDto {
 }
 
 @immutable
+class OAuthAuthCodeTokenRequest {
+  const OAuthAuthCodeTokenRequest({
+    required this.clientId,
+    this.clientSecret,
+    required this.code,
+    required this.codeVerifier,
+    required this.grantType,
+    required this.redirectUri,
+  });
+
+  factory OAuthAuthCodeTokenRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return OAuthAuthCodeTokenRequest(
+      clientId: data['client_id'] as String,
+      clientSecret: data['client_secret'] as String?,
+      code: data['code'] as String,
+      codeVerifier: data['code_verifier'] as String,
+      grantType: OAuthAuthCodeTokenRequestGrantType.fromJson(data['grant_type']),
+      redirectUri: data['redirect_uri'] as String,
+    );
+  }
+
+  final String clientId;
+  final String? clientSecret;
+  final String code;
+  final String codeVerifier;
+  final OAuthAuthCodeTokenRequestGrantType grantType;
+  final String redirectUri;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'client_id': clientId,
+    if (clientSecret != null) 'client_secret': clientSecret,
+    'code': code,
+    'code_verifier': codeVerifier,
+    'grant_type': grantType.toJson(),
+    'redirect_uri': redirectUri,
+  };
+
+  OAuthAuthCodeTokenRequest copyWith({
+    String? clientId,
+    Object? clientSecret = _unset,
+    String? code,
+    String? codeVerifier,
+    OAuthAuthCodeTokenRequestGrantType? grantType,
+    String? redirectUri,
+  }) => OAuthAuthCodeTokenRequest(
+    clientId: clientId ?? this.clientId,
+    clientSecret: identical(clientSecret, _unset) ? this.clientSecret : clientSecret as String?,
+    code: code ?? this.code,
+    codeVerifier: codeVerifier ?? this.codeVerifier,
+    grantType: grantType ?? this.grantType,
+    redirectUri: redirectUri ?? this.redirectUri,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OAuthAuthCodeTokenRequest &&
+          other.clientId == clientId &&
+          other.clientSecret == clientSecret &&
+          other.code == code &&
+          other.codeVerifier == codeVerifier &&
+          other.grantType == grantType &&
+          other.redirectUri == redirectUri);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    clientId,
+    clientSecret,
+    code,
+    codeVerifier,
+    grantType,
+    redirectUri,
+  ]);
+
+  @override
+  String toString() => 'OAuthAuthCodeTokenRequest(clientId: $clientId, clientSecret: $clientSecret, code: $code, codeVerifier: $codeVerifier, grantType: $grantType, redirectUri: $redirectUri)';
+}
+
+@immutable
+class OAuthAuthorizeDecisionRequest {
+  const OAuthAuthorizeDecisionRequest({
+    required this.approved,
+    required this.clientId,
+    required this.codeChallenge,
+    required this.codeChallengeMethod,
+    required this.redirectUri,
+    required this.scopes,
+    required this.state,
+  });
+
+  factory OAuthAuthorizeDecisionRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return OAuthAuthorizeDecisionRequest(
+      approved: data['approved'] as bool,
+      clientId: data['client_id'] as String,
+      codeChallenge: data['code_challenge'] as String,
+      codeChallengeMethod: OAuthAuthorizeDecisionRequestCodeChallengeMethod.fromJson(data['code_challenge_method']),
+      redirectUri: data['redirect_uri'] as String,
+      scopes: _asJsonList(data['scopes']).map<McpScope>((Object? item0) => McpScope.fromJson(item0)).toList(growable: false),
+      state: data['state'] as String,
+    );
+  }
+
+  final bool approved;
+  final String clientId;
+  final String codeChallenge;
+  final OAuthAuthorizeDecisionRequestCodeChallengeMethod codeChallengeMethod;
+  final String redirectUri;
+  final List<McpScope> scopes;
+  final String state;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'approved': approved,
+    'client_id': clientId,
+    'code_challenge': codeChallenge,
+    'code_challenge_method': codeChallengeMethod.toJson(),
+    'redirect_uri': redirectUri,
+    'scopes': scopes.map<String>((McpScope item0) => item0.toJson()).toList(growable: false),
+    'state': state,
+  };
+
+  OAuthAuthorizeDecisionRequest copyWith({
+    bool? approved,
+    String? clientId,
+    String? codeChallenge,
+    OAuthAuthorizeDecisionRequestCodeChallengeMethod? codeChallengeMethod,
+    String? redirectUri,
+    List<McpScope>? scopes,
+    String? state,
+  }) => OAuthAuthorizeDecisionRequest(
+    approved: approved ?? this.approved,
+    clientId: clientId ?? this.clientId,
+    codeChallenge: codeChallenge ?? this.codeChallenge,
+    codeChallengeMethod: codeChallengeMethod ?? this.codeChallengeMethod,
+    redirectUri: redirectUri ?? this.redirectUri,
+    scopes: scopes ?? this.scopes,
+    state: state ?? this.state,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OAuthAuthorizeDecisionRequest &&
+          other.approved == approved &&
+          other.clientId == clientId &&
+          other.codeChallenge == codeChallenge &&
+          other.codeChallengeMethod == codeChallengeMethod &&
+          other.redirectUri == redirectUri &&
+          _deepEquals.equals(other.scopes, scopes) &&
+          other.state == state);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    approved,
+    clientId,
+    codeChallenge,
+    codeChallengeMethod,
+    redirectUri,
+    _deepEquals.hash(scopes),
+    state,
+  ]);
+
+  @override
+  String toString() => 'OAuthAuthorizeDecisionRequest(approved: $approved, clientId: $clientId, codeChallenge: $codeChallenge, codeChallengeMethod: $codeChallengeMethod, redirectUri: $redirectUri, scopes: $scopes, state: $state)';
+}
+
+@immutable
+class OAuthAuthorizeRequest {
+  const OAuthAuthorizeRequest({
+    required this.clientId,
+    required this.codeChallenge,
+    required this.codeChallengeMethod,
+    required this.redirectUri,
+    this.resource,
+    required this.responseType,
+    required this.scope,
+    required this.state,
+  });
+
+  factory OAuthAuthorizeRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return OAuthAuthorizeRequest(
+      clientId: data['client_id'] as String,
+      codeChallenge: data['code_challenge'] as String,
+      codeChallengeMethod: OAuthAuthorizeDecisionRequestCodeChallengeMethod.fromJson(data['code_challenge_method']),
+      redirectUri: data['redirect_uri'] as String,
+      resource: data['resource'] as String?,
+      responseType: OAuthAuthorizeRequestResponseType.fromJson(data['response_type']),
+      scope: data['scope'] as String,
+      state: data['state'] as String,
+    );
+  }
+
+  final String clientId;
+  final String codeChallenge;
+  final OAuthAuthorizeDecisionRequestCodeChallengeMethod codeChallengeMethod;
+  final String redirectUri;
+  final String? resource;
+  final OAuthAuthorizeRequestResponseType responseType;
+  final String scope;
+  final String state;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'client_id': clientId,
+    'code_challenge': codeChallenge,
+    'code_challenge_method': codeChallengeMethod.toJson(),
+    'redirect_uri': redirectUri,
+    if (resource != null) 'resource': resource,
+    'response_type': responseType.toJson(),
+    'scope': scope,
+    'state': state,
+  };
+
+  OAuthAuthorizeRequest copyWith({
+    String? clientId,
+    String? codeChallenge,
+    OAuthAuthorizeDecisionRequestCodeChallengeMethod? codeChallengeMethod,
+    String? redirectUri,
+    Object? resource = _unset,
+    OAuthAuthorizeRequestResponseType? responseType,
+    String? scope,
+    String? state,
+  }) => OAuthAuthorizeRequest(
+    clientId: clientId ?? this.clientId,
+    codeChallenge: codeChallenge ?? this.codeChallenge,
+    codeChallengeMethod: codeChallengeMethod ?? this.codeChallengeMethod,
+    redirectUri: redirectUri ?? this.redirectUri,
+    resource: identical(resource, _unset) ? this.resource : resource as String?,
+    responseType: responseType ?? this.responseType,
+    scope: scope ?? this.scope,
+    state: state ?? this.state,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OAuthAuthorizeRequest &&
+          other.clientId == clientId &&
+          other.codeChallenge == codeChallenge &&
+          other.codeChallengeMethod == codeChallengeMethod &&
+          other.redirectUri == redirectUri &&
+          other.resource == resource &&
+          other.responseType == responseType &&
+          other.scope == scope &&
+          other.state == state);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    clientId,
+    codeChallenge,
+    codeChallengeMethod,
+    redirectUri,
+    resource,
+    responseType,
+    scope,
+    state,
+  ]);
+
+  @override
+  String toString() => 'OAuthAuthorizeRequest(clientId: $clientId, codeChallenge: $codeChallenge, codeChallengeMethod: $codeChallengeMethod, redirectUri: $redirectUri, resource: $resource, responseType: $responseType, scope: $scope, state: $state)';
+}
+
+@immutable
+class OAuthAuthorizeResponse {
+  const OAuthAuthorizeResponse({
+    this.code,
+    this.error,
+    required this.redirectUrl,
+    required this.state,
+  });
+
+  factory OAuthAuthorizeResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return OAuthAuthorizeResponse(
+      code: data['code'] as String?,
+      error: data['error'] == null ? null : OAuthAuthorizeResponseError.fromJson(data['error']),
+      redirectUrl: data['redirectUrl'] as String,
+      state: data['state'] as String,
+    );
+  }
+
+  final String? code;
+  final OAuthAuthorizeResponseError? error;
+  final String redirectUrl;
+  final String state;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (code != null) 'code': code,
+    if (error != null) 'error': error!.toJson(),
+    'redirectUrl': redirectUrl,
+    'state': state,
+  };
+
+  OAuthAuthorizeResponse copyWith({
+    Object? code = _unset,
+    Object? error = _unset,
+    String? redirectUrl,
+    String? state,
+  }) => OAuthAuthorizeResponse(
+    code: identical(code, _unset) ? this.code : code as String?,
+    error: identical(error, _unset) ? this.error : error as OAuthAuthorizeResponseError?,
+    redirectUrl: redirectUrl ?? this.redirectUrl,
+    state: state ?? this.state,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OAuthAuthorizeResponse &&
+          other.code == code &&
+          other.error == error &&
+          other.redirectUrl == redirectUrl &&
+          other.state == state);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    code,
+    error,
+    redirectUrl,
+    state,
+  ]);
+
+  @override
+  String toString() => 'OAuthAuthorizeResponse(code: $code, error: $error, redirectUrl: $redirectUrl, state: $state)';
+}
+
+@immutable
+class OAuthDcrRequest {
+  const OAuthDcrRequest({
+    required this.clientName,
+    this.clientUri,
+    this.grantTypes,
+    required this.redirectUris,
+    this.responseTypes,
+    this.scope,
+    this.tokenEndpointAuthMethod = OAuthClientAuthMethod.none,
+  });
+
+  factory OAuthDcrRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return OAuthDcrRequest(
+      clientName: data['client_name'] as String,
+      clientUri: data['client_uri'] as String?,
+      grantTypes: data['grant_types'] == null ? null : _asJsonList(data['grant_types']).map<OAuthGrantType>((Object? item0) => OAuthGrantType.fromJson(item0)).toList(growable: false),
+      redirectUris: _asJsonList(data['redirect_uris']).map<String>((Object? item0) => item0 as String).toList(growable: false),
+      responseTypes: data['response_types'] == null ? null : _asJsonList(data['response_types']).map<OAuthAuthorizeRequestResponseType>((Object? item0) => OAuthAuthorizeRequestResponseType.fromJson(item0)).toList(growable: false),
+      scope: data['scope'] as String?,
+      tokenEndpointAuthMethod: data['token_endpoint_auth_method'] == null ? OAuthClientAuthMethod.none : OAuthClientAuthMethod.fromJson(data['token_endpoint_auth_method']),
+    );
+  }
+
+  final String clientName;
+  final String? clientUri;
+  final List<OAuthGrantType>? grantTypes;
+  final List<String> redirectUris;
+  final List<OAuthAuthorizeRequestResponseType>? responseTypes;
+  final String? scope;
+  final OAuthClientAuthMethod tokenEndpointAuthMethod;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'client_name': clientName,
+    if (clientUri != null) 'client_uri': clientUri,
+    if (grantTypes != null) 'grant_types': grantTypes!.map<String>((OAuthGrantType item0) => item0.toJson()).toList(growable: false),
+    'redirect_uris': redirectUris,
+    if (responseTypes != null) 'response_types': responseTypes!.map<String>((OAuthAuthorizeRequestResponseType item0) => item0.toJson()).toList(growable: false),
+    if (scope != null) 'scope': scope,
+    'token_endpoint_auth_method': tokenEndpointAuthMethod.toJson(),
+  };
+
+  OAuthDcrRequest copyWith({
+    String? clientName,
+    Object? clientUri = _unset,
+    Object? grantTypes = _unset,
+    List<String>? redirectUris,
+    Object? responseTypes = _unset,
+    Object? scope = _unset,
+    OAuthClientAuthMethod? tokenEndpointAuthMethod,
+  }) => OAuthDcrRequest(
+    clientName: clientName ?? this.clientName,
+    clientUri: identical(clientUri, _unset) ? this.clientUri : clientUri as String?,
+    grantTypes: identical(grantTypes, _unset) ? this.grantTypes : grantTypes as List<OAuthGrantType>?,
+    redirectUris: redirectUris ?? this.redirectUris,
+    responseTypes: identical(responseTypes, _unset) ? this.responseTypes : responseTypes as List<OAuthAuthorizeRequestResponseType>?,
+    scope: identical(scope, _unset) ? this.scope : scope as String?,
+    tokenEndpointAuthMethod: tokenEndpointAuthMethod ?? this.tokenEndpointAuthMethod,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OAuthDcrRequest &&
+          other.clientName == clientName &&
+          other.clientUri == clientUri &&
+          _deepEquals.equals(other.grantTypes, grantTypes) &&
+          _deepEquals.equals(other.redirectUris, redirectUris) &&
+          _deepEquals.equals(other.responseTypes, responseTypes) &&
+          other.scope == scope &&
+          other.tokenEndpointAuthMethod == tokenEndpointAuthMethod);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    clientName,
+    clientUri,
+    _deepEquals.hash(grantTypes),
+    _deepEquals.hash(redirectUris),
+    _deepEquals.hash(responseTypes),
+    scope,
+    tokenEndpointAuthMethod,
+  ]);
+
+  @override
+  String toString() => 'OAuthDcrRequest(clientName: $clientName, clientUri: $clientUri, grantTypes: $grantTypes, redirectUris: $redirectUris, responseTypes: $responseTypes, scope: $scope, tokenEndpointAuthMethod: $tokenEndpointAuthMethod)';
+}
+
+@immutable
+class OAuthDcrResponse {
+  const OAuthDcrResponse({
+    required this.clientId,
+    required this.clientIdIssuedAt,
+    required this.clientName,
+    this.clientSecret,
+    this.clientSecretExpiresAt,
+    required this.grantTypes,
+    required this.redirectUris,
+    required this.responseTypes,
+    this.scope,
+    required this.tokenEndpointAuthMethod,
+  });
+
+  factory OAuthDcrResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return OAuthDcrResponse(
+      clientId: data['client_id'] as String,
+      clientIdIssuedAt: (data['client_id_issued_at'] as num).toInt(),
+      clientName: data['client_name'] as String,
+      clientSecret: data['client_secret'] as String?,
+      clientSecretExpiresAt: (data['client_secret_expires_at'] as num?)?.toInt(),
+      grantTypes: _asJsonList(data['grant_types']).map<OAuthGrantType>((Object? item0) => OAuthGrantType.fromJson(item0)).toList(growable: false),
+      redirectUris: _asJsonList(data['redirect_uris']).map<String>((Object? item0) => item0 as String).toList(growable: false),
+      responseTypes: _asJsonList(data['response_types']).map<OAuthAuthorizeRequestResponseType>((Object? item0) => OAuthAuthorizeRequestResponseType.fromJson(item0)).toList(growable: false),
+      scope: data['scope'] as String?,
+      tokenEndpointAuthMethod: OAuthClientAuthMethod.fromJson(data['token_endpoint_auth_method']),
+    );
+  }
+
+  final String clientId;
+  final int clientIdIssuedAt;
+  final String clientName;
+  final String? clientSecret;
+  final int? clientSecretExpiresAt;
+  final List<OAuthGrantType> grantTypes;
+  final List<String> redirectUris;
+  final List<OAuthAuthorizeRequestResponseType> responseTypes;
+  final String? scope;
+  final OAuthClientAuthMethod tokenEndpointAuthMethod;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'client_id': clientId,
+    'client_id_issued_at': clientIdIssuedAt,
+    'client_name': clientName,
+    if (clientSecret != null) 'client_secret': clientSecret,
+    if (clientSecretExpiresAt != null) 'client_secret_expires_at': clientSecretExpiresAt,
+    'grant_types': grantTypes.map<String>((OAuthGrantType item0) => item0.toJson()).toList(growable: false),
+    'redirect_uris': redirectUris,
+    'response_types': responseTypes.map<String>((OAuthAuthorizeRequestResponseType item0) => item0.toJson()).toList(growable: false),
+    if (scope != null) 'scope': scope,
+    'token_endpoint_auth_method': tokenEndpointAuthMethod.toJson(),
+  };
+
+  OAuthDcrResponse copyWith({
+    String? clientId,
+    int? clientIdIssuedAt,
+    String? clientName,
+    Object? clientSecret = _unset,
+    Object? clientSecretExpiresAt = _unset,
+    List<OAuthGrantType>? grantTypes,
+    List<String>? redirectUris,
+    List<OAuthAuthorizeRequestResponseType>? responseTypes,
+    Object? scope = _unset,
+    OAuthClientAuthMethod? tokenEndpointAuthMethod,
+  }) => OAuthDcrResponse(
+    clientId: clientId ?? this.clientId,
+    clientIdIssuedAt: clientIdIssuedAt ?? this.clientIdIssuedAt,
+    clientName: clientName ?? this.clientName,
+    clientSecret: identical(clientSecret, _unset) ? this.clientSecret : clientSecret as String?,
+    clientSecretExpiresAt: identical(clientSecretExpiresAt, _unset) ? this.clientSecretExpiresAt : clientSecretExpiresAt as int?,
+    grantTypes: grantTypes ?? this.grantTypes,
+    redirectUris: redirectUris ?? this.redirectUris,
+    responseTypes: responseTypes ?? this.responseTypes,
+    scope: identical(scope, _unset) ? this.scope : scope as String?,
+    tokenEndpointAuthMethod: tokenEndpointAuthMethod ?? this.tokenEndpointAuthMethod,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OAuthDcrResponse &&
+          other.clientId == clientId &&
+          other.clientIdIssuedAt == clientIdIssuedAt &&
+          other.clientName == clientName &&
+          other.clientSecret == clientSecret &&
+          other.clientSecretExpiresAt == clientSecretExpiresAt &&
+          _deepEquals.equals(other.grantTypes, grantTypes) &&
+          _deepEquals.equals(other.redirectUris, redirectUris) &&
+          _deepEquals.equals(other.responseTypes, responseTypes) &&
+          other.scope == scope &&
+          other.tokenEndpointAuthMethod == tokenEndpointAuthMethod);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    clientId,
+    clientIdIssuedAt,
+    clientName,
+    clientSecret,
+    clientSecretExpiresAt,
+    _deepEquals.hash(grantTypes),
+    _deepEquals.hash(redirectUris),
+    _deepEquals.hash(responseTypes),
+    scope,
+    tokenEndpointAuthMethod,
+  ]);
+
+  @override
+  String toString() => 'OAuthDcrResponse(clientId: $clientId, clientIdIssuedAt: $clientIdIssuedAt, clientName: $clientName, clientSecret: $clientSecret, clientSecretExpiresAt: $clientSecretExpiresAt, grantTypes: $grantTypes, redirectUris: $redirectUris, responseTypes: $responseTypes, scope: $scope, tokenEndpointAuthMethod: $tokenEndpointAuthMethod)';
+}
+
+@immutable
+class OAuthRefreshTokenRequest {
+  const OAuthRefreshTokenRequest({
+    required this.clientId,
+    this.clientSecret,
+    required this.grantType,
+    required this.refreshToken,
+    this.scope,
+  });
+
+  factory OAuthRefreshTokenRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return OAuthRefreshTokenRequest(
+      clientId: data['client_id'] as String,
+      clientSecret: data['client_secret'] as String?,
+      grantType: OAuthRefreshTokenRequestGrantType.fromJson(data['grant_type']),
+      refreshToken: data['refresh_token'] as String,
+      scope: data['scope'] as String?,
+    );
+  }
+
+  final String clientId;
+  final String? clientSecret;
+  final OAuthRefreshTokenRequestGrantType grantType;
+  final String refreshToken;
+  final String? scope;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'client_id': clientId,
+    if (clientSecret != null) 'client_secret': clientSecret,
+    'grant_type': grantType.toJson(),
+    'refresh_token': refreshToken,
+    if (scope != null) 'scope': scope,
+  };
+
+  OAuthRefreshTokenRequest copyWith({
+    String? clientId,
+    Object? clientSecret = _unset,
+    OAuthRefreshTokenRequestGrantType? grantType,
+    String? refreshToken,
+    Object? scope = _unset,
+  }) => OAuthRefreshTokenRequest(
+    clientId: clientId ?? this.clientId,
+    clientSecret: identical(clientSecret, _unset) ? this.clientSecret : clientSecret as String?,
+    grantType: grantType ?? this.grantType,
+    refreshToken: refreshToken ?? this.refreshToken,
+    scope: identical(scope, _unset) ? this.scope : scope as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OAuthRefreshTokenRequest &&
+          other.clientId == clientId &&
+          other.clientSecret == clientSecret &&
+          other.grantType == grantType &&
+          other.refreshToken == refreshToken &&
+          other.scope == scope);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    clientId,
+    clientSecret,
+    grantType,
+    refreshToken,
+    scope,
+  ]);
+
+  @override
+  String toString() => 'OAuthRefreshTokenRequest(clientId: $clientId, clientSecret: $clientSecret, grantType: $grantType, refreshToken: $refreshToken, scope: $scope)';
+}
+
+@immutable
+class OAuthRevokeRequest {
+  const OAuthRevokeRequest({
+    this.clientId,
+    required this.token,
+    this.tokenTypeHint,
+  });
+
+  factory OAuthRevokeRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return OAuthRevokeRequest(
+      clientId: data['client_id'] as String?,
+      token: data['token'] as String,
+      tokenTypeHint: data['token_type_hint'] == null ? null : OAuthRevokeRequestTokenTypeHint.fromJson(data['token_type_hint']),
+    );
+  }
+
+  final String? clientId;
+  final String token;
+  final OAuthRevokeRequestTokenTypeHint? tokenTypeHint;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (clientId != null) 'client_id': clientId,
+    'token': token,
+    if (tokenTypeHint != null) 'token_type_hint': tokenTypeHint!.toJson(),
+  };
+
+  OAuthRevokeRequest copyWith({
+    Object? clientId = _unset,
+    String? token,
+    Object? tokenTypeHint = _unset,
+  }) => OAuthRevokeRequest(
+    clientId: identical(clientId, _unset) ? this.clientId : clientId as String?,
+    token: token ?? this.token,
+    tokenTypeHint: identical(tokenTypeHint, _unset) ? this.tokenTypeHint : tokenTypeHint as OAuthRevokeRequestTokenTypeHint?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OAuthRevokeRequest &&
+          other.clientId == clientId &&
+          other.token == token &&
+          other.tokenTypeHint == tokenTypeHint);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    clientId,
+    token,
+    tokenTypeHint,
+  ]);
+
+  @override
+  String toString() => 'OAuthRevokeRequest(clientId: $clientId, token: $token, tokenTypeHint: $tokenTypeHint)';
+}
+
+@immutable
+class OAuthRevokeResponse {
+  const OAuthRevokeResponse({
+    required this.revoked,
+  });
+
+  factory OAuthRevokeResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return OAuthRevokeResponse(
+      revoked: data['revoked'] as bool,
+    );
+  }
+
+  final bool revoked;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'revoked': revoked,
+  };
+
+  OAuthRevokeResponse copyWith({
+    bool? revoked,
+  }) => OAuthRevokeResponse(
+    revoked: revoked ?? this.revoked,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OAuthRevokeResponse &&
+          other.revoked == revoked);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    revoked,
+  ]);
+
+  @override
+  String toString() => 'OAuthRevokeResponse(revoked: $revoked)';
+}
+
+@immutable
+class OAuthTokenResponse {
+  const OAuthTokenResponse({
+    required this.accessToken,
+    required this.expiresIn,
+    this.refreshToken,
+    required this.scope,
+    required this.tokenType,
+  });
+
+  factory OAuthTokenResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return OAuthTokenResponse(
+      accessToken: data['access_token'] as String,
+      expiresIn: (data['expires_in'] as num).toInt(),
+      refreshToken: data['refresh_token'] as String?,
+      scope: data['scope'] as String,
+      tokenType: OAuthTokenResponseTokenType.fromJson(data['token_type']),
+    );
+  }
+
+  final String accessToken;
+  final int expiresIn;
+  final String? refreshToken;
+  final String scope;
+  final OAuthTokenResponseTokenType tokenType;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'access_token': accessToken,
+    'expires_in': expiresIn,
+    if (refreshToken != null) 'refresh_token': refreshToken,
+    'scope': scope,
+    'token_type': tokenType.toJson(),
+  };
+
+  OAuthTokenResponse copyWith({
+    String? accessToken,
+    int? expiresIn,
+    Object? refreshToken = _unset,
+    String? scope,
+    OAuthTokenResponseTokenType? tokenType,
+  }) => OAuthTokenResponse(
+    accessToken: accessToken ?? this.accessToken,
+    expiresIn: expiresIn ?? this.expiresIn,
+    refreshToken: identical(refreshToken, _unset) ? this.refreshToken : refreshToken as String?,
+    scope: scope ?? this.scope,
+    tokenType: tokenType ?? this.tokenType,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OAuthTokenResponse &&
+          other.accessToken == accessToken &&
+          other.expiresIn == expiresIn &&
+          other.refreshToken == refreshToken &&
+          other.scope == scope &&
+          other.tokenType == tokenType);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    accessToken,
+    expiresIn,
+    refreshToken,
+    scope,
+    tokenType,
+  ]);
+
+  @override
+  String toString() => 'OAuthTokenResponse(accessToken: $accessToken, expiresIn: $expiresIn, refreshToken: $refreshToken, scope: $scope, tokenType: $tokenType)';
+}
+
+@immutable
+class OfferActionResponse {
+  const OfferActionResponse({
+    this.dealStage,
+    required this.offer,
+  });
+
+  factory OfferActionResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return OfferActionResponse(
+      dealStage: data['dealStage'] == null ? null : DealStage.fromJson(data['dealStage']),
+      offer: OfferSummaryDto.fromJson(_asJsonMap(data['offer'])),
+    );
+  }
+
+  final DealStage? dealStage;
+  final OfferSummaryDto offer;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (dealStage != null) 'dealStage': dealStage!.toJson(),
+    'offer': offer.toJson(),
+  };
+
+  OfferActionResponse copyWith({
+    Object? dealStage = _unset,
+    OfferSummaryDto? offer,
+  }) => OfferActionResponse(
+    dealStage: identical(dealStage, _unset) ? this.dealStage : dealStage as DealStage?,
+    offer: offer ?? this.offer,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OfferActionResponse &&
+          other.dealStage == dealStage &&
+          other.offer == offer);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    dealStage,
+    offer,
+  ]);
+
+  @override
+  String toString() => 'OfferActionResponse(dealStage: $dealStage, offer: $offer)';
+}
+
+@immutable
 class OfferSummaryDto {
   const OfferSummaryDto({
     required this.amountInr,
@@ -9298,6 +16197,911 @@ class ParsedSearchChip {
 }
 
 @immutable
+class PartnerBookingDto {
+  const PartnerBookingDto({
+    this.conversationId,
+    required this.createdAt,
+    this.currency = BoostCheckoutResponseCurrency.inr,
+    this.externalReference,
+    required this.id,
+    this.inspectionReport,
+    required this.listingId,
+    required this.partnerId,
+    required this.partnerName,
+    required this.partnerType,
+    required this.quoteId,
+    required this.requestedByUserId,
+    required this.scheduledAt,
+    required this.sla,
+    required this.status,
+    required this.totalAmountInr,
+    required this.updatedAt,
+  });
+
+  factory PartnerBookingDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return PartnerBookingDto(
+      conversationId: data['conversationId'] as String?,
+      createdAt: data['createdAt'] as String,
+      currency: data['currency'] == null ? BoostCheckoutResponseCurrency.inr : BoostCheckoutResponseCurrency.fromJson(data['currency']),
+      externalReference: data['externalReference'] as String?,
+      id: data['id'] as String,
+      inspectionReport: data['inspectionReport'] == null ? null : PartnerInspectionReportSummaryDto.fromJson(_asJsonMap(data['inspectionReport'])),
+      listingId: data['listingId'] as String,
+      partnerId: data['partnerId'] as String,
+      partnerName: data['partnerName'] as String,
+      partnerType: PartnerType.fromJson(data['partnerType']),
+      quoteId: data['quoteId'] as String,
+      requestedByUserId: data['requestedByUserId'] as String,
+      scheduledAt: data['scheduledAt'] as String,
+      sla: PartnerSlaSummaryDto.fromJson(_asJsonMap(data['sla'])),
+      status: PartnerBookingStatus.fromJson(data['status']),
+      totalAmountInr: (data['totalAmountInr'] as num).toInt(),
+      updatedAt: data['updatedAt'] as String,
+    );
+  }
+
+  final String? conversationId;
+  final String createdAt;
+  final BoostCheckoutResponseCurrency currency;
+  final String? externalReference;
+  final String id;
+  final PartnerInspectionReportSummaryDto? inspectionReport;
+  final String listingId;
+  final String partnerId;
+  final String partnerName;
+  final PartnerType partnerType;
+  final String quoteId;
+  final String requestedByUserId;
+  final String scheduledAt;
+  final PartnerSlaSummaryDto sla;
+  final PartnerBookingStatus status;
+  final int totalAmountInr;
+  final String updatedAt;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (conversationId != null) 'conversationId': conversationId,
+    'createdAt': createdAt,
+    'currency': currency.toJson(),
+    if (externalReference != null) 'externalReference': externalReference,
+    'id': id,
+    if (inspectionReport != null) 'inspectionReport': inspectionReport!.toJson(),
+    'listingId': listingId,
+    'partnerId': partnerId,
+    'partnerName': partnerName,
+    'partnerType': partnerType.toJson(),
+    'quoteId': quoteId,
+    'requestedByUserId': requestedByUserId,
+    'scheduledAt': scheduledAt,
+    'sla': sla.toJson(),
+    'status': status.toJson(),
+    'totalAmountInr': totalAmountInr,
+    'updatedAt': updatedAt,
+  };
+
+  PartnerBookingDto copyWith({
+    Object? conversationId = _unset,
+    String? createdAt,
+    BoostCheckoutResponseCurrency? currency,
+    Object? externalReference = _unset,
+    String? id,
+    Object? inspectionReport = _unset,
+    String? listingId,
+    String? partnerId,
+    String? partnerName,
+    PartnerType? partnerType,
+    String? quoteId,
+    String? requestedByUserId,
+    String? scheduledAt,
+    PartnerSlaSummaryDto? sla,
+    PartnerBookingStatus? status,
+    int? totalAmountInr,
+    String? updatedAt,
+  }) => PartnerBookingDto(
+    conversationId: identical(conversationId, _unset) ? this.conversationId : conversationId as String?,
+    createdAt: createdAt ?? this.createdAt,
+    currency: currency ?? this.currency,
+    externalReference: identical(externalReference, _unset) ? this.externalReference : externalReference as String?,
+    id: id ?? this.id,
+    inspectionReport: identical(inspectionReport, _unset) ? this.inspectionReport : inspectionReport as PartnerInspectionReportSummaryDto?,
+    listingId: listingId ?? this.listingId,
+    partnerId: partnerId ?? this.partnerId,
+    partnerName: partnerName ?? this.partnerName,
+    partnerType: partnerType ?? this.partnerType,
+    quoteId: quoteId ?? this.quoteId,
+    requestedByUserId: requestedByUserId ?? this.requestedByUserId,
+    scheduledAt: scheduledAt ?? this.scheduledAt,
+    sla: sla ?? this.sla,
+    status: status ?? this.status,
+    totalAmountInr: totalAmountInr ?? this.totalAmountInr,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PartnerBookingDto &&
+          other.conversationId == conversationId &&
+          other.createdAt == createdAt &&
+          other.currency == currency &&
+          other.externalReference == externalReference &&
+          other.id == id &&
+          other.inspectionReport == inspectionReport &&
+          other.listingId == listingId &&
+          other.partnerId == partnerId &&
+          other.partnerName == partnerName &&
+          other.partnerType == partnerType &&
+          other.quoteId == quoteId &&
+          other.requestedByUserId == requestedByUserId &&
+          other.scheduledAt == scheduledAt &&
+          other.sla == sla &&
+          other.status == status &&
+          other.totalAmountInr == totalAmountInr &&
+          other.updatedAt == updatedAt);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    conversationId,
+    createdAt,
+    currency,
+    externalReference,
+    id,
+    inspectionReport,
+    listingId,
+    partnerId,
+    partnerName,
+    partnerType,
+    quoteId,
+    requestedByUserId,
+    scheduledAt,
+    sla,
+    status,
+    totalAmountInr,
+    updatedAt,
+  ]);
+
+  @override
+  String toString() => 'PartnerBookingDto(conversationId: $conversationId, createdAt: $createdAt, currency: $currency, externalReference: $externalReference, id: $id, inspectionReport: $inspectionReport, listingId: $listingId, partnerId: $partnerId, partnerName: $partnerName, partnerType: $partnerType, quoteId: $quoteId, requestedByUserId: $requestedByUserId, scheduledAt: $scheduledAt, sla: $sla, status: $status, totalAmountInr: $totalAmountInr, updatedAt: $updatedAt)';
+}
+
+@immutable
+class PartnerInspectionReportSummaryDto {
+  const PartnerInspectionReportSummaryDto({
+    required this.badgeEligible,
+    required this.checkpointsPassed,
+    required this.checkpointsTotal,
+    this.highlights = const <String>[],
+    required this.inspectedAt,
+    this.majorIssuesCount = 0,
+    required this.overallScorePct,
+    required this.reportId,
+    this.reportUrl,
+    required this.verdict,
+  });
+
+  factory PartnerInspectionReportSummaryDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return PartnerInspectionReportSummaryDto(
+      badgeEligible: data['badgeEligible'] as bool,
+      checkpointsPassed: (data['checkpointsPassed'] as num).toInt(),
+      checkpointsTotal: (data['checkpointsTotal'] as num).toInt(),
+      highlights: data['highlights'] == null ? const <String>[] : _asJsonList(data['highlights']).map<String>((Object? item0) => item0 as String).toList(growable: false),
+      inspectedAt: data['inspectedAt'] as String,
+      majorIssuesCount: (data['majorIssuesCount'] as num?)?.toInt() ?? 0,
+      overallScorePct: (data['overallScorePct'] as num).toInt(),
+      reportId: data['reportId'] as String,
+      reportUrl: data['reportUrl'] as String?,
+      verdict: InspectionVerdict.fromJson(data['verdict']),
+    );
+  }
+
+  final bool badgeEligible;
+  final int checkpointsPassed;
+  final int checkpointsTotal;
+  final List<String> highlights;
+  final String inspectedAt;
+  final int majorIssuesCount;
+  final int overallScorePct;
+  final String reportId;
+  final String? reportUrl;
+  final InspectionVerdict verdict;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'badgeEligible': badgeEligible,
+    'checkpointsPassed': checkpointsPassed,
+    'checkpointsTotal': checkpointsTotal,
+    'highlights': highlights,
+    'inspectedAt': inspectedAt,
+    'majorIssuesCount': majorIssuesCount,
+    'overallScorePct': overallScorePct,
+    'reportId': reportId,
+    if (reportUrl != null) 'reportUrl': reportUrl,
+    'verdict': verdict.toJson(),
+  };
+
+  PartnerInspectionReportSummaryDto copyWith({
+    bool? badgeEligible,
+    int? checkpointsPassed,
+    int? checkpointsTotal,
+    List<String>? highlights,
+    String? inspectedAt,
+    int? majorIssuesCount,
+    int? overallScorePct,
+    String? reportId,
+    Object? reportUrl = _unset,
+    InspectionVerdict? verdict,
+  }) => PartnerInspectionReportSummaryDto(
+    badgeEligible: badgeEligible ?? this.badgeEligible,
+    checkpointsPassed: checkpointsPassed ?? this.checkpointsPassed,
+    checkpointsTotal: checkpointsTotal ?? this.checkpointsTotal,
+    highlights: highlights ?? this.highlights,
+    inspectedAt: inspectedAt ?? this.inspectedAt,
+    majorIssuesCount: majorIssuesCount ?? this.majorIssuesCount,
+    overallScorePct: overallScorePct ?? this.overallScorePct,
+    reportId: reportId ?? this.reportId,
+    reportUrl: identical(reportUrl, _unset) ? this.reportUrl : reportUrl as String?,
+    verdict: verdict ?? this.verdict,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PartnerInspectionReportSummaryDto &&
+          other.badgeEligible == badgeEligible &&
+          other.checkpointsPassed == checkpointsPassed &&
+          other.checkpointsTotal == checkpointsTotal &&
+          _deepEquals.equals(other.highlights, highlights) &&
+          other.inspectedAt == inspectedAt &&
+          other.majorIssuesCount == majorIssuesCount &&
+          other.overallScorePct == overallScorePct &&
+          other.reportId == reportId &&
+          other.reportUrl == reportUrl &&
+          other.verdict == verdict);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    badgeEligible,
+    checkpointsPassed,
+    checkpointsTotal,
+    _deepEquals.hash(highlights),
+    inspectedAt,
+    majorIssuesCount,
+    overallScorePct,
+    reportId,
+    reportUrl,
+    verdict,
+  ]);
+
+  @override
+  String toString() => 'PartnerInspectionReportSummaryDto(badgeEligible: $badgeEligible, checkpointsPassed: $checkpointsPassed, checkpointsTotal: $checkpointsTotal, highlights: $highlights, inspectedAt: $inspectedAt, majorIssuesCount: $majorIssuesCount, overallScorePct: $overallScorePct, reportId: $reportId, reportUrl: $reportUrl, verdict: $verdict)';
+}
+
+@immutable
+class PartnerQuoteDto {
+  const PartnerQuoteDto({
+    required this.baseAmountInr,
+    required this.createdAt,
+    this.currency = BoostCheckoutResponseCurrency.inr,
+    this.estimatedDistanceKm,
+    required this.listingId,
+    required this.partnerId,
+    required this.partnerName,
+    required this.partnerType,
+    required this.quoteId,
+    required this.sla,
+    required this.taxAmountInr,
+    required this.totalAmountInr,
+    required this.validUntil,
+  });
+
+  factory PartnerQuoteDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return PartnerQuoteDto(
+      baseAmountInr: (data['baseAmountInr'] as num).toInt(),
+      createdAt: data['createdAt'] as String,
+      currency: data['currency'] == null ? BoostCheckoutResponseCurrency.inr : BoostCheckoutResponseCurrency.fromJson(data['currency']),
+      estimatedDistanceKm: (data['estimatedDistanceKm'] as num?)?.toDouble(),
+      listingId: data['listingId'] as String,
+      partnerId: data['partnerId'] as String,
+      partnerName: data['partnerName'] as String,
+      partnerType: PartnerType.fromJson(data['partnerType']),
+      quoteId: data['quoteId'] as String,
+      sla: PartnerSlaSummaryDto.fromJson(_asJsonMap(data['sla'])),
+      taxAmountInr: (data['taxAmountInr'] as num).toInt(),
+      totalAmountInr: (data['totalAmountInr'] as num).toInt(),
+      validUntil: data['validUntil'] as String,
+    );
+  }
+
+  final int baseAmountInr;
+  final String createdAt;
+  final BoostCheckoutResponseCurrency currency;
+  final double? estimatedDistanceKm;
+  final String listingId;
+  final String partnerId;
+  final String partnerName;
+  final PartnerType partnerType;
+  final String quoteId;
+  final PartnerSlaSummaryDto sla;
+  final int taxAmountInr;
+  final int totalAmountInr;
+  final String validUntil;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'baseAmountInr': baseAmountInr,
+    'createdAt': createdAt,
+    'currency': currency.toJson(),
+    if (estimatedDistanceKm != null) 'estimatedDistanceKm': estimatedDistanceKm,
+    'listingId': listingId,
+    'partnerId': partnerId,
+    'partnerName': partnerName,
+    'partnerType': partnerType.toJson(),
+    'quoteId': quoteId,
+    'sla': sla.toJson(),
+    'taxAmountInr': taxAmountInr,
+    'totalAmountInr': totalAmountInr,
+    'validUntil': validUntil,
+  };
+
+  PartnerQuoteDto copyWith({
+    int? baseAmountInr,
+    String? createdAt,
+    BoostCheckoutResponseCurrency? currency,
+    Object? estimatedDistanceKm = _unset,
+    String? listingId,
+    String? partnerId,
+    String? partnerName,
+    PartnerType? partnerType,
+    String? quoteId,
+    PartnerSlaSummaryDto? sla,
+    int? taxAmountInr,
+    int? totalAmountInr,
+    String? validUntil,
+  }) => PartnerQuoteDto(
+    baseAmountInr: baseAmountInr ?? this.baseAmountInr,
+    createdAt: createdAt ?? this.createdAt,
+    currency: currency ?? this.currency,
+    estimatedDistanceKm: identical(estimatedDistanceKm, _unset) ? this.estimatedDistanceKm : estimatedDistanceKm as double?,
+    listingId: listingId ?? this.listingId,
+    partnerId: partnerId ?? this.partnerId,
+    partnerName: partnerName ?? this.partnerName,
+    partnerType: partnerType ?? this.partnerType,
+    quoteId: quoteId ?? this.quoteId,
+    sla: sla ?? this.sla,
+    taxAmountInr: taxAmountInr ?? this.taxAmountInr,
+    totalAmountInr: totalAmountInr ?? this.totalAmountInr,
+    validUntil: validUntil ?? this.validUntil,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PartnerQuoteDto &&
+          other.baseAmountInr == baseAmountInr &&
+          other.createdAt == createdAt &&
+          other.currency == currency &&
+          other.estimatedDistanceKm == estimatedDistanceKm &&
+          other.listingId == listingId &&
+          other.partnerId == partnerId &&
+          other.partnerName == partnerName &&
+          other.partnerType == partnerType &&
+          other.quoteId == quoteId &&
+          other.sla == sla &&
+          other.taxAmountInr == taxAmountInr &&
+          other.totalAmountInr == totalAmountInr &&
+          other.validUntil == validUntil);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    baseAmountInr,
+    createdAt,
+    currency,
+    estimatedDistanceKm,
+    listingId,
+    partnerId,
+    partnerName,
+    partnerType,
+    quoteId,
+    sla,
+    taxAmountInr,
+    totalAmountInr,
+    validUntil,
+  ]);
+
+  @override
+  String toString() => 'PartnerQuoteDto(baseAmountInr: $baseAmountInr, createdAt: $createdAt, currency: $currency, estimatedDistanceKm: $estimatedDistanceKm, listingId: $listingId, partnerId: $partnerId, partnerName: $partnerName, partnerType: $partnerType, quoteId: $quoteId, sla: $sla, taxAmountInr: $taxAmountInr, totalAmountInr: $totalAmountInr, validUntil: $validUntil)';
+}
+
+@immutable
+class PartnerQuoteRequest {
+  const PartnerQuoteRequest({
+    this.dropoffLocation,
+    required this.listingId,
+    this.notes,
+    required this.partnerType,
+    this.pickupLocation,
+    required this.preferredDate,
+    this.serviceLocation,
+  });
+
+  factory PartnerQuoteRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return PartnerQuoteRequest(
+      dropoffLocation: data['dropoffLocation'] == null ? null : PartnerServiceLocation.fromJson(_asJsonMap(data['dropoffLocation'])),
+      listingId: data['listingId'] as String,
+      notes: data['notes'] as String?,
+      partnerType: PartnerType.fromJson(data['partnerType']),
+      pickupLocation: data['pickupLocation'] == null ? null : PartnerServiceLocation.fromJson(_asJsonMap(data['pickupLocation'])),
+      preferredDate: data['preferredDate'] as String,
+      serviceLocation: data['serviceLocation'] == null ? null : PartnerServiceLocation.fromJson(_asJsonMap(data['serviceLocation'])),
+    );
+  }
+
+  final PartnerServiceLocation? dropoffLocation;
+  final String listingId;
+  final String? notes;
+  final PartnerType partnerType;
+  final PartnerServiceLocation? pickupLocation;
+  final String preferredDate;
+  final PartnerServiceLocation? serviceLocation;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (dropoffLocation != null) 'dropoffLocation': dropoffLocation!.toJson(),
+    'listingId': listingId,
+    if (notes != null) 'notes': notes,
+    'partnerType': partnerType.toJson(),
+    if (pickupLocation != null) 'pickupLocation': pickupLocation!.toJson(),
+    'preferredDate': preferredDate,
+    if (serviceLocation != null) 'serviceLocation': serviceLocation!.toJson(),
+  };
+
+  PartnerQuoteRequest copyWith({
+    Object? dropoffLocation = _unset,
+    String? listingId,
+    Object? notes = _unset,
+    PartnerType? partnerType,
+    Object? pickupLocation = _unset,
+    String? preferredDate,
+    Object? serviceLocation = _unset,
+  }) => PartnerQuoteRequest(
+    dropoffLocation: identical(dropoffLocation, _unset) ? this.dropoffLocation : dropoffLocation as PartnerServiceLocation?,
+    listingId: listingId ?? this.listingId,
+    notes: identical(notes, _unset) ? this.notes : notes as String?,
+    partnerType: partnerType ?? this.partnerType,
+    pickupLocation: identical(pickupLocation, _unset) ? this.pickupLocation : pickupLocation as PartnerServiceLocation?,
+    preferredDate: preferredDate ?? this.preferredDate,
+    serviceLocation: identical(serviceLocation, _unset) ? this.serviceLocation : serviceLocation as PartnerServiceLocation?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PartnerQuoteRequest &&
+          other.dropoffLocation == dropoffLocation &&
+          other.listingId == listingId &&
+          other.notes == notes &&
+          other.partnerType == partnerType &&
+          other.pickupLocation == pickupLocation &&
+          other.preferredDate == preferredDate &&
+          other.serviceLocation == serviceLocation);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    dropoffLocation,
+    listingId,
+    notes,
+    partnerType,
+    pickupLocation,
+    preferredDate,
+    serviceLocation,
+  ]);
+
+  @override
+  String toString() => 'PartnerQuoteRequest(dropoffLocation: $dropoffLocation, listingId: $listingId, notes: $notes, partnerType: $partnerType, pickupLocation: $pickupLocation, preferredDate: $preferredDate, serviceLocation: $serviceLocation)';
+}
+
+@immutable
+class PartnerQuotesResponse {
+  const PartnerQuotesResponse({
+    required this.quotes,
+  });
+
+  factory PartnerQuotesResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return PartnerQuotesResponse(
+      quotes: _asJsonList(data['quotes']).map<PartnerQuoteDto>((Object? item0) => PartnerQuoteDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+    );
+  }
+
+  final List<PartnerQuoteDto> quotes;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'quotes': quotes.map<Map<String, dynamic>>((PartnerQuoteDto item0) => item0.toJson()).toList(growable: false),
+  };
+
+  PartnerQuotesResponse copyWith({
+    List<PartnerQuoteDto>? quotes,
+  }) => PartnerQuotesResponse(
+    quotes: quotes ?? this.quotes,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PartnerQuotesResponse &&
+          _deepEquals.equals(other.quotes, quotes));
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(quotes),
+  ]);
+
+  @override
+  String toString() => 'PartnerQuotesResponse(quotes: $quotes)';
+}
+
+@immutable
+class PartnerServiceLocation {
+  const PartnerServiceLocation({
+    required this.district,
+    this.floorNumber,
+    this.hasServiceLift,
+    required this.localityName,
+    this.pincode,
+    this.point,
+    this.state = 'Kerala',
+  });
+
+  factory PartnerServiceLocation.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return PartnerServiceLocation(
+      district: data['district'] as String,
+      floorNumber: (data['floorNumber'] as num?)?.toInt(),
+      hasServiceLift: data['hasServiceLift'] as bool?,
+      localityName: data['localityName'] as String,
+      pincode: data['pincode'] as String?,
+      point: data['point'] == null ? null : GeoPoint.fromJson(_asJsonMap(data['point'])),
+      state: (data['state'] as String?) ?? 'Kerala',
+    );
+  }
+
+  final String district;
+  final int? floorNumber;
+  final bool? hasServiceLift;
+  final String localityName;
+  final String? pincode;
+  final GeoPoint? point;
+  final String state;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'district': district,
+    if (floorNumber != null) 'floorNumber': floorNumber,
+    if (hasServiceLift != null) 'hasServiceLift': hasServiceLift,
+    'localityName': localityName,
+    if (pincode != null) 'pincode': pincode,
+    if (point != null) 'point': point!.toJson(),
+    'state': state,
+  };
+
+  PartnerServiceLocation copyWith({
+    String? district,
+    Object? floorNumber = _unset,
+    Object? hasServiceLift = _unset,
+    String? localityName,
+    Object? pincode = _unset,
+    Object? point = _unset,
+    String? state,
+  }) => PartnerServiceLocation(
+    district: district ?? this.district,
+    floorNumber: identical(floorNumber, _unset) ? this.floorNumber : floorNumber as int?,
+    hasServiceLift: identical(hasServiceLift, _unset) ? this.hasServiceLift : hasServiceLift as bool?,
+    localityName: localityName ?? this.localityName,
+    pincode: identical(pincode, _unset) ? this.pincode : pincode as String?,
+    point: identical(point, _unset) ? this.point : point as GeoPoint?,
+    state: state ?? this.state,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PartnerServiceLocation &&
+          other.district == district &&
+          other.floorNumber == floorNumber &&
+          other.hasServiceLift == hasServiceLift &&
+          other.localityName == localityName &&
+          other.pincode == pincode &&
+          other.point == point &&
+          other.state == state);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    district,
+    floorNumber,
+    hasServiceLift,
+    localityName,
+    pincode,
+    point,
+    state,
+  ]);
+
+  @override
+  String toString() => 'PartnerServiceLocation(district: $district, floorNumber: $floorNumber, hasServiceLift: $hasServiceLift, localityName: $localityName, pincode: $pincode, point: $point, state: $state)';
+}
+
+@immutable
+class PartnerSlaSummaryDto {
+  const PartnerSlaSummaryDto({
+    this.breachReason,
+    this.completedAt,
+    required this.promisedCompletionHours,
+    required this.promisedResponseMinutes,
+    this.respondedAt,
+    required this.slaDueAt,
+    required this.status,
+  });
+
+  factory PartnerSlaSummaryDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return PartnerSlaSummaryDto(
+      breachReason: data['breachReason'] as String?,
+      completedAt: data['completedAt'] as String?,
+      promisedCompletionHours: (data['promisedCompletionHours'] as num).toInt(),
+      promisedResponseMinutes: (data['promisedResponseMinutes'] as num).toInt(),
+      respondedAt: data['respondedAt'] as String?,
+      slaDueAt: data['slaDueAt'] as String,
+      status: PartnerSlaStatus.fromJson(data['status']),
+    );
+  }
+
+  final String? breachReason;
+  final String? completedAt;
+  final int promisedCompletionHours;
+  final int promisedResponseMinutes;
+  final String? respondedAt;
+  final String slaDueAt;
+  final PartnerSlaStatus status;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (breachReason != null) 'breachReason': breachReason,
+    if (completedAt != null) 'completedAt': completedAt,
+    'promisedCompletionHours': promisedCompletionHours,
+    'promisedResponseMinutes': promisedResponseMinutes,
+    if (respondedAt != null) 'respondedAt': respondedAt,
+    'slaDueAt': slaDueAt,
+    'status': status.toJson(),
+  };
+
+  PartnerSlaSummaryDto copyWith({
+    Object? breachReason = _unset,
+    Object? completedAt = _unset,
+    int? promisedCompletionHours,
+    int? promisedResponseMinutes,
+    Object? respondedAt = _unset,
+    String? slaDueAt,
+    PartnerSlaStatus? status,
+  }) => PartnerSlaSummaryDto(
+    breachReason: identical(breachReason, _unset) ? this.breachReason : breachReason as String?,
+    completedAt: identical(completedAt, _unset) ? this.completedAt : completedAt as String?,
+    promisedCompletionHours: promisedCompletionHours ?? this.promisedCompletionHours,
+    promisedResponseMinutes: promisedResponseMinutes ?? this.promisedResponseMinutes,
+    respondedAt: identical(respondedAt, _unset) ? this.respondedAt : respondedAt as String?,
+    slaDueAt: slaDueAt ?? this.slaDueAt,
+    status: status ?? this.status,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PartnerSlaSummaryDto &&
+          other.breachReason == breachReason &&
+          other.completedAt == completedAt &&
+          other.promisedCompletionHours == promisedCompletionHours &&
+          other.promisedResponseMinutes == promisedResponseMinutes &&
+          other.respondedAt == respondedAt &&
+          other.slaDueAt == slaDueAt &&
+          other.status == status);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    breachReason,
+    completedAt,
+    promisedCompletionHours,
+    promisedResponseMinutes,
+    respondedAt,
+    slaDueAt,
+    status,
+  ]);
+
+  @override
+  String toString() => 'PartnerSlaSummaryDto(breachReason: $breachReason, completedAt: $completedAt, promisedCompletionHours: $promisedCompletionHours, promisedResponseMinutes: $promisedResponseMinutes, respondedAt: $respondedAt, slaDueAt: $slaDueAt, status: $status)';
+}
+
+@immutable
+class PartnerWebhookAckResponse {
+  const PartnerWebhookAckResponse({
+    required this.eventId,
+    required this.processedAt,
+    required this.received,
+  });
+
+  factory PartnerWebhookAckResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return PartnerWebhookAckResponse(
+      eventId: data['eventId'] as String,
+      processedAt: data['processedAt'] as String,
+      received: data['received'] as bool,
+    );
+  }
+
+  final String eventId;
+  final String processedAt;
+  final bool received;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'eventId': eventId,
+    'processedAt': processedAt,
+    'received': received,
+  };
+
+  PartnerWebhookAckResponse copyWith({
+    String? eventId,
+    String? processedAt,
+    bool? received,
+  }) => PartnerWebhookAckResponse(
+    eventId: eventId ?? this.eventId,
+    processedAt: processedAt ?? this.processedAt,
+    received: received ?? this.received,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PartnerWebhookAckResponse &&
+          other.eventId == eventId &&
+          other.processedAt == processedAt &&
+          other.received == received);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    eventId,
+    processedAt,
+    received,
+  ]);
+
+  @override
+  String toString() => 'PartnerWebhookAckResponse(eventId: $eventId, processedAt: $processedAt, received: $received)';
+}
+
+@immutable
+class PartnerWebhookEventDto {
+  const PartnerWebhookEventDto({
+    required this.bookingId,
+    required this.bookingStatus,
+    required this.eventId,
+    required this.eventType,
+    this.externalReference,
+    this.inspectionReport,
+    required this.occurredAt,
+    required this.partnerId,
+    required this.partnerType,
+    required this.signature,
+    required this.sla,
+  });
+
+  factory PartnerWebhookEventDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return PartnerWebhookEventDto(
+      bookingId: data['bookingId'] as String,
+      bookingStatus: PartnerBookingStatus.fromJson(data['bookingStatus']),
+      eventId: data['eventId'] as String,
+      eventType: PartnerWebhookEventType.fromJson(data['eventType']),
+      externalReference: data['externalReference'] as String?,
+      inspectionReport: data['inspectionReport'] == null ? null : PartnerInspectionReportSummaryDto.fromJson(_asJsonMap(data['inspectionReport'])),
+      occurredAt: data['occurredAt'] as String,
+      partnerId: data['partnerId'] as String,
+      partnerType: PartnerType.fromJson(data['partnerType']),
+      signature: data['signature'] as String,
+      sla: PartnerSlaSummaryDto.fromJson(_asJsonMap(data['sla'])),
+    );
+  }
+
+  final String bookingId;
+  final PartnerBookingStatus bookingStatus;
+  final String eventId;
+  final PartnerWebhookEventType eventType;
+  final String? externalReference;
+  final PartnerInspectionReportSummaryDto? inspectionReport;
+  final String occurredAt;
+  final String partnerId;
+  final PartnerType partnerType;
+  final String signature;
+  final PartnerSlaSummaryDto sla;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'bookingId': bookingId,
+    'bookingStatus': bookingStatus.toJson(),
+    'eventId': eventId,
+    'eventType': eventType.toJson(),
+    if (externalReference != null) 'externalReference': externalReference,
+    if (inspectionReport != null) 'inspectionReport': inspectionReport!.toJson(),
+    'occurredAt': occurredAt,
+    'partnerId': partnerId,
+    'partnerType': partnerType.toJson(),
+    'signature': signature,
+    'sla': sla.toJson(),
+  };
+
+  PartnerWebhookEventDto copyWith({
+    String? bookingId,
+    PartnerBookingStatus? bookingStatus,
+    String? eventId,
+    PartnerWebhookEventType? eventType,
+    Object? externalReference = _unset,
+    Object? inspectionReport = _unset,
+    String? occurredAt,
+    String? partnerId,
+    PartnerType? partnerType,
+    String? signature,
+    PartnerSlaSummaryDto? sla,
+  }) => PartnerWebhookEventDto(
+    bookingId: bookingId ?? this.bookingId,
+    bookingStatus: bookingStatus ?? this.bookingStatus,
+    eventId: eventId ?? this.eventId,
+    eventType: eventType ?? this.eventType,
+    externalReference: identical(externalReference, _unset) ? this.externalReference : externalReference as String?,
+    inspectionReport: identical(inspectionReport, _unset) ? this.inspectionReport : inspectionReport as PartnerInspectionReportSummaryDto?,
+    occurredAt: occurredAt ?? this.occurredAt,
+    partnerId: partnerId ?? this.partnerId,
+    partnerType: partnerType ?? this.partnerType,
+    signature: signature ?? this.signature,
+    sla: sla ?? this.sla,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PartnerWebhookEventDto &&
+          other.bookingId == bookingId &&
+          other.bookingStatus == bookingStatus &&
+          other.eventId == eventId &&
+          other.eventType == eventType &&
+          other.externalReference == externalReference &&
+          other.inspectionReport == inspectionReport &&
+          other.occurredAt == occurredAt &&
+          other.partnerId == partnerId &&
+          other.partnerType == partnerType &&
+          other.signature == signature &&
+          other.sla == sla);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    bookingId,
+    bookingStatus,
+    eventId,
+    eventType,
+    externalReference,
+    inspectionReport,
+    occurredAt,
+    partnerId,
+    partnerType,
+    signature,
+    sla,
+  ]);
+
+  @override
+  String toString() => 'PartnerWebhookEventDto(bookingId: $bookingId, bookingStatus: $bookingStatus, eventId: $eventId, eventType: $eventType, externalReference: $externalReference, inspectionReport: $inspectionReport, occurredAt: $occurredAt, partnerId: $partnerId, partnerType: $partnerType, signature: $signature, sla: $sla)';
+}
+
+@immutable
 class PatTokenSummaryDto {
   const PatTokenSummaryDto({
     required this.createdAt,
@@ -9400,6 +17204,184 @@ class PatTokenSummaryDto {
 
   @override
   String toString() => 'PatTokenSummaryDto(createdAt: $createdAt, expiresAt: $expiresAt, id: $id, kind: $kind, lastUsedAt: $lastUsedAt, name: $name, quotaTier: $quotaTier, scopes: $scopes, tokenPrefix: $tokenPrefix)';
+}
+
+@immutable
+class PaymentWebhookPayloadDto {
+  const PaymentWebhookPayloadDto({
+    required this.amountInr,
+    this.currency = BoostCheckoutResponseCurrency.inr,
+    required this.eventId,
+    required this.eventType,
+    required this.occurredAt,
+    required this.provider,
+    required this.providerOrderId,
+    this.providerPaymentId,
+    this.rawMeta,
+    this.signature,
+    required this.status,
+  });
+
+  factory PaymentWebhookPayloadDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return PaymentWebhookPayloadDto(
+      amountInr: (data['amountInr'] as num).toInt(),
+      currency: data['currency'] == null ? BoostCheckoutResponseCurrency.inr : BoostCheckoutResponseCurrency.fromJson(data['currency']),
+      eventId: data['eventId'] as String,
+      eventType: PaymentWebhookEventType.fromJson(data['eventType']),
+      occurredAt: data['occurredAt'] as String,
+      provider: PaymentProvider.fromJson(data['provider']),
+      providerOrderId: data['providerOrderId'] as String,
+      providerPaymentId: data['providerPaymentId'] as String?,
+      rawMeta: data['rawMeta'] == null ? null : _asJsonMap(data['rawMeta']),
+      signature: data['signature'] as String?,
+      status: PaymentStatus.fromJson(data['status']),
+    );
+  }
+
+  final int amountInr;
+  final BoostCheckoutResponseCurrency currency;
+  final String eventId;
+  final PaymentWebhookEventType eventType;
+  final String occurredAt;
+  final PaymentProvider provider;
+  final String providerOrderId;
+  final String? providerPaymentId;
+  final Map<String, dynamic>? rawMeta;
+  final String? signature;
+  final PaymentStatus status;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'amountInr': amountInr,
+    'currency': currency.toJson(),
+    'eventId': eventId,
+    'eventType': eventType.toJson(),
+    'occurredAt': occurredAt,
+    'provider': provider.toJson(),
+    'providerOrderId': providerOrderId,
+    if (providerPaymentId != null) 'providerPaymentId': providerPaymentId,
+    if (rawMeta != null) 'rawMeta': rawMeta,
+    if (signature != null) 'signature': signature,
+    'status': status.toJson(),
+  };
+
+  PaymentWebhookPayloadDto copyWith({
+    int? amountInr,
+    BoostCheckoutResponseCurrency? currency,
+    String? eventId,
+    PaymentWebhookEventType? eventType,
+    String? occurredAt,
+    PaymentProvider? provider,
+    String? providerOrderId,
+    Object? providerPaymentId = _unset,
+    Object? rawMeta = _unset,
+    Object? signature = _unset,
+    PaymentStatus? status,
+  }) => PaymentWebhookPayloadDto(
+    amountInr: amountInr ?? this.amountInr,
+    currency: currency ?? this.currency,
+    eventId: eventId ?? this.eventId,
+    eventType: eventType ?? this.eventType,
+    occurredAt: occurredAt ?? this.occurredAt,
+    provider: provider ?? this.provider,
+    providerOrderId: providerOrderId ?? this.providerOrderId,
+    providerPaymentId: identical(providerPaymentId, _unset) ? this.providerPaymentId : providerPaymentId as String?,
+    rawMeta: identical(rawMeta, _unset) ? this.rawMeta : rawMeta as Map<String, dynamic>?,
+    signature: identical(signature, _unset) ? this.signature : signature as String?,
+    status: status ?? this.status,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PaymentWebhookPayloadDto &&
+          other.amountInr == amountInr &&
+          other.currency == currency &&
+          other.eventId == eventId &&
+          other.eventType == eventType &&
+          other.occurredAt == occurredAt &&
+          other.provider == provider &&
+          other.providerOrderId == providerOrderId &&
+          other.providerPaymentId == providerPaymentId &&
+          _deepEquals.equals(other.rawMeta, rawMeta) &&
+          other.signature == signature &&
+          other.status == status);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    amountInr,
+    currency,
+    eventId,
+    eventType,
+    occurredAt,
+    provider,
+    providerOrderId,
+    providerPaymentId,
+    _deepEquals.hash(rawMeta),
+    signature,
+    status,
+  ]);
+
+  @override
+  String toString() => 'PaymentWebhookPayloadDto(amountInr: $amountInr, currency: $currency, eventId: $eventId, eventType: $eventType, occurredAt: $occurredAt, provider: $provider, providerOrderId: $providerOrderId, providerPaymentId: $providerPaymentId, rawMeta: $rawMeta, signature: $signature, status: $status)';
+}
+
+@immutable
+class PaymentWebhookResponse {
+  const PaymentWebhookResponse({
+    this.boostId,
+    required this.deduplicated,
+    required this.received,
+  });
+
+  factory PaymentWebhookResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return PaymentWebhookResponse(
+      boostId: data['boostId'] as String?,
+      deduplicated: data['deduplicated'] as bool,
+      received: data['received'] as bool,
+    );
+  }
+
+  final String? boostId;
+  final bool deduplicated;
+  final bool received;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'boostId': boostId,
+    'deduplicated': deduplicated,
+    'received': received,
+  };
+
+  PaymentWebhookResponse copyWith({
+    Object? boostId = _unset,
+    bool? deduplicated,
+    bool? received,
+  }) => PaymentWebhookResponse(
+    boostId: identical(boostId, _unset) ? this.boostId : boostId as String?,
+    deduplicated: deduplicated ?? this.deduplicated,
+    received: received ?? this.received,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PaymentWebhookResponse &&
+          other.boostId == boostId &&
+          other.deduplicated == deduplicated &&
+          other.received == received);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    boostId,
+    deduplicated,
+    received,
+  ]);
+
+  @override
+  String toString() => 'PaymentWebhookResponse(boostId: $boostId, deduplicated: $deduplicated, received: $received)';
 }
 
 @immutable
@@ -9711,6 +17693,337 @@ class PriceDisplay {
 }
 
 @immutable
+class PriceEstimateRequest {
+  const PriceEstimateRequest({
+    this.askingPriceInr,
+    this.attributes = const <String, dynamic>{},
+    required this.categoryKey,
+    this.condition,
+    this.listingType = ListingType.sale,
+    this.localityId,
+    this.modeKey,
+    required this.point,
+    this.radiusKm = 25.0,
+  });
+
+  factory PriceEstimateRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return PriceEstimateRequest(
+      askingPriceInr: (data['askingPriceInr'] as num?)?.toInt(),
+      attributes: data['attributes'] == null ? const <String, dynamic>{} : _asJsonMap(data['attributes']),
+      categoryKey: data['categoryKey'] as String,
+      condition: data['condition'] == null ? null : ItemCondition.fromJson(data['condition']),
+      listingType: data['listingType'] == null ? ListingType.sale : ListingType.fromJson(data['listingType']),
+      localityId: data['localityId'] as String?,
+      modeKey: data['modeKey'] == null ? null : ModeKey.fromJson(data['modeKey']),
+      point: GeoPoint.fromJson(_asJsonMap(data['point'])),
+      radiusKm: (data['radiusKm'] as num?)?.toDouble() ?? 25.0,
+    );
+  }
+
+  final int? askingPriceInr;
+  final Map<String, dynamic> attributes;
+  final String categoryKey;
+  final ItemCondition? condition;
+  final ListingType listingType;
+  final String? localityId;
+  final ModeKey? modeKey;
+  final GeoPoint point;
+  final double radiusKm;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (askingPriceInr != null) 'askingPriceInr': askingPriceInr,
+    'attributes': attributes,
+    'categoryKey': categoryKey,
+    if (condition != null) 'condition': condition!.toJson(),
+    'listingType': listingType.toJson(),
+    if (localityId != null) 'localityId': localityId,
+    if (modeKey != null) 'modeKey': modeKey!.toJson(),
+    'point': point.toJson(),
+    'radiusKm': radiusKm,
+  };
+
+  PriceEstimateRequest copyWith({
+    Object? askingPriceInr = _unset,
+    Map<String, dynamic>? attributes,
+    String? categoryKey,
+    Object? condition = _unset,
+    ListingType? listingType,
+    Object? localityId = _unset,
+    Object? modeKey = _unset,
+    GeoPoint? point,
+    double? radiusKm,
+  }) => PriceEstimateRequest(
+    askingPriceInr: identical(askingPriceInr, _unset) ? this.askingPriceInr : askingPriceInr as int?,
+    attributes: attributes ?? this.attributes,
+    categoryKey: categoryKey ?? this.categoryKey,
+    condition: identical(condition, _unset) ? this.condition : condition as ItemCondition?,
+    listingType: listingType ?? this.listingType,
+    localityId: identical(localityId, _unset) ? this.localityId : localityId as String?,
+    modeKey: identical(modeKey, _unset) ? this.modeKey : modeKey as ModeKey?,
+    point: point ?? this.point,
+    radiusKm: radiusKm ?? this.radiusKm,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PriceEstimateRequest &&
+          other.askingPriceInr == askingPriceInr &&
+          _deepEquals.equals(other.attributes, attributes) &&
+          other.categoryKey == categoryKey &&
+          other.condition == condition &&
+          other.listingType == listingType &&
+          other.localityId == localityId &&
+          other.modeKey == modeKey &&
+          other.point == point &&
+          other.radiusKm == radiusKm);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    askingPriceInr,
+    _deepEquals.hash(attributes),
+    categoryKey,
+    condition,
+    listingType,
+    localityId,
+    modeKey,
+    point,
+    radiusKm,
+  ]);
+
+  @override
+  String toString() => 'PriceEstimateRequest(askingPriceInr: $askingPriceInr, attributes: $attributes, categoryKey: $categoryKey, condition: $condition, listingType: $listingType, localityId: $localityId, modeKey: $modeKey, point: $point, radiusKm: $radiusKm)';
+}
+
+@immutable
+class PriceEstimateResponse {
+  const PriceEstimateResponse({
+    required this.band,
+    required this.categoryKey,
+    required this.computedAt,
+    required this.insight,
+    required this.listingType,
+  });
+
+  factory PriceEstimateResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return PriceEstimateResponse(
+      band: FairPriceBand.fromJson(_asJsonMap(data['band'])),
+      categoryKey: data['categoryKey'] as String,
+      computedAt: data['computedAt'] as String,
+      insight: PriceInsightDto.fromJson(_asJsonMap(data['insight'])),
+      listingType: ListingType.fromJson(data['listingType']),
+    );
+  }
+
+  final FairPriceBand band;
+  final String categoryKey;
+  final String computedAt;
+  final PriceInsightDto insight;
+  final ListingType listingType;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'band': band.toJson(),
+    'categoryKey': categoryKey,
+    'computedAt': computedAt,
+    'insight': insight.toJson(),
+    'listingType': listingType.toJson(),
+  };
+
+  PriceEstimateResponse copyWith({
+    FairPriceBand? band,
+    String? categoryKey,
+    String? computedAt,
+    PriceInsightDto? insight,
+    ListingType? listingType,
+  }) => PriceEstimateResponse(
+    band: band ?? this.band,
+    categoryKey: categoryKey ?? this.categoryKey,
+    computedAt: computedAt ?? this.computedAt,
+    insight: insight ?? this.insight,
+    listingType: listingType ?? this.listingType,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PriceEstimateResponse &&
+          other.band == band &&
+          other.categoryKey == categoryKey &&
+          other.computedAt == computedAt &&
+          other.insight == insight &&
+          other.listingType == listingType);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    band,
+    categoryKey,
+    computedAt,
+    insight,
+    listingType,
+  ]);
+
+  @override
+  String toString() => 'PriceEstimateResponse(band: $band, categoryKey: $categoryKey, computedAt: $computedAt, insight: $insight, listingType: $listingType)';
+}
+
+@immutable
+class PriceInsightDto {
+  const PriceInsightDto({
+    required this.confidence,
+    this.deltaPct,
+    this.medianInr,
+    this.p25Inr,
+    this.p75Inr,
+    this.pricePerUnitLabel,
+    this.pricePerUnitValue,
+    required this.radiusKm,
+    required this.sampleCount,
+    this.suggestedMaxInr,
+    this.suggestedMinInr,
+    required this.summaryText,
+    required this.suppressed,
+    required this.verdict,
+    required this.windowDays,
+  });
+
+  factory PriceInsightDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return PriceInsightDto(
+      confidence: (data['confidence'] as num).toDouble(),
+      deltaPct: (data['deltaPct'] as num?)?.toDouble(),
+      medianInr: (data['medianInr'] as num?)?.toInt(),
+      p25Inr: (data['p25Inr'] as num?)?.toInt(),
+      p75Inr: (data['p75Inr'] as num?)?.toInt(),
+      pricePerUnitLabel: data['pricePerUnitLabel'] as String?,
+      pricePerUnitValue: (data['pricePerUnitValue'] as num?)?.toDouble(),
+      radiusKm: (data['radiusKm'] as num).toDouble(),
+      sampleCount: (data['sampleCount'] as num).toInt(),
+      suggestedMaxInr: (data['suggestedMaxInr'] as num?)?.toInt(),
+      suggestedMinInr: (data['suggestedMinInr'] as num?)?.toInt(),
+      summaryText: data['summaryText'] as String,
+      suppressed: data['suppressed'] as bool,
+      verdict: PriceVerdict.fromJson(data['verdict']),
+      windowDays: (data['windowDays'] as num).toInt(),
+    );
+  }
+
+  final double confidence;
+  final double? deltaPct;
+  final int? medianInr;
+  final int? p25Inr;
+  final int? p75Inr;
+  final String? pricePerUnitLabel;
+  final double? pricePerUnitValue;
+  final double radiusKm;
+  final int sampleCount;
+  final int? suggestedMaxInr;
+  final int? suggestedMinInr;
+  final String summaryText;
+  final bool suppressed;
+  final PriceVerdict verdict;
+  final int windowDays;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'confidence': confidence,
+    'deltaPct': deltaPct,
+    'medianInr': medianInr,
+    'p25Inr': p25Inr,
+    'p75Inr': p75Inr,
+    if (pricePerUnitLabel != null) 'pricePerUnitLabel': pricePerUnitLabel,
+    if (pricePerUnitValue != null) 'pricePerUnitValue': pricePerUnitValue,
+    'radiusKm': radiusKm,
+    'sampleCount': sampleCount,
+    'suggestedMaxInr': suggestedMaxInr,
+    'suggestedMinInr': suggestedMinInr,
+    'summaryText': summaryText,
+    'suppressed': suppressed,
+    'verdict': verdict.toJson(),
+    'windowDays': windowDays,
+  };
+
+  PriceInsightDto copyWith({
+    double? confidence,
+    Object? deltaPct = _unset,
+    Object? medianInr = _unset,
+    Object? p25Inr = _unset,
+    Object? p75Inr = _unset,
+    Object? pricePerUnitLabel = _unset,
+    Object? pricePerUnitValue = _unset,
+    double? radiusKm,
+    int? sampleCount,
+    Object? suggestedMaxInr = _unset,
+    Object? suggestedMinInr = _unset,
+    String? summaryText,
+    bool? suppressed,
+    PriceVerdict? verdict,
+    int? windowDays,
+  }) => PriceInsightDto(
+    confidence: confidence ?? this.confidence,
+    deltaPct: identical(deltaPct, _unset) ? this.deltaPct : deltaPct as double?,
+    medianInr: identical(medianInr, _unset) ? this.medianInr : medianInr as int?,
+    p25Inr: identical(p25Inr, _unset) ? this.p25Inr : p25Inr as int?,
+    p75Inr: identical(p75Inr, _unset) ? this.p75Inr : p75Inr as int?,
+    pricePerUnitLabel: identical(pricePerUnitLabel, _unset) ? this.pricePerUnitLabel : pricePerUnitLabel as String?,
+    pricePerUnitValue: identical(pricePerUnitValue, _unset) ? this.pricePerUnitValue : pricePerUnitValue as double?,
+    radiusKm: radiusKm ?? this.radiusKm,
+    sampleCount: sampleCount ?? this.sampleCount,
+    suggestedMaxInr: identical(suggestedMaxInr, _unset) ? this.suggestedMaxInr : suggestedMaxInr as int?,
+    suggestedMinInr: identical(suggestedMinInr, _unset) ? this.suggestedMinInr : suggestedMinInr as int?,
+    summaryText: summaryText ?? this.summaryText,
+    suppressed: suppressed ?? this.suppressed,
+    verdict: verdict ?? this.verdict,
+    windowDays: windowDays ?? this.windowDays,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PriceInsightDto &&
+          other.confidence == confidence &&
+          other.deltaPct == deltaPct &&
+          other.medianInr == medianInr &&
+          other.p25Inr == p25Inr &&
+          other.p75Inr == p75Inr &&
+          other.pricePerUnitLabel == pricePerUnitLabel &&
+          other.pricePerUnitValue == pricePerUnitValue &&
+          other.radiusKm == radiusKm &&
+          other.sampleCount == sampleCount &&
+          other.suggestedMaxInr == suggestedMaxInr &&
+          other.suggestedMinInr == suggestedMinInr &&
+          other.summaryText == summaryText &&
+          other.suppressed == suppressed &&
+          other.verdict == verdict &&
+          other.windowDays == windowDays);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    confidence,
+    deltaPct,
+    medianInr,
+    p25Inr,
+    p75Inr,
+    pricePerUnitLabel,
+    pricePerUnitValue,
+    radiusKm,
+    sampleCount,
+    suggestedMaxInr,
+    suggestedMinInr,
+    summaryText,
+    suppressed,
+    verdict,
+    windowDays,
+  ]);
+
+  @override
+  String toString() => 'PriceInsightDto(confidence: $confidence, deltaPct: $deltaPct, medianInr: $medianInr, p25Inr: $p25Inr, p75Inr: $p75Inr, pricePerUnitLabel: $pricePerUnitLabel, pricePerUnitValue: $pricePerUnitValue, radiusKm: $radiusKm, sampleCount: $sampleCount, suggestedMaxInr: $suggestedMaxInr, suggestedMinInr: $suggestedMinInr, summaryText: $summaryText, suppressed: $suppressed, verdict: $verdict, windowDays: $windowDays)';
+}
+
+@immutable
 class PricePerUnitDisplay {
   const PricePerUnitDisplay({
     required this.formatted,
@@ -9765,6 +18078,1049 @@ class PricePerUnitDisplay {
 
   @override
   String toString() => 'PricePerUnitDisplay(formatted: $formatted, unit: $unit, value: $value)';
+}
+
+@immutable
+class PriceTrendPointDto {
+  const PriceTrendPointDto({
+    this.medianInr,
+    this.p25Inr,
+    this.p75Inr,
+    required this.periodStart,
+    required this.sampleCount,
+    required this.suppressed,
+  });
+
+  factory PriceTrendPointDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return PriceTrendPointDto(
+      medianInr: (data['medianInr'] as num?)?.toInt(),
+      p25Inr: (data['p25Inr'] as num?)?.toInt(),
+      p75Inr: (data['p75Inr'] as num?)?.toInt(),
+      periodStart: data['periodStart'] as String,
+      sampleCount: (data['sampleCount'] as num).toInt(),
+      suppressed: data['suppressed'] as bool,
+    );
+  }
+
+  final int? medianInr;
+  final int? p25Inr;
+  final int? p75Inr;
+  final String periodStart;
+  final int sampleCount;
+  final bool suppressed;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'medianInr': medianInr,
+    'p25Inr': p25Inr,
+    'p75Inr': p75Inr,
+    'periodStart': periodStart,
+    'sampleCount': sampleCount,
+    'suppressed': suppressed,
+  };
+
+  PriceTrendPointDto copyWith({
+    Object? medianInr = _unset,
+    Object? p25Inr = _unset,
+    Object? p75Inr = _unset,
+    String? periodStart,
+    int? sampleCount,
+    bool? suppressed,
+  }) => PriceTrendPointDto(
+    medianInr: identical(medianInr, _unset) ? this.medianInr : medianInr as int?,
+    p25Inr: identical(p25Inr, _unset) ? this.p25Inr : p25Inr as int?,
+    p75Inr: identical(p75Inr, _unset) ? this.p75Inr : p75Inr as int?,
+    periodStart: periodStart ?? this.periodStart,
+    sampleCount: sampleCount ?? this.sampleCount,
+    suppressed: suppressed ?? this.suppressed,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PriceTrendPointDto &&
+          other.medianInr == medianInr &&
+          other.p25Inr == p25Inr &&
+          other.p75Inr == p75Inr &&
+          other.periodStart == periodStart &&
+          other.sampleCount == sampleCount &&
+          other.suppressed == suppressed);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    medianInr,
+    p25Inr,
+    p75Inr,
+    periodStart,
+    sampleCount,
+    suppressed,
+  ]);
+
+  @override
+  String toString() => 'PriceTrendPointDto(medianInr: $medianInr, p25Inr: $p25Inr, p75Inr: $p75Inr, periodStart: $periodStart, sampleCount: $sampleCount, suppressed: $suppressed)';
+}
+
+@immutable
+class PriceTrendResponse {
+  const PriceTrendResponse({
+    required this.categoryKey,
+    this.district,
+    required this.generatedAt,
+    required this.granularity,
+    required this.listingType,
+    this.localityId,
+    this.minSampleThreshold = 5,
+    required this.points,
+  });
+
+  factory PriceTrendResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return PriceTrendResponse(
+      categoryKey: data['categoryKey'] as String,
+      district: data['district'] as String?,
+      generatedAt: data['generatedAt'] as String,
+      granularity: PriceTrendGranularity.fromJson(data['granularity']),
+      listingType: ListingType.fromJson(data['listingType']),
+      localityId: data['localityId'] as String?,
+      minSampleThreshold: (data['minSampleThreshold'] as num?)?.toInt() ?? 5,
+      points: _asJsonList(data['points']).map<PriceTrendPointDto>((Object? item0) => PriceTrendPointDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+    );
+  }
+
+  final String categoryKey;
+  final String? district;
+  final String generatedAt;
+  final PriceTrendGranularity granularity;
+  final ListingType listingType;
+  final String? localityId;
+  final int minSampleThreshold;
+  final List<PriceTrendPointDto> points;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'categoryKey': categoryKey,
+    'district': district,
+    'generatedAt': generatedAt,
+    'granularity': granularity.toJson(),
+    'listingType': listingType.toJson(),
+    'localityId': localityId,
+    'minSampleThreshold': minSampleThreshold,
+    'points': points.map<Map<String, dynamic>>((PriceTrendPointDto item0) => item0.toJson()).toList(growable: false),
+  };
+
+  PriceTrendResponse copyWith({
+    String? categoryKey,
+    Object? district = _unset,
+    String? generatedAt,
+    PriceTrendGranularity? granularity,
+    ListingType? listingType,
+    Object? localityId = _unset,
+    int? minSampleThreshold,
+    List<PriceTrendPointDto>? points,
+  }) => PriceTrendResponse(
+    categoryKey: categoryKey ?? this.categoryKey,
+    district: identical(district, _unset) ? this.district : district as String?,
+    generatedAt: generatedAt ?? this.generatedAt,
+    granularity: granularity ?? this.granularity,
+    listingType: listingType ?? this.listingType,
+    localityId: identical(localityId, _unset) ? this.localityId : localityId as String?,
+    minSampleThreshold: minSampleThreshold ?? this.minSampleThreshold,
+    points: points ?? this.points,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PriceTrendResponse &&
+          other.categoryKey == categoryKey &&
+          other.district == district &&
+          other.generatedAt == generatedAt &&
+          other.granularity == granularity &&
+          other.listingType == listingType &&
+          other.localityId == localityId &&
+          other.minSampleThreshold == minSampleThreshold &&
+          _deepEquals.equals(other.points, points));
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    categoryKey,
+    district,
+    generatedAt,
+    granularity,
+    listingType,
+    localityId,
+    minSampleThreshold,
+    _deepEquals.hash(points),
+  ]);
+
+  @override
+  String toString() => 'PriceTrendResponse(categoryKey: $categoryKey, district: $district, generatedAt: $generatedAt, granularity: $granularity, listingType: $listingType, localityId: $localityId, minSampleThreshold: $minSampleThreshold, points: $points)';
+}
+
+@immutable
+class ProposeVisitRequest {
+  const ProposeVisitRequest({
+    this.customLocation,
+    this.notes,
+    this.safeMeetSpotId,
+    required this.scheduledAt,
+  });
+
+  factory ProposeVisitRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return ProposeVisitRequest(
+      customLocation: data['customLocation'] == null ? null : VisitCustomLocationDto.fromJson(_asJsonMap(data['customLocation'])),
+      notes: data['notes'] as String?,
+      safeMeetSpotId: data['safeMeetSpotId'] as String?,
+      scheduledAt: data['scheduledAt'] as String,
+    );
+  }
+
+  final VisitCustomLocationDto? customLocation;
+  final String? notes;
+  final String? safeMeetSpotId;
+  final String scheduledAt;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (customLocation != null) 'customLocation': customLocation!.toJson(),
+    if (notes != null) 'notes': notes,
+    if (safeMeetSpotId != null) 'safeMeetSpotId': safeMeetSpotId,
+    'scheduledAt': scheduledAt,
+  };
+
+  ProposeVisitRequest copyWith({
+    Object? customLocation = _unset,
+    Object? notes = _unset,
+    Object? safeMeetSpotId = _unset,
+    String? scheduledAt,
+  }) => ProposeVisitRequest(
+    customLocation: identical(customLocation, _unset) ? this.customLocation : customLocation as VisitCustomLocationDto?,
+    notes: identical(notes, _unset) ? this.notes : notes as String?,
+    safeMeetSpotId: identical(safeMeetSpotId, _unset) ? this.safeMeetSpotId : safeMeetSpotId as String?,
+    scheduledAt: scheduledAt ?? this.scheduledAt,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProposeVisitRequest &&
+          other.customLocation == customLocation &&
+          other.notes == notes &&
+          other.safeMeetSpotId == safeMeetSpotId &&
+          other.scheduledAt == scheduledAt);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    customLocation,
+    notes,
+    safeMeetSpotId,
+    scheduledAt,
+  ]);
+
+  @override
+  String toString() => 'ProposeVisitRequest(customLocation: $customLocation, notes: $notes, safeMeetSpotId: $safeMeetSpotId, scheduledAt: $scheduledAt)';
+}
+
+@immutable
+class PublicApiKeyDto {
+  const PublicApiKeyDto({
+    this.allowedOrigins = const <String>[],
+    required this.createdAt,
+    required this.dailyQuota,
+    this.expiresAt,
+    required this.id,
+    required this.keyPrefix,
+    this.lastUsedAt,
+    required this.name,
+    required this.rateLimitRpm,
+    required this.scopes,
+    required this.status,
+    required this.tier,
+    this.webhookUrl,
+  });
+
+  factory PublicApiKeyDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return PublicApiKeyDto(
+      allowedOrigins: data['allowedOrigins'] == null ? const <String>[] : _asJsonList(data['allowedOrigins']).map<String>((Object? item0) => item0 as String).toList(growable: false),
+      createdAt: data['createdAt'] as String,
+      dailyQuota: (data['dailyQuota'] as num).toInt(),
+      expiresAt: data['expiresAt'] as String?,
+      id: data['id'] as String,
+      keyPrefix: data['keyPrefix'] as String,
+      lastUsedAt: data['lastUsedAt'] as String?,
+      name: data['name'] as String,
+      rateLimitRpm: (data['rateLimitRpm'] as num).toInt(),
+      scopes: _asJsonList(data['scopes']).map<PublicApiScope>((Object? item0) => PublicApiScope.fromJson(item0)).toList(growable: false),
+      status: PublicApiKeyStatus.fromJson(data['status']),
+      tier: PublicApiTier.fromJson(data['tier']),
+      webhookUrl: data['webhookUrl'] as String?,
+    );
+  }
+
+  final List<String> allowedOrigins;
+  final String createdAt;
+  final int dailyQuota;
+  final String? expiresAt;
+  final String id;
+  final String keyPrefix;
+  final String? lastUsedAt;
+  final String name;
+  final int rateLimitRpm;
+  final List<PublicApiScope> scopes;
+  final PublicApiKeyStatus status;
+  final PublicApiTier tier;
+  final String? webhookUrl;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'allowedOrigins': allowedOrigins,
+    'createdAt': createdAt,
+    'dailyQuota': dailyQuota,
+    'expiresAt': expiresAt,
+    'id': id,
+    'keyPrefix': keyPrefix,
+    'lastUsedAt': lastUsedAt,
+    'name': name,
+    'rateLimitRpm': rateLimitRpm,
+    'scopes': scopes.map<String>((PublicApiScope item0) => item0.toJson()).toList(growable: false),
+    'status': status.toJson(),
+    'tier': tier.toJson(),
+    if (webhookUrl != null) 'webhookUrl': webhookUrl,
+  };
+
+  PublicApiKeyDto copyWith({
+    List<String>? allowedOrigins,
+    String? createdAt,
+    int? dailyQuota,
+    Object? expiresAt = _unset,
+    String? id,
+    String? keyPrefix,
+    Object? lastUsedAt = _unset,
+    String? name,
+    int? rateLimitRpm,
+    List<PublicApiScope>? scopes,
+    PublicApiKeyStatus? status,
+    PublicApiTier? tier,
+    Object? webhookUrl = _unset,
+  }) => PublicApiKeyDto(
+    allowedOrigins: allowedOrigins ?? this.allowedOrigins,
+    createdAt: createdAt ?? this.createdAt,
+    dailyQuota: dailyQuota ?? this.dailyQuota,
+    expiresAt: identical(expiresAt, _unset) ? this.expiresAt : expiresAt as String?,
+    id: id ?? this.id,
+    keyPrefix: keyPrefix ?? this.keyPrefix,
+    lastUsedAt: identical(lastUsedAt, _unset) ? this.lastUsedAt : lastUsedAt as String?,
+    name: name ?? this.name,
+    rateLimitRpm: rateLimitRpm ?? this.rateLimitRpm,
+    scopes: scopes ?? this.scopes,
+    status: status ?? this.status,
+    tier: tier ?? this.tier,
+    webhookUrl: identical(webhookUrl, _unset) ? this.webhookUrl : webhookUrl as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PublicApiKeyDto &&
+          _deepEquals.equals(other.allowedOrigins, allowedOrigins) &&
+          other.createdAt == createdAt &&
+          other.dailyQuota == dailyQuota &&
+          other.expiresAt == expiresAt &&
+          other.id == id &&
+          other.keyPrefix == keyPrefix &&
+          other.lastUsedAt == lastUsedAt &&
+          other.name == name &&
+          other.rateLimitRpm == rateLimitRpm &&
+          _deepEquals.equals(other.scopes, scopes) &&
+          other.status == status &&
+          other.tier == tier &&
+          other.webhookUrl == webhookUrl);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(allowedOrigins),
+    createdAt,
+    dailyQuota,
+    expiresAt,
+    id,
+    keyPrefix,
+    lastUsedAt,
+    name,
+    rateLimitRpm,
+    _deepEquals.hash(scopes),
+    status,
+    tier,
+    webhookUrl,
+  ]);
+
+  @override
+  String toString() => 'PublicApiKeyDto(allowedOrigins: $allowedOrigins, createdAt: $createdAt, dailyQuota: $dailyQuota, expiresAt: $expiresAt, id: $id, keyPrefix: $keyPrefix, lastUsedAt: $lastUsedAt, name: $name, rateLimitRpm: $rateLimitRpm, scopes: $scopes, status: $status, tier: $tier, webhookUrl: $webhookUrl)';
+}
+
+@immutable
+class PublicApiKeysListResponse {
+  const PublicApiKeysListResponse({
+    required this.items,
+  });
+
+  factory PublicApiKeysListResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return PublicApiKeysListResponse(
+      items: _asJsonList(data['items']).map<PublicApiKeyDto>((Object? item0) => PublicApiKeyDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+    );
+  }
+
+  final List<PublicApiKeyDto> items;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'items': items.map<Map<String, dynamic>>((PublicApiKeyDto item0) => item0.toJson()).toList(growable: false),
+  };
+
+  PublicApiKeysListResponse copyWith({
+    List<PublicApiKeyDto>? items,
+  }) => PublicApiKeysListResponse(
+    items: items ?? this.items,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PublicApiKeysListResponse &&
+          _deepEquals.equals(other.items, items));
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(items),
+  ]);
+
+  @override
+  String toString() => 'PublicApiKeysListResponse(items: $items)';
+}
+
+@immutable
+class PublicApiTierLimitsDto {
+  const PublicApiTierLimitsDto({
+    required this.isSandbox,
+    required this.maxPageSize,
+    required this.requestsPerDay,
+    required this.requestsPerMinute,
+    required this.tier,
+  });
+
+  factory PublicApiTierLimitsDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return PublicApiTierLimitsDto(
+      isSandbox: data['isSandbox'] as bool,
+      maxPageSize: (data['maxPageSize'] as num).toInt(),
+      requestsPerDay: (data['requestsPerDay'] as num).toInt(),
+      requestsPerMinute: (data['requestsPerMinute'] as num).toInt(),
+      tier: PublicApiTier.fromJson(data['tier']),
+    );
+  }
+
+  final bool isSandbox;
+  final int maxPageSize;
+  final int requestsPerDay;
+  final int requestsPerMinute;
+  final PublicApiTier tier;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'isSandbox': isSandbox,
+    'maxPageSize': maxPageSize,
+    'requestsPerDay': requestsPerDay,
+    'requestsPerMinute': requestsPerMinute,
+    'tier': tier.toJson(),
+  };
+
+  PublicApiTierLimitsDto copyWith({
+    bool? isSandbox,
+    int? maxPageSize,
+    int? requestsPerDay,
+    int? requestsPerMinute,
+    PublicApiTier? tier,
+  }) => PublicApiTierLimitsDto(
+    isSandbox: isSandbox ?? this.isSandbox,
+    maxPageSize: maxPageSize ?? this.maxPageSize,
+    requestsPerDay: requestsPerDay ?? this.requestsPerDay,
+    requestsPerMinute: requestsPerMinute ?? this.requestsPerMinute,
+    tier: tier ?? this.tier,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PublicApiTierLimitsDto &&
+          other.isSandbox == isSandbox &&
+          other.maxPageSize == maxPageSize &&
+          other.requestsPerDay == requestsPerDay &&
+          other.requestsPerMinute == requestsPerMinute &&
+          other.tier == tier);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    isSandbox,
+    maxPageSize,
+    requestsPerDay,
+    requestsPerMinute,
+    tier,
+  ]);
+
+  @override
+  String toString() => 'PublicApiTierLimitsDto(isSandbox: $isSandbox, maxPageSize: $maxPageSize, requestsPerDay: $requestsPerDay, requestsPerMinute: $requestsPerMinute, tier: $tier)';
+}
+
+@immutable
+class PublicListingDto {
+  const PublicListingDto({
+    this.apiVersion = PublicListingDtoApiVersion.v1,
+    this.approxRadiusMeters,
+    this.attributes = const <String, dynamic>{},
+    this.boundary,
+    this.canonicalWebUrl,
+    this.cardSpecs = const <ListingCardSpecDto>[],
+    required this.categoryKey,
+    this.condition,
+    this.description,
+    required this.district,
+    this.expiresAt,
+    this.fairPriceBand,
+    required this.fairPriceVerdict,
+    this.hasBoundary = false,
+    required this.id,
+    this.isInspected = false,
+    required this.listingType,
+    required this.localityName,
+    required this.locationPrecision,
+    this.media,
+    required this.mediaCount,
+    required this.modeKey,
+    required this.openToExchange,
+    required this.price,
+    required this.publicCode,
+    required this.publicPoint,
+    this.publishedAt,
+    this.riskNotice,
+    this.riskSignals,
+    required this.seller,
+    this.state = 'Kerala',
+    required this.status,
+    this.thumbnail,
+    required this.title,
+  });
+
+  factory PublicListingDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return PublicListingDto(
+      apiVersion: data['apiVersion'] == null ? PublicListingDtoApiVersion.v1 : PublicListingDtoApiVersion.fromJson(data['apiVersion']),
+      approxRadiusMeters: (data['approxRadiusMeters'] as num?)?.toInt(),
+      attributes: data['attributes'] == null ? const <String, dynamic>{} : _asJsonMap(data['attributes']),
+      boundary: data['boundary'] == null ? null : GeoPolygon.fromJson(_asJsonMap(data['boundary'])),
+      canonicalWebUrl: data['canonicalWebUrl'] as String?,
+      cardSpecs: data['cardSpecs'] == null ? const <ListingCardSpecDto>[] : _asJsonList(data['cardSpecs']).map<ListingCardSpecDto>((Object? item0) => ListingCardSpecDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+      categoryKey: data['categoryKey'] as String,
+      condition: data['condition'] == null ? null : ItemCondition.fromJson(data['condition']),
+      description: data['description'] as String?,
+      district: data['district'] as String,
+      expiresAt: data['expiresAt'] as String?,
+      fairPriceBand: data['fairPriceBand'] == null ? null : FairPriceBand.fromJson(_asJsonMap(data['fairPriceBand'])),
+      fairPriceVerdict: PriceVerdict.fromJson(data['fairPriceVerdict']),
+      hasBoundary: (data['hasBoundary'] as bool?) ?? false,
+      id: data['id'] as String,
+      isInspected: (data['isInspected'] as bool?) ?? false,
+      listingType: ListingType.fromJson(data['listingType']),
+      localityName: data['localityName'] as String,
+      locationPrecision: LocationPrecision.fromJson(data['locationPrecision']),
+      media: data['media'] == null ? null : _asJsonList(data['media']).map<ListingMediaDto>((Object? item0) => ListingMediaDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+      mediaCount: (data['mediaCount'] as num).toInt(),
+      modeKey: ModeKey.fromJson(data['modeKey']),
+      openToExchange: data['openToExchange'] as bool,
+      price: PriceDisplay.fromJson(_asJsonMap(data['price'])),
+      publicCode: data['publicCode'] as String,
+      publicPoint: GeoPoint.fromJson(_asJsonMap(data['publicPoint'])),
+      publishedAt: data['publishedAt'] as String?,
+      riskNotice: data['riskNotice'] == null ? null : PublicListingDtoRiskNotice.fromJson(_asJsonMap(data['riskNotice'])),
+      riskSignals: data['riskSignals'] == null ? null : _asJsonList(data['riskSignals']).map<PublicListingRiskSignalDto>((Object? item0) => PublicListingRiskSignalDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+      seller: PublicListingSellerDto.fromJson(_asJsonMap(data['seller'])),
+      state: (data['state'] as String?) ?? 'Kerala',
+      status: ListingStatus.fromJson(data['status']),
+      thumbnail: data['thumbnail'] == null ? null : ListingMediaDto.fromJson(_asJsonMap(data['thumbnail'])),
+      title: data['title'] as String,
+    );
+  }
+
+  final PublicListingDtoApiVersion apiVersion;
+  final int? approxRadiusMeters;
+  final Map<String, dynamic> attributes;
+  final GeoPolygon? boundary;
+  final String? canonicalWebUrl;
+  final List<ListingCardSpecDto> cardSpecs;
+  final String categoryKey;
+  final ItemCondition? condition;
+  final String? description;
+  final String district;
+  final String? expiresAt;
+  final FairPriceBand? fairPriceBand;
+  final PriceVerdict fairPriceVerdict;
+  final bool hasBoundary;
+  final String id;
+  final bool isInspected;
+  final ListingType listingType;
+  final String localityName;
+  final LocationPrecision locationPrecision;
+  final List<ListingMediaDto>? media;
+  final int mediaCount;
+  final ModeKey modeKey;
+  final bool openToExchange;
+  final PriceDisplay price;
+  final String publicCode;
+  final GeoPoint publicPoint;
+  final String? publishedAt;
+  final PublicListingDtoRiskNotice? riskNotice;
+  final List<PublicListingRiskSignalDto>? riskSignals;
+  final PublicListingSellerDto seller;
+  final String state;
+  final ListingStatus status;
+  final ListingMediaDto? thumbnail;
+  final String title;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'apiVersion': apiVersion.toJson(),
+    if (approxRadiusMeters != null) 'approxRadiusMeters': approxRadiusMeters,
+    'attributes': attributes,
+    if (boundary != null) 'boundary': boundary!.toJson(),
+    if (canonicalWebUrl != null) 'canonicalWebUrl': canonicalWebUrl,
+    'cardSpecs': cardSpecs.map<Map<String, dynamic>>((ListingCardSpecDto item0) => item0.toJson()).toList(growable: false),
+    'categoryKey': categoryKey,
+    'condition': condition?.toJson(),
+    if (description != null) 'description': description,
+    'district': district,
+    'expiresAt': expiresAt,
+    if (fairPriceBand != null) 'fairPriceBand': fairPriceBand!.toJson(),
+    'fairPriceVerdict': fairPriceVerdict.toJson(),
+    'hasBoundary': hasBoundary,
+    'id': id,
+    'isInspected': isInspected,
+    'listingType': listingType.toJson(),
+    'localityName': localityName,
+    'locationPrecision': locationPrecision.toJson(),
+    if (media != null) 'media': media!.map<Map<String, dynamic>>((ListingMediaDto item0) => item0.toJson()).toList(growable: false),
+    'mediaCount': mediaCount,
+    'modeKey': modeKey.toJson(),
+    'openToExchange': openToExchange,
+    'price': price.toJson(),
+    'publicCode': publicCode,
+    'publicPoint': publicPoint.toJson(),
+    'publishedAt': publishedAt,
+    if (riskNotice != null) 'riskNotice': riskNotice!.toJson(),
+    if (riskSignals != null) 'riskSignals': riskSignals!.map<Map<String, dynamic>>((PublicListingRiskSignalDto item0) => item0.toJson()).toList(growable: false),
+    'seller': seller.toJson(),
+    'state': state,
+    'status': status.toJson(),
+    'thumbnail': thumbnail?.toJson(),
+    'title': title,
+  };
+
+  PublicListingDto copyWith({
+    PublicListingDtoApiVersion? apiVersion,
+    Object? approxRadiusMeters = _unset,
+    Map<String, dynamic>? attributes,
+    Object? boundary = _unset,
+    Object? canonicalWebUrl = _unset,
+    List<ListingCardSpecDto>? cardSpecs,
+    String? categoryKey,
+    Object? condition = _unset,
+    Object? description = _unset,
+    String? district,
+    Object? expiresAt = _unset,
+    Object? fairPriceBand = _unset,
+    PriceVerdict? fairPriceVerdict,
+    bool? hasBoundary,
+    String? id,
+    bool? isInspected,
+    ListingType? listingType,
+    String? localityName,
+    LocationPrecision? locationPrecision,
+    Object? media = _unset,
+    int? mediaCount,
+    ModeKey? modeKey,
+    bool? openToExchange,
+    PriceDisplay? price,
+    String? publicCode,
+    GeoPoint? publicPoint,
+    Object? publishedAt = _unset,
+    Object? riskNotice = _unset,
+    Object? riskSignals = _unset,
+    PublicListingSellerDto? seller,
+    String? state,
+    ListingStatus? status,
+    Object? thumbnail = _unset,
+    String? title,
+  }) => PublicListingDto(
+    apiVersion: apiVersion ?? this.apiVersion,
+    approxRadiusMeters: identical(approxRadiusMeters, _unset) ? this.approxRadiusMeters : approxRadiusMeters as int?,
+    attributes: attributes ?? this.attributes,
+    boundary: identical(boundary, _unset) ? this.boundary : boundary as GeoPolygon?,
+    canonicalWebUrl: identical(canonicalWebUrl, _unset) ? this.canonicalWebUrl : canonicalWebUrl as String?,
+    cardSpecs: cardSpecs ?? this.cardSpecs,
+    categoryKey: categoryKey ?? this.categoryKey,
+    condition: identical(condition, _unset) ? this.condition : condition as ItemCondition?,
+    description: identical(description, _unset) ? this.description : description as String?,
+    district: district ?? this.district,
+    expiresAt: identical(expiresAt, _unset) ? this.expiresAt : expiresAt as String?,
+    fairPriceBand: identical(fairPriceBand, _unset) ? this.fairPriceBand : fairPriceBand as FairPriceBand?,
+    fairPriceVerdict: fairPriceVerdict ?? this.fairPriceVerdict,
+    hasBoundary: hasBoundary ?? this.hasBoundary,
+    id: id ?? this.id,
+    isInspected: isInspected ?? this.isInspected,
+    listingType: listingType ?? this.listingType,
+    localityName: localityName ?? this.localityName,
+    locationPrecision: locationPrecision ?? this.locationPrecision,
+    media: identical(media, _unset) ? this.media : media as List<ListingMediaDto>?,
+    mediaCount: mediaCount ?? this.mediaCount,
+    modeKey: modeKey ?? this.modeKey,
+    openToExchange: openToExchange ?? this.openToExchange,
+    price: price ?? this.price,
+    publicCode: publicCode ?? this.publicCode,
+    publicPoint: publicPoint ?? this.publicPoint,
+    publishedAt: identical(publishedAt, _unset) ? this.publishedAt : publishedAt as String?,
+    riskNotice: identical(riskNotice, _unset) ? this.riskNotice : riskNotice as PublicListingDtoRiskNotice?,
+    riskSignals: identical(riskSignals, _unset) ? this.riskSignals : riskSignals as List<PublicListingRiskSignalDto>?,
+    seller: seller ?? this.seller,
+    state: state ?? this.state,
+    status: status ?? this.status,
+    thumbnail: identical(thumbnail, _unset) ? this.thumbnail : thumbnail as ListingMediaDto?,
+    title: title ?? this.title,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PublicListingDto &&
+          other.apiVersion == apiVersion &&
+          other.approxRadiusMeters == approxRadiusMeters &&
+          _deepEquals.equals(other.attributes, attributes) &&
+          other.boundary == boundary &&
+          other.canonicalWebUrl == canonicalWebUrl &&
+          _deepEquals.equals(other.cardSpecs, cardSpecs) &&
+          other.categoryKey == categoryKey &&
+          other.condition == condition &&
+          other.description == description &&
+          other.district == district &&
+          other.expiresAt == expiresAt &&
+          other.fairPriceBand == fairPriceBand &&
+          other.fairPriceVerdict == fairPriceVerdict &&
+          other.hasBoundary == hasBoundary &&
+          other.id == id &&
+          other.isInspected == isInspected &&
+          other.listingType == listingType &&
+          other.localityName == localityName &&
+          other.locationPrecision == locationPrecision &&
+          _deepEquals.equals(other.media, media) &&
+          other.mediaCount == mediaCount &&
+          other.modeKey == modeKey &&
+          other.openToExchange == openToExchange &&
+          other.price == price &&
+          other.publicCode == publicCode &&
+          other.publicPoint == publicPoint &&
+          other.publishedAt == publishedAt &&
+          other.riskNotice == riskNotice &&
+          _deepEquals.equals(other.riskSignals, riskSignals) &&
+          other.seller == seller &&
+          other.state == state &&
+          other.status == status &&
+          other.thumbnail == thumbnail &&
+          other.title == title);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    apiVersion,
+    approxRadiusMeters,
+    _deepEquals.hash(attributes),
+    boundary,
+    canonicalWebUrl,
+    _deepEquals.hash(cardSpecs),
+    categoryKey,
+    condition,
+    description,
+    district,
+    expiresAt,
+    fairPriceBand,
+    fairPriceVerdict,
+    hasBoundary,
+    id,
+    isInspected,
+    listingType,
+    localityName,
+    locationPrecision,
+    _deepEquals.hash(media),
+    mediaCount,
+    modeKey,
+    openToExchange,
+    price,
+    publicCode,
+    publicPoint,
+    publishedAt,
+    riskNotice,
+    _deepEquals.hash(riskSignals),
+    seller,
+    state,
+    status,
+    thumbnail,
+    title,
+  ]);
+
+  @override
+  String toString() => 'PublicListingDto(apiVersion: $apiVersion, approxRadiusMeters: $approxRadiusMeters, attributes: $attributes, boundary: $boundary, canonicalWebUrl: $canonicalWebUrl, cardSpecs: $cardSpecs, categoryKey: $categoryKey, condition: $condition, description: $description, district: $district, expiresAt: $expiresAt, fairPriceBand: $fairPriceBand, fairPriceVerdict: $fairPriceVerdict, hasBoundary: $hasBoundary, id: $id, isInspected: $isInspected, listingType: $listingType, localityName: $localityName, locationPrecision: $locationPrecision, media: $media, mediaCount: $mediaCount, modeKey: $modeKey, openToExchange: $openToExchange, price: $price, publicCode: $publicCode, publicPoint: $publicPoint, publishedAt: $publishedAt, riskNotice: $riskNotice, riskSignals: $riskSignals, seller: $seller, state: $state, status: $status, thumbnail: $thumbnail, title: $title)';
+}
+
+@immutable
+class PublicListingDtoRiskNotice {
+  const PublicListingDtoRiskNotice({
+    required this.level,
+    required this.reasons,
+  });
+
+  factory PublicListingDtoRiskNotice.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return PublicListingDtoRiskNotice(
+      level: RiskLevel.fromJson(data['level']),
+      reasons: _asJsonList(data['reasons']).map<String>((Object? item0) => item0 as String).toList(growable: false),
+    );
+  }
+
+  final RiskLevel level;
+  final List<String> reasons;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'level': level.toJson(),
+    'reasons': reasons,
+  };
+
+  PublicListingDtoRiskNotice copyWith({
+    RiskLevel? level,
+    List<String>? reasons,
+  }) => PublicListingDtoRiskNotice(
+    level: level ?? this.level,
+    reasons: reasons ?? this.reasons,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PublicListingDtoRiskNotice &&
+          other.level == level &&
+          _deepEquals.equals(other.reasons, reasons));
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    level,
+    _deepEquals.hash(reasons),
+  ]);
+
+  @override
+  String toString() => 'PublicListingDtoRiskNotice(level: $level, reasons: $reasons)';
+}
+
+@immutable
+class PublicListingRiskSignalDto {
+  const PublicListingRiskSignalDto({
+    required this.riskLevel,
+    required this.signalType,
+  });
+
+  factory PublicListingRiskSignalDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return PublicListingRiskSignalDto(
+      riskLevel: RiskLevel.fromJson(data['riskLevel']),
+      signalType: RiskSignalType.fromJson(data['signalType']),
+    );
+  }
+
+  final RiskLevel riskLevel;
+  final RiskSignalType signalType;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'riskLevel': riskLevel.toJson(),
+    'signalType': signalType.toJson(),
+  };
+
+  PublicListingRiskSignalDto copyWith({
+    RiskLevel? riskLevel,
+    RiskSignalType? signalType,
+  }) => PublicListingRiskSignalDto(
+    riskLevel: riskLevel ?? this.riskLevel,
+    signalType: signalType ?? this.signalType,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PublicListingRiskSignalDto &&
+          other.riskLevel == riskLevel &&
+          other.signalType == signalType);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    riskLevel,
+    signalType,
+  ]);
+
+  @override
+  String toString() => 'PublicListingRiskSignalDto(riskLevel: $riskLevel, signalType: $signalType)';
+}
+
+@immutable
+class PublicListingSellerDto {
+  const PublicListingSellerDto({
+    this.avatarUrl,
+    required this.displayName,
+    required this.id,
+    required this.isProSeller,
+    required this.memberSince,
+    this.ratingAvg,
+    required this.ratingCount,
+    required this.verifications,
+  });
+
+  factory PublicListingSellerDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return PublicListingSellerDto(
+      avatarUrl: data['avatarUrl'] as String?,
+      displayName: data['displayName'] as String,
+      id: data['id'] as String,
+      isProSeller: data['isProSeller'] as bool,
+      memberSince: data['memberSince'] as String,
+      ratingAvg: (data['ratingAvg'] as num?)?.toDouble(),
+      ratingCount: (data['ratingCount'] as num).toInt(),
+      verifications: _asJsonList(data['verifications']).map<VerificationType>((Object? item0) => VerificationType.fromJson(item0)).toList(growable: false),
+    );
+  }
+
+  final String? avatarUrl;
+  final String displayName;
+  final String id;
+  final bool isProSeller;
+  final String memberSince;
+  final double? ratingAvg;
+  final int ratingCount;
+  final List<VerificationType> verifications;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'avatarUrl': avatarUrl,
+    'displayName': displayName,
+    'id': id,
+    'isProSeller': isProSeller,
+    'memberSince': memberSince,
+    'ratingAvg': ratingAvg,
+    'ratingCount': ratingCount,
+    'verifications': verifications.map<String>((VerificationType item0) => item0.toJson()).toList(growable: false),
+  };
+
+  PublicListingSellerDto copyWith({
+    Object? avatarUrl = _unset,
+    String? displayName,
+    String? id,
+    bool? isProSeller,
+    String? memberSince,
+    Object? ratingAvg = _unset,
+    int? ratingCount,
+    List<VerificationType>? verifications,
+  }) => PublicListingSellerDto(
+    avatarUrl: identical(avatarUrl, _unset) ? this.avatarUrl : avatarUrl as String?,
+    displayName: displayName ?? this.displayName,
+    id: id ?? this.id,
+    isProSeller: isProSeller ?? this.isProSeller,
+    memberSince: memberSince ?? this.memberSince,
+    ratingAvg: identical(ratingAvg, _unset) ? this.ratingAvg : ratingAvg as double?,
+    ratingCount: ratingCount ?? this.ratingCount,
+    verifications: verifications ?? this.verifications,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PublicListingSellerDto &&
+          other.avatarUrl == avatarUrl &&
+          other.displayName == displayName &&
+          other.id == id &&
+          other.isProSeller == isProSeller &&
+          other.memberSince == memberSince &&
+          other.ratingAvg == ratingAvg &&
+          other.ratingCount == ratingCount &&
+          _deepEquals.equals(other.verifications, verifications));
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    avatarUrl,
+    displayName,
+    id,
+    isProSeller,
+    memberSince,
+    ratingAvg,
+    ratingCount,
+    _deepEquals.hash(verifications),
+  ]);
+
+  @override
+  String toString() => 'PublicListingSellerDto(avatarUrl: $avatarUrl, displayName: $displayName, id: $id, isProSeller: $isProSeller, memberSince: $memberSince, ratingAvg: $ratingAvg, ratingCount: $ratingCount, verifications: $verifications)';
+}
+
+@immutable
+class PublicListingsResponse {
+  const PublicListingsResponse({
+    required this.items,
+    required this.pagination,
+  });
+
+  factory PublicListingsResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return PublicListingsResponse(
+      items: _asJsonList(data['items']).map<PublicListingDto>((Object? item0) => PublicListingDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+      pagination: PaginationMeta.fromJson(_asJsonMap(data['pagination'])),
+    );
+  }
+
+  final List<PublicListingDto> items;
+  final PaginationMeta pagination;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'items': items.map<Map<String, dynamic>>((PublicListingDto item0) => item0.toJson()).toList(growable: false),
+    'pagination': pagination.toJson(),
+  };
+
+  PublicListingsResponse copyWith({
+    List<PublicListingDto>? items,
+    PaginationMeta? pagination,
+  }) => PublicListingsResponse(
+    items: items ?? this.items,
+    pagination: pagination ?? this.pagination,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PublicListingsResponse &&
+          _deepEquals.equals(other.items, items) &&
+          other.pagination == pagination);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(items),
+    pagination,
+  ]);
+
+  @override
+  String toString() => 'PublicListingsResponse(items: $items, pagination: $pagination)';
 }
 
 @immutable
@@ -9983,6 +19339,71 @@ class PublishListingBody {
 
   @override
   String toString() => 'PublishListingBody(acceptWarnings: $acceptWarnings, expectedVersion: $expectedVersion)';
+}
+
+@immutable
+class QuestionAuthorSummaryDto {
+  const QuestionAuthorSummaryDto({
+    this.avatarUrl,
+    required this.displayName,
+    required this.id,
+    required this.verifications,
+  });
+
+  factory QuestionAuthorSummaryDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return QuestionAuthorSummaryDto(
+      avatarUrl: data['avatarUrl'] as String?,
+      displayName: data['displayName'] as String,
+      id: data['id'] as String,
+      verifications: _asJsonList(data['verifications']).map<VerificationType>((Object? item0) => VerificationType.fromJson(item0)).toList(growable: false),
+    );
+  }
+
+  final String? avatarUrl;
+  final String displayName;
+  final String id;
+  final List<VerificationType> verifications;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'avatarUrl': avatarUrl,
+    'displayName': displayName,
+    'id': id,
+    'verifications': verifications.map<String>((VerificationType item0) => item0.toJson()).toList(growable: false),
+  };
+
+  QuestionAuthorSummaryDto copyWith({
+    Object? avatarUrl = _unset,
+    String? displayName,
+    String? id,
+    List<VerificationType>? verifications,
+  }) => QuestionAuthorSummaryDto(
+    avatarUrl: identical(avatarUrl, _unset) ? this.avatarUrl : avatarUrl as String?,
+    displayName: displayName ?? this.displayName,
+    id: id ?? this.id,
+    verifications: verifications ?? this.verifications,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is QuestionAuthorSummaryDto &&
+          other.avatarUrl == avatarUrl &&
+          other.displayName == displayName &&
+          other.id == id &&
+          _deepEquals.equals(other.verifications, verifications));
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    avatarUrl,
+    displayName,
+    id,
+    _deepEquals.hash(verifications),
+  ]);
+
+  @override
+  String toString() => 'QuestionAuthorSummaryDto(avatarUrl: $avatarUrl, displayName: $displayName, id: $id, verifications: $verifications)';
 }
 
 @immutable
@@ -10345,6 +19766,63 @@ class RefreshResponse {
 }
 
 @immutable
+class RefundReservationRequest {
+  const RefundReservationRequest({
+    this.expectedVersion,
+    this.notes,
+    required this.reason,
+  });
+
+  factory RefundReservationRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return RefundReservationRequest(
+      expectedVersion: (data['expectedVersion'] as num?)?.toInt(),
+      notes: data['notes'] as String?,
+      reason: ReservationRefundReason.fromJson(data['reason']),
+    );
+  }
+
+  final int? expectedVersion;
+  final String? notes;
+  final ReservationRefundReason reason;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (expectedVersion != null) 'expectedVersion': expectedVersion,
+    if (notes != null) 'notes': notes,
+    'reason': reason.toJson(),
+  };
+
+  RefundReservationRequest copyWith({
+    Object? expectedVersion = _unset,
+    Object? notes = _unset,
+    ReservationRefundReason? reason,
+  }) => RefundReservationRequest(
+    expectedVersion: identical(expectedVersion, _unset) ? this.expectedVersion : expectedVersion as int?,
+    notes: identical(notes, _unset) ? this.notes : notes as String?,
+    reason: reason ?? this.reason,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RefundReservationRequest &&
+          other.expectedVersion == expectedVersion &&
+          other.notes == notes &&
+          other.reason == reason);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    expectedVersion,
+    notes,
+    reason,
+  ]);
+
+  @override
+  String toString() => 'RefundReservationRequest(expectedVersion: $expectedVersion, notes: $notes, reason: $reason)';
+}
+
+@immutable
 class RegisterDeviceBody {
   const RegisterDeviceBody({
     required this.appVersion,
@@ -10415,6 +19893,104 @@ class RegisterDeviceBody {
 
   @override
   String toString() => 'RegisterDeviceBody(appVersion: $appVersion, deviceId: $deviceId, locale: $locale, platform: $platform, pushToken: $pushToken)';
+}
+
+@immutable
+class RejectAgentActionRequest {
+  const RejectAgentActionRequest({
+    this.reason,
+  });
+
+  factory RejectAgentActionRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return RejectAgentActionRequest(
+      reason: data['reason'] as String?,
+    );
+  }
+
+  final String? reason;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (reason != null) 'reason': reason,
+  };
+
+  RejectAgentActionRequest copyWith({
+    Object? reason = _unset,
+  }) => RejectAgentActionRequest(
+    reason: identical(reason, _unset) ? this.reason : reason as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RejectAgentActionRequest &&
+          other.reason == reason);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    reason,
+  ]);
+
+  @override
+  String toString() => 'RejectAgentActionRequest(reason: $reason)';
+}
+
+@immutable
+class ReleaseReservationRequest {
+  const ReleaseReservationRequest({
+    this.expectedVersion,
+    required this.handoverConfirmationCode,
+    this.notes,
+  });
+
+  factory ReleaseReservationRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return ReleaseReservationRequest(
+      expectedVersion: (data['expectedVersion'] as num?)?.toInt(),
+      handoverConfirmationCode: data['handoverConfirmationCode'] as String,
+      notes: data['notes'] as String?,
+    );
+  }
+
+  final int? expectedVersion;
+  final String handoverConfirmationCode;
+  final String? notes;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (expectedVersion != null) 'expectedVersion': expectedVersion,
+    'handoverConfirmationCode': handoverConfirmationCode,
+    if (notes != null) 'notes': notes,
+  };
+
+  ReleaseReservationRequest copyWith({
+    Object? expectedVersion = _unset,
+    String? handoverConfirmationCode,
+    Object? notes = _unset,
+  }) => ReleaseReservationRequest(
+    expectedVersion: identical(expectedVersion, _unset) ? this.expectedVersion : expectedVersion as int?,
+    handoverConfirmationCode: handoverConfirmationCode ?? this.handoverConfirmationCode,
+    notes: identical(notes, _unset) ? this.notes : notes as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReleaseReservationRequest &&
+          other.expectedVersion == expectedVersion &&
+          other.handoverConfirmationCode == handoverConfirmationCode &&
+          other.notes == notes);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    expectedVersion,
+    handoverConfirmationCode,
+    notes,
+  ]);
+
+  @override
+  String toString() => 'ReleaseReservationRequest(expectedVersion: $expectedVersion, handoverConfirmationCode: $handoverConfirmationCode, notes: $notes)';
 }
 
 @immutable
@@ -10537,6 +20113,280 @@ class ReportDto {
 
   @override
   String toString() => 'ReportDto(createdAt: $createdAt, reason: $reason, reportId: $reportId, status: $status, targetId: $targetId, targetType: $targetType)';
+}
+
+@immutable
+class RescheduleVisitRequest {
+  const RescheduleVisitRequest({
+    this.customLocation,
+    this.expectedVersion,
+    this.notes,
+    this.safeMeetSpotId,
+    required this.scheduledAt,
+  });
+
+  factory RescheduleVisitRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return RescheduleVisitRequest(
+      customLocation: data['customLocation'] == null ? null : VisitCustomLocationDto.fromJson(_asJsonMap(data['customLocation'])),
+      expectedVersion: (data['expectedVersion'] as num?)?.toInt(),
+      notes: data['notes'] as String?,
+      safeMeetSpotId: data['safeMeetSpotId'] as String?,
+      scheduledAt: data['scheduledAt'] as String,
+    );
+  }
+
+  final VisitCustomLocationDto? customLocation;
+  final int? expectedVersion;
+  final String? notes;
+  final String? safeMeetSpotId;
+  final String scheduledAt;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (customLocation != null) 'customLocation': customLocation!.toJson(),
+    if (expectedVersion != null) 'expectedVersion': expectedVersion,
+    if (notes != null) 'notes': notes,
+    if (safeMeetSpotId != null) 'safeMeetSpotId': safeMeetSpotId,
+    'scheduledAt': scheduledAt,
+  };
+
+  RescheduleVisitRequest copyWith({
+    Object? customLocation = _unset,
+    Object? expectedVersion = _unset,
+    Object? notes = _unset,
+    Object? safeMeetSpotId = _unset,
+    String? scheduledAt,
+  }) => RescheduleVisitRequest(
+    customLocation: identical(customLocation, _unset) ? this.customLocation : customLocation as VisitCustomLocationDto?,
+    expectedVersion: identical(expectedVersion, _unset) ? this.expectedVersion : expectedVersion as int?,
+    notes: identical(notes, _unset) ? this.notes : notes as String?,
+    safeMeetSpotId: identical(safeMeetSpotId, _unset) ? this.safeMeetSpotId : safeMeetSpotId as String?,
+    scheduledAt: scheduledAt ?? this.scheduledAt,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RescheduleVisitRequest &&
+          other.customLocation == customLocation &&
+          other.expectedVersion == expectedVersion &&
+          other.notes == notes &&
+          other.safeMeetSpotId == safeMeetSpotId &&
+          other.scheduledAt == scheduledAt);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    customLocation,
+    expectedVersion,
+    notes,
+    safeMeetSpotId,
+    scheduledAt,
+  ]);
+
+  @override
+  String toString() => 'RescheduleVisitRequest(customLocation: $customLocation, expectedVersion: $expectedVersion, notes: $notes, safeMeetSpotId: $safeMeetSpotId, scheduledAt: $scheduledAt)';
+}
+
+@immutable
+class ReservationHoldDto {
+  const ReservationHoldDto({
+    required this.buyerId,
+    this.capturedAt,
+    this.checkoutUrl,
+    this.complianceGateEnabled = true,
+    required this.conversationId,
+    required this.createdAt,
+    this.currency = BoostCheckoutResponseCurrency.inr,
+    required this.expiresAt,
+    required this.holdAmountInr,
+    required this.id,
+    required this.listingId,
+    required this.listingPriceInr,
+    required this.provider,
+    this.providerEscrowRef,
+    this.providerOrderId,
+    this.refundReason,
+    this.refundedAt,
+    this.releasedAt,
+    required this.sellerId,
+    required this.status,
+    required this.updatedAt,
+  });
+
+  factory ReservationHoldDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return ReservationHoldDto(
+      buyerId: data['buyerId'] as String,
+      capturedAt: data['capturedAt'] as String?,
+      checkoutUrl: data['checkoutUrl'] as String?,
+      complianceGateEnabled: (data['complianceGateEnabled'] as bool?) ?? true,
+      conversationId: data['conversationId'] as String,
+      createdAt: data['createdAt'] as String,
+      currency: data['currency'] == null ? BoostCheckoutResponseCurrency.inr : BoostCheckoutResponseCurrency.fromJson(data['currency']),
+      expiresAt: data['expiresAt'] as String,
+      holdAmountInr: (data['holdAmountInr'] as num).toInt(),
+      id: data['id'] as String,
+      listingId: data['listingId'] as String,
+      listingPriceInr: (data['listingPriceInr'] as num).toInt(),
+      provider: PaymentProvider.fromJson(data['provider']),
+      providerEscrowRef: data['providerEscrowRef'] as String?,
+      providerOrderId: data['providerOrderId'] as String?,
+      refundReason: data['refundReason'] == null ? null : ReservationRefundReason.fromJson(data['refundReason']),
+      refundedAt: data['refundedAt'] as String?,
+      releasedAt: data['releasedAt'] as String?,
+      sellerId: data['sellerId'] as String,
+      status: ReservationHoldStatus.fromJson(data['status']),
+      updatedAt: data['updatedAt'] as String,
+    );
+  }
+
+  final String buyerId;
+  final String? capturedAt;
+  final String? checkoutUrl;
+  final bool complianceGateEnabled;
+  final String conversationId;
+  final String createdAt;
+  final BoostCheckoutResponseCurrency currency;
+  final String expiresAt;
+  final int holdAmountInr;
+  final String id;
+  final String listingId;
+  final int listingPriceInr;
+  final PaymentProvider provider;
+  final String? providerEscrowRef;
+  final String? providerOrderId;
+  final ReservationRefundReason? refundReason;
+  final String? refundedAt;
+  final String? releasedAt;
+  final String sellerId;
+  final ReservationHoldStatus status;
+  final String updatedAt;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'buyerId': buyerId,
+    if (capturedAt != null) 'capturedAt': capturedAt,
+    if (checkoutUrl != null) 'checkoutUrl': checkoutUrl,
+    'complianceGateEnabled': complianceGateEnabled,
+    'conversationId': conversationId,
+    'createdAt': createdAt,
+    'currency': currency.toJson(),
+    'expiresAt': expiresAt,
+    'holdAmountInr': holdAmountInr,
+    'id': id,
+    'listingId': listingId,
+    'listingPriceInr': listingPriceInr,
+    'provider': provider.toJson(),
+    if (providerEscrowRef != null) 'providerEscrowRef': providerEscrowRef,
+    if (providerOrderId != null) 'providerOrderId': providerOrderId,
+    if (refundReason != null) 'refundReason': refundReason!.toJson(),
+    if (refundedAt != null) 'refundedAt': refundedAt,
+    if (releasedAt != null) 'releasedAt': releasedAt,
+    'sellerId': sellerId,
+    'status': status.toJson(),
+    'updatedAt': updatedAt,
+  };
+
+  ReservationHoldDto copyWith({
+    String? buyerId,
+    Object? capturedAt = _unset,
+    Object? checkoutUrl = _unset,
+    bool? complianceGateEnabled,
+    String? conversationId,
+    String? createdAt,
+    BoostCheckoutResponseCurrency? currency,
+    String? expiresAt,
+    int? holdAmountInr,
+    String? id,
+    String? listingId,
+    int? listingPriceInr,
+    PaymentProvider? provider,
+    Object? providerEscrowRef = _unset,
+    Object? providerOrderId = _unset,
+    Object? refundReason = _unset,
+    Object? refundedAt = _unset,
+    Object? releasedAt = _unset,
+    String? sellerId,
+    ReservationHoldStatus? status,
+    String? updatedAt,
+  }) => ReservationHoldDto(
+    buyerId: buyerId ?? this.buyerId,
+    capturedAt: identical(capturedAt, _unset) ? this.capturedAt : capturedAt as String?,
+    checkoutUrl: identical(checkoutUrl, _unset) ? this.checkoutUrl : checkoutUrl as String?,
+    complianceGateEnabled: complianceGateEnabled ?? this.complianceGateEnabled,
+    conversationId: conversationId ?? this.conversationId,
+    createdAt: createdAt ?? this.createdAt,
+    currency: currency ?? this.currency,
+    expiresAt: expiresAt ?? this.expiresAt,
+    holdAmountInr: holdAmountInr ?? this.holdAmountInr,
+    id: id ?? this.id,
+    listingId: listingId ?? this.listingId,
+    listingPriceInr: listingPriceInr ?? this.listingPriceInr,
+    provider: provider ?? this.provider,
+    providerEscrowRef: identical(providerEscrowRef, _unset) ? this.providerEscrowRef : providerEscrowRef as String?,
+    providerOrderId: identical(providerOrderId, _unset) ? this.providerOrderId : providerOrderId as String?,
+    refundReason: identical(refundReason, _unset) ? this.refundReason : refundReason as ReservationRefundReason?,
+    refundedAt: identical(refundedAt, _unset) ? this.refundedAt : refundedAt as String?,
+    releasedAt: identical(releasedAt, _unset) ? this.releasedAt : releasedAt as String?,
+    sellerId: sellerId ?? this.sellerId,
+    status: status ?? this.status,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReservationHoldDto &&
+          other.buyerId == buyerId &&
+          other.capturedAt == capturedAt &&
+          other.checkoutUrl == checkoutUrl &&
+          other.complianceGateEnabled == complianceGateEnabled &&
+          other.conversationId == conversationId &&
+          other.createdAt == createdAt &&
+          other.currency == currency &&
+          other.expiresAt == expiresAt &&
+          other.holdAmountInr == holdAmountInr &&
+          other.id == id &&
+          other.listingId == listingId &&
+          other.listingPriceInr == listingPriceInr &&
+          other.provider == provider &&
+          other.providerEscrowRef == providerEscrowRef &&
+          other.providerOrderId == providerOrderId &&
+          other.refundReason == refundReason &&
+          other.refundedAt == refundedAt &&
+          other.releasedAt == releasedAt &&
+          other.sellerId == sellerId &&
+          other.status == status &&
+          other.updatedAt == updatedAt);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    buyerId,
+    capturedAt,
+    checkoutUrl,
+    complianceGateEnabled,
+    conversationId,
+    createdAt,
+    currency,
+    expiresAt,
+    holdAmountInr,
+    id,
+    listingId,
+    listingPriceInr,
+    provider,
+    providerEscrowRef,
+    providerOrderId,
+    refundReason,
+    refundedAt,
+    releasedAt,
+    sellerId,
+    status,
+    updatedAt,
+  ]);
+
+  @override
+  String toString() => 'ReservationHoldDto(buyerId: $buyerId, capturedAt: $capturedAt, checkoutUrl: $checkoutUrl, complianceGateEnabled: $complianceGateEnabled, conversationId: $conversationId, createdAt: $createdAt, currency: $currency, expiresAt: $expiresAt, holdAmountInr: $holdAmountInr, id: $id, listingId: $listingId, listingPriceInr: $listingPriceInr, provider: $provider, providerEscrowRef: $providerEscrowRef, providerOrderId: $providerOrderId, refundReason: $refundReason, refundedAt: $refundedAt, releasedAt: $releasedAt, sellerId: $sellerId, status: $status, updatedAt: $updatedAt)';
 }
 
 @immutable
@@ -10736,6 +20586,192 @@ class RevokePatTokenResponse {
 }
 
 @immutable
+class RevokePublicApiKeyResponse {
+  const RevokePublicApiKeyResponse({
+    required this.id,
+    required this.revoked,
+    required this.revokedAt,
+  });
+
+  factory RevokePublicApiKeyResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return RevokePublicApiKeyResponse(
+      id: data['id'] as String,
+      revoked: data['revoked'] as bool,
+      revokedAt: data['revokedAt'] as String,
+    );
+  }
+
+  final String id;
+  final bool revoked;
+  final String revokedAt;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'id': id,
+    'revoked': revoked,
+    'revokedAt': revokedAt,
+  };
+
+  RevokePublicApiKeyResponse copyWith({
+    String? id,
+    bool? revoked,
+    String? revokedAt,
+  }) => RevokePublicApiKeyResponse(
+    id: id ?? this.id,
+    revoked: revoked ?? this.revoked,
+    revokedAt: revokedAt ?? this.revokedAt,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RevokePublicApiKeyResponse &&
+          other.id == id &&
+          other.revoked == revoked &&
+          other.revokedAt == revokedAt);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    id,
+    revoked,
+    revokedAt,
+  ]);
+
+  @override
+  String toString() => 'RevokePublicApiKeyResponse(id: $id, revoked: $revoked, revokedAt: $revokedAt)';
+}
+
+@immutable
+class SafeMeetSpotDto {
+  const SafeMeetSpotDto({
+    required this.address,
+    this.distanceMeters,
+    this.enabled = true,
+    this.hasCctv = true,
+    this.hoursNote,
+    required this.id,
+    this.is24Hours = false,
+    this.localityId,
+    required this.name,
+    required this.names,
+    required this.point,
+    required this.spotType,
+  });
+
+  factory SafeMeetSpotDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return SafeMeetSpotDto(
+      address: data['address'] as String,
+      distanceMeters: (data['distanceMeters'] as num?)?.toInt(),
+      enabled: (data['enabled'] as bool?) ?? true,
+      hasCctv: (data['hasCctv'] as bool?) ?? true,
+      hoursNote: data['hoursNote'] as String?,
+      id: data['id'] as String,
+      is24Hours: (data['is24Hours'] as bool?) ?? false,
+      localityId: data['localityId'] as String?,
+      name: data['name'] as String,
+      names: LocalizedText.fromJson(_asJsonMap(data['names'])),
+      point: GeoPoint.fromJson(_asJsonMap(data['point'])),
+      spotType: SafeMeetSpotType.fromJson(data['spotType']),
+    );
+  }
+
+  final String address;
+  final int? distanceMeters;
+  final bool enabled;
+  final bool hasCctv;
+  final String? hoursNote;
+  final String id;
+  final bool is24Hours;
+  final String? localityId;
+  final String name;
+  final LocalizedText names;
+  final GeoPoint point;
+  final SafeMeetSpotType spotType;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'address': address,
+    if (distanceMeters != null) 'distanceMeters': distanceMeters,
+    'enabled': enabled,
+    'hasCctv': hasCctv,
+    if (hoursNote != null) 'hoursNote': hoursNote,
+    'id': id,
+    'is24Hours': is24Hours,
+    if (localityId != null) 'localityId': localityId,
+    'name': name,
+    'names': names.toJson(),
+    'point': point.toJson(),
+    'spotType': spotType.toJson(),
+  };
+
+  SafeMeetSpotDto copyWith({
+    String? address,
+    Object? distanceMeters = _unset,
+    bool? enabled,
+    bool? hasCctv,
+    Object? hoursNote = _unset,
+    String? id,
+    bool? is24Hours,
+    Object? localityId = _unset,
+    String? name,
+    LocalizedText? names,
+    GeoPoint? point,
+    SafeMeetSpotType? spotType,
+  }) => SafeMeetSpotDto(
+    address: address ?? this.address,
+    distanceMeters: identical(distanceMeters, _unset) ? this.distanceMeters : distanceMeters as int?,
+    enabled: enabled ?? this.enabled,
+    hasCctv: hasCctv ?? this.hasCctv,
+    hoursNote: identical(hoursNote, _unset) ? this.hoursNote : hoursNote as String?,
+    id: id ?? this.id,
+    is24Hours: is24Hours ?? this.is24Hours,
+    localityId: identical(localityId, _unset) ? this.localityId : localityId as String?,
+    name: name ?? this.name,
+    names: names ?? this.names,
+    point: point ?? this.point,
+    spotType: spotType ?? this.spotType,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SafeMeetSpotDto &&
+          other.address == address &&
+          other.distanceMeters == distanceMeters &&
+          other.enabled == enabled &&
+          other.hasCctv == hasCctv &&
+          other.hoursNote == hoursNote &&
+          other.id == id &&
+          other.is24Hours == is24Hours &&
+          other.localityId == localityId &&
+          other.name == name &&
+          other.names == names &&
+          other.point == point &&
+          other.spotType == spotType);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    address,
+    distanceMeters,
+    enabled,
+    hasCctv,
+    hoursNote,
+    id,
+    is24Hours,
+    localityId,
+    name,
+    names,
+    point,
+    spotType,
+  ]);
+
+  @override
+  String toString() => 'SafeMeetSpotDto(address: $address, distanceMeters: $distanceMeters, enabled: $enabled, hasCctv: $hasCctv, hoursNote: $hoursNote, id: $id, is24Hours: $is24Hours, localityId: $localityId, name: $name, names: $names, point: $point, spotType: $spotType)';
+}
+
+@immutable
 class SafeMeetSpotSummaryDto {
   const SafeMeetSpotSummaryDto({
     required this.address,
@@ -10830,6 +20866,47 @@ class SafeMeetSpotSummaryDto {
 
   @override
   String toString() => 'SafeMeetSpotSummaryDto(address: $address, category: $category, distanceMeters: $distanceMeters, hoursNote: $hoursNote, id: $id, name: $name, names: $names, point: $point)';
+}
+
+@immutable
+class SafeMeetSpotsResponse {
+  const SafeMeetSpotsResponse({
+    required this.items,
+  });
+
+  factory SafeMeetSpotsResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return SafeMeetSpotsResponse(
+      items: _asJsonList(data['items']).map<SafeMeetSpotDto>((Object? item0) => SafeMeetSpotDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+    );
+  }
+
+  final List<SafeMeetSpotDto> items;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'items': items.map<Map<String, dynamic>>((SafeMeetSpotDto item0) => item0.toJson()).toList(growable: false),
+  };
+
+  SafeMeetSpotsResponse copyWith({
+    List<SafeMeetSpotDto>? items,
+  }) => SafeMeetSpotsResponse(
+    items: items ?? this.items,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SafeMeetSpotsResponse &&
+          _deepEquals.equals(other.items, items));
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(items),
+  ]);
+
+  @override
+  String toString() => 'SafeMeetSpotsResponse(items: $items)';
 }
 
 @immutable
@@ -11121,6 +21198,281 @@ class SearchListingsResponse {
 
   @override
   String toString() => 'SearchListingsResponse(data: $data, meta: $meta)';
+}
+
+@immutable
+class SellerFunnelAnalyticsDto {
+  const SellerFunnelAnalyticsDto({
+    this.activeListingsLimit,
+    this.activeListingsUsed,
+    required this.chats,
+    this.conversionRates,
+    this.dailySeries = const <SellerFunnelDailyPointDto>[],
+    required this.deals,
+    required this.generatedAt,
+    this.mode,
+    required this.offers,
+    required this.saves,
+    required this.views,
+    required this.window,
+  });
+
+  factory SellerFunnelAnalyticsDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return SellerFunnelAnalyticsDto(
+      activeListingsLimit: (data['activeListingsLimit'] as num?)?.toInt(),
+      activeListingsUsed: (data['activeListingsUsed'] as num?)?.toInt(),
+      chats: (data['chats'] as num).toInt(),
+      conversionRates: data['conversionRates'] == null ? null : SellerFunnelConversionRatesDto.fromJson(_asJsonMap(data['conversionRates'])),
+      dailySeries: data['dailySeries'] == null ? const <SellerFunnelDailyPointDto>[] : _asJsonList(data['dailySeries']).map<SellerFunnelDailyPointDto>((Object? item0) => SellerFunnelDailyPointDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+      deals: (data['deals'] as num).toInt(),
+      generatedAt: data['generatedAt'] as String,
+      mode: data['mode'] == null ? null : ModeKey.fromJson(data['mode']),
+      offers: (data['offers'] as num).toInt(),
+      saves: (data['saves'] as num).toInt(),
+      views: (data['views'] as num).toInt(),
+      window: SellerAnalyticsWindow.fromJson(data['window']),
+    );
+  }
+
+  final int? activeListingsLimit;
+  final int? activeListingsUsed;
+  final int chats;
+  final SellerFunnelConversionRatesDto? conversionRates;
+  final List<SellerFunnelDailyPointDto> dailySeries;
+  final int deals;
+  final String generatedAt;
+  final ModeKey? mode;
+  final int offers;
+  final int saves;
+  final int views;
+  final SellerAnalyticsWindow window;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (activeListingsLimit != null) 'activeListingsLimit': activeListingsLimit,
+    if (activeListingsUsed != null) 'activeListingsUsed': activeListingsUsed,
+    'chats': chats,
+    if (conversionRates != null) 'conversionRates': conversionRates!.toJson(),
+    'dailySeries': dailySeries.map<Map<String, dynamic>>((SellerFunnelDailyPointDto item0) => item0.toJson()).toList(growable: false),
+    'deals': deals,
+    'generatedAt': generatedAt,
+    if (mode != null) 'mode': mode!.toJson(),
+    'offers': offers,
+    'saves': saves,
+    'views': views,
+    'window': window.toJson(),
+  };
+
+  SellerFunnelAnalyticsDto copyWith({
+    Object? activeListingsLimit = _unset,
+    Object? activeListingsUsed = _unset,
+    int? chats,
+    Object? conversionRates = _unset,
+    List<SellerFunnelDailyPointDto>? dailySeries,
+    int? deals,
+    String? generatedAt,
+    Object? mode = _unset,
+    int? offers,
+    int? saves,
+    int? views,
+    SellerAnalyticsWindow? window,
+  }) => SellerFunnelAnalyticsDto(
+    activeListingsLimit: identical(activeListingsLimit, _unset) ? this.activeListingsLimit : activeListingsLimit as int?,
+    activeListingsUsed: identical(activeListingsUsed, _unset) ? this.activeListingsUsed : activeListingsUsed as int?,
+    chats: chats ?? this.chats,
+    conversionRates: identical(conversionRates, _unset) ? this.conversionRates : conversionRates as SellerFunnelConversionRatesDto?,
+    dailySeries: dailySeries ?? this.dailySeries,
+    deals: deals ?? this.deals,
+    generatedAt: generatedAt ?? this.generatedAt,
+    mode: identical(mode, _unset) ? this.mode : mode as ModeKey?,
+    offers: offers ?? this.offers,
+    saves: saves ?? this.saves,
+    views: views ?? this.views,
+    window: window ?? this.window,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SellerFunnelAnalyticsDto &&
+          other.activeListingsLimit == activeListingsLimit &&
+          other.activeListingsUsed == activeListingsUsed &&
+          other.chats == chats &&
+          other.conversionRates == conversionRates &&
+          _deepEquals.equals(other.dailySeries, dailySeries) &&
+          other.deals == deals &&
+          other.generatedAt == generatedAt &&
+          other.mode == mode &&
+          other.offers == offers &&
+          other.saves == saves &&
+          other.views == views &&
+          other.window == window);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    activeListingsLimit,
+    activeListingsUsed,
+    chats,
+    conversionRates,
+    _deepEquals.hash(dailySeries),
+    deals,
+    generatedAt,
+    mode,
+    offers,
+    saves,
+    views,
+    window,
+  ]);
+
+  @override
+  String toString() => 'SellerFunnelAnalyticsDto(activeListingsLimit: $activeListingsLimit, activeListingsUsed: $activeListingsUsed, chats: $chats, conversionRates: $conversionRates, dailySeries: $dailySeries, deals: $deals, generatedAt: $generatedAt, mode: $mode, offers: $offers, saves: $saves, views: $views, window: $window)';
+}
+
+@immutable
+class SellerFunnelConversionRatesDto {
+  const SellerFunnelConversionRatesDto({
+    required this.chatToOfferPct,
+    required this.offerToDealPct,
+    required this.viewToChatPct,
+    required this.viewToSavePct,
+  });
+
+  factory SellerFunnelConversionRatesDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return SellerFunnelConversionRatesDto(
+      chatToOfferPct: (data['chatToOfferPct'] as num).toDouble(),
+      offerToDealPct: (data['offerToDealPct'] as num).toDouble(),
+      viewToChatPct: (data['viewToChatPct'] as num).toDouble(),
+      viewToSavePct: (data['viewToSavePct'] as num).toDouble(),
+    );
+  }
+
+  final double chatToOfferPct;
+  final double offerToDealPct;
+  final double viewToChatPct;
+  final double viewToSavePct;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'chatToOfferPct': chatToOfferPct,
+    'offerToDealPct': offerToDealPct,
+    'viewToChatPct': viewToChatPct,
+    'viewToSavePct': viewToSavePct,
+  };
+
+  SellerFunnelConversionRatesDto copyWith({
+    double? chatToOfferPct,
+    double? offerToDealPct,
+    double? viewToChatPct,
+    double? viewToSavePct,
+  }) => SellerFunnelConversionRatesDto(
+    chatToOfferPct: chatToOfferPct ?? this.chatToOfferPct,
+    offerToDealPct: offerToDealPct ?? this.offerToDealPct,
+    viewToChatPct: viewToChatPct ?? this.viewToChatPct,
+    viewToSavePct: viewToSavePct ?? this.viewToSavePct,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SellerFunnelConversionRatesDto &&
+          other.chatToOfferPct == chatToOfferPct &&
+          other.offerToDealPct == offerToDealPct &&
+          other.viewToChatPct == viewToChatPct &&
+          other.viewToSavePct == viewToSavePct);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    chatToOfferPct,
+    offerToDealPct,
+    viewToChatPct,
+    viewToSavePct,
+  ]);
+
+  @override
+  String toString() => 'SellerFunnelConversionRatesDto(chatToOfferPct: $chatToOfferPct, offerToDealPct: $offerToDealPct, viewToChatPct: $viewToChatPct, viewToSavePct: $viewToSavePct)';
+}
+
+@immutable
+class SellerFunnelDailyPointDto {
+  const SellerFunnelDailyPointDto({
+    required this.chats,
+    required this.date,
+    required this.deals,
+    required this.offers,
+    required this.saves,
+    required this.views,
+  });
+
+  factory SellerFunnelDailyPointDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return SellerFunnelDailyPointDto(
+      chats: (data['chats'] as num).toInt(),
+      date: data['date'] as String,
+      deals: (data['deals'] as num).toInt(),
+      offers: (data['offers'] as num).toInt(),
+      saves: (data['saves'] as num).toInt(),
+      views: (data['views'] as num).toInt(),
+    );
+  }
+
+  final int chats;
+  final String date;
+  final int deals;
+  final int offers;
+  final int saves;
+  final int views;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'chats': chats,
+    'date': date,
+    'deals': deals,
+    'offers': offers,
+    'saves': saves,
+    'views': views,
+  };
+
+  SellerFunnelDailyPointDto copyWith({
+    int? chats,
+    String? date,
+    int? deals,
+    int? offers,
+    int? saves,
+    int? views,
+  }) => SellerFunnelDailyPointDto(
+    chats: chats ?? this.chats,
+    date: date ?? this.date,
+    deals: deals ?? this.deals,
+    offers: offers ?? this.offers,
+    saves: saves ?? this.saves,
+    views: views ?? this.views,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SellerFunnelDailyPointDto &&
+          other.chats == chats &&
+          other.date == date &&
+          other.deals == deals &&
+          other.offers == offers &&
+          other.saves == saves &&
+          other.views == views);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    chats,
+    date,
+    deals,
+    offers,
+    saves,
+    views,
+  ]);
+
+  @override
+  String toString() => 'SellerFunnelDailyPointDto(chats: $chats, date: $date, deals: $deals, offers: $offers, saves: $saves, views: $views)';
 }
 
 @immutable
@@ -11748,6 +22100,168 @@ class UnreadCountDto {
 }
 
 @immutable
+class UpdateAdminLocalityBody {
+  const UpdateAdminLocalityBody({
+    this.aliases,
+    this.boundary,
+    this.center,
+    this.defaultRadiusKm,
+    this.defaultRadiusM,
+    this.enabledForSelling,
+    this.isServiceActive,
+    this.launchPhase,
+    this.names,
+  });
+
+  factory UpdateAdminLocalityBody.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return UpdateAdminLocalityBody(
+      aliases: data['aliases'] == null ? null : _asJsonList(data['aliases']).map<String>((Object? item0) => item0 as String).toList(growable: false),
+      boundary: data['boundary'] == null ? null : GeoPolygon.fromJson(_asJsonMap(data['boundary'])),
+      center: data['center'] == null ? null : GeoPoint.fromJson(_asJsonMap(data['center'])),
+      defaultRadiusKm: (data['defaultRadiusKm'] as num?)?.toDouble(),
+      defaultRadiusM: (data['defaultRadiusM'] as num?)?.toInt(),
+      enabledForSelling: data['enabledForSelling'] as bool?,
+      isServiceActive: data['isServiceActive'] as bool?,
+      launchPhase: (data['launchPhase'] as num?)?.toInt(),
+      names: data['names'] == null ? null : LocalizedText.fromJson(_asJsonMap(data['names'])),
+    );
+  }
+
+  final List<String>? aliases;
+  final GeoPolygon? boundary;
+  final GeoPoint? center;
+  final double? defaultRadiusKm;
+  final int? defaultRadiusM;
+  final bool? enabledForSelling;
+  final bool? isServiceActive;
+  final int? launchPhase;
+  final LocalizedText? names;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (aliases != null) 'aliases': aliases,
+    if (boundary != null) 'boundary': boundary!.toJson(),
+    if (center != null) 'center': center!.toJson(),
+    if (defaultRadiusKm != null) 'defaultRadiusKm': defaultRadiusKm,
+    if (defaultRadiusM != null) 'defaultRadiusM': defaultRadiusM,
+    if (enabledForSelling != null) 'enabledForSelling': enabledForSelling,
+    if (isServiceActive != null) 'isServiceActive': isServiceActive,
+    if (launchPhase != null) 'launchPhase': launchPhase,
+    if (names != null) 'names': names!.toJson(),
+  };
+
+  UpdateAdminLocalityBody copyWith({
+    Object? aliases = _unset,
+    Object? boundary = _unset,
+    Object? center = _unset,
+    Object? defaultRadiusKm = _unset,
+    Object? defaultRadiusM = _unset,
+    Object? enabledForSelling = _unset,
+    Object? isServiceActive = _unset,
+    Object? launchPhase = _unset,
+    Object? names = _unset,
+  }) => UpdateAdminLocalityBody(
+    aliases: identical(aliases, _unset) ? this.aliases : aliases as List<String>?,
+    boundary: identical(boundary, _unset) ? this.boundary : boundary as GeoPolygon?,
+    center: identical(center, _unset) ? this.center : center as GeoPoint?,
+    defaultRadiusKm: identical(defaultRadiusKm, _unset) ? this.defaultRadiusKm : defaultRadiusKm as double?,
+    defaultRadiusM: identical(defaultRadiusM, _unset) ? this.defaultRadiusM : defaultRadiusM as int?,
+    enabledForSelling: identical(enabledForSelling, _unset) ? this.enabledForSelling : enabledForSelling as bool?,
+    isServiceActive: identical(isServiceActive, _unset) ? this.isServiceActive : isServiceActive as bool?,
+    launchPhase: identical(launchPhase, _unset) ? this.launchPhase : launchPhase as int?,
+    names: identical(names, _unset) ? this.names : names as LocalizedText?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UpdateAdminLocalityBody &&
+          _deepEquals.equals(other.aliases, aliases) &&
+          other.boundary == boundary &&
+          other.center == center &&
+          other.defaultRadiusKm == defaultRadiusKm &&
+          other.defaultRadiusM == defaultRadiusM &&
+          other.enabledForSelling == enabledForSelling &&
+          other.isServiceActive == isServiceActive &&
+          other.launchPhase == launchPhase &&
+          other.names == names);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(aliases),
+    boundary,
+    center,
+    defaultRadiusKm,
+    defaultRadiusM,
+    enabledForSelling,
+    isServiceActive,
+    launchPhase,
+    names,
+  ]);
+
+  @override
+  String toString() => 'UpdateAdminLocalityBody(aliases: $aliases, boundary: $boundary, center: $center, defaultRadiusKm: $defaultRadiusKm, defaultRadiusM: $defaultRadiusM, enabledForSelling: $enabledForSelling, isServiceActive: $isServiceActive, launchPhase: $launchPhase, names: $names)';
+}
+
+@immutable
+class UpdateDealReviewRequest {
+  const UpdateDealReviewRequest({
+    this.comment,
+    this.rating,
+    this.tags,
+  });
+
+  factory UpdateDealReviewRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return UpdateDealReviewRequest(
+      comment: data['comment'] as String?,
+      rating: (data['rating'] as num?)?.toInt(),
+      tags: data['tags'] == null ? null : _asJsonList(data['tags']).map<DealReviewTag>((Object? item0) => DealReviewTag.fromJson(item0)).toList(growable: false),
+    );
+  }
+
+  final String? comment;
+  final int? rating;
+  final List<DealReviewTag>? tags;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (comment != null) 'comment': comment,
+    if (rating != null) 'rating': rating,
+    if (tags != null) 'tags': tags!.map<String>((DealReviewTag item0) => item0.toJson()).toList(growable: false),
+  };
+
+  UpdateDealReviewRequest copyWith({
+    Object? comment = _unset,
+    Object? rating = _unset,
+    Object? tags = _unset,
+  }) => UpdateDealReviewRequest(
+    comment: identical(comment, _unset) ? this.comment : comment as String?,
+    rating: identical(rating, _unset) ? this.rating : rating as int?,
+    tags: identical(tags, _unset) ? this.tags : tags as List<DealReviewTag>?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UpdateDealReviewRequest &&
+          other.comment == comment &&
+          other.rating == rating &&
+          _deepEquals.equals(other.tags, tags));
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    comment,
+    rating,
+    _deepEquals.hash(tags),
+  ]);
+
+  @override
+  String toString() => 'UpdateDealReviewRequest(comment: $comment, rating: $rating, tags: $tags)';
+}
+
+@immutable
 class UpdateListingBody {
   const UpdateListingBody({
     this.attributes,
@@ -12160,6 +22674,55 @@ class UpdateSavedSearchBody {
 }
 
 @immutable
+class UpsertMcpClientPolicyRequest {
+  const UpsertMcpClientPolicyRequest({
+    required this.defaultRule,
+    this.kindOverrides,
+  });
+
+  factory UpsertMcpClientPolicyRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return UpsertMcpClientPolicyRequest(
+      defaultRule: McpClientApprovalRule.fromJson(data['defaultRule']),
+      kindOverrides: data['kindOverrides'] == null ? null : McpClientPolicyDtoKindOverrides.fromJson(_asJsonMap(data['kindOverrides'])),
+    );
+  }
+
+  final McpClientApprovalRule defaultRule;
+  final McpClientPolicyDtoKindOverrides? kindOverrides;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'defaultRule': defaultRule.toJson(),
+    if (kindOverrides != null) 'kindOverrides': kindOverrides!.toJson(),
+  };
+
+  UpsertMcpClientPolicyRequest copyWith({
+    McpClientApprovalRule? defaultRule,
+    Object? kindOverrides = _unset,
+  }) => UpsertMcpClientPolicyRequest(
+    defaultRule: defaultRule ?? this.defaultRule,
+    kindOverrides: identical(kindOverrides, _unset) ? this.kindOverrides : kindOverrides as McpClientPolicyDtoKindOverrides?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UpsertMcpClientPolicyRequest &&
+          other.defaultRule == defaultRule &&
+          other.kindOverrides == kindOverrides);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    defaultRule,
+    kindOverrides,
+  ]);
+
+  @override
+  String toString() => 'UpsertMcpClientPolicyRequest(defaultRule: $defaultRule, kindOverrides: $kindOverrides)';
+}
+
+@immutable
 class UserDeviceDto {
   const UserDeviceDto({
     this.appVersion,
@@ -12540,6 +23103,71 @@ class UserQuotasDto {
 }
 
 @immutable
+class UserReviewsListResponse {
+  const UserReviewsListResponse({
+    required this.items,
+    required this.pagination,
+    this.ratingAvg,
+    required this.ratingCount,
+  });
+
+  factory UserReviewsListResponse.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return UserReviewsListResponse(
+      items: _asJsonList(data['items']).map<DealReviewDto>((Object? item0) => DealReviewDto.fromJson(_asJsonMap(item0))).toList(growable: false),
+      pagination: PaginationMeta.fromJson(_asJsonMap(data['pagination'])),
+      ratingAvg: (data['ratingAvg'] as num?)?.toDouble(),
+      ratingCount: (data['ratingCount'] as num).toInt(),
+    );
+  }
+
+  final List<DealReviewDto> items;
+  final PaginationMeta pagination;
+  final double? ratingAvg;
+  final int ratingCount;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'items': items.map<Map<String, dynamic>>((DealReviewDto item0) => item0.toJson()).toList(growable: false),
+    'pagination': pagination.toJson(),
+    'ratingAvg': ratingAvg,
+    'ratingCount': ratingCount,
+  };
+
+  UserReviewsListResponse copyWith({
+    List<DealReviewDto>? items,
+    PaginationMeta? pagination,
+    Object? ratingAvg = _unset,
+    int? ratingCount,
+  }) => UserReviewsListResponse(
+    items: items ?? this.items,
+    pagination: pagination ?? this.pagination,
+    ratingAvg: identical(ratingAvg, _unset) ? this.ratingAvg : ratingAvg as double?,
+    ratingCount: ratingCount ?? this.ratingCount,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UserReviewsListResponse &&
+          _deepEquals.equals(other.items, items) &&
+          other.pagination == pagination &&
+          other.ratingAvg == ratingAvg &&
+          other.ratingCount == ratingCount);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    _deepEquals.hash(items),
+    pagination,
+    ratingAvg,
+    ratingCount,
+  ]);
+
+  @override
+  String toString() => 'UserReviewsListResponse(items: $items, pagination: $pagination, ratingAvg: $ratingAvg, ratingCount: $ratingCount)';
+}
+
+@immutable
 class UserVerificationRecordDto {
   const UserVerificationRecordDto({
     required this.status,
@@ -12732,6 +23360,175 @@ class VisitCustomLocationDto {
 
   @override
   String toString() => 'VisitCustomLocationDto(label: $label, point: $point)';
+}
+
+@immutable
+class VisitDto {
+  const VisitDto({
+    this.cancelledAt,
+    this.completedAt,
+    this.confirmedAt,
+    required this.conversationId,
+    required this.createdAt,
+    this.customLocation,
+    this.dealStage,
+    this.exactLocationRevealed = false,
+    required this.id,
+    this.notes,
+    required this.proposedById,
+    this.revealedPoint,
+    this.safeMeetSpot,
+    required this.scheduledAt,
+    required this.status,
+    required this.updatedAt,
+    this.version = 1,
+  });
+
+  factory VisitDto.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return VisitDto(
+      cancelledAt: data['cancelledAt'] as String?,
+      completedAt: data['completedAt'] as String?,
+      confirmedAt: data['confirmedAt'] as String?,
+      conversationId: data['conversationId'] as String,
+      createdAt: data['createdAt'] as String,
+      customLocation: data['customLocation'] == null ? null : VisitCustomLocationDto.fromJson(_asJsonMap(data['customLocation'])),
+      dealStage: data['dealStage'] == null ? null : DealStage.fromJson(data['dealStage']),
+      exactLocationRevealed: (data['exactLocationRevealed'] as bool?) ?? false,
+      id: data['id'] as String,
+      notes: data['notes'] as String?,
+      proposedById: data['proposedById'] as String,
+      revealedPoint: data['revealedPoint'] == null ? null : GeoPoint.fromJson(_asJsonMap(data['revealedPoint'])),
+      safeMeetSpot: data['safeMeetSpot'] == null ? null : SafeMeetSpotSummaryDto.fromJson(_asJsonMap(data['safeMeetSpot'])),
+      scheduledAt: data['scheduledAt'] as String,
+      status: VisitStatus.fromJson(data['status']),
+      updatedAt: data['updatedAt'] as String,
+      version: (data['version'] as num?)?.toInt() ?? 1,
+    );
+  }
+
+  final String? cancelledAt;
+  final String? completedAt;
+  final String? confirmedAt;
+  final String conversationId;
+  final String createdAt;
+  final VisitCustomLocationDto? customLocation;
+  final DealStage? dealStage;
+  final bool exactLocationRevealed;
+  final String id;
+  final String? notes;
+  final String proposedById;
+  final GeoPoint? revealedPoint;
+  final SafeMeetSpotSummaryDto? safeMeetSpot;
+  final String scheduledAt;
+  final VisitStatus status;
+  final String updatedAt;
+  final int version;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (cancelledAt != null) 'cancelledAt': cancelledAt,
+    if (completedAt != null) 'completedAt': completedAt,
+    if (confirmedAt != null) 'confirmedAt': confirmedAt,
+    'conversationId': conversationId,
+    'createdAt': createdAt,
+    'customLocation': customLocation?.toJson(),
+    if (dealStage != null) 'dealStage': dealStage!.toJson(),
+    'exactLocationRevealed': exactLocationRevealed,
+    'id': id,
+    'notes': notes,
+    'proposedById': proposedById,
+    if (revealedPoint != null) 'revealedPoint': revealedPoint!.toJson(),
+    'safeMeetSpot': safeMeetSpot?.toJson(),
+    'scheduledAt': scheduledAt,
+    'status': status.toJson(),
+    'updatedAt': updatedAt,
+    'version': version,
+  };
+
+  VisitDto copyWith({
+    Object? cancelledAt = _unset,
+    Object? completedAt = _unset,
+    Object? confirmedAt = _unset,
+    String? conversationId,
+    String? createdAt,
+    Object? customLocation = _unset,
+    Object? dealStage = _unset,
+    bool? exactLocationRevealed,
+    String? id,
+    Object? notes = _unset,
+    String? proposedById,
+    Object? revealedPoint = _unset,
+    Object? safeMeetSpot = _unset,
+    String? scheduledAt,
+    VisitStatus? status,
+    String? updatedAt,
+    int? version,
+  }) => VisitDto(
+    cancelledAt: identical(cancelledAt, _unset) ? this.cancelledAt : cancelledAt as String?,
+    completedAt: identical(completedAt, _unset) ? this.completedAt : completedAt as String?,
+    confirmedAt: identical(confirmedAt, _unset) ? this.confirmedAt : confirmedAt as String?,
+    conversationId: conversationId ?? this.conversationId,
+    createdAt: createdAt ?? this.createdAt,
+    customLocation: identical(customLocation, _unset) ? this.customLocation : customLocation as VisitCustomLocationDto?,
+    dealStage: identical(dealStage, _unset) ? this.dealStage : dealStage as DealStage?,
+    exactLocationRevealed: exactLocationRevealed ?? this.exactLocationRevealed,
+    id: id ?? this.id,
+    notes: identical(notes, _unset) ? this.notes : notes as String?,
+    proposedById: proposedById ?? this.proposedById,
+    revealedPoint: identical(revealedPoint, _unset) ? this.revealedPoint : revealedPoint as GeoPoint?,
+    safeMeetSpot: identical(safeMeetSpot, _unset) ? this.safeMeetSpot : safeMeetSpot as SafeMeetSpotSummaryDto?,
+    scheduledAt: scheduledAt ?? this.scheduledAt,
+    status: status ?? this.status,
+    updatedAt: updatedAt ?? this.updatedAt,
+    version: version ?? this.version,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is VisitDto &&
+          other.cancelledAt == cancelledAt &&
+          other.completedAt == completedAt &&
+          other.confirmedAt == confirmedAt &&
+          other.conversationId == conversationId &&
+          other.createdAt == createdAt &&
+          other.customLocation == customLocation &&
+          other.dealStage == dealStage &&
+          other.exactLocationRevealed == exactLocationRevealed &&
+          other.id == id &&
+          other.notes == notes &&
+          other.proposedById == proposedById &&
+          other.revealedPoint == revealedPoint &&
+          other.safeMeetSpot == safeMeetSpot &&
+          other.scheduledAt == scheduledAt &&
+          other.status == status &&
+          other.updatedAt == updatedAt &&
+          other.version == version);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    cancelledAt,
+    completedAt,
+    confirmedAt,
+    conversationId,
+    createdAt,
+    customLocation,
+    dealStage,
+    exactLocationRevealed,
+    id,
+    notes,
+    proposedById,
+    revealedPoint,
+    safeMeetSpot,
+    scheduledAt,
+    status,
+    updatedAt,
+    version,
+  ]);
+
+  @override
+  String toString() => 'VisitDto(cancelledAt: $cancelledAt, completedAt: $completedAt, confirmedAt: $confirmedAt, conversationId: $conversationId, createdAt: $createdAt, customLocation: $customLocation, dealStage: $dealStage, exactLocationRevealed: $exactLocationRevealed, id: $id, notes: $notes, proposedById: $proposedById, revealedPoint: $revealedPoint, safeMeetSpot: $safeMeetSpot, scheduledAt: $scheduledAt, status: $status, updatedAt: $updatedAt, version: $version)';
 }
 
 @immutable
@@ -13040,4 +23837,45 @@ class WatchlistItemDto {
 
   @override
   String toString() => 'WatchlistItemDto(currentPriceInr: $currentPriceInr, listing: $listing, listingId: $listingId, notifyOnPriceDrop: $notifyOnPriceDrop, priceAtWatchInr: $priceAtWatchInr, priceDropInr: $priceDropInr, priceDropPct: $priceDropPct, watchedAt: $watchedAt)';
+}
+
+@immutable
+class WithdrawOfferRequest {
+  const WithdrawOfferRequest({
+    this.reason,
+  });
+
+  factory WithdrawOfferRequest.fromJson(Map<String, dynamic> json) {
+    final Map<String, Object?> data = json;
+    return WithdrawOfferRequest(
+      reason: data['reason'] as String?,
+    );
+  }
+
+  final String? reason;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    if (reason != null) 'reason': reason,
+  };
+
+  WithdrawOfferRequest copyWith({
+    Object? reason = _unset,
+  }) => WithdrawOfferRequest(
+    reason: identical(reason, _unset) ? this.reason : reason as String?,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WithdrawOfferRequest &&
+          other.reason == reason);
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    runtimeType,
+    reason,
+  ]);
+
+  @override
+  String toString() => 'WithdrawOfferRequest(reason: $reason)';
 }

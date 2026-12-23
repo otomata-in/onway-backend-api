@@ -282,6 +282,7 @@ import {
   ApiErrorEnvelopeSchema,
   ErrorCodeSchema,
 } from './errors.js';
+import { registerPhase2To4OpenApi } from './openapiPhase2To4.js';
 
 export const OPENAPI_SPEC_VERSION = '0.1.0';
 
@@ -2274,6 +2275,9 @@ export function createSellOxOpenApiRegistry(): OpenAPIRegistry {
     },
   });
 
+  // Phase 2, Phase 3 & Phase 4 Component Schemas and Endpoints (`P2-CNTR-02`)
+  registerPhase2To4OpenApi(registry);
+
   return registry;
 }
 
@@ -2311,7 +2315,7 @@ export function buildOpenApiDocument(): SellOxOpenApiDocument {
       title: 'Sell-Ox Hyperlocal Marketplace API',
       version: OPENAPI_SPEC_VERSION,
       description:
-        'Canonical OpenAPI 3.1 specification generated from @sellox/contracts Zod schemas (Phase 0 + Phase 1 baseline).',
+        'Canonical OpenAPI 3.1 specification generated from @sellox/contracts Zod schemas (Phases 0–4).',
       contact: {
         name: 'Sell-Ox Engineering',
         url: 'https://sellox.app',
@@ -2345,8 +2349,18 @@ export function buildOpenApiDocument(): SellOxOpenApiDocument {
       { name: 'Notifications', description: 'In-app notifications and unread badge counters' },
       { name: 'Verification', description: 'Email OTP and identity trust verification badges' },
       { name: 'Trust & Users', description: 'Public seller profiles, user blocks, abuse reports, and statutory grievances' },
-      { name: 'AI Connect', description: 'Personal Access Tokens (sx_pat_*), MCP audit logs, and daily quota status' },
-      { name: 'Admin & Moderation', description: 'Moderator/Admin triage queue, listing/user actions, and SLA metrics' },
+      { name: 'AI Connect', description: 'Personal Access Tokens (sx_pat_*), OAuth 2.1 MCP clients, per-client policies, MCP audit logs, and daily quota status' },
+      { name: 'Admin & Moderation', description: 'Moderator/Admin triage queue, listing/user actions, 4-eyes appeals, geography/schema editors, MCP governance, and SLA metrics' },
+      { name: 'Offers', description: 'Structured whole-INR buyer-seller offers and turn-taking lifecycle' },
+      { name: 'Questions', description: 'Public PII-free listing Q&A threads' },
+      { name: 'AI', description: 'Asynchronous AI listing draft jobs and SSE in-app shopping/selling assistant' },
+      { name: 'Agent Actions', description: 'Human-in-the-Loop (HITL) MCP write action proposals and digest-verified approvals' },
+      { name: 'Boosts & Payments', description: 'Listing boost plans, checkout orders, and signed payment webhooks' },
+      { name: 'Visits', description: 'In-person visit scheduling, turn-taking lifecycle, and curated SafeMeetSpots' },
+      { name: 'Reviews', description: 'Post-deal verified 1..5 star reviews with 14d submission and 48h edit windows' },
+      { name: 'Public API Keys', description: 'Tiered third-party developer REST API keys (sx_pub_test_* / sx_pub_live_*)' },
+      { name: 'Partners', description: 'Movers, vehicle inspection, and property legal-check quotes, bookings, and inspection badges' },
+      { name: 'Reservations', description: 'Compliance-gated protected token reservation holds (<= 5% and <= ₹25,000)' },
     ],
   });
 
