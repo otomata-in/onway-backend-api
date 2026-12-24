@@ -10,6 +10,7 @@ import 'package:sellox/features/assistant/application/assistant_tool_executor.da
 import 'package:sellox/features/assistant/data/assistant_repository.dart';
 import 'package:sellox/features/assistant/domain/assistant_models.dart';
 import 'package:sellox/features/deals/application/deals_inbox_controller.dart';
+import 'package:sellox/features/deals/application/focus_deals_provider.dart';
 
 /// Overridable repository provider for widget/unit tests.
 final assistantRepositoryProvider = Provider<AssistantRepository>((ref) {
@@ -19,9 +20,22 @@ final assistantRepositoryProvider = Provider<AssistantRepository>((ref) {
 /// Controller managing the In-App AI Assistant transcript and SSE stream.
 class AssistantController extends Notifier<AssistantState> {
   StreamSubscription<AssistantSseEvent>? _subscription;
-  final Map<String, ({String listingId, String listingTitle, String message})>
-      _pendingLocalHitl =
-      <String, ({String listingId, String listingTitle, String message})>{};
+  final Map<
+      String,
+      ({
+        String kind,
+        String targetId,
+        String title,
+        String message,
+        int? amountInr,
+      })> _pendingLocalHitl = <String,
+      ({
+        String kind,
+        String targetId,
+        String title,
+        String message,
+        int? amountInr,
+      })>{};
 
   @override
   AssistantState build() {
@@ -179,11 +193,14 @@ class AssistantController extends Notifier<AssistantState> {
                         'error': 'listingId and message are required',
                       };
                     }
-                    final actionId = 'local_enq_${now.microsecondsSinceEpoch}_$callCounter';
+                    final actionId =
+                        'local_enq_${now.microsecondsSinceEpoch}_$callCounter';
                     _pendingLocalHitl[actionId] = (
-                      listingId: listingId,
-                      listingTitle: listingTitle,
+                      kind: 'send_enquiry',
+                      targetId: listingId,
+                      title: listingTitle,
                       message: msg,
+                      amountInr: null,
                     );
                     final digest =
                         '${listingId.hashCode.toRadixString(16)}${msg.hashCode.toRadixString(16)}';
@@ -214,6 +231,91 @@ class AssistantController extends Notifier<AssistantState> {
                           'A confirmation card is now shown to the user. Tell them to tap Approve on the card to send the enquiry. Do NOT say it was already sent.',
                     };
                   }
+                  if (name == 'send_offer') {
+                    final convId =
+                        (args['conversationId'] ?? '').toString().trim();
+                    final listingTitle =
+                        (args['listingTitle'] ?? convId).toString().trim();
+                    final amountInr = (args['amountInr'] as num?)?.round() ?? 0;
+                    final note = (args['note'] ?? '').toString().trim();
+                    if (convId.isEmpty || amountInr <= 0) {
+                      return <String, Object?>{
+                        'error': 'conversationId and positive amountInr are required',
+                      };
+                    }
+                    final actionId =
+                        'local_off_${now.microsecondsSinceEpoch}_$callCounter';
+                    _pendingLocalHitl[actionId] = (
+                      kind: 'send_offer',
+                      targetId: convId,
+                      title: listingTitle,
+                      message: note,
+                      amountInr: amountInr,
+                    );
+                    final digest =
+                        '${convId.hashCode.toRadixString(16)}${amountInr.toRadixString(16)}';
+                    state = AssistantStateReducer.applyEvent(
+                      state,
+                      AssistantToolCallEvent(
+                        callId: cid,
+                        tool: name,
+                        status: AssistantToolCallStatus.succeeded,
+                        summary: 'Awaiting approval',
+                      ),
+                    );
+                    state = AssistantStateReducer.applyEvent(
+                      state,
+                      AssistantHitlConfirmEvent(
+                        confirm: AssistantHitlConfirm(
+                          agentActionId: actionId,
+                          kind: 'send_offer',
+                          summary:
+                              'Offer ₹$amountInr for $listingTitle${note.isNotEmpty ? '\n\n"$note"' : ''}',
+                          payloadDigest: digest,
+                          expiresAt: now.add(const Duration(hours: 24)),
+                        ),
+                      ),
+                    );
+                    return <String, Object?>{
+                      'status': 'PENDING_USER_APPROVAL',
+                      'note':
+                          'An approval card is now shown. Ask the user to tap Approve to submit the offer.',
+                    };
+                  }
+                  if (name == 'manage_focus_deal') {
+                    final convId =
+                        (args['conversationId'] ?? '').toString().trim();
+                    final title =
+                        (args['listingTitle'] ?? 'Deal').toString().trim();
+                    final action =
+                        (args['action'] ?? 'pin').toString().trim().toLowerCase();
+                    if (convId.isEmpty) {
+                      return <String, Object?>{
+                        'error': 'conversationId is required',
+                      };
+                    }
+                    final focused = action != 'unpin';
+                    await ref
+                        .read(focusDealsProvider.notifier)
+                        .setFocused(convId, focused: focused);
+                    state = AssistantStateReducer.applyEvent(
+                      state,
+                      AssistantToolCallEvent(
+                        callId: cid,
+                        tool: name,
+                        status: AssistantToolCallStatus.succeeded,
+                        summary: focused
+                            ? 'Pinned to Main Focus'
+                            : 'Removed from Main Focus',
+                      ),
+                    );
+                    return <String, Object?>{
+                      'status': 'OK',
+                      'conversationId': convId,
+                      'listingTitle': title,
+                      'isFocused': focused,
+                    };
+                  }
                   state = AssistantStateReducer.applyEvent(
                     state,
                     AssistantToolCallEvent(
@@ -223,6 +325,24 @@ class AssistantController extends Notifier<AssistantState> {
                     ),
                   );
                   final res = await toolExecutor.execute(name, args);
+                  Map<String, Object?> finalPayload = res.payload;
+                  if (name == 'list_deals' && finalPayload['deals'] is List) {
+                    final focusIds = ref.read(focusDealsProvider);
+                    final annotated = (finalPayload['deals']! as List)
+                        .whereType<Map>()
+                        .map((raw) {
+                          final m = Map<String, Object?>.from(raw);
+                          final id = (m['conversationId'] ?? '').toString();
+                          m['isFocused'] = focusIds.contains(id);
+                          return m;
+                        })
+                        .toList(growable: false);
+                    finalPayload = <String, Object?>{
+                      ...finalPayload,
+                      'deals': annotated,
+                      'focusedCount': focusIds.length,
+                    };
+                  }
                   state = AssistantStateReducer.applyEvent(
                     state,
                     AssistantToolCallEvent(
@@ -241,7 +361,7 @@ class AssistantController extends Notifier<AssistantState> {
                       AssistantListingCardsEvent(listings: freshCards),
                     );
                   }
-                  return res.payload;
+                  return finalPayload;
                 },
               );
 
@@ -426,12 +546,20 @@ class AssistantController extends Notifier<AssistantState> {
         return;
       }
       try {
-        await ref.read(assistantToolExecutorProvider).sendEnquiryNow(
-              listingId: pendingLocal.listingId,
-              message: pendingLocal.message,
-            );
+        if (pendingLocal.kind == 'send_offer') {
+          await ref.read(assistantToolExecutorProvider).sendOfferNow(
+                conversationId: pendingLocal.targetId,
+                amountInr: pendingLocal.amountInr ?? 0,
+                note: pendingLocal.message,
+              );
+        } else {
+          await ref.read(assistantToolExecutorProvider).sendEnquiryNow(
+                listingId: pendingLocal.targetId,
+                message: pendingLocal.message,
+              );
+        }
         _pendingLocalHitl.remove(agentActionId);
-        // Keep the Deals tab immediately in sync after an approved AI enquiry
+        // Keep the Deals tab immediately in sync after an approved AI action
         try {
           unawaited(ref.read(dealsInboxControllerProvider.notifier).refresh());
         } on Object {

@@ -14,6 +14,7 @@ import 'package:sellox/core/utils/ist_date_formatter.dart';
 import 'package:sellox/core/widgets/mode_top_bar.dart';
 import 'package:sellox/core/widgets/sx_offline_banner.dart';
 import 'package:sellox/features/deals/application/deals_inbox_controller.dart';
+import 'package:sellox/features/deals/application/focus_deals_provider.dart';
 import 'package:sellox/features/deals/domain/deals_models.dart';
 import 'package:sellox/features/deals/presentation/deals_strings.dart';
 
@@ -263,60 +264,120 @@ class _DealsInboxScreenState extends ConsumerState<DealsInboxScreen> {
       );
     }
 
-    return RefreshIndicator(
-      onRefresh: notifier.refresh,
-      child: ListView.separated(
-        physics: const AlwaysScrollableScrollPhysics(),
-        controller: _scrollController,
-        itemCount: state.items.length + (state.isLoadingMore ? 1 : 0),
-        separatorBuilder: (_, __) => Divider(height: 1, color: ext.borderSubtle),
-        itemBuilder: (ctx, index) {
-          if (index >= state.items.length) {
-            return const Padding(
-              padding: EdgeInsets.all(SellOxSpacing.md),
-              child: Center(child: CircularProgressIndicator()),
-            );
-          }
-          final conv = state.items[index];
-          final willArchive = state.status == DealsInboxStatusFilter.open;
-          return Dismissible(
-            key: ValueKey<String>(conv.id),
-            direction: DismissDirection.endToStart,
-            background: Container(
-              color: ext.primarySoft,
-              alignment: AlignmentDirectional.centerEnd,
-              padding: const EdgeInsets.symmetric(horizontal: SellOxSpacing.lg),
-              child: Icon(
-                willArchive ? Icons.archive_outlined : Icons.unarchive_outlined,
-                color: ext.badgeText,
-              ),
+    final focusIds = ref.watch(focusDealsProvider);
+    final focusedItems = state.items
+        .where((c) => focusIds.contains(c.id))
+        .toList(growable: false);
+    final regularItems = state.items
+        .where((c) => !focusIds.contains(c.id))
+        .toList(growable: false);
+
+    Future<void> handleToggleFocus(ConversationSummary conv) async {
+      final added = await ref.read(focusDealsProvider.notifier).toggle(conv.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 2),
+            content: Text(
+              added
+                  ? (strings.isMl
+                      ? 'പ്രധാന ഫോക്കസ് ഡീലുകളിലേക്ക് മാറ്റി'
+                      : 'Moved to Main Focus Deals')
+                  : (strings.isMl
+                      ? 'ഫോക്കസ് ഡീലുകളിൽ നിന്ന് നീക്കം ചെയ്തു'
+                      : 'Removed from Main Focus Deals'),
             ),
-            onDismissed: (_) async {
-              await notifier.archiveConversation(conv.id, archived: willArchive);
-              if (!mounted) return;
-              ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..clearSnackBars()
-          ..showSnackBar(
-                SnackBar(
-                  content: Text(strings.archivedToast),
-                  action: SnackBarAction(
-                    label: strings.undo,
-                    onPressed: () => notifier.archiveConversation(
-                      conv.id,
-                      archived: !willArchive,
-                    ),
+          ),
+        );
+    }
+
+    Widget buildDismissibleTile(ConversationSummary conv, {required bool isFocused}) {
+      final willArchive = state.status == DealsInboxStatusFilter.open;
+      return Dismissible(
+        key: ValueKey<String>(conv.id),
+        direction: DismissDirection.endToStart,
+        background: Container(
+          color: ext.primarySoft,
+          alignment: AlignmentDirectional.centerEnd,
+          padding: const EdgeInsets.symmetric(horizontal: SellOxSpacing.lg),
+          child: Icon(
+            willArchive ? Icons.archive_outlined : Icons.unarchive_outlined,
+            color: ext.badgeText,
+          ),
+        ),
+        onDismissed: (_) async {
+          await notifier.archiveConversation(conv.id, archived: willArchive);
+          if (!mounted) return;
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..clearSnackBars()
+            ..showSnackBar(
+              SnackBar(
+                content: Text(strings.archivedToast),
+                action: SnackBarAction(
+                  label: strings.undo,
+                  onPressed: () => notifier.archiveConversation(
+                    conv.id,
+                    archived: !willArchive,
                   ),
                 ),
-              );
-            },
-            child: _ConversationTile(
-              conversation: conv,
-              locale: locale,
-              onTap: () => context.push(RoutePaths.dealThread(conv.id)),
-            ),
-          );
+              ),
+            );
         },
+        child: _ConversationTile(
+          conversation: conv,
+          locale: locale,
+          isFocused: isFocused,
+          onToggleFocus: () => handleToggleFocus(conv),
+          onTap: () => context.push(RoutePaths.dealThread(conv.id)),
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: notifier.refresh,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        controller: _scrollController,
+        children: <Widget>[
+          _FocusDealsSectionHeader(
+            count: focusedItems.length,
+            isMl: strings.isMl,
+            ext: ext,
+          ),
+          if (focusedItems.isNotEmpty) ...<Widget>[
+            for (var i = 0; i < focusedItems.length; i++) ...<Widget>[
+              buildDismissibleTile(focusedItems[i], isFocused: true),
+              if (i < focusedItems.length - 1)
+                Divider(height: 1, color: ext.borderSubtle),
+            ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                SellOxSpacing.md,
+                SellOxSpacing.md,
+                SellOxSpacing.md,
+                SellOxSpacing.xs,
+              ),
+              child: Text(
+                strings.isMl ? 'എല്ലാ ചാറ്റുകളും' : 'All Conversations',
+                style: ext.typography.badge.copyWith(color: ext.inkMuted),
+              ),
+            ),
+          ],
+          for (var i = 0; i < regularItems.length; i++) ...<Widget>[
+            buildDismissibleTile(regularItems[i], isFocused: false),
+            if (i < regularItems.length - 1)
+              Divider(height: 1, color: ext.borderSubtle),
+          ],
+          if (state.isLoadingMore)
+            const Padding(
+              padding: EdgeInsets.all(SellOxSpacing.md),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+        ],
       ),
     );
   }
@@ -377,16 +438,81 @@ class _AgentActionPendingBanner extends StatelessWidget {
   }
 }
 
+class _FocusDealsSectionHeader extends StatelessWidget {
+  const _FocusDealsSectionHeader({
+    required this.count,
+    required this.isMl,
+    required this.ext,
+  });
+
+  final int count;
+  final bool isMl;
+  final SellOxModeThemeExtension ext;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark
+        ? SellOxColors.goldAmberSoftDark
+        : SellOxColors.goldAmberSoftLight;
+    final fg = isDark
+        ? SellOxColors.goldAmberTextDark
+        : SellOxColors.goldAmberTextLight;
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(
+        SellOxSpacing.md,
+        SellOxSpacing.sm,
+        SellOxSpacing.md,
+        SellOxSpacing.xs,
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: SellOxSpacing.md,
+        vertical: SellOxSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(SellOxRadius.md),
+        border: Border.all(
+          color: SellOxColors.goldAmberRim.withValues(alpha: 0.45),
+        ),
+      ),
+      child: Row(
+        children: <Widget>[
+          Icon(Icons.star_rounded, size: 18, color: fg),
+          const SizedBox(width: SellOxSpacing.xs),
+          Expanded(
+            child: Text(
+              count > 0
+                  ? (isMl
+                      ? 'പ്രധാന ഫോക്കസ് ഡീലുകൾ ($count)'
+                      : 'Main Focus Deals ($count)')
+                  : (isMl
+                      ? 'പ്രധാന ഫോക്കസ് ഡീലുകൾ · ⭐ അമർത്തി ഇവിടെ പിൻ ചെയ്യൂ'
+                      : 'Main Focus Deals · Tap ☆ on any chat to pin here'),
+              style: ext.typography.badge.copyWith(color: fg),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ConversationTile extends StatelessWidget {
   const _ConversationTile({
     required this.conversation,
     required this.locale,
     required this.onTap,
+    required this.onToggleFocus,
+    this.isFocused = false,
   });
 
   final ConversationSummary conversation;
   final Locale locale;
   final VoidCallback onTap;
+  final VoidCallback onToggleFocus;
+  final bool isFocused;
 
   @override
   Widget build(BuildContext context) {
@@ -466,6 +592,26 @@ class _ConversationTile extends StatelessWidget {
                               color: ext.inkMuted,
                             ),
                           ),
+                        const SizedBox(width: 4),
+                        InkWell(
+                          key: ValueKey<String>(
+                            'deal_focus_toggle_${conversation.id}',
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: onToggleFocus,
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: Icon(
+                              isFocused
+                                  ? Icons.star_rounded
+                                  : Icons.star_outline_rounded,
+                              size: 20,
+                              color: isFocused
+                                  ? SellOxColors.goldAmber
+                                  : ext.inkMuted,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 2),

@@ -240,6 +240,107 @@ class AssistantToolExecutor {
             },
           },
         },
+        <String, Object?>{
+          'name': 'list_deals',
+          'description':
+              'List the authenticated user\'s Sell-Ox conversations/deals '
+              'including conversationId, listing title, price, last message preview, '
+              'unreadCount, and whether each deal is pinned in Main Focus Deals (isFocused).',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'properties': <String, Object?>{
+              'role': <String, Object?>{
+                'type': 'STRING',
+                'enum': <String>['all', 'buying', 'selling'],
+                'description': 'Filter by role (default all).',
+              },
+              'status': <String, Object?>{
+                'type': 'STRING',
+                'enum': <String>['OPEN', 'ARCHIVED'],
+                'description': 'Conversation status (default OPEN).',
+              },
+              'limit': <String, Object?>{
+                'type': 'INTEGER',
+                'description': 'Max conversations to fetch (1 to 30, default 20).',
+              },
+            },
+          },
+        },
+        <String, Object?>{
+          'name': 'get_deal_messages',
+          'description':
+              'Fetch recent messages inside a specific deal/conversation to read seller replies, '
+              'check if a phone number was shared, or summarize negotiation status.',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'required': <String>['conversationId'],
+            'properties': <String, Object?>{
+              'conversationId': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Conversation UUID id returned by list_deals.',
+              },
+              'limit': <String, Object?>{
+                'type': 'INTEGER',
+                'description': 'Max messages to return (1 to 30, default 20).',
+              },
+            },
+          },
+        },
+        <String, Object?>{
+          'name': 'manage_focus_deal',
+          'description':
+              'Pin ("pin") or remove ("unpin") a deal conversation in the user\'s '
+              'Main Focus Deals section at the top of the Deals tab. '
+              'First call list_deals to get the exact conversationId.',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'required': <String>['conversationId', 'action'],
+            'properties': <String, Object?>{
+              'conversationId': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Conversation UUID id to pin or unpin.',
+              },
+              'listingTitle': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Listing title for clear status confirmation.',
+              },
+              'action': <String, Object?>{
+                'type': 'STRING',
+                'enum': <String>['pin', 'unpin'],
+                'description': 'Use "pin" to move to Main Focus Deals, "unpin" to remove.',
+              },
+            },
+          },
+        },
+        <String, Object?>{
+          'name': 'send_offer',
+          'description':
+              'Queue a Human-in-the-Loop (HITL) price offer inside an existing deal conversation. '
+              'Does NOT submit immediately — always renders an inline Approve/Cancel card. '
+              'First call list_deals to obtain the conversationId.',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'required': <String>['conversationId', 'listingTitle', 'amountInr'],
+            'properties': <String, Object?>{
+              'conversationId': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Exact conversation UUID id.',
+              },
+              'listingTitle': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Listing title for the approval card.',
+              },
+              'amountInr': <String, Object?>{
+                'type': 'INTEGER',
+                'description': 'Proposed offer amount in INR.',
+              },
+              'note': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Optional polite message accompanying the offer.',
+              },
+            },
+          },
+        },
       ];
 
   /// Executes a named tool call against the live Sell-Ox REST API.
@@ -265,6 +366,8 @@ class AssistantToolExecutor {
         'compare_listings' => await _compareListings(args),
         'get_categories' => await _getCategories(args),
         'get_category_schema' => await _getCategorySchema(args),
+        'list_deals' => await _listDeals(args),
+        'get_deal_messages' => await _getDealMessages(args),
         _ => AssistantToolExecutionResult(
             payload: <String, Object?>{'error': 'Unknown tool: $toolName'},
             summary: 'Unknown tool',
@@ -495,6 +598,96 @@ class AssistantToolExecutor {
     return AssistantToolExecutionResult(
       payload: map ?? <String, Object?>{'data': response.data},
       summary: 'Schema for $key',
+    );
+  }
+
+  /// Actually sends an approved offer via `POST /v1/conversations/:id/offers`.
+  Future<void> sendOfferNow({
+    required String conversationId,
+    required int amountInr,
+    String? note,
+  }) async {
+    final key = 'ai_offer_${DateTime.now().microsecondsSinceEpoch}';
+    await _dio.post<Object?>(
+      Endpoints.conversationOffers(conversationId),
+      data: <String, Object?>{
+        'amountInr': amountInr,
+        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+      },
+      options: Options(
+        extra: <String, Object?>{'idempotencyKey': key},
+      ),
+    );
+  }
+
+  Future<AssistantToolExecutionResult> _listDeals(
+    Map<String, Object?> args,
+  ) async {
+    final role = _nonEmpty(args['role'])?.toLowerCase() ?? 'all';
+    final status = _nonEmpty(args['status'])?.toUpperCase() ?? 'OPEN';
+    final limit = ((args['limit'] as num?)?.toInt() ?? 20).clamp(1, 30);
+    final response = await _dio.get<dynamic>(
+      Endpoints.conversations,
+      queryParameters: <String, dynamic>{
+        'role': role,
+        'status': status,
+        'limit': limit,
+      },
+    );
+    final items = _extractList(response.data).map((c) {
+      final listing = c['listing'] is Map<Object?, Object?>
+          ? Map<String, Object?>.from(c['listing']! as Map<Object?, Object?>)
+          : const <String, Object?>{};
+      final priceMap = listing['price'] is Map<Object?, Object?>
+          ? Map<String, Object?>.from(listing['price']! as Map<Object?, Object?>)
+          : null;
+      return <String, Object?>{
+        'conversationId': c['id'],
+        'status': c['status'],
+        'unreadCount': c['unreadCount'] ?? 0,
+        'lastMessagePreview': c['lastMessagePreview'],
+        'lastMessageAt': c['lastMessageAt'],
+        'listingId': listing['id'],
+        'listingTitle': _readText(listing['title']),
+        'priceFormatted': priceMap?['formatted'] ?? listing['priceInr'],
+      };
+    }).toList(growable: false);
+
+    return AssistantToolExecutionResult(
+      payload: <String, Object?>{'count': items.length, 'deals': items},
+      summary: '${items.length} deal(s)',
+    );
+  }
+
+  Future<AssistantToolExecutionResult> _getDealMessages(
+    Map<String, Object?> args,
+  ) async {
+    final convId = _nonEmpty(args['conversationId']);
+    if (convId == null) {
+      return const AssistantToolExecutionResult(
+        payload: <String, Object?>{'error': 'conversationId is required'},
+        summary: 'Missing conversationId',
+      );
+    }
+    final limit = ((args['limit'] as num?)?.toInt() ?? 20).clamp(1, 30);
+    final response = await _dio.get<dynamic>(
+      Endpoints.conversationMessages(convId),
+      queryParameters: <String, dynamic>{'limit': limit},
+    );
+    final messages = _extractList(response.data)
+        .map(
+          (m) => <String, Object?>{
+            'id': m['id'],
+            'senderId': m['senderId'],
+            'type': m['type'],
+            'body': m['body'],
+            'createdAt': m['createdAt'],
+          },
+        )
+        .toList(growable: false);
+    return AssistantToolExecutionResult(
+      payload: <String, Object?>{'count': messages.length, 'messages': messages},
+      summary: '${messages.length} message(s)',
     );
   }
 
