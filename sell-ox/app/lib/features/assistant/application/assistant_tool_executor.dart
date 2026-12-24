@@ -289,9 +289,8 @@ class AssistantToolExecutor {
         <String, Object?>{
           'name': 'manage_focus_deal',
           'description':
-              'Pin ("pin") or remove ("unpin") a deal conversation in the user\'s '
-              'Main Focus Deals section at the top of the Deals tab. '
-              'First call list_deals to get the exact conversationId.',
+              'Pin ("pin") or remove ("unpin") a deal conversation in Main Focus Deals. '
+              'Prefer manage_deal_bucket for bulk cleanup or Out-of-Focus moves.',
           'parameters': <String, Object?>{
             'type': 'OBJECT',
             'required': <String>['conversationId', 'action'],
@@ -308,6 +307,64 @@ class AssistantToolExecutor {
                 'type': 'STRING',
                 'enum': <String>['pin', 'unpin'],
                 'description': 'Use "pin" to move to Main Focus Deals, "unpin" to remove.',
+              },
+            },
+          },
+        },
+        <String, Object?>{
+          'name': 'analyze_deals',
+          'description':
+              'Deeply analyze all open deals using exact message history: counts how many '
+              'messages/pings WE sent (myMessageCount), how many replies the seller/counterparty '
+              'sent (counterpartyMessageCount), exact chatAgeDays, daysSinceLastMessage, '
+              'and current bucket (main_focus, normal, out_of_focus). '
+              'Use this for conditional queries like: "deals not replied after >3 pings and >30 days old", '
+              '"do we have any replied deals in Out-of-Focus Deals?", or stale deal cleanup.',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'properties': <String, Object?>{
+              'bucket': <String, Object?>{
+                'type': 'STRING',
+                'enum': <String>['all', 'main_focus', 'normal', 'out_of_focus'],
+                'description': 'Filter by deal bucket (default all).',
+              },
+              'hasReplied': <String, Object?>{
+                'type': 'BOOLEAN',
+                'description': 'Filter to replied (true) or non-replied (false) deals.',
+              },
+              'minMyMessages': <String, Object?>{
+                'type': 'INTEGER',
+                'description': 'Only deals where WE sent at least this many pings/messages.',
+              },
+              'minAgeDays': <String, Object?>{
+                'type': 'INTEGER',
+                'description': 'Only deals whose chat age is at least this many days.',
+              },
+              'limit': <String, Object?>{
+                'type': 'INTEGER',
+                'description': 'Max deals to inspect (1 to 30, default 20).',
+              },
+            },
+          },
+        },
+        <String, Object?>{
+          'name': 'manage_deal_bucket',
+          'description':
+              'Move one or more deals in bulk between "main_focus", "normal", and "out_of_focus" '
+              'buckets in the Deals tab. Always call analyze_deals or list_deals first to get exact UUIDs.',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'required': <String>['conversationIds', 'bucket'],
+            'properties': <String, Object?>{
+              'conversationIds': <String, Object?>{
+                'type': 'ARRAY',
+                'items': <String, Object?>{'type': 'STRING'},
+                'description': 'List of conversation UUIDs to move.',
+              },
+              'bucket': <String, Object?>{
+                'type': 'STRING',
+                'enum': <String>['main_focus', 'normal', 'out_of_focus'],
+                'description': 'Target section in the Deals tab.',
               },
             },
           },
@@ -601,6 +658,79 @@ class AssistantToolExecutor {
     );
   }
 
+  /// Fetches open deals AND their message histories in parallel to compute
+  /// exact ping counts, reply counts, and chat ages for conditional cleanup.
+  Future<List<Map<String, Object?>>> fetchDealAnalytics({
+    required String? myUserId,
+    int limit = 20,
+  }) async {
+    final listRes = await _listDeals(<String, Object?>{
+      'role': 'all',
+      'status': 'OPEN',
+      'limit': limit.clamp(1, 30),
+    });
+    final rawDeals = (listRes.payload['deals'] as List<Object?>? ?? const <Object?>[])
+        .whereType<Map<Object?, Object?>>()
+        .map((e) => Map<String, Object?>.from(e))
+        .toList(growable: false);
+    if (rawDeals.isEmpty) return const <Map<String, Object?>>[];
+
+    final now = DateTime.now().toUtc();
+    return Future.wait(
+      rawDeals.map((deal) async {
+        final convId = (deal['conversationId'] ?? '').toString();
+        var myCount = 0;
+        var otherCount = 0;
+        DateTime? firstAt;
+        DateTime? lastAt;
+
+        if (convId.isNotEmpty) {
+          try {
+            final msgRes = await _getDealMessages(<String, Object?>{
+              'conversationId': convId,
+              'limit': 30,
+            });
+            final msgs = (msgRes.payload['messages'] as List<Object?>? ?? const <Object?>[])
+                .whereType<Map<Object?, Object?>>();
+            for (final m in msgs) {
+              final sender = (m['senderId'] ?? '').toString();
+              if (myUserId != null && sender == myUserId) {
+                myCount++;
+              } else if (sender.isNotEmpty) {
+                otherCount++;
+              }
+              final ts = DateTime.tryParse((m['createdAt'] ?? '').toString())?.toUtc();
+              if (ts != null) {
+                if (firstAt == null || ts.isBefore(firstAt)) firstAt = ts;
+                if (lastAt == null || ts.isAfter(lastAt)) lastAt = ts;
+              }
+            }
+          } on Object {
+            // Leave counts at 0 if history fetch fails for one thread.
+          }
+        }
+
+        final fallbackLast =
+            DateTime.tryParse((deal['lastMessageAt'] ?? '').toString())?.toUtc();
+        lastAt ??= fallbackLast;
+        firstAt ??= lastAt;
+
+        final ageDays = firstAt != null ? now.difference(firstAt).inDays : 0;
+        final daysSinceLast = lastAt != null ? now.difference(lastAt).inDays : 0;
+
+        return <String, Object?>{
+          ...deal,
+          'myMessageCount': myCount,
+          'counterpartyMessageCount': otherCount,
+          'hasCounterpartyReplied': otherCount > 0,
+          'awaitingReply': otherCount == 0,
+          'chatAgeDays': ageDays,
+          'daysSinceLastMessage': daysSinceLast,
+        };
+      }),
+    );
+  }
+
   /// Actually sends an approved offer via `POST /v1/conversations/:id/offers`.
   Future<void> sendOfferNow({
     required String conversationId,
@@ -641,12 +771,16 @@ class AssistantToolExecutor {
       final priceMap = listing['price'] is Map<Object?, Object?>
           ? Map<String, Object?>.from(listing['price']! as Map<Object?, Object?>)
           : null;
+      final lastMsg = c['lastMessage'] is Map<Object?, Object?>
+          ? Map<String, Object?>.from(c['lastMessage']! as Map<Object?, Object?>)
+          : null;
       return <String, Object?>{
         'conversationId': c['id'],
         'status': c['status'],
         'unreadCount': c['unreadCount'] ?? 0,
-        'lastMessagePreview': c['lastMessagePreview'],
-        'lastMessageAt': c['lastMessageAt'],
+        'lastMessagePreview': lastMsg?['body'] ?? c['lastMessagePreview'],
+        'lastMessageSenderId': lastMsg?['senderId'],
+        'lastMessageAt': c['lastMessageAt'] ?? lastMsg?['createdAt'],
         'listingId': listing['id'],
         'listingTitle': _readText(listing['title']),
         'priceFormatted': priceMap?['formatted'] ?? listing['priceInr'],

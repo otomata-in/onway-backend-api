@@ -30,6 +30,7 @@ class DealsInboxScreen extends ConsumerStatefulWidget {
 
 class _DealsInboxScreenState extends ConsumerState<DealsInboxScreen> {
   final ScrollController _scrollController = ScrollController();
+  bool _outOfFocusExpanded = false;
 
   @override
   void initState() {
@@ -265,11 +266,15 @@ class _DealsInboxScreenState extends ConsumerState<DealsInboxScreen> {
     }
 
     final focusIds = ref.watch(focusDealsProvider);
+    final outOfFocusIds = ref.watch(outOfFocusDealsProvider);
     final focusedItems = state.items
         .where((c) => focusIds.contains(c.id))
         .toList(growable: false);
+    final outOfFocusItems = state.items
+        .where((c) => outOfFocusIds.contains(c.id) && !focusIds.contains(c.id))
+        .toList(growable: false);
     final regularItems = state.items
-        .where((c) => !focusIds.contains(c.id))
+        .where((c) => !focusIds.contains(c.id) && !outOfFocusIds.contains(c.id))
         .toList(growable: false);
 
     Future<void> handleToggleFocus(ConversationSummary conv) async {
@@ -294,7 +299,34 @@ class _DealsInboxScreenState extends ConsumerState<DealsInboxScreen> {
         );
     }
 
-    Widget buildDismissibleTile(ConversationSummary conv, {required bool isFocused}) {
+    Future<void> handleToggleOutOfFocus(ConversationSummary conv) async {
+      final movedOut =
+          await ref.read(outOfFocusDealsProvider.notifier).toggle(conv.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 2),
+            content: Text(
+              movedOut
+                  ? (strings.isMl
+                      ? 'ഔട്ട് ഓഫ് ഫോക്കസ് ഡീലുകളിലേക്ക് മാറ്റി'
+                      : 'Moved to Out-of-Focus Deals')
+                  : (strings.isMl
+                      ? 'സാധാരണ ചാറ്റുകളിലേക്ക് തിരികെ മാറ്റി'
+                      : 'Restored to All Conversations'),
+            ),
+          ),
+        );
+    }
+
+    Widget buildDismissibleTile(
+      ConversationSummary conv, {
+      required bool isFocused,
+      required bool isOutOfFocus,
+    }) {
       final willArchive = state.status == DealsInboxStatusFilter.open;
       return Dismissible(
         key: ValueKey<String>(conv.id),
@@ -331,7 +363,9 @@ class _DealsInboxScreenState extends ConsumerState<DealsInboxScreen> {
           conversation: conv,
           locale: locale,
           isFocused: isFocused,
+          isOutOfFocus: isOutOfFocus,
           onToggleFocus: () => handleToggleFocus(conv),
+          onToggleOutOfFocus: () => handleToggleOutOfFocus(conv),
           onTap: () => context.push(RoutePaths.dealThread(conv.id)),
         ),
       );
@@ -350,7 +384,11 @@ class _DealsInboxScreenState extends ConsumerState<DealsInboxScreen> {
           ),
           if (focusedItems.isNotEmpty) ...<Widget>[
             for (var i = 0; i < focusedItems.length; i++) ...<Widget>[
-              buildDismissibleTile(focusedItems[i], isFocused: true),
+              buildDismissibleTile(
+                focusedItems[i],
+                isFocused: true,
+                isOutOfFocus: false,
+              ),
               if (i < focusedItems.length - 1)
                 Divider(height: 1, color: ext.borderSubtle),
             ],
@@ -368,9 +406,37 @@ class _DealsInboxScreenState extends ConsumerState<DealsInboxScreen> {
             ),
           ],
           for (var i = 0; i < regularItems.length; i++) ...<Widget>[
-            buildDismissibleTile(regularItems[i], isFocused: false),
+            buildDismissibleTile(
+              regularItems[i],
+              isFocused: false,
+              isOutOfFocus: false,
+            ),
             if (i < regularItems.length - 1)
               Divider(height: 1, color: ext.borderSubtle),
+          ],
+          if (outOfFocusItems.isNotEmpty) ...<Widget>[
+            const SizedBox(height: SellOxSpacing.md),
+            _OutOfFocusHeader(
+              count: outOfFocusItems.length,
+              unreadReplies: outOfFocusItems
+                  .where((c) => c.unreadCount > 0)
+                  .length,
+              expanded: _outOfFocusExpanded,
+              isMl: strings.isMl,
+              ext: ext,
+              onTap: () =>
+                  setState(() => _outOfFocusExpanded = !_outOfFocusExpanded),
+            ),
+            if (_outOfFocusExpanded)
+              for (var i = 0; i < outOfFocusItems.length; i++) ...<Widget>[
+                buildDismissibleTile(
+                  outOfFocusItems[i],
+                  isFocused: false,
+                  isOutOfFocus: true,
+                ),
+                if (i < outOfFocusItems.length - 1)
+                  Divider(height: 1, color: ext.borderSubtle),
+              ],
           ],
           if (state.isLoadingMore)
             const Padding(
@@ -499,20 +565,106 @@ class _FocusDealsSectionHeader extends StatelessWidget {
   }
 }
 
+class _OutOfFocusHeader extends StatelessWidget {
+  const _OutOfFocusHeader({
+    required this.count,
+    required this.unreadReplies,
+    required this.expanded,
+    required this.isMl,
+    required this.ext,
+    required this.onTap,
+  });
+
+  final int count;
+  final int unreadReplies;
+  final bool expanded;
+  final bool isMl;
+  final SellOxModeThemeExtension ext;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(
+          SellOxSpacing.md,
+          SellOxSpacing.xs,
+          SellOxSpacing.md,
+          SellOxSpacing.xs,
+        ),
+        padding: const EdgeInsets.symmetric(
+          horizontal: SellOxSpacing.md,
+          vertical: SellOxSpacing.sm,
+        ),
+        decoration: BoxDecoration(
+          color: ext.surfaceMuted,
+          borderRadius: BorderRadius.circular(SellOxRadius.md),
+          border: Border.all(color: ext.borderSubtle),
+        ),
+        child: Row(
+          children: <Widget>[
+            Icon(
+              Icons.visibility_off_outlined,
+              size: 18,
+              color: ext.inkMuted,
+            ),
+            const SizedBox(width: SellOxSpacing.xs),
+            Expanded(
+              child: Text(
+                isMl
+                    ? 'ഔട്ട് ഓഫ് ഫോക്കസ് ഡീലുകൾ ($count)'
+                    : 'Out-of-Focus Deals ($count)',
+                style: ext.typography.badge.copyWith(color: ext.inkSecondary),
+              ),
+            ),
+            if (unreadReplies > 0) ...<Widget>[
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: SellOxColors.verifiedGreen,
+                  borderRadius: BorderRadius.circular(SellOxRadius.pill),
+                ),
+                child: Text(
+                  '$unreadReplies reply',
+                  style: ext.typography.badge.copyWith(
+                    color: Colors.white,
+                    fontSize: 10,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+            ],
+            Icon(
+              expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+              size: 20,
+              color: ext.inkMuted,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _ConversationTile extends StatelessWidget {
   const _ConversationTile({
     required this.conversation,
     required this.locale,
     required this.onTap,
     required this.onToggleFocus,
+    required this.onToggleOutOfFocus,
     this.isFocused = false,
+    this.isOutOfFocus = false,
   });
 
   final ConversationSummary conversation;
   final Locale locale;
   final VoidCallback onTap;
   final VoidCallback onToggleFocus;
+  final VoidCallback onToggleOutOfFocus;
   final bool isFocused;
+  final bool isOutOfFocus;
 
   @override
   Widget build(BuildContext context) {
@@ -593,6 +745,25 @@ class _ConversationTile extends StatelessWidget {
                             ),
                           ),
                         const SizedBox(width: 4),
+                        InkWell(
+                          key: ValueKey<String>(
+                            'deal_out_of_focus_toggle_${conversation.id}',
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: onToggleOutOfFocus,
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: Icon(
+                              isOutOfFocus
+                                  ? Icons.visibility_off_rounded
+                                  : Icons.visibility_off_outlined,
+                              size: 18,
+                              color: isOutOfFocus
+                                  ? ext.primary
+                                  : ext.inkMuted.withValues(alpha: 0.7),
+                            ),
+                          ),
+                        ),
                         InkWell(
                           key: ValueKey<String>(
                             'deal_focus_toggle_${conversation.id}',

@@ -5,6 +5,7 @@ import 'package:sellox/core/ai/byo_ai_models.dart';
 import 'package:sellox/core/ai/byo_ai_service.dart';
 import 'package:sellox/core/api/app_failure.dart';
 import 'package:sellox/core/api/dio_providers.dart';
+import 'package:sellox/core/auth/auth_state_provider.dart';
 import 'package:sellox/features/assistant/application/assistant_rag_grounder.dart';
 import 'package:sellox/features/assistant/application/assistant_tool_executor.dart';
 import 'package:sellox/features/assistant/data/assistant_repository.dart';
@@ -282,6 +283,117 @@ class AssistantController extends Notifier<AssistantState> {
                           'An approval card is now shown. Ask the user to tap Approve to submit the offer.',
                     };
                   }
+                  if (name == 'analyze_deals') {
+                    state = AssistantStateReducer.applyEvent(
+                      state,
+                      AssistantToolCallEvent(
+                        callId: cid,
+                        tool: name,
+                        status: AssistantToolCallStatus.started,
+                      ),
+                    );
+                    final myUserId = ref.read(authStateProvider).userOrNull?.id;
+                    final focusIds = ref.read(focusDealsProvider);
+                    final outIds = ref.read(outOfFocusDealsProvider);
+                    final limit = ((args['limit'] as num?)?.toInt() ?? 20).clamp(1, 30);
+                    final bucketFilter =
+                        (args['bucket'] ?? 'all').toString().trim().toLowerCase();
+                    final hasRepliedFilter =
+                        args['hasReplied'] is bool ? args['hasReplied']! as bool : null;
+                    final minMyMessages = (args['minMyMessages'] as num?)?.toInt();
+                    final minAgeDays = (args['minAgeDays'] as num?)?.toInt();
+
+                    final analyzed = await toolExecutor.fetchDealAnalytics(
+                      myUserId: myUserId,
+                      limit: limit,
+                    );
+                    final withBuckets = analyzed.map((d) {
+                      final id = (d['conversationId'] ?? '').toString();
+                      final bucket = focusIds.contains(id)
+                          ? 'main_focus'
+                          : (outIds.contains(id) ? 'out_of_focus' : 'normal');
+                      return <String, Object?>{
+                        ...d,
+                        'bucket': bucket,
+                        'isFocused': bucket == 'main_focus',
+                        'isOutOfFocus': bucket == 'out_of_focus',
+                      };
+                    }).where((d) {
+                      if (bucketFilter != 'all' && d['bucket'] != bucketFilter) {
+                        return false;
+                      }
+                      if (hasRepliedFilter != null &&
+                          d['hasCounterpartyReplied'] != hasRepliedFilter) {
+                        return false;
+                      }
+                      if (minMyMessages != null &&
+                          ((d['myMessageCount'] as int?) ?? 0) < minMyMessages) {
+                        return false;
+                      }
+                      if (minAgeDays != null &&
+                          ((d['chatAgeDays'] as int?) ?? 0) < minAgeDays) {
+                        return false;
+                      }
+                      return true;
+                    }).toList(growable: false);
+
+                    state = AssistantStateReducer.applyEvent(
+                      state,
+                      AssistantToolCallEvent(
+                        callId: cid,
+                        tool: name,
+                        status: AssistantToolCallStatus.succeeded,
+                        summary: '${withBuckets.length} match(es) analyzed',
+                      ),
+                    );
+                    return <String, Object?>{
+                      'count': withBuckets.length,
+                      'deals': withBuckets,
+                    };
+                  }
+                  if (name == 'manage_deal_bucket') {
+                    final rawIds = args['conversationIds'];
+                    final ids = rawIds is List
+                        ? rawIds
+                            .map((e) => e.toString().trim())
+                            .where((s) => s.isNotEmpty)
+                            .toList(growable: false)
+                        : const <String>[];
+                    final bucket =
+                        (args['bucket'] ?? 'normal').toString().trim().toLowerCase();
+                    if (ids.isEmpty) {
+                      return <String, Object?>{
+                        'error': 'conversationIds must be non-empty',
+                      };
+                    }
+                    final focusNotifier = ref.read(focusDealsProvider.notifier);
+                    final outNotifier = ref.read(outOfFocusDealsProvider.notifier);
+                    for (final id in ids) {
+                      if (bucket == 'main_focus') {
+                        await focusNotifier.setFocused(id, focused: true);
+                      } else if (bucket == 'out_of_focus') {
+                        await focusNotifier.setFocused(id, focused: false);
+                        await outNotifier.setOutOfFocus(id, outOfFocus: true);
+                      } else {
+                        await focusNotifier.setFocused(id, focused: false);
+                        await outNotifier.setOutOfFocus(id, outOfFocus: false);
+                      }
+                    }
+                    state = AssistantStateReducer.applyEvent(
+                      state,
+                      AssistantToolCallEvent(
+                        callId: cid,
+                        tool: name,
+                        status: AssistantToolCallStatus.succeeded,
+                        summary: 'Moved ${ids.length} to $bucket',
+                      ),
+                    );
+                    return <String, Object?>{
+                      'status': 'OK',
+                      'movedCount': ids.length,
+                      'bucket': bucket,
+                    };
+                  }
                   if (name == 'manage_focus_deal') {
                     final convId =
                         (args['conversationId'] ?? '').toString().trim();
@@ -328,12 +440,35 @@ class AssistantController extends Notifier<AssistantState> {
                   Map<String, Object?> finalPayload = res.payload;
                   if (name == 'list_deals' && finalPayload['deals'] is List) {
                     final focusIds = ref.read(focusDealsProvider);
-                    final annotated = (finalPayload['deals']! as List)
-                        .whereType<Map>()
+                    final outIds = ref.read(outOfFocusDealsProvider);
+                    final myUserId = ref.read(authStateProvider).userOrNull?.id;
+                    var repliedCount = 0;
+                    var awaitingReplyCount = 0;
+                    final annotated = (finalPayload['deals']! as List<Object?>)
+                        .whereType<Map<Object?, Object?>>()
                         .map((raw) {
                           final m = Map<String, Object?>.from(raw);
                           final id = (m['conversationId'] ?? '').toString();
-                          m['isFocused'] = focusIds.contains(id);
+                          final senderId =
+                              m['lastMessageSenderId']?.toString() ?? '';
+                          final hasReplied = senderId.isNotEmpty &&
+                              myUserId != null &&
+                              senderId != myUserId;
+                          if (hasReplied) {
+                            repliedCount++;
+                          } else {
+                            awaitingReplyCount++;
+                          }
+                          final isFocused = focusIds.contains(id);
+                          final isOutOfFocus =
+                              !isFocused && outIds.contains(id);
+                          m['isFocused'] = isFocused;
+                          m['isOutOfFocus'] = isOutOfFocus;
+                          m['bucket'] = isFocused
+                              ? 'main_focus'
+                              : (isOutOfFocus ? 'out_of_focus' : 'normal');
+                          m['hasCounterpartyReplied'] = hasReplied;
+                          m['awaitingReply'] = !hasReplied;
                           return m;
                         })
                         .toList(growable: false);
@@ -341,6 +476,9 @@ class AssistantController extends Notifier<AssistantState> {
                       ...finalPayload,
                       'deals': annotated,
                       'focusedCount': focusIds.length,
+                      'outOfFocusCount': outIds.length,
+                      'repliedCount': repliedCount,
+                      'awaitingReplyCount': awaitingReplyCount,
                     };
                   }
                   state = AssistantStateReducer.applyEvent(
