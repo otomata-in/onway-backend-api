@@ -92,14 +92,18 @@ export function WebTopNav() {
                   textDecoration: 'none',
                   fontSize: '13.5px',
                   fontWeight: 600,
-                  color: item.highlight || isActive ? '#FFFFFF' : '#0F172A',
+                  color: item.highlight ? '#FFFFFF' : isActive ? '#5B3FC0' : '#0F172A',
                   backgroundColor: item.highlight
-                    ? '#047857'
+                    ? '#7459D9'
                     : isActive
-                      ? '#1E3A8A'
+                      ? '#EDE7FF'
                       : '#F1F5F9',
                   border:
-                    item.highlight || isActive ? '1px solid transparent' : '1px solid #CBD5E1',
+                    item.highlight
+                      ? '1px solid transparent'
+                      : isActive
+                        ? '1px solid #C4B5FD'
+                        : '1px solid #CBD5E1',
                 }}
               >
                 {item.label}
@@ -204,7 +208,7 @@ export function WebTopNav() {
                 fontSize: '13.5px',
                 fontWeight: 700,
                 color: '#FFFFFF',
-                backgroundColor: '#0F172A',
+                backgroundColor: '#7459D9',
               }}
             >
               Sign In

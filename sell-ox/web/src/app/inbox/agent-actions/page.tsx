@@ -329,7 +329,7 @@ export default function HitlAgentActionsInboxPage() {
             display: 'inline-flex',
             padding: '10px 20px',
             borderRadius: '10px',
-            backgroundColor: '#1E3A8A',
+            backgroundColor: '#7459D9',
             color: '#FFFFFF',
             fontWeight: 700,
             textDecoration: 'none',
@@ -358,11 +358,11 @@ export default function HitlAgentActionsInboxPage() {
       >
         <div>
           <div style={{ fontSize: '13px', marginBottom: '4px' }}>
-            <Link href="/me" style={{ color: '#1E3A8A', textDecoration: 'none', fontWeight: 600 }}>
+            <Link href="/me" style={{ color: '#5B3FC0', textDecoration: 'none', fontWeight: 600 }}>
               ← Account Dashboard
             </Link>
             {' · '}
-            <Link href="/me/ai" style={{ color: '#1E3A8A', textDecoration: 'none', fontWeight: 600 }}>
+            <Link href="/me/ai" style={{ color: '#5B3FC0', textDecoration: 'none', fontWeight: 600 }}>
               MCP Approval Policies
             </Link>
           </div>
@@ -405,8 +405,8 @@ export default function HitlAgentActionsInboxPage() {
               style={{
                 padding: '8px 14px',
                 borderRadius: '9px',
-                border: active ? '1px solid #1E3A8A' : '1px solid #CBD5E1',
-                backgroundColor: active ? '#1E3A8A' : '#FFFFFF',
+                border: active ? '1px solid #7459D9' : '1px solid #CBD5E1',
+                backgroundColor: active ? '#7459D9' : '#FFFFFF',
                 color: active ? '#FFFFFF' : '#334155',
                 fontSize: '13px',
                 fontWeight: 700,
@@ -553,9 +553,9 @@ export default function HitlAgentActionsInboxPage() {
                         borderRadius: '999px',
                         fontSize: '11.5px',
                         fontWeight: 800,
-                        backgroundColor: '#EFF6FF',
-                        color: '#1E3A8A',
-                        border: '1px solid #93C5FD',
+                        backgroundColor: '#F3EFFF',
+                        color: '#5B3FC0',
+                        border: '1px solid #C4B5FD',
                       }}
                     >
                       {item.kind}
@@ -632,7 +632,7 @@ export default function HitlAgentActionsInboxPage() {
                         {' · '}
                         <Link
                           href={`/listing/${item.targetListingId}`}
-                          style={{ color: '#1E3A8A', fontWeight: 700 }}
+                          style={{ color: '#5B3FC0', fontWeight: 700 }}
                         >
                           Target Listing →
                         </Link>

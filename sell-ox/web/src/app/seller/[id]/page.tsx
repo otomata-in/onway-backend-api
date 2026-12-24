@@ -148,7 +148,7 @@ export function SellerProfileView({
               width: '60px',
               height: '60px',
               borderRadius: '16px',
-              backgroundColor: '#1E3A8A',
+              backgroundColor: '#7459D9',
               color: '#FFFFFF',
               display: 'flex',
               alignItems: 'center',
@@ -309,7 +309,7 @@ export function SellerProfileView({
             <div style={{ fontSize: '11.5px', color: '#64748B' }}>Active</div>
           </div>
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#1E3A8A' }}>
+            <div style={{ fontSize: '20px', fontWeight: 800, color: '#5B3FC0' }}>
               {profile.soldCount}
             </div>
             <div style={{ fontSize: '11.5px', color: '#64748B' }}>Sold</div>
@@ -323,9 +323,9 @@ export function SellerProfileView({
         style={{
           padding: '12px 16px',
           borderRadius: '12px',
-          backgroundColor: '#EFF6FF',
-          border: '1px solid #BFDBFE',
-          color: '#1E3A8A',
+          backgroundColor: '#F3EFFF',
+          border: '1px solid #DDD6FE',
+          color: '#5B3FC0',
           fontSize: '13px',
         }}
       >
@@ -371,8 +371,8 @@ export function SellerProfileView({
                       borderRadius: '8px',
                       fontSize: '12.5px',
                       fontWeight: 700,
-                      border: `1px solid ${active ? '#1E3A8A' : '#CBD5E1'}`,
-                      backgroundColor: active ? '#1E3A8A' : '#FFFFFF',
+                      border: `1px solid ${active ? '#7459D9' : '#CBD5E1'}`,
+                      backgroundColor: active ? '#7459D9' : '#FFFFFF',
                       color: active ? '#FFFFFF' : '#334155',
                       cursor: 'pointer',
                     }}
@@ -700,7 +700,7 @@ export function SellerProfileView({
                     {rev.listingId ? (
                       <Link
                         href={`/listing/${encodeURIComponent(rev.listingId)}`}
-                        style={{ color: '#1E3A8A', fontWeight: 600 }}
+                        style={{ color: '#5B3FC0', fontWeight: 600 }}
                       >
                         {rev.listingTitle}
                       </Link>
@@ -822,7 +822,7 @@ export default function PublicSellerProfilePage({
         </h1>
         <Link
           href="/"
-          style={{ color: '#1E3A8A', fontWeight: 700, fontSize: '14px' }}
+          style={{ color: '#5B3FC0', fontWeight: 700, fontSize: '14px' }}
         >
           ← Back to Sell-Ox Marketplace
         </Link>

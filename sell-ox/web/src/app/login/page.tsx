@@ -324,9 +324,9 @@ function LoginContent() {
             gap: '8px',
             padding: '4px 10px',
             borderRadius: '999px',
-            backgroundColor: '#EFF6FF',
-            border: '1px solid #BFDBFE',
-            color: '#1E3A8A',
+            backgroundColor: '#F3EFFF',
+            border: '1px solid #DDD6FE',
+            color: '#5B3FC0',
             fontSize: '12px',
             fontWeight: 700,
             marginBottom: '14px',
@@ -374,8 +374,8 @@ function LoginContent() {
             <code
               style={{
                 fontWeight: 700,
-                color: '#1E3A8A',
-                backgroundColor: '#EFF6FF',
+                color: '#5B3FC0',
+                backgroundColor: '#F3EFFF',
                 padding: '2px 6px',
                 borderRadius: '4px',
               }}
@@ -413,7 +413,7 @@ function LoginContent() {
                   padding: '8px 14px',
                   borderRadius: '8px',
                   border: 'none',
-                  backgroundColor: '#047857',
+                  backgroundColor: '#7459D9',
                   color: '#FFFFFF',
                   fontSize: '13px',
                   fontWeight: 700,
@@ -428,9 +428,9 @@ function LoginContent() {
                 style={{
                   padding: '8px 12px',
                   borderRadius: '8px',
-                  border: '1px solid #047857',
+                  border: '1px solid #7459D9',
                   backgroundColor: '#FFFFFF',
-                  color: '#065F46',
+                  color: '#5B3FC0',
                   fontSize: '13px',
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -458,9 +458,9 @@ function LoginContent() {
               borderRadius: '8px',
               fontSize: '12.5px',
               fontWeight: 700,
-              backgroundColor: step === 'PHONE' ? '#1E3A8A' : '#EFF6FF',
-              color: step === 'PHONE' ? '#FFFFFF' : '#1E3A8A',
-              border: '1px solid #93C5FD',
+              backgroundColor: step === 'PHONE' ? '#7459D9' : '#F3EFFF',
+              color: step === 'PHONE' ? '#FFFFFF' : '#5B3FC0',
+              border: '1px solid #C4B5FD',
             }}
           >
             1. Phone Number
@@ -471,9 +471,9 @@ function LoginContent() {
               borderRadius: '8px',
               fontSize: '12.5px',
               fontWeight: 700,
-              backgroundColor: step === 'OTP' ? '#1E3A8A' : '#F1F5F9',
+              backgroundColor: step === 'OTP' ? '#7459D9' : '#F1F5F9',
               color: step === 'OTP' ? '#FFFFFF' : '#64748B',
-              border: step === 'OTP' ? '1px solid #1E3A8A' : '1px solid #CBD5E1',
+              border: step === 'OTP' ? '1px solid #7459D9' : '1px solid #CBD5E1',
             }}
           >
             2. 6-Digit OTP
@@ -647,7 +647,7 @@ function LoginContent() {
                 borderRadius: '10px',
                 border: 'none',
                 backgroundColor:
-                  submitting || phoneInput.trim().length < 6 ? '#94A3B8' : '#1E3A8A',
+                  submitting || phoneInput.trim().length < 6 ? '#94A3B8' : '#7459D9',
                 color: '#FFFFFF',
                 fontSize: '15px',
                 fontWeight: 700,
@@ -686,7 +686,7 @@ function LoginContent() {
                   style={{
                     fontSize: '14px',
                     fontWeight: 700,
-                    color: expirySecondsLeft <= 30 ? '#B91C1C' : '#1E3A8A',
+                    color: expirySecondsLeft <= 30 ? '#B91C1C' : '#5B3FC0',
                   }}
                 >
                   {formatMmSs(expirySecondsLeft)}
@@ -724,7 +724,7 @@ function LoginContent() {
                 boxSizing: 'border-box',
                 padding: '13px 16px',
                 borderRadius: '10px',
-                border: '2px solid #1E3A8A',
+                border: '2px solid #7459D9',
                 fontSize: '22px',
                 letterSpacing: '0.35em',
                 textAlign: 'center',
@@ -781,7 +781,7 @@ function LoginContent() {
                 backgroundColor:
                   submitting || otpCode.length !== 6 || expirySecondsLeft === 0
                     ? '#94A3B8'
-                    : '#047857',
+                    : '#7459D9',
                 color: '#FFFFFF',
                 fontSize: '15px',
                 fontWeight: 700,
@@ -833,9 +833,9 @@ function LoginContent() {
                 style={{
                   padding: '8px 12px',
                   borderRadius: '8px',
-                  border: '1px solid #93C5FD',
-                  backgroundColor: resendSecondsLeft > 0 ? '#F1F5F9' : '#EFF6FF',
-                  color: resendSecondsLeft > 0 ? '#64748B' : '#1E3A8A',
+                  border: '1px solid #C4B5FD',
+                  backgroundColor: resendSecondsLeft > 0 ? '#F1F5F9' : '#F3EFFF',
+                  color: resendSecondsLeft > 0 ? '#64748B' : '#5B3FC0',
                   fontSize: '13px',
                   fontWeight: 700,
                   cursor:
@@ -849,27 +849,6 @@ function LoginContent() {
             </div>
           </form>
         )}
-
-        {/* Staging / Console OTP Provider Tip */}
-        <div
-          style={{
-            marginTop: '22px',
-            padding: '12px 14px',
-            borderRadius: '10px',
-            backgroundColor: '#FFFBEB',
-            border: '1px solid #FCD34D',
-            color: '#78350F',
-            fontSize: '12.5px',
-            lineHeight: 1.5,
-          }}
-        >
-          <strong style={{ display: 'block', marginBottom: '2px' }}>
-            🛠️ Staging &amp; Local Environment Note
-          </strong>
-          On staging environments running with <code>OTP_PROVIDER=console</code>, 6-digit
-          OTP verification codes are written directly to <code>sellox-api</code> server logs
-          instead of external SMS gateways.
-        </div>
 
         <div
           style={{
@@ -886,7 +865,7 @@ function LoginContent() {
           <span>DPDP-compliant privacy protection</span>
           <Link
             href="/"
-            style={{ color: '#1E3A8A', fontWeight: 600, textDecoration: 'none' }}
+            style={{ color: '#5B3FC0', fontWeight: 600, textDecoration: 'none' }}
           >
             Back to Browse
           </Link>

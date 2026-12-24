@@ -371,11 +371,11 @@ export default function AccountDeletePage() {
             style={{
               padding: '16px',
               borderRadius: '12px',
-              backgroundColor: '#EFF6FF',
-              border: '1px solid #BFDBFE',
+              backgroundColor: '#F3EFFF',
+              border: '1px solid #DDD6FE',
             }}
           >
-            <strong style={{ display: 'block', color: '#1E3A8A', marginBottom: '8px' }}>
+            <strong style={{ display: 'block', color: '#5B3FC0', marginBottom: '8px' }}>
               Option B — Directly on This Web Page (No App Required)
             </strong>
             <ol
@@ -471,7 +471,7 @@ export default function AccountDeletePage() {
               </tr>
 
               <tr style={{ borderBottom: '1px solid #E2E8F0', verticalAlign: 'top' }}>
-                <td style={{ padding: '12px', fontWeight: 800, color: '#1E3A8A' }}>
+                <td style={{ padding: '12px', fontWeight: 800, color: '#5B3FC0' }}>
                   Purged Within &lt;= 72 Hours
                   <div style={{ fontSize: '12px', fontWeight: 600, color: '#3B82F6' }}>
                     media.purge background worker
@@ -619,7 +619,7 @@ export default function AccountDeletePage() {
               your registered Sell-Ox mobile number (or{' '}
               <Link
                 href="/login?from=/account/delete"
-                style={{ color: '#1E3A8A', fontWeight: 700 }}
+                style={{ color: '#5B3FC0', fontWeight: 700 }}
               >
                 use the full sign-in page
               </Link>
@@ -689,7 +689,7 @@ export default function AccountDeletePage() {
                       borderRadius: '10px',
                       border: 'none',
                       backgroundColor:
-                        authSubmitting || phoneInput.trim().length < 6 ? '#94A3B8' : '#1E3A8A',
+                        authSubmitting || phoneInput.trim().length < 6 ? '#94A3B8' : '#7459D9',
                       color: '#FFFFFF',
                       fontSize: '14px',
                       fontWeight: 700,
@@ -732,7 +732,7 @@ export default function AccountDeletePage() {
                       width: '180px',
                       padding: '10px 14px',
                       borderRadius: '10px',
-                      border: '2px solid #1E3A8A',
+                      border: '2px solid #7459D9',
                       fontSize: '18px',
                       fontWeight: 800,
                       letterSpacing: '0.2em',
@@ -747,7 +747,7 @@ export default function AccountDeletePage() {
                       borderRadius: '10px',
                       border: 'none',
                       backgroundColor:
-                        authSubmitting || otpCode.length !== 6 ? '#94A3B8' : '#047857',
+                        authSubmitting || otpCode.length !== 6 ? '#94A3B8' : '#7459D9',
                       color: '#FFFFFF',
                       fontSize: '14px',
                       fontWeight: 700,
@@ -921,7 +921,7 @@ export default function AccountDeletePage() {
       >
         <strong>Need assistance or unable to access your phone number?</strong> Contact{' '}
         <strong>Grievance Officer — Sell-Ox India</strong> at{' '}
-        <a href="mailto:grievance@onwaymarket.in" style={{ color: '#1E3A8A', fontWeight: 700 }}>
+        <a href="mailto:grievance@onwaymarket.in" style={{ color: '#5B3FC0', fontWeight: 700 }}>
           grievance@onwaymarket.in
         </a>{' '}
         (acknowledgement within <code>&lt;= 24 hours</code>, resolution within{' '}

@@ -195,7 +195,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               // Brand Logo + Title
               Center(
                 child: Image.asset(
-                  'assets/images/sellox_logo.png',
+                  'assets/images/sellox_mark.png',
                   width: 96,
                   height: 96,
                   fit: BoxFit.contain,

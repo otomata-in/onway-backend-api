@@ -2140,7 +2140,7 @@ export default function SellWizardPage() {
               alignItems: 'center',
               padding: '12px 20px',
               borderRadius: '10px',
-              backgroundColor: '#047857',
+              backgroundColor: '#7459D9',
               color: '#FFFFFF',
               textDecoration: 'none',
               fontSize: '15px',
@@ -2636,7 +2636,7 @@ export default function SellWizardPage() {
                           photo.status === 'FAILED'
                             ? '#B91C1C'
                             : photo.status === 'UPLOADING'
-                              ? '#1E3A8A'
+                              ? '#5B3FC0'
                               : '#047857',
                       }}
                     >
@@ -3771,9 +3771,9 @@ export default function SellWizardPage() {
                 style={{
                   padding: '10px 14px',
                   borderRadius: '10px',
-                  border: '1px solid #93C5FD',
-                  backgroundColor: '#EFF6FF',
-                  color: '#1E3A8A',
+                  border: '1px solid #C4B5FD',
+                  backgroundColor: '#F3EFFF',
+                  color: '#5B3FC0',
                   fontSize: '13px',
                   fontWeight: 700,
                   cursor: 'pointer',
@@ -4043,7 +4043,7 @@ export default function SellWizardPage() {
                   cy={pinCanvasCoords.y}
                   r={96}
                   fill="rgba(30, 58, 138, 0.10)"
-                  stroke="#1E3A8A"
+                  stroke="#7459D9"
                   strokeWidth={1.5}
                   strokeDasharray="6 4"
                 />
@@ -4164,14 +4164,14 @@ export default function SellWizardPage() {
                   textAlign: 'left',
                   border:
                     locationPrecision === 'APPROXIMATE'
-                      ? '2px solid #1E3A8A'
+                      ? '2px solid #7459D9'
                       : '1px solid #CBD5E1',
                   backgroundColor:
-                    locationPrecision === 'APPROXIMATE' ? '#EFF6FF' : '#FFFFFF',
+                    locationPrecision === 'APPROXIMATE' ? '#F3EFFF' : '#FFFFFF',
                   cursor: 'pointer',
                 }}
               >
-                <div style={{ fontSize: '14px', fontWeight: 800, color: '#1E3A8A' }}>
+                <div style={{ fontSize: '14px', fontWeight: 800, color: '#5B3FC0' }}>
                   🛡️ APPROXIMATE (250–600m Neighbourhood Circle)
                 </div>
                 <div style={{ fontSize: '12.5px', color: '#334155', marginTop: '4px' }}>
@@ -4241,7 +4241,7 @@ export default function SellWizardPage() {
                 padding: '13px 26px',
                 borderRadius: '10px',
                 border: 'none',
-                backgroundColor: publishing ? '#94A3B8' : '#047857',
+                backgroundColor: publishing ? '#94A3B8' : '#7459D9',
                 color: '#FFFFFF',
                 fontSize: '15px',
                 fontWeight: 800,

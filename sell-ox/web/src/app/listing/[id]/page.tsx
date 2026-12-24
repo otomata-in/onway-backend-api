@@ -145,7 +145,7 @@ export function ListingDetailView({
             <li>
               <Link
                 href={locale !== 'en' ? `/?lang=${locale}` : '/'}
-                style={{ color: '#1E3A8A', fontWeight: 700 }}
+                style={{ color: '#5B3FC0', fontWeight: 700 }}
               >
                 Sell-Ox
               </Link>
@@ -154,7 +154,7 @@ export function ListingDetailView({
             <li>
               <Link
                 href={`/?mode=${listing.modeKey}${locale !== 'en' ? `&lang=${locale}` : ''}`}
-                style={{ color: '#1E3A8A', fontWeight: 600 }}
+                style={{ color: '#5B3FC0', fontWeight: 600 }}
               >
                 {getLocalizedModeLabel(listing.modeKey, locale)}
               </Link>
@@ -191,9 +191,9 @@ export function ListingDetailView({
                     fontSize: '12px',
                     fontWeight: 700,
                     textDecoration: 'none',
-                    backgroundColor: opt.active ? '#1E3A8A' : '#FFFFFF',
+                    backgroundColor: opt.active ? '#7459D9' : '#FFFFFF',
                     color: opt.active ? '#FFFFFF' : '#0F172A',
-                    border: `1px solid ${opt.active ? '#1E3A8A' : '#CBD5E1'}`,
+                    border: `1px solid ${opt.active ? '#7459D9' : '#CBD5E1'}`,
                   }}
                 >
                   {opt.nativeName}
@@ -608,7 +608,7 @@ export function ListingDetailView({
                 textAlign: 'center',
                 padding: '13px 18px',
                 borderRadius: '10px',
-                backgroundColor: '#1E3A8A',
+                backgroundColor: '#7459D9',
                 color: '#FFFFFF',
                 textDecoration: 'none',
                 fontWeight: 800,
@@ -785,7 +785,7 @@ export function ListingDetailView({
                 display: 'inline-block',
                 fontSize: '13px',
                 fontWeight: 700,
-                color: '#1E3A8A',
+                color: '#5B3FC0',
                 textDecoration: 'underline',
               }}
             >

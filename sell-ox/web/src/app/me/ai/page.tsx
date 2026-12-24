@@ -537,7 +537,7 @@ export default function ConnectYourAiPage() {
             style={{
               padding: '9px 14px',
               borderRadius: '9px',
-              backgroundColor: '#1E3A8A',
+              backgroundColor: '#7459D9',
               color: '#FFFFFF',
               fontSize: '13px',
               fontWeight: 700,
@@ -611,8 +611,8 @@ export default function ConnectYourAiPage() {
                 style={{
                   padding: '8px 14px',
                   borderRadius: '8px',
-                  border: active ? '1px solid #1E3A8A' : '1px solid #CBD5E1',
-                  backgroundColor: active ? '#1E3A8A' : '#F8FAFC',
+                  border: active ? '1px solid #7459D9' : '1px solid #CBD5E1',
+                  backgroundColor: active ? '#7459D9' : '#F8FAFC',
                   color: active ? '#FFFFFF' : '#0F172A',
                   fontSize: '13px',
                   fontWeight: 700,
@@ -658,7 +658,7 @@ export default function ConnectYourAiPage() {
                 padding: '6px 12px',
                 borderRadius: '7px',
                 border: '1px solid #3B82F6',
-                backgroundColor: '#1E3A8A',
+                backgroundColor: '#7459D9',
                 color: '#FFFFFF',
                 fontSize: '12px',
                 fontWeight: 700,
@@ -706,7 +706,7 @@ export default function ConnectYourAiPage() {
               display: 'inline-flex',
               padding: '10px 20px',
               borderRadius: '10px',
-              backgroundColor: '#1E3A8A',
+              backgroundColor: '#7459D9',
               color: '#FFFFFF',
               fontWeight: 700,
               textDecoration: 'none',
@@ -854,7 +854,7 @@ export default function ConnectYourAiPage() {
                       style={{
                         width: `${quotaPct}%`,
                         height: '100%',
-                        backgroundColor: quotaPct > 85 ? '#DC2626' : '#1E3A8A',
+                        backgroundColor: quotaPct > 85 ? '#DC2626' : '#7459D9',
                       }}
                     />
                   </div>
@@ -974,7 +974,7 @@ export default function ConnectYourAiPage() {
                       padding: '9px 16px',
                       borderRadius: '8px',
                       border: 'none',
-                      backgroundColor: '#047857',
+                      backgroundColor: '#7459D9',
                       color: '#FFFFFF',
                       fontSize: '13px',
                       fontWeight: 800,
@@ -1109,7 +1109,7 @@ export default function ConnectYourAiPage() {
                     padding: '9px 18px',
                     borderRadius: '9px',
                     border: 'none',
-                    backgroundColor: '#1E3A8A',
+                    backgroundColor: '#7459D9',
                     color: '#FFFFFF',
                     fontSize: '13.5px',
                     fontWeight: 800,
@@ -1495,7 +1495,7 @@ export default function ConnectYourAiPage() {
                   padding: '8px 14px',
                   borderRadius: '8px',
                   border: 'none',
-                  backgroundColor: '#1E3A8A',
+                  backgroundColor: '#7459D9',
                   color: '#FFFFFF',
                   fontSize: '13px',
                   fontWeight: 700,
@@ -1543,7 +1543,7 @@ export default function ConnectYourAiPage() {
                   gap: '10px',
                 }}
               >
-                <div style={{ fontWeight: 800, color: '#1E3A8A', fontSize: '14px' }}>
+                <div style={{ fontWeight: 800, color: '#5B3FC0', fontSize: '14px' }}>
                   Copy your Public REST API Key now — plaintext is displayed once in RAM only!
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
@@ -1571,7 +1571,7 @@ export default function ConnectYourAiPage() {
                       padding: '9px 16px',
                       borderRadius: '8px',
                       border: 'none',
-                      backgroundColor: '#1E3A8A',
+                      backgroundColor: '#7459D9',
                       color: '#FFFFFF',
                       fontSize: '13px',
                       fontWeight: 800,
@@ -1708,7 +1708,7 @@ export default function ConnectYourAiPage() {
                     padding: '9px 18px',
                     borderRadius: '9px',
                     border: 'none',
-                    backgroundColor: '#047857',
+                    backgroundColor: '#7459D9',
                     color: '#FFFFFF',
                     fontSize: '13.5px',
                     fontWeight: 800,

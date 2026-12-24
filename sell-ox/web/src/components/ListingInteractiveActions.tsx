@@ -523,7 +523,7 @@ export function ListingInteractiveActions({
             style={{
               fontSize: '13px',
               fontWeight: 700,
-              color: '#1E3A8A',
+              color: '#5B3FC0',
               textDecoration: 'underline',
             }}
           >
@@ -617,11 +617,11 @@ export function ListingInteractiveActions({
             }}
           >
             You own <strong>{title}</strong>. Manage offers in{' '}
-            <Link href="/deals" style={{ color: '#1E3A8A', fontWeight: 700 }}>
+            <Link href="/deals" style={{ color: '#5B3FC0', fontWeight: 700 }}>
               Deals &amp; Chat
             </Link>{' '}
             or edit in{' '}
-            <Link href="/me" style={{ color: '#1E3A8A', fontWeight: 700 }}>
+            <Link href="/me" style={{ color: '#5B3FC0', fontWeight: 700 }}>
               My Account
             </Link>
             .
@@ -666,7 +666,7 @@ export function ListingInteractiveActions({
                   padding: '10px 18px',
                   borderRadius: '10px',
                   border: 'none',
-                  backgroundColor: '#047857',
+                  backgroundColor: '#7459D9',
                   color: '#FFFFFF',
                   fontSize: '14px',
                   fontWeight: 800,
@@ -787,7 +787,7 @@ export function ListingInteractiveActions({
                   width: '16px',
                   height: '26px',
                   borderRadius: '6px',
-                  backgroundColor: '#1E3A8A',
+                  backgroundColor: '#7459D9',
                   border: '2px solid #FFFFFF',
                   boxShadow: '0 1px 4px rgba(15,23,42,0.35)',
                 }}
@@ -816,7 +816,7 @@ export function ListingInteractiveActions({
               <span>
                 P75: <strong>{formatCompactInr(gaugeData.p75)}</strong>
               </span>
-              <span style={{ color: '#1E3A8A', fontWeight: 700 }}>
+              <span style={{ color: '#5B3FC0', fontWeight: 700 }}>
                 Asking: {formatCompactInr(askingPriceInr)}
                 {gaugeData.deltaPct !== null
                   ? ` (${gaugeData.deltaPct > 0 ? '+' : ''}${gaugeData.deltaPct.toFixed(1)}%)`
@@ -892,8 +892,8 @@ export function ListingInteractiveActions({
                   borderRadius: '8px',
                   fontSize: '12.5px',
                   fontWeight: 700,
-                  border: `1px solid ${active ? '#1E3A8A' : '#CBD5E1'}`,
-                  backgroundColor: active ? '#1E3A8A' : '#F8FAFC',
+                  border: `1px solid ${active ? '#7459D9' : '#CBD5E1'}`,
+                  backgroundColor: active ? '#7459D9' : '#F8FAFC',
                   color: active ? '#FFFFFF' : '#0F172A',
                   cursor: 'pointer',
                 }}
@@ -1085,7 +1085,7 @@ export function ListingInteractiveActions({
                 padding: '9px 16px',
                 borderRadius: '8px',
                 border: 'none',
-                backgroundColor: '#0F172A',
+                backgroundColor: '#7459D9',
                 color: '#FFFFFF',
                 fontSize: '13px',
                 fontWeight: 700,
@@ -1264,7 +1264,7 @@ export function ListingInteractiveActions({
                   padding: '8px 14px',
                   borderRadius: '8px',
                   border: 'none',
-                  backgroundColor: '#1E3A8A',
+                  backgroundColor: '#7459D9',
                   color: '#FFFFFF',
                   fontSize: '13px',
                   fontWeight: 700,
@@ -1391,7 +1391,7 @@ export function ListingInteractiveActions({
                         padding: '7px 13px',
                         borderRadius: '8px',
                         border: 'none',
-                        backgroundColor: '#047857',
+                        backgroundColor: '#7459D9',
                         color: '#FFFFFF',
                         fontSize: '12.5px',
                         fontWeight: 700,

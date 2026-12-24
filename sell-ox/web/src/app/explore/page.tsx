@@ -985,8 +985,8 @@ export default function ExploreMapPage() {
                   borderRadius: '8px',
                   fontSize: '12.5px',
                   fontWeight: 700,
-                  border: `1px solid ${active ? '#047857' : '#CBD5E1'}`,
-                  backgroundColor: active ? '#047857' : '#F8FAFC',
+                  border: `1px solid ${active ? '#7459D9' : '#CBD5E1'}`,
+                  backgroundColor: active ? '#7459D9' : '#F8FAFC',
                   color: active ? '#FFFFFF' : '#0F172A',
                   cursor: 'pointer',
                 }}
@@ -1315,7 +1315,7 @@ export default function ExploreMapPage() {
                     width: `${sizePx}px`,
                     height: `${sizePx}px`,
                     borderRadius: '999px',
-                    backgroundColor: '#1E3A8A',
+                    backgroundColor: '#7459D9',
                     color: '#FFFFFF',
                     border: '3px solid #FFFFFF',
                     boxShadow: '0 3px 10px rgba(15,23,42,0.35)',
@@ -1754,7 +1754,7 @@ export default function ExploreMapPage() {
                       textAlign: 'center',
                       padding: '8px 12px',
                       borderRadius: '8px',
-                      backgroundColor: '#1E3A8A',
+                      backgroundColor: '#7459D9',
                       color: '#FFFFFF',
                       textDecoration: 'none',
                       fontSize: '12.5px',
@@ -1862,7 +1862,7 @@ export default function ExploreMapPage() {
                 href="https://www.openstreetmap.org/copyright"
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{ color: '#1E3A8A', textDecoration: 'none', fontWeight: 600 }}
+                style={{ color: '#5B3FC0', textDecoration: 'none', fontWeight: 600 }}
               >
                 © OpenStreetMap contributors
               </a>
@@ -2011,7 +2011,7 @@ export default function ExploreMapPage() {
                       style={{
                         fontSize: '12.5px',
                         fontWeight: 700,
-                        color: '#1E3A8A',
+                        color: '#5B3FC0',
                         textDecoration: 'underline',
                       }}
                     >
@@ -2084,7 +2084,7 @@ export default function ExploreMapPage() {
                   >
                     <Link
                       href={`/listing/${encodeURIComponent(pin.listingId)}`}
-                      style={{ fontSize: '12px', fontWeight: 700, color: '#1E3A8A' }}
+                      style={{ fontSize: '12px', fontWeight: 700, color: '#5B3FC0' }}
                     >
                       View Listing →
                     </Link>

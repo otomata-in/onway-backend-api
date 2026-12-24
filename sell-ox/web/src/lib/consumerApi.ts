@@ -33,7 +33,7 @@ export interface ModeVisualTheme {
 }
 
 export const MODE_THEMES: Readonly<Record<ModeKey, ModeVisualTheme>> = {
-  all: { key: 'all', label: 'All Modes', accent: '#1E3A8A', softBg: '#EFF6FF', border: '#93C5FD' },
+  all: { key: 'all', label: 'All Modes', accent: '#7459D9', softBg: '#F3EFFF', border: '#C4B5FD' },
   real_estate: { key: 'real_estate', label: 'Real Estate', accent: '#047857', softBg: '#ECFDF5', border: '#6EE7B7' },
   motors: { key: 'motors', label: 'Motors', accent: '#B91C1C', softBg: '#FEF2F2', border: '#FCA5A5' },
   gadgets: { key: 'gadgets', label: 'Gadgets', accent: '#4338CA', softBg: '#EEF2FF', border: '#A5B4FC' },

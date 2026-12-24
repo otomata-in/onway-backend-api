@@ -100,7 +100,7 @@ export default function WatchlistPage() {
             display: 'inline-flex',
             padding: '10px 20px',
             borderRadius: '10px',
-            backgroundColor: '#1E3A8A',
+            backgroundColor: '#7459D9',
             color: '#FFFFFF',
             fontWeight: 700,
             textDecoration: 'none',
@@ -131,7 +131,7 @@ export default function WatchlistPage() {
       >
         <div>
           <div style={{ fontSize: '13px', marginBottom: '4px' }}>
-            <Link href="/me" style={{ color: '#1E3A8A', textDecoration: 'none', fontWeight: 600 }}>
+            <Link href="/me" style={{ color: '#5B3FC0', textDecoration: 'none', fontWeight: 600 }}>
               ← Account &amp; Seller Dashboard
             </Link>
           </div>
@@ -173,7 +173,7 @@ export default function WatchlistPage() {
             style={{
               padding: '9px 14px',
               borderRadius: '8px',
-              backgroundColor: '#1E3A8A',
+              backgroundColor: '#7459D9',
               color: '#FFFFFF',
               fontSize: '13.5px',
               fontWeight: 700,
@@ -237,7 +237,7 @@ export default function WatchlistPage() {
               display: 'inline-flex',
               padding: '10px 18px',
               borderRadius: '9px',
-              backgroundColor: '#047857',
+              backgroundColor: '#7459D9',
               color: '#FFFFFF',
               fontWeight: 700,
               fontSize: '14px',
@@ -423,7 +423,7 @@ export default function WatchlistPage() {
                     style={{
                       padding: '8px 14px',
                       borderRadius: '8px',
-                      backgroundColor: '#1E3A8A',
+                      backgroundColor: '#7459D9',
                       color: '#FFFFFF',
                       fontSize: '13px',
                       fontWeight: 700,

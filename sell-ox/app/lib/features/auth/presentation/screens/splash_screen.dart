@@ -36,6 +36,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   Timer? _timeoutTimer;
   bool _timedOut = false;
   bool _bootstrapStarted = false;
+  bool _logoRequested = false;
+
+  static const AssetImage _logo = AssetImage('assets/images/sellox_mark.png');
 
   @override
   void initState() {
@@ -46,6 +49,20 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         unawaited(_runBootstrap());
       }
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_logoRequested) return;
+    _logoRequested = true;
+    // Keeps the native splash up until the logo is decoded, so it never blinks out.
+    final binding = WidgetsBinding.instance..deferFirstFrame();
+    unawaited(
+      precacheImage(_logo, context, onError: (_, __) {})
+          .timeout(const Duration(seconds: 1), onTimeout: () {})
+          .whenComplete(binding.allowFirstFrame),
+    );
   }
 
   @override
@@ -88,12 +105,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final modeTheme = SellOxModeThemeExtension.of(context);
+    // White in light and dark mode, to match the native splash.
+    const ink = SellOxColors.brandDeep;
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
 
     return Scaffold(
-      backgroundColor: SellOxColors.brand,
+      backgroundColor: Colors.white,
       body: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.light,
+        value: SystemUiOverlayStyle.dark,
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -101,17 +120,17 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Image.asset(
-                    'assets/images/sellox_logo.png',
-                    width: 128,
-                    height: 128,
+                  const Image(
+                    image: _logo,
+                    width: 160,
+                    height: 160,
                     excludeFromSemantics: true,
                   ),
                   const SizedBox(height: SellOxSpacing.lg),
                   Text(
                     l10n.appTitle,
                     style: modeTheme.typography.displayLg.copyWith(
-                      color: Colors.white,
+                      color: ink,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -119,7 +138,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                   Text(
                     l10n.appTagline,
                     style: modeTheme.typography.body.copyWith(
-                      color: Colors.white,
+                      color: ink,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -131,7 +150,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                             height: 4,
                             child: DecoratedBox(
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: ink,
                                 borderRadius:
                                     BorderRadius.circular(SellOxRadius.pill),
                               ),
@@ -142,14 +161,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                             height: 24,
                             child: CircularProgressIndicator(
                               strokeWidth: 2.5,
-                              color: Colors.white,
+                              color: ink,
                             ),
                           )
                   else ...<Widget>[
                     Text(
                       l10n.splashTakingLonger,
                       style: modeTheme.typography.bodySm.copyWith(
-                        color: Colors.white,
+                        color: ink,
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -166,8 +185,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                             unawaited(_runBootstrap());
                           },
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: const BorderSide(color: Colors.white),
+                            foregroundColor: ink,
+                            side: const BorderSide(color: ink),
                             minimumSize: const Size(
                               SellOxSpacing.touchMin,
                               SellOxSpacing.touchMin,
@@ -179,8 +198,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                           key: SplashScreen.continueOfflineButtonKey,
                           onPressed: _continueAsGuest,
                           style: FilledButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: SellOxColors.brandDeep,
+                            backgroundColor: ink,
+                            foregroundColor: Colors.white,
                           ),
                           child: Text(l10n.splashContinueOffline),
                         ),

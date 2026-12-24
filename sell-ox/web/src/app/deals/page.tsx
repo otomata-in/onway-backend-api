@@ -686,7 +686,7 @@ function DealsContent() {
             alignItems: 'center',
             padding: '12px 20px',
             borderRadius: '10px',
-            backgroundColor: '#1E3A8A',
+            backgroundColor: '#7459D9',
             color: '#FFFFFF',
             textDecoration: 'none',
             fontSize: '14.5px',
@@ -814,8 +814,8 @@ function DealsContent() {
                   style={{
                     padding: '8px 10px',
                     borderRadius: '8px',
-                    border: active ? '1px solid #1E3A8A' : '1px solid #CBD5E1',
-                    backgroundColor: active ? '#1E3A8A' : '#FFFFFF',
+                    border: active ? '1px solid #7459D9' : '1px solid #CBD5E1',
+                    backgroundColor: active ? '#7459D9' : '#FFFFFF',
                     color: active ? '#FFFFFF' : '#334155',
                     fontSize: '13px',
                     fontWeight: 700,
@@ -866,7 +866,7 @@ function DealsContent() {
                       border: 'none',
                       borderBottom: '1px solid #F1F5F9',
                       borderLeft: isSelected
-                        ? '4px solid #1E3A8A'
+                        ? '4px solid #7459D9'
                         : '4px solid transparent',
                       backgroundColor: isSelected ? '#EFF6FF' : '#FFFFFF',
                       cursor: 'pointer',
@@ -932,7 +932,7 @@ function DealsContent() {
                             style={{
                               padding: '2px 7px',
                               borderRadius: '999px',
-                              backgroundColor: '#1E3A8A',
+                              backgroundColor: '#7459D9',
                               color: '#FFFFFF',
                               fontSize: '11px',
                               fontWeight: 800,
@@ -1112,19 +1112,19 @@ function DealsContent() {
                           fontSize: '11.5px',
                           fontWeight: 700,
                           backgroundColor: isActive
-                            ? '#1E3A8A'
+                            ? '#7459D9'
                             : isReached
-                              ? '#DBEAFE'
+                              ? '#EDE7FF'
                               : '#FFFFFF',
                           color: isActive
                             ? '#FFFFFF'
                             : isReached
-                              ? '#1E3A8A'
+                              ? '#5B3FC0'
                               : '#64748B',
                           border: isActive
-                            ? '1px solid #1E3A8A'
+                            ? '1px solid #7459D9'
                             : isReached
-                              ? '1px solid #93C5FD'
+                              ? '1px solid #C4B5FD'
                               : '1px solid #CBD5E1',
                         }}
                       >
@@ -1168,8 +1168,8 @@ function DealsContent() {
                         style={{
                           padding: '8px 13px',
                           borderRadius: '8px',
-                          border: active ? '1.5px solid #0F172A' : '1px solid #CBD5E1',
-                          backgroundColor: active ? '#0F172A' : '#FFFFFF',
+                          border: active ? '1.5px solid #7459D9' : '1px solid #CBD5E1',
+                          backgroundColor: active ? '#7459D9' : '#FFFFFF',
                           color: active ? '#FFFFFF' : '#0F172A',
                           fontSize: '12.5px',
                           fontWeight: 700,
@@ -1274,7 +1274,7 @@ function DealsContent() {
                               style={{
                                 padding: '10px 14px',
                                 borderRadius: '14px',
-                                backgroundColor: isMine ? '#1E3A8A' : '#F1F5F9',
+                                backgroundColor: isMine ? '#7459D9' : '#F1F5F9',
                                 color: isMine ? '#FFFFFF' : '#0F172A',
                                 border: isMine ? 'none' : '1px solid #CBD5E1',
                               }}
@@ -1386,7 +1386,7 @@ function DealsContent() {
                         borderRadius: '10px',
                         border: 'none',
                         backgroundColor:
-                          sendingMessage || !messageDraft.trim() ? '#94A3B8' : '#1E3A8A',
+                          sendingMessage || !messageDraft.trim() ? '#94A3B8' : '#7459D9',
                         color: '#FFFFFF',
                         fontSize: '14px',
                         fontWeight: 700,
@@ -1466,9 +1466,9 @@ function DealsContent() {
                               style={{
                                 padding: '5px 10px',
                                 borderRadius: '999px',
-                                border: '1px solid #93C5FD',
-                                backgroundColor: '#EFF6FF',
-                                color: '#1E3A8A',
+                                border: '1px solid #C4B5FD',
+                                backgroundColor: '#F3EFFF',
+                                color: '#5B3FC0',
                                 fontSize: '12px',
                                 fontWeight: 700,
                                 cursor: 'pointer',
@@ -1544,7 +1544,7 @@ function DealsContent() {
                           borderRadius: '8px',
                           border: 'none',
                           backgroundColor:
-                            offerBusy || !offerAmountInput.trim() ? '#94A3B8' : '#047857',
+                            offerBusy || !offerAmountInput.trim() ? '#94A3B8' : '#7459D9',
                           color: '#FFFFFF',
                           fontSize: '13.5px',
                           fontWeight: 700,
@@ -1919,7 +1919,7 @@ function DealsContent() {
                               borderRadius: '8px',
                               border:
                                 visitLocationMode === 'CUSTOM'
-                                  ? '2px solid #1E3A8A'
+                                  ? '2px solid #7459D9'
                                   : '1px solid #CBD5E1',
                               backgroundColor:
                                 visitLocationMode === 'CUSTOM' ? '#EFF6FF' : '#FFFFFF',
@@ -2013,7 +2013,7 @@ function DealsContent() {
                           padding: '10px 18px',
                           borderRadius: '8px',
                           border: 'none',
-                          backgroundColor: visitBusy ? '#94A3B8' : '#1E3A8A',
+                          backgroundColor: visitBusy ? '#94A3B8' : '#7459D9',
                           color: '#FFFFFF',
                           fontSize: '13.5px',
                           fontWeight: 700,
@@ -2211,7 +2211,7 @@ function DealsContent() {
                                       padding: '7px 14px',
                                       borderRadius: '8px',
                                       border: 'none',
-                                      backgroundColor: '#1E3A8A',
+                                      backgroundColor: '#7459D9',
                                       color: '#FFFFFF',
                                       fontSize: '12.5px',
                                       fontWeight: 700,

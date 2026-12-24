@@ -159,7 +159,7 @@ const REFERRAL_TIERS = [
       'Start with 5 free ads a month; every friend who verifies their phone adds 5 more for a full year.',
     accentBg: '#EFF6FF',
     accentBorder: '#93C5FD',
-    badgeBg: '#1E3A8A',
+    badgeBg: '#7459D9',
   },
   {
     tier: 'Milestone 2',
@@ -520,7 +520,7 @@ export function InviteLandingView({ lookup }: InviteLandingViewProps) {
             style={{
               padding: '10px 18px',
               borderRadius: '10px',
-              backgroundColor: '#1E3A8A',
+              backgroundColor: '#7459D9',
               color: '#FFFFFF',
               fontSize: '13.5px',
               fontWeight: 800,

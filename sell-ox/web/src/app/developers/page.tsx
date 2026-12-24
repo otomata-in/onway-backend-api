@@ -74,8 +74,8 @@ export function DeveloperPortalView({
             display: 'inline-block',
             padding: '4px 10px',
             borderRadius: '999px',
-            backgroundColor: '#1E3A8A',
-            color: '#DBEAFE',
+            backgroundColor: '#7459D9',
+            color: '#FFFFFF',
             fontSize: '12px',
             fontWeight: 700,
             marginBottom: '10px',
@@ -216,7 +216,7 @@ export function DeveloperPortalView({
                     fontWeight: 700,
                     textDecoration: 'none',
                     backgroundColor:
-                      selectedTag === 'all' ? '#1E3A8A' : '#F1F5F9',
+                      selectedTag === 'all' ? '#7459D9' : '#F1F5F9',
                     color: selectedTag === 'all' ? '#FFFFFF' : '#0F172A',
                     border: '1px solid #CBD5E1',
                   }}
@@ -236,7 +236,7 @@ export function DeveloperPortalView({
                       fontWeight: 700,
                       textDecoration: 'none',
                       backgroundColor:
-                        selectedTag === tag ? '#1E3A8A' : '#F1F5F9',
+                        selectedTag === tag ? '#7459D9' : '#F1F5F9',
                       color: selectedTag === tag ? '#FFFFFF' : '#0F172A',
                       border: '1px solid #CBD5E1',
                     }}
@@ -279,7 +279,7 @@ export function DeveloperPortalView({
                       borderRadius: '10px',
                       textDecoration: 'none',
                       backgroundColor: isSelected ? '#EFF6FF' : '#F8FAFC',
-                      border: `1px solid ${isSelected ? '#1D4ED8' : '#CBD5E1'}`,
+                      border: `1px solid ${isSelected ? '#7459D9' : '#CBD5E1'}`,
                       color: '#0F172A',
                     }}
                   >
@@ -297,7 +297,7 @@ export function DeveloperPortalView({
                           padding: '2px 7px',
                           borderRadius: '6px',
                           backgroundColor:
-                            ep.method === 'POST' ? '#065F46' : '#1E3A8A',
+                            ep.method === 'POST' ? '#065F46' : '#7459D9',
                           color: '#FFFFFF',
                           fontSize: '11px',
                         }}

@@ -528,7 +528,7 @@ export function CompareMatrixView({
                   href={`/seller/${encodeURIComponent(item.seller.id)}`}
                   style={{
                     fontWeight: 700,
-                    color: '#1E3A8A',
+                    color: '#5B3FC0',
                     textDecoration: 'underline',
                   }}
                 >
@@ -592,7 +592,7 @@ export function CompareMatrixView({
                     display: 'inline-block',
                     padding: '8px 14px',
                     borderRadius: '8px',
-                    backgroundColor: '#1E3A8A',
+                    backgroundColor: '#7459D9',
                     color: '#FFFFFF',
                     textDecoration: 'none',
                     fontSize: '12.5px',
@@ -910,7 +910,7 @@ export default function CompareListingsPage() {
               style={{
                 padding: '10px 16px',
                 borderRadius: '10px',
-                backgroundColor: '#1E3A8A',
+                backgroundColor: '#7459D9',
                 color: '#FFFFFF',
                 textDecoration: 'none',
                 fontSize: '13.5px',

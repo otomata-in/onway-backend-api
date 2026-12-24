@@ -65,7 +65,7 @@ export default function RootLayout({
             position: 'absolute',
             left: '-9999px',
             top: '8px',
-            backgroundColor: '#1E3A8A',
+            backgroundColor: '#7459D9',
             color: '#FFFFFF',
             padding: '8px 14px',
             borderRadius: '6px',
@@ -106,23 +106,7 @@ export default function RootLayout({
                   gap: '10px',
                 }}
               >
-                <span
-                  aria-hidden="true"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    width: '36px',
-                    height: '36px',
-                    borderRadius: '10px',
-                    backgroundColor: '#1E3A8A',
-                    color: '#FFFFFF',
-                    fontWeight: 800,
-                    fontSize: '16px',
-                  }}
-                >
-                  SX
-                </span>
+                <img src="/sellox-mark.png" alt="" width={40} height={40} />
                 <span>
                   <strong
                     style={{

@@ -200,7 +200,7 @@ export default async function ProhibitedItemsPage({
           </Link>
           <Link
             href={`/legal/prohibited-items?lang=${lang}`}
-            style={{ color: '#1E3A8A', fontWeight: 800, textDecoration: 'underline' }}
+            style={{ color: '#5B3FC0', fontWeight: 800, textDecoration: 'underline' }}
           >
             {isMl ? 'നിരോധിത ഉൽപ്പന്നങ്ങൾ' : 'Prohibited Items'}
           </Link>
@@ -226,9 +226,9 @@ export default async function ProhibitedItemsPage({
               fontSize: '13px',
               fontWeight: 700,
               textDecoration: 'none',
-              backgroundColor: !isMl ? '#1E3A8A' : '#F1F5F9',
+              backgroundColor: !isMl ? '#7459D9' : '#F1F5F9',
               color: !isMl ? '#FFFFFF' : '#334155',
-              border: !isMl ? '1px solid #1E3A8A' : '1px solid #CBD5E1',
+              border: !isMl ? '1px solid #7459D9' : '1px solid #CBD5E1',
             }}
           >
             English
@@ -242,9 +242,9 @@ export default async function ProhibitedItemsPage({
               fontSize: '13px',
               fontWeight: 700,
               textDecoration: 'none',
-              backgroundColor: isMl ? '#1E3A8A' : '#F1F5F9',
+              backgroundColor: isMl ? '#7459D9' : '#F1F5F9',
               color: isMl ? '#FFFFFF' : '#334155',
-              border: isMl ? '1px solid #1E3A8A' : '1px solid #CBD5E1',
+              border: isMl ? '1px solid #7459D9' : '1px solid #CBD5E1',
             }}
           >
             മലയാളം

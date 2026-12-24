@@ -639,9 +639,9 @@ export default function InAppAssistantPage() {
               style={{
                 padding: '7px 13px',
                 borderRadius: '999px',
-                border: '1px solid #93C5FD',
-                backgroundColor: '#EFF6FF',
-                color: '#1E3A8A',
+                border: '1px solid #C4B5FD',
+                backgroundColor: '#F3EFFF',
+                color: '#5B3FC0',
                 fontSize: '12.5px',
                 fontWeight: 700,
                 cursor: isStreaming || !session ? 'not-allowed' : 'pointer',
@@ -677,7 +677,7 @@ export default function InAppAssistantPage() {
               display: 'inline-flex',
               padding: '10px 20px',
               borderRadius: '10px',
-              backgroundColor: '#1E3A8A',
+              backgroundColor: '#7459D9',
               color: '#FFFFFF',
               fontWeight: 700,
               textDecoration: 'none',
@@ -747,7 +747,7 @@ export default function InAppAssistantPage() {
                       style={{
                         padding: '13px 16px',
                         borderRadius: '14px',
-                        backgroundColor: isUser ? '#1E3A8A' : '#F8FAFC',
+                        backgroundColor: isUser ? '#7459D9' : '#F8FAFC',
                         color: isUser ? '#FFFFFF' : '#0F172A',
                         border: isUser ? 'none' : '1px solid #E2E8F0',
                         fontSize: '14.5px',
@@ -799,13 +799,13 @@ export default function InAppAssistantPage() {
                                   ? '#ECFDF5'
                                   : tc.status === 'FAILED'
                                     ? '#FEF2F2'
-                                    : '#EFF6FF',
+                                    : '#F3EFFF',
                               color:
                                 tc.status === 'SUCCEEDED'
                                   ? '#047857'
                                   : tc.status === 'FAILED'
                                     ? '#B91C1C'
-                                    : '#1E3A8A',
+                                    : '#5B3FC0',
                               border: '1px solid #CBD5E1',
                             }}
                           >
@@ -872,7 +872,7 @@ export default function InAppAssistantPage() {
                                             ? '#047857'
                                             : card.fairPriceVerdict === 'HIGH'
                                               ? '#B45309'
-                                              : '#1E3A8A',
+                                              : '#1E40AF',
                                       }}
                                     >
                                       {card.fairPriceVerdict} PRICE
@@ -882,7 +882,7 @@ export default function InAppAssistantPage() {
                                 <strong style={{ fontSize: '14px', lineHeight: 1.3 }}>
                                   {card.title}
                                 </strong>
-                                <div style={{ fontSize: '15px', fontWeight: 800, color: '#1E3A8A' }}>
+                                <div style={{ fontSize: '15px', fontWeight: 800, color: '#5B3FC0' }}>
                                   {card.price.formatted}
                                 </div>
                                 <div style={{ fontSize: '12px', color: '#64748B' }}>
@@ -1071,7 +1071,7 @@ export default function InAppAssistantPage() {
                   padding: '11px 20px',
                   borderRadius: '10px',
                   border: 'none',
-                  backgroundColor: inputText.trim() ? '#1E3A8A' : '#94A3B8',
+                  backgroundColor: inputText.trim() ? '#7459D9' : '#94A3B8',
                   color: '#FFFFFF',
                   fontSize: '14px',
                   fontWeight: 800,

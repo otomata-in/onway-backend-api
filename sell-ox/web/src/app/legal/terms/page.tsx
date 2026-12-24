@@ -194,7 +194,7 @@ export default async function TermsOfUsePage({
           </Link>
           <Link
             href={`/legal/terms?lang=${lang}`}
-            style={{ color: '#1E3A8A', fontWeight: 800, textDecoration: 'underline' }}
+            style={{ color: '#5B3FC0', fontWeight: 800, textDecoration: 'underline' }}
           >
             {isMl ? 'ഉപയോഗ നിബന്ധനകൾ' : 'Terms of Use'}
           </Link>
@@ -226,9 +226,9 @@ export default async function TermsOfUsePage({
               fontSize: '13px',
               fontWeight: 700,
               textDecoration: 'none',
-              backgroundColor: !isMl ? '#1E3A8A' : '#F1F5F9',
+              backgroundColor: !isMl ? '#7459D9' : '#F1F5F9',
               color: !isMl ? '#FFFFFF' : '#334155',
-              border: !isMl ? '1px solid #1E3A8A' : '1px solid #CBD5E1',
+              border: !isMl ? '1px solid #7459D9' : '1px solid #CBD5E1',
             }}
           >
             English
@@ -242,9 +242,9 @@ export default async function TermsOfUsePage({
               fontSize: '13px',
               fontWeight: 700,
               textDecoration: 'none',
-              backgroundColor: isMl ? '#1E3A8A' : '#F1F5F9',
+              backgroundColor: isMl ? '#7459D9' : '#F1F5F9',
               color: isMl ? '#FFFFFF' : '#334155',
-              border: isMl ? '1px solid #1E3A8A' : '1px solid #CBD5E1',
+              border: isMl ? '1px solid #7459D9' : '1px solid #CBD5E1',
             }}
           >
             മലയാളം
@@ -266,8 +266,8 @@ export default async function TermsOfUsePage({
             display: 'inline-block',
             padding: '4px 10px',
             borderRadius: '999px',
-            backgroundColor: '#1E3A8A',
-            color: '#DBEAFE',
+            backgroundColor: '#7459D9',
+            color: '#FFFFFF',
             fontSize: '12px',
             fontWeight: 700,
             marginBottom: '10px',
@@ -328,7 +328,7 @@ export default async function TermsOfUsePage({
           {isMl ? 'ഗ്രീവൻസ് & നിയമ ബന്ധപ്പെടൽ:' : 'Grievance & Legal Notices:'}
         </strong>{' '}
         Grievance Officer — Sell-Ox India ·{' '}
-        <a href="mailto:grievance@onwaymarket.in" style={{ color: '#1E3A8A', fontWeight: 700 }}>
+        <a href="mailto:grievance@onwaymarket.in" style={{ color: '#5B3FC0', fontWeight: 700 }}>
           grievance@onwaymarket.in
         </a>{' '}
         · Sell-Ox Trust &amp; Legal Operations, Technopark Campus, Kazhakkoottam,

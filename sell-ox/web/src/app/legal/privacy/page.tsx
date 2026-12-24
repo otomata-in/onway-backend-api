@@ -207,7 +207,7 @@ export default async function PrivacyPolicyPage({
         >
           <Link
             href={`/legal/privacy?lang=${lang}`}
-            style={{ color: '#1E3A8A', fontWeight: 800, textDecoration: 'underline' }}
+            style={{ color: '#5B3FC0', fontWeight: 800, textDecoration: 'underline' }}
           >
             {isMl ? 'സ്വകാര്യതാ നയം' : 'Privacy Policy'}
           </Link>
@@ -245,9 +245,9 @@ export default async function PrivacyPolicyPage({
               fontSize: '13px',
               fontWeight: 700,
               textDecoration: 'none',
-              backgroundColor: !isMl ? '#1E3A8A' : '#F1F5F9',
+              backgroundColor: !isMl ? '#7459D9' : '#F1F5F9',
               color: !isMl ? '#FFFFFF' : '#334155',
-              border: !isMl ? '1px solid #1E3A8A' : '1px solid #CBD5E1',
+              border: !isMl ? '1px solid #7459D9' : '1px solid #CBD5E1',
             }}
           >
             English
@@ -261,9 +261,9 @@ export default async function PrivacyPolicyPage({
               fontSize: '13px',
               fontWeight: 700,
               textDecoration: 'none',
-              backgroundColor: isMl ? '#1E3A8A' : '#F1F5F9',
+              backgroundColor: isMl ? '#7459D9' : '#F1F5F9',
               color: isMl ? '#FFFFFF' : '#334155',
-              border: isMl ? '1px solid #1E3A8A' : '1px solid #CBD5E1',
+              border: isMl ? '1px solid #7459D9' : '1px solid #CBD5E1',
             }}
           >
             മലയാളം
@@ -286,8 +286,8 @@ export default async function PrivacyPolicyPage({
             display: 'inline-block',
             padding: '4px 10px',
             borderRadius: '999px',
-            backgroundColor: '#1E3A8A',
-            color: '#DBEAFE',
+            backgroundColor: '#7459D9',
+            color: '#FFFFFF',
             fontSize: '12px',
             fontWeight: 700,
             marginBottom: '10px',
@@ -460,11 +460,11 @@ export default async function PrivacyPolicyPage({
             style={{
               padding: '16px',
               borderRadius: '12px',
-              backgroundColor: '#EFF6FF',
-              border: '1px solid #BFDBFE',
+              backgroundColor: '#F3EFFF',
+              border: '1px solid #DDD6FE',
             }}
           >
-            <strong style={{ display: 'block', color: '#1E3A8A', marginBottom: '6px' }}>
+            <strong style={{ display: 'block', color: '#5B3FC0', marginBottom: '6px' }}>
               {isMl
                 ? '250–600 മീറ്റർ ഏകദേശ ലൊക്കേഷൻ മാത്രം'
                 : 'Foreground whileInUse & 250–600 m Pin Fuzzing'}
@@ -556,7 +556,7 @@ export default async function PrivacyPolicyPage({
             <strong>{isMl ? 'വെബ് വഴി:' : 'On the Web (Google Play External Deletion URL):'}</strong>{' '}
             <Link
               href="/account/delete"
-              style={{ color: '#1E3A8A', fontWeight: 700, textDecoration: 'underline' }}
+              style={{ color: '#5B3FC0', fontWeight: 700, textDecoration: 'underline' }}
             >
               https://onwaymarket.in/account/delete
             </Link>
@@ -612,7 +612,7 @@ export default async function PrivacyPolicyPage({
             <strong>{isMl ? 'ഇമെയിൽ:' : 'Email:'}</strong>{' '}
             <a
               href="mailto:grievance@onwaymarket.in"
-              style={{ color: '#1E3A8A', fontWeight: 700 }}
+              style={{ color: '#5B3FC0', fontWeight: 700 }}
             >
               grievance@onwaymarket.in
             </a>{' '}

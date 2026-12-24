@@ -3,6 +3,6 @@
     <color name="ic_launcher_background">#7459D9</color>
     <color name="splash_bg_light">#FFFFFF</color>
     <color name="splash_bg_dark">#0B1020</color>
-    <!-- Brand background of the launch splash, same in light and dark mode -->
-    <color name="splash_brand">#7459D9</color>
+    <!-- Launch splash background, the same in light and dark mode -->
+    <color name="splash_brand">#FFFFFF</color>
 </resources>

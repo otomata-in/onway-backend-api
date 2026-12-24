@@ -298,9 +298,9 @@ export function MarketplaceHomeView({
                       fontSize: '13px',
                       fontWeight: 700,
                       textDecoration: 'none',
-                      backgroundColor: opt.active ? '#1E3A8A' : '#F1F5F9',
+                      backgroundColor: opt.active ? '#7459D9' : '#F1F5F9',
                       color: opt.active ? '#FFFFFF' : '#0F172A',
-                      border: `1px solid ${opt.active ? '#1E3A8A' : '#CBD5E1'}`,
+                      border: `1px solid ${opt.active ? '#7459D9' : '#CBD5E1'}`,
                     }}
                   >
                     {opt.nativeName}
@@ -486,7 +486,7 @@ export function MarketplaceHomeView({
                   fontSize: '13px',
                   fontWeight: 700,
                   textDecoration: 'none',
-                  backgroundColor: viewMode === 'grid' ? '#0F172A' : '#F1F5F9',
+                  backgroundColor: viewMode === 'grid' ? '#7459D9' : '#F1F5F9',
                   color: viewMode === 'grid' ? '#FFFFFF' : '#0F172A',
                   border: '1px solid #CBD5E1',
                 }}
@@ -511,7 +511,7 @@ export function MarketplaceHomeView({
                   fontSize: '13px',
                   fontWeight: 700,
                   textDecoration: 'none',
-                  backgroundColor: viewMode === 'map' ? '#0F172A' : '#F1F5F9',
+                  backgroundColor: viewMode === 'map' ? '#7459D9' : '#F1F5F9',
                   color: viewMode === 'map' ? '#FFFFFF' : '#0F172A',
                   border: '1px solid #CBD5E1',
                 }}
@@ -526,9 +526,9 @@ export function MarketplaceHomeView({
                   fontSize: '13px',
                   fontWeight: 800,
                   textDecoration: 'none',
-                  backgroundColor: '#047857',
+                  backgroundColor: '#7459D9',
                   color: '#FFFFFF',
-                  border: '1px solid #047857',
+                  border: '1px solid #7459D9',
                 }}
               >
                 Interactive Slippy Map →
@@ -587,9 +587,9 @@ export function MarketplaceHomeView({
                 fontSize: '13px',
                 fontWeight: 600,
                 textDecoration: 'none',
-                backgroundColor: activeCity === 'all' ? '#065F46' : '#F8FAFC',
+                backgroundColor: activeCity === 'all' ? '#7459D9' : '#F8FAFC',
                 color: activeCity === 'all' ? '#FFFFFF' : '#0F172A',
-                border: `1px solid ${activeCity === 'all' ? '#065F46' : '#CBD5E1'}`,
+                border: `1px solid ${activeCity === 'all' ? '#7459D9' : '#CBD5E1'}`,
               }}
             >
               All 6 Hubs
@@ -615,9 +615,9 @@ export function MarketplaceHomeView({
                     fontSize: '13px',
                     fontWeight: 600,
                     textDecoration: 'none',
-                    backgroundColor: isSelected ? '#065F46' : '#F8FAFC',
+                    backgroundColor: isSelected ? '#7459D9' : '#F8FAFC',
                     color: isSelected ? '#FFFFFF' : '#0F172A',
-                    border: `1px solid ${isSelected ? '#065F46' : '#CBD5E1'}`,
+                    border: `1px solid ${isSelected ? '#7459D9' : '#CBD5E1'}`,
                   }}
                 >
                   {hub.label} ({hub.state})
@@ -843,7 +843,7 @@ export function MarketplaceHomeView({
               style={{
                 fontSize: '13px',
                 fontWeight: 700,
-                color: '#1E3A8A',
+                color: '#5B3FC0',
                 textDecoration: 'underline',
               }}
             >
@@ -866,7 +866,7 @@ export function MarketplaceHomeView({
               {dataSource === 'live_api'
                 ? 'No active listings matched this filter combination.'
                 : 'We could not load listings right now. Please try again shortly.'}{' '}
-              <Link href="/" style={{ color: '#1E3A8A', fontWeight: 700 }}>
+              <Link href="/" style={{ color: '#5B3FC0', fontWeight: 700 }}>
                 Reset filters
               </Link>
             </p>
@@ -1108,7 +1108,7 @@ export function MarketplaceHomeView({
                         href={`/seller/${encodeURIComponent(item.seller.id)}`}
                         style={{
                           fontSize: '12px',
-                          color: '#1E3A8A',
+                          color: '#5B3FC0',
                           textDecoration: 'none',
                           fontWeight: 600,
                         }}
