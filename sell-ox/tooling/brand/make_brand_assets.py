@@ -38,16 +38,17 @@ def trimmed(colour, alpha):
     return out
 
 
-# Palette: a soft lavender violet. Source brightness picks the shade, so the
-# original shading and finger lines survive.
-OUT_BG = (36, 29, 61)
+# Palette "Full Lavender": white and pale lavender hands on lavender violet. Source
+# brightness picks the shade, so the original shading and finger lines survive.
+OUT_BG = (116, 89, 217)  # #7459D9, also in colors.xml, LaunchScreen.storyboard, SellOxColors.brand
 STOPS = (  # (source luminance, colour)
-    (0, (70, 56, 110)),
-    (40, (94, 78, 142)),
-    (75, (140, 122, 198)),
-    (125, (172, 154, 224)),
-    (190, (204, 190, 242)),
-    (255, (240, 234, 253)),
+    (0, (82, 54, 180)),
+    (34, (95, 67, 196)),
+    (55, (185, 166, 247)),
+    (90, (203, 187, 251)),
+    (125, (230, 221, 255)),
+    (180, (247, 243, 255)),
+    (255, (255, 255, 255)),
 )
 
 
@@ -97,7 +98,7 @@ def font(weight, size):
     return ImageFont.truetype(str(APP / f'assets/fonts/PlusJakartaSans-{weight}.ttf'), size)
 
 
-ACCENT = (178, 162, 228)
+ACCENT = (233, 225, 255)
 
 
 def wordmark(width, height):
@@ -152,4 +153,16 @@ feature = Image.new('RGBA', (1024, 500), OUT_BG)
 feature.alpha_composite(on_canvas(mark, 320, 1.0), (110, 90))
 feature.alpha_composite(wordmark(500, 190), (470, 155))
 save(feature.convert('RGB'), store / 'feature-graphic-1024x500.png')
+# Website: browser tab icons, iPhone home screen icon and link share image.
+web = ROOT / 'web/src/app'
+save(on_canvas(mark, 192, 0.84, OUT_BG, radius=0.22), web / 'icon.png')
+save(on_canvas(mark, 180, 0.78, OUT_BG).convert('RGB'), web / 'apple-icon.png')
+on_canvas(mark, 256, 0.88, OUT_BG, radius=0.22).save(web / 'favicon.ico', sizes=[(16, 16), (32, 32), (48, 48)])
+share = Image.new('RGBA', (1200, 630), OUT_BG)
+share.alpha_composite(on_canvas(mark, 400, 1.0), (90, 115))
+d = ImageDraw.Draw(share)
+d.text((560, 235), 'Sell-Ox', font=font('Bold', 124), fill='white', anchor='lm')
+d.text((564, 345), 'Buy and sell near you, on the map', font=font('SemiBold', 34), fill='white', anchor='lm')
+d.text((564, 405), 'Kerala and South India', font=font('SemiBold', 30), fill=ACCENT, anchor='lm')
+save(share.convert('RGB'), web / 'opengraph-image.png')
 print('background', '#%02X%02X%02X' % OUT_BG)

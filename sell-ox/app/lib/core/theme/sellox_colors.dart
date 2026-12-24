@@ -6,6 +6,10 @@ abstract final class SellOxColors {
   // ---------------------------------------------------------------------------
   // Light Neutral Surface & Ink Ramp (WCAG 2.1 AA verified)
   // ---------------------------------------------------------------------------
+  /// Logo and splash background, the same in light and dark mode.
+  static const Color brand = Color(0xFF7459D9);
+  static const Color brandDeep = Color(0xFF2A1760);
+
   static const Color canvasLight = Color(0xFFF8FAFC);
   static const Color surfaceLight = Color(0xFFFFFFFF);
   static const Color surfaceMutedLight = Color(0xFFF1F5F9);
