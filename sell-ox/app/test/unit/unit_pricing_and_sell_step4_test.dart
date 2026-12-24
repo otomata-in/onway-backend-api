@@ -472,6 +472,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Jump directly to Step 4 (Price)
+      await tester.ensureVisible(find.text('4. Price'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('4. Price'));
       await tester.pumpAndSettle();
 
@@ -506,6 +508,8 @@ void main() {
       );
 
       // 2. Smartphones (gadgets.mobile): single Item Price input, NO unit toggle
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
       await tester.pumpWidget(
         _wrapApp(
           overrides: <Override>[
@@ -522,6 +526,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.text('4. Price'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('4. Price'));
       await tester.pumpAndSettle();
 

@@ -12,6 +12,7 @@ import 'package:sellox/core/api/upload/presigned_upload_manager.dart';
 import 'package:sellox/core/location/geo_math.dart';
 import 'package:sellox/core/location/location_service.dart';
 import 'package:sellox/core/storage/disk_json_cache.dart';
+import 'package:sellox/core/utils/english_text.dart';
 import 'package:sellox/core/utils/unit_pricing.dart';
 import 'package:sellox/features/explore/application/discovery_filter_provider.dart';
 import 'package:sellox/features/sell/data/sell_repository.dart';
@@ -1401,8 +1402,9 @@ class SellDraftController extends StateNotifier<SellDraftState> {
             },
           'listingType' => <String, Object?>{field: state.listingType.wireValue},
           // The API takes titles of five characters or more.
-          'title' when title.length >= 5 => <String, Object?>{field: title},
-          'description' => <String, Object?>{field: state.description.trim()},
+          'title' when title.length >= 5 && !containsNonEnglishScript(title) => <String, Object?>{field: title},
+          'description' when !containsNonEnglishScript(state.description) =>
+              <String, Object?>{field: state.description.trim()},
           'priceInr' => <String, Object?>{
               field: state.isGiveaway ? 0 : (state.priceInr ?? 0),
             },
@@ -1413,7 +1415,13 @@ class SellDraftController extends StateNotifier<SellDraftState> {
             },
           'attributes' => <String, Object?>{
               field: <String, Object?>{
-                ...state.attributes,
+                ...Map<String, Object?>.fromEntries(
+                  state.attributes.entries.where(
+                    (e) =>
+                        !(e.value is String &&
+                            containsNonEnglishScript(e.value! as String)),
+                  ),
+                ),
                 for (final key in _serverAttributeKeys)
                   if (!state.attributes.containsKey(key)) key: null,
               },

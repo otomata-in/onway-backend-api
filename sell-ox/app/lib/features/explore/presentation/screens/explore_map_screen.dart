@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart' show Geolocator;
@@ -12,6 +14,7 @@ import 'package:sellox/core/api/generated/enums.dart' hide SafeMeetSpotType;
 import 'package:sellox/core/api/generated/models.dart' hide SafeMeetSpotDto;
 import 'package:sellox/core/config/bootstrap_provider.dart';
 import 'package:sellox/core/location/cached_tile_provider.dart';
+import 'package:sellox/core/location/indian_states.dart';
 import 'package:sellox/core/location/location_service.dart';
 import 'package:sellox/core/location/pin_collision_filter.dart';
 import 'package:sellox/core/mode/mode_config_provider.dart';
@@ -23,9 +26,11 @@ import 'package:sellox/core/utils/inr_formatter.dart';
 import 'package:sellox/core/widgets/mode_top_bar.dart';
 import 'package:sellox/core/widgets/sx_offline_banner.dart';
 import 'package:sellox/core/widgets/sx_price_pin.dart';
+import 'package:sellox/core/widgets/sx_toast.dart';
 import 'package:sellox/features/explore/application/discovery_filter_provider.dart';
 import 'package:sellox/features/explore/application/explore_map_controller.dart';
 import 'package:sellox/features/explore/application/explore_p2_controllers.dart';
+import 'package:sellox/features/explore/domain/discovery_filter_state.dart';
 import 'package:sellox/features/explore/domain/explore_p2_models.dart';
 import 'package:sellox/features/explore/explore_p3_exports.dart';
 import 'package:sellox/features/explore/presentation/explore_strings.dart';
@@ -48,9 +53,14 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
   StreamSubscription<MapEvent>? _mapEventSub;
   bool _initialLoadTriggered = false;
   bool _isLocating = false;
+  bool _isEmptyBannerDismissed = false;
   LatLng? _userGpsPosition;
   double? _userGpsAccuracyMeters;
   String? _selectedSafeSpotId;
+  // Spiderfy (radial fan-out) state for co-located / overlapping cluster items
+  LatLng? _spiderCenter;
+  List<ListingCardDto> _spiderItems = const <ListingCardDto>[];
+  String? _spiderClusterId;
 
   static const List<SafeMeetSpotDto> _kFallbackSafeMeetSpots = <SafeMeetSpotDto>[
     SafeMeetSpotDto(
@@ -282,27 +292,24 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                 : (isMl
                     ? 'നിലവിലെ GPS സ്ഥാനം ലഭ്യമായില്ല.'
                     : 'Could not acquire GPS fix right now.'));
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(msg),
-              action: (isServiceOff ||
-                      fix.failureReason ==
-                          LocationFailureReason.permissionDeniedForever)
-                  ? SnackBarAction(
-                      label: isMl ? 'സെറ്റിംഗ്സ്' : 'Settings',
-                      onPressed: () {
-                        if (isServiceOff) {
-                          unawaited(Geolocator.openLocationSettings());
-                        } else {
-                          unawaited(Geolocator.openAppSettings());
-                        }
-                      },
-                    )
-                  : null,
-            ),
-          );
+        SxToast.show(
+          context,
+          msg,
+          action: (isServiceOff ||
+                  fix.failureReason ==
+                      LocationFailureReason.permissionDeniedForever)
+              ? SnackBarAction(
+                  label: isMl ? 'സെറ്റിംഗ്സ്' : 'Settings',
+                  onPressed: () {
+                    if (isServiceOff) {
+                      unawaited(Geolocator.openLocationSettings());
+                    } else {
+                      unawaited(Geolocator.openAppSettings());
+                    }
+                  },
+                )
+              : null,
+        );
       }
 
       ref.read(discoveryFilterProvider.notifier).setCenter(
@@ -322,13 +329,168 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
     }
   }
 
-  Future<void> _openRadiusSheet(int currentRadiusKm) async {
-    final selected = await SxRadiusSelectorSheet.show(
-      context,
-      initialRadiusKm: currentRadiusKm,
+  void _clearSpiderfy() {
+    if (_spiderCenter == null && _spiderItems.isEmpty) return;
+    setState(() {
+      _spiderCenter = null;
+      _spiderItems = const <ListingCardDto>[];
+      _spiderClusterId = null;
+    });
+  }
+
+  /// Handles tapping a cluster bubble:
+  /// - If the cluster spans a wide area and we are zoomed out, zooms in and fetches.
+  /// - Otherwise (tight / co-located items that cannot be split by zooming),
+  ///   fans them out radially around the center point with connector arrows!
+  Future<void> _handleClusterTap(
+    MapClusterDto cluster,
+    ExploreMapState mapState,
+  ) async {
+    final center = LatLng(cluster.point.lat, cluster.point.lng);
+    final latSpan = (cluster.bounds.maxLat - cluster.bounds.minLat).abs();
+    final lngSpan = (cluster.bounds.maxLng - cluster.bounds.minLng).abs();
+    final isTight = latSpan < 0.025 && lngSpan < 0.025;
+
+    // Collect items inside this cluster from already-loaded viewport listings.
+    const pad = 0.02;
+    final matched = mapState.listings.where((item) {
+      final lat = item.publicPoint.lat;
+      final lng = item.publicPoint.lng;
+      return lat >= cluster.bounds.minLat - pad &&
+          lat <= cluster.bounds.maxLat + pad &&
+          lng >= cluster.bounds.minLng - pad &&
+          lng <= cluster.bounds.maxLng + pad;
+    }).toList(growable: false);
+
+    // Toggle collapse if user taps the already-expanded cluster.
+    if (_spiderClusterId == cluster.clusterId) {
+      _clearSpiderfy();
+      return;
+    }
+
+    if (isTight || mapState.zoom >= 13) {
+      // Ensure the camera centers gently on the cluster so the fan-out has room.
+      final fanZoom = mapState.zoom < 12 ? 12.5 : mapState.zoom.toDouble();
+      _moveMapSafely(center, fanZoom);
+      if (matched.length >= 2) {
+        setState(() {
+          _spiderCenter = center;
+          _spiderItems = matched.take(10).toList(growable: false);
+          _spiderClusterId = cluster.clusterId;
+        });
+        return;
+      }
+      // If cluster items aren't in the current 20-card list, open a clean sheet or fetch zoomed bounds.
+      final zoomBounds = GeoBoundsDto(
+        minLat: cluster.bounds.minLat - 0.015,
+        minLng: cluster.bounds.minLng - 0.015,
+        maxLat: cluster.bounds.maxLat + 0.015,
+        maxLng: cluster.bounds.maxLng + 0.015,
+      );
+      await ref
+          .read(exploreMapControllerProvider.notifier)
+          .fetchViewport(bounds: zoomBounds, zoom: math.max(14, cluster.expandZoom));
+      if (!mounted) return;
+      final refreshed = ref.read(exploreMapControllerProvider).listings;
+      final refreshedMatch = refreshed.where((item) {
+        final lat = item.publicPoint.lat;
+        final lng = item.publicPoint.lng;
+        return lat >= cluster.bounds.minLat - pad &&
+            lat <= cluster.bounds.maxLat + pad &&
+            lng >= cluster.bounds.minLng - pad &&
+            lng <= cluster.bounds.maxLng + pad;
+      }).toList(growable: false);
+      if (refreshedMatch.length >= 2) {
+        setState(() {
+          _spiderCenter = center;
+          _spiderItems = refreshedMatch.take(10).toList(growable: false);
+          _spiderClusterId = cluster.clusterId;
+        });
+      }
+      return;
+    }
+
+    // Wide cluster: zoom in to its bounds and auto-fetch.
+    _clearSpiderfy();
+    final targetBounds = LatLngBounds(
+      LatLng(cluster.bounds.minLat, cluster.bounds.minLng),
+      LatLng(cluster.bounds.maxLat, cluster.bounds.maxLng),
     );
-    if (selected != null && mounted) {
-      ref.read(discoveryFilterProvider.notifier).setRadiusKm(selected);
+    _mapController.fitCamera(
+      CameraFit.bounds(
+        bounds: targetBounds,
+        padding: const EdgeInsets.all(64),
+      ),
+    );
+    final zoomedBounds = GeoBoundsDto(
+      minLat: cluster.bounds.minLat,
+      minLng: cluster.bounds.minLng,
+      maxLat: cluster.bounds.maxLat,
+      maxLng: cluster.bounds.maxLng,
+    );
+    await ref
+        .read(exploreMapControllerProvider.notifier)
+        .fetchViewport(bounds: zoomedBounds, zoom: math.max(cluster.expandZoom, mapState.zoom + 2));
+  }
+
+  /// Computes evenly spaced radial fan-out coordinates around [center] based
+  /// on current map zoom so every fanned-out pill is cleanly separated on screen.
+  List<LatLng> _computeSpiderPoints(LatLng center, int count, double zoom) {
+    if (count <= 0) return const <LatLng>[];
+    // ~90px screen radius converted to approximate latitude/longitude degrees.
+    final metersPerPixel =
+        156543.03392 * math.cos(center.latitude * math.pi / 180.0) / math.pow(2, zoom);
+    final radiusMeters = (metersPerPixel * (count <= 3 ? 78.0 : 94.0)).clamp(60.0, 25000.0);
+    final dLat = radiusMeters / 111320.0;
+    final cosLat = math.cos(center.latitude * math.pi / 180.0).abs().clamp(0.2, 1.0);
+    final dLng = radiusMeters / (111320.0 * cosLat);
+    return List<LatLng>.generate(count, (i) {
+      // Start at top (-pi/2) and distribute evenly clockwise.
+      final angle = (-math.pi / 2) + (2 * math.pi * i / count);
+      return LatLng(
+        center.latitude + dLat * math.sin(angle),
+        center.longitude + dLng * math.cos(angle),
+      );
+    }, growable: false);
+  }
+
+  Future<void> _openRadiusSheet(DiscoveryFilterState filter) async {
+    final selection = await SxRadiusSelectorSheet.showArea(
+      context,
+      initialRadiusKm: filter.radiusKm,
+      initialScope: filter.geoScope,
+      initialStateName: filter.selectedState,
+    );
+    if (selection == null || !mounted) return;
+
+    setState(() => _isEmptyBannerDismissed = false);
+    final filterNotifier = ref.read(discoveryFilterProvider.notifier);
+    // Move camera first using programmatic guard so it does not trigger a stale
+    // duplicate pan fetch; ExploreMapController's filter listener will immediately
+    // fetch the new scope's true bounding box.
+    switch (selection.scope) {
+      case GeoScope.radius:
+        final zoom = selection.radiusKm >= 200
+            ? 8.0
+            : selection.radiusKm >= 100
+                ? 9.0
+                : selection.radiusKm >= 50
+                    ? 10.0
+                    : selection.radiusKm >= 25
+                        ? 11.0
+                        : 12.5;
+        _moveMapSafely(filter.center, zoom);
+        filterNotifier.setRadiusKm(selection.radiusKm);
+      case GeoScope.state:
+        final stateName = selection.stateName ?? 'Kerala';
+        final area = findIndianStateByName(stateName);
+        if (area != null) {
+          _moveMapSafely(area.center, 7.0);
+        }
+        filterNotifier.setStateScope(stateName);
+      case GeoScope.allIndia:
+        _moveMapSafely(kAllIndiaArea.center, 4.8);
+        filterNotifier.setAllIndiaScope();
     }
   }
 
@@ -482,7 +644,10 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                   // Ignore if map camera is not yet attached in headless tests.
                 }
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
                     SnackBar(
                       content: Text(
                         '${spot.localizedName(locale)} (${spot.spotType.labelFor(locale)})',
@@ -511,7 +676,10 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
           ),
         );
     final isMl = locale.languageCode == 'ml';
-    ScaffoldMessenger.of(context).showSnackBar(
+    ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
       SnackBar(
         content: Text(
           isMl
@@ -600,7 +768,17 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
     final showPrivacyCircle = selectedPin != null &&
         selectedPin.locationPrecision == LocationPrecision.approximate;
 
-    return Scaffold(
+    final spiderPoints = _spiderCenter != null && _spiderItems.isNotEmpty
+        ? _computeSpiderPoints(
+            _spiderCenter!,
+            _spiderItems.length,
+            mapState.zoom.toDouble(),
+          )
+        : const <LatLng>[];
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
       backgroundColor: ext.canvas,
       body: Stack(
         children: <Widget>[
@@ -617,6 +795,10 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                     ref
                         .read(lassoPolygonControllerProvider.notifier)
                         .addVertex(latLng);
+                    return;
+                  }
+                  if (_spiderCenter != null) {
+                    _clearSpiderfy();
                   }
                 },
               ),
@@ -628,14 +810,15 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                 ),
                 CircleLayer(
                   circles: <CircleMarker>[
-                    CircleMarker(
-                      point: filter.center,
-                      radius: filter.radiusKm * 1000.0,
-                      useRadiusInMeter: true,
-                      color: ext.primary.withValues(alpha: 0.06),
-                      borderColor: ext.primary.withValues(alpha: 0.35),
-                      borderStrokeWidth: 1.5,
-                    ),
+                    if (filter.geoScope == GeoScope.radius)
+                      CircleMarker(
+                        point: filter.center,
+                        radius: filter.radiusKm * 1000.0,
+                        useRadiusInMeter: true,
+                        color: ext.primary.withValues(alpha: 0.06),
+                        borderColor: ext.primary.withValues(alpha: 0.35),
+                        borderStrokeWidth: 1.5,
+                      ),
                     if (_userGpsPosition != null)
                       CircleMarker(
                         point: _userGpsPosition!,
@@ -720,37 +903,30 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                         ),
                       ),
                     ...mapState.clusters.map(
-                      (cluster) => Marker(
-                        point: LatLng(cluster.point.lat, cluster.point.lng),
-                        width: 72,
-                        height: 52,
-                        child: SxClusterMarker(
-                          count: cluster.count,
-                          minPriceLabel: cluster.minPriceInr != null
-                              ? InrFormatter.formatCompact(
-                                  cluster.minPriceInr!,
-                                  locale: locale,
-                                )
-                              : null,
-                          onTap: () {
-                            _mapController.fitCamera(
-                              CameraFit.bounds(
-                                bounds: LatLngBounds(
-                                  LatLng(
-                                    cluster.bounds.minLat,
-                                    cluster.bounds.minLng,
-                                  ),
-                                  LatLng(
-                                    cluster.bounds.maxLat,
-                                    cluster.bounds.maxLng,
-                                  ),
-                                ),
-                                padding: const EdgeInsets.all(48),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
+                      (cluster) {
+                        String? label;
+                        final minP = cluster.minPriceInr;
+                        final medP = cluster.medianPriceInr;
+                        if (minP != null && minP > 0) {
+                          label = InrFormatter.formatCompact(minP, locale: locale);
+                        } else if (medP != null && medP > 0) {
+                          label = InrFormatter.formatCompact(medP, locale: locale);
+                        } else if (minP == 0) {
+                          label = isMl ? 'സൗജന്യം' : 'Free';
+                        }
+                        return Marker(
+                          point: LatLng(cluster.point.lat, cluster.point.lng),
+                          width: 76,
+                          height: 56,
+                          child: SxClusterMarker(
+                            count: cluster.count,
+                            minPriceLabel: label,
+                            onTap: () => unawaited(
+                              _handleClusterTap(cluster, mapState),
+                            ),
+                          ),
+                        );
+                      },
                     ),
                     ...collisionResult.visiblePills.map((candidate) {
                       final pin = candidate.payload!;
@@ -797,6 +973,107 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                     ),
                   ),
                 ),
+                // Spiderfy radial fan-out connector lines + arrow dots + clickable item pills
+                if (_spiderCenter != null && spiderPoints.isNotEmpty) ...<Widget>[
+                  PolylineLayer(
+                    polylines: <Polyline>[
+                      for (final pt in spiderPoints)
+                        Polyline(
+                          points: <LatLng>[_spiderCenter!, pt],
+                          strokeWidth: 2.5,
+                          color: ext.primary,
+                        ),
+                    ],
+                  ),
+                  MarkerLayer(
+                    markers: <Marker>[
+                      // Center anchor dot (tap to collapse fan-out)
+                      Marker(
+                        point: _spiderCenter!,
+                        width: 34,
+                        height: 34,
+                        child: GestureDetector(
+                          key: const ValueKey<String>('explore_spider_collapse'),
+                          onTap: _clearSpiderfy,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: ext.primary,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 2.5),
+                              boxShadow: const <BoxShadow>[
+                                BoxShadow(
+                                  color: Color(0x44000000),
+                                  blurRadius: 6,
+                                  offset: Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.close_rounded,
+                              size: 16,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                      // Fanned-out individual listing cards (with arrowhead pointer indicator)
+                      for (var i = 0; i < spiderPoints.length; i++)
+                        Marker(
+                          point: spiderPoints[i],
+                          width: 128,
+                          height: 44,
+                          child: GestureDetector(
+                            key: ValueKey<String>('spider_item_${_spiderItems[i].id}'),
+                            onTap: () => context.push(
+                              RoutePaths.listingDetail(_spiderItems[i].id),
+                            ),
+                            child: Material(
+                              elevation: 4,
+                              color: ext.surfaceElevated,
+                              borderRadius: BorderRadius.circular(18),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(
+                                    color: ext.primary,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    Icon(
+                                      Icons.arrow_forward_rounded,
+                                      size: 12,
+                                      color: ext.primary,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Expanded(
+                                      child: Text(
+                                        _spiderItems[i].price.amountInr <= 0
+                                            ? (isMl ? 'സൗജന്യം' : 'Free')
+                                            : _spiderItems[i].price.shortFormatted,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: ext.typography.badge.copyWith(
+                                          color: ext.inkPrimary,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -916,19 +1193,27 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                     child: Row(
                       children: <Widget>[
                         ActionChip(
+                          key: const ValueKey<String>('explore_radius_chip'),
                           avatar: Icon(
-                            Icons.radar_rounded,
+                            filter.geoScope == GeoScope.allIndia
+                                ? Icons.public_rounded
+                                : Icons.radar_rounded,
                             size: 16,
                             color: ext.primary,
                           ),
                           label: Text(
-                            strings.radiusKm(filter.radiusKm),
+                            switch (filter.geoScope) {
+                              GeoScope.allIndia => strings.allIndiaLabel,
+                              GeoScope.state =>
+                                filter.selectedState ?? strings.stateScopeLabel,
+                              GeoScope.radius => strings.radiusKm(filter.radiusKm),
+                            },
                             textHeightBehavior:
                                 SellOxTypography.safeTextHeightBehavior,
                           ),
                           backgroundColor: ext.surfaceElevated,
                           materialTapTargetSize: MaterialTapTargetSize.padded,
-                          onPressed: () => _openRadiusSheet(filter.radiusKm),
+                          onPressed: () => _openRadiusSheet(filter),
                         ),
                         const SizedBox(width: SellOxSpacing.xs),
                         if (mapState.totalInViewport > 0) ...<Widget>[
@@ -1083,7 +1368,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
           // Right controls: My Location + Ask AI + List View parity button
           Positioned(
             right: SellOxSpacing.md,
-            bottom: mapState.listings.isNotEmpty ? 212 : 24,
+            bottom: mapState.listings.isNotEmpty ? 224 : 24,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -1151,33 +1436,34 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
             ),
           ),
 
-          // "Search this area" pill when user pans away
+          // "Search this area" pill when user pans away (positioned clear of List View)
           if (mapState.showSearchThisArea)
             Positioned(
-              left: 0,
-              right: 0,
-              bottom: mapState.listings.isNotEmpty ? 204 : 96,
-              child: Center(
-                child: FilledButton.icon(
-                  key: const ValueKey<String>('explore_search_this_area_pill'),
-                  onPressed: () => unawaited(
+              left: SellOxSpacing.md,
+              bottom: mapState.listings.isNotEmpty ? 224 : 24,
+              child: FilledButton.icon(
+                key: const ValueKey<String>('explore_search_this_area_pill'),
+                onPressed: () {
+                  _clearSpiderfy();
+                  setState(() => _isEmptyBannerDismissed = false);
+                  unawaited(
                     ref
                         .read(exploreMapControllerProvider.notifier)
                         .searchThisArea(),
+                  );
+                },
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(
+                    SellOxSpacing.touchMin,
+                    SellOxSpacing.touchMin,
                   ),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(
-                      SellOxSpacing.touchMin,
-                      SellOxSpacing.touchMin,
-                    ),
-                    backgroundColor: ext.ctaBg,
-                    foregroundColor: ext.onPrimary,
-                  ),
-                  icon: const Icon(Icons.refresh_rounded, size: 18),
-                  label: Text(
-                    strings.searchThisArea,
-                    textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
-                  ),
+                  backgroundColor: ext.ctaBg,
+                  foregroundColor: ext.onPrimary,
+                ),
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: Text(
+                  strings.searchThisArea,
+                  textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
                 ),
               ),
             ),
@@ -1201,17 +1487,33 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                         RoutePaths.listingDetail(listing.id),
                       ),
                     )
-                  : (!mapState.isLoading
+                  : (!mapState.isLoading && !_isEmptyBannerDismissed
                       ? _ExploreEmptyCard(
                           strings: strings,
+                          widenLabel: strings.widenButtonLabel(
+                            filter.radiusKm,
+                            isState: filter.geoScope == GeoScope.state,
+                            isAllIndia: filter.geoScope == GeoScope.allIndia,
+                          ),
+                          showWidenButton: filter.geoScope != GeoScope.allIndia,
                           errorMessage: mapState.errorMessage,
-                          onWiden: () => ref
-                              .read(discoveryFilterProvider.notifier)
-                              .widenRadius(targetKm: 25),
-                          onClear: () => ref
-                              .read(discoveryFilterProvider.notifier)
-                              .clearFacets(),
+                          onDismiss: () => setState(() {
+                            _isEmptyBannerDismissed = true;
+                          }),
+                          onWiden: () {
+                            setState(() => _isEmptyBannerDismissed = false);
+                            ref
+                                .read(discoveryFilterProvider.notifier)
+                                .widenRadius(targetKm: 25);
+                          },
+                          onClear: () {
+                            setState(() => _isEmptyBannerDismissed = false);
+                            ref
+                                .read(discoveryFilterProvider.notifier)
+                                .clearFacets();
+                          },
                           onRetry: () {
+                            setState(() => _isEmptyBannerDismissed = false);
                             final bounds =
                                 _currentBoundsOrFallback(filter.center);
                             unawaited(
@@ -1229,6 +1531,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 }
@@ -1236,6 +1539,9 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
 class _ExploreEmptyCard extends StatelessWidget {
   const _ExploreEmptyCard({
     required this.strings,
+    required this.widenLabel,
+    required this.showWidenButton,
+    required this.onDismiss,
     required this.onWiden,
     required this.onClear,
     required this.onRetry,
@@ -1243,7 +1549,10 @@ class _ExploreEmptyCard extends StatelessWidget {
   });
 
   final ExploreStrings strings;
+  final String widenLabel;
+  final bool showWidenButton;
   final String? errorMessage;
+  final VoidCallback onDismiss;
   final VoidCallback onWiden;
   final VoidCallback onClear;
   final VoidCallback onRetry;
@@ -1260,15 +1569,38 @@ class _ExploreEmptyCard extends StatelessWidget {
         elevation: 4,
         borderRadius: BorderRadius.circular(SellOxRadius.lg),
         child: Padding(
-          padding: const EdgeInsets.all(SellOxSpacing.md),
+          padding: const EdgeInsets.fromLTRB(
+            SellOxSpacing.md,
+            SellOxSpacing.sm,
+            SellOxSpacing.xs,
+            SellOxSpacing.md,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Text(
-                isError ? strings.errorLoadingMap : strings.emptyTitle,
-                textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
-                style: ext.typography.title,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: SellOxSpacing.xs),
+                      child: Text(
+                        isError ? strings.errorLoadingMap : strings.emptyTitle,
+                        textHeightBehavior:
+                            SellOxTypography.safeTextHeightBehavior,
+                        style: ext.typography.title,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    key: const ValueKey<String>('explore_empty_dismiss_button'),
+                    tooltip: strings.hideBannerTooltip,
+                    icon: const Icon(Icons.close_rounded, size: 20),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: onDismiss,
+                  ),
+                ],
               ),
               const SizedBox(height: SellOxSpacing.sm),
               Wrap(
@@ -1288,16 +1620,17 @@ class _ExploreEmptyCard extends StatelessWidget {
                         ),
                       ]
                     : <Widget>[
-                        FilledButton(
-                          onPressed: onWiden,
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(
-                              SellOxSpacing.touchMin,
-                              SellOxSpacing.touchMin,
+                        if (showWidenButton)
+                          FilledButton(
+                            onPressed: onWiden,
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(
+                                SellOxSpacing.touchMin,
+                                SellOxSpacing.touchMin,
+                              ),
                             ),
+                            child: Text(widenLabel),
                           ),
-                          child: Text(strings.widenTo25Km),
-                        ),
                         OutlinedButton(
                           onPressed: onClear,
                           style: OutlinedButton.styleFrom(

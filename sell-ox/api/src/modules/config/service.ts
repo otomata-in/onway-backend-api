@@ -392,17 +392,20 @@ export class ConfigService {
       prohibitedItems,
       grievanceOfficer,
       jurisdiction,
-      localized: {
-        privacyPolicyTitle: privacyPolicy.title[locale],
-        privacyPolicySummary: privacyPolicy.summary[locale],
-        termsTitle: termsOfService.title[locale],
-        termsSummary: termsOfService.summary[locale],
-        prohibitedItemsTitle: prohibitedItems.title[locale],
-        prohibitedItemsSummary: prohibitedItems.summary[locale],
-        grievanceOfficerDesignation: grievanceOfficer.designation[locale],
-        grievanceOfficerAddress: grievanceOfficer.address[locale],
-        jurisdiction: jurisdiction[locale],
-      },
+      localized: (() => {
+        const locKey: 'en' | 'ml' = locale === 'ml' ? 'ml' : 'en';
+        return {
+          privacyPolicyTitle: privacyPolicy.title[locKey],
+          privacyPolicySummary: privacyPolicy.summary[locKey],
+          termsTitle: termsOfService.title[locKey],
+          termsSummary: termsOfService.summary[locKey],
+          prohibitedItemsTitle: prohibitedItems.title[locKey],
+          prohibitedItemsSummary: prohibitedItems.summary[locKey],
+          grievanceOfficerDesignation: grievanceOfficer.designation[locKey],
+          grievanceOfficerAddress: grievanceOfficer.address[locKey],
+          jurisdiction: jurisdiction[locKey],
+        };
+      })(),
     };
   }
 

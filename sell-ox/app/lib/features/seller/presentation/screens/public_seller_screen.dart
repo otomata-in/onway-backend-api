@@ -81,7 +81,10 @@ class _PublicSellerScreenState extends ConsumerState<PublicSellerScreen> {
             reason: 'SCAM',
           );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
           SnackBar(content: Text(s.reportSubmitted)),
         );
       }

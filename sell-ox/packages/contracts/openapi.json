@@ -5103,7 +5103,28 @@
       "Language": {
         "enum": [
           "en",
-          "ml"
+          "ml",
+          "hi",
+          "bn",
+          "te",
+          "mr",
+          "ta",
+          "ur",
+          "gu",
+          "kn",
+          "or",
+          "pa",
+          "as",
+          "mai",
+          "sat",
+          "ks",
+          "ne",
+          "sd",
+          "kok",
+          "doi",
+          "mni",
+          "brx",
+          "sa"
         ],
         "type": "string"
       },
@@ -8219,7 +8240,7 @@
             "$ref": "#/components/schemas/LocalizedText"
           },
           "radiusKm": {
-            "maximum": 100,
+            "maximum": 500,
             "minimum": 0.5,
             "type": "number"
           }
@@ -17923,7 +17944,7 @@
             "name": "radiusKm",
             "required": false,
             "schema": {
-              "maximum": 100,
+              "maximum": 500,
               "minimum": 0.5,
               "type": "number"
             }
@@ -25324,7 +25345,7 @@
             "name": "radiusKm",
             "required": false,
             "schema": {
-              "maximum": 100,
+              "maximum": 500,
               "minimum": 0.5,
               "type": "number"
             }

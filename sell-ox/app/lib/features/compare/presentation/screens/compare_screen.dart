@@ -95,7 +95,10 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
         'Compare these Sell-Ox listings ($codes) by fair price, specs, and red flags using compare_listings.';
     await Clipboard.setData(ClipboardData(text: prompt));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
+    ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
       SnackBar(content: Text(s.promptCopied)),
     );
   }

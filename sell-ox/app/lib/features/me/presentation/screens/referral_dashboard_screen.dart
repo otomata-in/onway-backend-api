@@ -64,7 +64,10 @@ class _ReferralDashboardScreenState
   Future<void> _copyCode(String code, bool isMl) async {
     await Clipboard.setData(ClipboardData(text: code));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
+    ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
       SnackBar(
         content: Text(
           isMl
@@ -103,7 +106,10 @@ class _ReferralDashboardScreenState
         PendingReferralCodeNotifier.sanitizeCode(_claimController.text);
     if (sanitized == null || _isClaiming) {
       if (sanitized == null && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
           SnackBar(
             content: Text(
               isMl
@@ -123,7 +129,10 @@ class _ReferralDashboardScreenState
       ref.read(pendingReferralCodeProvider.notifier).clear();
       _claimController.clear();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
         SnackBar(
           content: Text(
             res.message.isNotEmpty
@@ -136,7 +145,10 @@ class _ReferralDashboardScreenState
       );
     } on AppFailure catch (failure) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
         SnackBar(
           content: Text(
             failure.displayMessage.isNotEmpty
@@ -149,7 +161,10 @@ class _ReferralDashboardScreenState
       );
     } on Object {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
         SnackBar(
           content: Text(
             isMl
@@ -392,7 +407,7 @@ class _InviteHeroCard extends StatelessWidget {
             Text(
               isMl
                   ? 'സുഹൃത്തുക്കൾ ഫോൺ നമ്പർ സ്ഥിരീകരിച്ച് Sell-Ox-ൽ ചേരുമ്പോൾ നിങ്ങൾക്ക് മാസം 60 പരസ്യങ്ങൾ വരെയും 5 സൗജന്യ 5-ദിവസത്തെ Promoted ബൂസ്റ്റുകളും ലഭിക്കും!'
-                  : 'When your friends join Sell-Ox and verify their phone, you unlock up to 60 ads/month and 5 free 5-day Promoted boosts!',
+                  : 'When your friends join Sell-Ox and verify their phone, you get +5 ads/month for each friend (up to 255) and 3 free 5-day boosts for every 3rd friend!',
               style: ext.typography.bodySm.copyWith(color: ext.inkSecondary),
               textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
             ),
@@ -566,8 +581,8 @@ class _LiveRewardsSummaryCard extends StatelessWidget {
                       ? '+${summary.monthlyAdsBonus}/മാസം ബോണസ് $formattedExpiry വരെ സജീവം'
                       : '+${summary.monthlyAdsBonus}/mo bonus active until $formattedExpiry')
                   : (isMl
-                      ? '20 → 50 → 60 പരസ്യങ്ങൾ / മാസം'
-                      : '20 → 50 → 60 ads / month'),
+                      ? '5 പരസ്യങ്ങൾ / മാസം + സുഹൃത്തിന് 5'
+                      : '5 ads / month + 5 per friend'),
               ext: ext,
             ),
             const Divider(height: SellOxSpacing.xl),

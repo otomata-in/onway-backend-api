@@ -132,7 +132,10 @@ describe('@sellox/contracts — Canonical Enums (00 §5 + DEC-001)', () => {
       'VERIFIED',
       'REJECTED',
     ]);
-    expect(LanguageSchema.options).toEqual(['en', 'ml']);
+    expect(LanguageSchema.options).toEqual([
+      'en', 'ml', 'hi', 'bn', 'te', 'mr', 'ta', 'ur', 'gu', 'kn', 'or', 'pa',
+      'as', 'mai', 'sat', 'ks', 'ne', 'sd', 'kok', 'doi', 'mni', 'brx', 'sa',
+    ]);
 
     expect(ListingTypeSchema.options).toEqual(['SALE', 'RENT', 'GIVEAWAY']);
     expect(ListingStatus.PAUSED).toBe('PAUSED');

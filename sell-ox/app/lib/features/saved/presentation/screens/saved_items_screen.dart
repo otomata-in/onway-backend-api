@@ -207,7 +207,10 @@ class SavedItemsScreen extends ConsumerWidget {
                                   .read(savedCompareSelectionProvider.notifier)
                                   .toggle(entry.listingId);
                               if (!ok && context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
+                                ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
                                   SnackBar(content: Text(s.compareMaxToast)),
                                 );
                               }
@@ -276,7 +279,10 @@ class SavedItemsScreen extends ConsumerWidget {
         );
     } on Object {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
           SnackBar(content: Text(s.unwatchError)),
         );
       }

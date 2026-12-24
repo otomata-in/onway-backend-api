@@ -1,0 +1,599 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:sellox/core/ai/byo_ai_models.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// On-device Bring-Your-Own-AI service for zero-platform-cost listing translation.
+///
+/// Security invariants:
+/// - The raw API key is stored ONLY in [FlutterSecureStorage] (`byo_ai_api_key_v1`).
+/// - Non-secret settings and a small bounded translation cache are stored in [SharedPreferences].
+/// - All AI HTTP calls go directly from this device to the user's chosen HTTPS provider.
+/// - Raw API keys are never logged, serialized to config JSON, or sent to Sell-Ox servers.
+class ByoAiService {
+  ByoAiService({
+    Dio? dio,
+    FlutterSecureStorage? secureStorage,
+    SharedPreferences? prefs,
+  })  : _dio = dio ??
+            Dio(
+              BaseOptions(
+                connectTimeout: const Duration(seconds: 15),
+                receiveTimeout: const Duration(seconds: 30),
+                sendTimeout: const Duration(seconds: 15),
+              ),
+            ),
+        _secureStorage = secureStorage ??
+            const FlutterSecureStorage(
+              aOptions: AndroidOptions(encryptedSharedPreferences: true),
+            ),
+        _prefs = prefs;
+
+  static const String apiKeyStorageKey = 'byo_ai_api_key_v1';
+  static const String configPrefKey = 'byo_ai_config_v1';
+  static const String txCachePrefKey = 'byo_ai_tx_cache_v1';
+  static const int maxCacheEntries = 100;
+
+  final Dio _dio;
+  final FlutterSecureStorage _secureStorage;
+  SharedPreferences? _prefs;
+
+  Future<SharedPreferences> _getPrefs() async {
+    return _prefs ??= await SharedPreferences.getInstance();
+  }
+
+  /// Returns a masked representation showing only the last 4 characters.
+  static String maskKey(String key) {
+    final trimmed = key.trim();
+    if (trimmed.isEmpty) return '';
+    if (trimmed.length <= 4) return '••••';
+    return '••••${trimmed.substring(trimmed.length - 4)}';
+  }
+
+  /// Returns only the last 4 characters of [key] for non-secret display metadata.
+  static String keyLast4(String key) {
+    final trimmed = key.trim();
+    if (trimmed.isEmpty) return '';
+    if (trimmed.length <= 4) return trimmed;
+    return trimmed.substring(trimmed.length - 4);
+  }
+
+  /// Validates that [rawUrl] is strictly `https://` and does not target
+  /// localhost or private/loopback IPv4 literals.
+  ///
+  /// Returns the normalized base URL without trailing slash.
+  static String validateBaseUrl(String rawUrl) {
+    final trimmed = rawUrl.trim();
+    if (trimmed.isEmpty) {
+      throw const ByoAiException('Please enter an HTTPS base URL.');
+    }
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null || !uri.hasScheme || !uri.hasAuthority) {
+      throw const ByoAiException('Enter a valid HTTPS URL (for example https://api.groq.com).');
+    }
+    if (uri.scheme.toLowerCase() != 'https') {
+      throw const ByoAiException('Only HTTPS URLs are allowed.');
+    }
+    final host = uri.host.trim().toLowerCase();
+    if (host.isEmpty) {
+      throw const ByoAiException('Enter a valid hostname.');
+    }
+    if (host == 'localhost' ||
+        host.endsWith('.localhost') ||
+        host == '::1' ||
+        host == '0.0.0.0') {
+      throw const ByoAiException('Localhost and loopback addresses are not allowed.');
+    }
+    if (_isPrivateOrLoopbackIpv4(host)) {
+      throw const ByoAiException('Private or loopback IP addresses are not allowed.');
+    }
+    final normalized = trimmed.replaceAll(RegExp(r'/+$'), '');
+    return normalized;
+  }
+
+  static bool _isPrivateOrLoopbackIpv4(String host) {
+    final parts = host.split('.');
+    if (parts.length != 4) return false;
+    final octets = <int>[];
+    for (final part in parts) {
+      final parsed = int.tryParse(part);
+      if (parsed == null || parsed < 0 || parsed > 255) return false;
+      octets.add(parsed);
+    }
+    final a = octets[0];
+    final b = octets[1];
+    if (a == 127) return true; // Loopback 127.0.0.0/8
+    if (a == 10) return true; // RFC1918 10.0.0.0/8
+    if (a == 192 && b == 168) return true; // RFC1918 192.168.0.0/16
+    if (a == 172 && b >= 16 && b <= 31) return true; // RFC1918 172.16.0.0/12
+    if (a == 0) return true; // 0.0.0.0/8
+    if (a == 169 && b == 254) return true; // Link-local 169.254.0.0/16
+    return false;
+  }
+
+  /// Builds a deterministic cache key: `listingId|hash(title+desc)|lang`.
+  static String buildCacheKey({
+    required String listingId,
+    required String title,
+    required String description,
+    required String targetLangCode,
+  }) {
+    final hash = _fnv1a32Hex('$title\u0000$description');
+    return '$listingId|$hash|${targetLangCode.trim().toLowerCase()}';
+  }
+
+  static String _fnv1a32Hex(String input) {
+    var hash = 0x811c9dc5;
+    for (final codeUnit in utf8.encode(input)) {
+      hash ^= codeUnit;
+      hash = (hash * 0x01000193) & 0xffffffff;
+    }
+    return hash.toRadixString(16).padLeft(8, '0');
+  }
+
+  Future<ByoAiConfig> loadConfig() async {
+    final prefs = await _getPrefs();
+    final raw = prefs.getString(configPrefKey);
+    if (raw == null || raw.isEmpty) {
+      return const ByoAiConfig();
+    }
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        return ByoAiConfig.fromJson(decoded);
+      }
+      if (decoded is Map) {
+        return ByoAiConfig.fromJson(Map<String, dynamic>.from(decoded));
+      }
+    } on FormatException {
+      // Fall back to default config if corrupted.
+    }
+    return const ByoAiConfig();
+  }
+
+  Future<String?> loadApiKey() async {
+    final raw = await _secureStorage.read(key: apiKeyStorageKey);
+    if (raw == null || raw.trim().isEmpty) return null;
+    return raw.trim();
+  }
+
+  Future<void> saveConfigAndKey(ByoAiConfig config, {String? apiKey}) async {
+    final trimmedBaseUrl = config.provider == ByoAiProvider.openaiCompatible
+        ? validateBaseUrl(config.baseUrl)
+        : validateBaseUrl(config.effectiveBaseUrl);
+
+    var hasKey = config.hasApiKey;
+    var last4 = config.apiKeyLast4;
+
+    if (apiKey != null && apiKey.trim().isNotEmpty) {
+      final cleanKey = apiKey.trim();
+      await _secureStorage.write(key: apiKeyStorageKey, value: cleanKey);
+      hasKey = true;
+      last4 = keyLast4(cleanKey);
+    } else if (!hasKey) {
+      final existing = await loadApiKey();
+      if (existing != null && existing.isNotEmpty) {
+        hasKey = true;
+        last4 = keyLast4(existing);
+      }
+    }
+
+    final safeConfig = config.copyWith(
+      baseUrl: trimmedBaseUrl,
+      model: config.effectiveModel,
+      hasApiKey: hasKey,
+      apiKeyLast4: last4,
+      enabled: config.enabled && hasKey,
+    );
+
+    final prefs = await _getPrefs();
+    await prefs.setString(configPrefKey, jsonEncode(safeConfig.toJson()));
+  }
+
+  Future<void> clearCredentials() async {
+    await _secureStorage.delete(key: apiKeyStorageKey);
+    final prefs = await _getPrefs();
+    await prefs.remove(configPrefKey);
+  }
+
+  /// Sends a minimal "Reply OK" prompt directly to the configured provider.
+  Future<void> testConnection(ByoAiConfig config, String apiKey) async {
+    final cleanKey = apiKey.trim();
+    if (cleanKey.isEmpty) {
+      throw const ByoAiException('Please enter an API key first.');
+    }
+    final baseUrl = validateBaseUrl(
+      config.provider == ByoAiProvider.openaiCompatible
+          ? config.baseUrl
+          : config.effectiveBaseUrl,
+    );
+    final text = await _callProvider(
+      provider: config.provider,
+      baseUrl: baseUrl,
+      model: config.effectiveModel,
+      apiKey: cleanKey,
+      systemPrompt: 'You are a connectivity check. Reply only with OK.',
+      userPrompt: 'Reply OK',
+      maxTokens: 16,
+    );
+    if (text.trim().isEmpty) {
+      throw const ByoAiException('The AI provider returned an empty response.');
+    }
+  }
+
+  /// Translates an English listing into [targetLangName] using the user's own key.
+  ///
+  /// Uses a bounded on-device cache (max 100 entries) keyed by
+  /// `listingId|hash(title+desc)|lang`.
+  Future<ListingTranslationResult> translateListing({
+    required String listingId,
+    required String title,
+    required String description,
+    required String targetLangCode,
+    required String targetLangName,
+  }) async {
+    final config = await loadConfig();
+    final apiKey = await loadApiKey();
+    if (!config.isConnected || apiKey == null || apiKey.isEmpty) {
+      throw const ByoAiException(
+        'Connect your own AI key in Settings to translate listings.',
+      );
+    }
+
+    final cacheKey = buildCacheKey(
+      listingId: listingId,
+      title: title,
+      description: description,
+      targetLangCode: targetLangCode,
+    );
+
+    final cached = await _readFromCache(cacheKey);
+    if (cached != null) {
+      return cached;
+    }
+
+    final baseUrl = validateBaseUrl(config.effectiveBaseUrl);
+    final systemPrompt =
+        'You are a precise marketplace translator. Translate the English listing title '
+        'and description into $targetLangName ($targetLangCode). '
+        'Preserve all ₹ rupee amounts, numbers, measurements, phone/code digits, '
+        'and brand or model names verbatim. '
+        'Return ONLY a valid JSON object with exactly two string keys: '
+        '{"title": "...", "description": "..."}.';
+
+    final userPrompt = jsonEncode(<String, String>{
+      'title': title,
+      'description': description,
+    });
+
+    final rawResponse = await _callProvider(
+      provider: config.provider,
+      baseUrl: baseUrl,
+      model: config.effectiveModel,
+      apiKey: apiKey,
+      systemPrompt: systemPrompt,
+      userPrompt: userPrompt,
+      maxTokens: 1024,
+    );
+
+    final parsed = _parseTranslationJson(rawResponse);
+    final result = ListingTranslationResult(
+      title: parsed.title.isNotEmpty ? parsed.title : title,
+      description:
+          parsed.description.isNotEmpty ? parsed.description : description,
+      targetLang: targetLangCode,
+      provider: config.provider,
+      fromCache: false,
+    );
+
+    await _writeToCache(cacheKey, result);
+    return result;
+  }
+
+  Future<String> _callProvider({
+    required ByoAiProvider provider,
+    required String baseUrl,
+    required String model,
+    required String apiKey,
+    required String systemPrompt,
+    required String userPrompt,
+    required int maxTokens,
+  }) async {
+    try {
+      switch (provider) {
+        case ByoAiProvider.gemini:
+          final url =
+              '$baseUrl/v1beta/models/${Uri.encodeComponent(model)}:generateContent';
+          final response = await _dio.post<dynamic>(
+            url,
+            data: <String, Object?>{
+              'systemInstruction': <String, Object?>{
+                'parts': <Map<String, String>>[
+                  <String, String>{'text': systemPrompt},
+                ],
+              },
+              'contents': <Map<String, Object?>>[
+                <String, Object?>{
+                  'role': 'user',
+                  'parts': <Map<String, String>>[
+                    <String, String>{'text': userPrompt},
+                  ],
+                },
+              ],
+              'generationConfig': <String, Object?>{
+                'maxOutputTokens': maxTokens,
+                'temperature': 0.2,
+              },
+            },
+            options: Options(
+              headers: <String, String>{
+                'Content-Type': 'application/json',
+                'x-goog-api-key': apiKey,
+              },
+            ),
+          );
+          return _extractGeminiText(response.data);
+
+        case ByoAiProvider.openai:
+        case ByoAiProvider.openaiCompatible:
+          final url = baseUrl.endsWith('/v1')
+              ? '$baseUrl/chat/completions'
+              : '$baseUrl/v1/chat/completions';
+          final response = await _dio.post<dynamic>(
+            url,
+            data: <String, Object?>{
+              'model': model,
+              'temperature': 0.2,
+              'max_tokens': maxTokens,
+              'messages': <Map<String, String>>[
+                <String, String>{'role': 'system', 'content': systemPrompt},
+                <String, String>{'role': 'user', 'content': userPrompt},
+              ],
+            },
+            options: Options(
+              headers: <String, String>{
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer $apiKey',
+              },
+            ),
+          );
+          return _extractOpenAiText(response.data);
+
+        case ByoAiProvider.anthropic:
+          final url = baseUrl.endsWith('/v1')
+              ? '$baseUrl/messages'
+              : '$baseUrl/v1/messages';
+          final response = await _dio.post<dynamic>(
+            url,
+            data: <String, Object?>{
+              'model': model,
+              'max_tokens': maxTokens,
+              'system': systemPrompt,
+              'messages': <Map<String, String>>[
+                <String, String>{'role': 'user', 'content': userPrompt},
+              ],
+            },
+            options: Options(
+              headers: <String, String>{
+                'Content-Type': 'application/json',
+                'x-api-key': apiKey,
+                'anthropic-version': '2023-06-01',
+              },
+            ),
+          );
+          return _extractAnthropicText(response.data);
+      }
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (status == 401 || status == 403) {
+        throw ByoAiException(
+          'API key was rejected by ${provider.displayName} (HTTP $status).',
+        );
+      }
+      if (status == 404) {
+        throw ByoAiException(
+          'Model or endpoint not found on ${provider.displayName} (HTTP 404).',
+        );
+      }
+      if (status == 429) {
+        throw ByoAiException(
+          '${provider.displayName} rate limit or quota exceeded (HTTP 429).',
+        );
+      }
+      if (status != null) {
+        throw ByoAiException(
+          '${provider.displayName} returned an error (HTTP $status).',
+        );
+      }
+      throw ByoAiException(
+        'Could not reach ${provider.displayName}. Check your connection and URL.',
+      );
+    } on ByoAiException {
+      rethrow;
+    } on Object {
+      throw ByoAiException(
+        'Unexpected error while contacting ${provider.displayName}.',
+      );
+    }
+  }
+
+  String _extractGeminiText(dynamic data) {
+    final map = _asMap(data);
+    final candidates = map?['candidates'];
+    if (candidates is List && candidates.isNotEmpty) {
+      final first = _asMap(candidates.first);
+      final content = _asMap(first?['content']);
+      final parts = content?['parts'];
+      if (parts is List && parts.isNotEmpty) {
+        final buffer = StringBuffer();
+        for (final part in parts) {
+          final text = _asMap(part)?['text'];
+          if (text is String) buffer.write(text);
+        }
+        return buffer.toString().trim();
+      }
+    }
+    throw const ByoAiException('Unexpected response format from Gemini.');
+  }
+
+  String _extractOpenAiText(dynamic data) {
+    final map = _asMap(data);
+    final choices = map?['choices'];
+    if (choices is List && choices.isNotEmpty) {
+      final first = _asMap(choices.first);
+      final message = _asMap(first?['message']);
+      final content = message?['content'];
+      if (content is String) {
+        return content.trim();
+      }
+    }
+    throw const ByoAiException('Unexpected response format from AI provider.');
+  }
+
+  String _extractAnthropicText(dynamic data) {
+    final map = _asMap(data);
+    final content = map?['content'];
+    if (content is List && content.isNotEmpty) {
+      final buffer = StringBuffer();
+      for (final block in content) {
+        final text = _asMap(block)?['text'];
+        if (text is String) buffer.write(text);
+      }
+      final result = buffer.toString().trim();
+      if (result.isNotEmpty) return result;
+    }
+    throw const ByoAiException('Unexpected response format from Anthropic.');
+  }
+
+  Map<String, dynamic>? _asMap(dynamic value) {
+    if (value is Map<String, dynamic>) return value;
+    if (value is Map) return Map<String, dynamic>.from(value);
+    if (value is String) {
+      try {
+        final decoded = jsonDecode(value);
+        if (decoded is Map<String, dynamic>) return decoded;
+        if (decoded is Map) return Map<String, dynamic>.from(decoded);
+      } on FormatException {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  ({String title, String description}) _parseTranslationJson(String raw) {
+    var cleaned = raw.trim();
+    final fenceMatch =
+        RegExp(r'```(?:json)?\s*([\s\S]*?)```', caseSensitive: false)
+            .firstMatch(cleaned);
+    if (fenceMatch != null) {
+      cleaned = fenceMatch.group(1)?.trim() ?? cleaned;
+    }
+    final firstBrace = cleaned.indexOf('{');
+    final lastBrace = cleaned.lastIndexOf('}');
+    if (firstBrace >= 0 && lastBrace > firstBrace) {
+      cleaned = cleaned.substring(firstBrace, lastBrace + 1);
+    }
+
+    try {
+      final decoded = jsonDecode(cleaned);
+      if (decoded is Map) {
+        final map = Map<String, dynamic>.from(decoded);
+        return (
+          title: (map['title'] as String?)?.trim() ?? '',
+          description: (map['description'] as String?)?.trim() ?? '',
+        );
+      }
+    } on FormatException {
+      // Fall through to error.
+    }
+    throw const ByoAiException(
+      'Could not parse translated text from the AI response.',
+    );
+  }
+
+  Future<Map<String, Map<String, dynamic>>> _loadCache() async {
+    final prefs = await _getPrefs();
+    final raw = prefs.getString(txCachePrefKey);
+    final map = <String, Map<String, dynamic>>{};
+    if (raw == null || raw.isEmpty) return map;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        for (final entry in decoded.entries) {
+          final key = entry.key.toString();
+          final value = entry.value;
+          if (value is Map) {
+            map[key] = Map<String, dynamic>.from(value);
+          }
+        }
+      }
+    } on FormatException {
+      // Reset corrupt cache cleanly.
+    }
+    return map;
+  }
+
+  Future<ListingTranslationResult?> _readFromCache(String cacheKey) async {
+    final cache = await _loadCache();
+    final entry = cache[cacheKey];
+    if (entry == null) return null;
+    return ListingTranslationResult.fromJson(entry, fromCache: true);
+  }
+
+  Future<void> _writeToCache(
+    String cacheKey,
+    ListingTranslationResult result,
+  ) async {
+    final cache = await _loadCache();
+    cache.remove(cacheKey);
+    cache[cacheKey] = result.toJson();
+    while (cache.length > maxCacheEntries) {
+      cache.remove(cache.keys.first);
+    }
+    final prefs = await _getPrefs();
+    await prefs.setString(txCachePrefKey, jsonEncode(cache));
+  }
+}
+
+/// Provides the on-device [ByoAiService].
+final byoAiServiceProvider = Provider<ByoAiService>((ref) {
+  return ByoAiService();
+});
+
+/// Async state notifier managing non-secret [ByoAiConfig].
+class ByoAiConfigNotifier extends AsyncNotifier<ByoAiConfig> {
+  @override
+  FutureOr<ByoAiConfig> build() {
+    return ref.read(byoAiServiceProvider).loadConfig();
+  }
+
+  Future<void> saveConfigAndKey(ByoAiConfig config, {String? apiKey}) async {
+    final service = ref.read(byoAiServiceProvider);
+    await service.saveConfigAndKey(config, apiKey: apiKey);
+    state = AsyncData(await service.loadConfig());
+  }
+
+  Future<void> setAutoTranslate(bool value) async {
+    final current = state.valueOrNull ?? await future;
+    final next = current.copyWith(autoTranslateListings: value);
+    final service = ref.read(byoAiServiceProvider);
+    await service.saveConfigAndKey(next);
+    state = AsyncData(await service.loadConfig());
+  }
+
+  Future<void> clearCredentials() async {
+    final service = ref.read(byoAiServiceProvider);
+    await service.clearCredentials();
+    state = const AsyncData(ByoAiConfig());
+  }
+}
+
+/// Current non-secret BYO-AI configuration.
+final byoAiConfigProvider =
+    AsyncNotifierProvider<ByoAiConfigNotifier, ByoAiConfig>(
+  ByoAiConfigNotifier.new,
+);

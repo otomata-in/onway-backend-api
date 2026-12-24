@@ -63,36 +63,50 @@ function buildMilestoneNotificationPayload(
   switch (milestone) {
     case 'M1_50_ADS':
       return {
-        titleEn: 'Referral Milestone 1 Unlocked: 50 Ads / Month!',
-        titleMl: 'റഫറൽ മൈൽസ്റ്റോൺ 1 അൺലോക്ക് ചെയ്തു: പ്രതിമാസം 50 പരസ്യങ്ങൾ!',
+        titleEn: 'Referral reward unlocked: +5 ads / month!',
+        titleMl: 'റഫറൽ റിവാർഡ്: പ്രതിമാസം +5 പരസ്യങ്ങൾ!',
         bodyEn:
-          'Your first invited friend verified their phone! You can now post up to 50 ads per month on Sell-Ox.',
+          'A friend verified their phone. Every referred friend adds 5 more ads per month for 1 year.',
         bodyMl:
-          'നിങ്ങൾ ക്ഷണിച്ച ആദ്യ സുഹൃത്ത് ഫോൺ വെരിഫൈ ചെയ്തു! ഇനി പ്രതിമാസം 50 പരസ്യങ്ങൾ വരെ സൗജന്യമായി പോസ്റ്റ് ചെയ്യാം.',
+          'ഒരു സുഹൃത്ത് ഫോൺ വെരിഫൈ ചെയ്തു. ഓരോ സുഹൃത്തിനും 1 വർഷത്തേക്ക് പ്രതിമാസം 5 പരസ്യങ്ങൾ കൂടി ലഭിക്കും.',
         dedupKey: `referral_milestone:${referrerUserId}:M1_50_ADS`,
       };
     case 'M2_5_BOOSTS_5D':
       return {
-        titleEn: 'Referral Milestone 2 Unlocked: 5 Free 5-Day Boosts!',
-        titleMl: 'റഫറൽ മൈൽസ്റ്റോൺ 2 അൺലോക്ക് ചെയ്തു: 5 സൗജന്യ 5-ദിവസ ബൂസ്റ്റുകൾ!',
+        titleEn: 'Free boosts unlocked: 3 × 5-day boosts!',
+        titleMl: 'സൗജന്യ ബൂസ്റ്റുകൾ: 3 × 5 ദിവസം!',
         bodyEn:
-          '3 friends joined with your code! You unlocked 5 free 5-day ad boost credits to promote your listings.',
+          'Every 3rd friend gives you 3 free 5-day ad boosts. Use them from My Listings.',
         bodyMl:
-          '3 സുഹൃത്തുക്കൾ ചേർന്നു! നിങ്ങളുടെ പരസ്യങ്ങൾ പ്രൊമോട്ട് ചെയ്യാൻ 5 ദിവസത്തെ 5 സൗജന്യ ആഡ് ബൂസ്റ്റുകൾ ലഭിച്ചിരിക്കുന്നു.',
+          'ഓരോ 3-ാമത്തെ സുഹൃത്തിനും 3 സൗജന്യ 5 ദിവസ ബൂസ്റ്റ്. എന്റെ പരസ്യങ്ങളിൽ നിന്ന് ഉപയോഗിക്കാം.',
         dedupKey: `referral_milestone:${referrerUserId}:M2_5_BOOSTS_5D`,
       };
     case 'M3_PLUS_10_ADS_3M':
       return {
-        titleEn: 'Referral Milestone 3 Unlocked: +10 Extra Ads/Month for 3 Months!',
-        titleMl:
-          'റഫറൽ മൈൽസ്റ്റോൺ 3 അൺലോക്ക് ചെയ്തു: 3 മാസത്തേക്ക് പ്രതിമാസം +10 പരസ്യങ്ങൾ!',
-        bodyEn:
-          '5 friends joined with your code! Enjoy 60 ads/month (+10 bonus ads/month) for the next 3 months.',
-        bodyMl:
-          '5 സുഹൃത്തുക്കൾ ചേർന്നു! അടുത്ത 3 മാസത്തേക്ക് പ്രതിമാസം 60 പരസ്യങ്ങൾ വരെ (+10 അധിക പരസ്യങ്ങൾ) പോസ്റ്റ് ചെയ്യാം.',
+        titleEn: 'Level 50 reached: maximum referral rewards!',
+        titleMl: 'ലെവൽ 50 എത്തി: പരമാവധി റിവാർഡ്!',
+        bodyEn: 'You reached 50 referrals and 255 ads / month. Thank you for growing Sell-Ox!',
+        bodyMl: '50 റഫറലുകൾ പൂർത്തിയായി: പ്രതിമാസം 255 പരസ്യങ്ങൾ. നന്ദി!',
         dedupKey: `referral_milestone:${referrerUserId}:M3_PLUS_10_ADS_3M`,
       };
   }
+}
+
+export async function loadQualifiedAtDates(
+  client: unknown,
+  userId: string,
+): Promise<Date[] | undefined> {
+  const ref = (client as { referral?: { findMany?: unknown } }).referral;
+  if (typeof ref?.findMany !== 'function') return undefined;
+  const rows = (await (ref.findMany as (args: unknown) => Promise<{ qualifiedAt: Date | null }[]>).call(
+    ref,
+    {
+      where: { referrerUserId: userId, status: 'QUALIFIED' },
+      select: { qualifiedAt: true },
+      orderBy: { qualifiedAt: 'asc' },
+    },
+  ));
+  return rows.map((r) => r.qualifiedAt).filter((d): d is Date => d instanceof Date);
 }
 
 async function lockReferrerUserForUpdate(
@@ -750,8 +764,10 @@ export class ReferralsApiService {
         : Promise.resolve(0),
     ]);
 
+    const qualifiedAtDates = await loadQualifiedAtDates(this.prisma, userId);
     const computed = computeReferralQuota(
       {
+        ...(qualifiedAtDates !== undefined ? { qualifiedAtDates } : {}),
         qualifiedReferralsCount: reconciled.qualifiedCount,
         quotaTier: reconciled.referrer.quotaTier,
         isDealer: reconciled.referrer.isDealer,
@@ -863,8 +879,10 @@ export class ReferralsApiService {
       const reconciled = await reconcileReferrerMilestonesTx(tx, userId, now);
       const lockedUser = reconciled.referrer;
 
+      const qualifiedAtDates = await loadQualifiedAtDates(tx, userId);
       const computed = computeReferralQuota(
         {
+          ...(qualifiedAtDates !== undefined ? { qualifiedAtDates } : {}),
           qualifiedReferralsCount: reconciled.qualifiedCount,
           quotaTier: lockedUser.quotaTier,
           isDealer: lockedUser.isDealer,

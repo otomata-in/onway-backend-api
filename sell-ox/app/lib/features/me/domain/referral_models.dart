@@ -126,12 +126,12 @@ class ReferralMilestone {
             ? ReferralMilestoneStatus.unlocked
             : ReferralMilestoneStatus.inProgress,
         title: const BilingualCopy(
-          en: '1st Referral · Up to 50 Ads / Month',
-          ml: '1-ാം റഫറൽ · മാസം 50 പരസ്യങ്ങൾ വരെ',
+          en: 'Every Friend · +5 Ads / Month',
+          ml: 'ഓരോ സുഹൃത്തിനും · മാസം +5 പരസ്യങ്ങൾ',
         ),
         description: const BilingualCopy(
-          en: 'Refer 1 verified friend to jump from 20 to 50 ads per month.',
-          ml: '1 സുഹൃത്തിനെ ചേർക്കുമ്പോൾ പ്രതിമാസ പരസ്യ പരിധി 20-ൽ നിന്ന് 50 ആകും.',
+          en: 'You start with 5 free ads a month. Each verified friend adds 5 more, up to 50 friends. Rewards last 1 year.',
+          ml: 'ആദ്യം മാസം 5 പരസ്യങ്ങൾ. ഓരോ സുഹൃത്തിനും 5 വീതം കൂടി (പരമാവധി 50 പേർ), 1 വർഷം സജീവം.',
         ),
       ),
       ReferralMilestone(
@@ -145,11 +145,11 @@ class ReferralMilestone {
                 ? ReferralMilestoneStatus.inProgress
                 : ReferralMilestoneStatus.locked),
         title: const BilingualCopy(
-          en: '3 Referrals · 5 Free Ad Boosts (5 Days Each)',
-          ml: '3 റഫറലുകൾ · 5 സൗജന്യ പരസ്യ ബൂസ്റ്റുകൾ (5 ദിവസം വീതം)',
+          en: 'Every 3rd Friend · 3 Free Boosts (5 Days Each)',
+          ml: 'ഓരോ 3-ാമത്തെ സുഹൃത്തിനും · 3 സൗജന്യ ബൂസ്റ്റ് (5 ദിവസം വീതം)',
         ),
         description: const BilingualCopy(
-          en: 'Invite 2 more friends (3 total) to unlock 5 free 5-day Promoted boosts.',
+          en: 'Friends 3, 6, 9 … 48 each unlock 3 free 5-day Promoted boosts.',
           ml: 'മൊത്തം 3 സുഹൃത്തുക്കളെ ചേർക്കുമ്പോൾ 5 ദിവസത്തെ 5 സൗജന്യ പ്രമോട്ട് ബൂസ്റ്റുകൾ ലഭിക്കും.',
         ),
       ),
@@ -164,12 +164,12 @@ class ReferralMilestone {
                 ? ReferralMilestoneStatus.inProgress
                 : ReferralMilestoneStatus.locked),
         title: const BilingualCopy(
-          en: '5 Referrals · +10 Extra Ads / Month (60/mo) for 3 Months',
-          ml: '5 റഫറലുകൾ · 3 മാസത്തേക്ക് പ്രതിമാസം +10 അധിക പരസ്യങ്ങൾ (60/മാസം)',
+          en: 'Level 50 · 255 Ads / Month',
+          ml: 'ലെവൽ 50 · മാസം 255 പരസ്യങ്ങൾ',
         ),
         description: const BilingualCopy(
-          en: 'Reach 5 verified referrals for 60 monthly ads for 90 days.',
-          ml: '5 സുഹൃത്തുക്കൾ ചേരുമ്പോൾ 3 മാസത്തേക്ക് മാസം 60 പരസ്യങ്ങൾ വരെ നൽകാം.',
+          en: 'Refer 50 verified friends to reach the maximum 255 ads a month.',
+          ml: '50 സുഹൃത്തുക്കളെ ചേർത്താൽ മാസം 255 പരസ്യങ്ങൾ വരെ.',
         ),
         expiresAt: tier3ExpiresAt,
       ),

@@ -750,7 +750,7 @@ describe('Viral Referral Growth System & Free 5-Day Referral Boosts API', () => 
     expect(dashRes.statusCode).toBe(200);
     const dash = MeReferralsDashboardDtoSchema.parse(dashRes.json().data);
     expect(dash.referralCode).toMatch(/^SX-[A-Z0-9]{6}$/);
-    expect(dash.monthlyAdsLimit).toBe(20);
+    expect(dash.monthlyAdsLimit).toBe(5);
     expect(dash.paidBoostsEnabled).toBe(false);
 
     // Public lookup (`GET /v1/referrals/code/:code`) returns inviterFirstName with zero PII
@@ -801,7 +801,7 @@ describe('Viral Referral Growth System & Free 5-Day Referral Boosts API', () => 
     expect(m1DashRes.statusCode).toBe(200);
     const m1Dash = MeReferralsDashboardDtoSchema.parse(m1DashRes.json().data);
     expect(m1Dash.qualifiedReferralsCount).toBe(1);
-    expect(m1Dash.monthlyAdsLimit).toBe(50);
+    expect(m1Dash.monthlyAdsLimit).toBe(10);
     expect(m1Dash.boostCreditsAvailable).toBe(0);
     expect(m1Dash.milestones[0]?.status).toBe('UNLOCKED');
     expect(m1Dash.milestones[1]?.status).toBe('IN_PROGRESS');
@@ -817,8 +817,8 @@ describe('Viral Referral Growth System & Free 5-Day Referral Boosts API', () => 
       headers: { authorization: `Bearer ${referrer.accessToken}` },
     });
     expect(meM1.statusCode).toBe(200);
-    expect(meM1.json().data.quotas.activeListingsLimit).toBe(50);
-    expect(meM1.json().data.quotas.monthlyListingsLimit).toBe(50);
+    expect(meM1.json().data.quotas.activeListingsLimit).toBe(10);
+    expect(meM1.json().data.quotas.monthlyListingsLimit).toBe(10);
 
     const statsM1 = await app.inject({
       method: 'GET',
@@ -826,7 +826,7 @@ describe('Viral Referral Growth System & Free 5-Day Referral Boosts API', () => 
       headers: { authorization: `Bearer ${referrer.accessToken}` },
     });
     expect(statsM1.statusCode).toBe(200);
-    expect(statsM1.json().data.quotaLimit).toBe(50);
+    expect(statsM1.json().data.quotaLimit).toBe(10);
 
     // Seed an ACTIVE listing and a DRAFT listing for referrer
     const activeListingId = '11111111-2222-4333-8444-555555555555';
@@ -891,8 +891,8 @@ describe('Viral Referral Growth System & Free 5-Day Referral Boosts API', () => 
     });
     const m2Dash = MeReferralsDashboardDtoSchema.parse(m2DashRes.json().data);
     expect(m2Dash.qualifiedReferralsCount).toBe(3);
-    expect(m2Dash.boostCreditsTotal).toBe(5);
-    expect(m2Dash.boostCreditsAvailable).toBe(5);
+    expect(m2Dash.boostCreditsTotal).toBe(3);
+    expect(m2Dash.boostCreditsAvailable).toBe(3);
     expect(m2Dash.milestones[1]?.status).toBe('UNLOCKED');
 
     // Attempting to boost a non-ACTIVE (DRAFT) listing -> 409 INVALID_STATE_TRANSITION
@@ -922,7 +922,7 @@ describe('Viral Referral Growth System & Free 5-Day Referral Boosts API', () => 
     const redeemed = RedeemReferralBoostResponseSchema.parse(redeemRes.json().data);
     expect(redeemed.plan).toBe('REFERRAL_5D');
     expect(redeemed.durationDays).toBe(5);
-    expect(redeemed.boostCreditsRemaining).toBe(4);
+    expect(redeemed.boostCreditsRemaining).toBe(2);
 
     const startsMs = new Date(redeemed.startsAt).getTime();
     const endsMs = new Date(redeemed.endsAt).getTime();
@@ -944,7 +944,7 @@ describe('Viral Referral Growth System & Free 5-Day Referral Boosts API', () => 
     });
     expect(extendRes.statusCode).toBe(201);
     const extended = RedeemReferralBoostResponseSchema.parse(extendRes.json().data);
-    expect(extended.boostCreditsRemaining).toBe(3);
+    expect(extended.boostCreditsRemaining).toBe(1);
     expect(
       Math.round((new Date(extended.endsAt).getTime() - startsMs) / 86_400_000),
     ).toBe(10);
@@ -960,17 +960,17 @@ describe('Viral Referral Growth System & Free 5-Day Referral Boosts API', () => 
     });
     const m3Dash = MeReferralsDashboardDtoSchema.parse(m3DashRes.json().data);
     expect(m3Dash.qualifiedReferralsCount).toBe(5);
-    expect(m3Dash.monthlyAdsBase).toBe(50);
-    expect(m3Dash.monthlyAdsBonus).toBe(10);
-    expect(m3Dash.monthlyAdsLimit).toBe(60);
+    expect(m3Dash.monthlyAdsBase).toBe(5);
+    expect(m3Dash.monthlyAdsBonus).toBe(25);
+    expect(m3Dash.monthlyAdsLimit).toBe(30);
     expect(m3Dash.monthlyAdsBonusExpiresAt).not.toBeNull();
-    expect(m3Dash.milestones[2]?.status).toBe('UNLOCKED');
+    expect(m3Dash.milestones[2]?.status).toBe('IN_PROGRESS');
 
     // Notifications emitted for all 3 milestones
     const referrerNotifs = store.notifications.filter(
       (n) => n.userId === referrer.userId,
     );
-    expect(referrerNotifs.length).toBe(3);
+    expect(referrerNotifs.length).toBe(2);
   });
 
   it('rejects self-referrals, duplicate claims, circular claims, and >48h late claims on POST /v1/me/referrals/claim', async () => {

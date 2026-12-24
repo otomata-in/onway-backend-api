@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sellox/core/l10n/fallback_delegates.dart';
 import 'package:sellox/core/l10n/locale_provider.dart';
 import 'package:sellox/core/mode/active_mode_provider.dart';
 import 'package:sellox/core/mode/mode_key.dart';
@@ -36,11 +36,7 @@ void main() {
           return MaterialApp(
             locale: locale,
             supportedLocales: SellOxLocales.supported,
-            localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
+            localizationsDelegates: sellOxFrameworkDelegates,
             theme: lightTheme,
             home: Scaffold(
               appBar: ModeTopBar(

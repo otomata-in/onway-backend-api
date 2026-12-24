@@ -5,12 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sellox/core/auth/auth_state_provider.dart';
 import 'package:sellox/core/l10n/locale_provider.dart';
+import 'package:sellox/core/l10n/sellox_languages.dart';
 import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/features/settings/application/settings_controller.dart';
 import 'package:sellox/features/settings/domain/settings_models.dart';
 import 'package:sellox/features/settings/presentation/settings_strings.dart';
+import 'package:sellox/features/settings/presentation/widgets/byo_ai_settings_section.dart';
+import 'package:sellox/features/settings/presentation/widgets/language_picker_sheet.dart';
 import 'package:sellox/features/settings/presentation/widgets/settings_p2_widgets.dart';
 
 /// Settings screen (`/me/settings`, `09 §11`).
@@ -190,7 +193,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ChoiceChip(
                     key: SettingsScreen.langEnButtonKey,
                     label: const Text('English (en)'),
-                    selected: !isMl,
+                    selected: locale.languageCode == 'en',
                     onSelected: (_) => ref
                         .read(settingsControllerProvider.notifier)
                         .switchLanguage('en'),
@@ -203,10 +206,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         .read(settingsControllerProvider.notifier)
                         .switchLanguage('ml'),
                   ),
+                  ActionChip(
+                    key: const ValueKey<String>('settings_more_languages'),
+                    avatar: const Icon(Icons.translate_rounded, size: 18),
+                    label: Text(
+                      (!const <String>{'en', 'ml'}.contains(locale.languageCode))
+                          ? (SellOxLanguages.byCode(locale.languageCode)?.nativeName ?? 'More')
+                          : (isMl ? 'കൂടുതൽ ഭാഷകൾ' : 'More languages'),
+                    ),
+                    onPressed: () => showLanguagePickerSheet(context),
+                  ),
                 ],
               ),
             ),
           ),
+          const SizedBox(height: SellOxSpacing.lg),
+
+          // 1b. Bring-Your-Own-AI (Optional)
+          const ByoAiSettingsSection(),
           const SizedBox(height: SellOxSpacing.lg),
 
           // 2. Appearance & Data

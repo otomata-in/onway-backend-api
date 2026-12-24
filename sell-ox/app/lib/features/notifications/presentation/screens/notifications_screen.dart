@@ -103,7 +103,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final ok =
         await ref.read(notificationsControllerProvider.notifier).markAllRead();
     if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
         SnackBar(content: Text(s.markAllError)),
       );
     }

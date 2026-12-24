@@ -1024,8 +1024,8 @@ export function createProductionVisitReminderRepository(
       readonly conversation: {
         readonly buyerId: string;
         readonly sellerId: string;
-        readonly buyer: { readonly language: 'en' | 'ml' };
-        readonly seller: { readonly language: 'en' | 'ml' };
+        readonly buyer: { readonly language: string };
+        readonly seller: { readonly language: string };
         readonly listing: {
           readonly id: string;
           readonly title: string;
@@ -1069,9 +1069,9 @@ export function createProductionVisitReminderRepository(
         localityName: row.conversation.listing.localityName,
         localityNameMl: row.conversation.listing.locality?.nameMl ?? null,
         buyerId: row.conversation.buyerId,
-        buyerLanguage: row.conversation.buyer.language,
+        buyerLanguage: row.conversation.buyer.language === 'ml' ? 'ml' : 'en',
         sellerId: row.conversation.sellerId,
-        sellerLanguage: row.conversation.seller.language,
+        sellerLanguage: row.conversation.seller.language === 'ml' ? 'ml' : 'en',
         status: row.status,
         scheduledAt: row.scheduledAt,
         safeMeetSpot: row.safeMeetSpot,

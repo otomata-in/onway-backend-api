@@ -99,12 +99,47 @@ class DiscoveryFilterNotifier extends Notifier<DiscoveryFilterState> {
   }
 
   void setRadiusKm(int radiusKm) {
-    state = state.copyWith(radiusKm: radiusKm.clamp(1, 50));
+    state = state.copyWith(
+      radiusKm: radiusKm.clamp(1, 200),
+      geoScope: GeoScope.radius,
+      selectedState: null,
+    );
+  }
+
+  void setStateScope(String stateName) {
+    state = state.copyWith(
+      geoScope: GeoScope.state,
+      selectedState: stateName,
+    );
+  }
+
+  void setAllIndiaScope() {
+    state = state.copyWith(
+      geoScope: GeoScope.allIndia,
+      selectedState: null,
+    );
   }
 
   void widenRadius({int targetKm = 25}) {
-    final next = state.radiusKm < targetKm ? targetKm : 50;
-    state = state.copyWith(radiusKm: next.clamp(1, 50));
+    if (state.geoScope == GeoScope.allIndia) {
+      return;
+    }
+    if (state.geoScope == GeoScope.state) {
+      setAllIndiaScope();
+      return;
+    }
+    final next = switch (state.radiusKm) {
+      < 25 => targetKm < 25 ? 25 : targetKm,
+      < 50 => 50,
+      < 100 => 100,
+      < 200 => 200,
+      _ => -1,
+    };
+    if (next == -1) {
+      setAllIndiaScope();
+    } else {
+      setRadiusKm(next);
+    }
   }
 
   void setCenter(LatLng center, {String? localityName}) {
@@ -150,7 +185,7 @@ class DiscoveryFilterNotifier extends Notifier<DiscoveryFilterState> {
         ? LatLng(parsed.location!.lat, parsed.location!.lng)
         : state.center;
     final nextRadius = parsed.location != null
-        ? parsed.location!.radiusKm.round().clamp(1, 50)
+        ? parsed.location!.radiusKm.round().clamp(1, 200)
         : state.radiusKm;
 
     final nextAttrs = <String, Object?>{};

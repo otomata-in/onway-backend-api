@@ -192,24 +192,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
               const SizedBox(height: SellOxSpacing.lg),
 
-              // Brand Monogram + Title
+              // Brand Logo + Title
               Center(
-                child: Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(SellOxRadius.lg),
-                    gradient: LinearGradient(
-                      colors: <Color>[
-                        modeTheme.gradientStart,
-                        modeTheme.gradientEnd,
-                      ],
+                child: Image.asset(
+                  'assets/images/sellox_logo.png',
+                  width: 96,
+                  height: 96,
+                  fit: BoxFit.contain,
+                  semanticLabel: 'Sell-Ox',
+                  errorBuilder: (_, __, ___) => Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(SellOxRadius.lg),
+                      gradient: LinearGradient(
+                        colors: <Color>[
+                          modeTheme.gradientStart,
+                          modeTheme.gradientEnd,
+                        ],
+                      ),
                     ),
-                  ),
-                  child: Icon(
-                    modeTheme.icon,
-                    color: Colors.white,
-                    size: 28,
+                    child: Icon(
+                      modeTheme.icon,
+                      color: Colors.white,
+                      size: 28,
+                    ),
                   ),
                 ),
               ),

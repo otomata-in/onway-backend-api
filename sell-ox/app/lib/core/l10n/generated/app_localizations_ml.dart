@@ -967,4 +967,17 @@ class AppLocalizationsMl extends AppLocalizations {
   @override
   String get videoErrorUploadFailed =>
       'വീഡിയോ അപ്‌ലോഡ് പരാജയപ്പെട്ടു. ദയവായി വീണ്ടും ശ്രമിക്കുക.';
+
+  @override
+  String get languagePickerTitle => 'ഭാഷ തിരഞ്ഞെടുക്കുക';
+
+  @override
+  String get languageSearchHint => 'ഭാഷ തിരയുക';
+
+  @override
+  String get languageBetaBadge => 'ബീറ്റ';
+
+  @override
+  String get languageListingNote =>
+      'ലിസ്റ്റിംഗുകൾ ഇംഗ്ലീഷിലാണ് എഴുതുന്നത്. വിഭാഗങ്ങളും ലേബലുകളും നിങ്ങളുടെ ഭാഷയിൽ കാണാം.';
 }

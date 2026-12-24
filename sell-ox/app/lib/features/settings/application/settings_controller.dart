@@ -41,7 +41,7 @@ class SettingsController extends Notifier<SettingsState> {
   /// Switches `localeProvider` immediately, then syncs `PATCH /v1/me` and
   /// best-effort `POST /v1/me/devices` when authenticated (`09 §11.4`).
   Future<void> switchLanguage(String languageCode) async {
-    final normalized = languageCode == 'ml' ? 'ml' : 'en';
+    final normalized = SellOxLocales.fromCode(languageCode).languageCode;
     await ref.read(localeProvider.notifier).setLanguageCode(normalized);
 
     final isSignedIn = ref.read(isAuthenticatedProvider);

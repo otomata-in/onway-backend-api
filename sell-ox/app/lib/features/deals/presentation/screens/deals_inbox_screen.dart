@@ -283,7 +283,10 @@ class _DealsInboxScreenState extends ConsumerState<DealsInboxScreen> {
             onDismissed: (_) async {
               await notifier.archiveConversation(conv.id, archived: willArchive);
               if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
+              ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
                 SnackBar(
                   content: Text(strings.archivedToast),
                   action: SnackBarAction(

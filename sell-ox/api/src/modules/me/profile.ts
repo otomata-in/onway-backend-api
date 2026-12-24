@@ -1,3 +1,4 @@
+import { loadQualifiedAtDates } from '../referrals/service.js';
 import {
   ACTIVE_LISTING_LIMITS,
   CANONICAL_MODES_BY_KEY,
@@ -253,8 +254,10 @@ async function buildUserMePayload(
   }
 
   const isPro = user.quotaTier === 'PRO' || user.isDealer;
+  const qualifiedAtDates = await loadQualifiedAtDates(prisma, user.id);
   const computedQuota = computeReferralQuota(
     {
+      qualifiedAtDates,
       qualifiedReferralsCount,
       quotaTier: user.quotaTier,
       isDealer: user.isDealer,

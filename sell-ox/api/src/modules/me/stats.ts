@@ -1,3 +1,4 @@
+import { loadQualifiedAtDates } from '../referrals/service.js';
 import {
   SellerStatsQuerySchema,
   SellerStatsSummaryDtoSchema,
@@ -108,8 +109,10 @@ const meStatsRoutes: FastifyPluginAsync = async (
             : Promise.resolve(0),
         ]);
 
+      const qualifiedAtDates = await loadQualifiedAtDates(app.prisma, userId);
       const computedQuota = computeReferralQuota(
         {
+          ...(qualifiedAtDates !== undefined ? { qualifiedAtDates } : {}),
           qualifiedReferralsCount,
           quotaTier: user.quotaTier,
           isDealer: user.isDealer,

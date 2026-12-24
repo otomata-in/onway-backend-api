@@ -30,7 +30,11 @@ class BrowseStrings {
   String emptySubtitle(int radiusKm) => isMl
       ? '$radiusKm കി.മീ ചുറ്റളവിൽ ഇപ്പോൾ പരസ്യങ്ങളില്ല.'
       : 'No listings found within $radiusKm km right now.';
-  String get widenRadius => isMl ? 'ദൂരം കൂട്ടുക' : 'Widen radius';
+  String emptySubtitleForArea(String areaLabel) => isMl
+      ? '$areaLabel പരിധിയിൽ ഇപ്പോൾ പരസ്യങ്ങളില്ല.'
+      : 'No listings found in $areaLabel right now.';
+  String get allIndiaLabel => isMl ? 'ഇന്ത്യ മുഴുവൻ' : 'All India';
+  String get widenRadius => isMl ? 'ദൂരം കൂട്ടുക' : 'Widen area';
   String get clearFilters =>
       isMl ? 'ഫിൽട്ടറുകൾ മാറ്റുക' : 'Clear filters';
   String get retry => isMl ? 'വീണ്ടും ശ്രമിക്കുക' : 'Retry';

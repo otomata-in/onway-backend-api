@@ -141,10 +141,15 @@ class MeRepository {
   }
 
   Future<SellerListingItem> resumeListing(String id) async {
-    final response = await _dio.patch<Object?>(
-      Endpoints.listing(id),
-      data: const <String, Object?>{'status': 'ACTIVE'},
-    );
+    final response = await _dio.post<Object?>(Endpoints.listingRenew(id));
+    final root = _asMap(response.data);
+    final payload = _unwrapData(root);
+    return SellerListingItem.fromJson(payload);
+  }
+
+  Future<SellerListingItem> releaseReservation(String id) async {
+    final response =
+        await _dio.post<Object?>(Endpoints.listingReleaseReservation(id));
     final root = _asMap(response.data);
     final payload = _unwrapData(root);
     return SellerListingItem.fromJson(payload);
@@ -194,28 +199,8 @@ class MeRepository {
   /// Creates a fresh `DRAFT` duplicating editable metadata without copying
   /// `status`, `soldAt`, boost, or stats (`09 §6.4`).
   Future<SellerListingItem> duplicateListing(SellerListingItem source) async {
-    final response = await _dio.post<Object?>(
-      Endpoints.listings,
-      data: <String, Object?>{
-        'modeKey': source.modeKey,
-        if (source.categoryKey != null) 'categoryKey': source.categoryKey,
-        'listingType': source.listingType.wireValue,
-        'title': source.title,
-        'description': source.description,
-        'priceInr': source.priceInr,
-        'negotiable': source.negotiable,
-        'openToExchange': source.openToExchange,
-        if (source.condition != null && source.modeKey != 'real_estate')
-          'condition': source.condition,
-        'attributes': source.attributes,
-        'locationPrecision': source.locationPrecision,
-        if (source.lat != null && source.lng != null)
-          'location': <String, Object?>{
-            'lat': source.lat,
-            'lng': source.lng,
-          },
-      },
-    );
+    final response =
+        await _dio.post<Object?>(Endpoints.listingDuplicate(source.id));
     final root = _asMap(response.data);
     final payload = _unwrapData(root);
     return SellerListingItem.fromJson(payload);

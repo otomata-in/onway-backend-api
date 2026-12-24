@@ -120,8 +120,8 @@ export async function generateMetadata({
     "You're invited to Sell-Ox — India's Map-First & AI-Connected Marketplace!";
   const ogDescription =
     lookup.valid && lookup.inviterFirstName !== 'A Sell-Ox Member'
-      ? `${lookup.inviterFirstName} invited you to Sell-Ox (code ${lookup.referralCode}). Join with private fuzzed neighbourhood pins, zero spam calls, 50 ads/month, and 5 Free 5-Day Ad Boosts!`
-      : `Join Sell-Ox with invite code ${lookup.referralCode} — discover verified local deals on an interactive map, unlock up to 60 ads/month and 5 Free 5-Day Ad Boosts!`;
+      ? `${lookup.inviterFirstName} invited you to Sell-Ox (code ${lookup.referralCode}). Join with private fuzzed neighbourhood pins, zero spam calls, 5 ads/month plus 5 more for every friend you invite, and free 5-day ad boosts!`
+      : `Join Sell-Ox with invite code ${lookup.referralCode} — discover verified local deals on an interactive map, get 5 ads/month plus 5 more for every friend you invite, and free 5-day ad boosts!`;
 
   return {
     title: `${ogTitle} (${lookup.referralCode})`,
@@ -153,30 +153,30 @@ export interface InviteLandingViewProps {
 const REFERRAL_TIERS = [
   {
     tier: 'Milestone 1',
-    friendsLabel: 'Refer 1 friend',
-    rewardTitle: '50 Ads / Month',
+    friendsLabel: 'Every friend (up to 50)',
+    rewardTitle: '+5 Ads / Month per friend',
     description:
-      'Unlock high-volume monthly listing capacity across all 11 hyperlocal categories as soon as your first friend verifies their phone.',
+      'Start with 5 free ads a month; every friend who verifies their phone adds 5 more for a full year.',
     accentBg: '#EFF6FF',
     accentBorder: '#93C5FD',
     badgeBg: '#1E3A8A',
   },
   {
     tier: 'Milestone 2',
-    friendsLabel: 'Refer next 2 friends (3 total)',
-    rewardTitle: '5 Free 5-Day Ad Boosts',
+    friendsLabel: 'Every 3rd friend',
+    rewardTitle: '3 Free 5-Day Ad Boosts',
     description:
-      'Get 5 zero-cost 5-day spotlight boosts (₹0 Free) to pin your listings at the top of neighbourhood map & search feeds.',
+      'Get 3 zero-cost 5-day spotlight boosts at friends 3, 6, 9 and onward (₹0 Free) to pin your listings at the top of neighbourhood map & search feeds.',
     accentBg: '#FFFBEB',
     accentBorder: '#F59E0B',
     badgeBg: '#B45309',
   },
   {
     tier: 'Milestone 3',
-    friendsLabel: 'Refer 4th & 5th friends (5 total)',
-    rewardTitle: '+10 Extra Ads / Month (60/mo) for 3 Months',
+    friendsLabel: 'Level 50',
+    rewardTitle: '255 Ads / Month at the top',
     description:
-      'Supercharge your seller quota to 60 active monthly ads for a full 90 days — 100% earned through community referrals.',
+      'Reach 50 referrals for the maximum 255 monthly ads — 100% earned through community referrals.',
     accentBg: '#ECFDF5',
     accentBorder: '#6EE7B7',
     badgeBg: '#047857',

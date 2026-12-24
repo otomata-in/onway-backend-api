@@ -1,8 +1,11 @@
 'use client';
 
 import {
+  ENGLISH_ONLY_MESSAGE,
   MAX_IMAGE_UPLOAD_BYTES,
   classifyCategoryPricingKind,
+  containsNonEnglishScript,
+  findNonEnglishAttributeFields,
   evaluateVisibleWhen,
   formatExactUnitInr,
   formatReadableUnitInr,
@@ -1342,6 +1345,13 @@ export default function SellWizardPage() {
 
     if (title.trim().length < 5 || title.trim().length > 120) {
       errs.push('Title must be between 5 and 120 characters.');
+    }
+    if (
+      containsNonEnglishScript(title) ||
+      containsNonEnglishScript(description) ||
+      findNonEnglishAttributeFields(attributes).length > 0
+    ) {
+      errs.push(ENGLISH_ONLY_MESSAGE);
     }
     if (effectiveListingType !== 'GIVEAWAY') {
       if (

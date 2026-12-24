@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -270,6 +271,8 @@ class MyListingsScreen extends ConsumerWidget {
           await notifier.reserve(item.id);
         case _SellerAction.renew:
           await notifier.renew(item.id);
+        case _SellerAction.releaseReservation:
+          await notifier.releaseReservation(item.id);
         case _SellerAction.duplicate:
           final copy = await notifier.duplicate(item);
           if (context.mounted && copy.id.isNotEmpty) {
@@ -282,10 +285,24 @@ class MyListingsScreen extends ConsumerWidget {
         case _SellerAction.delete:
           await _showDeleteDialog(context, notifier, item, s);
       }
-    } on Object {
+    } on Object catch (err) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(s.actionFailed)),
+        var msg = s.actionFailed;
+        if (err is DioException) {
+          final data = err.response?.data;
+          final apiMsg = data is Map
+              ? ((data['error'] is Map ? (data['error'] as Map)['message'] : null) ??
+                  data['message'])
+              : null;
+          if (apiMsg is String && apiMsg.trim().isNotEmpty) {
+            msg = apiMsg.trim();
+          }
+        }
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
+          SnackBar(content: Text(msg)),
         );
       }
     }
@@ -335,7 +352,10 @@ class MyListingsScreen extends ConsumerWidget {
         final days = referralSummary.boostDurationDays > 0
             ? referralSummary.boostDurationDays
             : 5;
-        ScaffoldMessenger.of(context).showSnackBar(
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
           SnackBar(
             content: Text(
               isMl
@@ -363,7 +383,10 @@ class MyListingsScreen extends ConsumerWidget {
       // Allow sandbox/offline boost preview confirmation.
     }
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
+    ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
       SnackBar(
         content: Text(
           isMl
@@ -420,7 +443,10 @@ class MyListingsScreen extends ConsumerWidget {
                 Navigator.of(sheetCtx).pop();
               }
               if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
+                ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
                   SnackBar(
                     content: Text(
                       isMl
@@ -585,6 +611,7 @@ enum _SellerAction {
   markSold,
   boost,
   renew,
+  releaseReservation,
   duplicate,
   delete,
 }
@@ -881,6 +908,14 @@ class _SellerListingCard extends StatelessWidget {
                         isPrimary: true,
                         onPressed: () => onAction(_SellerAction.boost),
                       ),
+                    if (item.canReleaseReservation)
+                      _ActionButton(
+                        label: s.actionReleaseReservation,
+                        icon: Icons.lock_open_rounded,
+                        isPrimary: true,
+                        onPressed: () =>
+                            onAction(_SellerAction.releaseReservation),
+                      ),
                     if (item.canMarkSold)
                       _ActionButton(
                         label: s.actionMarkSold,
@@ -895,7 +930,9 @@ class _SellerListingCard extends StatelessWidget {
                         onPressed: () => onAction(_SellerAction.renew),
                       ),
                     _ActionButton(
-                      label: s.actionDuplicate,
+                      label: item.status == ListingStatus.sold
+                          ? s.actionRelist
+                          : s.actionDuplicate,
                       icon: Icons.copy_outlined,
                       onPressed: () => onAction(_SellerAction.duplicate),
                     ),

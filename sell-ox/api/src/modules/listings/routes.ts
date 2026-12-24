@@ -291,6 +291,55 @@ const listingsRoutes: FastifyPluginAsync<ListingsRoutesOptions> = async (
 
   typed.route({
     method: 'POST',
+    url: '/v1/listings/:id/release-reservation',
+    config: { rateLimit: 'RATE_WRITE' },
+    preHandler: [app.authenticate],
+    schema: {
+      tags: ['Listings'],
+      summary: 'Release a reservation and return the listing to ACTIVE',
+      params: UuidParamSchema,
+      response: {
+        200: apiSuccessSchema(ListingStatusChangeResponseSchema),
+      },
+    },
+    handler: async (req) => {
+      if (!req.authUser) {
+        throw new ApiHttpError('UNAUTHORIZED', 'Authentication required');
+      }
+      const data = await service.releaseReservation(
+        req.authUser.userId,
+        req.authUser.role,
+        req.params.id,
+      );
+      return { data, meta: { requestId: req.requestId } };
+    },
+  });
+
+  typed.route({
+    method: 'POST',
+    url: '/v1/listings/:id/duplicate',
+    config: { rateLimit: 'RATE_WRITE' },
+    preHandler: [app.authenticate],
+    schema: {
+      tags: ['Listings'],
+      summary: 'Duplicate or relist a listing as a new draft (copies photos and plot boundary)',
+      params: UuidParamSchema,
+    },
+    handler: async (req) => {
+      if (!req.authUser) {
+        throw new ApiHttpError('UNAUTHORIZED', 'Authentication required');
+      }
+      const data = await service.duplicateListing(
+        req.authUser.userId,
+        req.authUser.role,
+        req.params.id,
+      );
+      return { data, meta: { requestId: req.requestId } };
+    },
+  });
+
+  typed.route({
+    method: 'POST',
     url: '/v1/listings/:id/pause',
     config: { rateLimit: 'RATE_WRITE' },
     preHandler: [app.authenticate],

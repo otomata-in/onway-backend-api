@@ -276,7 +276,7 @@ export async function scoreChatMessageRisk(
     senderRole: input.senderRole,
     listingCategoryKey: input.listingCategoryKey,
     listingPriceInr: input.listingPriceInr,
-    language: input.language,
+    language: input.language === 'ml' ? 'ml' : 'en',
     ...(input.recentContextBodies !== undefined
       ? { recentContextBodies: input.recentContextBodies }
       : {}),

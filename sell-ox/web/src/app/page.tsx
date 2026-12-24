@@ -6,12 +6,14 @@ import type {
 } from '@sellox/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { LanguageSelectDropdown } from '../components/LanguageSelectDropdown';
 import { MODE_THEMES } from '../lib/consumerApi';
 import {
   buildLocaleSwitcherModel,
   buildMarketplaceHomeMetadata,
   getLocalizedModeLabel,
   normalizeWebLocale,
+  PRIMARY_WEB_LOCALES,
   type SupportedWebLocale,
   SELLOX_CANONICAL_ORIGIN,
   SUPPORTED_WEB_LOCALES,
@@ -199,6 +201,10 @@ export function MarketplaceHomeView({
     },
   });
   const { catalog } = switcher;
+  const primaryLocaleSet: ReadonlySet<string> = new Set(PRIMARY_WEB_LOCALES);
+  const primaryOptions = PRIMARY_WEB_LOCALES.map((code) =>
+    switcher.options.find((opt) => opt.code === code),
+  ).filter((opt): opt is NonNullable<typeof opt> => opt !== undefined);
   const activeHub = activeCity !== 'all' ? resolveCityHub(activeCity) : null;
   const exploreHref = buildExploreMapHref({
     mode: activeMode,
@@ -212,9 +218,10 @@ export function MarketplaceHomeView({
   return (
     <div
       lang={switcher.activeMetadata.bcp47}
+      dir={switcher.activeMetadata.dir}
       style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}
     >
-      {/* Hero + 5-Language Switcher */}
+      {/* Hero + 5 Primary Quick Chips + 23-Language Selector */}
       <section
         aria-labelledby="marketplace-hero-heading"
         style={{
@@ -260,6 +267,12 @@ export function MarketplaceHomeView({
 
           <nav
             aria-label={`Regional Language Switcher (${catalog['chrome.languageLabel']})`}
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'flex-end',
+              gap: '8px',
+            }}
           >
             <ul
               style={{
@@ -271,7 +284,7 @@ export function MarketplaceHomeView({
                 gap: '8px',
               }}
             >
-              {switcher.options.map((opt) => (
+              {primaryOptions.map((opt) => (
                 <li key={opt.code}>
                   <Link
                     href={opt.href}
@@ -291,10 +304,28 @@ export function MarketplaceHomeView({
                     }}
                   >
                     {opt.nativeName}
+                    {!opt.reviewed ? ' (Beta)' : ''}
                   </Link>
                 </li>
               ))}
             </ul>
+            <LanguageSelectDropdown
+              activeLocale={switcher.activeLocale}
+              options={switcher.options}
+              label={`All 23 Indian languages (${catalog['chrome.languageLabel']})`}
+            />
+            {!primaryLocaleSet.has(switcher.activeLocale) ? (
+              <span
+                style={{
+                  fontSize: '11px',
+                  fontWeight: 600,
+                  color: '#475569',
+                }}
+              >
+                {switcher.activeMetadata.nativeName} ({switcher.activeMetadata.englishName})
+                {!switcher.activeMetadata.reviewed ? ' · Beta' : ''}
+              </span>
+            ) : null}
           </nav>
         </div>
 

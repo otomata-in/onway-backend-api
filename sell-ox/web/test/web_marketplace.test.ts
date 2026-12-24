@@ -51,9 +51,33 @@ import {
   sanitizePublicListingForWeb,
 } from '../src/lib/webApiClient';
 
-describe('@sellox/web — 5-Language Regional Switcher (P4-APP-01)', () => {
-  it('supports all 5 canonical regional web locales (en, ml, ta, kn, hi) with native scripts', () => {
-    expect(SUPPORTED_WEB_LOCALES).toEqual(['en', 'ml', 'ta', 'kn', 'hi']);
+describe('@sellox/web — 23-Language Indian Switcher (P4-APP-01)', () => {
+  it('supports all 23 canonical Indian web locales with native scripts, dir, and reviewed flags', () => {
+    expect(SUPPORTED_WEB_LOCALES).toEqual([
+      'en',
+      'ml',
+      'hi',
+      'bn',
+      'te',
+      'mr',
+      'ta',
+      'ur',
+      'gu',
+      'kn',
+      'or',
+      'pa',
+      'as',
+      'mai',
+      'sat',
+      'ks',
+      'ne',
+      'sd',
+      'kok',
+      'doi',
+      'mni',
+      'brx',
+      'sa',
+    ]);
 
     const taModel = buildLocaleSwitcherModel({
       locale: 'ta-IN,en;q=0.8',
@@ -63,14 +87,20 @@ describe('@sellox/web — 5-Language Regional Switcher (P4-APP-01)', () => {
 
     expect(taModel.activeLocale).toBe('ta');
     expect(taModel.activeMetadata.bcp47).toBe('ta-IN');
-    expect(taModel.options).toHaveLength(5);
-    expect(taModel.options.map((o) => o.nativeName)).toEqual([
-      'English',
-      'മലയാളം',
-      'தமிழ்',
-      'ಕನ್ನಡ',
-      'हिन्दी',
-    ]);
+    expect(taModel.activeMetadata.dir).toBe('ltr');
+    expect(taModel.activeMetadata.reviewed).toBe(false);
+    expect(taModel.options).toHaveLength(23);
+    expect(
+      taModel.options
+        .filter((o) => ['en', 'ml', 'ta', 'kn', 'hi'].includes(o.code))
+        .map((o) => o.nativeName),
+    ).toEqual(['English', 'മലയാളം', 'हिन्दी', 'தமிழ்', 'ಕನ್ನಡ']);
+
+    const urduOption = taModel.options.find((o) => o.code === 'ur');
+    expect(urduOption?.dir).toBe('rtl');
+    expect(urduOption?.reviewed).toBe(false);
+    const mlOption = taModel.options.find((o) => o.code === 'ml');
+    expect(mlOption?.reviewed).toBe(true);
 
     const activeOption = taModel.options.find((o) => o.active);
     expect(activeOption?.code).toBe('ta');
@@ -361,10 +391,23 @@ describe('@sellox/web — Developer Portal OpenAPI Catalog & Webhook HMAC Verifi
       }),
     );
     expect(homeHtml).toContain('lang="hi-IN"');
+    expect(homeHtml).toContain('dir="ltr"');
+    expect(homeHtml).toContain('(Beta)');
     expect(homeHtml).toContain('Marketplace 11-Mode Switcher');
     expect(homeHtml).toContain('Kerala and South India Locality Selector');
     expect(homeHtml).toContain('Bengaluru');
     expect(homeHtml).toContain('Coimbatore');
+
+    const urduHomeHtml = renderToStaticMarkup(
+      createElement(MarketplaceHomeView, {
+        locale: 'ur',
+        activeMode: 'all',
+        activeCity: 'all',
+        viewMode: 'grid',
+      }),
+    );
+    expect(urduHomeHtml).toContain('lang="ur-IN"');
+    expect(urduHomeHtml).toContain('dir="rtl"');
 
     const detailHtml = renderToStaticMarkup(
       createElement(ListingDetailView, {

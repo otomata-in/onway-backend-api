@@ -20,6 +20,7 @@ import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
+import 'package:sellox/core/utils/english_text.dart';
 import 'package:sellox/core/utils/inr_formatter.dart';
 import 'package:sellox/core/utils/unit_pricing.dart';
 import 'package:sellox/core/widgets/sx_offline_banner.dart';
@@ -1002,6 +1003,12 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
             labelText: strings.titleLabel,
             hintText: strings.titleHint,
             border: const OutlineInputBorder(),
+            errorText: containsNonEnglishScript(draft.title)
+                ? (locale.languageCode == 'ml'
+                    ? kEnglishOnlyMessageMl
+                    : kEnglishOnlyMessage)
+                : null,
+            errorMaxLines: 3,
           ),
           onChanged: notifier.setTitle,
         ),
@@ -1013,6 +1020,12 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
             labelText: strings.descriptionLabel,
             hintText: strings.descriptionHint,
             border: const OutlineInputBorder(),
+            errorText: containsNonEnglishScript(draft.description)
+                ? (locale.languageCode == 'ml'
+                    ? kEnglishOnlyMessageMl
+                    : kEnglishOnlyMessage)
+                : null,
+            errorMaxLines: 3,
           ),
           onChanged: notifier.setDescription,
         ),

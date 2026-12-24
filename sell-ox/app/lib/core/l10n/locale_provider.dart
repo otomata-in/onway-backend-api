@@ -1,26 +1,19 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sellox/core/l10n/sellox_languages.dart';
 
 /// Canonical bilingual locales supported from day one (`00 D-24`).
 abstract final class SellOxLocales {
   static const Locale english = Locale('en');
   static const Locale malayalam = Locale('ml');
 
-  static const List<Locale> supported = <Locale>[
-    english,
-    malayalam,
-  ];
+  static final List<Locale> supported =
+      SellOxLanguages.all.map((l) => l.locale).toList(growable: false);
 
-  /// Normalizes a language tag (`en`, `ml`, `ml_IN`, etc.) to a supported [Locale].
+  /// Normalizes a language tag (`hi`, `ta_IN`, `ml-IN`, etc.) to a supported [Locale].
   static Locale fromCode(String? code) {
-    if (code == null || code.isEmpty) {
-      return english;
-    }
-    final normalized = code.trim().toLowerCase();
-    if (normalized == 'ml' || normalized.startsWith('ml_') || normalized.startsWith('ml-')) {
-      return malayalam;
-    }
-    return english;
+    final lang = SellOxLanguages.byCode(code);
+    return lang == null ? english : lang.locale;
   }
 }
 
@@ -43,7 +36,7 @@ class LocaleNotifier extends Notifier<Locale> {
     return ref.watch(initialLocaleProvider);
   }
 
-  /// Switches active UI locale to [next] if supported (`en` or `ml`).
+  /// Switches active UI locale to [next] if supported.
   Future<void> setLocale(Locale next) async {
     final resolved = SellOxLocales.fromCode(next.languageCode);
     if (state.languageCode == resolved.languageCode) {

@@ -52,12 +52,13 @@ class ExploreRepositoryImpl implements ExploreRepository {
     int limit = 20,
     CancelToken? cancelToken,
   }) async {
-    final effectiveFilter = filter.copyWith(bbox: bounds);
+    final isAllIndia = filter.geoScope == GeoScope.allIndia;
+    final effectiveFilter = isAllIndia ? filter : filter.copyWith(bbox: bounds);
     final response = await _dio.get<Object?>(
       Endpoints.search,
       queryParameters: effectiveFilter.toSearchQueryParams(
         limit: limit,
-        useBbox: true,
+        useBbox: !isAllIndia,
       ),
       cancelToken: cancelToken,
     );

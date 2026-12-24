@@ -237,6 +237,13 @@ class MyListingsController
     );
   }
 
+  Future<void> releaseReservation(String id) async {
+    await _runTransition(
+      id,
+      () => ref.read(meRepositoryProvider).releaseReservation(id),
+    );
+  }
+
   Future<void> reserve(String id, {int hours = 24}) async {
     await _runTransition(
       id,
@@ -270,6 +277,7 @@ class MyListingsController
     final repo = ref.read(meRepositoryProvider);
     final created = await repo.duplicateListing(source);
     ref.invalidate(myListingsControllerProvider(ListingStatus.draft));
+    ref.invalidate(meDashboardProvider);
     return created;
   }
 

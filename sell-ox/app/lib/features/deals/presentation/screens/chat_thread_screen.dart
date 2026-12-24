@@ -255,7 +255,10 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
             details: detailsController.text,
           );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
           SnackBar(content: Text(s.reportSubmitted)),
         );
       }
@@ -299,7 +302,10 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
       );
     });
     final isMl = locale.languageCode == 'ml';
-    ScaffoldMessenger.of(context).showSnackBar(
+    ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
       SnackBar(
         content: Text(
           isMl
@@ -936,7 +942,10 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                           onExportIcs: (ics) async {
                             await Clipboard.setData(ClipboardData(text: ics));
                             if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
                               SnackBar(
                                 content: Text(
                                   isMl
@@ -951,7 +960,10 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                               ClipboardData(text: summary),
                             );
                             if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
                               SnackBar(
                                 content: Text(
                                   isMl

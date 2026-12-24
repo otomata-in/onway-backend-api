@@ -8,20 +8,31 @@ import type {
 const MS_PER_DAY = 86_400_000;
 
 export const REFERRAL_REWARD_CONSTANTS = Object.freeze({
-  BASELINE_FREE_MONTHLY_ADS: 20,
-  M1_REQUIRED_REFERRALS: 1,
-  M1_MONTHLY_ADS_LIMIT: 50,
-  M2_REQUIRED_REFERRALS: 3,
-  M2_BOOST_CREDITS_GRANTED: 5,
+  /** Free monthly ad allowance for every account. */
+  BASELINE_FREE_MONTHLY_ADS: 5,
+  /** Extra ads / month earned for each qualified referral. */
+  ADS_PER_REFERRAL: 5,
+  /** Maximum number of referrals that earn rewards (level 50). */
+  MAX_REWARD_REFERRALS: 50,
+  /** Every N-th referral grants a boost bundle. */
+  BOOST_EVERY_N_REFERRALS: 3,
+  /** Boost credits granted per boost milestone. */
+  BOOST_CREDITS_PER_MILESTONE: 3,
+  /** Duration of each free referral boost. */
   M2_BOOST_DURATION_DAYS: 5,
-  M3_REQUIRED_REFERRALS: 5,
-  M3_EXTRA_MONTHLY_ADS: 10,
-  M3_DURATION_DAYS: 90, // 3 months (90 days)
+  /** Every reward stays active this long from its own activation date. */
+  REWARD_VALIDITY_DAYS: 365,
   LATE_CLAIM_WINDOW_HOURS: 48,
+  // Legacy milestone thresholds, used for notification/progress cards.
+  M1_REQUIRED_REFERRALS: 1,
+  M2_REQUIRED_REFERRALS: 3,
+  M3_REQUIRED_REFERRALS: 50,
 });
 
 export interface ReferralRewardSnapshot {
   readonly qualifiedReferralsCount: number;
+  /** `qualifiedAt` of each QUALIFIED referral (any order). Drives per-reward 1-year expiry. */
+  readonly qualifiedAtDates?: readonly Date[] | undefined;
   readonly quotaTier?: QuotaTier;
   readonly isDealer?: boolean;
   readonly monthlyAdLimitBase: number;
@@ -95,53 +106,87 @@ export function maskInviteeDisplayName(displayName: string): string {
   return `${firstWord.slice(0, 2)}***${firstWord.slice(-1)}`;
 }
 
+export interface ReferralRewardLevel {
+  /** 1-based referral number that earned this reward. */
+  readonly referralNumber: number;
+  readonly activatedAt: Date;
+  readonly expiresAt: Date;
+  readonly active: boolean;
+  readonly extraAds: number;
+  readonly boostCredits: number;
+}
+
 /**
- * Computes effective monthly & concurrent active listing limits and available 5-day boost credits.
+ * Expands qualified referral dates into per-reward records (v2 rules):
+ * each of the first 50 referrals grants +5 ads/month, every 3rd grants 3 boost credits;
+ * every reward is active for 1 year from its own activation date.
+ */
+export function buildReferralRewardLevels(
+  qualifiedAtDates: readonly Date[],
+  now: Date,
+): ReferralRewardLevel[] {
+  const sorted = [...qualifiedAtDates].sort((a, b) => a.getTime() - b.getTime());
+  const validityMs = REFERRAL_REWARD_CONSTANTS.REWARD_VALIDITY_DAYS * MS_PER_DAY;
+  const levels: ReferralRewardLevel[] = [];
+  const max = Math.min(sorted.length, REFERRAL_REWARD_CONSTANTS.MAX_REWARD_REFERRALS);
+  for (let idx = 0; idx < max; idx += 1) {
+    const n = idx + 1;
+    const activatedAt = sorted[idx]!;
+    const expiresAt = new Date(activatedAt.getTime() + validityMs);
+    levels.push({
+      referralNumber: n,
+      activatedAt,
+      expiresAt,
+      active: expiresAt.getTime() > now.getTime(),
+      extraAds: REFERRAL_REWARD_CONSTANTS.ADS_PER_REFERRAL,
+      boostCredits:
+        n % REFERRAL_REWARD_CONSTANTS.BOOST_EVERY_N_REFERRALS === 0
+          ? REFERRAL_REWARD_CONSTANTS.BOOST_CREDITS_PER_MILESTONE
+          : 0,
+    });
+  }
+  return levels;
+}
+
+/**
+ * Computes effective monthly ad limit and available 5-day boost credits (v2 rules).
+ * When `qualifiedAtDates` is omitted, all `qualifiedReferralsCount` referrals are treated as just activated.
  */
 export function computeReferralQuota(
   snapshot: ReferralRewardSnapshot,
   now: Date,
 ): ComputedReferralQuota {
   const isPro = snapshot.quotaTier === 'PRO' || snapshot.isDealer === true;
-  const qualified = Math.max(0, snapshot.qualifiedReferralsCount);
+  const count = Math.max(0, snapshot.qualifiedReferralsCount);
+  const dates =
+    snapshot.qualifiedAtDates !== undefined
+      ? snapshot.qualifiedAtDates
+      : Array.from({ length: count }, () => now);
+  const levels = buildReferralRewardLevels(dates, now);
 
-  const m1Unlocked =
-    qualified >= REFERRAL_REWARD_CONSTANTS.M1_REQUIRED_REFERRALS ||
-    snapshot.monthlyAdLimitBase >= REFERRAL_REWARD_CONSTANTS.M1_MONTHLY_ADS_LIMIT;
+  const activeExtraAds = levels.reduce((sum, l) => sum + (l.active ? l.extraAds : 0), 0);
+  const nextExpiry = levels
+    .filter((l) => l.active)
+    .map((l) => l.expiresAt)
+    .sort((a, b) => a.getTime() - b.getTime())[0];
 
-  const monthlyAdsBase = isPro
-    ? ACTIVE_LISTING_LIMITS.PRO
-    : m1Unlocked
-      ? Math.max(snapshot.monthlyAdLimitBase, REFERRAL_REWARD_CONSTANTS.M1_MONTHLY_ADS_LIMIT)
-      : Math.max(snapshot.monthlyAdLimitBase, REFERRAL_REWARD_CONSTANTS.BASELINE_FREE_MONTHLY_ADS);
+  const monthlyAdsBase = isPro ? ACTIVE_LISTING_LIMITS.PRO : REFERRAL_REWARD_CONSTANTS.BASELINE_FREE_MONTHLY_ADS;
+  const monthlyAdsBonus = isPro ? 0 : activeExtraAds;
+  const effectiveMonthlyAdsLimit = isPro ? ACTIVE_LISTING_LIMITS.PRO : monthlyAdsBase + monthlyAdsBonus;
 
-  const bonusActive =
-    !isPro &&
-    snapshot.referralBonusAdsPerMonth > 0 &&
-    snapshot.referralBonusAdsExpiresAt !== null &&
-    snapshot.referralBonusAdsExpiresAt.getTime() > now.getTime();
-
-  const monthlyAdsBonus = bonusActive ? snapshot.referralBonusAdsPerMonth : 0;
-  const effectiveMonthlyAdsLimit = isPro
-    ? ACTIVE_LISTING_LIMITS.PRO
-    : monthlyAdsBase + monthlyAdsBonus;
-
-  const boostCreditsTotal = Math.max(
-    snapshot.referralBoostCreditsTotal,
-    qualified >= REFERRAL_REWARD_CONSTANTS.M2_REQUIRED_REFERRALS
-      ? REFERRAL_REWARD_CONSTANTS.M2_BOOST_CREDITS_GRANTED
-      : 0,
-  );
-  const boostCreditsUsed = Math.max(0, snapshot.referralBoostCreditsUsed);
-  const boostCreditsAvailable = Math.max(0, boostCreditsTotal - boostCreditsUsed);
+  // Boost credits: used credits are consumed oldest-first, so expired credits absorb usage first.
+  const granted = levels.reduce((sum, l) => sum + l.boostCredits, 0);
+  const expired = levels.reduce((sum, l) => sum + (l.active ? 0 : l.boostCredits), 0);
+  const used = Math.max(0, snapshot.referralBoostCreditsUsed);
+  const boostCreditsAvailable = Math.max(0, granted - expired - Math.max(0, used - expired));
 
   return {
     monthlyAdsBase,
     monthlyAdsBonus,
-    monthlyAdsBonusExpiresAt: bonusActive ? snapshot.referralBonusAdsExpiresAt : null,
+    monthlyAdsBonusExpiresAt: monthlyAdsBonus > 0 && nextExpiry ? nextExpiry : null,
     effectiveMonthlyAdsLimit,
-    boostCreditsTotal,
-    boostCreditsUsed,
+    boostCreditsTotal: granted,
+    boostCreditsUsed: Math.min(used, granted),
     boostCreditsAvailable,
     boostDurationDays: REFERRAL_REWARD_CONSTANTS.M2_BOOST_DURATION_DAYS,
   };
@@ -157,56 +202,31 @@ export function computeReferralQuota(
  */
 export function evaluateReferralMilestones(
   qualifiedCount: number,
-  current: Pick<
+  _current: Pick<
     ReferralRewardSnapshot,
     | 'monthlyAdLimitBase'
     | 'referralBonusAdsPerMonth'
     | 'referralBonusAdsExpiresAt'
     | 'referralBoostCreditsTotal'
   >,
-  now: Date,
+  _now: Date,
 ): EvaluatedMilestoneUpdate {
+  const capped = Math.min(Math.max(0, qualifiedCount), REFERRAL_REWARD_CONSTANTS.MAX_REWARD_REFERRALS);
   const newlyUnlocked: ('M1_50_ADS' | 'M2_5_BOOSTS_5D' | 'M3_PLUS_10_ADS_3M')[] = [];
-
-  let nextBase = Math.max(
-    current.monthlyAdLimitBase,
-    REFERRAL_REWARD_CONSTANTS.BASELINE_FREE_MONTHLY_ADS,
-  );
-  if (
-    qualifiedCount >= REFERRAL_REWARD_CONSTANTS.M1_REQUIRED_REFERRALS &&
-    nextBase < REFERRAL_REWARD_CONSTANTS.M1_MONTHLY_ADS_LIMIT
-  ) {
-    nextBase = REFERRAL_REWARD_CONSTANTS.M1_MONTHLY_ADS_LIMIT;
-    newlyUnlocked.push('M1_50_ADS');
-  }
-
-  let nextBoostTotal = current.referralBoostCreditsTotal;
-  if (
-    qualifiedCount >= REFERRAL_REWARD_CONSTANTS.M2_REQUIRED_REFERRALS &&
-    nextBoostTotal < REFERRAL_REWARD_CONSTANTS.M2_BOOST_CREDITS_GRANTED
-  ) {
-    nextBoostTotal = REFERRAL_REWARD_CONSTANTS.M2_BOOST_CREDITS_GRANTED;
-    newlyUnlocked.push('M2_5_BOOSTS_5D');
-  }
-
-  let nextBonusAds = current.referralBonusAdsPerMonth;
-  let nextBonusExpiresAt = current.referralBonusAdsExpiresAt;
-  if (
-    qualifiedCount >= REFERRAL_REWARD_CONSTANTS.M3_REQUIRED_REFERRALS &&
-    current.referralBonusAdsExpiresAt === null
-  ) {
-    nextBonusAds = REFERRAL_REWARD_CONSTANTS.M3_EXTRA_MONTHLY_ADS;
-    nextBonusExpiresAt = new Date(
-      now.getTime() + REFERRAL_REWARD_CONSTANTS.M3_DURATION_DAYS * MS_PER_DAY,
-    );
-    newlyUnlocked.push('M3_PLUS_10_ADS_3M');
-  }
+  if (capped >= REFERRAL_REWARD_CONSTANTS.M1_REQUIRED_REFERRALS) newlyUnlocked.push('M1_50_ADS');
+  if (capped >= REFERRAL_REWARD_CONSTANTS.M2_REQUIRED_REFERRALS) newlyUnlocked.push('M2_5_BOOSTS_5D');
+  if (capped >= REFERRAL_REWARD_CONSTANTS.M3_REQUIRED_REFERRALS) newlyUnlocked.push('M3_PLUS_10_ADS_3M');
 
   return {
-    nextMonthlyAdLimitBase: nextBase,
-    nextReferralBonusAdsPerMonth: nextBonusAds,
-    nextReferralBonusAdsExpiresAt: nextBonusExpiresAt,
-    nextReferralBoostCreditsTotal: nextBoostTotal,
+    // Informational snapshot columns; live limits are always derived from referral dates.
+    nextMonthlyAdLimitBase:
+      REFERRAL_REWARD_CONSTANTS.BASELINE_FREE_MONTHLY_ADS +
+      REFERRAL_REWARD_CONSTANTS.ADS_PER_REFERRAL * capped,
+    nextReferralBonusAdsPerMonth: 0,
+    nextReferralBonusAdsExpiresAt: null,
+    nextReferralBoostCreditsTotal:
+      Math.floor(capped / REFERRAL_REWARD_CONSTANTS.BOOST_EVERY_N_REFERRALS) *
+      REFERRAL_REWARD_CONSTANTS.BOOST_CREDITS_PER_MILESTONE,
     newlyUnlockedMilestones: newlyUnlocked,
   };
 }
@@ -218,61 +238,61 @@ export function buildReferralMilestonesDto(
   qualifiedCount: number,
   bonusExpiresAt: Date | null,
 ): [ReferralMilestoneDto, ReferralMilestoneDto, ReferralMilestoneDto] {
-  const statusFor = (required: number, prevRequired: number): ReferralMilestoneStatus => {
-    if (qualifiedCount >= required) return 'UNLOCKED';
-    if (qualifiedCount >= prevRequired) return 'IN_PROGRESS';
-    return 'LOCKED';
-  };
+  const max = REFERRAL_REWARD_CONSTANTS.MAX_REWARD_REFERRALS;
+  const every = REFERRAL_REWARD_CONSTANTS.BOOST_EVERY_N_REFERRALS;
+  const capped = Math.min(qualifiedCount, max);
+  const boostMilestones = Math.floor(capped / every);
+  const nextBoostAt = (boostMilestones + 1) * every;
+  const boostsDone = nextBoostAt > Math.floor(max / every) * every;
 
   return [
     {
       tier: 1,
       key: 'M1_50_ADS',
-      requiredReferrals: REFERRAL_REWARD_CONSTANTS.M1_REQUIRED_REFERRALS,
-      currentProgress: Math.min(qualifiedCount, REFERRAL_REWARD_CONSTANTS.M1_REQUIRED_REFERRALS),
-      status: statusFor(1, 0),
+      requiredReferrals: 1,
+      currentProgress: Math.min(qualifiedCount, 1),
+      status: capped >= 1 ? 'UNLOCKED' : 'IN_PROGRESS',
       title: {
-        en: 'Refer 1st Friend → 50 Ads / Month',
-        ml: '1 സുഹൃത്തിനെ ക്ഷണിക്കൂ → പ്രതിമാസം 50 പരസ്യങ്ങൾ',
+        en: 'Every friend → +5 ads / month',
+        ml: 'ഓരോ സുഹൃത്തിനും → പ്രതിമാസം +5 പരസ്യങ്ങൾ',
       },
       description: {
-        en: 'Invite 1 verified friend to unlock up to 50 ads per month (up from 20).',
-        ml: 'ഒരു സുഹൃത്ത് ഫോൺ വെരിഫൈ ചെയ്താൽ പ്രതിമാസം 50 പരസ്യങ്ങൾ വരെ സൗജന്യമായി പോസ്റ്റ് ചെയ്യാം.',
+        en: `You start with 5 free ads a month. Each friend who verifies their phone adds 5 more, up to ${max} friends (${5 + 5 * max} ads / month). Every reward stays active for 1 year.`,
+        ml: `ആദ്യം പ്രതിമാസം 5 സൗജന്യ പരസ്യങ്ങൾ. ഫോൺ വെരിഫൈ ചെയ്യുന്ന ഓരോ സുഹൃത്തിനും 5 വീതം കൂടി (പരമാവധി ${max} പേർ). ഓരോ റിവാർഡും 1 വർഷം സജീവം.`,
       },
-      expiresAt: null,
+      expiresAt: bonusExpiresAt ? bonusExpiresAt.toISOString() : null,
     },
     {
       tier: 2,
       key: 'M2_5_BOOSTS_5D',
-      requiredReferrals: REFERRAL_REWARD_CONSTANTS.M2_REQUIRED_REFERRALS,
-      currentProgress: Math.min(qualifiedCount, REFERRAL_REWARD_CONSTANTS.M2_REQUIRED_REFERRALS),
-      status: statusFor(3, 1),
+      requiredReferrals: boostsDone ? Math.floor(max / every) * every : nextBoostAt,
+      currentProgress: Math.min(capped, boostsDone ? Math.floor(max / every) * every : nextBoostAt),
+      status: capped >= every ? 'UNLOCKED' : 'IN_PROGRESS',
       title: {
-        en: 'Refer Next 2 Friends (3 Total) → 5 Free Ad Boosts (5 Days Each)',
-        ml: 'അടുത്ത 2 പേരെ ക്ഷണിക്കൂ (ആകെ 3) → 5 പരസ്യങ്ങൾക്ക് 5 ദിവസത്തെ സൗജന്യ ബൂസ്റ്റ്',
+        en: 'Every 3rd friend → 3 free boosts (5 days each)',
+        ml: 'ഓരോ 3-ാമത്തെ സുഹൃത്തിനും → 3 സൗജന്യ ബൂസ്റ്റ് (5 ദിവസം വീതം)',
       },
       description: {
-        en: 'Invite 2 more friends to boost up to 5 ads for 5 days each with Top Promoted visibility.',
-        ml: '2 സുഹൃത്തുക്കളെ കൂടി ചേർത്താൽ 5 പരസ്യങ്ങൾ 5 ദിവസം വീതം സൗജന്യമായി ബൂസ്റ്റ് ചെയ്യാം.',
+        en: `Friends 3, 6, 9 … ${Math.floor(max / every) * every} each unlock 3 free 5-day boosts. You have earned ${boostMilestones * 3} so far.`,
+        ml: `3, 6, 9 … ${Math.floor(max / every) * every} സുഹൃത്തുക്കൾക്ക് 3 വീതം 5 ദിവസ ബൂസ്റ്റ്. ഇതുവരെ ${boostMilestones * 3} നേടി.`,
       },
       expiresAt: null,
     },
     {
       tier: 3,
       key: 'M3_PLUS_10_ADS_3M',
-      requiredReferrals: REFERRAL_REWARD_CONSTANTS.M3_REQUIRED_REFERRALS,
-      currentProgress: Math.min(qualifiedCount, REFERRAL_REWARD_CONSTANTS.M3_REQUIRED_REFERRALS),
-      status: statusFor(5, 3),
+      requiredReferrals: max,
+      currentProgress: capped,
+      status: capped >= max ? 'UNLOCKED' : capped > 0 ? 'IN_PROGRESS' : 'LOCKED',
       title: {
-        en: 'Refer 4th & 5th Friends (5 Total) → +10 Extra Ads / Month for 3 Months',
-        ml: '4-ഉം 5-ഉം പേരെ ക്ഷണിക്കൂ (ആകെ 5) → 3 മാസത്തേക്ക് പ്രതിമാസം +10 പരസ്യങ്ങൾ കൂടി',
+        en: `Reach level ${max} → ${5 + 5 * max} ads / month`,
+        ml: `ലെവൽ ${max} → പ്രതിമാസം ${5 + 5 * max} പരസ്യങ്ങൾ`,
       },
       description: {
-        en: 'Unlock 60 ads/month capacity (+10 extra ads/month) for a full 3 months.',
-        ml: '3 മാസത്തേക്ക് പ്രതിമാസം 10 അധിക പരസ്യങ്ങൾ കൂടി (ആകെ 60 പരസ്യങ്ങൾ/മാസം) അൺലോക്ക് ചെയ്യൂ.',
+        en: `${capped} of ${max} friends referred.`,
+        ml: `${max}-ൽ ${capped} സുഹൃത്തുക്കളെ ക്ഷണിച്ചു.`,
       },
-      expiresAt: bonusExpiresAt ? bonusExpiresAt.toISOString() : null,
+      expiresAt: null,
     },
   ];
 }
-

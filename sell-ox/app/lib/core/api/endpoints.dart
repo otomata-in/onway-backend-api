@@ -90,6 +90,9 @@ abstract final class Endpoints {
   static String listingPause(String id) => '/v1/listings/${_seg(id)}/pause';
   static String listingMarkSold(String id) => '/v1/listings/${_seg(id)}/mark-sold';
   static String listingReserve(String id) => '/v1/listings/${_seg(id)}/reserve';
+  static String listingDuplicate(String id) => '/v1/listings/${_seg(id)}/duplicate';
+  static String listingReleaseReservation(String id) =>
+      '/v1/listings/${_seg(id)}/release-reservation';
   static String listingRenew(String id) => '/v1/listings/${_seg(id)}/renew';
   static String listingSimilar(String id) => '/v1/listings/${_seg(id)}/similar';
   static String listingPriceHistory(String id) =>

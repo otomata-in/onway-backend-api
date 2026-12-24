@@ -100,6 +100,8 @@ class BrowseFeedController extends Notifier<BrowseFeedState> {
           prev.priceMin != next.priceMin ||
           prev.priceMax != next.priceMax ||
           prev.radiusKm != next.radiusKm ||
+          prev.geoScope != next.geoScope ||
+          prev.selectedState != next.selectedState ||
           prev.sort != next.sort ||
           prev.query != next.query ||
           prev.center != next.center ||

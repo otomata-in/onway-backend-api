@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import type { CategorySchemaDto } from '@sellox/contracts';
-import { isDomainError } from '../errors/DomainError.js';
-import type { MachineContext } from '../machines/types.js';
 import {
   buildListingCardSpecs,
   classifyCategoryPricingKind,
-  computeNormalizedAreaSqft,
-  ListingService,
   resolveListingUnitPricing,
   toPricePerUnitDisplayDto,
+  type CategorySchemaDto,
+} from '@sellox/contracts';
+import { isDomainError } from '../errors/DomainError.js';
+import type { MachineContext } from '../machines/types.js';
+import {
+  computeNormalizedAreaSqft,
+  ListingService,
   type CategoryLookupRecord,
   type ListingMediaRecord,
   type ListingRepository,

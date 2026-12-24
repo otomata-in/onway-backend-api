@@ -1478,7 +1478,7 @@ describe('P0-API-02 & P0-API-03: Health, Meta, Modes/Categories/Localities, Auth
     const meRaw = getMeRes.json().data;
     const meParsed = UserMeDtoSchema.parse(meRaw);
     expect(meParsed.displayName).toBe('Anjali Menon');
-    expect(meParsed.quotas.activeListingsLimit).toBe(20);
+    expect(meParsed.quotas.activeListingsLimit).toBe(5);
     expect(meParsed.quotas.savedSearchesLimit).toBe(25);
     expect(meRaw.quotas.mcpDailyCallsLimit).toBe(600);
 

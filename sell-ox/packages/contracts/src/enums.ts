@@ -124,7 +124,31 @@ export const VerificationStatusSchema = z.enum([
 export type VerificationStatus = z.infer<typeof VerificationStatusSchema>;
 export const VerificationStatus = VerificationStatusSchema.enum;
 
-export const LanguageSchema = z.enum(['en', 'ml']);
+export const LanguageSchema = z.enum([
+  'en',
+  'ml',
+  'hi',
+  'bn',
+  'te',
+  'mr',
+  'ta',
+  'ur',
+  'gu',
+  'kn',
+  'or',
+  'pa',
+  'as',
+  'mai',
+  'sat',
+  'ks',
+  'ne',
+  'sd',
+  'kok',
+  'doi',
+  'mni',
+  'brx',
+  'sa',
+]);
 export type Language = z.infer<typeof LanguageSchema>;
 export const Language = LanguageSchema.enum;
 

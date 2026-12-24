@@ -76,8 +76,8 @@ class MeStrings {
       ? 'സുഹൃത്തുക്കളെ ക്ഷണിക്കൂ, സൗജന്യ പരസ്യ ബൂസ്റ്റുകൾ നേടൂ'
       : 'Refer & Unlock Free Ad Boosts';
   String referralBannerSubtitle(int monthlyLimit, int boostCredits) => isMl
-      ? 'പ്രതിമാസ പരിധി: $monthlyLimit പരസ്യങ്ങൾ (20 → 50 → 60) · $boostCredits സൗജന്യ 5-ദിവസ ബൂസ്റ്റുകൾ'
-      : 'Monthly limit: $monthlyLimit ads (20 → 50 → 60) · $boostCredits free 5-day boosts';
+      ? 'പ്രതിമാസ പരിധി: $monthlyLimit പരസ്യങ്ങൾ (ഓരോ സുഹൃത്തിനും +5) · $boostCredits സൗജന്യ 5-ദിവസ ബൂസ്റ്റുകൾ'
+      : 'Monthly limit: $monthlyLimit ads (+5 per friend) · $boostCredits free 5-day boosts';
 
   // My Listings (/me/listings)
   String get myListingsTitle => isMl ? 'എന്റെ പരസ്യങ്ങൾ' : 'My Listings';
@@ -132,6 +132,9 @@ class MeStrings {
   String get actionReserve => isMl ? 'റിസർവ് ചെയ്യുക' : 'Reserve';
   String get actionMarkSold => isMl ? 'വിറ്റതായി രേഖപ്പെടുത്തുക' : 'Mark Sold';
   String get actionRenew => isMl ? 'പുതുക്കുക' : 'Renew';
+  String get actionRelist => isMl ? 'വീണ്ടും ലിസ്റ്റ് ചെയ്യുക' : 'Relist';
+  String get actionReleaseReservation =>
+      isMl ? 'റിസർവേഷൻ ഒഴിവാക്കുക' : 'Release reservation';
   String get actionDuplicate => isMl ? 'പകർപ്പെടുക്കുക' : 'Duplicate';
   String get actionDelete => isMl ? 'ഇല്ലാതാക്കുക' : 'Delete';
 

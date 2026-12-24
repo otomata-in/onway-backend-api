@@ -197,7 +197,10 @@ class AlertsScreen extends ConsumerWidget {
       await action();
     } on Object {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
           SnackBar(content: Text(s.updateError)),
         );
       }

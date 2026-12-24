@@ -1,3 +1,4 @@
+import { loadQualifiedAtDates } from '../referrals/service.js';
 import {
   buildListingCardSpecs,
   type CompareListingsResponse,
@@ -659,8 +660,10 @@ export class ListingsApiService {
           : Promise.resolve(0),
       ]);
 
+      const qualifiedAtDates = await loadQualifiedAtDates(this.prisma, userId);
       const computedQuota = computeReferralQuota(
         {
+          ...(qualifiedAtDates !== undefined ? { qualifiedAtDates } : {}),
           qualifiedReferralsCount,
           ...(user?.quotaTier ? { quotaTier: user.quotaTier } : {}),
           ...(user?.isDealer !== undefined ? { isDealer: user.isDealer } : {}),
@@ -759,6 +762,80 @@ export class ListingsApiService {
     } catch (err) {
       mapDomainErrorToApiError(err);
     }
+  }
+
+  public async releaseReservation(
+    userId: string,
+    role: MachineContext['actorRole'],
+    listingId: string,
+  ): Promise<ListingStatusChangeResponse> {
+    try {
+      const res = await this.domainService.releaseReservation(
+        listingId,
+        buildMachineContext(userId, role, this.now()),
+      );
+      return { id: res.listing.id, status: res.listing.status };
+    } catch (err) {
+      mapDomainErrorToApiError(err);
+    }
+  }
+
+  /**
+   * Duplicates (or relists) a listing as a new DRAFT owned by the caller, copying
+   * its plot boundary and photos so the copy is ready to review and publish.
+   */
+  public async duplicateListing(
+    userId: string,
+    role: MachineContext['actorRole'],
+    listingId: string,
+  ): Promise<{ id: string; publicCode: string; status: string }> {
+    let created: PersistedListingRecord;
+    try {
+      const res = await this.domainService.duplicateAsDraft(
+        {
+          sourceListingId: listingId,
+          ...(this.fuzzSecret ? { fuzzSecret: this.fuzzSecret } : {}),
+        },
+        buildMachineContext(userId, role, this.now()),
+      );
+      created = res.listing;
+    } catch (err) {
+      mapDomainErrorToApiError(err);
+    }
+
+    await this.prisma.$executeRaw`
+      UPDATE public.listings
+      SET boundary = (SELECT boundary FROM public.listings WHERE id = ${listingId}::uuid)
+      WHERE id = ${created.id}::uuid
+        AND (SELECT boundary FROM public.listings WHERE id = ${listingId}::uuid) IS NOT NULL`;
+
+    const media = await this.prisma.listingMedia.findMany({
+      where: { listingId, status: 'READY' },
+      orderBy: { sortOrder: 'asc' },
+    });
+    if (media.length > 0) {
+      await this.prisma.listingMedia.createMany({
+        data: media.map((m, idx) => ({
+          listingId: created.id,
+          type: m.type,
+          status: m.status,
+          sortOrder: idx,
+          objectKeyRaw: m.objectKeyRaw,
+          urlThumb: m.urlThumb,
+          urlCard: m.urlCard,
+          urlFull: m.urlFull,
+          mimeType: m.mimeType,
+          sizeBytes: m.sizeBytes,
+          width: m.width,
+          height: m.height,
+          durationS: m.durationS,
+          takenInApp: m.takenInApp,
+          capturedAt: m.capturedAt,
+          blurhash: m.blurhash,
+        })),
+      });
+    }
+    return { id: created.id, publicCode: created.publicCode, status: created.status };
   }
 
   public async pauseListing(

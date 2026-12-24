@@ -720,7 +720,8 @@ function routeToSeller(
     reason,
     language,
     groundedFields: [],
-    attributionLabel: AUTO_ANSWER_ATTRIBUTION[language],
+    attributionLabel:
+      language === 'ml' ? AUTO_ANSWER_ATTRIBUTION.ml : AUTO_ANSWER_ATTRIBUTION.en,
     confidence,
   });
 }
@@ -737,7 +738,8 @@ function groundedReply(
     reason: 'GROUNDED_FACTUAL_ANSWER',
     language,
     groundedFields,
-    attributionLabel: AUTO_ANSWER_ATTRIBUTION[language],
+    attributionLabel:
+      language === 'ml' ? AUTO_ANSWER_ATTRIBUTION.ml : AUTO_ANSWER_ATTRIBUTION.en,
     confidence: 0.97,
   });
 }

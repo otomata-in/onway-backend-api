@@ -58,8 +58,8 @@ export const RATE_BUCKETS: Readonly<Record<RateLimitBucketId, RateLimitBucketSpe
     RATE_SEARCH: {
       id: 'RATE_SEARCH',
       windowSec: 60,
-      authLimit: 60,
-      anonLimit: 30,
+      authLimit: 240,
+      anonLimit: 120,
     },
     RATE_AI: {
       id: 'RATE_AI',

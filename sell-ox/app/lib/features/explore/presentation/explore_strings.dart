@@ -22,9 +22,22 @@ class ExploreStrings {
   String get moreFilters => isMl ? 'കൂടുതൽ' : 'More';
   String get allSubCategories => isMl ? 'എല്ലാം' : 'All';
   String get myLocation => isMl ? 'എന്റെ സ്ഥാനം' : 'My location';
-  String get radiusTitle => isMl ? 'തിരയൽ ദൂരം' : 'Search radius';
+  String get radiusTitle => isMl ? 'തിരയൽ ദൂരം / പ്രദേശം' : 'Search distance & area';
   String get applyRadius => isMl ? 'പ്രയോഗിക്കുക' : 'Apply';
   String radiusKm(int km) => isMl ? '$km കി.മീ' : '$km km';
+  String get allIndiaLabel => isMl ? 'ഇന്ത്യ മുഴുവൻ' : 'All India';
+  String get stateScopeLabel => isMl ? 'സംസ്ഥാനം' : 'State';
+  String get selectStateHint => isMl ? 'സംസ്ഥാനം തിരഞ്ഞെടുക്കുക' : 'Select state';
+  String get hideBannerTooltip => isMl ? 'മറയ്ക്കുക' : 'Hide';
+  String widenButtonLabel(int currentKm, {required bool isState, required bool isAllIndia}) {
+    if (isAllIndia) return allIndiaLabel;
+    if (isState) return isMl ? 'ഇന്ത്യ മുഴുവൻ കാണുക' : 'Search All India';
+    if (currentKm < 25) return isMl ? '25 കി.മീ ആക്കുക' : 'Widen to 25 km';
+    if (currentKm < 50) return isMl ? '50 കി.മീ ആക്കുക' : 'Widen to 50 km';
+    if (currentKm < 100) return isMl ? '100 കി.മീ ആക്കുക' : 'Widen to 100 km';
+    if (currentKm < 200) return isMl ? '200 കി.മീ ആക്കുക' : 'Widen to 200 km';
+    return isMl ? 'ഇന്ത്യ മുഴുവൻ കാണുക' : 'Search All India';
+  }
   String get offlineCachedBanner => isMl
       ? 'ഓഫ്‌ലൈൻ — സേവ് ചെയ്ത പ്രദേശം കാണിക്കുന്നു'
       : 'Offline — showing cached area';

@@ -1,29 +1,73 @@
 /**
- * @sellox/config/i18n/regionalLocales — Phase 4 Regional Indian Locale Catalogs.
+ * @sellox/config/i18n/regionalLocales — 23-Language Indian Locale Catalogs.
  *
  * Extends web & cross-surface UI chrome, navigation, mode labels, and safety notices
- * across English (`en`), Malayalam (`ml`), Tamil (`ta`), Kannada (`kn`), and Hindi (`hi`),
- * while preserving the core Phase 0–3 `SupportedLanguage` (`'en' | 'ml'`) contracts intact.
+ * across all 23 canonical platform languages (`en` + 22 Eighth Schedule Indian languages),
+ * with full native catalogs for `en`, `ml`, `ta`, `kn`, and `hi` and clean fallback to
+ * English for the remaining 18 languages until native translations are reviewed.
  *
  * Leaf package in the Sell-Ox monorepo DAG:
  * Zero imports from any other @sellox/* workspace package.
  */
 
-export const SUPPORTED_WEB_LOCALES = ['en', 'ml', 'ta', 'kn', 'hi'] as const;
+export const SUPPORTED_WEB_LOCALES = [
+  'en',
+  'ml',
+  'hi',
+  'bn',
+  'te',
+  'mr',
+  'ta',
+  'ur',
+  'gu',
+  'kn',
+  'or',
+  'pa',
+  'as',
+  'mai',
+  'sat',
+  'ks',
+  'ne',
+  'sd',
+  'kok',
+  'doi',
+  'mni',
+  'brx',
+  'sa',
+] as const;
 export type SupportedWebLocale = (typeof SUPPORTED_WEB_LOCALES)[number];
 
 export const DEFAULT_WEB_LOCALE: SupportedWebLocale = 'en';
 
+export const PRIMARY_WEB_LOCALES = ['en', 'ml', 'ta', 'kn', 'hi'] as const;
+export type PrimaryWebLocale = (typeof PRIMARY_WEB_LOCALES)[number];
+
 export const REGIONAL_INDIAN_LOCALES = ['ml', 'ta', 'kn', 'hi'] as const;
 export type RegionalIndianLocale = (typeof REGIONAL_INDIAN_LOCALES)[number];
+
+export type WebLocaleScript =
+  | 'Latin'
+  | 'Malayalam'
+  | 'Devanagari'
+  | 'Bengali'
+  | 'Telugu'
+  | 'Tamil'
+  | 'Arabic'
+  | 'Gujarati'
+  | 'Kannada'
+  | 'Odia'
+  | 'Gurmukhi'
+  | 'Ol Chiki'
+  | 'Meetei Mayek';
 
 export interface WebLocaleMetadata {
   readonly code: SupportedWebLocale;
   readonly bcp47: string;
   readonly englishName: string;
   readonly nativeName: string;
-  readonly script: 'Latin' | 'Malayalam' | 'Tamil' | 'Kannada' | 'Devanagari';
-  readonly dir: 'ltr';
+  readonly script: WebLocaleScript;
+  readonly dir: 'ltr' | 'rtl';
+  readonly reviewed: boolean;
 }
 
 export const WEB_LOCALE_METADATA: Readonly<
@@ -36,6 +80,7 @@ export const WEB_LOCALE_METADATA: Readonly<
     nativeName: 'English',
     script: 'Latin',
     dir: 'ltr',
+    reviewed: true,
   }),
   ml: Object.freeze({
     code: 'ml',
@@ -44,22 +89,7 @@ export const WEB_LOCALE_METADATA: Readonly<
     nativeName: 'മലയാളം',
     script: 'Malayalam',
     dir: 'ltr',
-  }),
-  ta: Object.freeze({
-    code: 'ta',
-    bcp47: 'ta-IN',
-    englishName: 'Tamil',
-    nativeName: 'தமிழ்',
-    script: 'Tamil',
-    dir: 'ltr',
-  }),
-  kn: Object.freeze({
-    code: 'kn',
-    bcp47: 'kn-IN',
-    englishName: 'Kannada',
-    nativeName: 'ಕನ್ನಡ',
-    script: 'Kannada',
-    dir: 'ltr',
+    reviewed: true,
   }),
   hi: Object.freeze({
     code: 'hi',
@@ -68,6 +98,187 @@ export const WEB_LOCALE_METADATA: Readonly<
     nativeName: 'हिन्दी',
     script: 'Devanagari',
     dir: 'ltr',
+    reviewed: false,
+  }),
+  bn: Object.freeze({
+    code: 'bn',
+    bcp47: 'bn-IN',
+    englishName: 'Bengali',
+    nativeName: 'বাংলা',
+    script: 'Bengali',
+    dir: 'ltr',
+    reviewed: false,
+  }),
+  te: Object.freeze({
+    code: 'te',
+    bcp47: 'te-IN',
+    englishName: 'Telugu',
+    nativeName: 'తెలుగు',
+    script: 'Telugu',
+    dir: 'ltr',
+    reviewed: false,
+  }),
+  mr: Object.freeze({
+    code: 'mr',
+    bcp47: 'mr-IN',
+    englishName: 'Marathi',
+    nativeName: 'मराठी',
+    script: 'Devanagari',
+    dir: 'ltr',
+    reviewed: false,
+  }),
+  ta: Object.freeze({
+    code: 'ta',
+    bcp47: 'ta-IN',
+    englishName: 'Tamil',
+    nativeName: 'தமிழ்',
+    script: 'Tamil',
+    dir: 'ltr',
+    reviewed: false,
+  }),
+  ur: Object.freeze({
+    code: 'ur',
+    bcp47: 'ur-IN',
+    englishName: 'Urdu',
+    nativeName: 'اردو',
+    script: 'Arabic',
+    dir: 'rtl',
+    reviewed: false,
+  }),
+  gu: Object.freeze({
+    code: 'gu',
+    bcp47: 'gu-IN',
+    englishName: 'Gujarati',
+    nativeName: 'ગુજરાતી',
+    script: 'Gujarati',
+    dir: 'ltr',
+    reviewed: false,
+  }),
+  kn: Object.freeze({
+    code: 'kn',
+    bcp47: 'kn-IN',
+    englishName: 'Kannada',
+    nativeName: 'ಕನ್ನಡ',
+    script: 'Kannada',
+    dir: 'ltr',
+    reviewed: false,
+  }),
+  or: Object.freeze({
+    code: 'or',
+    bcp47: 'or-IN',
+    englishName: 'Odia',
+    nativeName: 'ଓଡ଼ିଆ',
+    script: 'Odia',
+    dir: 'ltr',
+    reviewed: false,
+  }),
+  pa: Object.freeze({
+    code: 'pa',
+    bcp47: 'pa-IN',
+    englishName: 'Punjabi',
+    nativeName: 'ਪੰਜਾਬੀ',
+    script: 'Gurmukhi',
+    dir: 'ltr',
+    reviewed: false,
+  }),
+  as: Object.freeze({
+    code: 'as',
+    bcp47: 'as-IN',
+    englishName: 'Assamese',
+    nativeName: 'অসমীয়া',
+    script: 'Bengali',
+    dir: 'ltr',
+    reviewed: false,
+  }),
+  mai: Object.freeze({
+    code: 'mai',
+    bcp47: 'mai-IN',
+    englishName: 'Maithili',
+    nativeName: 'मैथिली',
+    script: 'Devanagari',
+    dir: 'ltr',
+    reviewed: false,
+  }),
+  sat: Object.freeze({
+    code: 'sat',
+    bcp47: 'sat-IN',
+    englishName: 'Santali',
+    nativeName: 'ᱥᱟᱱᱛᱟᱲᱤ',
+    script: 'Ol Chiki',
+    dir: 'ltr',
+    reviewed: false,
+  }),
+  ks: Object.freeze({
+    code: 'ks',
+    bcp47: 'ks-IN',
+    englishName: 'Kashmiri',
+    nativeName: 'کٲشُر',
+    script: 'Arabic',
+    dir: 'rtl',
+    reviewed: false,
+  }),
+  ne: Object.freeze({
+    code: 'ne',
+    bcp47: 'ne-IN',
+    englishName: 'Nepali',
+    nativeName: 'नेपाली',
+    script: 'Devanagari',
+    dir: 'ltr',
+    reviewed: false,
+  }),
+  sd: Object.freeze({
+    code: 'sd',
+    bcp47: 'sd-IN',
+    englishName: 'Sindhi',
+    nativeName: 'سنڌي',
+    script: 'Arabic',
+    dir: 'rtl',
+    reviewed: false,
+  }),
+  kok: Object.freeze({
+    code: 'kok',
+    bcp47: 'kok-IN',
+    englishName: 'Konkani',
+    nativeName: 'कोंकणी',
+    script: 'Devanagari',
+    dir: 'ltr',
+    reviewed: false,
+  }),
+  doi: Object.freeze({
+    code: 'doi',
+    bcp47: 'doi-IN',
+    englishName: 'Dogri',
+    nativeName: 'डोगरी',
+    script: 'Devanagari',
+    dir: 'ltr',
+    reviewed: false,
+  }),
+  mni: Object.freeze({
+    code: 'mni',
+    bcp47: 'mni-IN',
+    englishName: 'Manipuri',
+    nativeName: 'ꯃꯤꯇꯩ ꯂꯣꯟ',
+    script: 'Meetei Mayek',
+    dir: 'ltr',
+    reviewed: false,
+  }),
+  brx: Object.freeze({
+    code: 'brx',
+    bcp47: 'brx-IN',
+    englishName: 'Bodo',
+    nativeName: "बर'",
+    script: 'Devanagari',
+    dir: 'ltr',
+    reviewed: false,
+  }),
+  sa: Object.freeze({
+    code: 'sa',
+    bcp47: 'sa-IN',
+    englishName: 'Sanskrit',
+    nativeName: 'संस्कृतम्',
+    script: 'Devanagari',
+    dir: 'ltr',
+    reviewed: false,
   }),
 });
 
@@ -335,9 +546,27 @@ export const REGIONAL_LOCALE_CATALOGS: Readonly<
 > = Object.freeze({
   en: LABELS_EN,
   ml: LABELS_ML,
-  ta: LABELS_TA,
-  kn: LABELS_KN,
   hi: LABELS_HI,
+  bn: LABELS_EN,
+  te: LABELS_EN,
+  mr: LABELS_EN,
+  ta: LABELS_TA,
+  ur: LABELS_EN,
+  gu: LABELS_EN,
+  kn: LABELS_KN,
+  or: LABELS_EN,
+  pa: LABELS_EN,
+  as: LABELS_EN,
+  mai: LABELS_EN,
+  sat: LABELS_EN,
+  ks: LABELS_EN,
+  ne: LABELS_EN,
+  sd: LABELS_EN,
+  kok: LABELS_EN,
+  doi: LABELS_EN,
+  mni: LABELS_EN,
+  brx: LABELS_EN,
+  sa: LABELS_EN,
 });
 
 const SUPPORTED_WEB_LOCALE_SET: ReadonlySet<string> = new Set(
@@ -351,8 +580,8 @@ export function isSupportedWebLocale(
 }
 
 /**
- * Normalizes an `Accept-Language` header or locale tag (`ta`, `ta-IN`, `kn_IN`, `hi-IN,en;q=0.8`)
- * into a Phase 4 `SupportedWebLocale` (`'en' | 'ml' | 'ta' | 'kn' | 'hi'`).
+ * Normalizes an `Accept-Language` header or locale tag (`ta`, `ta-IN`, `ur_IN`, `ks-IN,en;q=0.8`)
+ * into a canonical 23-language `SupportedWebLocale`.
  */
 export function normalizeWebLocale(locale?: string | null): SupportedWebLocale {
   if (!locale) {
@@ -373,12 +602,14 @@ export function normalizeWebLocale(locale?: string | null): SupportedWebLocale {
 }
 
 /**
- * Returns the complete regional UI label catalog for the requested locale (`en`, `ml`, `ta`, `kn`, `hi`).
+ * Returns the UI label catalog for the requested locale across all 23 canonical platform
+ * languages (`en`, `ml`, `ta`, `kn`, `hi` have full native catalogs; the remaining 18
+ * fall back cleanly to `LABELS_EN`).
  */
 export function getRegionalLocaleCatalog(
   locale?: SupportedWebLocale | string | null,
 ): RegionalLocaleCatalog {
-  return REGIONAL_LOCALE_CATALOGS[normalizeWebLocale(locale)];
+  return REGIONAL_LOCALE_CATALOGS[normalizeWebLocale(locale)] ?? LABELS_EN;
 }
 
 /**

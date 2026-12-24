@@ -594,6 +594,8 @@ enum BoostPlan {
   boost7D('BOOST_7D'),
   @JsonValue('TOP_7D')
   top7D('TOP_7D'),
+  @JsonValue('REFERRAL_5D')
+  referral5D('REFERRAL_5D'),
   @JsonValue('__UNKNOWN__')
   unknown('__UNKNOWN__');
 
@@ -609,6 +611,7 @@ enum BoostPlan {
     'BOOST_3D' => BoostPlan.boost3D,
     'BOOST_7D' => BoostPlan.boost7D,
     'TOP_7D' => BoostPlan.top7D,
+    'REFERRAL_5D' => BoostPlan.referral5D,
     _ => BoostPlan.unknown,
   };
 }
@@ -1295,6 +1298,48 @@ enum Language {
   en('en'),
   @JsonValue('ml')
   ml('ml'),
+  @JsonValue('hi')
+  hi('hi'),
+  @JsonValue('bn')
+  bn('bn'),
+  @JsonValue('te')
+  te('te'),
+  @JsonValue('mr')
+  mr('mr'),
+  @JsonValue('ta')
+  ta('ta'),
+  @JsonValue('ur')
+  ur('ur'),
+  @JsonValue('gu')
+  gu('gu'),
+  @JsonValue('kn')
+  kn('kn'),
+  @JsonValue('or')
+  or('or'),
+  @JsonValue('pa')
+  pa('pa'),
+  @JsonValue('as')
+  asValue('as'),
+  @JsonValue('mai')
+  mai('mai'),
+  @JsonValue('sat')
+  sat('sat'),
+  @JsonValue('ks')
+  ks('ks'),
+  @JsonValue('ne')
+  ne('ne'),
+  @JsonValue('sd')
+  sd('sd'),
+  @JsonValue('kok')
+  kok('kok'),
+  @JsonValue('doi')
+  doi('doi'),
+  @JsonValue('mni')
+  mni('mni'),
+  @JsonValue('brx')
+  brx('brx'),
+  @JsonValue('sa')
+  sa('sa'),
   @JsonValue('__UNKNOWN__')
   unknown('__UNKNOWN__');
 
@@ -1309,6 +1354,27 @@ enum Language {
   static Language fromJson(Object? raw) => switch (raw) {
     'en' => Language.en,
     'ml' => Language.ml,
+    'hi' => Language.hi,
+    'bn' => Language.bn,
+    'te' => Language.te,
+    'mr' => Language.mr,
+    'ta' => Language.ta,
+    'ur' => Language.ur,
+    'gu' => Language.gu,
+    'kn' => Language.kn,
+    'or' => Language.or,
+    'pa' => Language.pa,
+    'as' => Language.asValue,
+    'mai' => Language.mai,
+    'sat' => Language.sat,
+    'ks' => Language.ks,
+    'ne' => Language.ne,
+    'sd' => Language.sd,
+    'kok' => Language.kok,
+    'doi' => Language.doi,
+    'mni' => Language.mni,
+    'brx' => Language.brx,
+    'sa' => Language.sa,
     _ => Language.unknown,
   };
 }

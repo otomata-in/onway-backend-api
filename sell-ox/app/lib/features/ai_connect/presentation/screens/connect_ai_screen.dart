@@ -153,7 +153,10 @@ class _ConnectAiScreenState extends ConsumerState<ConnectAiScreen> {
   Future<void> _copyText(String text, AiConnectStrings s) async {
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
+    ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
       SnackBar(content: Text(s.copiedToast)),
     );
   }

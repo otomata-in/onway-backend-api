@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/location/geo_math.dart';
+import 'package:sellox/core/utils/english_text.dart';
 import 'package:sellox/core/utils/unit_pricing.dart';
 
 /// 5-step Sell Wizard progression (`09 §1.3`).
@@ -529,6 +530,10 @@ class SellDraftState {
 
   /// Readiness flags displayed in Step 5 (`Review & Publish`).
   bool get hasCategory => !needsConcreteMode && categoryKey.isNotEmpty;
+  bool get hasNonEnglishContent =>
+      containsNonEnglishScript(title) ||
+      containsNonEnglishScript(description) ||
+      attributesContainNonEnglish(attributes);
   bool get hasValidTitle => title.trim().length >= 5;
   bool get hasValidPrice => isGiveaway || (priceInr != null && priceInr! > 0);
   bool get hasValidBoundary =>
@@ -538,6 +543,7 @@ class SellDraftState {
   bool get canPublish =>
       hasCategory &&
       hasValidTitle &&
+      !hasNonEnglishContent &&
       hasValidPrice &&
       hasValidBoundary &&
       isInServiceArea &&

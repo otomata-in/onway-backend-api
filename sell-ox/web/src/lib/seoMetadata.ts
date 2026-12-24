@@ -1,11 +1,13 @@
 import {
   DEFAULT_WEB_LOCALE,
+  PRIMARY_WEB_LOCALES,
   SUPPORTED_WEB_LOCALES,
   WEB_LOCALE_METADATA,
   getRegionalLabel,
   getRegionalLocaleCatalog,
   isSupportedWebLocale,
   normalizeWebLocale,
+  type PrimaryWebLocale,
   type RegionalLocaleCatalog,
   type RegionalUiLabelKey,
   type SupportedWebLocale,
@@ -17,12 +19,14 @@ import { assertZeroPiiPublicListing } from './webApiClient';
 
 export {
   DEFAULT_WEB_LOCALE,
+  PRIMARY_WEB_LOCALES,
   SUPPORTED_WEB_LOCALES,
   WEB_LOCALE_METADATA,
   getRegionalLabel,
   getRegionalLocaleCatalog,
   isSupportedWebLocale,
   normalizeWebLocale,
+  type PrimaryWebLocale,
   type RegionalLocaleCatalog,
   type RegionalUiLabelKey,
   type SupportedWebLocale,
@@ -68,6 +72,8 @@ export interface LocaleSwitcherOption {
   readonly englishName: string;
   readonly nativeName: string;
   readonly script: WebLocaleMetadata['script'];
+  readonly dir: WebLocaleMetadata['dir'];
+  readonly reviewed: boolean;
   readonly active: boolean;
   readonly href: string;
   readonly ariaLabel: string;
@@ -81,7 +87,7 @@ export interface LocaleSwitcherModel {
 }
 
 /**
- * Builds the 5-language regional switcher view-model (`en`, `ml`, `ta`, `kn`, `hi`)
+ * Builds the 23-language Indian locale switcher view-model
  * backed by `@sellox/config` `getRegionalLocaleCatalog`.
  */
 export function buildLocaleSwitcherModel(params: {
@@ -113,9 +119,11 @@ export function buildLocaleSwitcherModel(params: {
       englishName: meta.englishName,
       nativeName: meta.nativeName,
       script: meta.script,
+      dir: meta.dir,
+      reviewed: meta.reviewed,
       active: code === activeLocale,
       href: qs ? `${pathname}?${qs}` : pathname,
-      ariaLabel: `${meta.englishName} (${meta.nativeName})`,
+      ariaLabel: `${meta.englishName} (${meta.nativeName})${meta.reviewed ? '' : ' Beta'}`,
     };
   });
 

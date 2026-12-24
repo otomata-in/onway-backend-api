@@ -103,7 +103,9 @@ export async function parseNaturalLanguageSearchWithFallback(
   const promptText = buildNlSearchUserPrompt({
     query: input.query,
     ...(input.modeHint !== undefined ? { modeHint: input.modeHint } : {}),
-    ...(input.languageHint !== undefined ? { languageHint: input.languageHint } : {}),
+    ...(input.languageHint !== undefined
+      ? { languageHint: input.languageHint === 'ml' ? 'ml' : 'en' }
+      : {}),
     localities: input.localities,
     categoryCatalog: input.categoryCatalog,
   });

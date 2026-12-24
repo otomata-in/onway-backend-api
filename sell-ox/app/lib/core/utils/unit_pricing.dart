@@ -112,7 +112,7 @@ abstract final class UnitPricingResolver {
     if (!fixed.contains('.')) return fixed;
     return fixed
         .replaceFirst(RegExp(r'\.0+$'), '')
-        .replaceFirst(RegExp(r'(\.\d*[1-9])0+$'), r'$1');
+        .replaceFirstMapped(RegExp(r'(\.\d*[1-9])0+$'), (m) => m.group(1)!);
   }
 
   /// Exact Indian-grouped rupee string (`₹7,50,000`, `₹4,533`).

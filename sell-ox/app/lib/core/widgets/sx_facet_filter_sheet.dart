@@ -109,8 +109,13 @@ class _SxFacetFilterSheetState extends State<SxFacetFilterSheet> {
     final ext = SellOxModeThemeExtension.of(context);
     final activeLocale = widget.locale ?? Localizations.localeOf(context);
     final isMl = activeLocale.languageCode == 'ml';
-    final sortedFacets = List<CategoryFacetConfig>.of(widget.schema.facets)
-      ..sort((a, b) => a.priority.compareTo(b.priority));
+    final sortedFacets = List<CategoryFacetConfig>.of(
+      widget.schema.facets.where(
+        // Hide internal sq.ft normalization field from user-facing filters;
+        // land/plots are filtered in cents by default.
+        (f) => f.fieldKey != 'area_sqft_normalized',
+      ),
+    )..sort((a, b) => a.priority.compareTo(b.priority));
 
     final headerTitle = isMl ? 'ഫിൽട്ടറുകൾ' : 'Filters';
     final resetLabel = isMl ? 'പുനഃസജ്ജമാക്കുക' : 'Reset';
@@ -302,9 +307,17 @@ class _SxFacetFilterSheetState extends State<SxFacetFilterSheet> {
     required bool isMl,
   }) {
     final attrKey = SxFacetFilterSheet.attrKeyFor(facet.fieldKey);
-    final label = isMl ? field.label.ml : field.label.en;
-    final unitText =
-        field.unit == null ? '' : ' (${isMl ? field.unit!.ml : field.unit!.en})';
+    final isLandAreaValue =
+        facet.fieldKey == 'area_value' &&
+        widget.schema.categoryKey == 'real_estate.land';
+    final label = isLandAreaValue
+        ? (isMl ? 'പ്ലോട്ട് വിസ്തീർണ്ണം' : 'Plot Area')
+        : (isMl ? field.label.ml : field.label.en);
+    final unitText = isLandAreaValue
+        ? (isMl ? ' (സെന്റ്)' : ' (cents)')
+        : (field.unit == null
+            ? ''
+            : ' (${isMl ? field.unit!.ml : field.unit!.en})');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -351,11 +364,14 @@ class _SxFacetFilterSheetState extends State<SxFacetFilterSheet> {
     required SellOxModeThemeExtension ext,
     required bool isMl,
   }) {
-    final minBound = field.validation?.min ?? 0.0;
-    final maxBound =
-        (field.validation?.max != null && field.validation!.max! > minBound)
-            ? field.validation!.max!
-            : (minBound + 100.0);
+    final isLandAreaValue =
+        facet.fieldKey == 'area_value' &&
+        widget.schema.categoryKey == 'real_estate.land';
+    final minBound = field.validation?.min ?? (isLandAreaValue ? 0.5 : 0.0);
+    final rawMax = field.validation?.max;
+    final maxBound = isLandAreaValue && (rawMax == null || rawMax > 5000)
+        ? 1000.0
+        : ((rawMax != null && rawMax > minBound) ? rawMax : (minBound + 100.0));
 
     final raw = _draft[attrKey];
     double currentMin = minBound;

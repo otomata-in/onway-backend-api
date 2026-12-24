@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sellox/core/l10n/fallback_delegates.dart';
 import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/l10n/locale_provider.dart';
+import 'package:sellox/core/l10n/sellox_languages.dart';
 import 'package:sellox/core/realtime/push_router.dart';
 import 'package:sellox/core/realtime/realtime_controller.dart';
 import 'package:sellox/core/router/app_router.dart';
@@ -92,15 +94,23 @@ class _SellOxAppState extends ConsumerState<SellOxApp>
       routerConfig: router,
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+        AppLocalizations.delegate,
+        ...sellOxFrameworkDelegates,
+      ],
       theme: themePair.light,
       darkTheme: themePair.dark,
       themeMode: themeMode,
       themeAnimationDuration: sellOxModeThemeAnimationDuration,
       themeAnimationCurve: SellOxCurves.modeSwitch,
       builder: (BuildContext context, Widget? child) {
-        return SxForceUpdateGate(
-          child: child ?? const SizedBox.shrink(),
+        return Directionality(
+          textDirection: SellOxLanguages.isRtl(locale.languageCode)
+              ? TextDirection.rtl
+              : TextDirection.ltr,
+          child: SxForceUpdateGate(
+            child: child ?? const SizedBox.shrink(),
+          ),
         );
       },
     );

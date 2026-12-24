@@ -389,6 +389,11 @@ class SellerListingItem {
 
   bool get canResume => status == ListingStatus.paused;
 
+  bool get canReleaseReservation => status == ListingStatus.reserved;
+
+  bool get canRelist =>
+      status == ListingStatus.sold || status == ListingStatus.expired;
+
   bool get canReserve => status == ListingStatus.active;
 
   bool get canMarkSold =>

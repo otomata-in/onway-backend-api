@@ -298,5 +298,9 @@
   "videoMuteSemantic": "ശബ്ദം നിർത്തുക",
   "videoUnmuteSemantic": "ശബ്ദം ഓൺ ചെയ്യുക",
   "videoErrorTooLong": "വീഡിയോ {seconds} സെക്കൻഡോ അതിൽ കുറവോ ആയിരിക്കണം.",
-  "videoErrorUploadFailed": "വീഡിയോ അപ്‌ലോഡ് പരാജയപ്പെട്ടു. ദയവായി വീണ്ടും ശ്രമിക്കുക."
+  "videoErrorUploadFailed": "വീഡിയോ അപ്‌ലോഡ് പരാജയപ്പെട്ടു. ദയവായി വീണ്ടും ശ്രമിക്കുക.",
+  "languagePickerTitle": "ഭാഷ തിരഞ്ഞെടുക്കുക",
+  "languageSearchHint": "ഭാഷ തിരയുക",
+  "languageBetaBadge": "ബീറ്റ",
+  "languageListingNote": "ലിസ്റ്റിംഗുകൾ ഇംഗ്ലീഷിലാണ് എഴുതുന്നത്. വിഭാഗങ്ങളും ലേബലുകളും നിങ്ങളുടെ ഭാഷയിൽ കാണാം."
 }

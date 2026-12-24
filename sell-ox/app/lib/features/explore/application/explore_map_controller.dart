@@ -178,16 +178,18 @@ class ExploreMapController extends Notifier<ExploreMapState> {
         return;
       }
       final modeChanged = prev.mode != next.mode;
+      final scopeChanged = prev.radiusKm != next.radiusKm ||
+          prev.geoScope != next.geoScope ||
+          prev.selectedState != next.selectedState ||
+          prev.center != next.center;
       final filterChanged = prev.categoryKey != next.categoryKey ||
           prev.listingType != next.listingType ||
           prev.priceMin != next.priceMin ||
           prev.priceMax != next.priceMax ||
-          prev.radiusKm != next.radiusKm ||
           prev.query != next.query ||
           prev.conditions != next.conditions ||
-          !mapEquals(prev.attributes, next.attributes) ||
-          prev.center != next.center;
-      if (modeChanged || filterChanged) {
+          !mapEquals(prev.attributes, next.attributes);
+      if (modeChanged || scopeChanged || filterChanged) {
         _cancelInFlight();
         if (modeChanged) {
           state = state.copyWith(
@@ -199,10 +201,13 @@ class ExploreMapController extends Notifier<ExploreMapState> {
           );
           unawaited(loadCachedArea());
         }
-        final bounds = _pendingCameraBounds ?? state.lastFetchedBounds;
-        if (bounds != null) {
-          unawaited(fetchViewport(bounds: bounds, zoom: _pendingCameraZoom));
-        }
+        // When radius/state/All India/center changes, immediately query the NEW
+        // scope's true bounding box & zoom instead of the stale street-level camera bbox!
+        final bounds = scopeChanged
+            ? next.boundsForScope()
+            : (_pendingCameraBounds ?? state.lastFetchedBounds ?? next.boundsForScope());
+        final targetZoom = scopeChanged ? next.zoomForScope() : _pendingCameraZoom;
+        unawaited(fetchViewport(bounds: bounds, zoom: targetZoom));
       }
     });
 
@@ -230,7 +235,9 @@ class ExploreMapController extends Notifier<ExploreMapState> {
         listings: snapshot.listings,
         totalInViewport: snapshot.viewport.totalInViewport,
         zoom: snapshot.viewport.zoom,
-        isOfflineCache: true,
+        // Hydrate cache silently during startup so online launches never flash
+        // a misleading "Offline" banner before the live response arrives.
+        isOfflineCache: false,
         cachedAtUtc: snapshot.savedAtUtc,
       );
     }
@@ -360,42 +367,72 @@ class ExploreMapController extends Notifier<ExploreMapState> {
       if (e.type == DioExceptionType.cancel || generation != _fetchGeneration) {
         return;
       }
-      await _handleFetchFailure(repo, filter.mode.wireKey, e.message);
+      final isNetworkOffline =
+          e.type == DioExceptionType.connectionError ||
+          e.type == DioExceptionType.connectionTimeout ||
+          e.type == DioExceptionType.receiveTimeout ||
+          e.type == DioExceptionType.sendTimeout ||
+          (e.response?.statusCode ?? 0) >= 500;
+      await _handleFetchFailure(
+        repo,
+        filter.mode.wireKey,
+        e.message,
+        isNetworkOffline: isNetworkOffline,
+      );
     } on Object catch (e) {
       if (generation != _fetchGeneration) {
         return;
       }
-      await _handleFetchFailure(repo, filter.mode.wireKey, e.toString());
+      await _handleFetchFailure(
+        repo,
+        filter.mode.wireKey,
+        e.toString(),
+        isNetworkOffline: false,
+      );
     }
   }
 
   Future<void> _handleFetchFailure(
     ExploreRepository repo,
     String modeKey,
-    String? message,
-  ) async {
-    final cached = await repo.readCachedViewport(modeKey);
-    if (_disposed) {
-      return;
-    }
-    if (cached != null && state.pins.isEmpty && state.clusters.isEmpty) {
+    String? message, {
+    required bool isNetworkOffline,
+  }) async {
+    if (isNetworkOffline) {
+      final cached = await repo.readCachedViewport(modeKey);
+      if (_disposed) {
+        return;
+      }
+      if (cached != null && state.pins.isEmpty && state.clusters.isEmpty) {
+        state = state.copyWith(
+          clusters: cached.viewport.clusters,
+          pins: cached.viewport.pins,
+          listings: cached.listings,
+          totalInViewport: cached.viewport.totalInViewport,
+          zoom: cached.viewport.zoom,
+          isLoading: false,
+          isOfflineCache: true,
+          cachedAtUtc: cached.savedAtUtc,
+          errorMessage: null,
+        );
+        return;
+      }
       state = state.copyWith(
-        clusters: cached.viewport.clusters,
-        pins: cached.viewport.pins,
-        listings: cached.listings,
-        totalInViewport: cached.viewport.totalInViewport,
-        zoom: cached.viewport.zoom,
         isLoading: false,
-        isOfflineCache: true,
-        cachedAtUtc: cached.savedAtUtc,
-        errorMessage: null,
+        isOfflineCache: cached != null,
+        errorMessage: message ?? 'Network error',
       );
       return;
     }
+
+    if (_disposed) {
+      return;
+    }
+    // Non-network API errors (e.g. 400/422/429) must never masquerade as "Offline".
     state = state.copyWith(
       isLoading: false,
-      isOfflineCache: cached != null || state.isOfflineCache,
-      errorMessage: message ?? 'Network error',
+      isOfflineCache: false,
+      errorMessage: message ?? 'Could not load listings right now',
     );
   }
 

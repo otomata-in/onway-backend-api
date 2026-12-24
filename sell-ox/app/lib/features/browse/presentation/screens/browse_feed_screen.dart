@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/api/generated/models.dart';
 import 'package:sellox/core/location/location_service.dart';
 import 'package:sellox/core/mode/category_schema_provider.dart';
@@ -15,6 +16,7 @@ import 'package:sellox/core/widgets/mode_top_bar.dart';
 import 'package:sellox/core/widgets/sx_facet_filter_sheet.dart';
 import 'package:sellox/core/widgets/sx_listing_card.dart';
 import 'package:sellox/core/widgets/sx_offline_banner.dart';
+import 'package:sellox/core/widgets/sx_toast.dart';
 import 'package:sellox/features/browse/application/browse_controller.dart';
 import 'package:sellox/features/browse/domain/browse_models.dart';
 import 'package:sellox/features/browse/domain/browse_p2_models.dart';
@@ -23,6 +25,7 @@ import 'package:sellox/features/browse/presentation/widgets/p2_discovery_rails.d
 import 'package:sellox/features/browse/presentation/widgets/sort_selector_sheet.dart';
 import 'package:sellox/features/explore/application/discovery_filter_provider.dart';
 import 'package:sellox/features/explore/domain/discovery_filter_state.dart';
+import 'package:sellox/features/explore/presentation/widgets/sx_radius_selector_sheet.dart';
 
 /// Browse Catalog & Schema Facet Filters screen (`/browse`, `P1-APP-09`, `08 §6`).
 class BrowseFeedScreen extends ConsumerStatefulWidget {
@@ -88,13 +91,30 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
     }
   }
 
+  Future<void> _openAreaSheet(DiscoveryFilterState filter) async {
+    final selection = await SxRadiusSelectorSheet.showArea(
+      context,
+      initialRadiusKm: filter.radiusKm,
+      initialScope: filter.geoScope,
+      initialStateName: filter.selectedState,
+    );
+    if (selection == null || !mounted) return;
+    final notifier = ref.read(discoveryFilterProvider.notifier);
+    switch (selection.scope) {
+      case GeoScope.radius:
+        notifier.setRadiusKm(selection.radiusKm);
+      case GeoScope.state:
+        notifier.setStateScope(selection.stateName ?? 'Kerala');
+      case GeoScope.allIndia:
+        notifier.setAllIndiaScope();
+    }
+  }
+
   Future<void> _openFacetSheet(DiscoveryFilterState filter) async {
     final categoryKey = filter.categoryKey;
     final strings = BrowseStrings.of(context);
     if (categoryKey == null || categoryKey.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(strings.selectCategoryHint)),
-      );
+      await _openGeneralFiltersSheet(filter);
       return;
     }
 
@@ -119,9 +139,207 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(strings.errorLoading)),
-      );
+      SxToast.show(context, strings.errorLoading);
+    }
+  }
+
+  Future<void> _openGeneralFiltersSheet(DiscoveryFilterState filter) async {
+    final catalog = ref.read(modeConfigProvider);
+    final subCategories = catalog.categoriesForMode(filter.mode.wireKey);
+    final locale = Localizations.localeOf(context);
+    final isMl = locale.languageCode == 'ml';
+    final selectedType = filter.listingType;
+    final selectedConditions = Set<ItemCondition>.of(filter.conditions);
+
+    final pickedCategory = await showModalBottomSheet<String?>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetCtx) {
+        final ext = SellOxModeThemeExtension.of(sheetCtx);
+        var draftType = selectedType;
+        final draftConds = Set<ItemCondition>.of(selectedConditions);
+
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  SellOxSpacing.lg,
+                  0,
+                  SellOxSpacing.lg,
+                  SellOxSpacing.lg,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              isMl ? 'ഫിൽട്ടറുകൾ' : 'Filters',
+                              style: ext.typography.h2,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              ref
+                                  .read(discoveryFilterProvider.notifier)
+                                  .clearFacets();
+                              Navigator.of(sheetCtx).pop();
+                            },
+                            child: Text(isMl ? 'എല്ലാം മാറ്റുക' : 'Reset'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: SellOxSpacing.sm),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.radar_rounded),
+                        title: Text(
+                          isMl ? 'ദൂരം / പ്രദേശം' : 'Distance & Area',
+                        ),
+                        subtitle: Text(
+                          switch (filter.geoScope) {
+                            GeoScope.allIndia =>
+                              isMl ? 'ഇന്ത്യ മുഴുവൻ' : 'All India',
+                            GeoScope.state => filter.selectedState ?? 'State',
+                            GeoScope.radius => '${filter.radiusKm} km',
+                          },
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () {
+                          Navigator.of(sheetCtx).pop();
+                          unawaited(_openAreaSheet(filter));
+                        },
+                      ),
+                      const Divider(),
+                      Text(
+                        isMl ? 'ലിസ്റ്റിംഗ് തരം' : 'Listing type',
+                        style: ext.typography.title,
+                      ),
+                      const SizedBox(height: SellOxSpacing.xs),
+                      Wrap(
+                        spacing: SellOxSpacing.xs,
+                        children: <ListingType?>[
+                          null,
+                          ListingType.sale,
+                          ListingType.rent,
+                          ListingType.giveaway,
+                        ].map((lt) {
+                          final label = switch (lt) {
+                            null => isMl ? 'എല്ലാം' : 'All',
+                            ListingType.sale => isMl ? 'വിൽപ്പന' : 'Sale',
+                            ListingType.rent => isMl ? 'വാടക' : 'Rent',
+                            ListingType.giveaway => isMl ? 'സൗജന്യം' : 'Free',
+                            ListingType.unknown => 'All',
+                          };
+                          return ChoiceChip(
+                            label: Text(label),
+                            selected: draftType == lt,
+                            onSelected: (_) => setSheetState(() {
+                              draftType = lt;
+                            }),
+                          );
+                        }).toList(growable: false),
+                      ),
+                      const SizedBox(height: SellOxSpacing.md),
+                      Text(
+                        isMl ? 'അവസ്ഥ' : 'Condition',
+                        style: ext.typography.title,
+                      ),
+                      const SizedBox(height: SellOxSpacing.xs),
+                      Wrap(
+                        spacing: SellOxSpacing.xs,
+                        children: <ItemCondition>[
+                          ItemCondition.newItem,
+                          ItemCondition.likeNew,
+                          ItemCondition.good,
+                          ItemCondition.fair,
+                          ItemCondition.forParts,
+                        ].map((cond) {
+                          final selected = draftConds.contains(cond);
+                          return FilterChip(
+                            label: Text(
+                              cond.wireValue.replaceAll('_', ' '),
+                            ),
+                            selected: selected,
+                            onSelected: (val) => setSheetState(() {
+                              if (val) {
+                                draftConds.add(cond);
+                              } else {
+                                draftConds.remove(cond);
+                              }
+                            }),
+                          );
+                        }).toList(growable: false),
+                      ),
+                      if (subCategories.isNotEmpty) ...<Widget>[
+                        const SizedBox(height: SellOxSpacing.md),
+                        Text(
+                          isMl
+                              ? 'കൂടുതൽ ഫിൽട്ടറുകൾക്കായി ഒരു ഉപവിഭാഗം തിരഞ്ഞെടുക്കുക'
+                              : 'Pick a sub-category for more specific filters',
+                          style: ext.typography.title,
+                        ),
+                        const SizedBox(height: SellOxSpacing.xs),
+                        Wrap(
+                          spacing: SellOxSpacing.xs,
+                          runSpacing: SellOxSpacing.xs,
+                          children: subCategories.map((cat) {
+                            return ActionChip(
+                              key: ValueKey<String>('filter_cat_${cat.key}'),
+                              label: Text(cat.localizedName(locale)),
+                              onPressed: () {
+                                ref
+                                    .read(discoveryFilterProvider.notifier)
+                                    .setListingType(draftType);
+                                ref
+                                    .read(discoveryFilterProvider.notifier)
+                                    .setConditions(draftConds.toList());
+                                ref
+                                    .read(discoveryFilterProvider.notifier)
+                                    .setCategory(cat.key);
+                                Navigator.of(sheetCtx).pop(cat.key);
+                              },
+                            );
+                          }).toList(growable: false),
+                        ),
+                      ],
+                      const SizedBox(height: SellOxSpacing.lg),
+                      FilledButton(
+                        key: const ValueKey<String>('browse_general_filter_apply'),
+                        onPressed: () {
+                          ref
+                              .read(discoveryFilterProvider.notifier)
+                              .setListingType(draftType);
+                          ref
+                              .read(discoveryFilterProvider.notifier)
+                              .setConditions(draftConds.toList());
+                          Navigator.of(sheetCtx).pop();
+                        },
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(
+                            SellOxSpacing.touchMin,
+                          ),
+                        ),
+                        child: Text(isMl ? 'ഫിൽട്ടറുകൾ പ്രയോഗിക്കുക' : 'Apply filters'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    if (pickedCategory != null && pickedCategory.isNotEmpty && mounted) {
+      await _openFacetSheet(ref.read(discoveryFilterProvider));
     }
   }
 
@@ -236,6 +454,27 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
                     ),
                     materialTapTargetSize: MaterialTapTargetSize.padded,
                     onPressed: () => _openFacetSheet(filter),
+                  ),
+                  const SizedBox(width: SellOxSpacing.xs),
+                  ActionChip(
+                    key: const ValueKey<String>('browse_area_button'),
+                    avatar: Icon(
+                      filter.geoScope == GeoScope.allIndia
+                          ? Icons.public_rounded
+                          : Icons.radar_rounded,
+                      size: 16,
+                    ),
+                    label: Text(
+                      switch (filter.geoScope) {
+                        GeoScope.allIndia => strings.allIndiaLabel,
+                        GeoScope.state => filter.selectedState ?? 'State',
+                        GeoScope.radius => '${filter.radiusKm} km',
+                      },
+                      textHeightBehavior:
+                          SellOxTypography.safeTextHeightBehavior,
+                    ),
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
+                    onPressed: () => _openAreaSheet(filter),
                   ),
                   const SizedBox(width: SellOxSpacing.xs),
                   ActionChip(
@@ -408,7 +647,14 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
           ),
           const SizedBox(height: SellOxSpacing.xs),
           Text(
-            strings.emptySubtitle(filter.radiusKm),
+            switch (filter.geoScope) {
+              GeoScope.allIndia =>
+                strings.emptySubtitleForArea(strings.allIndiaLabel),
+              GeoScope.state => strings.emptySubtitleForArea(
+                  filter.selectedState ?? 'State',
+                ),
+              GeoScope.radius => strings.emptySubtitle(filter.radiusKm),
+            },
             textAlign: TextAlign.center,
             textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
             style: ext.typography.body.copyWith(color: ext.inkSecondary),

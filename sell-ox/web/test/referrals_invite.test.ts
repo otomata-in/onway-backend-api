@@ -73,9 +73,9 @@ describe('@sellox/web — Viral Referral Invite Landing Page & Free Boost Progra
 
     expect(html).toContain('Meera invited you to join Sell-Ox');
     expect(html).toContain('SX-AB1234');
-    expect(html).toContain('50 Ads / Month');
-    expect(html).toContain('5 Free 5-Day Ad Boosts');
-    expect(html).toContain('+10 Extra Ads / Month (60/mo) for 3 Months');
+    expect(html).toContain('+5 Ads / Month per friend');
+    expect(html).toContain('3 Free 5-Day Ad Boosts');
+    expect(html).toContain('255 Ads / Month at the top');
     expect(html).toContain('href="/login?ref=SX-AB1234"');
     expect(html).toContain('Continue &amp; Sign In to Join');
     expect(html).toContain('href="/explore"');

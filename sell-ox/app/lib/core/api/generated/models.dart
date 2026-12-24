@@ -8470,6 +8470,7 @@ class GoogleAuthBody {
   const GoogleAuthBody({
     this.deviceName,
     required this.idToken,
+    this.referralCode,
   });
 
   factory GoogleAuthBody.fromJson(Map<String, dynamic> json) {
@@ -8477,23 +8478,28 @@ class GoogleAuthBody {
     return GoogleAuthBody(
       deviceName: data['deviceName'] as String?,
       idToken: data['idToken'] as String,
+      referralCode: data['referralCode'] as String?,
     );
   }
 
   final String? deviceName;
   final String idToken;
+  final String? referralCode;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     if (deviceName != null) 'deviceName': deviceName,
     'idToken': idToken,
+    if (referralCode != null) 'referralCode': referralCode,
   };
 
   GoogleAuthBody copyWith({
     Object? deviceName = _unset,
     String? idToken,
+    Object? referralCode = _unset,
   }) => GoogleAuthBody(
     deviceName: identical(deviceName, _unset) ? this.deviceName : deviceName as String?,
     idToken: idToken ?? this.idToken,
+    referralCode: identical(referralCode, _unset) ? this.referralCode : referralCode as String?,
   );
 
   @override
@@ -8501,17 +8507,19 @@ class GoogleAuthBody {
       identical(this, other) ||
       (other is GoogleAuthBody &&
           other.deviceName == deviceName &&
-          other.idToken == idToken);
+          other.idToken == idToken &&
+          other.referralCode == referralCode);
 
   @override
   int get hashCode => Object.hashAll(<Object?>[
     runtimeType,
     deviceName,
     idToken,
+    referralCode,
   ]);
 
   @override
-  String toString() => 'GoogleAuthBody(deviceName: $deviceName, idToken: $idToken)';
+  String toString() => 'GoogleAuthBody(deviceName: $deviceName, idToken: $idToken, referralCode: $referralCode)';
 }
 
 @immutable
@@ -13103,6 +13111,8 @@ class MetaFeatureFlagsDto {
     required this.fairPriceBands,
     required this.maskedCalls,
     required this.mcpWrites,
+    this.paidBoosts,
+    this.referralBoosts,
     required this.structuredOffers,
     required this.videoUploads,
     required this.visits,
@@ -13116,6 +13126,8 @@ class MetaFeatureFlagsDto {
       fairPriceBands: data['fairPriceBands'] as bool,
       maskedCalls: data['maskedCalls'] as bool,
       mcpWrites: data['mcpWrites'] as bool,
+      paidBoosts: data['paidBoosts'] as bool?,
+      referralBoosts: data['referralBoosts'] as bool?,
       structuredOffers: data['structuredOffers'] as bool,
       videoUploads: data['videoUploads'] as bool,
       visits: data['visits'] as bool,
@@ -13127,6 +13139,8 @@ class MetaFeatureFlagsDto {
   final bool fairPriceBands;
   final bool maskedCalls;
   final bool mcpWrites;
+  final bool? paidBoosts;
+  final bool? referralBoosts;
   final bool structuredOffers;
   final bool videoUploads;
   final bool visits;
@@ -13137,6 +13151,8 @@ class MetaFeatureFlagsDto {
     'fairPriceBands': fairPriceBands,
     'maskedCalls': maskedCalls,
     'mcpWrites': mcpWrites,
+    if (paidBoosts != null) 'paidBoosts': paidBoosts,
+    if (referralBoosts != null) 'referralBoosts': referralBoosts,
     'structuredOffers': structuredOffers,
     'videoUploads': videoUploads,
     'visits': visits,
@@ -13148,6 +13164,8 @@ class MetaFeatureFlagsDto {
     bool? fairPriceBands,
     bool? maskedCalls,
     bool? mcpWrites,
+    Object? paidBoosts = _unset,
+    Object? referralBoosts = _unset,
     bool? structuredOffers,
     bool? videoUploads,
     bool? visits,
@@ -13157,6 +13175,8 @@ class MetaFeatureFlagsDto {
     fairPriceBands: fairPriceBands ?? this.fairPriceBands,
     maskedCalls: maskedCalls ?? this.maskedCalls,
     mcpWrites: mcpWrites ?? this.mcpWrites,
+    paidBoosts: identical(paidBoosts, _unset) ? this.paidBoosts : paidBoosts as bool?,
+    referralBoosts: identical(referralBoosts, _unset) ? this.referralBoosts : referralBoosts as bool?,
     structuredOffers: structuredOffers ?? this.structuredOffers,
     videoUploads: videoUploads ?? this.videoUploads,
     visits: visits ?? this.visits,
@@ -13171,6 +13191,8 @@ class MetaFeatureFlagsDto {
           other.fairPriceBands == fairPriceBands &&
           other.maskedCalls == maskedCalls &&
           other.mcpWrites == mcpWrites &&
+          other.paidBoosts == paidBoosts &&
+          other.referralBoosts == referralBoosts &&
           other.structuredOffers == structuredOffers &&
           other.videoUploads == videoUploads &&
           other.visits == visits);
@@ -13183,13 +13205,15 @@ class MetaFeatureFlagsDto {
     fairPriceBands,
     maskedCalls,
     mcpWrites,
+    paidBoosts,
+    referralBoosts,
     structuredOffers,
     videoUploads,
     visits,
   ]);
 
   @override
-  String toString() => 'MetaFeatureFlagsDto(aiListingDraft: $aiListingDraft, boosts: $boosts, fairPriceBands: $fairPriceBands, maskedCalls: $maskedCalls, mcpWrites: $mcpWrites, structuredOffers: $structuredOffers, videoUploads: $videoUploads, visits: $visits)';
+  String toString() => 'MetaFeatureFlagsDto(aiListingDraft: $aiListingDraft, boosts: $boosts, fairPriceBands: $fairPriceBands, maskedCalls: $maskedCalls, mcpWrites: $mcpWrites, paidBoosts: $paidBoosts, referralBoosts: $referralBoosts, structuredOffers: $structuredOffers, videoUploads: $videoUploads, visits: $visits)';
 }
 
 @immutable
@@ -15991,6 +16015,7 @@ class OtpVerifyBody {
     required this.challengeId,
     this.deviceName,
     required this.otp,
+    this.referralCode,
   });
 
   factory OtpVerifyBody.fromJson(Map<String, dynamic> json) {
@@ -15999,27 +16024,32 @@ class OtpVerifyBody {
       challengeId: data['challengeId'] as String,
       deviceName: data['deviceName'] as String?,
       otp: data['otp'] as String,
+      referralCode: data['referralCode'] as String?,
     );
   }
 
   final String challengeId;
   final String? deviceName;
   final String otp;
+  final String? referralCode;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     'challengeId': challengeId,
     if (deviceName != null) 'deviceName': deviceName,
     'otp': otp,
+    if (referralCode != null) 'referralCode': referralCode,
   };
 
   OtpVerifyBody copyWith({
     String? challengeId,
     Object? deviceName = _unset,
     String? otp,
+    Object? referralCode = _unset,
   }) => OtpVerifyBody(
     challengeId: challengeId ?? this.challengeId,
     deviceName: identical(deviceName, _unset) ? this.deviceName : deviceName as String?,
     otp: otp ?? this.otp,
+    referralCode: identical(referralCode, _unset) ? this.referralCode : referralCode as String?,
   );
 
   @override
@@ -16028,7 +16058,8 @@ class OtpVerifyBody {
       (other is OtpVerifyBody &&
           other.challengeId == challengeId &&
           other.deviceName == deviceName &&
-          other.otp == otp);
+          other.otp == otp &&
+          other.referralCode == referralCode);
 
   @override
   int get hashCode => Object.hashAll(<Object?>[
@@ -16036,10 +16067,11 @@ class OtpVerifyBody {
     challengeId,
     deviceName,
     otp,
+    referralCode,
   ]);
 
   @override
-  String toString() => 'OtpVerifyBody(challengeId: $challengeId, deviceName: $deviceName, otp: $otp)';
+  String toString() => 'OtpVerifyBody(challengeId: $challengeId, deviceName: $deviceName, otp: $otp, referralCode: $referralCode)';
 }
 
 @immutable
@@ -23042,6 +23074,10 @@ class UserQuotasDto {
   const UserQuotasDto({
     required this.activeListingsLimit,
     required this.activeListingsUsed,
+    this.monthlyListingsLimit,
+    this.monthlyListingsUsed,
+    this.referralBoostCreditsAvailable,
+    this.referralBoostCreditsTotal,
     required this.savedSearchesLimit,
     required this.savedSearchesUsed,
   });
@@ -23051,6 +23087,10 @@ class UserQuotasDto {
     return UserQuotasDto(
       activeListingsLimit: (data['activeListingsLimit'] as num).toInt(),
       activeListingsUsed: (data['activeListingsUsed'] as num).toInt(),
+      monthlyListingsLimit: (data['monthlyListingsLimit'] as num?)?.toInt(),
+      monthlyListingsUsed: (data['monthlyListingsUsed'] as num?)?.toInt(),
+      referralBoostCreditsAvailable: (data['referralBoostCreditsAvailable'] as num?)?.toInt(),
+      referralBoostCreditsTotal: (data['referralBoostCreditsTotal'] as num?)?.toInt(),
       savedSearchesLimit: (data['savedSearchesLimit'] as num).toInt(),
       savedSearchesUsed: (data['savedSearchesUsed'] as num).toInt(),
     );
@@ -23058,12 +23098,20 @@ class UserQuotasDto {
 
   final int activeListingsLimit;
   final int activeListingsUsed;
+  final int? monthlyListingsLimit;
+  final int? monthlyListingsUsed;
+  final int? referralBoostCreditsAvailable;
+  final int? referralBoostCreditsTotal;
   final int savedSearchesLimit;
   final int savedSearchesUsed;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     'activeListingsLimit': activeListingsLimit,
     'activeListingsUsed': activeListingsUsed,
+    if (monthlyListingsLimit != null) 'monthlyListingsLimit': monthlyListingsLimit,
+    if (monthlyListingsUsed != null) 'monthlyListingsUsed': monthlyListingsUsed,
+    if (referralBoostCreditsAvailable != null) 'referralBoostCreditsAvailable': referralBoostCreditsAvailable,
+    if (referralBoostCreditsTotal != null) 'referralBoostCreditsTotal': referralBoostCreditsTotal,
     'savedSearchesLimit': savedSearchesLimit,
     'savedSearchesUsed': savedSearchesUsed,
   };
@@ -23071,11 +23119,19 @@ class UserQuotasDto {
   UserQuotasDto copyWith({
     int? activeListingsLimit,
     int? activeListingsUsed,
+    Object? monthlyListingsLimit = _unset,
+    Object? monthlyListingsUsed = _unset,
+    Object? referralBoostCreditsAvailable = _unset,
+    Object? referralBoostCreditsTotal = _unset,
     int? savedSearchesLimit,
     int? savedSearchesUsed,
   }) => UserQuotasDto(
     activeListingsLimit: activeListingsLimit ?? this.activeListingsLimit,
     activeListingsUsed: activeListingsUsed ?? this.activeListingsUsed,
+    monthlyListingsLimit: identical(monthlyListingsLimit, _unset) ? this.monthlyListingsLimit : monthlyListingsLimit as int?,
+    monthlyListingsUsed: identical(monthlyListingsUsed, _unset) ? this.monthlyListingsUsed : monthlyListingsUsed as int?,
+    referralBoostCreditsAvailable: identical(referralBoostCreditsAvailable, _unset) ? this.referralBoostCreditsAvailable : referralBoostCreditsAvailable as int?,
+    referralBoostCreditsTotal: identical(referralBoostCreditsTotal, _unset) ? this.referralBoostCreditsTotal : referralBoostCreditsTotal as int?,
     savedSearchesLimit: savedSearchesLimit ?? this.savedSearchesLimit,
     savedSearchesUsed: savedSearchesUsed ?? this.savedSearchesUsed,
   );
@@ -23086,6 +23142,10 @@ class UserQuotasDto {
       (other is UserQuotasDto &&
           other.activeListingsLimit == activeListingsLimit &&
           other.activeListingsUsed == activeListingsUsed &&
+          other.monthlyListingsLimit == monthlyListingsLimit &&
+          other.monthlyListingsUsed == monthlyListingsUsed &&
+          other.referralBoostCreditsAvailable == referralBoostCreditsAvailable &&
+          other.referralBoostCreditsTotal == referralBoostCreditsTotal &&
           other.savedSearchesLimit == savedSearchesLimit &&
           other.savedSearchesUsed == savedSearchesUsed);
 
@@ -23094,12 +23154,16 @@ class UserQuotasDto {
     runtimeType,
     activeListingsLimit,
     activeListingsUsed,
+    monthlyListingsLimit,
+    monthlyListingsUsed,
+    referralBoostCreditsAvailable,
+    referralBoostCreditsTotal,
     savedSearchesLimit,
     savedSearchesUsed,
   ]);
 
   @override
-  String toString() => 'UserQuotasDto(activeListingsLimit: $activeListingsLimit, activeListingsUsed: $activeListingsUsed, savedSearchesLimit: $savedSearchesLimit, savedSearchesUsed: $savedSearchesUsed)';
+  String toString() => 'UserQuotasDto(activeListingsLimit: $activeListingsLimit, activeListingsUsed: $activeListingsUsed, monthlyListingsLimit: $monthlyListingsLimit, monthlyListingsUsed: $monthlyListingsUsed, referralBoostCreditsAvailable: $referralBoostCreditsAvailable, referralBoostCreditsTotal: $referralBoostCreditsTotal, savedSearchesLimit: $savedSearchesLimit, savedSearchesUsed: $savedSearchesUsed)';
 }
 
 @immutable

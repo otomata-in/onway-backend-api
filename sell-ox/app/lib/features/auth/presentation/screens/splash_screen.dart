@@ -98,25 +98,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(SellOxRadius.xl),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: <Color>[
-                        modeTheme.gradientStart,
-                        modeTheme.gradientEnd,
-                      ],
-                    ),
-                  ),
-                  child: Icon(
-                    modeTheme.icon,
-                    size: 36,
-                    color: Colors.white,
-                  ),
+                Image.asset(
+                  'assets/images/sellox_logo.png',
+                  width: 128,
+                  height: 128,
+                  excludeFromSemantics: true,
                 ),
                 const SizedBox(height: SellOxSpacing.lg),
                 Text(

@@ -52,6 +52,27 @@ enum VerificationStatus {
 enum Language {
   en
   ml
+  hi
+  bn
+  te
+  mr
+  ta
+  ur
+  gu
+  kn
+  or
+  pa
+  as
+  mai
+  sat
+  ks
+  ne
+  sd
+  kok
+  doi
+  mni
+  brx
+  sa
 }
 
 enum ListingType {

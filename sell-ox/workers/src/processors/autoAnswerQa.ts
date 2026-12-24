@@ -257,7 +257,10 @@ export async function processAutoAnswerQaJob(
     evaluation.answerText !== null
   ) {
     const attributionLabel =
-      evaluation.attributionLabel || AUTO_ANSWER_ATTRIBUTION[evaluation.language];
+      evaluation.attributionLabel ||
+      (evaluation.language === 'ml'
+        ? AUTO_ANSWER_ATTRIBUTION.ml
+        : AUTO_ANSWER_ATTRIBUTION.en);
     const attributedAnswer = formatAttributedAutoAnswer(evaluation.answerText, attributionLabel);
 
     const saved = await deps.repo.saveAutoAnswer({

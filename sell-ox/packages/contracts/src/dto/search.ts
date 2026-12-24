@@ -37,7 +37,7 @@ export const BBOX_STRING_REGEX =
 export const MAX_VIEWPORT_ITEMS = 200;
 export const MAX_VIEWPORT_PROMOTED_PINS = 30;
 export const MAX_BROWSE_PROMOTED_PER_PAGE = 2;
-export const MAX_BBOX_SPAN_DEGREES = 5;
+export const MAX_BBOX_SPAN_DEGREES = 40;
 
 function parseBboxTuple(
   raw: string,
@@ -305,7 +305,7 @@ export const SearchListingsQuerySchema = z
     listingType: ListingTypeSchema.optional(),
     lat: z.coerce.number().finite().min(-90).max(90).optional(),
     lng: z.coerce.number().finite().min(-180).max(180).optional(),
-    radiusKm: z.coerce.number().finite().min(0.5).max(100).optional(),
+    radiusKm: z.coerce.number().finite().min(0.5).max(500).optional(),
     bbox: z.string().regex(BBOX_STRING_REGEX).optional(),
     polygon: z.string().trim().min(1).max(4096).optional(),
     priceMin: z.coerce.number().int().min(0).max(MAX_INR_INT32).optional(),
@@ -457,7 +457,7 @@ export const NlParsedLocationDtoSchema = z.object({
   names: LocalizedTextSchema.optional(),
   lat: z.number().finite().min(-90).max(90),
   lng: z.number().finite().min(-180).max(180),
-  radiusKm: z.number().finite().min(0.5).max(100),
+  radiusKm: z.number().finite().min(0.5).max(500),
 });
 export type NlParsedLocationDto = z.infer<typeof NlParsedLocationDtoSchema>;
 
@@ -502,7 +502,7 @@ export const MarketStatsQuerySchema = z
     localityId: z.string().uuid().optional(),
     lat: z.coerce.number().finite().min(-90).max(90).optional(),
     lng: z.coerce.number().finite().min(-180).max(180).optional(),
-    radiusKm: z.coerce.number().finite().min(0.5).max(100).optional(),
+    radiusKm: z.coerce.number().finite().min(0.5).max(500).optional(),
     windowDays: z.coerce.number().int().min(7).max(365).default(90),
   })
   .superRefine((query, ctx) => {

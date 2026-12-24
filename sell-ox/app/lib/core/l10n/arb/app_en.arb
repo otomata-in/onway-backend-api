@@ -541,5 +541,9 @@
       }
     }
   },
-  "videoErrorUploadFailed": "Video upload failed. Please try again."
+  "videoErrorUploadFailed": "Video upload failed. Please try again.",
+  "languagePickerTitle": "Choose language",
+  "languageSearchHint": "Search language",
+  "languageBetaBadge": "Beta",
+  "languageListingNote": "Listings are written in English. Categories and labels follow your language."
 }

@@ -954,4 +954,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get videoErrorUploadFailed => 'Video upload failed. Please try again.';
+
+  @override
+  String get languagePickerTitle => 'Choose language';
+
+  @override
+  String get languageSearchHint => 'Search language';
+
+  @override
+  String get languageBetaBadge => 'Beta';
+
+  @override
+  String get languageListingNote =>
+      'Listings are written in English. Categories and labels follow your language.';
 }

@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import {
+  ENGLISH_ONLY_MESSAGE,
+  containsNonEnglishScript,
+  findNonEnglishAttributeFields,
+} from '../englishText.js';
 import { CATEGORY_KEY_REGEX } from '../categorySchema.js';
 import {
   BoostPlanSchema,
@@ -182,6 +187,25 @@ export type ListingDetailDto = z.infer<typeof ListingDetailDtoSchema>;
 // Listing Write Request Bodies (POST / PATCH / publish / mark-sold / reserve)
 // ============================================================================
 
+function addEnglishOnlyIssues(
+  body: {
+    title?: string | undefined;
+    description?: string | undefined;
+    attributes?: Record<string, unknown> | undefined;
+  },
+  ctx: z.RefinementCtx,
+): void {
+  if (body.title !== undefined && containsNonEnglishScript(body.title)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['title'], message: ENGLISH_ONLY_MESSAGE });
+  }
+  if (body.description !== undefined && containsNonEnglishScript(body.description)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['description'], message: ENGLISH_ONLY_MESSAGE });
+  }
+  for (const field of findNonEnglishAttributeFields(body.attributes)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: field.split('.'), message: ENGLISH_ONLY_MESSAGE });
+  }
+}
+
 export const CreateListingDraftBodySchema = z
   .object({
     categoryKey: z.string().regex(CATEGORY_KEY_REGEX),
@@ -199,6 +223,7 @@ export const CreateListingDraftBodySchema = z
     localityId: z.string().uuid().optional(),
   })
   .superRefine((body, ctx) => {
+    addEnglishOnlyIssues(body, ctx);
     if (
       body.categoryKey.startsWith('real_estate.') &&
       body.condition !== undefined &&
@@ -244,6 +269,7 @@ export const UpdateListingBodySchema = z
     expectedVersion: z.number().int().positive().optional(),
   })
   .superRefine((body, ctx) => {
+    addEnglishOnlyIssues(body, ctx);
     if (
       body.categoryKey?.startsWith('real_estate.') &&
       body.condition !== undefined &&

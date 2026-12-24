@@ -1,11 +1,21 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/api/generated/models.dart';
+import 'package:sellox/core/location/indian_states.dart';
 import 'package:sellox/core/location/location_service.dart';
 import 'package:sellox/core/mode/mode_key.dart';
 
 const Object _kUnset = Object();
+
+/// Geographic discovery scope (`Radius`, `State`, or `All India`).
+enum GeoScope {
+  radius,
+  state,
+  allIndia,
+}
 
 /// Shared discovery filter state synchronized across `/explore`, `/browse`,
 /// and `/search` (`01 US-04.01`, `07 §3.2`, `08 §5–7`).
@@ -25,6 +35,8 @@ class DiscoveryFilterState {
     this.attributes = const <String, Object?>{},
     this.center = kTechnoparkDefaultCenter,
     this.radiusKm = 5,
+    this.geoScope = GeoScope.radius,
+    this.selectedState,
     this.localityName,
     this.query,
     this.sort = SortOrder.nearest,
@@ -43,8 +55,14 @@ class DiscoveryFilterState {
   final Map<String, Object?> attributes;
   final LatLng center;
 
-  /// Search radius in kilometres (`1..50`).
+  /// Search radius in kilometres (`1..200`).
   final int radiusKm;
+
+  /// Active geographic scope (`radius`, `state`, or `allIndia`).
+  final GeoScope geoScope;
+
+  /// Selected Indian state/UT name when [geoScope] is [GeoScope.state].
+  final String? selectedState;
   final String? localityName;
   final String? query;
   final SortOrder sort;
@@ -87,6 +105,43 @@ class DiscoveryFilterState {
   /// Whether any non-geo facet filter is active.
   bool get hasFacetFilters => activeFilterCount > 0;
 
+  /// Computes the authoritative geographic bounding box for the active scope
+  /// (`radius`, `state`, or `allIndia`). Used so filter changes immediately
+  /// query the exact area selected by the user instead of a stale camera box.
+  GeoBoundsDto boundsForScope() {
+    if (geoScope == GeoScope.allIndia) {
+      return kAllIndiaArea.bbox;
+    }
+    if (geoScope == GeoScope.state && selectedState != null) {
+      final stateArea = findIndianStateByName(selectedState);
+      if (stateArea != null) {
+        return stateArea.bbox;
+      }
+    }
+    final safeKm = radiusKm.clamp(1, 200).toDouble();
+    final dLat = safeKm / 111.0;
+    final cosLat = math.cos(center.latitude * math.pi / 180.0).abs().clamp(0.2, 1.0);
+    final dLng = safeKm / (111.0 * cosLat);
+    return GeoBoundsDto(
+      minLat: (center.latitude - dLat).clamp(-89.0, 89.0),
+      minLng: (center.longitude - dLng).clamp(-179.0, 179.0),
+      maxLat: (center.latitude + dLat).clamp(-89.0, 89.0),
+      maxLng: (center.longitude + dLng).clamp(-179.0, 179.0),
+    );
+  }
+
+  /// Suggested map zoom level for the active area scope.
+  int zoomForScope() {
+    if (geoScope == GeoScope.allIndia) return 5;
+    if (geoScope == GeoScope.state) return 7;
+    if (radiusKm >= 200) return 8;
+    if (radiusKm >= 100) return 9;
+    if (radiusKm >= 50) return 10;
+    if (radiusKm >= 25) return 11;
+    if (radiusKm >= 10) return 12;
+    return 13;
+  }
+
   /// Formats [bbox] as canonical `minLng,minLat,maxLng,maxLat` query parameter.
   static String formatBbox(GeoBoundsDto bounds) =>
       '${bounds.minLng.toStringAsFixed(6)},'
@@ -126,11 +181,20 @@ class DiscoveryFilterState {
     final boundsOnly = useBbox && bbox != null;
     if (boundsOnly) {
       params['bbox'] = formatBbox(bbox!);
+    } else if (geoScope == GeoScope.state && selectedState != null) {
+      final stateArea = findIndianStateByName(selectedState);
+      if (stateArea != null) {
+        params['bbox'] = formatBbox(stateArea.bbox);
+      } else {
+        params['radiusKm'] = radiusKm.clamp(1, 200);
+      }
+    } else if (geoScope == GeoScope.allIndia) {
+      // Omit both radiusKm and bbox for pan-India discovery.
     } else {
-      params['radiusKm'] = radiusKm.clamp(1, 50);
+      params['radiusKm'] = radiusKm.clamp(1, 200);
     }
-    // `nearest` needs a reference point even when the area is a bbox.
-    if (!boundsOnly || sort == SortOrder.nearest) {
+    // `nearest` needs a reference point even when the area is a bbox or All India.
+    if ((!boundsOnly && geoScope == GeoScope.radius) || sort == SortOrder.nearest) {
       params['lat'] = double.parse(center.latitude.toStringAsFixed(6));
       params['lng'] = double.parse(center.longitude.toStringAsFixed(6));
     }
@@ -191,6 +255,8 @@ class DiscoveryFilterState {
       mode: nextMode,
       center: center,
       radiusKm: polygon != null ? radiusKm : nextMode.defaultRadiusKm,
+      geoScope: geoScope,
+      selectedState: selectedState,
       localityName: localityName,
       sort: sort,
       bbox: bbox,
@@ -198,12 +264,14 @@ class DiscoveryFilterState {
     );
   }
 
-  /// Clears all non-geo facet/text filters while keeping `mode`, `center`, and `radiusKm`.
+  /// Clears all non-geo facet/text filters while keeping `mode`, `center`, and area scope.
   DiscoveryFilterState clearFacets() {
     return DiscoveryFilterState(
       mode: mode,
       center: center,
       radiusKm: radiusKm,
+      geoScope: geoScope,
+      selectedState: selectedState,
       localityName: localityName,
       sort: sort,
       bbox: bbox,
@@ -221,6 +289,8 @@ class DiscoveryFilterState {
     Map<String, Object?>? attributes,
     LatLng? center,
     int? radiusKm,
+    GeoScope? geoScope,
+    Object? selectedState = _kUnset,
     Object? localityName = _kUnset,
     Object? query = _kUnset,
     SortOrder? sort,
@@ -244,7 +314,11 @@ class DiscoveryFilterState {
       conditions: conditions ?? this.conditions,
       attributes: attributes ?? this.attributes,
       center: center ?? this.center,
-      radiusKm: (radiusKm ?? this.radiusKm).clamp(1, 50),
+      radiusKm: (radiusKm ?? this.radiusKm).clamp(1, 200),
+      geoScope: geoScope ?? this.geoScope,
+      selectedState: identical(selectedState, _kUnset)
+          ? this.selectedState
+          : selectedState as String?,
       localityName: identical(localityName, _kUnset)
           ? this.localityName
           : localityName as String?,

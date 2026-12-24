@@ -591,12 +591,12 @@ export default function AccountDashboardPage() {
           ? 'UNLOCKED'
           : 'IN_PROGRESS',
       title: {
-        en: '1 Friend → 50 Ads / Month',
-        ml: '1 സുഹൃത്ത് → മാസം 50 പരസ്യങ്ങൾ',
+        en: 'Every friend → +5 ads / month',
+        ml: 'ഓരോ സുഹൃത്തിനും → മാസം +5 പരസ്യങ്ങൾ',
       },
       description: {
-        en: 'Refer 1 phone-verified friend to unlock 50 monthly ad posts.',
-        ml: 'ഫോൺ സ്ഥിരീകരിച്ച 1 സുഹൃത്തിനെ ക്ഷണിച്ച് മാസം 50 പരസ്യങ്ങൾ അൺലോക്ക് ചെയ്യൂ.',
+        en: 'Start with 5 free ads a month; each phone-verified friend adds 5 more for 1 year (up to 50 friends).',
+        ml: 'മാസം 5 സൗജന്യ പരസ്യങ്ങൾ; ഓരോ സുഹൃത്തിനും 5 വീതം കൂടി, 1 വർഷം',
       },
       expiresAt: null,
     },
@@ -612,33 +612,33 @@ export default function AccountDashboardPage() {
             ? 'IN_PROGRESS'
             : 'LOCKED',
       title: {
-        en: '3 Friends → 5 × 5-Day Boosts',
-        ml: '3 സുഹൃത്തുക്കൾ → 5 സൗജന്യ 5-ദിവസ ബൂസ്റ്റുകൾ',
+        en: 'Every 3rd friend → 3 × 5-day boosts',
+        ml: 'ഓരോ 3-ാമത്തെ സുഹൃത്തിനും → 3 ബൂസ്റ്റുകൾ (5 ദിവസം)',
       },
       description: {
-        en: 'Refer next 2 friends (3 total) to unlock 5 Free 5-Day Ad Boosts.',
-        ml: 'ആകെ 3 സുഹൃത്തുക്കളെ ക്ഷണിച്ച് 5 സൗജന്യ 5-ദിവസ പരസ്യ ബൂസ്റ്റുകൾ നേടൂ.',
+        en: 'Friends 3, 6, 9 … 48 each unlock 3 free 5-day ad boosts.',
+        ml: '3, 6, 9 … 48 സുഹൃത്തുക്കൾക്ക് 3 വീതം സൗജന്യ ബൂസ്റ്റ്',
       },
       expiresAt: null,
     },
     {
       tier: 3,
       key: 'M3_PLUS_10_ADS_3M',
-      requiredReferrals: 5,
+      requiredReferrals: 50,
       currentProgress: referrals?.qualifiedReferralsCount ?? 0,
       status:
-        (referrals?.qualifiedReferralsCount ?? 0) >= 5
+        (referrals?.qualifiedReferralsCount ?? 0) >= 50
           ? 'UNLOCKED'
           : (referrals?.qualifiedReferralsCount ?? 0) >= 3
             ? 'IN_PROGRESS'
             : 'LOCKED',
       title: {
-        en: '5 Friends → +10 Ads / Month for 3 Months',
-        ml: '5 സുഹൃത്തുക്കൾ → 3 മാസത്തേക്ക് മാസം +10 അധിക പരസ്യങ്ങൾ',
+        en: 'Level 50 → 255 ads / month',
+        ml: 'ലെവൽ 50 → മാസം 255 പരസ്യങ്ങൾ',
       },
       description: {
-        en: 'Refer 4th & 5th friends (5 total) to reach 60 ads/month for 90 days.',
-        ml: 'ആകെ 5 സുഹൃത്തുക്കളെ ക്ഷണിച്ച് 90 ദിവസത്തേക്ക് മാസം 60 പരസ്യങ്ങൾ നേടൂ.',
+        en: 'Refer 50 verified friends for the maximum 255 monthly ads.',
+        ml: '50 സുഹൃത്തുക്കളെ ചേർത്താൽ മാസം 255 പരസ്യങ്ങൾ',
       },
       expiresAt: referrals?.monthlyAdsBonusExpiresAt ?? null,
     },
@@ -836,8 +836,8 @@ export default function AccountDashboardPage() {
             </h2>
             <p style={{ margin: 0, fontSize: '13.5px', color: '#E2E8F0', lineHeight: 1.5 }}>
               Invite friends to Sell-Ox. Every phone-verified friend counts toward{' '}
-              <strong>50 ads/month</strong>, <strong>5 Free 5-Day Ad Boosts</strong>, and{' '}
-              <strong>+10 bonus ads/month (60/mo) for 3 months</strong>!
+              <strong>+5 ads/month per friend</strong>, <strong>3 Free 5-Day Ad Boosts</strong> every 3rd friend, and{' '}
+              <strong>up to 255 ads/month at level 50</strong>!
             </p>
           </div>
 
@@ -1864,12 +1864,12 @@ export default function AccountDashboardPage() {
             >
               <div>
                 <strong style={{ fontSize: '16px', fontWeight: 900, color: '#0F172A', display: 'block' }}>
-                  Refer 3 friends to unlock 5 Free 5-Day Ad Boosts!
+                  Every 3rd friend unlocks 3 Free 5-Day Ad Boosts!
                 </strong>
                 <p style={{ margin: '6px 0 0', fontSize: '13.5px', color: '#334155', lineHeight: 1.5 }}>
                   Paid boosting is currently <strong>100% free via community referrals</strong> (₹0
-                  fees). Share your personal invite link below — once 3 friends verify their phone on
-                  Sell-Ox, 5 free 5-day spotlight boosts unlock automatically on your account!
+                  fees). Share your personal invite link below — with every 3rd friend who verifies their phone on
+                  Sell-Ox, 3 free 5-day spotlight boosts unlock automatically on your account!
                 </p>
               </div>
 

@@ -3,10 +3,13 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:sellox/core/ai/byo_ai_models.dart';
+import 'package:sellox/core/ai/byo_ai_service.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/api/generated/models.dart';
 import 'package:sellox/core/auth/auth_state_provider.dart';
 import 'package:sellox/core/l10n/locale_provider.dart';
+import 'package:sellox/core/l10n/sellox_languages.dart';
 import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
@@ -42,11 +45,97 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
   bool? _localWatched;
   bool _viewTracked = false;
   final List<ListingQaItem> _localAddedQuestions = <ListingQaItem>[];
+  ListingTranslationResult? _translatedListing;
+  String? _translatedForLang;
+  bool _showOriginal = false;
+  bool _isTranslating = false;
+  bool _autoTranslateAttempted = false;
 
   @override
   void dispose() {
     _mediaController.dispose();
     super.dispose();
+  }
+
+  Future<void> _onTranslateTap(
+    ListingDetailModel listing,
+    Locale locale, {
+    bool isAuto = false,
+  }) async {
+    final langCode = locale.languageCode;
+    if (langCode == 'en' || _isTranslating) return;
+
+    final config = await ref.read(byoAiConfigProvider.future);
+    if (!mounted) return;
+
+    if (!config.isConnected) {
+      if (isAuto) return;
+      ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
+        SnackBar(
+          content: const Text(
+            'Connect your own AI key in Settings to translate English listings for free.',
+          ),
+          action: SnackBarAction(
+            label: 'Open Settings',
+            onPressed: () {
+              if (mounted) {
+                context.push(RoutePaths.meSettings);
+              }
+            },
+          ),
+        ),
+      );
+      return;
+    }
+
+    final lang = SellOxLanguages.byCode(langCode);
+    final langName = lang?.englishName ?? langCode;
+
+    setState(() {
+      _isTranslating = true;
+      _autoTranslateAttempted = true;
+    });
+
+    try {
+      final result = await ref.read(byoAiServiceProvider).translateListing(
+            listingId: listing.id,
+            title: listing.title,
+            description: listing.description,
+            targetLangCode: langCode,
+            targetLangName: langName,
+          );
+      if (!mounted) return;
+      setState(() {
+        _translatedListing = result;
+        _translatedForLang = langCode;
+        _showOriginal = false;
+      });
+    } on ByoAiException catch (e) {
+      if (!mounted || isAuto) return;
+      ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } on Object {
+      if (!mounted || isAuto) return;
+      ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
+        const SnackBar(
+          content: Text('Could not translate this listing right now.'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isTranslating = false);
+      }
+    }
   }
 
   void _requireAuthOrRun(VoidCallback action) {
@@ -278,7 +367,10 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                               Navigator.of(sheetCtx).pop();
                             }
                             if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
+                              ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
                                 SnackBar(content: Text(s.reportSubmitted)),
                               );
                             }
@@ -359,6 +451,48 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
         final isWatched = _localWatched ?? listing.isWatched;
         final center = LatLng(listing.publicLat, listing.publicLng);
         final isMl = locale.languageCode == 'ml';
+        final langCode = locale.languageCode;
+        final isNonEnglish = langCode != 'en';
+        final byoAiConfig = ref.watch(byoAiConfigProvider).valueOrNull;
+
+        if (_translatedForLang != null && _translatedForLang != langCode) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              setState(() {
+                _translatedListing = null;
+                _translatedForLang = null;
+                _showOriginal = false;
+                _autoTranslateAttempted = false;
+              });
+            }
+          });
+        }
+
+        if (isNonEnglish &&
+            !_autoTranslateAttempted &&
+            !_isTranslating &&
+            _translatedListing == null &&
+            (byoAiConfig?.isConnected == true) &&
+            (byoAiConfig?.autoTranslateListings == true)) {
+          _autoTranslateAttempted = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              _onTranslateTap(listing, locale, isAuto: true);
+            }
+          });
+        }
+
+        final hasActiveTranslation = isNonEnglish &&
+            _translatedListing != null &&
+            _translatedForLang == langCode;
+        final displayTitle = (hasActiveTranslation && !_showOriginal)
+            ? _translatedListing!.title
+            : listing.title;
+        final displayDescription = (hasActiveTranslation && !_showOriginal)
+            ? _translatedListing!.description
+            : listing.description;
+        final targetNativeName =
+            SellOxLanguages.byCode(langCode)?.nativeName ?? langCode;
         final inspection = _resolveInspection(listing);
         final insightAsync = ref.watch(
           listingPriceInsightProvider((
@@ -549,7 +683,81 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                       },
                     ),
                     const SizedBox(height: 6),
-                    Text(listing.title, style: typo.h1),
+                    Text(displayTitle, style: typo.h1),
+                    if (isNonEnglish) ...<Widget>[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: <Widget>[
+                          if (_isTranslating)
+                            Chip(
+                              key: const ValueKey<String>(
+                                'listing_detail_translating_chip',
+                              ),
+                              avatar: const SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                              label: Text(
+                                'Translating to $targetNativeName...',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            )
+                          else if (hasActiveTranslation && !_showOriginal)
+                            ActionChip(
+                              key: const ValueKey<String>(
+                                'listing_detail_show_original_chip',
+                              ),
+                              avatar: const Icon(
+                                Icons.translate_rounded,
+                                size: 16,
+                              ),
+                              label: const Text(
+                                'Translated with your AI · Show original',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              onPressed: () =>
+                                  setState(() => _showOriginal = true),
+                            )
+                          else if (hasActiveTranslation && _showOriginal)
+                            ActionChip(
+                              key: const ValueKey<String>(
+                                'listing_detail_show_translation_chip',
+                              ),
+                              avatar: const Icon(
+                                Icons.translate_rounded,
+                                size: 16,
+                              ),
+                              label: Text(
+                                'Show $targetNativeName translation',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              onPressed: () =>
+                                  setState(() => _showOriginal = false),
+                            )
+                          else
+                            ActionChip(
+                              key: const ValueKey<String>(
+                                'listing_detail_translate_chip',
+                              ),
+                              avatar: const Icon(
+                                Icons.translate_rounded,
+                                size: 16,
+                              ),
+                              label: Text(
+                                'Translate to $targetNativeName',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              onPressed: () =>
+                                  _onTranslateTap(listing, locale),
+                            ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 6),
                     Wrap(
                       spacing: 8,
@@ -675,7 +883,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                     ),
                     Text(s.descriptionTitle, style: typo.title),
                     const SizedBox(height: 6),
-                    Text(listing.description, style: typo.bodyLg),
+                    Text(displayDescription, style: typo.bodyLg),
                     const SizedBox(height: 16),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(12),

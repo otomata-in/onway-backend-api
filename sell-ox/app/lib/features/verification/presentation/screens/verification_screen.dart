@@ -111,7 +111,10 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
       _isLaunchingKyc = false;
     });
     final isMl = locale.languageCode == 'ml';
-    ScaffoldMessenger.of(context).showSnackBar(
+    ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
       SnackBar(
         content: Text(
           isMl
@@ -132,7 +135,10 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
       ),
     );
     if (verified == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
         SnackBar(content: Text(s.phoneVerifiedSuccess)),
       );
       final safeFrom =
@@ -153,7 +159,10 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
       ),
     );
     if (verified == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..clearSnackBars()
+          ..showSnackBar(
         SnackBar(content: Text(s.emailVerifiedSuccess)),
       );
     }

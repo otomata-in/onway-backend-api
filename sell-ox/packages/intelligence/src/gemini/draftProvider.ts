@@ -203,7 +203,7 @@ export async function draftListingFromPhotos(
   const url = `${baseUrl}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const promptText = buildListingDraftUserPrompt({
-    language: input.language,
+    language: input.language === 'ml' ? 'ml' : 'en',
     ...(input.modeHint !== undefined ? { modeHint: input.modeHint } : {}),
     ...(input.voiceTranscript !== undefined ? { voiceTranscript: input.voiceTranscript } : {}),
     imageCount: input.images.length,
