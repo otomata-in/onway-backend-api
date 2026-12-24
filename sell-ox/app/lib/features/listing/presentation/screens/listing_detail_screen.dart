@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:sellox/core/ai/byo_ai_gate.dart';
 import 'package:sellox/core/ai/byo_ai_models.dart';
 import 'package:sellox/core/ai/byo_ai_service.dart';
 import 'package:sellox/core/api/generated/enums.dart';
@@ -70,23 +71,11 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
 
     if (!config.isConnected) {
       if (isAuto) return;
-      ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..clearSnackBars()
-          ..showSnackBar(
-        SnackBar(
-          content: const Text(
-            'Connect your own AI key in Settings to translate English listings for free.',
-          ),
-          action: SnackBarAction(
-            label: 'Open Settings',
-            onPressed: () {
-              if (mounted) {
-                context.push(RoutePaths.meSettings);
-              }
-            },
-          ),
-        ),
+      await ByoAiGate.ensureConfigured(
+        context,
+        ref,
+        featureName: 'listing translation',
+        allowMcp: false,
       );
       return;
     }
@@ -181,7 +170,13 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     });
   }
 
-  void _openAssistantForListing(ListingDetailModel listing) {
+  Future<void> _openAssistantForListing(ListingDetailModel listing) async {
+    final ok = await ByoAiGate.ensureConfigured(
+      context,
+      ref,
+      featureName: 'Ask AI',
+    );
+    if (!ok || !mounted) return;
     final uri = Uri(
       path: RoutePaths.assistant,
       queryParameters: <String, String>{
@@ -191,7 +186,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
         if (listing.localityName.isNotEmpty) 'locality': listing.localityName,
       },
     );
-    context.push(uri.toString());
+    await context.push(uri.toString());
   }
 
   PartnerInspectionSummary? _resolveInspection(ListingDetailModel listing) {

@@ -294,6 +294,56 @@ class ByoAiService {
     return result;
   }
 
+  /// Generates a concise marketplace assistant reply directly on-device using
+  /// the user's configured BYO-AI provider (e.g. Gemini, OpenAI, Anthropic).
+  Future<String> generateChatReply({
+    required String message,
+    required List<({String role, String content})> history,
+    required String systemPrompt,
+    int maxTokens = 1024,
+  }) async {
+    final config = await loadConfig();
+    final apiKey = await loadApiKey();
+    if (!config.isConnected || apiKey == null || apiKey.isEmpty) {
+      throw const ByoAiException(
+        'Connect your own AI key in Settings to use Ask AI.',
+      );
+    }
+
+    final baseUrl = validateBaseUrl(config.effectiveBaseUrl);
+    final trimmedHistory = history.length > 10
+        ? history.sublist(history.length - 10)
+        : history;
+
+    final userPromptBuffer = StringBuffer();
+    if (trimmedHistory.isNotEmpty) {
+      userPromptBuffer.writeln('Recent conversation:');
+      for (final turn in trimmedHistory) {
+        final label = turn.role == 'user' ? 'User' : 'Assistant';
+        userPromptBuffer.writeln('$label: ${turn.content}');
+      }
+      userPromptBuffer.writeln();
+    }
+    userPromptBuffer.write('User: ${message.trim()}');
+
+    final reply = await _callProvider(
+      provider: config.provider,
+      baseUrl: baseUrl,
+      model: config.effectiveModel,
+      apiKey: apiKey,
+      systemPrompt: systemPrompt,
+      userPrompt: userPromptBuffer.toString(),
+      maxTokens: maxTokens,
+    );
+
+    if (reply.trim().isEmpty) {
+      throw ByoAiException(
+        '${config.provider.displayName} returned an empty response.',
+      );
+    }
+    return reply.trim();
+  }
+
   Future<String> _callProvider({
     required ByoAiProvider provider,
     required String baseUrl,
@@ -395,8 +445,11 @@ class ByoAiService {
         );
       }
       if (status == 404) {
+        final detail = _extractProviderErrorMessage(e.response?.data);
         throw ByoAiException(
-          'Model or endpoint not found on ${provider.displayName} (HTTP 404).',
+          detail != null
+              ? '${provider.displayName} (HTTP 404): $detail'
+              : 'Model or endpoint not found on ${provider.displayName} (HTTP 404).',
         );
       }
       if (status == 429) {
@@ -405,8 +458,11 @@ class ByoAiService {
         );
       }
       if (status != null) {
+        final detail = _extractProviderErrorMessage(e.response?.data);
         throw ByoAiException(
-          '${provider.displayName} returned an error (HTTP $status).',
+          detail != null
+              ? '${provider.displayName} error (HTTP $status): $detail'
+              : '${provider.displayName} returned an error (HTTP $status).',
         );
       }
       throw ByoAiException(
@@ -419,6 +475,17 @@ class ByoAiService {
         'Unexpected error while contacting ${provider.displayName}.',
       );
     }
+  }
+
+  String? _extractProviderErrorMessage(dynamic data) {
+    final map = _asMap(data);
+    final err = map?['error'];
+    if (err is Map) {
+      final msg = err['message'];
+      if (msg is String && msg.trim().isNotEmpty) return msg.trim();
+    }
+    if (err is String && err.trim().isNotEmpty) return err.trim();
+    return null;
   }
 
   String _extractGeminiText(dynamic data) {
@@ -434,8 +501,18 @@ class ByoAiService {
           final text = _asMap(part)?['text'];
           if (text is String) buffer.write(text);
         }
-        return buffer.toString().trim();
+        final result = buffer.toString().trim();
+        if (result.isNotEmpty) return result;
       }
+      final finishReason = first?['finishReason'];
+      if (finishReason is String && finishReason.isNotEmpty) {
+        throw ByoAiException('Gemini did not return text ($finishReason).');
+      }
+    }
+    final promptFeedback = _asMap(map?['promptFeedback']);
+    final blockReason = promptFeedback?['blockReason'];
+    if (blockReason is String && blockReason.isNotEmpty) {
+      throw ByoAiException('Gemini blocked this prompt ($blockReason).');
     }
     throw const ByoAiException('Unexpected response format from Gemini.');
   }

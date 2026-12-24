@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:sellox/core/ai/byo_ai_models.dart';
 import 'package:sellox/core/ai/byo_ai_service.dart';
+import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 
@@ -216,7 +218,8 @@ class _ByoAiSettingsSectionState extends ConsumerState<ByoAiSettingsSection> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  'Keep Sell-Ox free — use your own AI key to translate listings. '
+                  'Keep Sell-Ox free — use your own AI key (Gemini, OpenAI, '
+                  'Anthropic, or custom HTTPS) for Ask AI and listing translation. '
                   'Stored only on this device; calls go directly to your AI provider.',
                   style: modeTheme.typography.bodySm,
                 ),
@@ -297,10 +300,23 @@ class _ByoAiSettingsSectionState extends ConsumerState<ByoAiSettingsSection> {
                     ],
                   ),
                 ] else if (!_isExpanded) ...<Widget>[
-                  FilledButton.icon(
-                    onPressed: () => _openForm(config),
-                    icon: const Icon(Icons.key_rounded, size: 18),
-                    label: const Text('Connect AI key'),
+                  Wrap(
+                    spacing: SellOxSpacing.sm,
+                    runSpacing: SellOxSpacing.xs,
+                    children: <Widget>[
+                      FilledButton.icon(
+                        key: const ValueKey<String>('byo_ai_connect_btn'),
+                        onPressed: () => _openForm(config),
+                        icon: const Icon(Icons.key_rounded, size: 18),
+                        label: const Text('Connect AI key'),
+                      ),
+                      OutlinedButton.icon(
+                        key: const ValueKey<String>('byo_ai_open_mcp_btn'),
+                        onPressed: () => context.push(RoutePaths.meAi),
+                        icon: const Icon(Icons.hub_outlined, size: 18),
+                        label: const Text('Connect MCP'),
+                      ),
+                    ],
                   ),
                 ],
                 if (_isExpanded) ...<Widget>[

@@ -1,8 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sellox/core/ai/byo_ai_models.dart';
+import 'package:sellox/core/ai/byo_ai_service.dart';
 import 'package:sellox/core/api/app_failure.dart';
 import 'package:sellox/core/api/dio_providers.dart';
+import 'package:sellox/features/assistant/application/assistant_rag_grounder.dart';
 import 'package:sellox/features/assistant/data/assistant_repository.dart';
 import 'package:sellox/features/assistant/domain/assistant_models.dart';
 
@@ -96,6 +99,117 @@ class AssistantController extends Notifier<AssistantState> {
       errorMessage: null,
       errorRetryable: false,
     );
+
+    // If the user connected their own AI key (e.g. Gemini) on-device, run live
+    // Sell-Ox RAG grounding (GPS + user info + /v1/search) and call the user's
+    // provider directly from this device with zero Sell-Ox AI cost.
+    final byoConfig = await ref.read(byoAiConfigProvider.future);
+    if (byoConfig.isConnected) {
+      final toolCallId = 'rag_${now.microsecondsSinceEpoch}';
+      try {
+        state = AssistantStateReducer.applyEvent(
+          state,
+          AssistantToolCallEvent(
+            callId: toolCallId,
+            tool: 'search_listings',
+            status: AssistantToolCallStatus.started,
+            summary: 'Checking live listings near you',
+          ),
+        );
+
+        final liveCtx = await resolveAssistantLiveContext(
+          ref,
+          fallbackModeKey: state.modeKey,
+          localeCode: state.localeCode,
+          stateLat: state.latitude,
+          stateLng: state.longitude,
+          stateLocality: state.localityLabel,
+        );
+
+        if (liveCtx.localityLabel != null && liveCtx.localityLabel!.isNotEmpty) {
+          state = state.copyWith(
+            localityLabel: liveCtx.localityLabel,
+            latitude: liveCtx.latitude,
+            longitude: liveCtx.longitude,
+          );
+        }
+
+        final grounded = await ref.read(assistantRagGrounderProvider).ground(
+              prompt: text,
+              ctx: liveCtx,
+              scopedListingId: state.scopedListingId,
+              scopedListingTitle: state.scopedListingTitle,
+            );
+
+        state = AssistantStateReducer.applyEvent(
+          state,
+          AssistantToolCallEvent(
+            callId: toolCallId,
+            tool: 'search_listings',
+            status: AssistantToolCallStatus.succeeded,
+            summary: grounded.toolSummary,
+          ),
+        );
+
+        if (grounded.cards.isNotEmpty) {
+          state = AssistantStateReducer.applyEvent(
+            state,
+            AssistantListingCardsEvent(
+              listings: grounded.cards,
+              querySummary: grounded.scopeDescription,
+            ),
+          );
+        }
+
+        final reply = await ref.read(byoAiServiceProvider).generateChatReply(
+              message: text,
+              history: history
+                  .map((h) => (role: h.role, content: h.content))
+                  .toList(growable: false),
+              systemPrompt: grounded.systemPrompt,
+            );
+        state = AssistantStateReducer.applyEvent(
+          state,
+          AssistantTextDeltaEvent(delta: reply),
+        );
+        state = AssistantStateReducer.applyEvent(
+          state,
+          AssistantDoneEvent(
+            sessionId: state.sessionId ?? 'byo_${now.millisecondsSinceEpoch}',
+            requestId: 'byo_${now.microsecondsSinceEpoch}',
+            finishReason: 'stop',
+          ),
+        );
+      } on ByoAiException catch (e) {
+        state = AssistantStateReducer.applyEvent(
+          state,
+          AssistantToolCallEvent(
+            callId: toolCallId,
+            tool: 'search_listings',
+            status: AssistantToolCallStatus.failed,
+            summary: e.message,
+          ),
+        );
+        state = AssistantStateReducer.applyEvent(
+          state,
+          AssistantErrorEvent(
+            code: 'BYO_AI_ERROR',
+            message: e.message,
+            retryable: true,
+          ),
+        );
+      } on Object catch (e) {
+        state = AssistantStateReducer.applyEvent(
+          state,
+          AssistantErrorEvent(
+            code: 'BYO_AI_ERROR',
+            message: e.toString(),
+            retryable: true,
+          ),
+        );
+      }
+      return;
+    }
 
     final stream = _repo.streamChat(
       message: text,

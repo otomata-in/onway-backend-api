@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sellox/core/ai/byo_ai_gate.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/mode/active_mode_provider.dart';
 import 'package:sellox/core/mode/mode_config_provider.dart';
@@ -75,7 +76,16 @@ class _DealsInboxScreenState extends ConsumerState<DealsInboxScreen> {
       appBar: ModeTopBar(
         unreadNotificationsCount: state.unread.unreadNotifications,
         onSearchTap: () => context.push(RoutePaths.search),
-        onAssistantTap: () => context.push(RoutePaths.assistant),
+        onAssistantTap: () async {
+          final ok = await ByoAiGate.ensureConfigured(
+            context,
+            ref,
+            featureName: 'Ask AI',
+          );
+          if (ok && context.mounted) {
+            await context.push(RoutePaths.assistant);
+          }
+        },
         onNotificationsTap: () => context.push(RoutePaths.notifications),
         extraActions: <Widget>[
           IconButton(

@@ -2,10 +2,16 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:sellox/core/ai/byo_ai_gate.dart';
+import 'package:sellox/core/ai/byo_ai_service.dart';
+import 'package:sellox/core/location/location_service.dart';
+import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/utils/inr_formatter.dart';
 import 'package:sellox/core/widgets/sx_fair_price_badge.dart';
+import 'package:sellox/features/ai_connect/application/ai_connect_controller.dart';
 import 'package:sellox/features/assistant/application/assistant_controller.dart';
 import 'package:sellox/features/assistant/domain/assistant_models.dart';
 import 'package:sellox/features/assistant/presentation/assistant_strings.dart';
@@ -47,13 +53,33 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     Future<void>.microtask(() {
       if (!mounted) return;
       final locale = Localizations.localeOf(context);
+      final locService = ref.read(locationServiceProvider);
+      final existingFix =
+          locService.lastGpsResolution ?? locService.lastResolution;
       ref.read(assistantControllerProvider.notifier).configureContext(
             modeKey: widget.modeKey,
             localeCode: locale.languageCode,
-            localityLabel: widget.localityLabel,
+            localityLabel: widget.localityLabel ?? existingFix?.localityLabel,
+            latitude: existingFix?.position.latitude,
+            longitude: existingFix?.position.longitude,
             scopedListingId: widget.scopedListingId,
             scopedListingTitle: widget.scopedListingTitle,
           );
+      if (existingFix == null) {
+        unawaited(() async {
+          try {
+            final fresh = await locService.acquireCurrentFix();
+            if (!mounted) return;
+            ref.read(assistantControllerProvider.notifier).configureContext(
+                  latitude: fresh.position.latitude,
+                  longitude: fresh.position.longitude,
+                  localityLabel: widget.localityLabel ?? fresh.localityLabel,
+                );
+          } on Object {
+            // Gracefully keep default/manual context if GPS is unavailable.
+          }
+        }());
+      }
       final initial = widget.initialPrompt?.trim();
       if (initial != null && initial.isNotEmpty) {
         unawaited(ref.read(assistantControllerProvider.notifier).sendMessage(initial));
@@ -73,19 +99,27 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     if (trimmed.isEmpty) return;
     _inputController.clear();
     unawaited(
-      ref.read(assistantControllerProvider.notifier).sendMessage(trimmed),
-    );
-    Future<void>.delayed(const Duration(milliseconds: 80), () {
-      if (_scrollController.hasClients) {
-        unawaited(
-          _scrollController.animateTo(
-            _scrollController.position.maxScrollExtent,
-            duration: SellOxDurations.microTap,
-            curve: Curves.easeOut,
-          ),
+      () async {
+        final ok = await ByoAiGate.ensureConfigured(
+          context,
+          ref,
+          featureName: 'Ask AI',
         );
-      }
-    });
+        if (!ok || !mounted) return;
+        await ref.read(assistantControllerProvider.notifier).sendMessage(trimmed);
+        Future<void>.delayed(const Duration(milliseconds: 80), () {
+          if (_scrollController.hasClients) {
+            unawaited(
+              _scrollController.animateTo(
+                _scrollController.position.maxScrollExtent,
+                duration: SellOxDurations.microTap,
+                curve: Curves.easeOut,
+              ),
+            );
+          }
+        });
+      }(),
+    );
   }
 
   @override
@@ -96,6 +130,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final modeTheme = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final state = ref.watch(assistantControllerProvider);
+    final byoConnected =
+        ref.watch(byoAiConfigProvider).valueOrNull?.isConnected ?? false;
+    final mcpConnected = ref
+        .watch(aiConnectControllerProvider)
+        .activeTokens
+        .isNotEmpty;
+    final showSetupBanner = !byoConnected && !mcpConnected;
 
     final chips = state.hasListingScope
         ? AssistantPromptChip.forListing(state.scopedListingTitle)
@@ -117,6 +158,11 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   .read(assistantControllerProvider.notifier)
                   .clearListingScope(),
             ),
+            if (showSetupBanner)
+              ByoAiNotConfiguredBanner(
+                onConnectByoAi: () => context.push(RoutePaths.meSettings),
+                onConnectMcp: () => context.push(RoutePaths.meAi),
+              ),
             if (state.errorMessage != null)
               _ErrorBanner(
                 message: state.errorMessage!,
@@ -456,12 +502,19 @@ class _MessageBubble extends StatelessWidget {
                       ? null
                       : Border.all(color: modeTheme.borderSubtle),
                 ),
-                child: Text(
-                  message.text.isEmpty ? strings.streaming : message.text,
-                  style: modeTheme.typography.body.copyWith(
-                    color: isUser ? Colors.white : modeTheme.inkPrimary,
-                  ),
-                ),
+                child: isUser || message.text.isEmpty
+                    ? Text(
+                        message.text.isEmpty ? strings.streaming : message.text,
+                        style: modeTheme.typography.body.copyWith(
+                          color: isUser ? Colors.white : modeTheme.inkPrimary,
+                        ),
+                      )
+                    : _FormattedAssistantText(
+                        text: message.text,
+                        baseStyle: modeTheme.typography.body.copyWith(
+                          color: modeTheme.inkPrimary,
+                        ),
+                      ),
               ),
             ),
           if (!isUser && message.listings.isNotEmpty) ...<Widget>[
@@ -518,6 +571,65 @@ class _MessageBubble extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _FormattedAssistantText extends StatelessWidget {
+  const _FormattedAssistantText({
+    required this.text,
+    required this.baseStyle,
+  });
+
+  final String text;
+  final TextStyle baseStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    // Normalize leading markdown bullet markers ("* " or "- ") to clean bullets
+    final normalizedLines = text.split('\n').map((line) {
+      final match = RegExp(r'^(\s*)[*-]\s+(.*)$').firstMatch(line);
+      if (match != null) {
+        return '${match.group(1)}• ${match.group(2)}';
+      }
+      return line;
+    }).join('\n');
+
+    final spans = <TextSpan>[];
+    final pattern = RegExp(r'\*\*(.+?)\*\*|\*([^*\n]+?)\*');
+    var cursor = 0;
+
+    for (final match in pattern.allMatches(normalizedLines)) {
+      if (match.start > cursor) {
+        spans.add(
+          TextSpan(text: normalizedLines.substring(cursor, match.start)),
+        );
+      }
+      final boldText = match.group(1);
+      final italicText = match.group(2);
+      if (boldText != null) {
+        spans.add(
+          TextSpan(
+            text: boldText,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        );
+      } else if (italicText != null) {
+        spans.add(
+          TextSpan(
+            text: italicText,
+            style: const TextStyle(fontStyle: FontStyle.italic),
+          ),
+        );
+      }
+      cursor = match.end;
+    }
+    if (cursor < normalizedLines.length) {
+      spans.add(TextSpan(text: normalizedLines.substring(cursor)));
+    }
+
+    return SelectableText.rich(
+      TextSpan(style: baseStyle, children: spans),
     );
   }
 }

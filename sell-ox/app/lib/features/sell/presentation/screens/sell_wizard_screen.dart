@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:sellox/core/ai/byo_ai_gate.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/api/generated/models.dart' as gen;
 import 'package:sellox/core/auth/auth_state.dart';
@@ -745,12 +746,20 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
         const SizedBox(height: SellOxSpacing.md),
         AiDraftCard(
           state: aiState,
-          onAutoFill: () => unawaited(
-            aiNotifier.requestAutoFill(
-              mediaIds: mediaIds,
-              modeKey: draft.modeKey,
-            ),
-          ),
+          onAutoFill: () async {
+            final ok = await ByoAiGate.ensureConfigured(
+              context,
+              ref,
+              featureName: 'AI Photo Draft',
+            );
+            if (!ok || !mounted) return;
+            unawaited(
+              aiNotifier.requestAutoFill(
+                mediaIds: mediaIds,
+                modeKey: draft.modeKey,
+              ),
+            );
+          },
           onApplySuggestion: (suggestion) =>
               _applyAiSuggestion(suggestion, notifier),
           onApplyAll: () {

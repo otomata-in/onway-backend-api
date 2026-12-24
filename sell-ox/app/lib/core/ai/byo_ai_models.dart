@@ -5,9 +5,9 @@ enum ByoAiProvider {
   gemini(
     id: 'gemini',
     displayName: 'Gemini',
-    defaultModel: 'gemini-2.0-flash',
+    defaultModel: 'gemini-3.5-flash-lite',
     defaultBaseUrl: 'https://generativelanguage.googleapis.com',
-    apiKeyHint: 'AIza...',
+    apiKeyHint: 'AQ. or AIza...',
   ),
   openai(
     id: 'openai',
@@ -63,7 +63,7 @@ class ByoAiConfig {
   const ByoAiConfig({
     this.enabled = false,
     this.provider = ByoAiProvider.gemini,
-    this.model = 'gemini-2.0-flash',
+    this.model = 'gemini-3.5-flash-lite',
     this.baseUrl = 'https://generativelanguage.googleapis.com',
     this.autoTranslateListings = false,
     this.hasApiKey = false,

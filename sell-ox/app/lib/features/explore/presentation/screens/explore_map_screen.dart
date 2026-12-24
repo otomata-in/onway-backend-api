@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart' show Geolocator;
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:sellox/core/ai/byo_ai_gate.dart';
 import 'package:sellox/core/api/dio_providers.dart';
 import 'package:sellox/core/api/endpoints.dart';
 import 'package:sellox/core/api/generated/enums.dart' hide SafeMeetSpotType;
@@ -1111,7 +1112,16 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                   child: ModeTopBar(
                     isFloatingOverlay: true,
                     onSearchTap: () => context.push(RoutePaths.search),
-                    onAssistantTap: () => context.push(RoutePaths.assistant),
+                    onAssistantTap: () async {
+                      final ok = await ByoAiGate.ensureConfigured(
+                        context,
+                        ref,
+                        featureName: 'Ask AI',
+                      );
+                      if (ok && context.mounted) {
+                        await context.push(RoutePaths.assistant);
+                      }
+                    },
                     onNotificationsTap: () =>
                         context.push(RoutePaths.notifications),
                   ),
@@ -1399,7 +1409,16 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                 const SizedBox(height: SellOxSpacing.sm),
                 FilledButton.icon(
                   key: const ValueKey<String>('explore_ask_ai_fab'),
-                  onPressed: () => context.push(RoutePaths.assistant),
+                  onPressed: () async {
+                    final ok = await ByoAiGate.ensureConfigured(
+                      context,
+                      ref,
+                      featureName: 'Ask AI',
+                    );
+                    if (ok && context.mounted) {
+                      await context.push(RoutePaths.assistant);
+                    }
+                  },
                   style: FilledButton.styleFrom(
                     minimumSize: const Size(
                       SellOxSpacing.touchMin,

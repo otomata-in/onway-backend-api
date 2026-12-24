@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sellox/core/ai/byo_ai_gate.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/api/generated/models.dart';
 import 'package:sellox/core/location/location_service.dart';
@@ -381,7 +382,16 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
           ModeTopBar(
             isFloatingOverlay: false,
             onSearchTap: () => context.push(RoutePaths.search),
-            onAssistantTap: () => context.push(RoutePaths.assistant),
+            onAssistantTap: () async {
+              final ok = await ByoAiGate.ensureConfigured(
+                context,
+                ref,
+                featureName: 'Ask AI',
+              );
+              if (ok && context.mounted) {
+                await context.push(RoutePaths.assistant);
+              }
+            },
             onNotificationsTap: () => context.push(RoutePaths.notifications),
           ),
           // Sub-category rail

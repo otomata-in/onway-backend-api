@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sellox/core/ai/byo_ai_gate.dart';
 import 'package:sellox/core/auth/auth_state.dart';
 import 'package:sellox/core/auth/auth_state_provider.dart';
 import 'package:sellox/core/router/route_paths.dart';
@@ -64,7 +65,16 @@ class MeDashboardScreen extends ConsumerWidget {
         unreadNotificationsCount:
             dashboardAsync.valueOrNull?.unread.unreadNotifications ?? 0,
         onSearchTap: () => context.push(RoutePaths.search),
-        onAssistantTap: () => context.push(RoutePaths.assistant),
+        onAssistantTap: () async {
+          final ok = await ByoAiGate.ensureConfigured(
+            context,
+            ref,
+            featureName: 'Ask AI',
+          );
+          if (ok && context.mounted) {
+            await context.push(RoutePaths.assistant);
+          }
+        },
         onNotificationsTap: () => context.push(RoutePaths.notifications),
       ),
       body: authState.isAuthenticated
@@ -161,7 +171,7 @@ class _GuestMeBody extends StatelessWidget {
   }
 }
 
-class _AuthenticatedMeBody extends StatelessWidget {
+class _AuthenticatedMeBody extends ConsumerWidget {
   const _AuthenticatedMeBody({
     required this.dashboardAsync,
     required this.fallbackUser,
@@ -187,7 +197,7 @@ class _AuthenticatedMeBody extends StatelessWidget {
   final Future<AuthUserSummary> Function(String) onEditName;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final data = dashboardAsync.valueOrNull ??
         MeDashboardState(profile: fallbackUser);
     final user = data.profile ?? fallbackUser;
@@ -637,7 +647,16 @@ class _AuthenticatedMeBody extends StatelessWidget {
                     icon: Icons.assistant_outlined,
                     label: s.isMl ? 'AI സഹായി' : 'AI Assistant',
                     ext: ext,
-                    onTap: () => context.push(RoutePaths.assistant),
+                    onTap: () async {
+                      final ok = await ByoAiGate.ensureConfigured(
+                        context,
+                        ref,
+                        featureName: 'Ask AI',
+                      );
+                      if (ok && context.mounted) {
+                        await context.push(RoutePaths.assistant);
+                      }
+                    },
                   ),
                   right: _QuickGridTile(
                     tileKey: const ValueKey<String>('me_tile_agent_approvals'),
