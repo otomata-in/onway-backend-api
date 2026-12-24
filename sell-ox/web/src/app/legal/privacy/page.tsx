@@ -611,10 +611,10 @@ export default async function PrivacyPolicyPage({
           <div>
             <strong>{isMl ? 'ഇമെയിൽ:' : 'Email:'}</strong>{' '}
             <a
-              href="mailto:grievance@onwaymarket.in"
+              href="mailto:wavelet.in@gmail.com"
               style={{ color: '#5B3FC0', fontWeight: 700 }}
             >
-              grievance@onwaymarket.in
+              wavelet.in@gmail.com
             </a>{' '}
             ({isMl ? 'അല്ലെങ്കിൽ ആപ്പിലെ POST /v1/grievances' : 'or in-app Grievance Ticket via POST /v1/grievances'})
           </div>

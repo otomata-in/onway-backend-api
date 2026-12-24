@@ -328,8 +328,8 @@ export default async function TermsOfUsePage({
           {isMl ? 'ഗ്രീവൻസ് & നിയമ ബന്ധപ്പെടൽ:' : 'Grievance & Legal Notices:'}
         </strong>{' '}
         Grievance Officer — Sell-Ox India ·{' '}
-        <a href="mailto:grievance@onwaymarket.in" style={{ color: '#5B3FC0', fontWeight: 700 }}>
-          grievance@onwaymarket.in
+        <a href="mailto:wavelet.in@gmail.com" style={{ color: '#5B3FC0', fontWeight: 700 }}>
+          wavelet.in@gmail.com
         </a>{' '}
         · Sell-Ox Trust &amp; Legal Operations, Technopark Campus, Kazhakkoottam,
         Thiruvananthapuram, Kerala 695581.

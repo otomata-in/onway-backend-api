@@ -143,7 +143,7 @@ class LegalInfoDto {
 
   static const LegalInfoDto defaults = LegalInfoDto(
     grievanceOfficerName: 'Grievance Officer, Sell-Ox India',
-    grievanceEmail: 'grievance@onwaymarket.in',
+    grievanceEmail: 'wavelet.in@gmail.com',
     ackSlaEn: 'Acknowledgement within 24 hours',
     ackSlaMl: '24 മണിക്കൂറിനുള്ളിൽ മറുപടി',
     resolutionSlaEn: 'Resolution within 15 days (IT Rules 2021)',

@@ -1368,7 +1368,7 @@ SettingsScreen (ConsumerWidget — Root Navigator)
     ├── Section("Legal, Safety Policy & Support")
     │   ├── LinkTile("Prohibited Items Policy" -> full 01 §12 summary sheet)
     │   ├── LinkTile("Privacy Policy & Terms of Use")
-    │   └── GrievanceOfficerCard ("Grievance Officer (IT Rules 2021): grievance@sellox.app · Ack <=24h, Resolution <=15d")
+    │   └── GrievanceOfficerCard ("Grievance Officer (IT Rules 2021): wavelet.in@gmail.com · Ack <=24h, Resolution <=15d")
     └── Section("Your Data & Account") [Auth only]
         ├── ExportDataTile ("Export My Data (DPDP)" -> POST /v1/me/export -> download/status)
         ├── LogOutTile (POST /v1/auth/logout -> allDevices option)

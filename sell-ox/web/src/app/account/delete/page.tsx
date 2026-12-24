@@ -224,7 +224,7 @@ export default function AccountDeletePage() {
         if (err instanceof ConsumerApiError) {
           setErrorMessage(`${err.message} (${err.code})`);
         } else {
-          setErrorMessage('Account deletion request failed. Please try again or contact grievance@onwaymarket.in.');
+          setErrorMessage('Account deletion request failed. Please try again or contact wavelet.in@gmail.com.');
         }
       } finally {
         setDeleting(false);
@@ -921,8 +921,8 @@ export default function AccountDeletePage() {
       >
         <strong>Need assistance or unable to access your phone number?</strong> Contact{' '}
         <strong>Grievance Officer — Sell-Ox India</strong> at{' '}
-        <a href="mailto:grievance@onwaymarket.in" style={{ color: '#5B3FC0', fontWeight: 700 }}>
-          grievance@onwaymarket.in
+        <a href="mailto:wavelet.in@gmail.com" style={{ color: '#5B3FC0', fontWeight: 700 }}>
+          wavelet.in@gmail.com
         </a>{' '}
         (acknowledgement within <code>&lt;= 24 hours</code>, resolution within{' '}
         <code>&lt;= 15 days</code>).

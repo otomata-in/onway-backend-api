@@ -6,7 +6,7 @@
 - **Store Category:** `Shopping` (Secondary Tags: `Marketplace`, `Shopping`, `House & Home`, `Auto & Vehicles`)
 - **Free or Paid:** `Free` (Contains ads: `No` · In-app purchases in Phase 1: `No`)
 - **Contact Email:** `support@onwaymarket.in`
-- **Grievance Officer Email (IT Rules 2021):** `grievance@onwaymarket.in`
+- **Grievance Officer Email (IT Rules 2021):** `wavelet.in@gmail.com`
 - **Website:** `https://onwaymarket.in`
 - **Privacy Policy URL:** `https://onwaymarket.in/legal/privacy`
 - **External Account Deletion URL:** `https://onwaymarket.in/account/delete`
@@ -73,7 +73,7 @@ Power users can generate scoped, revocable Personal Access Tokens from Me -> Con
 
 SUPPORT, GRIEVANCE REDRESSAL & DATA CONTROL
 • Support: support@onwaymarket.in
-• Grievance Officer (IT Rules 2021): grievance@onwaymarket.in (Technopark Campus, Kazhakkoottam, Thiruvananthapuram, Kerala 695581)
+• Grievance Officer (IT Rules 2021): wavelet.in@gmail.com (Technopark Campus, Kazhakkoottam, Thiruvananthapuram, Kerala 695581)
 • Privacy Policy: https://onwaymarket.in/legal/privacy
 • Instant In-App & Web Account Deletion (DPDP Act 2023): Me -> Settings -> Delete Account or https://onwaymarket.in/account/delete
 ```

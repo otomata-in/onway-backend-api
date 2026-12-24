@@ -310,7 +310,7 @@ describe('@sellox/contracts — Phase 0 DTOs & Deterministic OpenAPI 3.1 (P0-CNT
               en: 'Grievance Officer (IT Rules 2021)',
               ml: 'ഗ്രീവൻസ് ഓഫീസർ (IT Rules 2021)',
             },
-            email: 'grievance@sellox.app',
+            email: 'wavelet.in@gmail.com',
             address: {
               en: 'Technopark Campus, Kazhakkoottam, Thiruvananthapuram, Kerala 695581',
               ml: 'ടെക്നോപാർക്ക് ക്യാമ്പസ്, കഴക്കൂട്ടം, തിരുവനന്തപുരം, കേരളം 695581',

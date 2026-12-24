@@ -342,8 +342,8 @@ export default async function ProhibitedItemsPage({
         </h2>
         <p style={{ margin: 0, fontSize: '14.5px', color: '#334155' }}>
           {isMl
-            ? 'ഏതൊരു പരസ്യത്തിലെയും അല്ലെങ്കിൽ ചാറ്റിലെയും "Report" ബട്ടൺ (POST /v1/reports) ഉപയോഗിച്ച് ഉടനടി റിപ്പോർട്ട് ചെയ്യുക, അല്ലെങ്കിൽ grievance@onwaymarket.in എന്ന വിലാസത്തിൽ ഗ്രീവൻസ് ഓഫീസറെ അറിയിക്കുക. NCII / CSAM / ഗുരുതര സുരക്ഷാ പരാതികളിൽ <= 24 മണിക്കൂറിനുള്ളിൽ നടപടി സ്വീകരിക്കും.'
-            : 'Tap "Report" on any listing, profile, or chat thread (POST /v1/reports) to route the item immediately to our MODERATOR triage queue, block the user (POST /v1/me/blocks), or email our Grievance Officer at grievance@onwaymarket.in. Severe violations and NCII/CSAM reports are removed within <= 24 hours.'}
+            ? 'ഏതൊരു പരസ്യത്തിലെയും അല്ലെങ്കിൽ ചാറ്റിലെയും "Report" ബട്ടൺ (POST /v1/reports) ഉപയോഗിച്ച് ഉടനടി റിപ്പോർട്ട് ചെയ്യുക, അല്ലെങ്കിൽ wavelet.in@gmail.com എന്ന വിലാസത്തിൽ ഗ്രീവൻസ് ഓഫീസറെ അറിയിക്കുക. NCII / CSAM / ഗുരുതര സുരക്ഷാ പരാതികളിൽ <= 24 മണിക്കൂറിനുള്ളിൽ നടപടി സ്വീകരിക്കും.'
+            : 'Tap "Report" on any listing, profile, or chat thread (POST /v1/reports) to route the item immediately to our MODERATOR triage queue, block the user (POST /v1/me/blocks), or email our Grievance Officer at wavelet.in@gmail.com. Severe violations and NCII/CSAM reports are removed within <= 24 hours.'}
         </p>
       </section>
     </article>

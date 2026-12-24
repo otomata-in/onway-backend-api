@@ -1141,7 +1141,7 @@ Per the **Information Technology (Intermediary Guidelines and Digital Media Ethi
 1. **Published Grievance Officer Contact (`01 §9.5`):**
    Accessible unauthenticated via `GET /v1/meta/legal` *(or bundled in `/me/settings` & Play/App Store policy URL)* in both `en` and `ml`:
    - **Designation:** Grievance Officer — Sell-Ox India (configured via `GRIEVANCE_OFFICER_NAME`, `GRIEVANCE_OFFICER_EMAIL`)
-   - **Dedicated Channel:** `POST /v1/grievances` (plus `grievance@sellox.app`), issuing a tracked `GrievanceTicket` reference number.
+   - **Dedicated Channel:** `POST /v1/grievances` (plus `wavelet.in@gmail.com`), issuing a tracked `GrievanceTicket` reference number.
    - **Address:** Sell-Ox Trust & Legal Operations, Technopark Campus, Kazhakkoottam, Thiruvananthapuram, Kerala 695581.
 2. **Statutory Windows & Takedown Audit Log:**
    - **Grievance Acknowledgement:** Automated ticket receipt within **`<= 24 hours`**.

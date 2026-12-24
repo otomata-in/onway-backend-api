@@ -111,7 +111,7 @@ describe('@sellox/web — PS-04 Google Play Legal Pages, Account Deletion & Digi
     expect(htmlEn).toContain('sx_pat_*');
     expect(htmlEn).toContain('Zero Advertising ID');
     expect(htmlEn).toContain('Grievance Officer — Sell-Ox India');
-    expect(htmlEn).toContain('grievance@onwaymarket.in');
+    expect(htmlEn).toContain('wavelet.in@gmail.com');
     expect(htmlEn).toContain('Technopark Campus, Kazhakkoottam, Thiruvananthapuram, Kerala 695581');
     expect(htmlEn).toContain('/account/delete');
 
@@ -119,7 +119,7 @@ describe('@sellox/web — PS-04 Google Play Legal Pages, Account Deletion & Digi
       await PrivacyPolicyPage({ searchParams: Promise.resolve({ lang: 'ml' }) }),
     );
     expect(htmlMl).toContain('സ്വകാര്യതാ നയം');
-    expect(htmlMl).toContain('grievance@onwaymarket.in');
+    expect(htmlMl).toContain('wavelet.in@gmail.com');
   });
 
   it('renders bilingual (/legal/terms & /legal/prohibited-items) policies with 18+, HITL, Wildlife Act & NCII rules', async () => {

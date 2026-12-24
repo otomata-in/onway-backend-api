@@ -1024,7 +1024,7 @@ async function createPhase0TestHarness(
       MAP_DARK_TILE_URL: 'https://tiles.onwaymarket.in/dark/{z}/{x}/{y}.png',
       MAP_TILE_ATTRIBUTION: '© OpenStreetMap contributors',
       GRIEVANCE_OFFICER_NAME: 'Meera Krishnan',
-      GRIEVANCE_OFFICER_EMAIL: 'grievance@sellox.app',
+      GRIEVANCE_OFFICER_EMAIL: 'wavelet.in@gmail.com',
       ...extraEnv,
     },
     logger: false,
@@ -1150,7 +1150,7 @@ describe('P0-API-02 & P0-API-03: Health, Meta, Modes/Categories/Localities, Auth
     MetaLegalDtoSchema.parse(legalEnData);
     expect(legalEnData.locale).toBe('en');
     expect(legalEnData.grievanceOfficer.name).toBe('Meera Krishnan');
-    expect(legalEnData.grievanceOfficer.email).toBe('grievance@sellox.app');
+    expect(legalEnData.grievanceOfficer.email).toBe('wavelet.in@gmail.com');
     expect(legalEnData.grievanceOfficer.acknowledgementHours).toBe(24);
     expect(legalEnData.grievanceOfficer.resolutionDays).toBe(15);
     expect(legalEnData.localized.privacyPolicyTitle).toContain('Privacy Policy');

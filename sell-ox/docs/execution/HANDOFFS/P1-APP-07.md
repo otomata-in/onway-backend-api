@@ -17,7 +17,7 @@
 - Includes System / Light / Dark appearance selector, Night Map preference (`Auto 6 PM–6 AM IST`, `Always Dark`, `Match App`), and Low-Data Mode switch.
 - Includes default `LocationPrecision` (`APPROXIMATE` / `EXACT`), `showPhoneOnApproved` toggle, notification category switches, Phase 2 Quiet Hours label, and Blocked Users sheet with `GET /v1/me/blocks` + Unblock (`DELETE /v1/users/:id/block`).
 - Implements DPDP `Export My Data` (`POST /v1/me/export`), Log Out with optional all-devices checkbox, and Account Erasure (`DELETE /v1/me`) requiring typed uppercase `DELETE` confirmation and surfacing `409 CONFLICT` active deal warnings clearly.
-- Renders bilingual IT Rules 2021 Grievance Officer & Prohibited Items Legal view backed by `GET /v1/meta/legal` with offline defaults (`grievance@sellox.app`, Ack <= 24h, Resolution <= 15d).
+- Renders bilingual IT Rules 2021 Grievance Officer & Prohibited Items Legal view backed by `GET /v1/meta/legal` with offline defaults (`wavelet.in@gmail.com`, Ack <= 24h, Resolution <= 15d).
 - Exports `settingsRoutes` for W5 `P1-APP-20` wiring. Does **not** edit `pubspec.yaml`, `app_router.dart`, or ARB files.
 
 ## Verification Output

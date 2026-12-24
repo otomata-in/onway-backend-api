@@ -369,7 +369,7 @@ OTEL_EXPORTER_OTLP_ENDPOINT=                  # e.g. http://localhost:4318 (empt
 OTEL_SERVICE_NAME=sellox-local
 METRICS_AUTH_TOKEN=dev-only-metrics-scrape-token-32-chars
 GRIEVANCE_OFFICER_NAME=Sell-Ox Grievance Officer
-GRIEVANCE_OFFICER_EMAIL=grievance@sellox.app
+GRIEVANCE_OFFICER_EMAIL=wavelet.in@gmail.com
 ```
 
 #### Flutter App Flavor Env File (`app/env/dev.json`, committed template; secrets omitted)
@@ -1309,7 +1309,7 @@ envVarGroups:
       - key: GRIEVANCE_OFFICER_NAME
         value: Sell-Ox Grievance Officer
       - key: GRIEVANCE_OFFICER_EMAIL
-        value: grievance@sellox.app
+        value: wavelet.in@gmail.com
 
 services:
   # 1. Core API + Socket.IO /rt + /internal/mcp/*

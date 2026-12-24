@@ -178,7 +178,7 @@ Returns `openReports`, `pendingReviewListings`, `highRiskListingsLast24h`, `acti
 |---|---|---|
 | **NCII / CSAM / Impersonation (`Rule 3(2)(b)`)** | **`<= 24 h`** (target `< 2 h`) | Remove immediately with `reasonCode: "PROHIBITED_ADULT_NCII"`, escalate to `ADMIN` + legal counsel. |
 | **Court / Appropriate Govt Order (`Rule 3(1)(d)`)** | **`<= 36 h`** (target `< 12 h`) | Remove with `reasonCode: "STATUTORY_TAKEDOWN_IT_RULES"`; preserve snapshot & metadata for **180 days** (`Rule 3(1)(g)`). |
-| **Grievance Officer Acknowledgement** | **`<= 24 h`** | Automated ticket receipt via `POST /v1/grievances` / `grievance@sellox.app`. |
+| **Grievance Officer Acknowledgement** | **`<= 24 h`** | Automated ticket receipt via `POST /v1/grievances` / `wavelet.in@gmail.com`. |
 | **Grievance Final Disposal** | **`<= 15 days`** | Reasoned closure logged in `grievance_tickets`, reported in admin metrics. |
 | **High-Severity Auto-Hold (`riskScore >= 80` or `>= 3` reports)** | **`< 15 min`** (typical `< 5 s`) | Moves listing to `PENDING_REVIEW` automatically; triage `kind=HIGH_RISK` first each shift. |
 | **Tier 2–4 Appeal Review (4-eyes)** | **`<= 72 h`** | Reviewer must differ from original `moderatorId`. |

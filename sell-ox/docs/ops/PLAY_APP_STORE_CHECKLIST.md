@@ -13,7 +13,7 @@
 - [ ] **Prohibited Items Policy live & linked in-app** (`https://onwaymarket.in/legal/prohibited-items`) mirroring `01 §12`: weapons/explosives, narcotics/alcohol/vapes, protected wildlife, prescription drugs, stolen/iCloud-locked/counterfeit goods, adult/NCII content, hazardous chemicals, and financial scams.
 - [ ] **Grievance Officer published (IT Rules 2021)** in-app (`/me/settings` → Legal), via `GET /v1/meta/legal`, and on store listings:
   - Designation: Grievance Officer — Sell-Ox India (`GRIEVANCE_OFFICER_NAME`)
-  - Email / Channel: `grievance@sellox.app` + in-app `POST /v1/grievances` (`GrievanceTicket`)
+  - Email / Channel: `wavelet.in@gmail.com` + in-app `POST /v1/grievances` (`GrievanceTicket`)
   - Postal Address: Sell-Ox Trust & Legal Operations, Technopark Campus, Kazhakkoottam, Thiruvananthapuram, Kerala 695581
   - SLAs stated clearly: `<= 24 h` acknowledgement, `<= 15 days` final disposal, `<= 24 h` NCII/CSAM removal, `<= 36 h` govt/court orders.
 - [ ] **User-Generated Content (UGC) safeguards live** (Play Store & App Store Guideline 1.2): Report listing/user (`POST /v1/reports`), block user (`POST /v1/me/blocks`), automated moderation hold (`PENDING_REVIEW`), and active Phase 1 `MODERATOR` triage queue (`docs/ops/PHASE1_MODERATION_RUNBOOK.md`).

@@ -5,7 +5,7 @@
 - **App or Game:** `App`
 - **Store Category:** `Shopping` (`Marketplace`)
 - **Contact Email:** `support@onwaymarket.in`
-- **Grievance Officer Email (IT Rules 2021):** `grievance@onwaymarket.in`
+- **Grievance Officer Email (IT Rules 2021):** `wavelet.in@gmail.com`
 - **Website:** `https://onwaymarket.in`
 - **Privacy Policy URL:** `https://onwaymarket.in/legal/privacy`
 - **External Account Deletion URL:** `https://onwaymarket.in/account/delete`
@@ -72,7 +72,7 @@ Me -> Connect Your AI വഴി സുരക്ഷിതമായ Personal Acces
 
 സഹായവും പരാതി പരിഹാരവും (Support & Grievance Redressal)
 • കസ്റ്റമർ സപ്പോർട്ട്: support@onwaymarket.in
-• ഗ്രീവൻസ് ഓഫീസർ (IT Rules 2021): grievance@onwaymarket.in (ടെക്നോപാർക്ക് ക്യാമ്പസ്, കഴക്കൂട്ടം, തിരുവനന്തപുരം, കേരളം 695581)
+• ഗ്രീവൻസ് ഓഫീസർ (IT Rules 2021): wavelet.in@gmail.com (ടെക്നോപാർക്ക് ക്യാമ്പസ്, കഴക്കൂട്ടം, തിരുവനന്തപുരം, കേരളം 695581)
 • സ്വകാര്യതാ നയം: https://onwaymarket.in/legal/privacy
 • അക്കൗണ്ടും ഡാറ്റയും നീക്കം ചെയ്യാൻ (DPDP Act 2023): ആപ്പിൽ Me -> Settings -> Delete Account അല്ലെങ്കിൽ https://onwaymarket.in/account/delete
 ```

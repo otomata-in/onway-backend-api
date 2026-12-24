@@ -382,7 +382,7 @@ const baseEnvObjectSchema = z.object({
     z.string().min(1),
   ),
   GRIEVANCE_OFFICER_EMAIL: z.preprocess(
-    (v) => trimToUndefined(v) ?? 'grievance@sellox.app',
+    (v) => trimToUndefined(v) ?? 'wavelet.in@gmail.com',
     z.string().email('GRIEVANCE_OFFICER_EMAIL must be a valid email'),
   ),
   OTEL_EXPORTER_OTLP_ENDPOINT: z.preprocess(trimToUndefined, httpUrlString.optional()),

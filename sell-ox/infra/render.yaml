@@ -95,7 +95,7 @@ envVarGroups:
       - key: GRIEVANCE_OFFICER_NAME
         value: Sell-Ox Grievance Officer
       - key: GRIEVANCE_OFFICER_EMAIL
-        value: grievance@sellox.app
+        value: wavelet.in@gmail.com
 
 services:
   # 1. Core API + Socket.IO /rt + /internal/mcp/*
