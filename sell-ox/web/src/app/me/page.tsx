@@ -826,7 +826,7 @@ export default function AccountDashboardPage() {
                 marginBottom: '8px',
               }}
             >
-              🚀 100% Free Community Growth · Zero Paid Boost Fees
+              🚀 100% Free Community Growth · Paid Boosts Coming Soon
             </div>
             <h2
               id="referrals-free-boosts-heading"

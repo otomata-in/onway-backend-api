@@ -65,6 +65,53 @@ class BoostPlanOption {
   ];
 }
 
+/// Compact `"Coming soon"` pill badge for features not yet enabled for users.
+class ComingSoonBadge extends StatelessWidget {
+  const ComingSoonBadge({
+    super.key,
+    this.locale = const Locale('en'),
+  });
+
+  final Locale locale;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark
+        ? SellOxColors.goldAmberSoftDark
+        : SellOxColors.goldAmberSoftLight;
+    final fg = isDark
+        ? SellOxColors.goldAmberTextDark
+        : SellOxColors.goldAmberTextLight;
+    final label = locale.languageCode == 'ml' ? 'ഉടൻ വരുന്നു' : 'Coming soon';
+    final type = SellOxTypography.forLocale(
+      locale,
+      inkPrimary: fg,
+      inkSecondary: fg,
+      inkMuted: fg,
+    );
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: SellOxSpacing.sm,
+        vertical: 3,
+      ),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(SellOxRadius.pill),
+        border: Border.all(
+          color: SellOxColors.goldAmberRim.withValues(alpha: 0.5),
+        ),
+      ),
+      child: Text(
+        label,
+        style: type.badge.copyWith(color: fg, fontSize: 11),
+        textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+      ),
+    );
+  }
+}
+
 /// `"Promoted"` badge styled with Sell-Ox gold-amber tokens (`P2-APP-09`).
 class PromotedBadge extends StatelessWidget {
   const PromotedBadge({
@@ -181,9 +228,6 @@ class _BoostPlanPickerSheetState extends State<BoostPlanPickerSheet> {
         hasInitial ? widget.initialPlanCode : widget.plans.first.planCode;
   }
 
-  BoostPlanOption get _selectedPlan =>
-      widget.plans.firstWhere((p) => p.planCode == _selectedCode);
-
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -255,15 +299,15 @@ class _BoostPlanPickerSheetState extends State<BoostPlanPickerSheet> {
               ],
               const SizedBox(height: SellOxSpacing.sm),
               FilledButton(
-                onPressed: () => widget.onConfirm(_selectedPlan),
+                onPressed: null,
                 style: FilledButton.styleFrom(
                   minimumSize:
                       const Size(double.infinity, SellOxSpacing.touchMin),
                 ),
                 child: Text(
                   isMl
-                      ? '${_selectedPlan.planCode} തിരഞ്ഞെടുക്കുക • ${InrFormatter.formatExact(_selectedPlan.priceInr, locale: widget.locale)}'
-                      : 'Continue with ${_selectedPlan.planCode} • ${InrFormatter.formatExact(_selectedPlan.priceInr, locale: widget.locale)}',
+                      ? 'പണമടച്ച ബൂസ്റ്റ് · ഉടൻ വരുന്നു'
+                      : 'Paid Boost Checkout · Coming soon',
                 ),
               ),
             ],
@@ -813,6 +857,42 @@ class _ReferralBoostSheetState extends State<ReferralBoostSheet> {
                   ),
                 ),
               ],
+              const SizedBox(height: SellOxSpacing.md),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SellOxSpacing.md,
+                  vertical: SellOxSpacing.sm,
+                ),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? SellOxColors.surfaceMutedDark
+                      : SellOxColors.surfaceMutedLight,
+                  borderRadius: BorderRadius.circular(SellOxRadius.md),
+                  border: Border.all(color: border),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Icon(
+                      Icons.payments_outlined,
+                      size: 18,
+                      color: isDark
+                          ? SellOxColors.inkMutedDark
+                          : SellOxColors.inkMutedLight,
+                    ),
+                    const SizedBox(width: SellOxSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        isMl
+                            ? 'പണമടച്ച ബൂസ്റ്റ് പ്ലാനുകൾ (3/7 ദിവസം)'
+                            : 'Paid boost plans (3-day / 7-day / Top Slot)',
+                        style: type.caption,
+                      ),
+                    ),
+                    const SizedBox(width: SellOxSpacing.xs),
+                    ComingSoonBadge(locale: widget.locale),
+                  ],
+                ),
+              ),
             ],
           ),
         ),

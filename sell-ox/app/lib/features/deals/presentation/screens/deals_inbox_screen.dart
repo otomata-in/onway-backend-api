@@ -266,6 +266,7 @@ class _DealsInboxScreenState extends ConsumerState<DealsInboxScreen> {
     return RefreshIndicator(
       onRefresh: notifier.refresh,
       child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
         controller: _scrollController,
         itemCount: state.items.length + (state.isLoadingMore ? 1 : 0),
         separatorBuilder: (_, __) => Divider(height: 1, color: ext.borderSubtle),

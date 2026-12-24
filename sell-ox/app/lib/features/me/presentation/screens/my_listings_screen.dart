@@ -374,27 +374,18 @@ class MyListingsScreen extends ConsumerWidget {
       locale: locale,
     );
     if (selected == null || !context.mounted) return;
-    try {
-      await ref.read(meRepositoryProvider).boostListing(
-            listingId: item.id,
-            planCode: selected.planCode,
-          );
-    } on Object {
-      // Allow sandbox/offline boost preview confirmation.
-    }
-    if (!context.mounted) return;
     ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..clearSnackBars()
-          ..showSnackBar(
-      SnackBar(
-        content: Text(
-          isMl
-              ? '${selected.planCode} ബൂസ്റ്റ് സജീവമാക്കി'
-              : '${selected.planCode} boost selected for ${item.title}',
+      ..hideCurrentSnackBar()
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            isMl
+                ? 'പണമടച്ച ബൂസ്റ്റുകൾ ഉടൻ വരുന്നു — തൽക്കാലം സൗജന്യ റഫറൽ ബൂസ്റ്റ് ഉപയോഗിക്കൂ.'
+                : 'Paid boost checkout is coming soon — invite friends to unlock free boosts.',
+          ),
         ),
-      ),
-    );
+      );
   }
 
   Future<void> _showBatchDraftsSheet(

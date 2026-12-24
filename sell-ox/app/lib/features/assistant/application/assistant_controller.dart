@@ -9,6 +9,7 @@ import 'package:sellox/features/assistant/application/assistant_rag_grounder.dar
 import 'package:sellox/features/assistant/application/assistant_tool_executor.dart';
 import 'package:sellox/features/assistant/data/assistant_repository.dart';
 import 'package:sellox/features/assistant/domain/assistant_models.dart';
+import 'package:sellox/features/deals/application/deals_inbox_controller.dart';
 
 /// Overridable repository provider for widget/unit tests.
 final assistantRepositoryProvider = Provider<AssistantRepository>((ref) {
@@ -430,6 +431,12 @@ class AssistantController extends Notifier<AssistantState> {
               message: pendingLocal.message,
             );
         _pendingLocalHitl.remove(agentActionId);
+        // Keep the Deals tab immediately in sync after an approved AI enquiry
+        try {
+          unawaited(ref.read(dealsInboxControllerProvider.notifier).refresh());
+        } on Object {
+          // Non-fatal if deals tab has not been mounted yet.
+        }
         state = AssistantStateReducer.updateHitlStatus(
           state,
           agentActionId: agentActionId,
