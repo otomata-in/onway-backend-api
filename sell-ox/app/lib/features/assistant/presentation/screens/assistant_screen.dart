@@ -586,14 +586,23 @@ class _FormattedAssistantText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Normalize leading markdown bullet markers ("* " or "- ") to clean bullets
-    final normalizedLines = text.split('\n').map((line) {
-      final match = RegExp(r'^(\s*)[*-]\s+(.*)$').firstMatch(line);
-      if (match != null) {
-        return '${match.group(1)}• ${match.group(2)}';
-      }
-      return line;
-    }).join('\n');
+    // Normalize markdown headings ("### "), dividers ("---"), and bullets ("* " / "- ")
+    final normalizedLines = text
+        .split('\n')
+        .where((line) => !RegExp(r'^\s*-{3,}\s*$').hasMatch(line))
+        .map((line) {
+          final headingMatch = RegExp(r'^#{1,6}\s+(.*)$').firstMatch(line);
+          if (headingMatch != null) {
+            return '**${headingMatch.group(1)}**';
+          }
+          final bulletMatch = RegExp(r'^(\s*)[*-]\s+(.*)$').firstMatch(line);
+          if (bulletMatch != null) {
+            return '${bulletMatch.group(1)}• ${bulletMatch.group(2)}';
+          }
+          return line;
+        })
+        .join('\n')
+        .replaceAll('`', '');
 
     final spans = <TextSpan>[];
     final pattern = RegExp(r'\*\*(.+?)\*\*|\*([^*\n]+?)\*');
@@ -793,6 +802,7 @@ class _InlineHitlCard extends StatelessWidget {
     final kindLabel = switch (confirm.kind.toLowerCase()) {
       'send_offer' => strings.sendOfferLabel,
       'ask_seller_question' => strings.askSellerLabel,
+      'send_enquiry' => 'Send Seller Enquiry',
       _ => confirm.kind,
     };
 

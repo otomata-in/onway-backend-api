@@ -6,6 +6,7 @@ import 'package:sellox/core/ai/byo_ai_service.dart';
 import 'package:sellox/core/api/app_failure.dart';
 import 'package:sellox/core/api/dio_providers.dart';
 import 'package:sellox/features/assistant/application/assistant_rag_grounder.dart';
+import 'package:sellox/features/assistant/application/assistant_tool_executor.dart';
 import 'package:sellox/features/assistant/data/assistant_repository.dart';
 import 'package:sellox/features/assistant/domain/assistant_models.dart';
 
@@ -17,6 +18,9 @@ final assistantRepositoryProvider = Provider<AssistantRepository>((ref) {
 /// Controller managing the In-App AI Assistant transcript and SSE stream.
 class AssistantController extends Notifier<AssistantState> {
   StreamSubscription<AssistantSseEvent>? _subscription;
+  final Map<String, ({String listingId, String listingTitle, String message})>
+      _pendingLocalHitl =
+      <String, ({String listingId, String listingTitle, String message})>{};
 
   @override
   AssistantState build() {
@@ -100,23 +104,16 @@ class AssistantController extends Notifier<AssistantState> {
       errorRetryable: false,
     );
 
-    // If the user connected their own AI key (e.g. Gemini) on-device, run live
-    // Sell-Ox RAG grounding (GPS + user info + /v1/search) and call the user's
-    // provider directly from this device with zero Sell-Ox AI cost.
+    // If the user connected their own AI key (e.g. Gemini) on-device:
+    // - For Gemini: run multi-step Function Calling with the full Sell-Ox read
+    //   API tool catalog (search_listings, get_listing, get_price_insight,
+    //   get_price_history, get_similar_listings, compare_listings,
+    //   get_categories, get_category_schema).
+    // - For other providers: run single-shot RAG grounding + chat reply.
     final byoConfig = await ref.read(byoAiConfigProvider.future);
     if (byoConfig.isConnected) {
       final toolCallId = 'rag_${now.microsecondsSinceEpoch}';
       try {
-        state = AssistantStateReducer.applyEvent(
-          state,
-          AssistantToolCallEvent(
-            callId: toolCallId,
-            tool: 'search_listings',
-            status: AssistantToolCallStatus.started,
-            summary: 'Checking live listings near you',
-          ),
-        );
-
         final liveCtx = await resolveAssistantLiveContext(
           ref,
           fallbackModeKey: state.modeKey,
@@ -133,6 +130,145 @@ class AssistantController extends Notifier<AssistantState> {
             longitude: liveCtx.longitude,
           );
         }
+
+        if (byoConfig.provider == ByoAiProvider.gemini) {
+          final seenCardIds = <String>{};
+          final toolExecutor = ref.read(assistantToolExecutorProvider);
+          var callCounter = 0;
+
+          final sysPrompt = <String>[
+            'You are the Sell-Ox marketplace AI assistant for India.',
+            'You have live Sell-Ox read API tools. ALWAYS call the appropriate tools to fetch real data before answering questions about listings, prices, categories, or comparisons.',
+            'Strict rules:',
+            '- ONLY quote prices, titles, refs, locations, and specs returned by tool calls. Never invent listings or prices.',
+            '- You ALREADY HAVE the user\'s live location below — do NOT ask for their city or PIN code.',
+            '- For category-specific queries (e.g. smartphones -> category: "gadgets.mobile", laptops -> "gadgets.laptop", plots -> "real_estate.land"), pass the category and omit generic words from q.',
+            '- For state-wide (e.g. "across Kerala") or pan-India queries, omit lat/lng/radiusKm and fetch a higher limit (e.g. 20), then filter accurately by district/state.',
+            '- Sort enum values MUST be lowercase: relevance, nearest, newest, price_asc, price_desc, best_value, most_saved.',
+            '- Never return unrelated items if no listings match the user\'s request.',
+            '',
+            'LIVE USER CONTEXT:',
+            '- User: ${liveCtx.userDisplayName ?? 'Guest'}${liveCtx.userVerified ? ' (Verified)' : ''}',
+            '- Language: ${liveCtx.localeCode}',
+            '- Active mode: ${liveCtx.modeKey}',
+            if (liveCtx.latitude != null && liveCtx.longitude != null)
+              '- Live GPS: ${liveCtx.localityLabel ?? 'Current Location'} (${liveCtx.latitude!.toStringAsFixed(4)}, ${liveCtx.longitude!.toStringAsFixed(4)})',
+            '- Active radius: ${liveCtx.radiusKm} km',
+            if (state.hasListingScope)
+              '- Scoped listing: "${state.scopedListingTitle ?? state.scopedListingId}" (id: ${state.scopedListingId})',
+          ].join('\n');
+
+          final reply = await ref.read(byoAiServiceProvider).generateToolAwareReply(
+                message: text,
+                history: history
+                    .map((h) => (role: h.role, content: h.content))
+                    .toList(growable: false),
+                systemPrompt: sysPrompt,
+                functionDeclarations:
+                    AssistantToolExecutor.geminiFunctionDeclarations,
+                onToolCall: (name, args) async {
+                  final cid = '${toolCallId}_${callCounter++}';
+                  if (name == 'send_enquiry') {
+                    final listingId = (args['listingId'] ?? '').toString().trim();
+                    final listingTitle =
+                        (args['listingTitle'] ?? listingId).toString().trim();
+                    final msg = (args['message'] ?? '').toString().trim();
+                    if (listingId.isEmpty || msg.isEmpty) {
+                      return <String, Object?>{
+                        'error': 'listingId and message are required',
+                      };
+                    }
+                    final actionId = 'local_enq_${now.microsecondsSinceEpoch}_$callCounter';
+                    _pendingLocalHitl[actionId] = (
+                      listingId: listingId,
+                      listingTitle: listingTitle,
+                      message: msg,
+                    );
+                    final digest =
+                        '${listingId.hashCode.toRadixString(16)}${msg.hashCode.toRadixString(16)}';
+                    state = AssistantStateReducer.applyEvent(
+                      state,
+                      AssistantToolCallEvent(
+                        callId: cid,
+                        tool: name,
+                        status: AssistantToolCallStatus.succeeded,
+                        summary: 'Awaiting approval',
+                      ),
+                    );
+                    state = AssistantStateReducer.applyEvent(
+                      state,
+                      AssistantHitlConfirmEvent(
+                        confirm: AssistantHitlConfirm(
+                          agentActionId: actionId,
+                          kind: 'send_enquiry',
+                          summary: 'To: $listingTitle\n\n"$msg"',
+                          payloadDigest: digest,
+                          expiresAt: now.add(const Duration(hours: 24)),
+                        ),
+                      ),
+                    );
+                    return <String, Object?>{
+                      'status': 'PENDING_USER_APPROVAL',
+                      'note':
+                          'A confirmation card is now shown to the user. Tell them to tap Approve on the card to send the enquiry. Do NOT say it was already sent.',
+                    };
+                  }
+                  state = AssistantStateReducer.applyEvent(
+                    state,
+                    AssistantToolCallEvent(
+                      callId: cid,
+                      tool: name,
+                      status: AssistantToolCallStatus.started,
+                    ),
+                  );
+                  final res = await toolExecutor.execute(name, args);
+                  state = AssistantStateReducer.applyEvent(
+                    state,
+                    AssistantToolCallEvent(
+                      callId: cid,
+                      tool: name,
+                      status: AssistantToolCallStatus.succeeded,
+                      summary: res.summary,
+                    ),
+                  );
+                  final freshCards = res.cards
+                      .where((c) => seenCardIds.add(c.id))
+                      .toList(growable: false);
+                  if (freshCards.isNotEmpty) {
+                    state = AssistantStateReducer.applyEvent(
+                      state,
+                      AssistantListingCardsEvent(listings: freshCards),
+                    );
+                  }
+                  return res.payload;
+                },
+              );
+
+          state = AssistantStateReducer.applyEvent(
+            state,
+            AssistantTextDeltaEvent(delta: reply),
+          );
+          state = AssistantStateReducer.applyEvent(
+            state,
+            AssistantDoneEvent(
+              sessionId: state.sessionId ?? 'byo_${now.millisecondsSinceEpoch}',
+              requestId: 'byo_${now.microsecondsSinceEpoch}',
+              finishReason: 'stop',
+            ),
+          );
+          return;
+        }
+
+        // Non-Gemini fallback: single-shot deterministic RAG grounding
+        state = AssistantStateReducer.applyEvent(
+          state,
+          AssistantToolCallEvent(
+            callId: toolCallId,
+            tool: 'search_listings',
+            status: AssistantToolCallStatus.started,
+            summary: 'Checking live listings near you',
+          ),
+        );
 
         final grounded = await ref.read(assistantRagGrounderProvider).ground(
               prompt: text,
@@ -277,6 +413,46 @@ class AssistantController extends Notifier<AssistantState> {
     required bool approve,
     String? payloadDigest,
   }) async {
+    final pendingLocal = _pendingLocalHitl[agentActionId];
+    if (pendingLocal != null) {
+      if (!approve) {
+        _pendingLocalHitl.remove(agentActionId);
+        state = AssistantStateReducer.updateHitlStatus(
+          state,
+          agentActionId: agentActionId,
+          status: AssistantHitlCardStatus.rejected,
+        );
+        return;
+      }
+      try {
+        await ref.read(assistantToolExecutorProvider).sendEnquiryNow(
+              listingId: pendingLocal.listingId,
+              message: pendingLocal.message,
+            );
+        _pendingLocalHitl.remove(agentActionId);
+        state = AssistantStateReducer.updateHitlStatus(
+          state,
+          agentActionId: agentActionId,
+          status: AssistantHitlCardStatus.approved,
+        );
+      } on AppFailure catch (e) {
+        state = AssistantStateReducer.updateHitlStatus(
+          state,
+          agentActionId: agentActionId,
+          status: AssistantHitlCardStatus.failed,
+          errorMessage: e.displayMessage,
+        );
+      } on Object catch (e) {
+        state = AssistantStateReducer.updateHitlStatus(
+          state,
+          agentActionId: agentActionId,
+          status: AssistantHitlCardStatus.failed,
+          errorMessage: e.toString(),
+        );
+      }
+      return;
+    }
+
     try {
       await _repo.decideHitlAction(
         agentActionId: agentActionId,

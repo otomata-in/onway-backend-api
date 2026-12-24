@@ -344,6 +344,200 @@ class ByoAiService {
     return reply.trim();
   }
 
+  /// Runs a multi-step **Gemini Function Calling** loop directly on-device so
+  /// Gemini can dynamically choose and call Sell-Ox REST tools with exact
+  /// schema-validated parameters (preserving `thoughtSignature` across turns).
+  Future<String> generateToolAwareReply({
+    required String message,
+    required List<({String role, String content})> history,
+    required String systemPrompt,
+    required List<Map<String, Object?>> functionDeclarations,
+    required Future<Map<String, Object?>> Function(
+      String name,
+      Map<String, Object?> args,
+    ) onToolCall,
+    int maxSteps = 4,
+    int maxTokens = 1024,
+  }) async {
+    final config = await loadConfig();
+    final apiKey = await loadApiKey();
+    if (!config.isConnected || apiKey == null || apiKey.isEmpty) {
+      throw const ByoAiException(
+        'Connect your own AI key in Settings to use Ask AI.',
+      );
+    }
+
+    if (config.provider != ByoAiProvider.gemini) {
+      return generateChatReply(
+        message: message,
+        history: history,
+        systemPrompt: systemPrompt,
+        maxTokens: maxTokens,
+      );
+    }
+
+    final baseUrl = validateBaseUrl(config.effectiveBaseUrl);
+    final url =
+        '$baseUrl/v1beta/models/${Uri.encodeComponent(config.effectiveModel)}:generateContent';
+
+    final trimmedHistory = history.length > 8
+        ? history.sublist(history.length - 8)
+        : history;
+
+    final contents = <Map<String, Object?>>[
+      for (final turn in trimmedHistory)
+        <String, Object?>{
+          'role': turn.role == 'user' ? 'user' : 'model',
+          'parts': <Map<String, Object?>>[
+            <String, Object?>{'text': turn.content},
+          ],
+        },
+      <String, Object?>{
+        'role': 'user',
+        'parts': <Map<String, Object?>>[
+          <String, Object?>{'text': message.trim()},
+        ],
+      },
+    ];
+
+    for (var step = 0; step < maxSteps; step++) {
+      final response = await _postGeminiRaw(
+        url: url,
+        apiKey: apiKey,
+        data: <String, Object?>{
+          'systemInstruction': <String, Object?>{
+            'parts': <Map<String, String>>[
+              <String, String>{'text': systemPrompt},
+            ],
+          },
+          'contents': contents,
+          'tools': <Map<String, Object?>>[
+            <String, Object?>{'functionDeclarations': functionDeclarations},
+          ],
+          'generationConfig': <String, Object?>{
+            'maxOutputTokens': maxTokens,
+            'temperature': 0.2,
+          },
+        },
+      );
+
+      final map = _asMap(response);
+      final candidates = map?['candidates'];
+      if (candidates is! List || candidates.isEmpty) {
+        return _extractGeminiText(response);
+      }
+
+      final first = _asMap(candidates.first);
+      final content = _asMap(first?['content']);
+      final rawParts = content?['parts'];
+      if (rawParts is! List || rawParts.isEmpty) {
+        return _extractGeminiText(response);
+      }
+
+      final functionCalls = <({String name, Map<String, Object?> args})>[];
+      final textBuffer = StringBuffer();
+
+      for (final rawPart in rawParts) {
+        final part = _asMap(rawPart);
+        if (part == null) continue;
+        final fc = _asMap(part['functionCall']);
+        if (fc != null) {
+          final name = (fc['name'] as String?)?.trim() ?? '';
+          final argsMap = _asMap(fc['args']) ?? const <String, Object?>{};
+          if (name.isNotEmpty) {
+            functionCalls.add((name: name, args: argsMap));
+          }
+        } else if (part['text'] is String) {
+          textBuffer.write(part['text'] as String);
+        }
+      }
+
+      if (functionCalls.isEmpty) {
+        final text = textBuffer.toString().trim();
+        if (text.isNotEmpty) return text;
+        throw const ByoAiException('Gemini returned an empty response.');
+      }
+
+      // Preserve the exact model content (including thoughtSignature for 3.x)
+      contents.add(Map<String, Object?>.from(content!));
+
+      final responseParts = <Map<String, Object?>>[];
+      for (final call in functionCalls) {
+        final resultPayload = await onToolCall(call.name, call.args);
+        responseParts.add(<String, Object?>{
+          'functionResponse': <String, Object?>{
+            'name': call.name,
+            'response': resultPayload,
+          },
+        });
+      }
+
+      contents.add(<String, Object?>{
+        'role': 'user',
+        'parts': responseParts,
+      });
+    }
+
+    throw const ByoAiException(
+      'Gemini reached the maximum tool-calling steps without a final answer.',
+    );
+  }
+
+  Future<dynamic> _postGeminiRaw({
+    required String url,
+    required String apiKey,
+    required Map<String, Object?> data,
+  }) async {
+    try {
+      final response = await _dio.post<dynamic>(
+        url,
+        data: data,
+        options: Options(
+          headers: <String, String>{
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
+        ),
+      );
+      return response.data;
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (status == 401 || status == 403) {
+        throw ByoAiException(
+          'API key was rejected by Gemini (HTTP $status).',
+        );
+      }
+      if (status == 404) {
+        final detail = _extractProviderErrorMessage(e.response?.data);
+        throw ByoAiException(
+          detail != null
+              ? 'Gemini (HTTP 404): $detail'
+              : 'Model or endpoint not found on Gemini (HTTP 404).',
+        );
+      }
+      if (status == 429) {
+        throw const ByoAiException(
+          'Gemini rate limit or quota exceeded (HTTP 429).',
+        );
+      }
+      if (status != null) {
+        final detail = _extractProviderErrorMessage(e.response?.data);
+        throw ByoAiException(
+          detail != null
+              ? 'Gemini error (HTTP $status): $detail'
+              : 'Gemini returned an error (HTTP $status).',
+        );
+      }
+      throw const ByoAiException(
+        'Could not reach Gemini. Check your connection and URL.',
+      );
+    } on ByoAiException {
+      rethrow;
+    } on Object {
+      throw const ByoAiException('Unexpected error while contacting Gemini.');
+    }
+  }
+
   Future<String> _callProvider({
     required ByoAiProvider provider,
     required String baseUrl,
