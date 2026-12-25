@@ -59,7 +59,7 @@ val requireReleaseSigning: Boolean =
 
 android {
     namespace = "app.sellox.android"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -74,7 +74,7 @@ android {
     defaultConfig {
         applicationId = "app.sellox.android"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }

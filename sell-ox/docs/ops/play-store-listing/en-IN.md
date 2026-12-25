@@ -25,9 +25,9 @@ Sell-Ox: Map & AI Marketplace
 ## 2. Short Description (`<= 80` characters)
 
 ```text
-Map-first local marketplace with plot boundaries, fair-price insights & AI MCP
+Nearby marketplace on an interactive map with plot outlines and chat
 ```
-*(Exact length: `78` / `80` characters)*
+*(Exact length: `68` / `80` characters)*
 
 ---
 
