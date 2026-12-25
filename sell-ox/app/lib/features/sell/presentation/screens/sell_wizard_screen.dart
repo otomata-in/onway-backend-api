@@ -1237,6 +1237,78 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
               ),
             ),
           ),
+        if (!draft.isRealEstate) ...<Widget>[
+          const SizedBox(height: SellOxSpacing.md),
+          Builder(
+            builder: (privacyCtx) {
+              final isMl = Localizations.localeOf(privacyCtx).languageCode == 'ml';
+              return Container(
+            padding: const EdgeInsets.all(SellOxSpacing.md),
+            decoration: BoxDecoration(
+              color: ext.surfaceMuted,
+              borderRadius: BorderRadius.circular(SellOxRadius.md),
+              border: Border.all(color: ext.borderSubtle),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Icon(Icons.shield_outlined, size: 18, color: ext.primary),
+                    const SizedBox(width: SellOxSpacing.xs),
+                    Expanded(
+                      child: Text(
+                        isMl
+                            ? 'സ്വകാര്യതയ്ക്കായി ലൊക്കേഷൻ മാറ്റുക (3 കി.മീ വരെ)'
+                            : 'Privacy location shift (up to 3 km)',
+                        style: ext.typography.title,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: SellOxSpacing.xs),
+                Text(
+                  isMl
+                      ? 'വീടിന്റെ കൃത്യമായ വിലാസം മറയ്ക്കാൻ അടുത്തുള്ള പൊതു സ്ഥലത്തേക്ക് (3 കി.മീ വരെ) പിൻ മാറ്റാം.'
+                      : 'Hide your exact home by shifting the public pin up to 3 km to a nearby area. Your true anchor is never saved or shown to buyers.',
+                  style: ext.typography.bodySm.copyWith(color: ext.inkSecondary),
+                ),
+                const SizedBox(height: SellOxSpacing.sm),
+                Wrap(
+                  spacing: SellOxSpacing.xs,
+                  runSpacing: SellOxSpacing.xs,
+                  children: <(int, String)>[
+                    (0, isMl ? 'സാധാരണം (250–600m)' : 'Standard (250–600m)'),
+                    (1000, isMl ? '1 കി.മീ വരെ' : 'Within 1 km'),
+                    (3000, isMl ? '3 കി.മീ വരെ' : 'Within 3 km'),
+                  ].map((option) {
+                    final (radiusM, label) = option;
+                    return ChoiceChip(
+                      label: Text(label),
+                      selected: draft.privacyRadiusM == radiusM,
+                      selectedColor: ext.primarySoft,
+                      onSelected: (_) => notifier.setPrivacyRadius(radiusM),
+                    );
+                  }).toList(growable: false),
+                ),
+                if (draft.privacyRadiusM > 0) ...<Widget>[
+                  const SizedBox(height: SellOxSpacing.sm),
+                  Text(
+                    isMl
+                        ? 'പരമാവധി പരിധി: ${(draft.privacyRadiusM / 1000).toStringAsFixed(0)} കി.മീ · നിലവിലെ മാറ്റം: ${(draft.privacyOffsetMeters / 1000).toStringAsFixed(2)} കി.മീ'
+                        : 'Max radius: ${(draft.privacyRadiusM / 1000).toStringAsFixed(0)} km · Current shift: ${(draft.privacyOffsetMeters / 1000).toStringAsFixed(2)} km',
+                    style: ext.typography.caption.copyWith(
+                      color: ext.inkSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+              );
+            },
+          ),
+        ],
         if (draft.isRealEstate) ...<Widget>[
           const SizedBox(height: SellOxSpacing.md),
           SellBoundaryDrawer(

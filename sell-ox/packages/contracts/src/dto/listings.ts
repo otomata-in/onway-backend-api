@@ -206,6 +206,66 @@ function addEnglishOnlyIssues(
   }
 }
 
+/** Maximum manual privacy pin offset for non-Real-Estate listings (3 km). */
+export const MAX_PRIVACY_OFFSET_METERS = 3000;
+/** Maximum privacy offset allowed for location-fixed real_estate.* listings (600 m). */
+export const MAX_REAL_ESTATE_OFFSET_METERS = 600;
+
+/** Computes great-circle distance in metres between two WGS-84 points. */
+export function geoDistanceMeters(
+  a: { lat: number; lng: number },
+  b: { lat: number; lng: number },
+): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const R = 6371000;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const sinLat = Math.sin(dLat / 2);
+  const sinLng = Math.sin(dLng / 2);
+  const h =
+    sinLat * sinLat +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * sinLng * sinLng;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+function addPrivacyOffsetIssues(
+  body: {
+    categoryKey?: string | undefined;
+    location?: { lat: number; lng: number } | undefined;
+    anchorLocation?: { lat: number; lng: number } | undefined;
+    privacyRadiusM?: number | undefined;
+  },
+  ctx: z.RefinementCtx,
+): void {
+  const isRealEstate = body.categoryKey?.startsWith('real_estate.') ?? false;
+  if (
+    isRealEstate &&
+    body.privacyRadiusM !== undefined &&
+    body.privacyRadiusM > MAX_REAL_ESTATE_OFFSET_METERS
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['privacyRadiusM'],
+      message: `real_estate.* listings cannot shift location beyond ${MAX_REAL_ESTATE_OFFSET_METERS} m`,
+    });
+  }
+  if (body.anchorLocation && body.location) {
+    const distM = geoDistanceMeters(body.anchorLocation, body.location);
+    const maxAllowed = isRealEstate
+      ? MAX_REAL_ESTATE_OFFSET_METERS
+      : MAX_PRIVACY_OFFSET_METERS;
+    if (distM > maxAllowed) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['location'],
+        message: isRealEstate
+          ? `Real estate listing pin must be within ${MAX_REAL_ESTATE_OFFSET_METERS} m of property location`
+          : `Public listing location must be within ${MAX_PRIVACY_OFFSET_METERS / 1000} km of your listing area`,
+      });
+    }
+  }
+}
+
 export const CreateListingDraftBodySchema = z
   .object({
     categoryKey: z.string().regex(CATEGORY_KEY_REGEX),
@@ -218,12 +278,25 @@ export const CreateListingDraftBodySchema = z
     openToExchange: z.boolean().default(false),
     attributes: z.record(z.string(), z.unknown()).default({}),
     location: GeoPointSchema,
+    /**
+     * Stateless seller anchor coordinate used solely for server-side <= 3 km
+     * offset validation. Never persisted in DB or exposed to buyers.
+     */
+    anchorLocation: GeoPointSchema.optional(),
+    /** Optional privacy offset radius in metres (0..3000; <=600 for real_estate.*). */
+    privacyRadiusM: z
+      .number()
+      .int()
+      .min(0)
+      .max(MAX_PRIVACY_OFFSET_METERS)
+      .optional(),
     locationPrecision: LocationPrecisionSchema.default('APPROXIMATE'),
     boundary: GeoPolygonSchema.nullable().optional(),
     localityId: z.string().uuid().optional(),
   })
   .superRefine((body, ctx) => {
     addEnglishOnlyIssues(body, ctx);
+    addPrivacyOffsetIssues(body, ctx);
     if (
       body.categoryKey.startsWith('real_estate.') &&
       body.condition !== undefined &&
@@ -263,6 +336,13 @@ export const UpdateListingBodySchema = z
     openToExchange: z.boolean().optional(),
     attributes: z.record(z.string(), z.unknown()).optional(),
     location: GeoPointSchema.optional(),
+    anchorLocation: GeoPointSchema.optional(),
+    privacyRadiusM: z
+      .number()
+      .int()
+      .min(0)
+      .max(MAX_PRIVACY_OFFSET_METERS)
+      .optional(),
     locationPrecision: LocationPrecisionSchema.optional(),
     boundary: GeoPolygonSchema.nullable().optional(),
     localityId: z.string().uuid().nullable().optional(),
@@ -270,6 +350,7 @@ export const UpdateListingBodySchema = z
   })
   .superRefine((body, ctx) => {
     addEnglishOnlyIssues(body, ctx);
+    addPrivacyOffsetIssues(body, ctx);
     if (
       body.categoryKey?.startsWith('real_estate.') &&
       body.condition !== undefined &&

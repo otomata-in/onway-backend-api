@@ -693,6 +693,82 @@ class SellDraftController extends StateNotifier<SellDraftState> {
     _scheduleLocalSave();
   }
 
+  /// Sets the privacy offset radius (`0`, `1000`, or `3000` m) for
+  /// non-Real-Estate listings. Strictly resets to `0` for `real_estate.*`.
+  void setPrivacyRadius(int radiusM) {
+    if (state.isRealEstate || radiusM <= 0) {
+      final restored = state.anchorLocation ?? state.location;
+      state = state.copyWith(
+        privacyRadiusM: 0,
+        location: restored,
+        clearAnchorLocation: true,
+        dirtyFields: <String>{...state.dirtyFields, 'location'},
+        hasPendingSync: true,
+      );
+      _scheduleLocalSave();
+      return;
+    }
+
+    final clampedRadius = radiusM.clamp(0, kMaxPrivacyOffsetMeters);
+    final anchor = state.anchorLocation ?? state.location;
+    final currentDist = sellLocationDistanceMeters(anchor, state.location);
+    final nextLoc = currentDist > clampedRadius
+        ? clampLocationWithinRadius(
+            anchor: anchor,
+            candidate: state.location,
+            maxMeters: clampedRadius.toDouble(),
+          )
+        : state.location;
+
+    state = state.copyWith(
+      anchorLocation: anchor,
+      privacyRadiusM: clampedRadius,
+      location: nextLoc,
+      locationPrecision: LocationPrecision.approximate,
+      dirtyFields: <String>{
+        ...state.dirtyFields,
+        'location',
+        'locationPrecision',
+      },
+      hasPendingSync: true,
+    );
+    _scheduleLocalSave();
+  }
+
+  /// Shifts the public listing pin toward [candidate], strictly clamped within
+  /// the active privacy radius (`<= 3,000 m`) of [SellDraftState.anchorLocation].
+  void setShiftedLocation(SellLocationPoint candidate) {
+    if (state.isRealEstate) {
+      setLocation(candidate);
+      return;
+    }
+    final anchor = state.anchorLocation ?? state.location;
+    final maxMeters = (state.privacyRadiusM > 0
+            ? state.privacyRadiusM
+            : kMaxPrivacyOffsetMeters)
+        .toDouble();
+    final clamped = clampLocationWithinRadius(
+      anchor: anchor,
+      candidate: candidate,
+      maxMeters: maxMeters,
+    );
+    state = state.copyWith(
+      anchorLocation: anchor,
+      privacyRadiusM: state.privacyRadiusM > 0
+          ? state.privacyRadiusM
+          : kMaxPrivacyOffsetMeters,
+      location: clamped,
+      locationPrecision: LocationPrecision.approximate,
+      dirtyFields: <String>{
+        ...state.dirtyFields,
+        'location',
+        'locationPrecision',
+      },
+      hasPendingSync: true,
+    );
+    _scheduleLocalSave();
+  }
+
   // ---------------------------------------------------------------------------
   // Real-estate interactive boundary drawer (geo_math.dart)
   // ---------------------------------------------------------------------------
@@ -1430,6 +1506,15 @@ class SellDraftController extends StateNotifier<SellDraftState> {
               field: <String, Object?>{
                 'lat': state.location.lat,
                 'lng': state.location.lng,
+              },
+              if (!state.isRealEstate &&
+                  state.privacyRadiusM > 0 &&
+                  state.anchorLocation != null) ...<String, Object?>{
+                'anchorLocation': <String, Object?>{
+                  'lat': state.anchorLocation!.lat,
+                  'lng': state.anchorLocation!.lng,
+                },
+                'privacyRadiusM': state.privacyRadiusM,
               },
             },
           'locationPrecision' => <String, Object?>{

@@ -27,6 +27,37 @@ enum SellWizardStep {
 /// Title the server stores for a draft the seller has not named yet.
 const String kDraftTitlePlaceholder = 'Untitled Draft';
 
+/// Maximum allowed manual privacy pin shift for non-Real-Estate listings (3 km).
+const int kMaxPrivacyOffsetMeters = 3000;
+
+/// Great-circle distance in metres between two [SellLocationPoint] values.
+double sellLocationDistanceMeters(SellLocationPoint a, SellLocationPoint b) {
+  const distance = Distance();
+  return distance.as(LengthUnit.Meter, a.latLng, b.latLng);
+}
+
+/// Clamps [candidate] strictly within [maxMeters] of [anchor].
+/// Returns [candidate] unchanged if already inside the radius.
+SellLocationPoint clampLocationWithinRadius({
+  required SellLocationPoint anchor,
+  required SellLocationPoint candidate,
+  double maxMeters = 3000,
+}) {
+  const distance = Distance();
+  final actualMeters = distance.as(LengthUnit.Meter, anchor.latLng, candidate.latLng);
+  if (actualMeters <= maxMeters) {
+    return candidate;
+  }
+  final bearing = distance.bearing(anchor.latLng, candidate.latLng);
+  final clampedLatLng = distance.offset(anchor.latLng, maxMeters, bearing);
+  return SellLocationPoint(
+    lat: clampedLatLng.latitude,
+    lng: clampedLatLng.longitude,
+    localityLabel: candidate.localityLabel,
+    district: candidate.district,
+  );
+}
+
 /// Lifecycle state for an individual photo inside the Sell Wizard.
 enum SellMediaItemStatus {
   queued,
@@ -325,6 +356,8 @@ class SellDraftState {
       lng: 76.8816,
     ),
     this.locationPrecision = LocationPrecision.approximate,
+    this.anchorLocation,
+    this.privacyRadiusM = 0,
     this.boundaryVertices = const <LatLng>[],
     this.boundaryError,
     this.mediaItems = const <SellMediaItem>[],
@@ -367,6 +400,11 @@ class SellDraftState {
 
   final SellLocationPoint location;
   final LocationPrecision locationPrecision;
+  /// Private seller anchor coordinate used solely to clamp & validate the
+  /// <= 3 km privacy offset for non-Real-Estate listings. Never exposed publicly.
+  final SellLocationPoint? anchorLocation;
+  /// Active privacy offset radius in metres (`0`, `1000`, or `3000`).
+  final int privacyRadiusM;
   final List<LatLng> boundaryVertices;
   final String? boundaryError;
 
@@ -389,6 +427,14 @@ class SellDraftState {
 
   bool get needsConcreteMode => modeKey.isEmpty || modeKey == 'all';
   bool get isRealEstate => modeKey == 'real_estate';
+  /// Non-Real-Estate categories allow sellers to shift the public listing pin
+  /// up to [kMaxPrivacyOffsetMeters] (3 km) for personal safety & privacy.
+  bool get isPrivacyOffsetAllowed => !isRealEstate;
+  double get privacyOffsetMeters {
+    final anchor = anchorLocation;
+    if (anchor == null) return 0;
+    return sellLocationDistanceMeters(anchor, location);
+  }
   bool get isGiveaway => listingType == ListingType.giveaway;
   bool get isCategoryLocked =>
       status == ListingStatus.active || status == ListingStatus.reserved;
@@ -572,6 +618,9 @@ class SellDraftState {
     Map<String, Object?>? attributes,
     SellLocationPoint? location,
     LocationPrecision? locationPrecision,
+    SellLocationPoint? anchorLocation,
+    bool clearAnchorLocation = false,
+    int? privacyRadiusM,
     List<LatLng>? boundaryVertices,
     String? boundaryError,
     bool clearBoundaryError = false,
@@ -611,6 +660,10 @@ class SellDraftState {
       attributes: attributes ?? this.attributes,
       location: location ?? this.location,
       locationPrecision: locationPrecision ?? this.locationPrecision,
+      anchorLocation: clearAnchorLocation
+          ? null
+          : (anchorLocation ?? this.anchorLocation),
+      privacyRadiusM: privacyRadiusM ?? this.privacyRadiusM,
       boundaryVertices: boundaryVertices ?? this.boundaryVertices,
       boundaryError:
           clearBoundaryError ? null : (boundaryError ?? this.boundaryError),
