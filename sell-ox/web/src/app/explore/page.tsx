@@ -822,7 +822,7 @@ export default function ExploreMapPage() {
             type="search"
             value={nlInput}
             onChange={(e) => setNlInput(e.target.value)}
-            placeholder='Try: "automatic petrol SUV under 15 lakh in Kazhakkoottam" or "3bhk flat Kakkanad"'
+            placeholder='Try: "automatic petrol SUV under 15 lakh in Bengaluru" or "3bhk flat Kochi"'
             aria-label="Natural language search query"
             style={{
               flex: '1 1 320px',

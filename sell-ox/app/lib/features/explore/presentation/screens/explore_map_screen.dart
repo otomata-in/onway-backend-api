@@ -18,7 +18,9 @@ import 'package:sellox/core/location/cached_tile_provider.dart';
 import 'package:sellox/core/location/indian_states.dart';
 import 'package:sellox/core/location/location_service.dart';
 import 'package:sellox/core/location/pin_collision_filter.dart';
+import 'package:sellox/core/mode/active_mode_provider.dart';
 import 'package:sellox/core/mode/mode_config_provider.dart';
+import 'package:sellox/core/mode/mode_key.dart';
 import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
@@ -28,6 +30,7 @@ import 'package:sellox/core/widgets/mode_top_bar.dart';
 import 'package:sellox/core/widgets/sx_offline_banner.dart';
 import 'package:sellox/core/widgets/sx_price_pin.dart';
 import 'package:sellox/core/widgets/sx_toast.dart';
+import 'package:sellox/features/deals/application/ai_safe_meet_service.dart';
 import 'package:sellox/features/explore/application/discovery_filter_provider.dart';
 import 'package:sellox/features/explore/application/explore_map_controller.dart';
 import 'package:sellox/features/explore/application/explore_p2_controllers.dart';
@@ -62,44 +65,6 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
   LatLng? _spiderCenter;
   List<ListingCardDto> _spiderItems = const <ListingCardDto>[];
   String? _spiderClusterId;
-
-  static const List<SafeMeetSpotDto> _kFallbackSafeMeetSpots = <SafeMeetSpotDto>[
-    SafeMeetSpotDto(
-      id: 'spot_tvm_technopark',
-      nameEn: 'Technopark Main Gate Police Aid Post',
-      nameMl: 'ടെക്നോപാർക്ക് മെയിൻ ഗേറ്റ് പോലീസ് എയ്ഡ്',
-      spotType: SafeMeetSpotType.policeAid,
-      address: 'NH 66 Bypass, Kazhakkoottam, Thiruvananthapuram',
-      lat: 8.5581,
-      lng: 76.8816,
-      distanceMeters: 350,
-      hasCctv: true,
-      is24Hours: true,
-    ),
-    SafeMeetSpotDto(
-      id: 'spot_tvm_lulu',
-      nameEn: 'Lulu Mall Main Atrium Security Desk',
-      nameMl: 'ലുലു മാൾ മെയിൻ ഗേറ്റ് സെക്യൂരിറ്റി',
-      spotType: SafeMeetSpotType.mall,
-      address: 'Akkulam, Thiruvananthapuram',
-      lat: 8.5227,
-      lng: 76.9001,
-      distanceMeters: 1800,
-      hasCctv: true,
-    ),
-    SafeMeetSpotDto(
-      id: 'spot_tvm_infopark',
-      nameEn: 'Technopark Phase 3 Security Plaza',
-      nameMl: 'ടെക്നോപാർക്ക് ഫേസ് 3 ഗേറ്റ്',
-      spotType: SafeMeetSpotType.techparkGate,
-      address: 'Kulathoor, Kazhakkoottam',
-      lat: 8.5465,
-      lng: 76.8797,
-      distanceMeters: 920,
-      hasCctv: true,
-      is24Hours: true,
-    ),
-  ];
 
   @override
   void initState() {
@@ -560,105 +525,140 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
   }
 
   Future<void> _openSafeMeetSpotSheet(LatLng center, Locale locale) async {
-    var spots = _kFallbackSafeMeetSpots;
-    try {
-      final resp = await ref.read(apiDioProvider).get<Object?>(
-        Endpoints.safeMeetSpots,
-        queryParameters: <String, Object?>{
-          'lat': center.latitude,
-          'lng': center.longitude,
-        },
-      );
-      final raw = resp.data;
-      List<Object?>? list;
-      if (raw is Map<Object?, Object?>) {
-        final data = raw['data'];
-        if (data is List<Object?>) {
-          list = data;
-        } else if (data is Map<Object?, Object?> &&
-            data['spots'] is List<Object?>) {
-          list = data['spots'] as List<Object?>;
-        } else if (raw['spots'] is List<Object?>) {
-          list = raw['spots'] as List<Object?>;
-        }
-      }
-      if (list != null && list.isNotEmpty) {
-        final parsed = list
-            .whereType<Map<Object?, Object?>>()
-            .map((item) {
-              final m = Map<String, Object?>.from(item);
-              final pt = m['point'] ?? m['location'];
-              var lat = (m['lat'] as num?)?.toDouble() ?? center.latitude;
-              var lng = (m['lng'] as num?)?.toDouble() ?? center.longitude;
-              if (pt is Map<Object?, Object?>) {
-                lat = (pt['lat'] as num?)?.toDouble() ?? lat;
-                lng = (pt['lng'] as num?)?.toDouble() ?? lng;
-              }
-              return SafeMeetSpotDto(
-                id: (m['id'] ?? 'spot').toString(),
-                nameEn: (m['nameEn'] ?? m['name'] ?? 'SafeMeetSpot').toString(),
-                nameMl: (m['nameMl'] ?? m['name'] ?? 'സുരക്ഷിത മീറ്റ് സ്പോട്ട്')
-                    .toString(),
-                spotType: SafeMeetSpotType.fromWire(m['spotType'] ?? m['type']),
-                address: (m['address'] ?? m['localityName'] ?? 'Kerala')
-                    .toString(),
-                lat: lat,
-                lng: lng,
-                distanceMeters: (m['distanceMeters'] as num?)?.toInt(),
-                hasCctv: m['hasCctv'] != false,
-                is24Hours: m['is24Hours'] == true,
-              );
-            })
-            .toList(growable: false);
-        if (parsed.isNotEmpty) {
-          spots = parsed;
-        }
-      }
-    } on Object {
-      // Keep curated fallback spots when offline.
-    }
+    final isMl = locale.languageCode == 'ml';
+    // Gate Safe-Meet Spot AI suggestions behind BYO-AI / MCP connection
+    final ok = await ByoAiGate.ensureConfigured(
+      context,
+      ref,
+      featureName: 'Safe Meet Spots',
+    );
+    if (!ok || !mounted) return;
 
-    if (!mounted) return;
+    final locService = ref.read(locationServiceProvider);
+    final targetCenter =
+        _userGpsPosition ?? locService.lastGpsResolution?.position ?? center;
+    final localityHint = locService.lastGpsResolution?.localityLabel;
+
+    List<SafeMeetSpotDto> spots = const <SafeMeetSpotDto>[];
+    String? errorMsg;
+    var loading = true;
+    var fetchStarted = false;
+
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       builder: (sheetCtx) {
-        return DraggableScrollableSheet(
-          expand: false,
-          initialChildSize: 0.72,
-          minChildSize: 0.45,
-          maxChildSize: 0.92,
-          builder: (_, scrollCtrl) => SingleChildScrollView(
-            controller: scrollCtrl,
-            padding: const EdgeInsets.all(SellOxSpacing.md),
-            child: SxSafeMeetSpotPicker(
-              spots: spots,
-              selectedSpotId: _selectedSafeSpotId,
-              locale: locale,
-              onSpotSelected: (spot) {
-                setState(() => _selectedSafeSpotId = spot.id);
-                Navigator.of(sheetCtx).pop();
-                try {
-                  _mapController.move(LatLng(spot.lat, spot.lng), 15);
-                } on Object {
-                  // Ignore if map camera is not yet attached in headless tests.
-                }
-                if (mounted) {
-                  ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..clearSnackBars()
-          ..showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        '${spot.localizedName(locale)} (${spot.spotType.labelFor(locale)})',
-                      ),
-                    ),
-                  );
-                }
-              },
-            ),
-          ),
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            if (!fetchStarted && loading && errorMsg == null && spots.isEmpty) {
+              fetchStarted = true;
+              unawaited(
+                () async {
+                  try {
+                    final fetched = await ref
+                        .read(aiSafeMeetServiceProvider)
+                        .fetchSpots(
+                          center: targetCenter,
+                          localityHint: localityHint,
+                        );
+                    if (!ctx.mounted) return;
+                    setSheetState(() {
+                      spots = fetched;
+                      loading = false;
+                      if (fetched.isEmpty) {
+                        errorMsg = isMl
+                            ? 'ഈ പ്രദേശത്ത് സുരക്ഷിത മീറ്റ് സ്പോട്ടുകൾ കണ്ടെത്താനായില്ല.'
+                            : 'Could not find safe meet spots for this location yet.';
+                      }
+                    });
+                  } on Object catch (e) {
+                    if (!ctx.mounted) return;
+                    setSheetState(() {
+                      loading = false;
+                      errorMsg = e.toString();
+                    });
+                  }
+                }(),
+              );
+            }
+
+            return DraggableScrollableSheet(
+              expand: false,
+              initialChildSize: 0.65,
+              minChildSize: 0.4,
+              maxChildSize: 0.92,
+              builder: (_, scrollCtrl) => SingleChildScrollView(
+                controller: scrollCtrl,
+                padding: const EdgeInsets.all(SellOxSpacing.md),
+                child: loading
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 48),
+                        child: Column(
+                          children: <Widget>[
+                            const CircularProgressIndicator(),
+                            const SizedBox(height: SellOxSpacing.md),
+                            Text(
+                              isMl
+                                  ? 'നിങ്ങളുടെ സ്ഥലത്തിനടുത്തുള്ള സുരക്ഷിത മീറ്റ് സ്പോട്ടുകൾ AI കണ്ടെത്തുന്നു...'
+                                  : 'Finding safe meet spots near your location with AI...',
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      )
+                    : errorMsg != null
+                        ? Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 32),
+                            child: Column(
+                              children: <Widget>[
+                                const Icon(Icons.location_searching_rounded, size: 36),
+                                const SizedBox(height: SellOxSpacing.sm),
+                                Text(errorMsg!, textAlign: TextAlign.center),
+                                const SizedBox(height: SellOxSpacing.md),
+                                FilledButton(
+                                  onPressed: () => setSheetState(() {
+                                    errorMsg = null;
+                                    loading = true;
+                                    fetchStarted = false;
+                                  }),
+                                  child: Text(isMl ? 'വീണ്ടും ശ്രമിക്കുക' : 'Retry'),
+                                ),
+                              ],
+                            ),
+                          )
+                        : SxSafeMeetSpotPicker(
+                            spots: spots,
+                            selectedSpotId: _selectedSafeSpotId,
+                            locale: locale,
+                            onSpotSelected: (spot) {
+                              setState(() => _selectedSafeSpotId = spot.id);
+                              Navigator.of(sheetCtx).pop();
+                              try {
+                                _mapController.move(
+                                  LatLng(spot.lat, spot.lng),
+                                  15,
+                                );
+                              } on Object {
+                                // Ignore if map camera is not yet attached in headless tests.
+                              }
+                              if (mounted) {
+                                ScaffoldMessenger.of(context)
+                                  ..hideCurrentSnackBar()
+                                  ..clearSnackBars()
+                                  ..showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        '${spot.localizedName(locale)} (${spot.spotType.labelFor(locale)})',
+                                      ),
+                                    ),
+                                  );
+                              }
+                            },
+                          ),
+              ),
+            );
+          },
         );
       },
     );
@@ -742,7 +742,13 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
 
     final tileUrl =
         isDark ? bootstrap.mapDarkTileUrl : bootstrap.mapTileUrl;
-    final subCategories = catalog.categoriesForMode(filter.mode.wireKey);
+    final isAllMode = filter.mode == SellOxModeKey.all;
+    final topLevelModes = catalog.enabledModes
+        .where((m) => m.key != SellOxModeKey.all.wireKey)
+        .toList(growable: false);
+    final subCategories = isAllMode
+        ? const <CategorySummary>[]
+        : catalog.categoriesForMode(filter.mode.wireKey);
 
     final collisionResult = PinCollisionFilter.filter<MapPinDto>(
       candidates: mapState.pins
@@ -1134,8 +1140,8 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                     ),
                     child: LinearProgressIndicator(minHeight: 2),
                   ),
-                // Quick filter chips
-                if (subCategories.isNotEmpty)
+                // Generalized category rail in All Items mode, sub-category rail in specific modes
+                if (isAllMode ? topLevelModes.isNotEmpty : subCategories.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: SellOxSpacing.sm),
                     child: SingleChildScrollView(
@@ -1155,7 +1161,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                                 textHeightBehavior:
                                     SellOxTypography.safeTextHeightBehavior,
                               ),
-                              selected: filter.categoryKey == null,
+                              selected: isAllMode || filter.categoryKey == null,
                               selectedColor: ext.primarySoft,
                               materialTapTargetSize:
                                   MaterialTapTargetSize.padded,
@@ -1164,28 +1170,54 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                                   .setCategory(null),
                             ),
                           ),
-                          ...subCategories.take(6).map((cat) {
-                            final isSelected = filter.categoryKey == cat.key;
-                            return Padding(
-                              padding: const EdgeInsets.only(
-                                right: SellOxSpacing.xs,
-                              ),
-                              child: FilterChip(
-                                label: Text(
-                                  cat.localizedName(locale),
-                                  textHeightBehavior:
-                                      SellOxTypography.safeTextHeightBehavior,
+                          if (isAllMode)
+                            ...topLevelModes.map((mode) {
+                              final modeEnum = SellOxModeKey.fromWire(mode.key);
+                              return Padding(
+                                padding: const EdgeInsets.only(
+                                  right: SellOxSpacing.xs,
                                 ),
-                                selected: isSelected,
-                                selectedColor: ext.primarySoft,
-                                materialTapTargetSize:
-                                    MaterialTapTargetSize.padded,
-                                onSelected: (_) => ref
-                                    .read(discoveryFilterProvider.notifier)
-                                    .setCategory(isSelected ? null : cat.key),
-                              ),
-                            );
-                          }),
+                                child: FilterChip(
+                                  label: Text(
+                                    mode.localizedName(locale),
+                                    textHeightBehavior:
+                                        SellOxTypography.safeTextHeightBehavior,
+                                  ),
+                                  selected: false,
+                                  selectedColor: ext.primarySoft,
+                                  materialTapTargetSize:
+                                      MaterialTapTargetSize.padded,
+                                  onSelected: (_) => unawaited(
+                                    ref
+                                        .read(activeModeProvider.notifier)
+                                        .selectMode(modeEnum),
+                                  ),
+                                ),
+                              );
+                            })
+                          else
+                            ...subCategories.take(6).map((cat) {
+                              final isSelected = filter.categoryKey == cat.key;
+                              return Padding(
+                                padding: const EdgeInsets.only(
+                                  right: SellOxSpacing.xs,
+                                ),
+                                child: FilterChip(
+                                  label: Text(
+                                    cat.localizedName(locale),
+                                    textHeightBehavior:
+                                        SellOxTypography.safeTextHeightBehavior,
+                                  ),
+                                  selected: isSelected,
+                                  selectedColor: ext.primarySoft,
+                                  materialTapTargetSize:
+                                      MaterialTapTargetSize.padded,
+                                  onSelected: (_) => ref
+                                      .read(discoveryFilterProvider.notifier)
+                                      .setCategory(isSelected ? null : cat.key),
+                                ),
+                              );
+                            }),
                         ],
                       ),
                     ),

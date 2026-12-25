@@ -2917,7 +2917,7 @@ export default function SellWizardPage() {
               minLength={5}
               maxLength={120}
               required
-              placeholder="e.g. 3 BHK Independent House near Kowdiar or iPhone 15 Pro 256GB"
+              placeholder="e.g. 3 BHK Independent House in Bengaluru or iPhone 15 Pro 256GB"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               style={{

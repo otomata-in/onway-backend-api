@@ -7,8 +7,10 @@ import 'package:sellox/core/ai/byo_ai_gate.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/api/generated/models.dart';
 import 'package:sellox/core/location/location_service.dart';
+import 'package:sellox/core/mode/active_mode_provider.dart';
 import 'package:sellox/core/mode/category_schema_provider.dart';
 import 'package:sellox/core/mode/mode_config_provider.dart';
+import 'package:sellox/core/mode/mode_key.dart';
 import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
@@ -278,7 +280,43 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
                           );
                         }).toList(growable: false),
                       ),
-                      if (subCategories.isNotEmpty) ...<Widget>[
+                      if (filter.mode == SellOxModeKey.all) ...<Widget>[
+                        const SizedBox(height: SellOxSpacing.md),
+                        Text(
+                          isMl
+                              ? 'കൂടുതൽ ഫിൽട്ടറുകൾക്കായി ഒരു വിഭാഗം തിരഞ്ഞെടുക്കുക'
+                              : 'Browse by category',
+                          style: ext.typography.title,
+                        ),
+                        const SizedBox(height: SellOxSpacing.xs),
+                        Wrap(
+                          spacing: SellOxSpacing.xs,
+                          runSpacing: SellOxSpacing.xs,
+                          children: catalog.enabledModes
+                              .where((m) => m.key != SellOxModeKey.all.wireKey)
+                              .map((mode) {
+                            final modeEnum = SellOxModeKey.fromWire(mode.key);
+                            return ActionChip(
+                              key: ValueKey<String>('filter_mode_${mode.key}'),
+                              label: Text(mode.localizedName(locale)),
+                              onPressed: () {
+                                ref
+                                    .read(discoveryFilterProvider.notifier)
+                                    .setListingType(draftType);
+                                ref
+                                    .read(discoveryFilterProvider.notifier)
+                                    .setConditions(draftConds.toList());
+                                unawaited(
+                                  ref
+                                      .read(activeModeProvider.notifier)
+                                      .selectMode(modeEnum),
+                                );
+                                Navigator.of(sheetCtx).pop();
+                              },
+                            );
+                          }).toList(growable: false),
+                        ),
+                      ] else if (subCategories.isNotEmpty) ...<Widget>[
                         const SizedBox(height: SellOxSpacing.md),
                         Text(
                           isMl
@@ -363,7 +401,13 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
     final filter = ref.watch(discoveryFilterProvider);
     final feed = ref.watch(browseFeedControllerProvider);
     final catalog = ref.watch(modeConfigProvider);
-    final subCategories = catalog.categoriesForMode(filter.mode.wireKey);
+    final isAllMode = filter.mode == SellOxModeKey.all;
+    final topLevelModes = catalog.enabledModes
+        .where((m) => m.key != SellOxModeKey.all.wireKey)
+        .toList(growable: false);
+    final subCategories = isAllMode
+        ? const <CategorySummary>[]
+        : catalog.categoriesForMode(filter.mode.wireKey);
 
     final activeChips = _buildActiveChips(filter, catalog, locale);
 
@@ -394,8 +438,8 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
             },
             onNotificationsTap: () => context.push(RoutePaths.notifications),
           ),
-          // Sub-category rail
-          if (subCategories.isNotEmpty)
+          // Generalized category rail in All Items mode, sub-category rail in specific modes
+          if (isAllMode ? topLevelModes.isNotEmpty : subCategories.isNotEmpty)
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(
@@ -412,7 +456,7 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
                         textHeightBehavior:
                             SellOxTypography.safeTextHeightBehavior,
                       ),
-                      selected: filter.categoryKey == null,
+                      selected: isAllMode || filter.categoryKey == null,
                       selectedColor: ext.primarySoft,
                       materialTapTargetSize: MaterialTapTargetSize.padded,
                       onSelected: (_) => ref
@@ -420,25 +464,48 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
                           .setCategory(null),
                     ),
                   ),
-                  ...subCategories.map((cat) {
-                    final selected = filter.categoryKey == cat.key;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: SellOxSpacing.xs),
-                      child: ChoiceChip(
-                        label: Text(
-                          cat.localizedName(locale),
-                          textHeightBehavior:
-                              SellOxTypography.safeTextHeightBehavior,
+                  if (isAllMode)
+                    ...topLevelModes.map((mode) {
+                      final modeEnum = SellOxModeKey.fromWire(mode.key);
+                      return Padding(
+                        padding: const EdgeInsets.only(right: SellOxSpacing.xs),
+                        child: ChoiceChip(
+                          label: Text(
+                            mode.localizedName(locale),
+                            textHeightBehavior:
+                                SellOxTypography.safeTextHeightBehavior,
+                          ),
+                          selected: false,
+                          selectedColor: ext.primarySoft,
+                          materialTapTargetSize: MaterialTapTargetSize.padded,
+                          onSelected: (_) => unawaited(
+                            ref
+                                .read(activeModeProvider.notifier)
+                                .selectMode(modeEnum),
+                          ),
                         ),
-                        selected: selected,
-                        selectedColor: ext.primarySoft,
-                        materialTapTargetSize: MaterialTapTargetSize.padded,
-                        onSelected: (_) => ref
-                            .read(discoveryFilterProvider.notifier)
-                            .setCategory(selected ? null : cat.key),
-                      ),
-                    );
-                  }),
+                      );
+                    })
+                  else
+                    ...subCategories.map((cat) {
+                      final selected = filter.categoryKey == cat.key;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: SellOxSpacing.xs),
+                        child: ChoiceChip(
+                          label: Text(
+                            cat.localizedName(locale),
+                            textHeightBehavior:
+                                SellOxTypography.safeTextHeightBehavior,
+                          ),
+                          selected: selected,
+                          selectedColor: ext.primarySoft,
+                          materialTapTargetSize: MaterialTapTargetSize.padded,
+                          onSelected: (_) => ref
+                              .read(discoveryFilterProvider.notifier)
+                              .setCategory(selected ? null : cat.key),
+                        ),
+                      );
+                    }),
                 ],
               ),
             ),

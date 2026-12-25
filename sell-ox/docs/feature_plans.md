@@ -84,7 +84,7 @@ All 11 Wave 1 tools are now live in `assistant_tool_executor.dart`, `assistant_c
 
 ## Wave 2 ✅ COMPLETED (`2026-12-25`)
 
-All 10 Wave 2 tools are now live in `assistant_tool_executor.dart`, `assistant_controller.dart`, and `assistant_screen.dart` (**36 total live tools**):
+All 11 Wave 2 tools are now live in `assistant_tool_executor.dart`, `assistant_controller.dart`, and `assistant_screen.dart` (**37 total live tools**):
 1. ✅ **`manage_my_listing`** — HITL card (`/pause`, `/renew`, `/duplicate`, `/mark-sold`, `/release-reservation`)
 2. ✅ **`draft_listing`** — HITL card (`POST /v1/listings`)
 3. ✅ **`list_offers`** — Read (`GET /v1/conversations/:id/offers`)
@@ -95,6 +95,7 @@ All 10 Wave 2 tools are now live in `assistant_tool_executor.dart`, `assistant_c
 8. ✅ **`manage_deal_notes`** — Local write (`SharedPreferences` key `deals_notes_v1`)
 9. ✅ **`ask_public_question`** — HITL card (`POST /v1/listings/:id/questions`)
 10. ✅ **`translate_messages`** — On-device `ByoAiService` translation
+11. ✅ **`open_app_screen`** — Instant `GoRouter` deep-link navigation (21 validated screens/tabs)
 
 ### Primary Files Updated
 - `sell-ox/app/lib/features/assistant/application/assistant_tool_executor.dart`

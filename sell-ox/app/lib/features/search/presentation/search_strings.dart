@@ -18,8 +18,8 @@ class SearchStrings {
   final bool isMl;
 
   String get hint => isMl
-      ? 'കഴക്കൂട്ടം 5 സെന്റ്, Activa 55k...'
-      : 'Try "Activa under 55k near Technopark"';
+      ? 'കൊച്ചി 5 സെന്റ്, Activa 55k...'
+      : 'Try "iPhone 14 under 45k in Bengaluru"';
   String get recentSearches => isMl ? 'സമീപകാല തിരയലുകൾ' : 'Recent searches';
   String get clearAll => isMl ? 'എല്ലാം മായ്ക്കുക' : 'Clear all';
   String get nearbyLocalities =>
@@ -49,29 +49,29 @@ class SearchStrings {
   String resultsCount(int count) =>
       isMl ? '$count ഫലങ്ങൾ' : '$count results';
 
-  /// Curated Manglish/Malayalam/English starter queries (`08 §7.2`, `§7.4`).
+  /// Curated pan-India starter queries (`08 §7.2`, `§7.4`).
   List<String> get exampleQueries => const <String>[
-        '2019+ Activa under 55k near Technopark',
-        'Kazhakkoottam 5 cent plot 40L thazhe',
-        '2BHK flat Pattom rent',
-        'വാഷിംഗ് മെഷീൻ',
-        'iPhone 13 under 35k',
+        '2019+ Activa under 55k in Bengaluru',
+        '5 cent plot under 40L in Kochi',
+        '2BHK flat rent in Hyderabad',
+        'iPhone 14 under 45k in Mumbai',
+        'Royal Enfield Classic 350 Delhi',
       ];
 
-  /// Nearby Thiruvananthapuram quick locality chips before typing (`01 §3`).
+  /// Quick Indian metro area chips before typing.
   List<String> get nearbyAreaSuggestions => isMl
       ? const <String>[
-          'കഴക്കൂട്ടം',
-          'ടെക്നോപാർക്ക്',
-          'ശ്രീകാര്യം',
-          'പട്ടം',
-          'കുളത്തൂർ',
+          'കൊച്ചി',
+          'ബെംഗളൂരു',
+          'മുംബൈ',
+          'ഹൈദരാബാദ്',
+          'ഡൽഹി',
         ]
       : const <String>[
-          'Kazhakkoottam',
-          'Technopark',
-          'Sreekaryam',
-          'Pattom',
-          'Kulathoor',
+          'Bengaluru',
+          'Mumbai',
+          'Delhi NCR',
+          'Hyderabad',
+          'Kochi',
         ];
 }

@@ -709,7 +709,6 @@ export class ConfigService {
         )
       ORDER BY
         l.is_service_active DESC,
-        (CASE WHEN LOWER(l.district) = 'thiruvananthapuram' THEN 0 ELSE 1 END) ASC,
         l.launch_phase ASC,
         CASE
           WHEN ${qNorm}::text IS NOT NULL THEN

@@ -1975,7 +1975,7 @@ function DealsContent() {
                         <input
                           type="text"
                           maxLength={160}
-                          placeholder="Enter public landmark (e.g. Technopark Phase-1 Main Gate Security Aid Post)"
+                          placeholder="Enter public landmark (e.g. Metro Station, Mall, or Police Aid Post)"
                           value={customVisitLabel}
                           onChange={(e) => setCustomVisitLabel(e.target.value)}
                           style={{

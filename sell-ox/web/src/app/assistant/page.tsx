@@ -61,9 +61,9 @@ const PROMPT_CHIPS: readonly {
   readonly cityKey: string;
 }[] = [
   {
-    label: '5 cent plot near Kazhakkoottam under 45L',
+    label: '5 cent plot under 45L in Kochi',
     modeKey: 'real_estate',
-    cityKey: 'tvm',
+    cityKey: 'kochi',
   },
   {
     label: 'Compare best-value cars in Kochi',
@@ -111,7 +111,7 @@ export default function InAppAssistantPage() {
   const [hydrated, setHydrated] = useState(false);
 
   const [modeKey, setModeKey] = useState<ModeKey>('all');
-  const [cityKey, setCityKey] = useState<string>('tvm');
+  const [cityKey, setCityKey] = useState<string>('bengaluru');
   const [locale, setLocale] = useState<Language>('en');
   const [chatSessionId, setChatSessionId] = useState<string | undefined>(undefined);
 

@@ -158,14 +158,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 runSpacing: SellOxSpacing.xs,
                 children: (isMl
                         ? const <String>[
-                            'കഴക്കൂട്ടം സ്കൂട്ടർ',
+                            'കൊച്ചി സ്കൂട്ടർ',
                             'വാഷിംഗ് മെഷീൻ',
                             '10 സെന്റ് സ്ഥലം',
                           ]
                         : const <String>[
-                            'Activa under 60k near Technopark',
-                            'iPhone 14 Kazhakkoottam',
-                            '2 BHK rent Pattom',
+                            'Activa under 60k in Bengaluru',
+                            'iPhone 14 under 45k Mumbai',
+                            '2 BHK rent in Kochi',
                           ])
                     .map(
                       (sample) => ActionChip(

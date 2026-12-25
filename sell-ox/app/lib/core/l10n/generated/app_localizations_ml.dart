@@ -127,7 +127,7 @@ class AppLocalizationsMl extends AppLocalizations {
 
   @override
   String get searchPlaceholder =>
-      '\'activa kazhakootam\' അല്ലെങ്കിൽ \'വീട് കഴക്കൂട്ടം\' എന്ന് തിരയുക';
+      '\'iPhone കൊച്ചി\' അല്ലെങ്കിൽ \'വീട് ബെംഗളൂരു\' എന്ന് തിരയുക';
 
   @override
   String get searchThisArea => 'ഈ പ്രദേശത്ത് തിരയുക';
@@ -301,14 +301,16 @@ class AppLocalizationsMl extends AppLocalizations {
   String get onboardingAllowLocation => 'ലൊക്കേഷൻ അനുവദിക്കുക';
 
   @override
-  String get onboardingUseDefaultArea => 'ടെക്നോപാർക്ക് തിരഞ്ഞെടുക്കുക';
+  String get onboardingUseDefaultArea =>
+      'പ്രധാന നഗരം തിരഞ്ഞെടുക്കുക (ബെംഗളൂരു)';
 
   @override
-  String get onboardingLocalitySearchHint => 'സ്ഥലം തിരയുക (ഉദാ: കഴക്കൂട്ടം)';
+  String get onboardingLocalitySearchHint =>
+      'നഗരം അല്ലെങ്കിൽ സ്ഥലം തിരയുക (ഉദാ: കൊച്ചി, ബെംഗളൂരു)';
 
   @override
   String get onboardingLocationDenied =>
-      'ലൊക്കേഷൻ അനുമതി നൽകിയിട്ടില്ല. താഴെ സ്ഥലം തിരഞ്ഞെടുക്കുക അല്ലെങ്കിൽ ടെക്നോപാർക്ക് കാണുക.';
+      'ലൊക്കേഷൻ അനുമതി നൽകിയിട്ടില്ല. താഴെ നഗരം തിരഞ്ഞെടുക്കുക അല്ലെങ്കിൽ തുടരുക.';
 
   @override
   String get onboardingLocationOpenSettings => 'ആപ്പ് സെറ്റിംഗ്സ് തുറക്കുക';
@@ -319,7 +321,7 @@ class AppLocalizationsMl extends AppLocalizations {
 
   @override
   String get onboardingLocationEmpty =>
-      'ഈ സ്ഥലം കണ്ടെത്താനായില്ല. \'കഴക്കൂട്ടം\' എന്ന് തിരയുക അല്ലെങ്കിൽ ടെക്നോപാർക്ക് തിരഞ്ഞെടുക്കുക.';
+      'ഈ സ്ഥലം കണ്ടെത്താനായില്ല. \'ബെംഗളൂരു\', \'മുംബൈ\', അല്ലെങ്കിൽ \'കൊച്ചി\' തിരയുക.';
 
   @override
   String get onboardingModesTitle => 'ഇന്ന് നിങ്ങൾ എന്താണ് തിരയുന്നത്?';

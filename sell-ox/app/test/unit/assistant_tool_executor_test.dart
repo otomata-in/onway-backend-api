@@ -449,7 +449,30 @@ void main() {
       );
       expect(draftId, 'lst_draft_1');
 
-      expect(AssistantToolExecutor.geminiFunctionDeclarations.length, 36);
+      expect(
+        AssistantToolExecutor.resolveAppScreenRoute(screen: 'deals'),
+        '/deals',
+      );
+      expect(
+        AssistantToolExecutor.resolveAppScreenRoute(
+          screen: 'search',
+          query: 'thrissur plot',
+        ),
+        '/search?q=thrissur+plot',
+      );
+      expect(
+        AssistantToolExecutor.resolveAppScreenRoute(
+          screen: 'listing_detail',
+          id: 'lst_123',
+        ),
+        '/listing/lst_123',
+      );
+      expect(
+        AssistantToolExecutor.resolveAppScreenRoute(screen: 'listing_detail'),
+        isNull,
+      );
+
+      expect(AssistantToolExecutor.geminiFunctionDeclarations.length, 37);
     });
   });
 

@@ -5,10 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:sellox/core/ai/byo_ai_gate.dart';
 import 'package:sellox/core/api/dio_providers.dart';
 import 'package:sellox/core/api/endpoints.dart';
 import 'package:sellox/core/api/generated/enums.dart' hide SafeMeetSpotType;
 import 'package:sellox/core/auth/auth_state_provider.dart';
+import 'package:sellox/core/location/location_service.dart';
 import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
@@ -17,6 +19,7 @@ import 'package:sellox/core/utils/inr_formatter.dart';
 import 'package:sellox/core/utils/ist_date_formatter.dart';
 import 'package:sellox/core/widgets/sx_offline_banner.dart';
 import 'package:sellox/core/widgets/sx_safety_nudge_banner.dart';
+import 'package:sellox/features/deals/application/ai_safe_meet_service.dart';
 import 'package:sellox/features/deals/application/chat_thread_controller.dart';
 import 'package:sellox/features/deals/deals_p2_exports.dart';
 import 'package:sellox/features/deals/deals_p3_exports.dart';
@@ -43,32 +46,6 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
   MaskedCallBridgeState _callBridgeState = const MaskedCallBridgeState(
     bridgeNumber: '+918040123456',
   );
-
-  static const List<SafeMeetSpotDto> _kThreadSafeSpots = <SafeMeetSpotDto>[
-    SafeMeetSpotDto(
-      id: 'spot_technopark_gate',
-      nameEn: 'Technopark Main Gate Police Aid Post',
-      nameMl: 'ടെക്നോപാർക്ക് പോലീസ് എയ്ഡ് പോസ്റ്റ്',
-      spotType: SafeMeetSpotType.policeAid,
-      address: 'NH 66 Bypass, Kazhakkoottam',
-      lat: 8.5581,
-      lng: 76.8816,
-      distanceMeters: 400,
-      hasCctv: true,
-      is24Hours: true,
-    ),
-    SafeMeetSpotDto(
-      id: 'spot_lulu_tvm',
-      nameEn: 'Lulu Mall Main Atrium Security Desk',
-      nameMl: 'ലുലു മാൾ സെക്യൂരിറ്റി ഗേറ്റ്',
-      spotType: SafeMeetSpotType.mall,
-      address: 'Akkulam, Thiruvananthapuram',
-      lat: 8.5227,
-      lng: 76.9001,
-      distanceMeters: 1600,
-      hasCctv: true,
-    ),
-  ];
 
   @override
   void initState() {
@@ -475,7 +452,32 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     required Locale locale,
   }) async {
     final isMl = locale.languageCode == 'ml';
-    SafeMeetSpotDto selectedSpot = _kThreadSafeSpots.first;
+    // Gate AI-powered Safe-Meet Spot suggestions behind BYO-AI / MCP connection
+    final ok = await ByoAiGate.ensureConfigured(
+      context,
+      ref,
+      featureName: 'Safe Meet Spots',
+    );
+    if (!ok || !mounted) return;
+
+    final locService = ref.read(locationServiceProvider);
+    var fix = locService.lastGpsResolution ?? locService.lastResolution;
+    if (fix == null) {
+      try {
+        fix = await locService.acquireCurrentFix();
+      } on Object {
+        // Leave null if unavailable.
+      }
+    }
+    if (!mounted) return;
+    final targetCenter = fix?.position ?? kTechnoparkDefaultCenter;
+    final localityHint = fix?.localityLabel;
+
+    List<SafeMeetSpotDto> spots = const <SafeMeetSpotDto>[];
+    SafeMeetSpotDto? selectedSpot;
+    String? errorMsg;
+    var loading = true;
+    var fetchStarted = false;
     final notesCtrl = TextEditingController();
     final scheduledAt = DateTime.now().toUtc().add(const Duration(hours: 24));
 
@@ -486,6 +488,39 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
       builder: (sheetCtx) {
         return StatefulBuilder(
           builder: (ctx, setSheetState) {
+            if (!fetchStarted && loading && errorMsg == null && spots.isEmpty) {
+              fetchStarted = true;
+              unawaited(
+                () async {
+                  try {
+                    final fetched = await ref
+                        .read(aiSafeMeetServiceProvider)
+                        .fetchSpots(
+                          center: targetCenter,
+                          localityHint: localityHint,
+                        );
+                    if (!ctx.mounted) return;
+                    setSheetState(() {
+                      spots = fetched;
+                      selectedSpot = fetched.firstOrNull;
+                      loading = false;
+                      if (fetched.isEmpty) {
+                        errorMsg = isMl
+                            ? 'ഈ പ്രദേശത്ത് സുരക്ഷിത മീറ്റ് സ്പോട്ടുകൾ കണ്ടെത്താനായില്ല.'
+                            : 'Could not find safe meet spots for this location yet.';
+                      }
+                    });
+                  } on Object catch (e) {
+                    if (!ctx.mounted) return;
+                    setSheetState(() {
+                      loading = false;
+                      errorMsg = e.toString();
+                    });
+                  }
+                }(),
+              );
+            }
+
             return DraggableScrollableSheet(
               expand: false,
               initialChildSize: 0.78,
@@ -502,13 +537,48 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    SxSafeMeetSpotPicker(
-                      spots: _kThreadSafeSpots,
-                      selectedSpotId: selectedSpot.id,
-                      locale: locale,
-                      onSpotSelected: (spot) =>
-                          setSheetState(() => selectedSpot = spot),
-                    ),
+                    if (loading)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 36),
+                        child: Column(
+                          children: <Widget>[
+                            const CircularProgressIndicator(),
+                            const SizedBox(height: SellOxSpacing.md),
+                            Text(
+                              isMl
+                                  ? 'നിങ്ങളുടെ സ്ഥലത്തിനടുത്തുള്ള സുരക്ഷിത മീറ്റ് സ്പോട്ടുകൾ AI കണ്ടെത്തുന്നു...'
+                                  : 'Finding safe meet spots near your location with AI...',
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      )
+                    else if (errorMsg != null)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 24),
+                        child: Column(
+                          children: <Widget>[
+                            Text(errorMsg!, textAlign: TextAlign.center),
+                            const SizedBox(height: SellOxSpacing.md),
+                            FilledButton(
+                              onPressed: () => setSheetState(() {
+                                errorMsg = null;
+                                loading = true;
+                                fetchStarted = false;
+                              }),
+                              child: Text(isMl ? 'വീണ്ടും ശ്രമിക്കുക' : 'Retry'),
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      SxSafeMeetSpotPicker(
+                        spots: spots,
+                        selectedSpotId: selectedSpot?.id,
+                        locale: locale,
+                        onSpotSelected: (spot) =>
+                            setSheetState(() => selectedSpot = spot),
+                      ),
                     const SizedBox(height: SellOxSpacing.md),
                     TextField(
                       key: const ValueKey<String>('visit_notes_input'),
@@ -523,17 +593,26 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                     const SizedBox(height: SellOxSpacing.md),
                     FilledButton.icon(
                       key: const ValueKey<String>('visit_propose_submit_btn'),
-                      onPressed: () async {
+                      onPressed: selectedSpot == null
+                          ? null
+                          : () async {
+                        final spot = selectedSpot!;
                         var visitId =
                             'vis_${DateTime.now().millisecondsSinceEpoch}';
                         try {
+                          final isAiSpot = spot.id.startsWith('ai_spot_');
                           final resp = await ref
                               .read(apiDioProvider)
                               .post<Object?>(
                             Endpoints.conversationVisits(widget.conversationId),
                             data: <String, Object?>{
                               'scheduledAt': scheduledAt.toIso8601String(),
-                              'safeMeetSpotId': selectedSpot.id,
+                              if (isAiSpot)
+                                'customLocation': <String, Object?>{
+                                  'label': spot.nameEn,
+                                }
+                              else
+                                'safeMeetSpotId': spot.id,
                               if (notesCtrl.text.trim().isNotEmpty)
                                 'notes': notesCtrl.text.trim(),
                             },
@@ -564,8 +643,8 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                               counterpartyName:
                                   conv?.counterparty.displayName ?? 'Seller',
                               scheduledAt: scheduledAt,
-                              approximateLocalityLabel: selectedSpot.address,
-                              safeMeetSpot: selectedSpot,
+                              approximateLocalityLabel: spot.address,
+                              safeMeetSpot: spot,
                               notes: notesCtrl.text.trim().isEmpty
                                   ? null
                                   : notesCtrl.text.trim(),

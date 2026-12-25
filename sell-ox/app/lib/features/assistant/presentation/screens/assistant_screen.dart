@@ -130,6 +130,27 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final modeTheme = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final state = ref.watch(assistantControllerProvider);
+    ref.listen<String?>(
+      assistantControllerProvider.select((s) => s.pendingNavigationRoute),
+      (prev, next) {
+        if (next == null || next.isEmpty || !mounted) return;
+        ref
+            .read(assistantControllerProvider.notifier)
+            .clearPendingNavigation();
+        final isTabRoot = const <String>{
+          RoutePaths.explore,
+          RoutePaths.browse,
+          RoutePaths.sell,
+          RoutePaths.deals,
+          RoutePaths.me,
+        }.contains(next);
+        if (isTabRoot) {
+          context.go(next);
+        } else {
+          unawaited(context.push(next));
+        }
+      },
+    );
     final byoConnected =
         ref.watch(byoAiConfigProvider).valueOrNull?.isConnected ?? false;
     final mcpConnected = ref

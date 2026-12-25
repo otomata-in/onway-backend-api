@@ -659,19 +659,19 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingUseDefaultArea.
   ///
   /// In en, this message translates to:
-  /// **'Use Technopark (Default Area)'**
+  /// **'Use Default City (Bengaluru)'**
   String get onboardingUseDefaultArea;
 
   /// No description provided for @onboardingLocalitySearchHint.
   ///
   /// In en, this message translates to:
-  /// **'Search area (e.g. Kazhakkoottam)'**
+  /// **'Search city or area (e.g. Bengaluru, Kochi)'**
   String get onboardingLocalitySearchHint;
 
   /// No description provided for @onboardingLocationDenied.
   ///
   /// In en, this message translates to:
-  /// **'Location permission not granted. Pick your neighbourhood below or explore Technopark.'**
+  /// **'Location permission not granted. Pick your city below or continue with default area.'**
   String get onboardingLocationDenied;
 
   /// No description provided for @onboardingLocationOpenSettings.
@@ -689,7 +689,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingLocationEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No matching area found. Try \'Kazhakkoottam\' or use Technopark default.'**
+  /// **'No matching area found. Try \'Bengaluru\', \'Mumbai\', or \'Kochi\'.'**
   String get onboardingLocationEmpty;
 
   /// No description provided for @onboardingModesTitle.
@@ -1319,7 +1319,7 @@ abstract class AppLocalizations {
   /// No description provided for @assistantSuggestionNearby.
   ///
   /// In en, this message translates to:
-  /// **'Find scooters near Kazhakkoottam'**
+  /// **'Find scooters nearby'**
   String get assistantSuggestionNearby;
 
   /// No description provided for @assistantSuggestionFairPrice.

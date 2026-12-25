@@ -356,7 +356,7 @@ class ByoAiService {
       String name,
       Map<String, Object?> args,
     ) onToolCall,
-    int maxSteps = 4,
+    int maxSteps = 10,
     int maxTokens = 1024,
   }) async {
     final config = await loadConfig();
@@ -478,8 +478,45 @@ class ByoAiService {
       });
     }
 
+    // Reached max tool-calling steps: force one final text-only synthesis turn
+    // (no `tools` declared) so the user always gets a grounded answer from the
+    // tool outputs already fetched instead of a hard error.
+    contents.add(<String, Object?>{
+      'role': 'user',
+      'parts': <Map<String, Object?>>[
+        <String, Object?>{
+          'text':
+              'You have reached the tool-calling limit for this turn. '
+              'Summarize the exact tool results returned above clearly and '
+              'concisely for the user. If 0 listings matched the user\'s strict '
+              'filters (such as budget or distance), state that clearly first and '
+              'optionally mention any closest alternatives separately.',
+        },
+      ],
+    });
+    final finalResponse = await _postGeminiRaw(
+      url: url,
+      apiKey: apiKey,
+      data: <String, Object?>{
+        'systemInstruction': <String, Object?>{
+          'parts': <Map<String, String>>[
+            <String, String>{'text': systemPrompt},
+          ],
+        },
+        'contents': contents,
+        'generationConfig': <String, Object?>{
+          'maxOutputTokens': maxTokens,
+          'temperature': 0.2,
+        },
+      },
+    );
+    final finalText = _extractGeminiText(finalResponse).trim();
+    if (finalText.isNotEmpty) {
+      return finalText;
+    }
+
     throw const ByoAiException(
-      'Gemini reached the maximum tool-calling steps without a final answer.',
+      'Gemini returned an empty response after tool calls.',
     );
   }
 

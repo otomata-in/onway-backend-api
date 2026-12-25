@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sellox/core/api/dio_providers.dart';
 import 'package:sellox/core/api/endpoints.dart';
+import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/utils/inr_formatter.dart';
 import 'package:sellox/features/assistant/domain/assistant_models.dart';
 
@@ -895,7 +896,101 @@ class AssistantToolExecutor {
             },
           },
         },
+        // ---- Wave 2: Instant GoRouter Deep-Link Navigation ----
+        <String, Object?>{
+          'name': 'open_app_screen',
+          'description':
+              'Navigate the user directly to a specific Sell-Ox screen inside the app '
+              '(e.g. Explore map, Browse feed, Deals inbox, My Listings, Saved Watchlist, '
+              'Alerts, Referrals, AI Connect, Settings, Search, Listing detail, Deal thread, or Seller profile).',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'required': <String>['screen'],
+            'properties': <String, Object?>{
+              'screen': <String, Object?>{
+                'type': 'STRING',
+                'enum': <String>[
+                  'explore',
+                  'browse',
+                  'sell',
+                  'deals',
+                  'me',
+                  'search',
+                  'search_image',
+                  'compare',
+                  'notifications',
+                  'my_listings',
+                  'referrals',
+                  'saved',
+                  'alerts',
+                  'ai_connect',
+                  'verification',
+                  'settings',
+                  'agent_actions',
+                  'listing_detail',
+                  'deal_thread',
+                  'seller_profile',
+                  'sell_draft',
+                ],
+                'description': 'Canonical destination screen key.',
+              },
+              'id': <String, Object?>{
+                'type': 'STRING',
+                'description':
+                    'Optional UUID required for listing_detail, deal_thread, seller_profile, or sell_draft.',
+              },
+              'query': <String, Object?>{
+                'type': 'STRING',
+                'description':
+                    'Optional search keyword query (used with screen="search").',
+              },
+            },
+          },
+        },
       ];
+
+  /// Resolves a semantic `open_app_screen` tool call to a validated canonical
+  /// `GoRouter` path, or `null` if unknown / missing required `id`.
+  static String? resolveAppScreenRoute({
+    required String screen,
+    String? id,
+    String? query,
+  }) {
+    final trimmedId = id?.trim() ?? '';
+    final trimmedQuery = query?.trim() ?? '';
+    return switch (screen.trim().toLowerCase()) {
+      'explore' => RoutePaths.explore,
+      'browse' => RoutePaths.browse,
+      'sell' => RoutePaths.sell,
+      'deals' => RoutePaths.deals,
+      'me' => RoutePaths.me,
+      'search' => trimmedQuery.isNotEmpty
+          ? '${RoutePaths.search}?q=${Uri.encodeQueryComponent(trimmedQuery)}'
+          : RoutePaths.search,
+      'search_image' => RoutePaths.searchImage,
+      'compare' => trimmedId.isNotEmpty
+          ? RoutePaths.compareWithIds(trimmedId.split(','))
+          : RoutePaths.compare,
+      'notifications' => RoutePaths.notifications,
+      'my_listings' => RoutePaths.meListings,
+      'referrals' => RoutePaths.meReferrals,
+      'saved' => RoutePaths.meSaved,
+      'alerts' => RoutePaths.meAlerts,
+      'ai_connect' => RoutePaths.meAi,
+      'verification' => RoutePaths.meVerification,
+      'settings' => RoutePaths.meSettings,
+      'agent_actions' => RoutePaths.agentActionsInbox,
+      'listing_detail' =>
+        trimmedId.isNotEmpty ? RoutePaths.listingDetail(trimmedId) : null,
+      'deal_thread' =>
+        trimmedId.isNotEmpty ? RoutePaths.dealThread(trimmedId) : null,
+      'seller_profile' =>
+        trimmedId.isNotEmpty ? RoutePaths.sellerProfile(trimmedId) : null,
+      'sell_draft' =>
+        trimmedId.isNotEmpty ? RoutePaths.sellDraft(trimmedId) : null,
+      _ => null,
+    };
+  }
 
   /// Executes a named tool call against the live Sell-Ox REST API.
   Future<AssistantToolExecutionResult> execute(

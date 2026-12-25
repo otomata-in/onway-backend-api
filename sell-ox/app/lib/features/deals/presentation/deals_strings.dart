@@ -73,13 +73,13 @@ class DealsStrings {
               'അതെ, ലഭ്യമാണ്!',
               'എപ്പോൾ കാണാൻ വരാം?',
               'വില അല്പം കുറയ്ക്കാം',
-              'ടെക്നോപാർക്ക് ഗേറ്റിൽ കാണാം',
+              'അടുത്തുള്ള പൊതു സ്ഥലത്ത് കാണാം',
             ]
           : const <String>[
               'Yes, still available!',
               'When would you like to inspect?',
               'Slightly negotiable',
-              'Can meet at Technopark Gate',
+              'Can meet at a public spot nearby',
             ];
     }
     return isMl

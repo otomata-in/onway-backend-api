@@ -83,6 +83,10 @@ class AssistantController extends Notifier<AssistantState> {
     );
   }
 
+  void clearPendingNavigation() {
+    state = state.copyWith(pendingNavigationRoute: null);
+  }
+
   /// Directly applies a single SSE event through [AssistantStateReducer].
   void applyEvent(AssistantSseEvent event) {
     state = AssistantStateReducer.applyEvent(state, event);
@@ -169,6 +173,7 @@ class AssistantController extends Notifier<AssistantState> {
             '- For state-wide (e.g. "across Kerala") or pan-India queries, omit lat/lng/radiusKm and fetch a higher limit (e.g. 20), then filter accurately by district/state.',
             '- Sort enum values MUST be lowercase: relevance, nearest, newest, price_asc, price_desc, best_value, most_saved.',
             '- Never return unrelated items if no listings match the user\'s request.',
+            '- Stop retrying search_listings when 0 listings match a strict price/distance filter (at most 1 retry e.g. broadening radius or checking without q). Clearly state that 0 items matched the exact filter, and optionally list the closest priced alternatives clearly labeled as above budget.',
             '',
             'LIVE USER CONTEXT:',
             '- User: ${liveCtx.userDisplayName ?? 'Guest'}${liveCtx.userVerified ? ' (Verified)' : ''}',
@@ -958,6 +963,35 @@ class AssistantController extends Notifier<AssistantState> {
                       'translation': translated,
                     };
                   }
+                  if (name == 'open_app_screen') {
+                    final screen = (args['screen'] ?? '').toString().trim();
+                    final id = args['id']?.toString();
+                    final query = args['query']?.toString();
+                    final route = AssistantToolExecutor.resolveAppScreenRoute(
+                      screen: screen,
+                      id: id,
+                      query: query,
+                    );
+                    if (route == null) {
+                      return <String, Object?>{
+                        'error': 'Unknown screen or missing required id for "$screen"',
+                      };
+                    }
+                    state = AssistantStateReducer.applyEvent(
+                      state,
+                      AssistantToolCallEvent(
+                        callId: cid,
+                        tool: name,
+                        status: AssistantToolCallStatus.succeeded,
+                        summary: 'Opening $route',
+                      ),
+                    );
+                    state = state.copyWith(pendingNavigationRoute: route);
+                    return <String, Object?>{
+                      'status': 'NAVIGATING',
+                      'route': route,
+                    };
+                  }
                   if (name == 'extract_seller_contacts') {
                     state = AssistantStateReducer.applyEvent(
                       state,
@@ -1277,15 +1311,17 @@ class AssistantController extends Notifier<AssistantState> {
           ),
         );
       } on ByoAiException catch (e) {
-        state = AssistantStateReducer.applyEvent(
-          state,
-          AssistantToolCallEvent(
-            callId: toolCallId,
-            tool: 'search_listings',
-            status: AssistantToolCallStatus.failed,
-            summary: e.message,
-          ),
-        );
+        if (byoConfig.provider != ByoAiProvider.gemini) {
+          state = AssistantStateReducer.applyEvent(
+            state,
+            AssistantToolCallEvent(
+              callId: toolCallId,
+              tool: 'search_listings',
+              status: AssistantToolCallStatus.failed,
+              summary: e.message,
+            ),
+          );
+        }
         state = AssistantStateReducer.applyEvent(
           state,
           AssistantErrorEvent(

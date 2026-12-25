@@ -85,7 +85,7 @@ function buildCurlExample(path: string, method: string): string {
   const baseUrl = 'https://api.onwaymarket.in';
   if (path === '/public/v1/listings' && method === 'GET') {
     return [
-      `curl -sS "${baseUrl}/public/v1/listings?mode=motors&district=Thiruvananthapuram&limit=10" \\`,
+      `curl -sS "${baseUrl}/public/v1/listings?mode=motors&district=Bengaluru%20Urban&limit=10" \\`,
       `  -H "${PUBLIC_API_KEY_HEADER}: ${PUBLIC_API_KEY_PREFIX_SANDBOX}demo01_replace_with_sandbox_key"`,
     ].join('\n');
   }

@@ -202,13 +202,30 @@ export class BatchListingDraftService {
       const resolvedLoc = item.localityId
         ? localityMap.get(item.localityId)
         : undefined;
-      const isKochiCoords = item.location.lat >= 9.75 && item.location.lat <= 10.3;
+      const isKochiCoords =
+        item.location.lat >= 9.75 &&
+        item.location.lat <= 10.3 &&
+        item.location.lng >= 76.1 &&
+        item.location.lng <= 76.6;
+      const isTvmCoords =
+        item.location.lat >= 8.3 &&
+        item.location.lat <= 8.85 &&
+        item.location.lng >= 76.7 &&
+        item.location.lng <= 77.2;
       const localityName =
         resolvedLoc?.nameEn ??
-        (isKochiCoords ? 'Kochi' : 'Thiruvananthapuram');
+        (isKochiCoords
+          ? 'Kochi'
+          : isTvmCoords
+            ? 'Thiruvananthapuram'
+            : 'Selected Location');
       const district =
         resolvedLoc?.district ??
-        (isKochiCoords ? 'Ernakulam' : 'Thiruvananthapuram');
+        (isKochiCoords
+          ? 'Ernakulam'
+          : isTvmCoords
+            ? 'Thiruvananthapuram'
+            : 'India');
 
       try {
         const res = await this.domainService.createDraft(

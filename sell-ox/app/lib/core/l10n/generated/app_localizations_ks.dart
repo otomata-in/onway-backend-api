@@ -296,14 +296,15 @@ class AppLocalizationsKs extends AppLocalizations {
   String get onboardingAllowLocation => 'Allow Location';
 
   @override
-  String get onboardingUseDefaultArea => 'Use Technopark (Default Area)';
+  String get onboardingUseDefaultArea => 'Use Default City (Bengaluru)';
 
   @override
-  String get onboardingLocalitySearchHint => 'Search area (e.g. Kazhakkoottam)';
+  String get onboardingLocalitySearchHint =>
+      'Search city or area (e.g. Bengaluru, Kochi)';
 
   @override
   String get onboardingLocationDenied =>
-      'Location permission not granted. Pick your neighbourhood below or explore Technopark.';
+      'Location permission not granted. Pick your city below or continue with default area.';
 
   @override
   String get onboardingLocationOpenSettings => 'Open App Settings';
@@ -313,7 +314,7 @@ class AppLocalizationsKs extends AppLocalizations {
 
   @override
   String get onboardingLocationEmpty =>
-      'No matching area found. Try \'Kazhakkoottam\' or use Technopark default.';
+      'No matching area found. Try \'Bengaluru\', \'Mumbai\', or \'Kochi\'.';
 
   @override
   String get onboardingModesTitle => 'What are you looking for today?';
@@ -702,7 +703,7 @@ class AppLocalizationsKs extends AppLocalizations {
       'Hi! I can search nearby listings, check fair prices, or set alerts for you.';
 
   @override
-  String get assistantSuggestionNearby => 'Find scooters near Kazhakkoottam';
+  String get assistantSuggestionNearby => 'Find scooters nearby';
 
   @override
   String get assistantSuggestionFairPrice => 'Is this price fair?';

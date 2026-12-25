@@ -441,6 +441,7 @@ class AssistantState {
     this.isStreaming = false,
     this.errorMessage,
     this.errorRetryable = false,
+    this.pendingNavigationRoute,
   });
 
   final String? sessionId;
@@ -455,6 +456,7 @@ class AssistantState {
   final bool isStreaming;
   final String? errorMessage;
   final bool errorRetryable;
+  final String? pendingNavigationRoute;
 
   bool get hasListingScope =>
       scopedListingId != null && scopedListingId!.trim().isNotEmpty;
@@ -472,6 +474,7 @@ class AssistantState {
     bool? isStreaming,
     Object? errorMessage = _sentinel,
     bool? errorRetryable,
+    Object? pendingNavigationRoute = _sentinel,
   }) {
     return AssistantState(
       sessionId: identical(sessionId, _sentinel)
@@ -500,6 +503,9 @@ class AssistantState {
           ? this.errorMessage
           : errorMessage as String?,
       errorRetryable: errorRetryable ?? this.errorRetryable,
+      pendingNavigationRoute: identical(pendingNavigationRoute, _sentinel)
+          ? this.pendingNavigationRoute
+          : pendingNavigationRoute as String?,
     );
   }
 }

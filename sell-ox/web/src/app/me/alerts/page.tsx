@@ -61,7 +61,7 @@ export default function SavedSearchesAlertsPage() {
   const [name, setName] = useState('');
   const [modeKey, setModeKey] = useState<ModeKey>('real_estate');
   const [queryText, setQueryText] = useState('');
-  const [cityKey, setCityKey] = useState<string>('tvm');
+  const [cityKey, setCityKey] = useState<string>('bengaluru');
   const [radiusKm, setRadiusKm] = useState<number>(10);
   const [alertFrequency, setAlertFrequency] = useState<AlertFrequency>('INSTANT');
   const [creating, setCreating] = useState(false);
@@ -253,7 +253,7 @@ export default function SavedSearchesAlertsPage() {
             Saved Searches &amp; Alerts ({alerts.length})
           </h1>
           <p style={{ margin: '4px 0 0', color: '#475569', fontSize: '14px' }}>
-            Geo-fenced alerts across Thiruvananthapuram, Kochi, Kozhikode, Thrissur, Coimbatore &amp; Bengaluru (25 Free / 100 Pro).
+            Geo-fenced alerts across India — Bengaluru, Mumbai, Delhi NCR, Hyderabad, Chennai, Kochi &amp; more (25 Free / 100 Pro).
           </p>
         </div>
 
@@ -339,7 +339,7 @@ export default function SavedSearchesAlertsPage() {
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Kazhakkoottam Residential Plots"
+              placeholder="e.g. Bengaluru Residential Plots"
               maxLength={80}
               style={{
                 padding: '9px 11px',
