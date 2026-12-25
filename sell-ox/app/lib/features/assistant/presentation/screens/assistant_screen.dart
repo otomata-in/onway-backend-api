@@ -803,6 +803,13 @@ class _InlineHitlCard extends StatelessWidget {
       'send_offer' => strings.sendOfferLabel,
       'ask_seller_question' => strings.askSellerLabel,
       'send_enquiry' => 'Send Seller Enquiry',
+      'archive_deals' => 'Archive Deals',
+      'redeem_free_boost' => 'Activate 5-Day Free Boost',
+      'schedule_visit' => 'Schedule Visit',
+      'manage_my_listing' => 'Manage Listing',
+      'draft_listing' => 'Create Draft Listing',
+      'respond_offer' => 'Respond to Offer',
+      'ask_public_question' => 'Post Public Question',
       _ => confirm.kind,
     };
 

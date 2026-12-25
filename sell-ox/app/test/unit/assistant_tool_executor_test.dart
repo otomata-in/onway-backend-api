@@ -186,6 +186,271 @@ void main() {
         ),
       ).called(1);
     });
+
+    test('Wave 1 manage_watchlist, redeemFreeBoostNow & extractSellerContacts',
+        () async {
+      // manage_watchlist add
+      when(() => mockDio.post<Object?>(Endpoints.watchlistItem('lst_42')))
+          .thenAnswer(
+        (_) async => Response<Object?>(
+          requestOptions: RequestOptions(path: Endpoints.watchlistItem('lst_42')),
+          statusCode: 200,
+        ),
+      );
+      final wlRes = await executor.execute(
+        'manage_watchlist',
+        <String, Object?>{'action': 'add', 'listingId': 'lst_42'},
+      );
+      expect(wlRes.summary, 'Added to watchlist');
+
+      // redeemFreeBoostNow
+      when(
+        () => mockDio.post<Object?>(
+          Endpoints.boostsRedeemReferral,
+          data: <String, Object?>{'listingId': 'lst_owned_1'},
+          options: any(named: 'options'),
+        ),
+      ).thenAnswer(
+        (_) async => Response<Object?>(
+          requestOptions: RequestOptions(path: Endpoints.boostsRedeemReferral),
+          statusCode: 201,
+        ),
+      );
+      await executor.redeemFreeBoostNow(listingId: 'lst_owned_1');
+      verify(
+        () => mockDio.post<Object?>(
+          Endpoints.boostsRedeemReferral,
+          data: <String, Object?>{'listingId': 'lst_owned_1'},
+          options: any(named: 'options'),
+        ),
+      ).called(1);
+
+      // extractSellerContacts
+      when(
+        () => mockDio.get<dynamic>(
+          Endpoints.conversations,
+          queryParameters: any(named: 'queryParameters'),
+        ),
+      ).thenAnswer(
+        (_) async => Response<dynamic>(
+          requestOptions: RequestOptions(path: Endpoints.conversations),
+          statusCode: 200,
+          data: <String, Object?>{
+            'data': <Map<String, Object?>>[
+              <String, Object?>{
+                'id': 'conv_1',
+                'status': 'OPEN',
+                'listing': <String, Object?>{
+                  'id': 'lst_1',
+                  'title': 'iPhone 14',
+                  'priceInr': 43500,
+                },
+              },
+            ],
+          },
+        ),
+      );
+      when(
+        () => mockDio.get<dynamic>(
+          Endpoints.conversationMessages('conv_1'),
+          queryParameters: any(named: 'queryParameters'),
+        ),
+      ).thenAnswer(
+        (_) async => Response<dynamic>(
+          requestOptions:
+              RequestOptions(path: Endpoints.conversationMessages('conv_1')),
+          statusCode: 200,
+          data: <String, Object?>{
+            'data': <Map<String, Object?>>[
+              <String, Object?>{
+                'id': 'm1',
+                'senderId': 'me',
+                'body': 'My number is 9999911111',
+              },
+              <String, Object?>{
+                'id': 'm2',
+                'senderId': 'seller_1',
+                'body': 'Sure call me at +91 98765 43210 or wa.me/919876543210',
+              },
+            ],
+          },
+        ),
+      );
+      final contactsRes =
+          await executor.extractSellerContacts(myUserId: 'me');
+      expect(contactsRes.payload['count'], 1);
+      final list = contactsRes.payload['contactsFound']! as List<Map<String, Object?>>;
+      expect(list.first['contacts'], contains('+91 98765 43210'));
+      expect(list.first['contacts'], contains('wa.me/919876543210'));
+    });
+
+    test('Wave 2 list_offers, mark_deal_read, get_seller_profile, get_market_heatmap & HITL actions',
+        () async {
+      // list_offers
+      when(() => mockDio.get<dynamic>(Endpoints.conversationOffers('conv_7')))
+          .thenAnswer(
+        (_) async => Response<dynamic>(
+          requestOptions: RequestOptions(path: Endpoints.conversationOffers('conv_7')),
+          statusCode: 200,
+          data: <String, Object?>{
+            'data': <Map<String, Object?>>[
+              <String, Object?>{'id': 'off_1', 'amountInr': 41000, 'status': 'PENDING'},
+            ],
+          },
+        ),
+      );
+      final offersRes = await executor.execute(
+        'list_offers',
+        <String, Object?>{'conversationId': 'conv_7'},
+      );
+      expect(offersRes.payload['count'], 1);
+      expect(offersRes.summary, '1 offer(s)');
+
+      // mark_deal_read
+      when(() => mockDio.post<Object?>(Endpoints.conversationRead('conv_7')))
+          .thenAnswer(
+        (_) async => Response<Object?>(
+          requestOptions: RequestOptions(path: Endpoints.conversationRead('conv_7')),
+          statusCode: 200,
+        ),
+      );
+      final readRes = await executor.execute(
+        'mark_deal_read',
+        <String, Object?>{'conversationIds': <String>['conv_7']},
+      );
+      expect(readRes.payload['markedReadCount'], 1);
+
+      // get_market_heatmap
+      when(
+        () => mockDio.get<dynamic>(
+          Endpoints.mapHeatmap,
+          queryParameters: any(named: 'queryParameters'),
+        ),
+      ).thenAnswer(
+        (_) async => Response<dynamic>(
+          requestOptions: RequestOptions(path: Endpoints.mapHeatmap),
+          statusCode: 200,
+          data: <String, Object?>{
+            'data': <Map<String, Object?>>[
+              <String, Object?>{'cellId': 'h3_1', 'medianInr': 750000, 'sampleCount': 5},
+            ],
+          },
+        ),
+      );
+      final hmRes = await executor.execute(
+        'get_market_heatmap',
+        <String, Object?>{
+          'bbox': '76.1,9.8,76.5,10.2',
+          'categoryKey': 'real_estate.land',
+          'metric': 'PRICE_PER_UNIT',
+        },
+      );
+      expect(hmRes.summary, '1 heatmap cell(s)');
+
+      // get_seller_profile
+      when(() => mockDio.get<dynamic>(Endpoints.user('usr_1'))).thenAnswer(
+        (_) async => Response<dynamic>(
+          requestOptions: RequestOptions(path: Endpoints.user('usr_1')),
+          statusCode: 200,
+          data: <String, Object?>{'data': <String, Object?>{'id': 'usr_1', 'displayName': 'Arun'}},
+        ),
+      );
+      when(() => mockDio.get<dynamic>(Endpoints.userReviews('usr_1'))).thenAnswer(
+        (_) async => Response<dynamic>(
+          requestOptions: RequestOptions(path: Endpoints.userReviews('usr_1')),
+          statusCode: 200,
+          data: <String, Object?>{'data': <Object?>[]},
+        ),
+      );
+      final profRes = await executor.execute(
+        'get_seller_profile',
+        <String, Object?>{'userId': 'usr_1'},
+      );
+      expect(profRes.summary, 'Seller profile loaded');
+
+      // respondOfferNow (counter)
+      when(
+        () => mockDio.post<Object?>(
+          Endpoints.offerCounter('off_1'),
+          data: <String, Object?>{'amountInr': 43000, 'note': 'Best final price'},
+          options: any(named: 'options'),
+        ),
+      ).thenAnswer(
+        (_) async => Response<Object?>(
+          requestOptions: RequestOptions(path: Endpoints.offerCounter('off_1')),
+          statusCode: 200,
+        ),
+      );
+      await executor.respondOfferNow(
+        offerId: 'off_1',
+        action: 'counter',
+        amountInr: 43000,
+        note: 'Best final price',
+      );
+
+      // askPublicQuestionNow
+      when(
+        () => mockDio.post<Object?>(
+          Endpoints.listingQuestions('lst_9'),
+          data: <String, Object?>{'body': 'Is original charger included?', 'isAnonymous': false},
+          options: any(named: 'options'),
+        ),
+      ).thenAnswer(
+        (_) async => Response<Object?>(
+          requestOptions: RequestOptions(path: Endpoints.listingQuestions('lst_9')),
+          statusCode: 201,
+        ),
+      );
+      await executor.askPublicQuestionNow(
+        listingId: 'lst_9',
+        body: 'Is original charger included?',
+      );
+
+      // manageMyListingNow (pause)
+      when(
+        () => mockDio.post<Object?>(
+          Endpoints.listingPause('lst_owned_2'),
+          options: any(named: 'options'),
+        ),
+      ).thenAnswer(
+        (_) async => Response<Object?>(
+          requestOptions: RequestOptions(path: Endpoints.listingPause('lst_owned_2')),
+          statusCode: 200,
+        ),
+      );
+      await executor.manageMyListingNow(
+        listingId: 'lst_owned_2',
+        action: 'pause',
+      );
+
+      // draftListingNow
+      when(
+        () => mockDio.post<Object?>(
+          Endpoints.listings,
+          data: any(named: 'data'),
+          options: any(named: 'options'),
+        ),
+      ).thenAnswer(
+        (_) async => Response<Object?>(
+          requestOptions: RequestOptions(path: Endpoints.listings),
+          statusCode: 201,
+          data: <String, Object?>{'data': <String, Object?>{'id': 'lst_draft_1'}},
+        ),
+      );
+      final draftId = await executor.draftListingNow(
+        draftPayload: <String, Object?>{
+          'categoryKey': 'gadgets.mobile',
+          'listingType': 'SALE',
+          'title': 'OnePlus 12 256GB',
+          'priceInr': 46000,
+          'location': <String, Object?>{'lat': 10.52, 'lng': 76.21},
+          'locationPrecision': 'APPROXIMATE',
+        },
+      );
+      expect(draftId, 'lst_draft_1');
+
+      expect(AssistantToolExecutor.geminiFunctionDeclarations.length, 36);
+    });
   });
 
   group('ByoAiService.generateToolAwareReply', () {

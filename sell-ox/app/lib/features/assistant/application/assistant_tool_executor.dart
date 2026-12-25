@@ -398,6 +398,503 @@ class AssistantToolExecutor {
             },
           },
         },
+        // ---- Wave 1: Buyer Watchlist, Saved Searches & Follow-Up ----
+        <String, Object?>{
+          'name': 'manage_watchlist',
+          'description':
+              'List saved/watched listings ("list"), watch a listing ("add"), or unwatch ("remove").',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'required': <String>['action'],
+            'properties': <String, Object?>{
+              'action': <String, Object?>{
+                'type': 'STRING',
+                'enum': <String>['list', 'add', 'remove'],
+                'description': 'Action to perform on the watchlist.',
+              },
+              'listingId': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Listing UUID id (required for add/remove).',
+              },
+            },
+          },
+        },
+        <String, Object?>{
+          'name': 'manage_saved_search',
+          'description':
+              'List saved search alerts ("list"), create a new alert ("create"), or delete one ("delete").',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'required': <String>['action'],
+            'properties': <String, Object?>{
+              'action': <String, Object?>{
+                'type': 'STRING',
+                'enum': <String>['list', 'create', 'delete'],
+              },
+              'savedSearchId': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Saved search UUID (required for delete).',
+              },
+              'name': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Short name for the alert (required for create).',
+              },
+              'modeKey': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Mode key (all, real_estate, motors, gadgets, appliances, etc.).',
+              },
+              'categoryKey': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Optional category key (e.g. real_estate.land, gadgets.mobile).',
+              },
+              'queryText': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Optional search text query.',
+              },
+              'priceMax': <String, Object?>{
+                'type': 'INTEGER',
+                'description': 'Optional max price in INR saved in filtersJson.',
+              },
+              'lat': <String, Object?>{
+                'type': 'NUMBER',
+                'description': 'Optional center latitude (must pair with lng and radiusKm).',
+              },
+              'lng': <String, Object?>{
+                'type': 'NUMBER',
+                'description': 'Optional center longitude.',
+              },
+              'radiusKm': <String, Object?>{
+                'type': 'NUMBER',
+                'description': 'Optional alert radius in km (1 to 100).',
+              },
+              'alertFrequency': <String, Object?>{
+                'type': 'STRING',
+                'enum': <String>['INSTANT', 'DAILY'],
+                'description': 'Notification frequency (default INSTANT).',
+              },
+            },
+          },
+        },
+        <String, Object?>{
+          'name': 'follow_up_stale_deals',
+          'description':
+              'Queue polite HITL follow-up enquiry cards for one or more existing non-replied conversations. '
+              'Always call analyze_deals first to find matching conversationIds and listingIds.',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'required': <String>['targets'],
+            'properties': <String, Object?>{
+              'targets': <String, Object?>{
+                'type': 'ARRAY',
+                'items': <String, Object?>{
+                  'type': 'OBJECT',
+                  'required': <String>['listingId', 'listingTitle', 'message'],
+                  'properties': <String, Object?>{
+                    'listingId': <String, Object?>{'type': 'STRING'},
+                    'listingTitle': <String, Object?>{'type': 'STRING'},
+                    'message': <String, Object?>{'type': 'STRING'},
+                  },
+                },
+                'description': 'List of follow-ups to queue for user approval.',
+              },
+            },
+          },
+        },
+        <String, Object?>{
+          'name': 'archive_deals',
+          'description':
+              'Queue a Human-in-the-Loop (HITL) approval card to archive or unarchive one or more deal conversations.',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'required': <String>['conversationIds'],
+            'properties': <String, Object?>{
+              'conversationIds': <String, Object?>{
+                'type': 'ARRAY',
+                'items': <String, Object?>{'type': 'STRING'},
+                'description': 'Conversation UUIDs to archive/unarchive.',
+              },
+              'archived': <String, Object?>{
+                'type': 'BOOLEAN',
+                'description': 'True to archive (default), false to unarchive.',
+              },
+              'summary': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Short human-readable summary for the approval card.',
+              },
+            },
+          },
+        },
+        // ---- Wave 1: Seller Lifecycle & Growth ----
+        <String, Object?>{
+          'name': 'list_my_listings',
+          'description':
+              'List the authenticated user\'s own Sell-Ox listings filtered by optional status '
+              '(ACTIVE, DRAFT, PAUSED, RESERVED, SOLD, EXPIRED, PENDING_REVIEW).',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'properties': <String, Object?>{
+              'status': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Optional status filter.',
+              },
+              'limit': <String, Object?>{
+                'type': 'INTEGER',
+                'description': 'Max listings to return (1 to 30, default 20).',
+              },
+            },
+          },
+        },
+        <String, Object?>{
+          'name': 'get_my_listing_analytics',
+          'description':
+              'Fetch seller funnel analytics (GET /v1/me/analytics) or analytics for one specific owned listingId.',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'properties': <String, Object?>{
+              'listingId': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Optional listing UUID to inspect a single ad.',
+              },
+              'window': <String, Object?>{
+                'type': 'STRING',
+                'enum': <String>['7d', '30d', '90d'],
+                'description': 'Time window for account analytics (default 30d).',
+              },
+            },
+          },
+        },
+        <String, Object?>{
+          'name': 'get_referral_status',
+          'description':
+              'Fetch the user\'s referral code, qualified referrals count, monthly ad quota, '
+              'and available free 5-day ad boost credits.',
+          'parameters': <String, Object?>{'type': 'OBJECT'},
+        },
+        <String, Object?>{
+          'name': 'redeem_free_boost',
+          'description':
+              'Queue a HITL approval card to redeem 1 free 5-day referral boost credit on an owned ACTIVE listing. '
+              'Call list_my_listings and get_referral_status first.',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'required': <String>['listingId', 'listingTitle'],
+            'properties': <String, Object?>{
+              'listingId': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Owned ACTIVE listing UUID.',
+              },
+              'listingTitle': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Listing title for the approval card.',
+              },
+            },
+          },
+        },
+        // ---- Wave 1: Contacts & Real-World Closing ----
+        <String, Object?>{
+          'name': 'extract_seller_contacts',
+          'description':
+              'Scan all open deal message histories and extract any phone numbers or WhatsApp links '
+              'shared by sellers/counterparties.',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'properties': <String, Object?>{
+              'limit': <String, Object?>{
+                'type': 'INTEGER',
+                'description': 'Max conversations to scan (1 to 30, default 20).',
+              },
+            },
+          },
+        },
+        <String, Object?>{
+          'name': 'find_safe_meet_spots',
+          'description':
+              'Find curated public SafeMeetSpots (police aid posts, metro stations, malls, techparks) '
+              'near a lat/lng coordinate.',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'required': <String>['lat', 'lng'],
+            'properties': <String, Object?>{
+              'lat': <String, Object?>{'type': 'NUMBER'},
+              'lng': <String, Object?>{'type': 'NUMBER'},
+              'radiusKm': <String, Object?>{
+                'type': 'NUMBER',
+                'description': 'Optional search radius in km (default 10).',
+              },
+            },
+          },
+        },
+        <String, Object?>{
+          'name': 'schedule_visit',
+          'description':
+              'Queue a HITL approval card to propose an in-person visit in an existing deal conversation. '
+              'Requires scheduledAt (ISO-8601 UTC datetime) and either safeMeetSpotId or customLocationLabel.',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'required': <String>['conversationId', 'listingTitle', 'scheduledAt'],
+            'properties': <String, Object?>{
+              'conversationId': <String, Object?>{'type': 'STRING'},
+              'listingTitle': <String, Object?>{'type': 'STRING'},
+              'scheduledAt': <String, Object?>{
+                'type': 'STRING',
+                'description': 'ISO-8601 UTC timestamp e.g. 2026-12-26T11:30:00.000Z.',
+              },
+              'safeMeetSpotId': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Optional SafeMeetSpot UUID from find_safe_meet_spots.',
+              },
+              'safeMeetSpotName': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Display name of the safe-meet spot for the approval card.',
+              },
+              'customLocationLabel': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Optional custom landmark label if no safeMeetSpotId is used.',
+              },
+              'notes': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Optional note for the seller.',
+              },
+            },
+          },
+        },
+        // ---- Wave 2: Seller Lifecycle Mutations & Drafts ----
+        <String, Object?>{
+          'name': 'manage_my_listing',
+          'description':
+              'Queue a HITL approval card to manage one of the user\'s own listings: '
+              'pause, renew, duplicate, mark_sold, or release_reservation. '
+              'Always call list_my_listings first to get exact listingId and title.',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'required': <String>['listingId', 'listingTitle', 'action'],
+            'properties': <String, Object?>{
+              'listingId': <String, Object?>{'type': 'STRING'},
+              'listingTitle': <String, Object?>{'type': 'STRING'},
+              'action': <String, Object?>{
+                'type': 'STRING',
+                'enum': <String>[
+                  'pause',
+                  'renew',
+                  'duplicate',
+                  'mark_sold',
+                  'release_reservation',
+                ],
+                'description': 'Lifecycle action to perform on the owned listing.',
+              },
+            },
+          },
+        },
+        <String, Object?>{
+          'name': 'draft_listing',
+          'description':
+              'Queue a HITL approval card to create a new Sell-Ox DRAFT listing '
+              '(POST /v1/listings). Does NOT publish immediately — always creates a draft '
+              'so the user can add photos and review before publishing.',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'required': <String>['categoryKey', 'title', 'lat', 'lng'],
+            'properties': <String, Object?>{
+              'categoryKey': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Exact category key e.g. gadgets.mobile, real_estate.land, motors.car.',
+              },
+              'listingType': <String, Object?>{
+                'type': 'STRING',
+                'enum': <String>['SALE', 'RENT', 'WANTED', 'EXCHANGE', 'GIVEAWAY'],
+                'description': 'Listing type (default SALE).',
+              },
+              'title': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Listing title (5 to 120 chars, English).',
+              },
+              'description': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Optional description in English.',
+              },
+              'priceInr': <String, Object?>{
+                'type': 'INTEGER',
+                'description': 'Price in INR (0 for GIVEAWAY).',
+              },
+              'negotiable': <String, Object?>{'type': 'BOOLEAN'},
+              'condition': <String, Object?>{
+                'type': 'STRING',
+                'enum': <String>['NEW', 'LIKE_NEW', 'GOOD', 'FAIR', 'FOR_PARTS'],
+                'description': 'Item condition (omit for real_estate.* categories).',
+              },
+              'lat': <String, Object?>{'type': 'NUMBER'},
+              'lng': <String, Object?>{'type': 'NUMBER'},
+            },
+          },
+        },
+        // ---- Wave 2: Offers & Read State ----
+        <String, Object?>{
+          'name': 'list_offers',
+          'description':
+              'List price offers inside a specific deal conversation (GET /v1/conversations/:id/offers). '
+              'First call list_deals to get conversationId.',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'required': <String>['conversationId'],
+            'properties': <String, Object?>{
+              'conversationId': <String, Object?>{'type': 'STRING'},
+            },
+          },
+        },
+        <String, Object?>{
+          'name': 'respond_offer',
+          'description':
+              'Queue a HITL approval card to accept, decline, or counter an existing offer '
+              '(/v1/offers/:id/accept|decline|counter). Call list_offers first to obtain offerId.',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'required': <String>['offerId', 'listingTitle', 'action'],
+            'properties': <String, Object?>{
+              'offerId': <String, Object?>{'type': 'STRING'},
+              'listingTitle': <String, Object?>{'type': 'STRING'},
+              'action': <String, Object?>{
+                'type': 'STRING',
+                'enum': <String>['accept', 'decline', 'counter'],
+              },
+              'amountInr': <String, Object?>{
+                'type': 'INTEGER',
+                'description': 'Counter-offer amount in INR (required when action="counter").',
+              },
+              'note': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Optional polite note to send with the response.',
+              },
+            },
+          },
+        },
+        <String, Object?>{
+          'name': 'mark_deal_read',
+          'description':
+              'Mark one or more deal conversations as read (POST /v1/conversations/:id/read).',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'required': <String>['conversationIds'],
+            'properties': <String, Object?>{
+              'conversationIds': <String, Object?>{
+                'type': 'ARRAY',
+                'items': <String, Object?>{'type': 'STRING'},
+                'description': 'List of conversation UUIDs to mark as read.',
+              },
+            },
+          },
+        },
+        // ---- Wave 2: Market Intelligence & Seller Trust ----
+        <String, Object?>{
+          'name': 'get_market_heatmap',
+          'description':
+              'Fetch aggregated local price/density heatmap cells (GET /v1/map/heatmap) for a bounding box.',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'required': <String>['bbox'],
+            'properties': <String, Object?>{
+              'bbox': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Bounding box as "minLng,minLat,maxLng,maxLat" (e.g. "76.1,9.8,76.5,10.2").',
+              },
+              'modeKey': <String, Object?>{'type': 'STRING'},
+              'categoryKey': <String, Object?>{'type': 'STRING'},
+              'listingType': <String, Object?>{
+                'type': 'STRING',
+                'enum': <String>['SALE', 'RENT', 'WANTED', 'EXCHANGE', 'GIVEAWAY'],
+              },
+              'metric': <String, Object?>{
+                'type': 'STRING',
+                'enum': <String>['MEDIAN_PRICE', 'PRICE_PER_UNIT', 'LISTING_COUNT'],
+                'description': 'Heatmap metric (default MEDIAN_PRICE).',
+              },
+              'resolution': <String, Object?>{
+                'type': 'INTEGER',
+                'description': 'H3 resolution 5..10 (default 7).',
+              },
+            },
+          },
+        },
+        <String, Object?>{
+          'name': 'get_seller_profile',
+          'description':
+              'Fetch public seller trust profile, verifications, and reviews by user UUID.',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'required': <String>['userId'],
+            'properties': <String, Object?>{
+              'userId': <String, Object?>{'type': 'STRING'},
+            },
+          },
+        },
+        // ---- Wave 2: Private Local Deal Notes ----
+        <String, Object?>{
+          'name': 'manage_deal_notes',
+          'description':
+              'Save, read, list, or delete private on-device notes attached to deal conversations '
+              '(stored locally in SharedPreferences).',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'required': <String>['action'],
+            'properties': <String, Object?>{
+              'action': <String, Object?>{
+                'type': 'STRING',
+                'enum': <String>['list', 'get', 'set', 'delete'],
+              },
+              'conversationId': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Conversation UUID (required for get/set/delete).',
+              },
+              'note': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Private note text to save (required for set).',
+              },
+            },
+          },
+        },
+        // ---- Wave 2: Public Listing Q&A & On-Device Translation ----
+        <String, Object?>{
+          'name': 'ask_public_question',
+          'description':
+              'Queue a HITL approval card to post a public question on a listing '
+              '(POST /v1/listings/:id/questions). Question body must be 5 to 500 characters.',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'required': <String>['listingId', 'listingTitle', 'body'],
+            'properties': <String, Object?>{
+              'listingId': <String, Object?>{'type': 'STRING'},
+              'listingTitle': <String, Object?>{'type': 'STRING'},
+              'body': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Public question text (5 to 500 chars).',
+              },
+              'isAnonymous': <String, Object?>{
+                'type': 'BOOLEAN',
+                'description': 'Post anonymously (default false).',
+              },
+            },
+          },
+        },
+        <String, Object?>{
+          'name': 'translate_messages',
+          'description':
+              'Fetch and translate the latest messages of a deal conversation into a target language '
+              'using the user\'s on-device BYO-AI key.',
+          'parameters': <String, Object?>{
+            'type': 'OBJECT',
+            'required': <String>['conversationId', 'targetLanguage'],
+            'properties': <String, Object?>{
+              'conversationId': <String, Object?>{'type': 'STRING'},
+              'targetLanguage': <String, Object?>{
+                'type': 'STRING',
+                'description': 'Target language e.g. English, Malayalam, Hindi, Tamil.',
+              },
+              'limit': <String, Object?>{
+                'type': 'INTEGER',
+                'description': 'Number of recent messages to translate (1 to 15, default 8).',
+              },
+            },
+          },
+        },
       ];
 
   /// Executes a named tool call against the live Sell-Ox REST API.
@@ -425,6 +922,16 @@ class AssistantToolExecutor {
         'get_category_schema' => await _getCategorySchema(args),
         'list_deals' => await _listDeals(args),
         'get_deal_messages' => await _getDealMessages(args),
+        'manage_watchlist' => await _manageWatchlist(args),
+        'manage_saved_search' => await _manageSavedSearch(args),
+        'list_my_listings' => await _listMyListings(args),
+        'get_my_listing_analytics' => await _getMyListingAnalytics(args),
+        'get_referral_status' => await _getReferralStatus(),
+        'find_safe_meet_spots' => await _findSafeMeetSpots(args),
+        'list_offers' => await _listOffers(args),
+        'mark_deal_read' => await _markDealRead(args),
+        'get_market_heatmap' => await _getMarketHeatmap(args),
+        'get_seller_profile' => await _getSellerProfile(args),
         _ => AssistantToolExecutionResult(
             payload: <String, Object?>{'error': 'Unknown tool: $toolName'},
             summary: 'Unknown tool',
@@ -728,6 +1235,564 @@ class AssistantToolExecutor {
           'daysSinceLastMessage': daysSinceLast,
         };
       }),
+    );
+  }
+
+  /// Executes an approved `archive_deals` action on one or more conversations.
+  Future<void> archiveDealsNow({
+    required List<String> conversationIds,
+    bool archived = true,
+  }) async {
+    for (final id in conversationIds) {
+      final key = 'ai_arch_${id}_${DateTime.now().microsecondsSinceEpoch}';
+      await _dio.post<Object?>(
+        Endpoints.conversationArchive(id),
+        data: <String, Object?>{'archived': archived},
+        options: Options(
+          extra: <String, Object?>{'idempotencyKey': key},
+        ),
+      );
+    }
+  }
+
+  /// Executes an approved `redeem_free_boost` action via `POST /v1/boosts/redeem-referral`.
+  Future<void> redeemFreeBoostNow({required String listingId}) async {
+    final key = 'ai_boost_${listingId}_${DateTime.now().microsecondsSinceEpoch}';
+    await _dio.post<Object?>(
+      Endpoints.boostsRedeemReferral,
+      data: <String, Object?>{'listingId': listingId},
+      options: Options(
+        extra: <String, Object?>{'idempotencyKey': key},
+      ),
+    );
+  }
+
+  /// Executes an approved `schedule_visit` action via `POST /v1/conversations/:id/visits`.
+  Future<void> scheduleVisitNow({
+    required String conversationId,
+    required String scheduledAt,
+    String? safeMeetSpotId,
+    String? customLocationLabel,
+    String? notes,
+  }) async {
+    final key = 'ai_visit_${DateTime.now().microsecondsSinceEpoch}';
+    final body = <String, Object?>{
+      'scheduledAt': scheduledAt,
+      if (safeMeetSpotId != null && safeMeetSpotId.isNotEmpty)
+        'safeMeetSpotId': safeMeetSpotId
+      else if (customLocationLabel != null && customLocationLabel.isNotEmpty)
+        'customLocation': <String, Object?>{
+          'label': customLocationLabel,
+        },
+      if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+    };
+    await _dio.post<Object?>(
+      Endpoints.conversationVisits(conversationId),
+      data: body,
+      options: Options(
+        extra: <String, Object?>{'idempotencyKey': key},
+      ),
+    );
+  }
+
+  /// Scans open deal conversations for phone numbers & WhatsApp links shared
+  /// by counterparties (excluding the current user's own messages).
+  Future<AssistantToolExecutionResult> extractSellerContacts({
+    required String? myUserId,
+    int limit = 20,
+  }) async {
+    final listRes = await _listDeals(<String, Object?>{
+      'role': 'all',
+      'status': 'OPEN',
+      'limit': limit.clamp(1, 30),
+    });
+    final deals = (listRes.payload['deals'] as List<Object?>? ?? const <Object?>[])
+        .whereType<Map<Object?, Object?>>()
+        .map((e) => Map<String, Object?>.from(e))
+        .toList(growable: false);
+
+    final phonePattern = RegExp(
+      r'(?:\+91[\s\-]?)?[6-9]\d{4}[\s\-]?\d{5}|wa\.me/\d{10,13}',
+      caseSensitive: false,
+    );
+    final findings = <Map<String, Object?>>[];
+
+    await Future.wait(
+      deals.map((deal) async {
+        final convId = (deal['conversationId'] ?? '').toString();
+        if (convId.isEmpty) return;
+        try {
+          final msgRes = await _getDealMessages(<String, Object?>{
+            'conversationId': convId,
+            'limit': 30,
+          });
+          final msgs = (msgRes.payload['messages'] as List<Object?>? ?? const <Object?>[])
+              .whereType<Map<Object?, Object?>>();
+          final matches = <String>{};
+          for (final m in msgs) {
+            final sender = (m['senderId'] ?? '').toString();
+            if (myUserId != null && sender == myUserId) continue;
+            final body = (m['body'] ?? '').toString();
+            for (final match in phonePattern.allMatches(body)) {
+              final value = match.group(0)?.trim();
+              if (value != null && value.isNotEmpty) matches.add(value);
+            }
+          }
+          if (matches.isNotEmpty) {
+            findings.add(<String, Object?>{
+              'conversationId': convId,
+              'listingTitle': deal['listingTitle'],
+              'priceFormatted': deal['priceFormatted'],
+              'contacts': matches.toList(growable: false),
+            });
+          }
+        } on Object {
+          // Ignore individual message fetch errors so other chats still scan.
+        }
+      }),
+    );
+
+    return AssistantToolExecutionResult(
+      payload: <String, Object?>{
+        'scannedDeals': deals.length,
+        'count': findings.length,
+        'contactsFound': findings,
+      },
+      summary: findings.isEmpty
+          ? 'No phone numbers shared yet'
+          : '${findings.length} contact(s) found',
+    );
+  }
+
+  Future<AssistantToolExecutionResult> _manageWatchlist(
+    Map<String, Object?> args,
+  ) async {
+    final action = _nonEmpty(args['action'])?.toLowerCase() ?? 'list';
+    if (action == 'add') {
+      final id = _nonEmpty(args['listingId']);
+      if (id == null) {
+        return const AssistantToolExecutionResult(
+          payload: <String, Object?>{'error': 'listingId is required'},
+          summary: 'Missing listingId',
+        );
+      }
+      await _dio.post<Object?>(Endpoints.watchlistItem(id));
+      return AssistantToolExecutionResult(
+        payload: <String, Object?>{'status': 'WATCHED', 'listingId': id},
+        summary: 'Added to watchlist',
+      );
+    }
+    if (action == 'remove') {
+      final id = _nonEmpty(args['listingId']);
+      if (id == null) {
+        return const AssistantToolExecutionResult(
+          payload: <String, Object?>{'error': 'listingId is required'},
+          summary: 'Missing listingId',
+        );
+      }
+      await _dio.delete<Object?>(Endpoints.watchlistItem(id));
+      return AssistantToolExecutionResult(
+        payload: <String, Object?>{'status': 'REMOVED', 'listingId': id},
+        summary: 'Removed from watchlist',
+      );
+    }
+    final response = await _dio.get<dynamic>(Endpoints.watchlist);
+    final rawItems = _extractList(response.data);
+    final items = rawItems.map((w) {
+      final listing = w['listing'] is Map<Object?, Object?>
+          ? Map<String, Object?>.from(w['listing']! as Map<Object?, Object?>)
+          : w;
+      return _compactListing(listing);
+    }).toList(growable: false);
+    final cards = rawItems
+        .take(6)
+        .map((w) {
+          final listing = w['listing'] is Map<Object?, Object?>
+              ? Map<String, Object?>.from(w['listing']! as Map<Object?, Object?>)
+              : w;
+          return toMiniListing(listing);
+        })
+        .where((c) => c.id.isNotEmpty)
+        .toList(growable: false);
+
+    return AssistantToolExecutionResult(
+      payload: <String, Object?>{'count': items.length, 'items': items},
+      summary: '${items.length} watched item(s)',
+      cards: cards,
+    );
+  }
+
+  Future<AssistantToolExecutionResult> _manageSavedSearch(
+    Map<String, Object?> args,
+  ) async {
+    final action = _nonEmpty(args['action'])?.toLowerCase() ?? 'list';
+    if (action == 'delete') {
+      final id = _nonEmpty(args['savedSearchId']);
+      if (id == null) {
+        return const AssistantToolExecutionResult(
+          payload: <String, Object?>{'error': 'savedSearchId is required'},
+          summary: 'Missing savedSearchId',
+        );
+      }
+      await _dio.delete<Object?>(Endpoints.savedSearch(id));
+      return AssistantToolExecutionResult(
+        payload: <String, Object?>{'status': 'DELETED', 'id': id},
+        summary: 'Alert deleted',
+      );
+    }
+    if (action == 'create') {
+      final name = _nonEmpty(args['name']);
+      if (name == null) {
+        return const AssistantToolExecutionResult(
+          payload: <String, Object?>{'error': 'name is required'},
+          summary: 'Missing alert name',
+        );
+      }
+      final hasCenter = args['lat'] is num && args['lng'] is num;
+      final radiusKm = args['radiusKm'] is num
+          ? (args['radiusKm']! as num).toDouble().clamp(1.0, 100.0)
+          : null;
+      final body = <String, Object?>{
+        'name': name.length > 80 ? name.substring(0, 80) : name,
+        'modeKey': _nonEmpty(args['modeKey']) ?? 'all',
+        if (_nonEmpty(args['categoryKey']) != null)
+          'categoryKey': _nonEmpty(args['categoryKey']),
+        if (_nonEmpty(args['queryText']) != null)
+          'queryText': _nonEmpty(args['queryText']),
+        'filtersJson': <String, Object?>{
+          if (args['priceMax'] is num)
+            'priceMax': (args['priceMax']! as num).round(),
+        },
+        if (hasCenter && radiusKm != null)
+          'center': <String, Object?>{
+            'lat': (args['lat']! as num).toDouble(),
+            'lng': (args['lng']! as num).toDouble(),
+          },
+        if (hasCenter && radiusKm != null) 'radiusKm': radiusKm,
+        'alertFrequency': _nonEmpty(args['alertFrequency'])?.toUpperCase() ==
+                'DAILY'
+            ? 'DAILY'
+            : 'INSTANT',
+      };
+      final resp = await _dio.post<dynamic>(
+        Endpoints.savedSearches,
+        data: body,
+      );
+      final map = _extractMap(resp.data);
+      return AssistantToolExecutionResult(
+        payload: map ?? <String, Object?>{'status': 'CREATED', 'name': name},
+        summary: 'Alert created',
+      );
+    }
+    final response = await _dio.get<dynamic>(Endpoints.savedSearches);
+    final items = _extractList(response.data);
+    return AssistantToolExecutionResult(
+      payload: <String, Object?>{'count': items.length, 'savedSearches': items},
+      summary: '${items.length} saved alert(s)',
+    );
+  }
+
+  Future<AssistantToolExecutionResult> _listMyListings(
+    Map<String, Object?> args,
+  ) async {
+    final status = _nonEmpty(args['status'])?.toUpperCase();
+    final limit = ((args['limit'] as num?)?.toInt() ?? 20).clamp(1, 30);
+    final response = await _dio.get<dynamic>(
+      Endpoints.meListings,
+      queryParameters: <String, dynamic>{
+        'limit': limit,
+        if (status != null) 'status': status,
+      },
+    );
+    final rawItems = _extractList(response.data);
+    final items = rawItems.map((item) {
+      final compact = _compactListing(item);
+      return <String, Object?>{
+        ...compact,
+        'status': item['status'],
+        'isPromoted': item['isPromoted'] == true,
+        'viewsCount': item['viewsCount'],
+        'savesCount': item['savesCount'],
+      };
+    }).toList(growable: false);
+    final cards = rawItems
+        .take(6)
+        .map(toMiniListing)
+        .where((c) => c.id.isNotEmpty)
+        .toList(growable: false);
+    return AssistantToolExecutionResult(
+      payload: <String, Object?>{'count': items.length, 'listings': items},
+      summary: '${items.length} of your listing(s)',
+      cards: cards,
+    );
+  }
+
+  Future<AssistantToolExecutionResult> _getMyListingAnalytics(
+    Map<String, Object?> args,
+  ) async {
+    final listingId = _nonEmpty(args['listingId']);
+    if (listingId != null) {
+      final resp = await _dio.get<dynamic>(Endpoints.listingAnalytics(listingId));
+      final map = _extractMap(resp.data);
+      return AssistantToolExecutionResult(
+        payload: map ?? <String, Object?>{'data': resp.data},
+        summary: 'Listing analytics loaded',
+      );
+    }
+    final window = _nonEmpty(args['window'])?.toLowerCase() ?? '30d';
+    final resp = await _dio.get<dynamic>(
+      Endpoints.meAnalytics,
+      queryParameters: <String, dynamic>{'window': window},
+    );
+    final map = _extractMap(resp.data);
+    return AssistantToolExecutionResult(
+      payload: map ?? <String, Object?>{'data': resp.data},
+      summary: 'Analytics ($window)',
+    );
+  }
+
+  Future<AssistantToolExecutionResult> _getReferralStatus() async {
+    final resp = await _dio.get<dynamic>(Endpoints.meReferrals);
+    final map = _extractMap(resp.data);
+    return AssistantToolExecutionResult(
+      payload: map ?? <String, Object?>{'data': resp.data},
+      summary: 'Referral status loaded',
+    );
+  }
+
+  Future<AssistantToolExecutionResult> _findSafeMeetSpots(
+    Map<String, Object?> args,
+  ) async {
+    final lat = args['lat'] is num ? (args['lat']! as num).toDouble() : null;
+    final lng = args['lng'] is num ? (args['lng']! as num).toDouble() : null;
+    if (lat == null || lng == null) {
+      return const AssistantToolExecutionResult(
+        payload: <String, Object?>{'error': 'lat and lng are required'},
+        summary: 'Missing coordinates',
+      );
+    }
+    final radiusKm = args['radiusKm'] is num
+        ? (args['radiusKm']! as num).toDouble().clamp(1.0, 50.0)
+        : 10.0;
+    final resp = await _dio.get<dynamic>(
+      Endpoints.safeMeetSpots,
+      queryParameters: <String, dynamic>{
+        'lat': lat,
+        'lng': lng,
+        'radiusKm': radiusKm,
+      },
+    );
+    final items = _extractList(resp.data);
+    return AssistantToolExecutionResult(
+      payload: <String, Object?>{'count': items.length, 'spots': items},
+      summary: '${items.length} safe-meet spot(s)',
+    );
+  }
+
+  Future<AssistantToolExecutionResult> _listOffers(
+    Map<String, Object?> args,
+  ) async {
+    final convId = _nonEmpty(args['conversationId']);
+    if (convId == null) {
+      return const AssistantToolExecutionResult(
+        payload: <String, Object?>{'error': 'conversationId is required'},
+        summary: 'Missing conversationId',
+      );
+    }
+    final resp = await _dio.get<dynamic>(Endpoints.conversationOffers(convId));
+    final items = _extractList(resp.data);
+    return AssistantToolExecutionResult(
+      payload: <String, Object?>{
+        'conversationId': convId,
+        'count': items.length,
+        'offers': items,
+      },
+      summary: '${items.length} offer(s)',
+    );
+  }
+
+  Future<AssistantToolExecutionResult> _markDealRead(
+    Map<String, Object?> args,
+  ) async {
+    final rawIds = args['conversationIds'];
+    final ids = rawIds is List<Object?>
+        ? rawIds
+            .map((e) => e.toString().trim())
+            .where((s) => s.isNotEmpty)
+            .toList(growable: false)
+        : const <String>[];
+    if (ids.isEmpty) {
+      return const AssistantToolExecutionResult(
+        payload: <String, Object?>{'error': 'conversationIds is required'},
+        summary: 'Missing conversationIds',
+      );
+    }
+    var okCount = 0;
+    for (final id in ids) {
+      await _dio.post<Object?>(Endpoints.conversationRead(id));
+      okCount++;
+    }
+    return AssistantToolExecutionResult(
+      payload: <String, Object?>{
+        'status': 'OK',
+        'markedReadCount': okCount,
+        'conversationIds': ids,
+      },
+      summary: 'Marked $okCount deal(s) read',
+    );
+  }
+
+  Future<AssistantToolExecutionResult> _getMarketHeatmap(
+    Map<String, Object?> args,
+  ) async {
+    final bbox = _nonEmpty(args['bbox']);
+    if (bbox == null) {
+      return const AssistantToolExecutionResult(
+        payload: <String, Object?>{'error': 'bbox is required'},
+        summary: 'Missing bbox',
+      );
+    }
+    final resolution = ((args['resolution'] as num?)?.toInt() ?? 7).clamp(5, 10);
+    final resp = await _dio.get<dynamic>(
+      Endpoints.mapHeatmap,
+      queryParameters: <String, dynamic>{
+        'bbox': bbox,
+        'listingType': _nonEmpty(args['listingType'])?.toUpperCase() ?? 'SALE',
+        'metric': _nonEmpty(args['metric'])?.toUpperCase() ?? 'MEDIAN_PRICE',
+        'resolution': resolution,
+        if (_nonEmpty(args['modeKey']) != null)
+          'modeKey': _nonEmpty(args['modeKey']),
+        if (_nonEmpty(args['categoryKey']) != null)
+          'categoryKey': _nonEmpty(args['categoryKey']),
+      },
+    );
+    final map = _extractMap(resp.data);
+    final cells = _extractList(resp.data);
+    return AssistantToolExecutionResult(
+      payload: map ?? <String, Object?>{'count': cells.length, 'cells': cells},
+      summary: cells.isNotEmpty
+          ? '${cells.length} heatmap cell(s)'
+          : 'Heatmap loaded',
+    );
+  }
+
+  Future<AssistantToolExecutionResult> _getSellerProfile(
+    Map<String, Object?> args,
+  ) async {
+    final userId = _nonEmpty(args['userId']);
+    if (userId == null) {
+      return const AssistantToolExecutionResult(
+        payload: <String, Object?>{'error': 'userId is required'},
+        summary: 'Missing userId',
+      );
+    }
+    final profileResp = await _dio.get<dynamic>(Endpoints.user(userId));
+    Map<String, Object?>? reviewsPayload;
+    try {
+      final reviewsResp = await _dio.get<dynamic>(Endpoints.userReviews(userId));
+      reviewsPayload = _extractMap(reviewsResp.data) ??
+          <String, Object?>{'reviews': _extractList(reviewsResp.data)};
+    } on Object {
+      reviewsPayload = null;
+    }
+    final profile = _extractMap(profileResp.data) ??
+        <String, Object?>{'data': profileResp.data};
+    return AssistantToolExecutionResult(
+      payload: <String, Object?>{
+        'profile': profile,
+        if (reviewsPayload != null) 'reviews': reviewsPayload,
+      },
+      summary: 'Seller profile loaded',
+    );
+  }
+
+  /// Executes an approved `manage_my_listing` action on an owned listing.
+  Future<void> manageMyListingNow({
+    required String listingId,
+    required String action,
+  }) async {
+    final key = 'ai_lst_${action}_${DateTime.now().microsecondsSinceEpoch}';
+    final endpoint = switch (action.toLowerCase()) {
+      'pause' => Endpoints.listingPause(listingId),
+      'renew' => Endpoints.listingRenew(listingId),
+      'duplicate' => Endpoints.listingDuplicate(listingId),
+      'mark_sold' => Endpoints.listingMarkSold(listingId),
+      'release_reservation' => Endpoints.listingReleaseReservation(listingId),
+      _ => throw ArgumentError('Unsupported listing action: $action'),
+    };
+    await _dio.post<Object?>(
+      endpoint,
+      options: Options(
+        extra: <String, Object?>{'idempotencyKey': key},
+      ),
+    );
+  }
+
+  /// Executes an approved `draft_listing` action via `POST /v1/listings`.
+  Future<String?> draftListingNow({
+    required Map<String, Object?> draftPayload,
+  }) async {
+    final key = 'ai_draft_${DateTime.now().microsecondsSinceEpoch}';
+    final resp = await _dio.post<Object?>(
+      Endpoints.listings,
+      data: draftPayload,
+      options: Options(
+        extra: <String, Object?>{'idempotencyKey': key},
+      ),
+    );
+    final map = _extractMap(resp.data);
+    return map?['id']?.toString();
+  }
+
+  /// Executes an approved `respond_offer` action (`accept` / `decline` / `counter`).
+  Future<void> respondOfferNow({
+    required String offerId,
+    required String action,
+    int? amountInr,
+    String? note,
+  }) async {
+    final key = 'ai_offer_resp_${action}_${DateTime.now().microsecondsSinceEpoch}';
+    final normalized = action.toLowerCase();
+    final endpoint = switch (normalized) {
+      'accept' => Endpoints.offerAccept(offerId),
+      'decline' => Endpoints.offerDecline(offerId),
+      'counter' => Endpoints.offerCounter(offerId),
+      _ => throw ArgumentError('Unsupported offer action: $action'),
+    };
+    final body = switch (normalized) {
+      'counter' => <String, Object?>{
+          'amountInr': amountInr ?? 0,
+          if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+        },
+      _ => <String, Object?>{
+          if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+        },
+    };
+    await _dio.post<Object?>(
+      endpoint,
+      data: body,
+      options: Options(
+        extra: <String, Object?>{'idempotencyKey': key},
+      ),
+    );
+  }
+
+  /// Executes an approved `ask_public_question` action via `POST /v1/listings/:id/questions`.
+  Future<void> askPublicQuestionNow({
+    required String listingId,
+    required String body,
+    bool isAnonymous = false,
+  }) async {
+    final key = 'ai_q_${DateTime.now().microsecondsSinceEpoch}';
+    await _dio.post<Object?>(
+      Endpoints.listingQuestions(listingId),
+      data: <String, Object?>{
+        'body': body.trim(),
+        'isAnonymous': isAnonymous,
+      },
+      options: Options(
+        extra: <String, Object?>{'idempotencyKey': key},
+      ),
     );
   }
 

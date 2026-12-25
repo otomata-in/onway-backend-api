@@ -73,19 +73,33 @@
 
 ---
 
-## Recommended Next Session Plan — Wave 1
+## Recommended Next Session Plan — Wave 1 ✅ COMPLETED (`2026-12-25`)
 
-Implement in this order tomorrow:
-1. **`manage_watchlist` + `manage_saved_search`** — Buyer automation
-2. **`list_my_listings` + `get_my_listing_analytics` + `get_referral_status` + `redeem_free_boost`** — Seller superpower
-3. **`extract_seller_contacts`** — Instant extraction of shared phone/WhatsApp numbers across all chats
-4. **`find_safe_meet_spots` + `schedule_visit`** — Real-world closing
-5. **`archive_deals` + `follow_up_stale_deals`** — Completes the Deals triage loop
+All 11 Wave 1 tools are now live in `assistant_tool_executor.dart`, `assistant_controller.dart`, and `assistant_screen.dart` (**26 total live tools**):
+1. ✅ **`manage_watchlist` + `manage_saved_search`** — Buyer automation
+2. ✅ **`list_my_listings` + `get_my_listing_analytics` + `get_referral_status` + `redeem_free_boost`** — Seller superpower (`POST /v1/boosts/redeem-referral`)
+3. ✅ **`extract_seller_contacts`** — Instant extraction of shared phone/WhatsApp numbers across all chats
+4. ✅ **`find_safe_meet_spots` + `schedule_visit`** — Real-world closing
+5. ✅ **`archive_deals` + `follow_up_stale_deals`** — Completes the Deals triage loop
 
-### Primary Files to Edit Tomorrow
+## Wave 2 ✅ COMPLETED (`2026-12-25`)
+
+All 10 Wave 2 tools are now live in `assistant_tool_executor.dart`, `assistant_controller.dart`, and `assistant_screen.dart` (**36 total live tools**):
+1. ✅ **`manage_my_listing`** — HITL card (`/pause`, `/renew`, `/duplicate`, `/mark-sold`, `/release-reservation`)
+2. ✅ **`draft_listing`** — HITL card (`POST /v1/listings`)
+3. ✅ **`list_offers`** — Read (`GET /v1/conversations/:id/offers`)
+4. ✅ **`respond_offer`** — HITL card (`/offers/:id/accept|decline|counter`)
+5. ✅ **`mark_deal_read`** — Safe write (`POST /v1/conversations/:id/read`)
+6. ✅ **`get_market_heatmap`** — Read (`GET /v1/map/heatmap`)
+7. ✅ **`get_seller_profile`** — Read (`GET /v1/users/:id` + `/reviews`)
+8. ✅ **`manage_deal_notes`** — Local write (`SharedPreferences` key `deals_notes_v1`)
+9. ✅ **`ask_public_question`** — HITL card (`POST /v1/listings/:id/questions`)
+10. ✅ **`translate_messages`** — On-device `ByoAiService` translation
+
+### Primary Files Updated
 - `sell-ox/app/lib/features/assistant/application/assistant_tool_executor.dart`
 - `sell-ox/app/lib/features/assistant/application/assistant_controller.dart`
-- `sell-ox/app/lib/features/assistant/presentation/screens/assistant_screen.dart` (new HITL card labels)
+- `sell-ox/app/lib/features/assistant/presentation/screens/assistant_screen.dart`
 - `sell-ox/app/test/unit/assistant_tool_executor_test.dart`
 
 ### Other Pending Items Noted
