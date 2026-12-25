@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:sellox/core/ai/byo_ai_gate.dart';
 import 'package:sellox/core/api/dio_providers.dart';
 import 'package:sellox/core/api/endpoints.dart';
@@ -460,9 +461,45 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     );
     if (!ok || !mounted) return;
 
+    // Prioritize the listing's public location (seller's posted area) so
+    // Safe-Meet Spots are convenient for meeting at the item's area rather
+    // than only the buyer's current GPS. Fall back to live GPS if unavailable.
+    LatLng? listingCenter;
+    String? listingLocalityHint = conv?.listing.locality;
+    final listingId = conv?.listing.id.trim() ?? '';
+    if (listingId.isNotEmpty) {
+      try {
+        final listingResp =
+            await ref.read(apiDioProvider).get<Object?>(Endpoints.listing(listingId));
+        final raw = listingResp.data;
+        if (raw is Map<Object?, Object?>) {
+          final data = raw['data'] is Map<Object?, Object?>
+              ? raw['data']! as Map<Object?, Object?>
+              : raw;
+          final pt = data['publicPoint'] ?? data['publicLocation'] ?? data['location'];
+          if (pt is Map<Object?, Object?>) {
+            final lat = (pt['lat'] as num?)?.toDouble();
+            final lng = (pt['lng'] as num?)?.toDouble();
+            if (lat != null && lng != null) {
+              listingCenter = LatLng(lat, lng);
+            }
+          }
+          final locName = (data['localityName'] ?? data['locality'] ?? '').toString().trim();
+          final district = (data['district'] ?? '').toString().trim();
+          if (locName.isNotEmpty) {
+            listingLocalityHint = district.isNotEmpty && !locName.toLowerCase().contains(district.toLowerCase())
+                ? '$locName, $district'
+                : locName;
+          }
+        }
+      } on Object {
+        // Fall back to conversation summary locality or live GPS below.
+      }
+    }
+
     final locService = ref.read(locationServiceProvider);
     var fix = locService.lastGpsResolution ?? locService.lastResolution;
-    if (fix == null) {
+    if (listingCenter == null && fix == null) {
       try {
         fix = await locService.acquireCurrentFix();
       } on Object {
@@ -470,8 +507,12 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
       }
     }
     if (!mounted) return;
-    final targetCenter = fix?.position ?? kTechnoparkDefaultCenter;
-    final localityHint = fix?.localityLabel;
+    final targetCenter = listingCenter ?? fix?.position ?? kTechnoparkDefaultCenter;
+    final localityHint = (listingLocalityHint != null && listingLocalityHint.trim().isNotEmpty)
+        ? listingLocalityHint.trim()
+        : fix?.localityLabel;
+    final isUsingListingArea = listingCenter != null ||
+        (listingLocalityHint != null && listingLocalityHint.trim().isNotEmpty);
 
     List<SafeMeetSpotDto> spots = const <SafeMeetSpotDto>[];
     SafeMeetSpotDto? selectedSpot;
@@ -571,7 +612,27 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                           ],
                         ),
                       )
-                    else
+                    else ...<Widget>[
+                      if (localityHint != null && localityHint.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: SellOxSpacing.xs),
+                          child: Text(
+                            isUsingListingArea
+                                ? (isMl
+                                    ? 'പരസ്യ പ്രദേശത്തിനടുത്ത്: $localityHint'
+                                    : 'Suggested near listing area: $localityHint')
+                                : (isMl
+                                    ? 'നിങ്ങളുടെ സ്ഥലത്തിനടുത്ത്: $localityHint'
+                                    : 'Suggested near you: $localityHint'),
+                            style: SellOxModeThemeExtension.of(ctx)
+                                .typography
+                                .caption
+                                .copyWith(
+                                  color: SellOxModeThemeExtension.of(ctx)
+                                      .inkSecondary,
+                                ),
+                          ),
+                        ),
                       SxSafeMeetSpotPicker(
                         spots: spots,
                         selectedSpotId: selectedSpot?.id,
@@ -579,6 +640,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                         onSpotSelected: (spot) =>
                             setSheetState(() => selectedSpot = spot),
                       ),
+                    ],
                     const SizedBox(height: SellOxSpacing.md),
                     TextField(
                       key: const ValueKey<String>('visit_notes_input'),
