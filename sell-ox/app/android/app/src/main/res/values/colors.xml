@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#7459D9</color>
+    <color name="ic_launcher_background">#FFFFFF</color>
     <color name="splash_bg_light">#FFFFFF</color>
     <color name="splash_bg_dark">#0B1020</color>
     <!-- Launch splash background, the same in light and dark mode -->
