@@ -909,6 +909,33 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                           ),
                         ),
                       ),
+                    // Single pins render below cluster bubbles so clusters stay
+                    // fully visible and tappable when coordinates are close.
+                    ...collisionResult.visiblePills.map((candidate) {
+                      final pin = candidate.payload!;
+                      final liveZoom = MapCamera.of(mapContext).zoom.round();
+                      final showHint = liveZoom >= 13;
+                      final hint = showHint
+                          ? SxPricePin.shortHintFromTitle(pin.title)
+                          : null;
+                      return Marker(
+                        point: candidate.position,
+                        width: hint != null ? 124 : 112,
+                        height: hint != null ? 58 : 52,
+                        // Sit above the point so the price tag does not cover the plot outline.
+                        alignment: liveZoom >= 15 && pin.boundary != null
+                            ? Alignment.topCenter
+                            : Alignment.center,
+                        child: SxPricePin.fromDto(
+                          pin,
+                          itemHint: hint,
+                          isSelected:
+                              pin.listingId == mapState.selectedListingId,
+                          locale: locale,
+                          onTap: () => _handlePinTap(pin, mapState),
+                        ),
+                      );
+                    }),
                     ...mapState.clusters.map(
                       (cluster) {
                         String? label;
@@ -935,26 +962,6 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                         );
                       },
                     ),
-                    ...collisionResult.visiblePills.map((candidate) {
-                      final pin = candidate.payload!;
-                      return Marker(
-                        point: candidate.position,
-                        width: 112,
-                        height: 52,
-                        // Sit above the point so the price tag does not cover the plot outline.
-                        alignment: MapCamera.of(mapContext).zoom.round() >= 15 &&
-                                pin.boundary != null
-                            ? Alignment.topCenter
-                            : Alignment.center,
-                        child: SxPricePin.fromDto(
-                          pin,
-                          isSelected:
-                              pin.listingId == mapState.selectedListingId,
-                          locale: locale,
-                          onTap: () => _handlePinTap(pin, mapState),
-                        ),
-                      );
-                    }),
                   ],
                 ),
                 ),
@@ -1027,8 +1034,8 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                       for (var i = 0; i < spiderPoints.length; i++)
                         Marker(
                           point: spiderPoints[i],
-                          width: 112,
-                          height: 52,
+                          width: 124,
+                          height: 58,
                           alignment: Alignment.center,
                           child: SxPricePin(
                             key: ValueKey<String>(
@@ -1046,6 +1053,9 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                             isPromoted: _spiderItems[i].isPromoted,
                             isSelected:
                                 _spiderItems[i].id == mapState.selectedListingId,
+                            itemHint: SxPricePin.shortHintFromTitle(
+                              _spiderItems[i].title,
+                            ),
                             locale: locale,
                             onTap: () => context.push(
                               RoutePaths.listingDetail(_spiderItems[i].id),

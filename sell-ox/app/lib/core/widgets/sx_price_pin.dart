@@ -26,10 +26,56 @@ class SxPricePin extends StatelessWidget {
     this.isNewSince = false,
     this.showFairPriceDot = false,
     this.categoryIcon,
+    this.itemHint,
     this.distanceMeters,
     this.locale,
     this.onTap,
   });
+
+  /// Extracts a compact 1–2 word scannable item hint from a listing title for
+  /// map pins (e.g. `"Apple iPhone 14 128GB Midnight"` -> `"iPhone 14"`,
+  /// `"2022 Hyundai Creta SX(O) IVT"` -> `"Hyundai Creta"`).
+  static String? shortHintFromTitle(String? rawTitle, {int maxChars = 16}) {
+    if (rawTitle == null) return null;
+    final cleaned = rawTitle
+        .replaceAll(RegExp(r'\([^)]*\)'), ' ')
+        .replaceAll(RegExp(r'[—–|,·/]+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (cleaned.isEmpty) return null;
+
+    const skipLeading = <String>{
+      'apple',
+      'new',
+      'used',
+      'brand',
+      'mint',
+      'fresh',
+      'urgent',
+      'sale',
+      'for',
+      'rent',
+      'sell',
+      'almost',
+      'single',
+      'owner',
+      'verified',
+    };
+    final tokens = cleaned.split(' ').where((t) => t.isNotEmpty).toList();
+    // Skip noisy leading words like "Apple" or "New" (but keep if only 1 token left)
+    while (tokens.length > 2 &&
+        skipLeading.contains(tokens.first.toLowerCase())) {
+      tokens.removeAt(0);
+    }
+    if (tokens.isEmpty) return null;
+
+    final first = tokens.first;
+    final second = tokens.length >= 2 ? tokens[1] : null;
+    final combined = second != null ? '$first $second' : first;
+    if (combined.length <= maxChars) return combined;
+    if (first.length <= maxChars) return first;
+    return '${first.substring(0, maxChars - 1)}…';
+  }
 
   /// Constructs a pin directly from a canonical [MapPinDto].
   factory SxPricePin.fromDto(
@@ -38,6 +84,7 @@ class SxPricePin extends StatelessWidget {
     bool isSelected = false,
     bool showFairPriceDot = false,
     IconData? categoryIcon,
+    String? itemHint,
     Locale? locale,
     VoidCallback? onTap,
   }) {
@@ -54,6 +101,7 @@ class SxPricePin extends StatelessWidget {
       isNewSince: pin.isNewSince,
       showFairPriceDot: showFairPriceDot,
       categoryIcon: categoryIcon,
+      itemHint: itemHint,
       distanceMeters: pin.distanceMeters,
       locale: locale,
       onTap: onTap,
@@ -71,6 +119,9 @@ class SxPricePin extends StatelessWidget {
   final bool isNewSince;
   final bool showFairPriceDot;
   final IconData? categoryIcon;
+  /// Optional short 1–2 word item hint rendered as a compact second line
+  /// below the price at closer zoom levels (`zoom >= 13`) and inside spiderfy.
+  final String? itemHint;
   final int? distanceMeters;
   final Locale? locale;
   final VoidCallback? onTap;
@@ -114,7 +165,11 @@ class SxPricePin extends StatelessWidget {
     final verdictRole = FairPriceVisualRole.fromVerdict(priceVerdict.wireValue);
     final shouldShowDot = showFairPriceDot && priceVerdict != PriceVerdict.unknown;
 
+    final trimmedHint = itemHint?.trim();
+    final hasHint = trimmedHint != null && trimmedHint.isNotEmpty;
+
     final semanticParts = <String>[
+      if (hasHint) trimmedHint,
       priceLabel,
       modeKey.labelForLocale(activeLocale),
       if (hasBoundary) (isMl ? 'അതിർത്തി സഹിതം' : 'with plot boundary'),
@@ -137,10 +192,13 @@ class SxPricePin extends StatelessWidget {
           AnimatedContainer(
             duration:
                 disableAnimations ? Duration.zero : SellOxDurations.pinDeselect,
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+            padding: EdgeInsets.symmetric(
+              horizontal: 9,
+              vertical: hasHint ? 4 : 5,
+            ),
             decoration: BoxDecoration(
               color: bgColor,
-              borderRadius: BorderRadius.circular(radius),
+              borderRadius: BorderRadius.circular(hasHint ? SellOxRadius.md : radius),
               border: Border.all(color: borderColor, width: borderWidth),
               boxShadow: isDark
                   ? (isSelected
@@ -161,48 +219,71 @@ class SxPricePin extends StatelessWidget {
                       ),
                     ],
             ),
-            child: Row(
+            child: Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                if (shouldShowDot) ...<Widget>[
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: verdictRole.accentColor,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.5),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    if (shouldShowDot) ...<Widget>[
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: verdictRole.accentColor,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 1.5),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+                    Icon(
+                      categoryIcon ?? modeKey.icon,
+                      size: 14,
+                      color: iconColor,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      priceLabel,
+                      maxLines: 1,
+                      textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+                      style: pinTheme.typography.pricePin.copyWith(
+                        color: fgColor,
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                      ),
+                    ),
+                    if (isPromoted) ...<Widget>[
+                      const SizedBox(width: 3),
+                      Icon(
+                        Icons.star_rounded,
+                        size: 12,
+                        color: isSelected
+                            ? pinTheme.onPrimary
+                            : SellOxColors.goldAmber,
+                      ),
+                    ],
+                  ],
+                ),
+                if (hasHint)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Text(
+                      trimmedHint,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+                      style: pinTheme.typography.badge.copyWith(
+                        fontSize: 9.5,
+                        height: 1.1,
+                        fontWeight: FontWeight.w600,
+                        color: isSelected
+                            ? pinTheme.onPrimary.withValues(alpha: 0.92)
+                            : pinTheme.inkSecondary,
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 4),
-                ],
-                Icon(
-                  categoryIcon ?? modeKey.icon,
-                  size: 14,
-                  color: iconColor,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  priceLabel,
-                  maxLines: 1,
-                  textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
-                  style: pinTheme.typography.pricePin.copyWith(
-                    color: fgColor,
-                    fontFeatures: const <FontFeature>[
-                      FontFeature.tabularFigures(),
-                    ],
-                  ),
-                ),
-                if (isPromoted) ...<Widget>[
-                  const SizedBox(width: 3),
-                  Icon(
-                    Icons.star_rounded,
-                    size: 12,
-                    color: isSelected
-                        ? pinTheme.onPrimary
-                        : SellOxColors.goldAmber,
-                  ),
-                ],
               ],
             ),
           ),
