@@ -313,19 +313,26 @@ class ExploreMapController extends Notifier<ExploreMapState> {
     );
 
     try {
+      // At very wide zoom-out (e.g. entire India), skip the bottom carousel query
+      // to avoid doubling backend load with 20 scattered country-wide items.
+      final skipCarousel = clampedZoom <= 6;
+      final viewportFuture = repo.fetchViewport(
+        filter: filter,
+        bounds: bounds,
+        zoom: clampedZoom,
+        cancelToken: token,
+      );
+      final listingsFuture = skipCarousel
+          ? Future<List<ListingCardDto>>.value(const <ListingCardDto>[])
+          : repo.fetchCarouselListings(
+              filter: filter,
+              bounds: bounds,
+              limit: 20,
+              cancelToken: token,
+            );
       final results = await Future.wait<Object>(<Future<Object>>[
-        repo.fetchViewport(
-          filter: filter,
-          bounds: bounds,
-          zoom: clampedZoom,
-          cancelToken: token,
-        ),
-        repo.fetchCarouselListings(
-          filter: filter,
-          bounds: bounds,
-          limit: 20,
-          cancelToken: token,
-        ),
+        viewportFuture,
+        listingsFuture,
       ]);
 
       if (_disposed || generation != _fetchGeneration || token.isCancelled) {

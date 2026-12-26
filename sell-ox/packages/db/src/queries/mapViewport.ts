@@ -281,6 +281,12 @@ async function runViewportClusteringQuery(
   const gridDeg = 360 / (Math.pow(2, clampedZoom) * 12);
   const strategy = input.clusteringStrategy ?? 'grid';
 
+  // At state/India zoom (<= 9), use single-pass AVG instead of O(n log n) PERCENTILE_CONT sort.
+  const medianExpr =
+    clampedZoom <= 9
+      ? Prisma.sql`ROUND(AVG(f.price_inr))::int`
+      : Prisma.sql`PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY f.price_inr)::int`;
+
   const clusterCells =
     strategy === 'dbscan'
       ? await executor.$queryRaw<RawViewportClusterCellRow[]>(Prisma.sql`
@@ -373,7 +379,7 @@ async function runViewportClusteringQuery(
             ST_X(ST_Centroid(ST_Collect(f.geom)))::double precision AS lng,
             COUNT(*)::int AS count,
             MIN(f.price_inr)::int AS min_price_inr,
-            PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY f.price_inr)::int AS median_price_inr,
+            ${medianExpr} AS median_price_inr,
             MAX(f.price_inr)::int AS max_price_inr,
             MIN(f.public_lat)::double precision AS min_lat,
             MIN(f.public_lng)::double precision AS min_lng,

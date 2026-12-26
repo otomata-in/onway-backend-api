@@ -169,8 +169,13 @@ export function parseAttributeFilters(
   return clauses;
 }
 
-function quantizeCoord(val: number): string {
-  return (Math.round(val * 1000) / 1000).toFixed(3);
+function quantizeCoordForZoom(val: number, zoom: number): string {
+  // Coarser cache quantization at low zoom dramatically improves Redis hit rate
+  // for wide state/India-level panning without losing meaningful cluster precision.
+  const step = zoom <= 6 ? 0.5 : zoom <= 9 ? 0.1 : zoom <= 11 ? 0.02 : 0.001;
+  const snapped = Math.round(val / step) * step;
+  const decimals = step >= 0.1 ? 1 : step >= 0.02 ? 2 : 3;
+  return snapped.toFixed(decimals);
 }
 
 export function buildMapTileCacheKey(input: {
@@ -189,10 +194,10 @@ export function buildMapTileCacheKey(input: {
 }): string {
   const fingerprint = {
     b: [
-      quantizeCoord(input.bbox.minLng),
-      quantizeCoord(input.bbox.minLat),
-      quantizeCoord(input.bbox.maxLng),
-      quantizeCoord(input.bbox.maxLat),
+      quantizeCoordForZoom(input.bbox.minLng, input.zoom),
+      quantizeCoordForZoom(input.bbox.minLat, input.zoom),
+      quantizeCoordForZoom(input.bbox.maxLng, input.zoom),
+      quantizeCoordForZoom(input.bbox.maxLat, input.zoom),
     ],
     z: input.zoom,
     m: input.mode,
@@ -286,7 +291,8 @@ function enforceBudgetAndPrivacy(
   mode: ModeKey,
   zoom: number,
 ): MapViewportResponse {
-  const clusters: MapClusterDto[] = result.clusters
+  const clusters: MapClusterDto[] = [...result.clusters]
+    .sort((a, b) => b.count - a.count)
     .slice(0, MAX_VIEWPORT_ITEMS)
     .map((c) => ({
       clusterId: c.clusterId,
@@ -429,11 +435,12 @@ export class MapService {
             this.prisma,
           );
           payload = enforceBudgetAndPrivacy(result, query.mode, query.zoom);
+          const ttlSec = query.zoom <= 9 ? Math.max(this.cacheTtlSec, 60) : this.cacheTtlSec;
           await this.redis.set(
             cacheKey,
             JSON.stringify(payload),
             'EX',
-            this.cacheTtlSec,
+            ttlSec,
           );
         } finally {
           await this.redis.del(lockKey);
