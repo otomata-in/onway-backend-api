@@ -1023,58 +1023,32 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                           ),
                         ),
                       ),
-                      // Fanned-out individual listing cards (with arrowhead pointer indicator)
+                      // Fanned-out individual listing pins matching default single-ad SxPricePin
                       for (var i = 0; i < spiderPoints.length; i++)
                         Marker(
                           point: spiderPoints[i],
-                          width: 128,
-                          height: 44,
-                          child: GestureDetector(
-                            key: ValueKey<String>('spider_item_${_spiderItems[i].id}'),
+                          width: 112,
+                          height: 52,
+                          alignment: Alignment.center,
+                          child: SxPricePin(
+                            key: ValueKey<String>(
+                              'spider_item_${_spiderItems[i].id}',
+                            ),
+                            priceInr: _spiderItems[i].price.amountInr,
+                            modeKey: SellOxModeKey.fromWire(
+                              _spiderItems[i].modeKey.wireValue,
+                            ),
+                            listingType: _spiderItems[i].listingType,
+                            priceVerdict: _spiderItems[i].fairPriceVerdict,
+                            shortPriceOverride:
+                                _spiderItems[i].price.shortFormatted,
+                            hasBoundary: _spiderItems[i].hasBoundary,
+                            isPromoted: _spiderItems[i].isPromoted,
+                            isSelected:
+                                _spiderItems[i].id == mapState.selectedListingId,
+                            locale: locale,
                             onTap: () => context.push(
                               RoutePaths.listingDetail(_spiderItems[i].id),
-                            ),
-                            child: Material(
-                              elevation: 4,
-                              color: ext.surfaceElevated,
-                              borderRadius: BorderRadius.circular(18),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 5,
-                                ),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(18),
-                                  border: Border.all(
-                                    color: ext.primary,
-                                    width: 1.5,
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: <Widget>[
-                                    Icon(
-                                      Icons.arrow_forward_rounded,
-                                      size: 12,
-                                      color: ext.primary,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Expanded(
-                                      child: Text(
-                                        _spiderItems[i].price.amountInr <= 0
-                                            ? (isMl ? 'സൗജന്യം' : 'Free')
-                                            : _spiderItems[i].price.shortFormatted,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: ext.typography.badge.copyWith(
-                                          color: ext.inkPrimary,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
                             ),
                           ),
                         ),
