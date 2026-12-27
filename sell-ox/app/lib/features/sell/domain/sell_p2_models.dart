@@ -153,11 +153,14 @@ class VideoAttachmentValidationResult {
   String? messageFor(bool isMl) => isMl ? messageMl : messageEn;
 }
 
-/// Enforces short video bounds: `<= 60s`, `<= 100 MB`, MP4/MOV/WebM, max 1 video.
+/// Enforces short video bounds: `<= 30s`, raw `<= 200 MB`, target compressed
+/// `<= 30 MB` (hard exception cap `<= 50 MB`), MP4/MOV/WebM, max 1 video.
 abstract final class VideoAttachmentValidator {
   static const int maxCount = 1;
-  static const double maxDurationSeconds = 60.0;
-  static const int maxBytes = 100 * 1024 * 1024; // 100 MB
+  static const double maxDurationSeconds = 30.0;
+  static const int rawMaxBytes = 200 * 1024 * 1024; // 200 MB raw before compression
+  static const int targetMaxBytes = 30 * 1024 * 1024; // 30 MB standard target
+  static const int maxBytes = 50 * 1024 * 1024; // 50 MB exception hard cap
 
   static const Set<String> allowedExtensions = <String>{
     'mp4',
@@ -174,6 +177,7 @@ abstract final class VideoAttachmentValidator {
   static VideoAttachmentValidationResult validate(
     VideoAttachmentDescriptor candidate, {
     int existingVideoCount = 0,
+    bool isRawPreCompression = false,
   }) {
     if (existingVideoCount >= maxCount) {
       return const VideoAttachmentValidationResult(
@@ -217,8 +221,10 @@ abstract final class VideoAttachmentValidator {
       return const VideoAttachmentValidationResult(
         isValid: false,
         error: VideoValidationError.tooLong,
-        messageEn: 'Video must be 60 seconds or shorter.',
-        messageMl: 'വീഡിയോയ്ക്ക് 60 സെക്കൻഡ് അല്ലെങ്കിൽ അതിൽ കുറവായിരിക്കണം.',
+        messageEn:
+            'Video must be 30 seconds or shorter. Paste a YouTube link for longer walkthroughs.',
+        messageMl:
+            'വീഡിയോയ്ക്ക് 30 സെക്കൻഡ് അല്ലെങ്കിൽ അതിൽ കുറവായിരിക്കണം. വലിയ വീഡിയോകൾക്ക് YouTube ലിങ്ക് ചേർക്കുക.',
       );
     }
 
@@ -230,16 +236,68 @@ abstract final class VideoAttachmentValidator {
         messageMl: 'വീഡിയോ ഫയൽ ശൂന്യമാണ്.',
       );
     }
-    if (candidate.sizeBytes > maxBytes) {
-      return const VideoAttachmentValidationResult(
+    final byteCap = isRawPreCompression ? rawMaxBytes : maxBytes;
+    if (candidate.sizeBytes > byteCap) {
+      return VideoAttachmentValidationResult(
         isValid: false,
         error: VideoValidationError.tooLarge,
-        messageEn: 'Video must be 100 MB or smaller.',
-        messageMl: 'വീഡിയോയ്ക്ക് 100 MB അല്ലെങ്കിൽ അതിൽ കുറവായിരിക്കണം.',
+        messageEn: isRawPreCompression
+            ? 'Raw video must be 200 MB or smaller. Use a YouTube link for larger videos.'
+            : 'Compressed video is still over 50 MB. Please trim it or use a YouTube link.',
+        messageMl: isRawPreCompression
+            ? 'വീഡിയോ ഫയൽ 200 MB-ൽ താഴെയായിരിക്കണം. വലിയ വീഡിയോകൾക്ക് YouTube ലിങ്ക് ഉപയോഗിക്കുക.'
+            : 'കംപ്രസ് ചെയ്ത വീഡിയോ 50 MB-ൽ കൂടുതലാണ്. ചെറുതാക്കുക അല്ലെങ്കിൽ YouTube ലിങ്ക് ഉപയോഗിക്കുക.',
       );
     }
 
     return const VideoAttachmentValidationResult.valid();
+  }
+}
+
+/// Validates and normalizes YouTube URLs (`watch?v=`, `youtu.be/`, `shorts/`).
+abstract final class YouTubeUrlParser {
+  static final RegExp _idPattern = RegExp(r'^[A-Za-z0-9_-]{11}$');
+
+  /// Extracts the 11-character YouTube video ID, or `null` if invalid.
+  static String? extractVideoId(String rawUrl) {
+    final trimmed = rawUrl.trim();
+    if (trimmed.isEmpty) {
+      return null;
+    }
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null || !uri.hasScheme) {
+      return null;
+    }
+    final scheme = uri.scheme.toLowerCase();
+    if (scheme != 'https' && scheme != 'http') {
+      return null;
+    }
+    final host = uri.host.toLowerCase().replaceFirst(RegExp(r'^www\.|^m\.'), '');
+    String? candidateId;
+    if (host == 'youtu.be') {
+      if (uri.pathSegments.isNotEmpty) {
+        candidateId = uri.pathSegments.first;
+      }
+    } else if (host == 'youtube.com' || host == 'youtube-nocookie.com') {
+      if (uri.path == '/watch') {
+        candidateId = uri.queryParameters['v'];
+      } else if (uri.pathSegments.length >= 2 &&
+          (uri.pathSegments.first == 'shorts' ||
+              uri.pathSegments.first == 'embed' ||
+              uri.pathSegments.first == 'live')) {
+        candidateId = uri.pathSegments[1];
+      }
+    }
+    if (candidateId == null || !_idPattern.hasMatch(candidateId)) {
+      return null;
+    }
+    return candidateId;
+  }
+
+  /// Returns canonical `https://youtu.be/<id>` URL or `null` if invalid.
+  static String? normalize(String rawUrl) {
+    final id = extractVideoId(rawUrl);
+    return id == null ? null : 'https://youtu.be/$id';
   }
 }
 

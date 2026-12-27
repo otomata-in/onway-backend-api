@@ -450,6 +450,26 @@ class SellDraftController extends StateNotifier<SellDraftState> {
     }
     final nextErrors = Map<String, String>.from(state.fieldErrors)..remove(key);
 
+    // Auto-derive `area_sqft_normalized` whenever area value or unit changes
+    // so plot sellers never have to calculate/enter sq.ft manually.
+    if (key == 'area_value' || key == 'area_unit') {
+      final rawArea = UnitPricingResolver.toPositiveDouble(nextAttrs['area_value']);
+      final unit = (nextAttrs['area_unit']?.toString() ?? 'cents').toLowerCase();
+      if (rawArea != null && rawArea > 0) {
+        final factor = switch (unit) {
+          'cent' || 'cents' => 435.56,
+          'acre' || 'acres' => 43560.0,
+          'sqm' || 'sq_m' || 'sq.m' => 10.7639,
+          'sqft' || 'sq_ft' || 'sq.ft' => 1.0,
+          _ => 435.56,
+        };
+        nextAttrs['area_sqft_normalized'] = (rawArea * factor).round();
+        nextErrors.remove('area_sqft_normalized');
+      } else {
+        nextAttrs.remove('area_sqft_normalized');
+      }
+    }
+
     var candidate = state.copyWith(
       attributes: Map<String, Object?>.unmodifiable(nextAttrs),
       fieldErrors: nextErrors,

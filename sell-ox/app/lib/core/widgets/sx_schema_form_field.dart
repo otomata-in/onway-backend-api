@@ -669,27 +669,60 @@ class _NumericInput extends StatefulWidget {
 
 class _NumericInputState extends State<_NumericInput> {
   late final TextEditingController _controller;
+  late final FocusNode _focusNode;
+
+  static String _formatValue(Object? value) {
+    if (value == null) return '';
+    if (value is int) return value.toString();
+    if (value is double) {
+      if (!value.isFinite) return '';
+      if (value == value.roundToDouble()) {
+        return value.toInt().toString();
+      }
+      return value.toString();
+    }
+    final raw = value.toString();
+    if (raw.endsWith('.0') && double.tryParse(raw) != null) {
+      return raw.substring(0, raw.length - 2);
+    }
+    return raw;
+  }
+
+  static num? _parseNum(String raw) => num.tryParse(raw.trim());
 
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController(text: widget.value?.toString() ?? '');
+    _controller = TextEditingController(text: _formatValue(widget.value));
+    _focusNode = FocusNode();
   }
 
   @override
   void didUpdateWidget(covariant _NumericInput oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final nextText = widget.value?.toString() ?? '';
-    if (nextText != _controller.text) {
-      _controller.value = TextEditingValue(
-        text: nextText,
-        selection: TextSelection.collapsed(offset: nextText.length),
-      );
+    // Never fight the user's cursor/backspace while the field is focused.
+    if (_focusNode.hasFocus) {
+      return;
     }
+    final nextText = _formatValue(widget.value);
+    if (nextText == _controller.text) {
+      return;
+    }
+    // Treat numerically equal strings (e.g. "182" vs "182.0") as unchanged.
+    final currentNum = _parseNum(_controller.text);
+    final nextNum = _parseNum(nextText);
+    if (currentNum != null && nextNum != null && currentNum == nextNum) {
+      return;
+    }
+    _controller.value = TextEditingValue(
+      text: nextText,
+      selection: TextSelection.collapsed(offset: nextText.length),
+    );
   }
 
   @override
   void dispose() {
+    _focusNode.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -699,6 +732,7 @@ class _NumericInputState extends State<_NumericInput> {
     final isInteger = widget.field.type == CategoryFieldType.integer;
     return TextFormField(
       controller: _controller,
+      focusNode: _focusNode,
       enabled: widget.enabled,
       keyboardType: TextInputType.numberWithOptions(decimal: !isInteger),
       inputFormatters: <TextInputFormatter>[

@@ -26,6 +26,8 @@ import 'package:sellox/core/utils/inr_formatter.dart';
 import 'package:sellox/core/utils/unit_pricing.dart';
 import 'package:sellox/core/widgets/sx_offline_banner.dart';
 import 'package:sellox/core/widgets/sx_schema_form_field.dart';
+import 'package:sellox/core/widgets/sx_toast.dart';
+import 'package:sellox/features/sell/application/adaptive_video_compressor.dart';
 import 'package:sellox/features/sell/application/sell_draft_controller.dart';
 import 'package:sellox/features/sell/domain/sell_models.dart';
 import 'package:sellox/features/sell/presentation/sell_strings.dart';
@@ -68,6 +70,11 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
   bool _initialized = false;
   VideoAttachmentDescriptor? _attachedVideo;
   VideoAttachmentValidationResult? _videoValidationError;
+  final AdaptiveVideoCompressor _videoCompressor = AdaptiveVideoCompressor();
+  bool _isCompressingVideo = false;
+  double _videoCompressionProgress = 0;
+  String? _videoCompressionTier;
+  String? _videoCompressionSummary;
   bool _isVoiceDictating = false;
   bool? _voiceIsMlOverride;
 
@@ -208,62 +215,181 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
     _moveLocationMiniMapSafely(res.position);
   }
 
+  static const int _maxPhotosPerListing = 15;
+
   Future<void> _pickPhoto(ImageSource source) async {
     final isCamera = source == ImageSource.camera;
-    final picked = await _picker.pickImage(
-      source: source,
-      maxWidth: 2048,
-      maxHeight: 2048,
-      imageQuality: 86,
+    final notifier =
+        ref.read(sellDraftControllerProvider(_effectiveDraftId).notifier);
+    final currentCount =
+        ref.read(sellDraftControllerProvider(_effectiveDraftId)).mediaItems.length;
+    final remaining = _maxPhotosPerListing - currentCount;
+    if (remaining <= 0) {
+      if (mounted) {
+        SxToast.show(context, 'Maximum $_maxPhotosPerListing photos allowed per listing.');
+      }
+      return;
+    }
+
+    if (isCamera) {
+      final picked = await _picker.pickImage(
+        source: ImageSource.camera,
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 80,
+      );
+      if (picked == null || !mounted) return;
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      final mime = picked.name.toLowerCase().endsWith('.png')
+          ? 'image/png'
+          : 'image/jpeg';
+      await notifier.addAndUploadMedia(
+        bytes: bytes,
+        fileName: picked.name,
+        mimeType: mime,
+        takenInApp: true,
+        localPath: picked.path,
+      );
+      return;
+    }
+
+    final pickedList = await _picker.pickMultiImage(
+      maxWidth: 1600,
+      maxHeight: 1600,
+      imageQuality: 80,
+      limit: remaining,
     );
-    if (picked == null || !mounted) return;
-    final bytes = await picked.readAsBytes();
-    if (!mounted) return;
-    final mime = picked.name.toLowerCase().endsWith('.png')
-        ? 'image/png'
-        : 'image/jpeg';
-    await ref
-        .read(sellDraftControllerProvider(_effectiveDraftId).notifier)
-        .addAndUploadMedia(
-          bytes: bytes,
-          fileName: picked.name,
-          mimeType: mime,
-          takenInApp: isCamera,
-          localPath: picked.path,
-        );
+    if (pickedList.isEmpty || !mounted) return;
+
+    final toUpload = pickedList.take(remaining).toList(growable: false);
+    if (pickedList.length > remaining && mounted) {
+      SxToast.show(
+        context,
+        'Added first $remaining photos (max $_maxPhotosPerListing per listing).',
+      );
+    }
+
+    for (final picked in toUpload) {
+      if (!mounted) return;
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      final mime = picked.name.toLowerCase().endsWith('.png')
+          ? 'image/png'
+          : 'image/jpeg';
+      await notifier.addAndUploadMedia(
+        bytes: bytes,
+        fileName: picked.name,
+        mimeType: mime,
+        takenInApp: false,
+        localPath: picked.path,
+      );
+    }
   }
 
   Future<void> _pickShortVideo() async {
     try {
       final picked = await _picker.pickVideo(
         source: ImageSource.gallery,
-        maxDuration: const Duration(seconds: 60),
+        maxDuration: const Duration(seconds: 30),
       );
       if (picked == null || !mounted) return;
-      final sizeBytes = await picked.length();
+      final rawBytes = await picked.length();
+      final mediaInfo = await _videoCompressor.readMediaInfo(picked.path);
+      final durationSec = ((mediaInfo?.duration ?? 0) / 1000.0) > 0
+          ? (mediaInfo!.duration! / 1000.0)
+          : 30.0;
       if (!mounted) return;
-      final candidate = VideoAttachmentDescriptor(
+
+      final rawCandidate = VideoAttachmentDescriptor(
         fileName: picked.name,
-        sizeBytes: sizeBytes > 0 ? sizeBytes : 1024 * 512,
-        durationSeconds: 30.0,
+        sizeBytes: rawBytes > 0 ? rawBytes : 1024 * 512,
+        durationSeconds: durationSec,
         mimeType: picked.mimeType,
         localPath: picked.path,
       );
-      final validation = VideoAttachmentValidator.validate(
-        candidate,
+      final rawValidation = VideoAttachmentValidator.validate(
+        rawCandidate,
+        existingVideoCount: _attachedVideo != null ? 1 : 0,
+        isRawPreCompression: true,
+      );
+      if (!rawValidation.isValid) {
+        setState(() {
+          _videoValidationError = rawValidation;
+          _videoCompressionSummary = null;
+        });
+        return;
+      }
+
+      setState(() {
+        _isCompressingVideo = true;
+        _videoCompressionProgress = 0;
+        _videoCompressionTier = '720p · 30 fps';
+        _videoValidationError = null;
+        _videoCompressionSummary = null;
+      });
+
+      final compressed = await _videoCompressor.compressAdaptive(
+        inputPath: picked.path,
+        originalBytes: rawCandidate.sizeBytes,
+        durationSeconds: durationSec,
+        width: mediaInfo?.width,
+        height: mediaInfo?.height,
+        onProgress: (progress, tierLabel) {
+          if (!mounted) return;
+          setState(() {
+            _videoCompressionProgress = progress;
+            _videoCompressionTier = tierLabel;
+          });
+        },
+      );
+      if (!mounted) return;
+
+      final finalCandidate = VideoAttachmentDescriptor(
+        fileName: picked.name,
+        sizeBytes: compressed.compressedBytes,
+        durationSeconds: compressed.durationSeconds,
+        mimeType: 'video/mp4',
+        localPath: compressed.filePath,
+      );
+      final finalValidation = VideoAttachmentValidator.validate(
+        finalCandidate,
         existingVideoCount: _attachedVideo != null ? 1 : 0,
       );
+      final origMb = (compressed.originalBytes / (1024 * 1024)).toStringAsFixed(1);
+      final outMb = (compressed.compressedBytes / (1024 * 1024)).toStringAsFixed(1);
+      final summary = compressed.wasSkipped
+          ? 'Already optimized ($outMb MB · ready to upload)'
+          : compressed.isExceptionBand
+              ? 'Optimized: $origMb MB → $outMb MB (${compressed.tierLabel} · within 50 MB max)'
+              : 'Optimized: $origMb MB → $outMb MB (${compressed.savedPercent}% smaller · ${compressed.tierLabel})';
+
       setState(() {
-        if (validation.isValid) {
-          _attachedVideo = candidate;
+        _isCompressingVideo = false;
+        if (finalValidation.isValid) {
+          _attachedVideo = finalCandidate;
           _videoValidationError = null;
+          _videoCompressionSummary = summary;
         } else {
-          _videoValidationError = validation;
+          _videoValidationError = finalValidation;
+          _videoCompressionSummary = null;
         }
+      });
+    } on StateError catch (err) {
+      if (!mounted) return;
+      setState(() {
+        _isCompressingVideo = false;
+        _videoValidationError = VideoAttachmentValidationResult(
+          isValid: false,
+          error: VideoValidationError.tooLarge,
+          messageEn: err.message,
+          messageMl: err.message,
+        );
       });
     } on Object {
       if (!mounted) return;
       setState(() {
+        _isCompressingVideo = false;
         _videoValidationError = const VideoAttachmentValidationResult(
           isValid: false,
           error: VideoValidationError.unsupportedFormat,
@@ -774,11 +900,26 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
         ShortVideoSlot(
           attachedVideo: _attachedVideo,
           validationError: _videoValidationError,
+          isCompressing: _isCompressingVideo,
+          compressionProgress: _videoCompressionProgress,
+          compressionTierLabel: _videoCompressionTier,
+          compressionSummary: _videoCompressionSummary,
+          onCancelCompression: () {
+            unawaited(_videoCompressor.cancel());
+            setState(() => _isCompressingVideo = false);
+          },
           onPickVideo: _pickShortVideo,
-          onRemoveVideo: () => setState(() {
-            _attachedVideo = null;
-            _videoValidationError = null;
-          }),
+          onRemoveVideo: () {
+            unawaited(_videoCompressor.cleanupCache());
+            setState(() {
+              _attachedVideo = null;
+              _videoValidationError = null;
+              _videoCompressionSummary = null;
+            });
+          },
+          youtubeUrl: draft.attributes['youtube_video_url']?.toString(),
+          onYoutubeUrlChanged: (url) =>
+              notifier.setAttribute('youtube_video_url', url),
         ),
         const SizedBox(height: SellOxSpacing.md),
         if (draft.mediaItems.isEmpty)
@@ -1060,14 +1201,52 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   for (final raw in rawFields.whereType<Map<Object?, Object?>>())
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: SellOxSpacing.md),
-                      child: Builder(
-                        builder: (_) {
-                          final fieldDef = gen.CategoryFieldDef.fromJson(
-                            Map<String, Object?>.from(raw),
+                    Builder(
+                      builder: (_) {
+                        final fieldDef = gen.CategoryFieldDef.fromJson(
+                          Map<String, Object?>.from(raw),
+                        );
+                        // Derived index field auto-computed from Area + Area Unit.
+                        if (fieldDef.key == 'area_sqft_normalized') {
+                          final sqft = UnitPricingResolver.toPositiveDouble(
+                            draft.attributes['area_sqft_normalized'],
                           );
-                          return SxSchemaFormField(
+                          if (sqft == null || sqft <= 0) {
+                            return const SizedBox.shrink();
+                          }
+                          final formatted = sqft.round().toString().replaceAllMapped(
+                                RegExp(r'\B(?=(\d{3})+(?!\d))'),
+                                (_) => ',',
+                              );
+                          return Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: SellOxSpacing.md,
+                            ),
+                            child: Row(
+                              children: <Widget>[
+                                Icon(
+                                  Icons.auto_fix_high_rounded,
+                                  size: 14,
+                                  color: ext.inkMuted,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  locale.languageCode == 'ml'
+                                      ? 'ഓട്ടോ കണക്കുകൂട്ടൽ: $formatted sq.ft'
+                                      : 'Auto-calculated: $formatted sq.ft',
+                                  style: ext.typography.caption.copyWith(
+                                    color: ext.inkSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }
+                        return Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: SellOxSpacing.md,
+                          ),
+                          child: SxSchemaFormField(
                             field: fieldDef,
                             value: draft.attributes[fieldDef.key],
                             allValues: draft.attributes,
@@ -1076,9 +1255,9 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
                             locale: locale,
                             onChanged: (val) =>
                                 notifier.setAttribute(fieldDef.key, val),
-                          );
-                        },
-                      ),
+                          ),
+                        );
+                      },
                     ),
                 ],
               );
