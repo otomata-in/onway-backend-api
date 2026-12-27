@@ -12,7 +12,8 @@ import {
 } from '@sellox/contracts';
 import {
   type AttrFilterClause,
-  MAP_CLUSTER_ZOOM_THRESHOLD,
+  MAP_BOUNDARY_ZOOM_THRESHOLD,
+  MAP_DISPLAY_PIN_LIMIT,
   MAP_PROMOTED_MAX_RATIO,
   type MapPinRow,
   type MapViewportResult,
@@ -28,7 +29,7 @@ import {
   createRoutingClient,
 } from './routingClient.js';
 
-export const MAP_TILE_CACHE_TTL_SEC = 45;
+export const MAP_TILE_CACHE_TTL_SEC = 25;
 export const MAP_TILE_LOCK_TTL_MS = 3_000;
 const LOCK_POLL_ATTEMPTS = 3;
 const LOCK_POLL_DELAY_MS = 40;
@@ -169,15 +170,6 @@ export function parseAttributeFilters(
   return clauses;
 }
 
-function quantizeCoordForZoom(val: number, zoom: number): string {
-  // Coarser cache quantization at low zoom dramatically improves Redis hit rate
-  // for wide state/India-level panning without losing meaningful cluster precision.
-  const step = zoom <= 6 ? 0.5 : zoom <= 9 ? 0.1 : zoom <= 11 ? 0.02 : 0.001;
-  const snapped = Math.round(val / step) * step;
-  const decimals = step >= 0.1 ? 1 : step >= 0.02 ? 2 : 3;
-  return snapped.toFixed(decimals);
-}
-
 export function buildMapTileCacheKey(input: {
   readonly bbox: ParsedBbox;
   readonly zoom: number;
@@ -192,12 +184,14 @@ export function buildMapTileCacheKey(input: {
   readonly attrFilters: readonly AttrFilterClause[];
   readonly viewerId?: string | null | undefined;
 }): string {
+  // Exact 4-decimal (~11m) bbox coordinates — no coarse zoom quantization so
+  // "Search this area" and zoomed-out pans always reflect the exact viewport.
   const fingerprint = {
     b: [
-      quantizeCoordForZoom(input.bbox.minLng, input.zoom),
-      quantizeCoordForZoom(input.bbox.minLat, input.zoom),
-      quantizeCoordForZoom(input.bbox.maxLng, input.zoom),
-      quantizeCoordForZoom(input.bbox.maxLat, input.zoom),
+      input.bbox.minLng.toFixed(4),
+      input.bbox.minLat.toFixed(4),
+      input.bbox.maxLng.toFixed(4),
+      input.bbox.maxLat.toFixed(4),
     ],
     z: input.zoom,
     m: input.mode,
@@ -227,7 +221,7 @@ export function mapPinRowToDto(
     readonly isPromoted?: boolean;
   },
 ): MapPinDto {
-  const zoom = options?.zoom ?? MAP_CLUSTER_ZOOM_THRESHOLD;
+  const zoom = options?.zoom ?? MAP_BOUNDARY_ZOOM_THRESHOLD;
   const isPromoted = options?.isPromoted ?? row.isPromoted;
 
   const parsedMode = ModeKeySchema.safeParse(row.modeKey);
@@ -235,7 +229,7 @@ export function mapPinRowToDto(
 
   // Simplified boundary polygon ONLY for real_estate + EXACT + zoom >= 14
   const allowBoundary =
-    zoom >= MAP_CLUSTER_ZOOM_THRESHOLD &&
+    zoom >= MAP_BOUNDARY_ZOOM_THRESHOLD &&
     row.modeKey === 'real_estate' &&
     row.locationPrecision === 'EXACT' &&
     row.boundary !== null;
@@ -430,17 +424,16 @@ export class MapService {
               since: query.since,
               attrFilters,
               viewerId: viewerId ?? null,
-              limit: MAX_VIEWPORT_ITEMS,
+              limit: MAP_DISPLAY_PIN_LIMIT,
             },
             this.prisma,
           );
           payload = enforceBudgetAndPrivacy(result, query.mode, query.zoom);
-          const ttlSec = query.zoom <= 9 ? Math.max(this.cacheTtlSec, 60) : this.cacheTtlSec;
           await this.redis.set(
             cacheKey,
             JSON.stringify(payload),
             'EX',
-            ttlSec,
+            this.cacheTtlSec,
           );
         } finally {
           await this.redis.del(lockKey);
@@ -478,7 +471,7 @@ export class MapService {
               since: query.since,
               attrFilters,
               viewerId: viewerId ?? null,
-              limit: MAX_VIEWPORT_ITEMS,
+              limit: MAP_DISPLAY_PIN_LIMIT,
             },
             this.prisma,
           );

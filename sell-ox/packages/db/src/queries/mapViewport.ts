@@ -13,12 +13,12 @@ import {
   parseGeoJsonPolygon,
   type AttrFilterClause,
   type DbQueryExecutor,
-  type MapClusterRow,
   type MapPinRow,
   type MapViewportResult,
 } from './types.js';
 
 export const MAP_HARD_MAX_BUDGET = 200 as const;
+export const MAP_DISPLAY_PIN_LIMIT = 100 as const;
 export const MAP_BOUNDARY_ZOOM_THRESHOLD = 14 as const;
 export const MAP_CLUSTER_ZOOM_THRESHOLD = 12 as const;
 export const MAP_CLUSTER_COUNT_THRESHOLD = 120 as const;
@@ -84,22 +84,6 @@ interface RawViewportPinRow {
   attributes?: Record<string, unknown> | null;
   thumb_url: string | null;
   total_in_viewport: number;
-}
-
-interface RawViewportClusterCellRow {
-  bucket_key: string;
-  lat: number;
-  lng: number;
-  count: number;
-  min_price_inr: number;
-  median_price_inr: number;
-  max_price_inr: number;
-  min_lat: number;
-  min_lng: number;
-  max_lat: number;
-  max_lng: number;
-  total_in_viewport: number;
-  singleton_id: string | null;
 }
 
 function assertValidViewportBounds(input: MapViewportQueryInput): void {
@@ -218,264 +202,17 @@ function buildViewportFilterSql(input: MapViewportQueryInput): Prisma.Sql {
   return Prisma.sql`${modeSql} ${catSql} ${typeSql} ${pMinSql} ${pMaxSql} ${condSql} ${polySql} ${attrSql} ${blockSql}`;
 }
 
-async function fetchPinsByIds(
-  ids: readonly string[],
-  zoom: number,
-  sinceTs: Date | null,
-  executor: DbQueryExecutor,
-): Promise<readonly RawViewportPinRow[]> {
-  if (ids.length === 0) {
-    return [];
-  }
-
-  const simplifyTolerance = resolveBoundarySimplifyToleranceDeg(zoom);
-  const boundaryExpr =
-    zoom >= MAP_BOUNDARY_ZOOM_THRESHOLD
-      ? Prisma.sql`CASE
-          WHEN l.location_precision = 'EXACT' AND l.boundary IS NOT NULL
-          THEN ST_AsGeoJSON(ST_SimplifyPreserveTopology(l.boundary::geometry, ${simplifyTolerance}::double precision), 6)
-          ELSE NULL
-        END`
-      : Prisma.sql`NULL::text`;
-
-  const newSinceExpr = sinceTs
-    ? Prisma.sql`(COALESCE(l.published_at, l.created_at) > ${sinceTs}::timestamptz)`
-    : Prisma.sql`false`;
-
-  return executor.$queryRaw<RawViewportPinRow[]>(Prisma.sql`
-    SELECT
-      l.id,
-      l.public_code,
-      l.mode_key,
-      l.category_key,
-      l.listing_type,
-      l.title,
-      l.price_inr,
-      l.price_verdict,
-      l.location_precision,
-      l.public_lat,
-      l.public_lng,
-      (l.boosted_until IS NOT NULL AND l.boosted_until > NOW()) AS is_raw_boosted,
-      l.boost_plan,
-      ${newSinceExpr} AS is_new_since,
-      (l.boundary IS NOT NULL) AS has_boundary,
-      ${boundaryExpr} AS boundary_geojson,
-      l.boundary_area_cent,
-      l.attributes,
-      m.url_thumb AS thumb_url,
-      ${ids.length}::int AS total_in_viewport
-    FROM public.listings l
-    LEFT JOIN LATERAL (
-      SELECT lm.url_thumb
-      FROM public.listing_media lm
-      WHERE lm.listing_id = l.id AND lm.status = 'READY'
-      ORDER BY lm.sort_order ASC
-      LIMIT 1
-    ) m ON true
-    WHERE l.id = ANY(${[...ids]}::uuid[])
-      AND l.status = 'ACTIVE'
-      AND l.deleted_at IS NULL
-    ORDER BY
-      (l.boosted_until IS NOT NULL AND l.boosted_until > NOW()) DESC,
-      CASE l.boost_plan
-        WHEN 'TOP_7D' THEN 3
-        WHEN 'BOOST_7D' THEN 2
-        WHEN 'BOOST_3D' THEN 1
-        ELSE 0
-      END DESC,
-      l.boosted_until DESC NULLS LAST,
-      l.created_at DESC,
-      l.id DESC
-  `);
-}
-
-async function runViewportClusteringQuery(
-  input: MapViewportQueryInput,
-  filterSql: Prisma.Sql,
-  budget: number,
-  sinceTs: Date | null,
-  executor: DbQueryExecutor,
-): Promise<MapViewportResult> {
-  const clampedZoom = Math.max(1, Math.min(20, Math.floor(input.zoom)));
-  const gridDeg = 360 / (Math.pow(2, clampedZoom) * 12);
-  const strategy = input.clusteringStrategy ?? 'grid';
-
-  // At state/India zoom (<= 9), use single-pass AVG instead of O(n log n) PERCENTILE_CONT sort.
-  const medianExpr =
-    clampedZoom <= 9
-      ? Prisma.sql`ROUND(AVG(f.price_inr))::int`
-      : Prisma.sql`PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY f.price_inr)::int`;
-
-  const clusterCells =
-    strategy === 'dbscan'
-      ? await executor.$queryRaw<RawViewportClusterCellRow[]>(Prisma.sql`
-          WITH filtered AS (
-            SELECT
-              l.id,
-              l.seller_id,
-              l.price_inr,
-              l.public_lat,
-              l.public_lng,
-              l.public_location::geometry AS geom
-            FROM public.listings l
-            WHERE l.status = 'ACTIVE'
-              AND l.deleted_at IS NULL
-              AND (l.public_location::geometry) && ST_MakeEnvelope(${input.minLng}::double precision, ${input.minLat}::double precision, ${input.maxLng}::double precision, ${input.maxLat}::double precision, 4326)
-              AND ST_Intersects(
-                l.public_location::geometry,
-                ST_MakeEnvelope(${input.minLng}::double precision, ${input.minLat}::double precision, ${input.maxLng}::double precision, ${input.maxLat}::double precision, 4326)
-              )
-              ${filterSql}
-          ),
-          totals AS (
-            SELECT COUNT(*)::int AS total_in_viewport FROM filtered
-          ),
-          labeled AS (
-            SELECT
-              f.*,
-              ST_ClusterDBSCAN(f.geom, eps := ${gridDeg}::double precision, minpoints := 2) OVER (PARTITION BY f.seller_id) AS cid
-            FROM filtered f
-          ),
-          bucketed AS (
-            SELECT
-              l.*,
-              CASE
-                WHEN l.cid IS NOT NULL THEN 'dbscan_' || l.seller_id::text || '_' || l.cid::text
-                ELSE 'single_' || l.id::text
-              END AS bucket_key
-            FROM labeled l
-          )
-          SELECT
-            b.bucket_key,
-            ST_Y(ST_Centroid(ST_Collect(b.geom)))::double precision AS lat,
-            ST_X(ST_Centroid(ST_Collect(b.geom)))::double precision AS lng,
-            COUNT(*)::int AS count,
-            MIN(b.price_inr)::int AS min_price_inr,
-            ${medianExpr.strings[0]?.includes('AVG') ? Prisma.sql`ROUND(AVG(b.price_inr))::int` : Prisma.sql`PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY b.price_inr)::int`} AS median_price_inr,
-            MAX(b.price_inr)::int AS max_price_inr,
-            MIN(b.public_lat)::double precision AS min_lat,
-            MIN(b.public_lng)::double precision AS min_lng,
-            MAX(b.public_lat)::double precision AS max_lat,
-            MAX(b.public_lng)::double precision AS max_lng,
-            t.total_in_viewport,
-            CASE WHEN COUNT(*) = 1 THEN (ARRAY_AGG(b.id))[1]::text ELSE NULL END AS singleton_id
-          FROM bucketed b
-          CROSS JOIN totals t
-          GROUP BY b.bucket_key, t.total_in_viewport
-          ORDER BY count DESC, bucket_key ASC
-          LIMIT ${budget}
-        `)
-      : await executor.$queryRaw<RawViewportClusterCellRow[]>(Prisma.sql`
-          WITH filtered AS (
-            SELECT
-              l.id,
-              l.seller_id,
-              l.price_inr,
-              l.public_lat,
-              l.public_lng,
-              l.public_location::geometry AS geom,
-              ST_SnapToGrid(
-                l.public_location::geometry,
-                ${gridDeg}::double precision,
-                ${gridDeg}::double precision
-              ) AS snapped
-            FROM public.listings l
-            WHERE l.status = 'ACTIVE'
-              AND l.deleted_at IS NULL
-              AND (l.public_location::geometry) && ST_MakeEnvelope(${input.minLng}::double precision, ${input.minLat}::double precision, ${input.maxLng}::double precision, ${input.maxLat}::double precision, 4326)
-              AND ST_Intersects(
-                l.public_location::geometry,
-                ST_MakeEnvelope(${input.minLng}::double precision, ${input.minLat}::double precision, ${input.maxLng}::double precision, ${input.maxLat}::double precision, 4326)
-              )
-              ${filterSql}
-          ),
-          totals AS (
-            SELECT COUNT(*)::int AS total_in_viewport FROM filtered
-          )
-          SELECT
-            ROUND((ST_X(f.snapped) / ${gridDeg}::double precision))::bigint::text
-              || '_'
-              || ROUND((ST_Y(f.snapped) / ${gridDeg}::double precision))::bigint::text
-              || '_'
-              || LEFT(f.seller_id::text, 8) AS bucket_key,
-            ST_Y(ST_Centroid(ST_Collect(f.geom)))::double precision AS lat,
-            ST_X(ST_Centroid(ST_Collect(f.geom)))::double precision AS lng,
-            COUNT(*)::int AS count,
-            MIN(f.price_inr)::int AS min_price_inr,
-            ${medianExpr} AS median_price_inr,
-            MAX(f.price_inr)::int AS max_price_inr,
-            MIN(f.public_lat)::double precision AS min_lat,
-            MIN(f.public_lng)::double precision AS min_lng,
-            MAX(f.public_lat)::double precision AS max_lat,
-            MAX(f.public_lng)::double precision AS max_lng,
-            t.total_in_viewport,
-            CASE WHEN COUNT(*) = 1 THEN (ARRAY_AGG(f.id))[1]::text ELSE NULL END AS singleton_id
-          FROM filtered f
-          CROSS JOIN totals t
-          GROUP BY f.snapped, f.seller_id, t.total_in_viewport
-          ORDER BY count DESC, bucket_key ASC
-          LIMIT ${budget}
-        `);
-
-  const totalInViewport = clusterCells[0]?.total_in_viewport ?? 0;
-  const expandZoom = Math.min(20, clampedZoom + 2);
-
-  const clusters: MapClusterRow[] = [];
-  const singletonIds: string[] = [];
-
-  for (const cell of clusterCells) {
-    if (cell.count >= 2 || !cell.singleton_id) {
-      clusters.push({
-        clusterId: `c_${String(clampedZoom)}_${cell.bucket_key}`,
-        point: { lat: cell.lat, lng: cell.lng },
-        count: cell.count,
-        minPriceInr: cell.min_price_inr,
-        medianPriceInr: cell.median_price_inr,
-        maxPriceInr: cell.max_price_inr,
-        bounds: {
-          minLat: cell.min_lat,
-          minLng: cell.min_lng,
-          maxLat: cell.max_lat,
-          maxLng: cell.max_lng,
-        },
-        expandZoom,
-      });
-    } else {
-      singletonIds.push(cell.singleton_id);
-    }
-  }
-
-  const remainingPinBudget = Math.max(0, budget - clusters.length);
-  const rawSingletons =
-    remainingPinBudget > 0 && singletonIds.length > 0
-      ? await fetchPinsByIds(
-          singletonIds.slice(0, remainingPinBudget),
-          input.zoom,
-          sinceTs,
-          executor,
-        )
-      : [];
-
-  const pins = mapRawPinsWithPromotedCap(rawSingletons, input.zoom, remainingPinBudget);
-
-  return {
-    kind: 'CLUSTERS',
-    zoom: input.zoom,
-    totalInViewport,
-    clusters,
-    pins,
-  };
-}
-
 /**
  * `Q1` — Explore Map Viewport Query (`GET /v1/map/listings`, `03 §6 Q1`, `04 §2.4`).
  *
  * Security & Domain Guarantees:
  * - Queries exclusively `public_location` (`public_lat` / `public_lng`), NEVER private `location`.
+ * - Zero spatial clustering and zero `ST_SnapToGrid` quantization: always returns exact
+ *   unquantized individual pins within the exact viewport envelope, up to `MAP_DISPLAY_PIN_LIMIT`
+ *   (default 100) alongside the exact `totalInViewport` count so clients can prompt users to
+ *   zoom in when a wide viewport has more listings than can be displayed cleanly.
  * - Suppresses `boundary` polygon GeoJSON unless `zoom >= 14` AND `location_precision = 'EXACT'`;
- *   simplifies exposed boundaries via `ST_SimplifyPreserveTopology(boundary::geometry, 0.00003)`.
- * - Clusters via `ST_SnapToGrid` (or `ST_ClusterDBSCAN`) whenever `zoom < 14` OR `totalInViewport > 120`.
- * - Enforces hard `<= 200` total items budget (`clusters.length + pins.length <= 200`).
+ *   simplifies exposed boundaries via zoom-adaptive `ST_SimplifyPreserveTopology`.
  * - Enforces promoted clutter cap `<= 15%` and max `30` promoted pins.
  * - Excludes bidirectional `blocks` when `viewerId` is supplied and validates `attr.*` keys against `/^[a-z0-9_]+$/`.
  */
@@ -486,7 +223,10 @@ export async function queryMapViewport(
   assertValidViewportBounds(input);
 
   const executor = db ?? getPrismaClient();
-  const budget = Math.max(1, Math.min(input.limit ?? MAP_HARD_MAX_BUDGET, MAP_HARD_MAX_BUDGET));
+  const budget = Math.max(
+    1,
+    Math.min(input.limit ?? MAP_DISPLAY_PIN_LIMIT, MAP_HARD_MAX_BUDGET),
+  );
   const filterSql = buildViewportFilterSql(input);
   const sinceTs =
     input.since === undefined
@@ -495,14 +235,24 @@ export async function queryMapViewport(
         ? input.since
         : new Date(input.since);
 
-  if (input.zoom < MAP_CLUSTER_ZOOM_THRESHOLD) {
-    return runViewportClusteringQuery(input, filterSql, budget, sinceTs, executor);
-  }
-
   const maxPromoSlotsForBudget = computePromotedPinCap(budget);
   const newSinceExpr = sinceTs
     ? Prisma.sql`(COALESCE(l.published_at, l.created_at) > ${sinceTs}::timestamptz)`
     : Prisma.sql`false`;
+  const boundaryExpr =
+    input.zoom >= MAP_BOUNDARY_ZOOM_THRESHOLD
+      ? Prisma.sql`CASE
+          WHEN l.location_precision = 'EXACT' AND l.boundary IS NOT NULL
+          THEN ST_AsGeoJSON(
+            ST_SimplifyPreserveTopology(
+              l.boundary::geometry,
+              ${resolveBoundarySimplifyToleranceDeg(input.zoom)}::double precision
+            ),
+            6
+          )
+          ELSE NULL
+        END`
+      : Prisma.sql`NULL::text`;
 
   const pinRows = await executor.$queryRaw<RawViewportPinRow[]>(Prisma.sql`
     WITH filtered AS (
@@ -524,17 +274,7 @@ export async function queryMapViewport(
         l.created_at,
         ${newSinceExpr} AS is_new_since,
         (l.boundary IS NOT NULL) AS has_boundary,
-        CASE
-          WHEN l.location_precision = 'EXACT' AND l.boundary IS NOT NULL
-          THEN ST_AsGeoJSON(
-            ST_SimplifyPreserveTopology(
-              l.boundary::geometry,
-              ${resolveBoundarySimplifyToleranceDeg(input.zoom)}::double precision
-            ),
-            6
-          )
-          ELSE NULL
-        END AS boundary_geojson,
+        ${boundaryExpr} AS boundary_geojson,
         l.boundary_area_cent,
         l.attributes
       FROM public.listings l
@@ -616,12 +356,6 @@ export async function queryMapViewport(
   `);
 
   const totalInViewport = pinRows[0]?.total_in_viewport ?? 0;
-
-  // Automatic fallback to spatial clustering at zoom >= 14 when dense viewport exceeds > 120 pins
-  if (totalInViewport > MAP_CLUSTER_COUNT_THRESHOLD) {
-    return runViewportClusteringQuery(input, filterSql, budget, sinceTs, executor);
-  }
-
   const pins = mapRawPinsWithPromotedCap(pinRows, input.zoom, budget);
 
   return {

@@ -61,6 +61,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
   bool _initialLoadTriggered = false;
   bool _isLocating = false;
   bool _isEmptyBannerDismissed = false;
+  bool _isZoomInPromptDismissed = false;
   LatLng? _userGpsPosition;
   double? _userGpsAccuracyMeters;
   String? _selectedSafeSpotId;
@@ -131,6 +132,36 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
     } on Object {
       // Map camera may not be attached yet in headless widget tests.
     }
+  }
+
+  void _zoomInForDenseArea(LatLng fallbackCenter, int fallbackZoom) {
+    LatLng center = fallbackCenter;
+    double currentZoom = fallbackZoom.toDouble();
+    try {
+      center = _mapController.camera.center;
+      currentZoom = _mapController.camera.zoom;
+    } on Object {
+      // Fall back to filter center & state zoom if camera isn't attached yet.
+    }
+    final nextZoom = (currentZoom + 2.5).clamp(4.0, 18.0);
+    _clearSpiderfy();
+    setState(() {
+      _isZoomInPromptDismissed = false;
+      _isEmptyBannerDismissed = false;
+    });
+    _moveMapSafely(center, nextZoom);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      final bounds = _currentBoundsOrFallback(center);
+      unawaited(
+        ref.read(exploreMapControllerProvider.notifier).fetchViewport(
+              bounds: bounds,
+              zoom: nextZoom.round(),
+            ),
+      );
+    });
   }
 
   GeoBoundsDto _boundsAroundCenter(LatLng center, {double halfSpanDeg = 0.045}) {
@@ -1705,6 +1736,31 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                       onSaveArea: () => _saveLassoArea(locale),
                     ),
                   ),
+                if (mapState.totalInViewport > mapState.pins.length &&
+                    mapState.pins.isNotEmpty &&
+                    !mapState.isLoading &&
+                    !_isZoomInPromptDismissed)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      SellOxSpacing.md,
+                      SellOxSpacing.xs,
+                      SellOxSpacing.md,
+                      0,
+                    ),
+                    child: _ExploreZoomInBanner(
+                      shownCount: mapState.pins.length,
+                      totalCount: mapState.totalInViewport,
+                      isMl: isMl,
+                      onZoomIn: () => _zoomInForDenseArea(
+                        filter.center,
+                        mapState.zoom,
+                      ),
+                      onViewList: () => context.go(RoutePaths.browse),
+                      onDismiss: () => setState(() {
+                        _isZoomInPromptDismissed = true;
+                      }),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -1798,7 +1854,10 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                 key: const ValueKey<String>('explore_search_this_area_pill'),
                 onPressed: () {
                   _clearSpiderfy();
-                  setState(() => _isEmptyBannerDismissed = false);
+                  setState(() {
+                    _isEmptyBannerDismissed = false;
+                    _isZoomInPromptDismissed = false;
+                  });
                   unawaited(
                     ref
                         .read(exploreMapControllerProvider.notifier)
@@ -1998,6 +2057,162 @@ class _ExploreEmptyCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Non-blocking prompt shown when a wide map viewport contains more listings
+/// than the exact-pin display budget, inviting the user to zoom in for full
+/// accuracy or switch to the full List view.
+class _ExploreZoomInBanner extends StatelessWidget {
+  const _ExploreZoomInBanner({
+    required this.shownCount,
+    required this.totalCount,
+    required this.isMl,
+    required this.onZoomIn,
+    required this.onViewList,
+    required this.onDismiss,
+  });
+
+  final int shownCount;
+  final int totalCount;
+  final bool isMl;
+  final VoidCallback onZoomIn;
+  final VoidCallback onViewList;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final ext = SellOxModeThemeExtension.of(context);
+    final title = isMl
+        ? 'ഈ വലിയ പ്രദേശത്ത് കൂടുതൽ പരസ്യങ്ങളുണ്ട്'
+        : 'Too many ads in this wide area';
+    final subtitle = isMl
+        ? '$totalCount പരസ്യങ്ങളിൽ $shownCount എണ്ണം കാണിക്കുന്നു. എല്ലാം കാണാൻ സൂം ഇൻ ചെയ്യുക.'
+        : 'Showing $shownCount of $totalCount listings. Zoom in to see all ads accurately.';
+
+    return Material(
+      key: const ValueKey<String>('explore_zoom_in_overflow_banner'),
+      color: ext.surfaceElevated,
+      elevation: 4,
+      borderRadius: BorderRadius.circular(SellOxRadius.lg),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(SellOxRadius.lg),
+          border: Border.all(
+            color: ext.primary.withValues(alpha: 0.35),
+          ),
+        ),
+        padding: const EdgeInsets.fromLTRB(
+          SellOxSpacing.md,
+          SellOxSpacing.sm,
+          SellOxSpacing.xs,
+          SellOxSpacing.sm,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Icon(
+                    Icons.zoom_in_map_rounded,
+                    size: 18,
+                    color: ext.primary,
+                  ),
+                ),
+                const SizedBox(width: SellOxSpacing.xs),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        title,
+                        textHeightBehavior:
+                            SellOxTypography.safeTextHeightBehavior,
+                        style: ext.typography.body.copyWith(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        textHeightBehavior:
+                            SellOxTypography.safeTextHeightBehavior,
+                        style: ext.typography.caption.copyWith(
+                          color: ext.inkSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: isMl ? 'അടയ്ക്കുക' : 'Dismiss',
+                  onPressed: onDismiss,
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
+                  icon: Icon(
+                    Icons.close_rounded,
+                    size: 18,
+                    color: ext.inkMuted,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: SellOxSpacing.xs),
+            Wrap(
+              spacing: SellOxSpacing.xs,
+              runSpacing: SellOxSpacing.xs,
+              children: <Widget>[
+                FilledButton.icon(
+                  key: const ValueKey<String>('explore_zoom_in_overflow_btn'),
+                  onPressed: onZoomIn,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: ext.ctaBg,
+                    foregroundColor: ext.onPrimary,
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                  ),
+                  icon: const Icon(Icons.add_rounded, size: 16),
+                  label: Text(
+                    isMl ? 'സൂം ഇൻ ചെയ്യുക' : 'Zoom in',
+                    textHeightBehavior:
+                        SellOxTypography.safeTextHeightBehavior,
+                  ),
+                ),
+                OutlinedButton.icon(
+                  key: const ValueKey<String>('explore_view_all_list_btn'),
+                  onPressed: onViewList,
+                  style: OutlinedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                  ),
+                  icon: const Icon(Icons.list_rounded, size: 16),
+                  label: Text(
+                    isMl ? 'ലിസ്റ്റിൽ കാണുക ($totalCount)' : 'View all ($totalCount)',
+                    textHeightBehavior:
+                        SellOxTypography.safeTextHeightBehavior,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
