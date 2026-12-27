@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sellox/core/auth/auth_state.dart';
@@ -360,33 +361,117 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-class _SellOxShellScaffold extends ConsumerWidget {
+/// Result of a root-shell back button press (`PopScope`).
+enum ShellBackAction {
+  /// Switch from a non-home bottom tab back to the Explore (index 0) tab.
+  switchToHomeTab,
+
+  /// First back press on Explore: show "Press back again to exit" hint.
+  showExitHint,
+
+  /// Second back press within [exitWindow]: exit/minimize the app.
+  exitApp,
+}
+
+/// Stateful helper that enforces standard Android root-shell back behavior:
+/// non-home tab → Explore, Explore 1st back → toast hint, 2nd back within 2s → exit.
+class ShellBackGuard {
+  ShellBackGuard({this.exitWindow = const Duration(seconds: 2)});
+
+  final Duration exitWindow;
+  DateTime? _lastExitAttemptAt;
+
+  ShellBackAction onBackPressed({
+    required int currentTabIndex,
+    DateTime? now,
+  }) {
+    if (currentTabIndex != 0) {
+      _lastExitAttemptAt = null;
+      return ShellBackAction.switchToHomeTab;
+    }
+    final currentTime = now ?? DateTime.now();
+    final previous = _lastExitAttemptAt;
+    if (previous != null && currentTime.difference(previous) <= exitWindow) {
+      _lastExitAttemptAt = null;
+      return ShellBackAction.exitApp;
+    }
+    _lastExitAttemptAt = currentTime;
+    return ShellBackAction.showExitHint;
+  }
+}
+
+class _SellOxShellScaffold extends ConsumerStatefulWidget {
   const _SellOxShellScaffold({required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      body: navigationShell,
-      bottomNavigationBar: SxBottomNav(
-        currentIndex: navigationShell.currentIndex,
-        onTap: (int index) {
-          if (index == SxBottomNav.sellIndex) {
-            final auth = ref.read(authStateProvider);
-            if (!auth.isAuthenticated) {
-              context.push(RoutePaths.loginWithFrom(RoutePaths.sell));
+  ConsumerState<_SellOxShellScaffold> createState() =>
+      _SellOxShellScaffoldState();
+}
+
+class _SellOxShellScaffoldState extends ConsumerState<_SellOxShellScaffold> {
+  final ShellBackGuard _backGuard = ShellBackGuard();
+
+  void _handlePopInvoked(bool didPop, Object? _) {
+    if (didPop) {
+      return;
+    }
+    final action = _backGuard.onBackPressed(
+      currentTabIndex: widget.navigationShell.currentIndex,
+    );
+    switch (action) {
+      case ShellBackAction.switchToHomeTab:
+        widget.navigationShell.goBranch(0);
+      case ShellBackAction.showExitHint:
+        final isMl = Localizations.localeOf(context).languageCode == 'ml';
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        messenger
+          ?..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                isMl
+                    ? 'പുറത്തുകടക്കാൻ വീണ്ടും ബാക്ക് അമർത്തുക'
+                    : 'Press back again to exit',
+              ),
+              duration: _backGuard.exitWindow,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+      case ShellBackAction.exitApp:
+        ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+        SystemNavigator.pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final navigationShell = widget.navigationShell;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: _handlePopInvoked,
+      child: Scaffold(
+        body: navigationShell,
+        bottomNavigationBar: SxBottomNav(
+          currentIndex: navigationShell.currentIndex,
+          onTap: (int index) {
+            if (index == SxBottomNav.sellIndex) {
+              final auth = ref.read(authStateProvider);
+              if (!auth.isAuthenticated) {
+                context.push(RoutePaths.loginWithFrom(RoutePaths.sell));
+                return;
+              }
+              final activeMode = ref.read(activeModeProvider);
+              context.push('${RoutePaths.sell}?mode=${activeMode.wireKey}');
               return;
             }
-            final activeMode = ref.read(activeModeProvider);
-            context.push('${RoutePaths.sell}?mode=${activeMode.wireKey}');
-            return;
-          }
-          navigationShell.goBranch(
-            index,
-            initialLocation: index == navigationShell.currentIndex,
-          );
-        },
+            navigationShell.goBranch(
+              index,
+              initialLocation: index == navigationShell.currentIndex,
+            );
+          },
+        ),
       ),
     );
   }
