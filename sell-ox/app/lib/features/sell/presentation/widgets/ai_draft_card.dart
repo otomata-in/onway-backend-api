@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
+import 'package:sellox/features/sell/domain/mode_conflict_detector.dart';
 import 'package:sellox/features/sell/domain/sell_p2_models.dart';
 
 /// Card driving AI Photo Draft Auto-Fill (`P2-APP-04`).
@@ -20,6 +21,8 @@ class AiDraftCard extends StatelessWidget {
     this.onApplyAll,
     this.onContinueManually,
     this.promptController,
+    this.currentModeKey,
+    this.isCategoryLocked = false,
     this.canAutoFill = true,
     this.locale,
   });
@@ -30,6 +33,8 @@ class AiDraftCard extends StatelessWidget {
   final VoidCallback? onApplyAll;
   final VoidCallback? onContinueManually;
   final TextEditingController? promptController;
+  final String? currentModeKey;
+  final bool isCategoryLocked;
   final bool canAutoFill;
   final Locale? locale;
 
@@ -214,6 +219,73 @@ class AiDraftCard extends StatelessWidget {
               ),
             ],
           ] else if (state.status == AiDraftStatus.completed) ...<Widget>[
+            Builder(
+              builder: (_) {
+                final suggestedCat =
+                    state.suggestions['categoryKey']?.value.toString() ?? '';
+                final suggestedMode = suggestedCat.contains('.')
+                    ? suggestedCat.split('.').first
+                    : '';
+                final activeMode = (currentModeKey ?? '').trim();
+                final hasModeMismatch = suggestedMode.isNotEmpty &&
+                    activeMode.isNotEmpty &&
+                    activeMode != 'all' &&
+                    suggestedMode != activeMode;
+                if (!hasModeMismatch) {
+                  return const SizedBox.shrink();
+                }
+                final suggestedLabel =
+                    ModeConflictDetector.labelForMode(suggestedMode);
+                final currentLabel =
+                    ModeConflictDetector.labelForMode(activeMode);
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: SellOxSpacing.sm),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(SellOxSpacing.sm),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? SellOxColors.cautionAmberSoftDark
+                          : SellOxColors.cautionAmberSoftLight,
+                      borderRadius: BorderRadius.circular(SellOxRadius.sm),
+                      border: Border.all(
+                        color: SellOxColors.cautionAmber.withValues(alpha: 0.6),
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Icon(
+                          Icons.swap_horiz_rounded,
+                          size: 18,
+                          color: isDark
+                              ? SellOxColors.cautionAmberTextDark
+                              : SellOxColors.cautionAmberTextLight,
+                        ),
+                        const SizedBox(width: SellOxSpacing.xs),
+                        Expanded(
+                          child: Text(
+                            isCategoryLocked
+                                ? (isMl
+                                    ? 'ഈ പരസ്യത്തിന്റെ വിഭാഗം മാറ്റാനാകില്ല. $suggestedLabel-ൽ പുതിയ പരസ്യം സൃഷ്ടിക്കുക.'
+                                    : 'Category is locked on published listings. Create a new listing to post in $suggestedLabel.')
+                                : (isMl
+                                    ? 'ഇത് $currentLabel അല്ല, $suggestedLabel ആണെന്ന് തോന്നുന്നു. മാറാൻ "എല്ലാം ചേർക്കുക" അമർത്തുക.'
+                                    : 'Looks like $suggestedLabel instead of $currentLabel. Tap "Apply all" to switch automatically.'),
+                            style: ext.typography.caption.copyWith(
+                              color: isDark
+                                  ? SellOxColors.cautionAmberTextDark
+                                  : SellOxColors.cautionAmberTextLight,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
             Wrap(
               spacing: SellOxSpacing.sm,
               runSpacing: SellOxSpacing.sm,

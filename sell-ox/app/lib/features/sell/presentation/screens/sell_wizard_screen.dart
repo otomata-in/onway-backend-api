@@ -29,6 +29,7 @@ import 'package:sellox/core/widgets/sx_schema_form_field.dart';
 import 'package:sellox/core/widgets/sx_toast.dart';
 import 'package:sellox/features/sell/application/adaptive_video_compressor.dart';
 import 'package:sellox/features/sell/application/sell_draft_controller.dart';
+import 'package:sellox/features/sell/domain/mode_conflict_detector.dart';
 import 'package:sellox/features/sell/domain/sell_models.dart';
 import 'package:sellox/features/sell/presentation/sell_strings.dart';
 import 'package:sellox/features/sell/presentation/widgets/sell_boundary_drawer.dart';
@@ -78,6 +79,7 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
   String? _videoCompressionSummary;
   bool _isVoiceDictating = false;
   bool? _voiceIsMlOverride;
+  String? _dismissedModeConflictKey;
 
   @override
   void initState() {
@@ -463,6 +465,21 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
     Map<String, AiDraftFieldSuggestion> suggestions,
     SellDraftController notifier,
   ) {
+    final beforeState = ref.read(sellDraftControllerProvider(_effectiveDraftId));
+    final beforeMode = beforeState.modeKey;
+    final suggestedCat = suggestions['categoryKey']?.value.toString() ?? '';
+    final suggestedMode = suggestedCat.contains('.')
+        ? suggestedCat.split('.').first
+        : '';
+    if (beforeState.isCategoryLocked &&
+        suggestedMode.isNotEmpty &&
+        suggestedMode != beforeMode) {
+      SxToast.show(
+        context,
+        'Category is locked on published listings. Kept ${ModeConflictDetector.labelForMode(beforeMode)}.',
+      );
+    }
+
     // Apply in deterministic order:
     // 1. categoryKey/modeKey first so category change doesn't clear attributes/pricing
     // 2. listingType & condition
@@ -503,7 +520,16 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
       _applyAiSuggestion(total, notifier);
     }
     ref.read(aiDraftControllerProvider.notifier).markAllAccepted();
-    SxToast.show(context, 'AI suggestions applied to your listing.');
+    final afterMode =
+        ref.read(sellDraftControllerProvider(_effectiveDraftId)).modeKey;
+    if (afterMode != beforeMode) {
+      SxToast.show(
+        context,
+        'Switched to ${ModeConflictDetector.labelForMode(afterMode)} & applied AI suggestions.',
+      );
+    } else {
+      SxToast.show(context, 'AI suggestions applied to your listing.');
+    }
   }
 
   Future<void> _handleVoiceDictationToggle(
@@ -950,6 +976,8 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
         AiDraftCard(
           state: aiState,
           promptController: _aiPromptController,
+          currentModeKey: draft.modeKey,
+          isCategoryLocked: draft.isCategoryLocked,
           onAutoFill: () async {
             final ok = await ByoAiGate.ensureConfigured(
               context,
@@ -1160,9 +1188,93 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
         ? ref.watch(categorySchemaProvider(draft.categoryKey))
         : null;
 
+    final modeConflict = draft.isCategoryLocked
+        ? null
+        : ModeConflictDetector.detectMismatch(
+            currentModeKey: draft.modeKey,
+            title: draft.title,
+            description: draft.description,
+          );
+    final conflictKey = modeConflict == null
+        ? null
+        : '${draft.modeKey}->${modeConflict.suggestedModeKey}';
+    final showConflictBanner =
+        modeConflict != null && conflictKey != _dismissedModeConflictKey;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
+        if (showConflictBanner) ...<Widget>[
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(SellOxSpacing.md),
+            decoration: BoxDecoration(
+              color: SellOxColors.cautionAmber.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(SellOxRadius.md),
+              border: Border.all(
+                color: SellOxColors.cautionAmber.withValues(alpha: 0.65),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    const Icon(
+                      Icons.swap_horiz_rounded,
+                      size: 20,
+                      color: SellOxColors.cautionAmber,
+                    ),
+                    const SizedBox(width: SellOxSpacing.xs),
+                    Expanded(
+                      child: Text(
+                        locale.languageCode == 'ml'
+                            ? 'ഇത് ${modeConflict.suggestedModeLabel} വിഭാഗത്തിലാണെന്ന് തോന്നുന്നു.'
+                            : 'This looks like ${modeConflict.suggestedModeLabel} instead of ${ModeConflictDetector.labelForMode(draft.modeKey)}.',
+                        style: ext.typography.bodySm.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: SellOxSpacing.sm),
+                Wrap(
+                  spacing: SellOxSpacing.sm,
+                  runSpacing: SellOxSpacing.xs,
+                  children: <Widget>[
+                    FilledButton.tonalIcon(
+                      onPressed: () {
+                        notifier.selectMode(modeConflict.suggestedModeKey);
+                        notifier
+                            .selectCategory(modeConflict.suggestedCategoryKey);
+                        setState(() => _dismissedModeConflictKey = null);
+                        SxToast.show(
+                          context,
+                          'Switched to ${modeConflict.suggestedModeLabel}.',
+                        );
+                      },
+                      icon: const Icon(Icons.swap_horiz_rounded, size: 16),
+                      label: Text(
+                        locale.languageCode == 'ml'
+                            ? '${modeConflict.suggestedModeLabel}-ലേക്ക് മാറുക'
+                            : 'Switch to ${modeConflict.suggestedModeLabel}',
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () =>
+                          setState(() => _dismissedModeConflictKey = conflictKey),
+                      child: Text(
+                        locale.languageCode == 'ml' ? 'വേണ്ട' : 'Keep current',
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: SellOxSpacing.md),
+        ],
         // Concrete mode picker (required when entering from `all`).
         Text(strings.pickModeTitle, style: ext.typography.title),
         const SizedBox(height: SellOxSpacing.xs),

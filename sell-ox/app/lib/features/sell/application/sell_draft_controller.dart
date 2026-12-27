@@ -326,24 +326,45 @@ class SellDraftController extends StateNotifier<SellDraftState> {
   // Field updates (with 400ms debounced local offline auto-save)
   // ---------------------------------------------------------------------------
 
+  static const Set<String> _universalAttributeKeys = <String>{
+    'external_video_url',
+    'youtube_video_url',
+  };
+
   void selectMode(String modeKey) {
     final normalized = _normalizeConcreteMode(modeKey);
     if (state.isCategoryLocked || normalized.isEmpty) return;
+    final isModeChanging = state.modeKey != normalized;
     final isRe = normalized == 'real_estate';
     final nextDirty = <String>{
       ...state.dirtyFields,
       'categoryKey',
+      if (isModeChanging) 'attributes',
       if (!isRe && state.listingType == ListingType.rent) 'listingType',
     };
+
+    // Strip mode-specific attributes when switching modes (e.g. real_estate -> gadgets)
+    // while keeping universal fields like external video links intact.
+    final nextAttributes = isModeChanging
+        ? Map<String, Object?>.unmodifiable(<String, Object?>{
+            for (final entry in state.attributes.entries)
+              if (_universalAttributeKeys.contains(entry.key))
+                entry.key: entry.value,
+          })
+        : state.attributes;
+
     state = state.copyWith(
       modeKey: normalized,
-      categoryKey: state.modeKey == normalized ? state.categoryKey : '',
+      categoryKey: isModeChanging ? '' : state.categoryKey,
+      attributes: nextAttributes,
+      fieldErrors: isModeChanging ? const <String, String>{} : state.fieldErrors,
       clearCondition: isRe,
       listingType: !isRe && state.listingType == ListingType.rent
           ? ListingType.sale
           : state.listingType,
       boundaryVertices: isRe ? state.boundaryVertices : const <LatLng>[],
       clearBoundaryError: !isRe,
+      privacyRadiusM: isRe ? 0 : state.privacyRadiusM,
       dirtyFields: nextDirty,
       hasPendingSync: true,
       clearError: true,
