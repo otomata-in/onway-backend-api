@@ -402,7 +402,11 @@ class SxSchemaFormField extends StatelessWidget {
                   lastDate: DateTime(now.year + 10),
                 );
                 if (picked != null) {
-                  onChanged(picked.toUtc().toIso8601String());
+                  final formatted =
+                      '${picked.year.toString().padLeft(4, '0')}-'
+                      '${picked.month.toString().padLeft(2, '0')}-'
+                      '${picked.day.toString().padLeft(2, '0')}';
+                  onChanged(formatted);
                 }
               }
             : null,
@@ -786,9 +790,9 @@ class _NumericInputState extends State<_NumericInput> {
           return;
         }
         if (isInteger) {
-          widget.onChanged(int.tryParse(trimmed) ?? trimmed);
+          widget.onChanged(int.tryParse(trimmed));
         } else {
-          widget.onChanged(double.tryParse(trimmed) ?? trimmed);
+          widget.onChanged(double.tryParse(trimmed));
         }
       },
     );

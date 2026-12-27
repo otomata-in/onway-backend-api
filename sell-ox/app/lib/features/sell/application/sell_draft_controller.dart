@@ -11,6 +11,7 @@ import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/api/upload/presigned_upload_manager.dart';
 import 'package:sellox/core/location/geo_math.dart';
 import 'package:sellox/core/location/location_service.dart';
+import 'package:sellox/core/mode/category_schema_provider.dart';
 import 'package:sellox/core/storage/disk_json_cache.dart';
 import 'package:sellox/core/utils/english_text.dart';
 import 'package:sellox/core/utils/unit_pricing.dart';
@@ -29,6 +30,7 @@ class SellDraftController extends StateNotifier<SellDraftState> {
     required SellRepository repository,
     required DiskJsonCache draftCache,
     PresignedUploadManager? uploadManager,
+    Future<CategorySchema?> Function(String categoryKey)? loadCategorySchema,
     this.localSaveDebounce = const Duration(milliseconds: 400),
     this.mediaPollInterval = const Duration(seconds: 2),
     this.mediaPollMaxAttempts = 45,
@@ -39,6 +41,7 @@ class SellDraftController extends StateNotifier<SellDraftState> {
   })  : _repository = repository,
         _draftCache = draftCache,
         _uploadManager = uploadManager,
+        _loadCategorySchema = loadCategorySchema,
         _uuid = uuid ?? const Uuid(),
         super(
           SellDraftState(
@@ -56,8 +59,14 @@ class SellDraftController extends StateNotifier<SellDraftState> {
   final SellRepository _repository;
   final DiskJsonCache _draftCache;
   final PresignedUploadManager? _uploadManager;
+  final Future<CategorySchema?> Function(String categoryKey)?
+      _loadCategorySchema;
   final Duration localSaveDebounce;
   final Uuid _uuid;
+
+  /// Active category schema field keys of type `date`, used to normalize
+  /// date attribute values strictly to `YYYY-MM-DD` during serialization.
+  Set<String> _dateFieldKeys = const <String>{};
 
   /// How often, and how many times in a row, to ask whether photos are `READY`.
   final Duration mediaPollInterval;
@@ -118,6 +127,9 @@ class SellDraftController extends StateNotifier<SellDraftState> {
     } finally {
       if (!_disposed && state.isLoading) {
         state = state.copyWith(isLoading: false);
+      }
+      if (!_disposed && state.categoryKey.isNotEmpty) {
+        unawaited(_loadAndApplySchema(state.categoryKey));
       }
       _resumePhotoWork();
     }
@@ -372,7 +384,7 @@ class SellDraftController extends StateNotifier<SellDraftState> {
     _scheduleLocalSave();
   }
 
-  void selectCategory(String categoryKey) {
+  void selectCategory(String categoryKey, {CategorySchema? schema}) {
     if (state.isCategoryLocked) return;
     final mode = categoryKey.contains('.')
         ? categoryKey.split('.').first
@@ -395,6 +407,7 @@ class SellDraftController extends StateNotifier<SellDraftState> {
       nextAttrs = Map<String, Object?>.unmodifiable(cleaned);
       nextDirty.add('attributes');
     }
+    _dateFieldKeys = const <String>{};
     state = state.copyWith(
       modeKey: mode,
       categoryKey: categoryKey,
@@ -404,9 +417,90 @@ class SellDraftController extends StateNotifier<SellDraftState> {
       hasPendingSync: true,
       clearError: true,
     );
+    if (schema != null) {
+      applyCategorySchema(schema);
+    } else if (categoryKey.isNotEmpty) {
+      unawaited(_loadAndApplySchema(categoryKey));
+    }
     _scheduleLocalSave();
     // The draft can exist on the server from here on, so waiting photos can upload.
     _resumePhotoWork();
+  }
+
+  Future<void> _loadAndApplySchema(String categoryKey) async {
+    final loader = _loadCategorySchema;
+    if (loader == null || categoryKey.isEmpty) return;
+    try {
+      final loaded = await loader(categoryKey);
+      if (_disposed || loaded == null || state.categoryKey != categoryKey) {
+        return;
+      }
+      applyCategorySchema(loaded);
+    } on Object {
+      // Schema load failure is non-fatal; UI will retry via categorySchemaProvider.
+    }
+  }
+
+  /// Applies category schema rules once loaded:
+  /// 1. Tracks `date` field keys for `YYYY-MM-DD` payload normalization.
+  /// 2. Seeds missing/null required boolean attributes (`requiredForPublish`) to `false`.
+  /// 3. Auto-switches `listingType` to the first allowed type if current type is disallowed.
+  void applyCategorySchema(CategorySchema schema) {
+    if (_disposed || schema.categoryKey != state.categoryKey) return;
+
+    _dateFieldKeys = schema.fields
+        .where((f) => f.type == 'date')
+        .map((f) => f.key)
+        .toSet();
+
+    var changed = false;
+    final nextAttrs = Map<String, Object?>.from(state.attributes);
+    final nextDirty = <String>{...state.dirtyFields};
+
+    for (final field in schema.fields) {
+      if (field.type == 'boolean' &&
+          field.requiredForPublish &&
+          nextAttrs[field.key] == null) {
+        nextAttrs[field.key] = false;
+        nextDirty.add('attributes');
+        changed = true;
+      }
+    }
+
+    final allowedTypes = <ListingType>[
+      for (final raw in schema.allowedListingTypes)
+        if (!ListingType.fromJson(raw).isUnknown) ListingType.fromJson(raw),
+    ];
+
+    var nextListingType = state.listingType;
+    var nextPriceInr = state.priceInr;
+    var clearPrice = false;
+    if (allowedTypes.isNotEmpty && !allowedTypes.contains(state.listingType)) {
+      nextListingType = allowedTypes.first;
+      nextDirty.add('listingType');
+      if (nextListingType == ListingType.giveaway) {
+        nextPriceInr = 0;
+        nextDirty.add('priceInr');
+      } else if (state.listingType == ListingType.giveaway &&
+          state.priceInr == 0) {
+        clearPrice = true;
+        nextPriceInr = null;
+        nextDirty.add('priceInr');
+      }
+      changed = true;
+    }
+
+    if (!changed) return;
+
+    state = state.copyWith(
+      listingType: nextListingType,
+      priceInr: nextPriceInr,
+      clearPrice: clearPrice,
+      attributes: Map<String, Object?>.unmodifiable(nextAttrs),
+      dirtyFields: nextDirty,
+      hasPendingSync: true,
+    );
+    _scheduleLocalSave();
   }
 
   void setListingType(ListingType type) {
@@ -1524,6 +1618,38 @@ class SellDraftController extends StateNotifier<SellDraftState> {
     'boundary',
   };
 
+  static final RegExp _ymdDateRegex = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+  static final RegExp _isoDateTimeRegex =
+      RegExp(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}');
+
+  Object? _normalizeAttributeValue(String key, Object? value) {
+    if (value is DateTime) {
+      final local = value.isUtc ? value.toLocal() : value;
+      return '${local.year.toString().padLeft(4, '0')}-'
+          '${local.month.toString().padLeft(2, '0')}-'
+          '${local.day.toString().padLeft(2, '0')}';
+    }
+    if (value is String) {
+      final trimmed = value.trim();
+      if (_ymdDateRegex.hasMatch(trimmed)) {
+        return trimmed;
+      }
+      final isDateField = _dateFieldKeys.contains(key);
+      if (_isoDateTimeRegex.hasMatch(trimmed) &&
+          (isDateField || _dateFieldKeys.isEmpty)) {
+        final parsed = DateTime.tryParse(trimmed);
+        if (parsed != null) {
+          final local = parsed.isUtc ? parsed.toLocal() : parsed;
+          return '${local.year.toString().padLeft(4, '0')}-'
+              '${local.month.toString().padLeft(2, '0')}-'
+              '${local.day.toString().padLeft(2, '0')}';
+        }
+        return trimmed.substring(0, 10);
+      }
+    }
+    return value;
+  }
+
   /// Request values for [fields], leaving out any the server could not accept yet.
   Map<String, Object?> _buildFields(Set<String> fields) {
     final title = state.title.trim();
@@ -1548,13 +1674,10 @@ class SellDraftController extends StateNotifier<SellDraftState> {
             },
           'attributes' => <String, Object?>{
               field: <String, Object?>{
-                ...Map<String, Object?>.fromEntries(
-                  state.attributes.entries.where(
-                    (e) =>
-                        !(e.value is String &&
-                            containsNonEnglishScript(e.value! as String)),
-                  ),
-                ),
+                for (final entry in state.attributes.entries)
+                  if (!(entry.value is String &&
+                      containsNonEnglishScript(entry.value! as String)))
+                    entry.key: _normalizeAttributeValue(entry.key, entry.value),
                 for (final key in _serverAttributeKeys)
                   if (!state.attributes.containsKey(key)) key: null,
               },
@@ -1646,6 +1769,8 @@ final sellDraftControllerProvider =
       repository: ref.watch(sellRepositoryProvider),
       draftCache: ref.watch(draftDiskJsonCacheProvider),
       uploadManager: ref.watch(presignedUploadManagerProvider),
+      loadCategorySchema: (categoryKey) =>
+          ref.read(categorySchemaProvider(categoryKey).future),
       initialLocation: initialLocation,
     );
   },

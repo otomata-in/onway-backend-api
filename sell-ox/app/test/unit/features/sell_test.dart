@@ -608,6 +608,7 @@ void main() {
         ],
       );
 
+      ctrl.setCondition(ItemCondition.good);
       final ok = await ctrl.publish();
       expect(ok, isFalse);
       expect(ctrl.state.errorMessage, isNotNull);

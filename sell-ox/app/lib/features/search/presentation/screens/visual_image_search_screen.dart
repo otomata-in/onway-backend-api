@@ -90,7 +90,7 @@ class SampleVisualQuery {
       id: 'appliance',
       labelEn: 'Washing Machine',
       labelMl: 'വാഷിംഗ് മെഷീൻ',
-      categoryHint: 'appliances.washer',
+      categoryHint: 'appliances.washing_machine',
       fallbackQuery: 'Washing machine',
       icon: Icons.local_laundry_service_outlined,
     ),

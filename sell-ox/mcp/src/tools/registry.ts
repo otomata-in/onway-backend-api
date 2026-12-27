@@ -72,11 +72,13 @@ export interface McpRawListingRecord {
   readonly approxRadiusMeters?: number | null;
   readonly hasBoundary: boolean;
   readonly boundary?: Record<string, unknown> | null;
+  readonly boundaryAreaCent?: number | null;
   readonly distanceMeters?: number | null;
   readonly etaMinutes?: number | null;
   readonly thumbnailUrl?: string | null;
   readonly media?: ReadonlyArray<Record<string, unknown>>;
   readonly mediaCount: number;
+  readonly externalVideoUrl?: string | null;
   readonly isPromoted: boolean;
   readonly fairPriceBand?: Record<string, unknown> | null;
   readonly priceChangeCount?: number;
@@ -424,7 +426,9 @@ export const PHASE2_GUARDED_TOOL_SPECS: ReadonlyArray<{
   { name: 'create_listing_draft', isWrite: true, allowAnonymous: false, requiredScopes: ['listings:write'], description: 'Phase 2 direct private listing draft creation.' },
   { name: 'publish_listing', isWrite: true, allowAnonymous: false, requiredScopes: ['listings:write'], description: 'Phase 2 approval-gated listing publication.' },
   { name: 'update_listing', isWrite: true, allowAnonymous: false, requiredScopes: ['listings:write'], description: 'Phase 2 approval-gated listing edit.' },
-  { name: 'mark_sold', isWrite: true, allowAnonymous: false, requiredScopes: ['listings:write'], description: 'Phase 2 approval-gated mark-sold transition.' },
+  { name: 'mark_listing_sold', isWrite: true, allowAnonymous: false, requiredScopes: ['listings:write'], description: 'Phase 2 approval-gated mark-sold transition.' },
+  { name: 'pause_listing', isWrite: true, allowAnonymous: false, requiredScopes: ['listings:write'], description: 'Phase 2 approval-gated listing pause.' },
+  { name: 'delete_listing', isWrite: true, allowAnonymous: false, requiredScopes: ['listings:write'], description: 'Phase 2 approval-gated listing deletion.' },
   { name: 'renew_listing', isWrite: true, allowAnonymous: false, requiredScopes: ['listings:write'], description: 'Phase 2 approval-gated listing renewal.' },
   { name: 'save_search', isWrite: true, allowAnonymous: false, requiredScopes: ['alerts:write'], description: 'Phase 2 direct saved-search creation.' },
   { name: 'list_saved_searches', isWrite: false, allowAnonymous: false, requiredScopes: ['alerts:write'], description: 'Phase 2 saved-search list.' },

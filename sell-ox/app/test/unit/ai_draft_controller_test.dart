@@ -106,6 +106,207 @@ void main() {
       );
       expect(byoMsg, 'API key was rejected by Gemini (HTTP 401).');
     });
+
+    test('parseByoVisionJson accepts 0 price for GIVEAWAY and free.* categories, drops 0 for SALE', () {
+      const giveawayRaw = '''
+{
+  "categoryKey": "free.household",
+  "listingType": "GIVEAWAY",
+  "condition": "GOOD",
+  "title": "Free wooden bookshelf pickup only",
+  "suggestedPriceInr": 0
+}
+''';
+      final parsedGiveaway = AiDraftController.parseByoVisionJson(giveawayRaw);
+      expect(parsedGiveaway['categoryKey']?.value, 'free.household');
+      expect(parsedGiveaway['listingType']?.value, 'GIVEAWAY');
+      expect(parsedGiveaway['priceInr']?.value, 0);
+
+      const freeCategoryRaw = '''
+{
+  "categoryKey": "free.moving_out",
+  "title": "Moving out kitchen items",
+  "suggestedPriceInr": 0
+}
+''';
+      final parsedFreeCat = AiDraftController.parseByoVisionJson(freeCategoryRaw);
+      expect(parsedFreeCat['categoryKey']?.value, 'free.moving_out');
+      expect(parsedFreeCat['priceInr']?.value, 0);
+
+      const zeroSaleRaw = '''
+{
+  "categoryKey": "gadgets.mobile",
+  "listingType": "SALE",
+  "title": "iPhone 13 128GB",
+  "suggestedPriceInr": 0
+}
+''';
+      final parsedZeroSale = AiDraftController.parseByoVisionJson(zeroSaleRaw);
+      expect(parsedZeroSale.containsKey('priceInr'), isFalse);
+    });
+
+    test('fallbackCategoryKeys contains all 67 canonical keys across all 10 modes', () {
+      const keys = AiDraftController.fallbackCategoryKeys;
+      expect(keys.length, 67);
+      expect(keys.toSet().length, 67);
+
+      final modes = keys.map((k) => k.split('.').first).toSet();
+      expect(
+        modes,
+        containsAll(<String>[
+          'real_estate',
+          'motors',
+          'gadgets',
+          'appliances',
+          'furniture',
+          'fashion',
+          'commercial',
+          'hobbies',
+          'pets',
+          'free',
+        ]),
+      );
+
+      expect(
+        keys,
+        containsAll(<String>[
+          'commercial.agricultural',
+          'commercial.medical_clinic',
+          'commercial.wholesale_lot',
+          'fashion.bags_accessories',
+          'fashion.ethnic_bridal',
+          'fashion.kids',
+          'free.electronics',
+          'free.kids_baby',
+          'free.moving_out',
+          'hobbies.art_collectibles',
+          'hobbies.board_games',
+          'hobbies.cycles_outdoor',
+          'pets.adoption',
+          'pets.birds_legal',
+        ]),
+      );
+    });
+
+    test('DioAiDraftDataSource.createDraftJob forwards non-empty userNote and omits blank', () async {
+      final capturedPayloads = <Map<String, Object?>>[];
+      final dio = Dio();
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            capturedPayloads.add(
+              Map<String, Object?>.from(options.data as Map<Object?, Object?>),
+            );
+            handler.resolve(
+              Response<Map<String, Object?>>(
+                requestOptions: options,
+                statusCode: 200,
+                data: const <String, Object?>{
+                  'data': <String, Object?>{'jobId': 'job-42'},
+                },
+              ),
+            );
+          },
+        ),
+      );
+
+      final ds = DioAiDraftDataSource(dio);
+      final jobId = await ds.createDraftJob(
+        mediaIds: const <String>['845b752a-cc4f-4ae5-b411-6895c3ca3313'],
+        modeKey: 'motors',
+        userNote: '  2019 Swift VXi single owner petrol  ',
+      );
+      expect(jobId, 'job-42');
+      expect(capturedPayloads.first['modeKeyHint'], 'motors');
+      expect(
+        capturedPayloads.first['userNote'],
+        '2019 Swift VXi single owner petrol',
+      );
+
+      await ds.createDraftJob(
+        mediaIds: const <String>['845b752a-cc4f-4ae5-b411-6895c3ca3313'],
+        modeKey: 'all',
+        userNote: '   ',
+      );
+      expect(capturedPayloads.last.containsKey('modeKeyHint'), isFalse);
+      expect(capturedPayloads.last.containsKey('userNote'), isFalse);
+    });
+
+    test('DioAiDraftDataSource.pollDraftJob extracts listingType, condition, attributes, and 0-price giveaway', () async {
+      final responses = <Map<String, Object?>>[
+        <String, Object?>{
+          'data': <String, Object?>{
+            'status': 'COMPLETED',
+            'suggestion': <String, Object?>{
+              'title': <String, Object?>{'en': 'Maruti Swift VXi 2019'},
+              'description': 'Well maintained petrol hatchback.',
+              'categoryKey': 'motors.car',
+              'listingType': 'SALE',
+              'condition': 'GOOD',
+              'suggestedPriceInr': 485000,
+              'attributes': <String, Object?>{
+                'brand': 'Maruti Suzuki',
+                'fuel': 'petrol',
+                'owners': 1,
+                'area_sqft_normalized': 999,
+                'empty_attr': '   ',
+              },
+              'confidenceMap': <String, Object?>{
+                'listingType': 0.95,
+                'condition': 0.89,
+                'fuel': 0.91,
+              },
+            },
+          },
+        },
+        <String, Object?>{
+          'data': <String, Object?>{
+            'status': 'COMPLETED',
+            'suggestion': <String, Object?>{
+              'title': 'Free study books giveaway',
+              'categoryKey': 'free.books_study',
+              'listingType': 'GIVEAWAY',
+              'suggestedPriceInr': 0,
+            },
+          },
+        },
+      ];
+      var callIdx = 0;
+      final dio = Dio();
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            handler.resolve(
+              Response<Map<String, Object?>>(
+                requestOptions: options,
+                statusCode: 200,
+                data: responses[callIdx++],
+              ),
+            );
+          },
+        ),
+      );
+
+      final ds = DioAiDraftDataSource(dio);
+      final first = await ds.pollDraftJob('job-1');
+      expect(first.isComplete, isTrue);
+      expect(first.suggestions['title']?.value, 'Maruti Swift VXi 2019');
+      expect(first.suggestions['categoryKey']?.value, 'motors.car');
+      expect(first.suggestions['listingType']?.value, 'SALE');
+      expect(first.suggestions['listingType']?.confidence, 0.95);
+      expect(first.suggestions['condition']?.value, 'GOOD');
+      expect(first.suggestions['priceInr']?.value, 485000);
+      expect(first.suggestions['brand']?.value, 'Maruti Suzuki');
+      expect(first.suggestions['fuel']?.value, 'petrol');
+      expect(first.suggestions['owners']?.value, 1);
+      expect(first.suggestions.containsKey('area_sqft_normalized'), isFalse);
+      expect(first.suggestions.containsKey('empty_attr'), isFalse);
+
+      final second = await ds.pollDraftJob('job-2');
+      expect(second.isComplete, isTrue);
+      expect(second.suggestions['listingType']?.value, 'GIVEAWAY');
+      expect(second.suggestions['priceInr']?.value, 0);
+    });
   });
 }
 

@@ -473,8 +473,18 @@ export function buildListingCardSpecs(
     key === 'real_estate.apartment' ||
     key === 'real_estate.villa'
   ) {
-    if (typeof attrs.bhk === 'string' && attrs.bhk.trim()) {
-      const bhkText = attrs.bhk === '1rk' ? '1 RK' : `${attrs.bhk.replace('plus', '+')} BHK`;
+    const rawBedrooms = attrs.bedrooms ?? attrs.bhk;
+    if (typeof rawBedrooms === 'number' && Number.isFinite(rawBedrooms) && rawBedrooms > 0) {
+      pushSpec('bhk', 'BHK', `${Math.round(rawBedrooms)} BHK`);
+    } else if (typeof rawBedrooms === 'string' && rawBedrooms.trim()) {
+      const trimmed = rawBedrooms.trim();
+      const norm = trimmed.toLowerCase();
+      const bhkText =
+        norm === '1rk'
+          ? '1 RK'
+          : norm.endsWith('bhk')
+            ? trimmed.toUpperCase()
+            : `${trimmed.replace('plus', '+')} BHK`;
       pushSpec('bhk', 'BHK', bhkText);
     }
     const sqft = toPositiveNumber(attrs.built_up_sqft);
@@ -482,8 +492,22 @@ export function buildListingCardSpecs(
       pushSpec('built_up_sqft', 'Built-up', `${formatQty(Math.round(sqft))} sq.ft`);
     }
     const plotCents = toPositiveNumber(attrs.plot_area_cents) ?? toPositiveNumber(input.boundaryAreaCent);
+    const areaVal = toPositiveNumber(attrs.area_value);
     if (plotCents !== null && key !== 'real_estate.apartment') {
       pushSpec('plot_area_cents', 'Plot', `${formatQty(plotCents)} cents`);
+    } else if (areaVal !== null) {
+      const unitMeta = normalizeAreaUnitLabels(
+        attrs.area_unit ?? (key === 'real_estate.apartment' ? 'sqft' : 'cents'),
+      );
+      const unitLabel = areaVal === 1 ? unitMeta.singular : unitMeta.plural;
+      const isPlotUnit = unitMeta.singular === 'cent' || unitMeta.singular === 'acre';
+      if (isPlotUnit || sqft === null) {
+        pushSpec(
+          'area_value',
+          isPlotUnit ? 'Plot' : 'Area',
+          `${formatQty(areaVal)} ${unitLabel}`,
+        );
+      }
     }
     if (typeof attrs.furnishing === 'string') {
       pushSpec('furnishing', 'Furnishing', humanizeToken(attrs.furnishing));
@@ -509,12 +533,21 @@ export function buildListingCardSpecs(
   if (key === 'real_estate.pg_hostel') {
     if (typeof attrs.gender_allowed === 'string') {
       pushSpec('gender_allowed', 'For', humanizeToken(attrs.gender_allowed));
+    } else if (typeof attrs.tenant_preference === 'string') {
+      pushSpec('tenant_preference', 'For', humanizeToken(attrs.tenant_preference));
     }
     if (typeof attrs.sharing_type === 'string') {
       pushSpec('sharing_type', 'Sharing', humanizeToken(attrs.sharing_type));
     }
     if (typeof attrs.food_included === 'boolean') {
       pushSpec('food_included', 'Food', attrs.food_included ? 'Food Included' : 'Room Only');
+    }
+    if (typeof attrs.furnishing === 'string') {
+      pushSpec('furnishing', 'Furnishing', humanizeToken(attrs.furnishing));
+    }
+    const depositInr = toPositiveNumber(attrs.deposit_inr);
+    if (depositInr !== null) {
+      pushSpec('deposit_inr', 'Deposit', `${formatReadableUnitInr(depositInr)} Deposit`);
     }
     return specs;
   }
@@ -528,8 +561,14 @@ export function buildListingCardSpecs(
     if (km !== null) {
       pushSpec('km_driven', 'Driven', `${formatQty(Math.round(km))} km`);
     }
-    if (typeof attrs.fuel_type === 'string') {
-      pushSpec('fuel_type', 'Fuel', humanizeToken(attrs.fuel_type));
+    const fuelVal =
+      typeof attrs.fuel_type === 'string'
+        ? attrs.fuel_type
+        : typeof attrs.fuel === 'string'
+          ? attrs.fuel
+          : null;
+    if (fuelVal) {
+      pushSpec('fuel_type', 'Fuel', humanizeToken(fuelVal));
     }
     if (typeof attrs.brand === 'string') {
       pushSpec('brand', 'Brand', attrs.brand);
@@ -568,8 +607,18 @@ export function buildListingCardSpecs(
       const capUnit = typeof attrs.capacity_unit === 'string' ? humanizeToken(attrs.capacity_unit) : '';
       pushSpec('capacity', 'Capacity', `${formatQty(cap)} ${capUnit}`.trim());
     }
-    if (typeof attrs.energy_star === 'string' && attrs.energy_star !== 'none') {
-      pushSpec('energy_star', 'Rating', `${attrs.energy_star}★`);
+    if (
+      typeof attrs.energy_star === 'number' &&
+      Number.isFinite(attrs.energy_star) &&
+      attrs.energy_star > 0
+    ) {
+      pushSpec('energy_star', 'Rating', `${Math.round(attrs.energy_star)}★`);
+    } else if (
+      typeof attrs.energy_star === 'string' &&
+      attrs.energy_star.trim() &&
+      attrs.energy_star !== 'none'
+    ) {
+      pushSpec('energy_star', 'Rating', `${attrs.energy_star.trim()}★`);
     }
     return specs;
   }

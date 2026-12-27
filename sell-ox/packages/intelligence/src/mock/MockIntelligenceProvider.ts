@@ -36,9 +36,21 @@ import {
   type ScoreChatRiskInput,
 } from '../provider.js';
 import {
+  PHASE3_DRAFT_FIXTURES,
+  type Phase3DraftFixtureKey,
+} from './draftFixtures.js';
+import {
   KERALA_DRAFT_FIXTURES,
   type DraftFixtureKey,
+  type MockDraftTemplate,
 } from './fixtures.js';
+
+type AllDraftFixtureKey = DraftFixtureKey | Phase3DraftFixtureKey;
+
+const ALL_DRAFT_FIXTURES: Readonly<Record<AllDraftFixtureKey, MockDraftTemplate>> = Object.freeze({
+  ...KERALA_DRAFT_FIXTURES,
+  ...PHASE3_DRAFT_FIXTURES,
+});
 
 export interface MockIntelligenceProviderOptions {
   /**
@@ -134,8 +146,8 @@ export class MockIntelligenceProvider implements IntelligenceProvider {
     }
   }
 
-  private selectDraftFixtureKey(input: DraftListingInput): DraftFixtureKey {
-    const rawMode = (input.modeHint ?? '').toLowerCase();
+  private selectDraftFixtureKey(input: DraftListingInput): AllDraftFixtureKey {
+    const rawMode = (input.modeHint ?? '').trim().toLowerCase();
     const signalText = [
       rawMode,
       input.voiceTranscript ?? '',
@@ -145,6 +157,21 @@ export class MockIntelligenceProvider implements IntelligenceProvider {
       .toLowerCase()
       .replace(/[_-]+/g, ' ');
 
+    if (rawMode === 'fashion') {
+      return 'fashion_ethnic_bridal';
+    }
+    if (rawMode === 'hobbies') {
+      return 'hobbies_musical_instruments';
+    }
+    if (rawMode === 'pets') {
+      return 'pets_adoption';
+    }
+    if (rawMode === 'commercial') {
+      return 'commercial_restaurant_kitchen';
+    }
+    if (rawMode === 'free') {
+      return 'free_household';
+    }
     if (/\b(apartment|flat|2bhk|3bhk|bhk|rent)\b/.test(signalText)) {
       return 'real_estate_apartment';
     }
@@ -162,6 +189,21 @@ export class MockIntelligenceProvider implements IntelligenceProvider {
     }
     if (rawMode === 'furniture' || /\b(sofa|couch|teak|wood|chair|bed)\b/.test(signalText)) {
       return 'furniture_sofa';
+    }
+    if (/\b(saree|lehenga|kurta|shirt|jeans|shoes|sneakers|handbag|watch|dress|fashion)\b/.test(signalText)) {
+      return 'fashion_ethnic_bridal';
+    }
+    if (/\b(guitar|piano|violin|books?|novel|treadmill|dumbbell|chess|cricket|hobbies?)\b/.test(signalText)) {
+      return 'hobbies_musical_instruments';
+    }
+    if (/\b(puppy|kitten|dog|cat|aquarium|fish|adoption|pet)\b/.test(signalText)) {
+      return 'pets_adoption';
+    }
+    if (/\b(bakery\s*oven|commercial|machinery|wholesale|pos|generator|lathe|clinic|dental)\b/.test(signalText)) {
+      return 'commercial_restaurant_kitchen';
+    }
+    if (/\b(giveaway|freebie|moving\s*out|free\s+stuff|free)\b/.test(signalText)) {
+      return 'free_household';
     }
     return 'motors_scooter';
   }
@@ -239,7 +281,7 @@ export class MockIntelligenceProvider implements IntelligenceProvider {
     }
 
     const fixtureKey = this.selectDraftFixtureKey(input);
-    const template = KERALA_DRAFT_FIXTURES[fixtureKey];
+    const template = ALL_DRAFT_FIXTURES[fixtureKey];
     const isStockSuspected = /stock|watermark|catalog/i.test(combinedHints);
     const qualityWarnings: DraftQualityWarning[] = [...template.qualityWarnings];
 

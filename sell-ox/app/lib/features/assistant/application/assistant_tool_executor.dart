@@ -1,10 +1,12 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:sellox/core/api/dio_providers.dart';
 import 'package:sellox/core/api/endpoints.dart';
 import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/utils/inr_formatter.dart';
 import 'package:sellox/features/assistant/domain/assistant_models.dart';
+import 'package:sellox/features/deals/application/ai_safe_meet_service.dart';
 
 /// Result of executing a single Sell-Ox read tool requested by Gemini.
 class AssistantToolExecutionResult {
@@ -22,9 +24,13 @@ class AssistantToolExecutionResult {
 /// Complete catalog of read-only Sell-Ox REST tools exposed to Gemini Function
 /// Calling on-device, matching `@sellox/contracts` parameter formats verbatim.
 class AssistantToolExecutor {
-  AssistantToolExecutor(this._dio);
+  AssistantToolExecutor(
+    this._dio, {
+    AiSafeMeetService? aiSafeMeetService,
+  }) : _aiSafeMeetService = aiSafeMeetService;
 
   final Dio _dio;
+  final AiSafeMeetService? _aiSafeMeetService;
 
   /// Gemini `functionDeclarations` schema list matching Sell-Ox API contracts.
   static List<Map<String, Object?>> get geminiFunctionDeclarations =>
@@ -52,11 +58,11 @@ class AssistantToolExecutor {
               'category': <String, Object?>{
                 'type': 'STRING',
                 'description':
-                    'Category key e.g. gadgets.mobile, gadgets.laptop, real_estate.land, real_estate.house, motors.car, motors.two_wheeler.',
+                    'Category key e.g. gadgets.mobile, gadgets.laptop, real_estate.land, real_estate.house, motors.car, motors.bike.',
               },
               'listingType': <String, Object?>{
                 'type': 'STRING',
-                'enum': <String>['SALE', 'RENT', 'WANTED', 'EXCHANGE'],
+                'enum': <String>['SALE', 'RENT', 'WANTED', 'EXCHANGE', 'GIVEAWAY'],
                 'description': 'Filter by listing type.',
               },
               'lat': <String, Object?>{
@@ -1678,6 +1684,42 @@ class AssistantToolExecutor {
       },
     );
     final items = _extractList(resp.data);
+    if (items.isEmpty && _aiSafeMeetService != null) {
+      final aiSpots = await _aiSafeMeetService.fetchSpots(
+        center: LatLng(lat, lng),
+        radiusKm: radiusKm.round(),
+      );
+      if (aiSpots.isNotEmpty) {
+        final serialized = aiSpots
+            .map(
+              (s) => <String, Object?>{
+                'id': s.id,
+                'nameEn': s.nameEn,
+                'nameMl': s.nameMl,
+                'spotType': s.spotType.wireValue,
+                'address': s.address,
+                'lat': s.lat,
+                'lng': s.lng,
+                if (s.distanceMeters != null)
+                  'distanceMeters': s.distanceMeters,
+                'hasCctv': s.hasCctv,
+                'is24Hours': s.is24Hours,
+                if (s.hoursNote != null && s.hoursNote!.isNotEmpty)
+                  'hoursNote': s.hoursNote,
+                'source': 'ai_suggested',
+              },
+            )
+            .toList(growable: false);
+        return AssistantToolExecutionResult(
+          payload: <String, Object?>{
+            'count': serialized.length,
+            'source': 'ai_suggested',
+            'spots': serialized,
+          },
+          summary: '${serialized.length} AI-suggested safe-meet spot(s)',
+        );
+      }
+    }
     return AssistantToolExecutionResult(
       payload: <String, Object?>{'count': items.length, 'spots': items},
       summary: '${items.length} safe-meet spot(s)',
@@ -2179,6 +2221,9 @@ class AssistantToolExecutor {
 
 /// Provider for the live Sell-Ox API tool executor.
 final assistantToolExecutorProvider = Provider<AssistantToolExecutor>((ref) {
-  return AssistantToolExecutor(ref.watch(apiDioProvider));
+  return AssistantToolExecutor(
+    ref.watch(apiDioProvider),
+    aiSafeMeetService: ref.watch(aiSafeMeetServiceProvider),
+  );
 });
 

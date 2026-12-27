@@ -65,6 +65,11 @@ export interface McpRiskAssessmentResult {
   readonly [extra: string]: unknown;
 }
 
+export interface McpSearchNlResult {
+  readonly items: readonly McpRawListingRecord[];
+  readonly parsedFilters?: Record<string, unknown>;
+}
+
 export interface McpPhase2ReadDataSource {
   searchListingsNl?(params: {
     readonly query: string;
@@ -72,7 +77,7 @@ export interface McpPhase2ReadDataSource {
     readonly mode?: string;
     readonly limit: number;
     readonly viewerId: string | null;
-  }): Promise<readonly McpRawListingRecord[]>;
+  }): Promise<readonly McpRawListingRecord[] | McpSearchNlResult>;
 
   searchInArea?(params: {
     readonly mode: string;
@@ -311,32 +316,48 @@ export function registerPhase2ReadTools(
         args,
         limitForRedaction: limit,
         async run() {
-          const rows = p2?.searchListingsNl
-            ? await p2.searchListingsNl({
-                query: args.query,
+          let rows: readonly McpRawListingRecord[];
+          let parsedFilters: Record<string, unknown> | undefined;
+
+          if (p2?.searchListingsNl) {
+            const nlRes = await p2.searchListingsNl({
+              query: args.query,
+              locality: args.locality,
+              mode: args.mode,
+              limit,
+              viewerId: ctx.principal.userId,
+            });
+            if (Array.isArray(nlRes)) {
+              rows = nlRes;
+            } else {
+              rows = (nlRes as McpSearchNlResult).items;
+              parsedFilters = (nlRes as McpSearchNlResult).parsedFilters;
+            }
+          } else {
+            rows = (
+              await deps.dataSource.searchListings({
+                mode: args.mode ?? 'all',
+                q: args.query,
                 locality: args.locality,
-                mode: args.mode,
+                sort: 'relevance',
                 limit,
                 viewerId: ctx.principal.userId,
+                lang: ctx.language,
               })
-            : (
-                await deps.dataSource.searchListings({
-                  mode: args.mode ?? 'all',
-                  q: args.query,
-                  locality: args.locality,
-                  sort: 'relevance',
-                  limit,
-                  viewerId: ctx.principal.userId,
-                  lang: ctx.language,
-                })
-              ).items;
+            ).items;
+          }
+
           const items = rows.slice(0, limit).map(toSafeMcpListingCard);
           return {
             resultCount: items.length,
             result: {
               isError: false,
               content: [{ type: 'text', text: `Found ${items.length} listings matching "${args.query}".` }],
-              structuredContent: { query: args.query, items },
+              structuredContent: {
+                query: args.query,
+                ...(parsedFilters ? { parsedFilters } : {}),
+                items,
+              },
             },
           };
         },

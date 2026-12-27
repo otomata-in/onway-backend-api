@@ -88,7 +88,7 @@ export function registerDiscoveryTools(
   registerMcpTool(registry, {
     name: 'get_modes',
     description:
-      'Lists active Sell-Ox marketplace top-bar modes (all, real_estate, motors, gadgets, appliances, furniture) with bilingual names, default search radii, and category keys.',
+      'Lists active Sell-Ox marketplace top-bar modes (all, real_estate, motors, gadgets, appliances, furniture, fashion, hobbies, pets, commercial, free) with bilingual names, default search radii, and category keys.',
     phase: 1,
     isWrite: false,
     allowAnonymous: true,

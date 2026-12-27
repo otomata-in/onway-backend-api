@@ -71,6 +71,7 @@ class AiSafeMeetService {
         center: center,
         areaLabel: areaLabel,
         district: inferred.district,
+        radiusKm: radiusKm,
       );
       for (final spot in aiSpots) {
         if (seenNames.add(spot.nameEn.toLowerCase())) {
@@ -136,14 +137,16 @@ class AiSafeMeetService {
     required LatLng center,
     required String areaLabel,
     required String district,
+    required int radiusKm,
   }) async {
     final prompt = '''
-Suggest 4 real, well-known, well-lit PUBLIC safe meeting spots for a buyer and seller to meet in person near:
+Suggest 4 real, well-known, well-lit PUBLIC safe meeting spots for a buyer and seller to meet in person within $radiusKm km of:
 - Locality: $areaLabel
 - District/Region: $district
 - Coordinates: ${center.latitude.toStringAsFixed(4)}, ${center.longitude.toStringAsFixed(4)}
 
 Prioritize police stations/aid posts, metro/railway/bus stations, major shopping malls, or busy public landmarks.
+Include accurate numeric "lat" and "lng" coordinates for each suggested spot near the center coordinates above (within $radiusKm km).
 Respond with ONLY a valid JSON array (no markdown, no explanation) matching this exact schema:
 [
   {
@@ -151,6 +154,8 @@ Respond with ONLY a valid JSON array (no markdown, no explanation) matching this
     "nameMl": "Malayalam name or same English name",
     "spotType": "POLICE_AID | METRO | MALL | TECHPARK_GATE | FUEL_STATION | PUBLIC_LANDMARK",
     "address": "Short street/area address near $areaLabel",
+    "lat": ${center.latitude.toStringAsFixed(4)},
+    "lng": ${center.longitude.toStringAsFixed(4)},
     "approxDistanceMeters": 1200,
     "hasCctv": true,
     "is24Hours": false,
@@ -174,6 +179,9 @@ Respond with ONLY a valid JSON array (no markdown, no explanation) matching this
       final decoded = jsonDecode(cleaned);
       if (decoded is! List<Object?>) return const <SafeMeetSpotDto>[];
 
+      const distance = Distance();
+      const maxValidCoordDistanceMeters = 15000.0;
+
       final out = <SafeMeetSpotDto>[];
       for (var i = 0; i < decoded.length; i++) {
         final raw = decoded[i];
@@ -182,8 +190,38 @@ Respond with ONLY a valid JSON array (no markdown, no explanation) matching this
         final nameEn = (m['nameEn'] ?? '').toString().trim();
         if (nameEn.isEmpty) continue;
         final address = (m['address'] ?? areaLabel).toString().trim();
-        final lat = (m['lat'] as num?)?.toDouble() ?? center.latitude;
-        final lng = (m['lng'] as num?)?.toDouble() ?? center.longitude;
+
+        final parsedLat = m['lat'] is num
+            ? (m['lat']! as num).toDouble()
+            : double.tryParse(m['lat']?.toString() ?? '');
+        final parsedLng = m['lng'] is num
+            ? (m['lng']! as num).toDouble()
+            : double.tryParse(m['lng']?.toString() ?? '');
+
+        var lat = center.latitude;
+        var lng = center.longitude;
+        int? computedDistanceMeters;
+
+        if (parsedLat != null &&
+            parsedLng != null &&
+            parsedLat.isFinite &&
+            parsedLng.isFinite &&
+            parsedLat >= -90 &&
+            parsedLat <= 90 &&
+            parsedLng >= -180 &&
+            parsedLng <= 180) {
+          final dist = distance.as(
+            LengthUnit.Meter,
+            center,
+            LatLng(parsedLat, parsedLng),
+          );
+          if (dist.isFinite && dist <= maxValidCoordDistanceMeters) {
+            lat = parsedLat;
+            lng = parsedLng;
+            computedDistanceMeters = dist.round();
+          }
+        }
+
         out.add(
           SafeMeetSpotDto(
             id: 'ai_spot_${i}_${nameEn.hashCode.abs().toRadixString(16)}',
@@ -193,7 +231,9 @@ Respond with ONLY a valid JSON array (no markdown, no explanation) matching this
             address: address.isEmpty ? areaLabel : address,
             lat: lat,
             lng: lng,
-            distanceMeters: (m['approxDistanceMeters'] as num?)?.round(),
+            distanceMeters:
+                (m['approxDistanceMeters'] as num?)?.round() ??
+                computedDistanceMeters,
             hasCctv: m['hasCctv'] != false,
             is24Hours: m['is24Hours'] == true,
             hoursNote: m['hoursNote']?.toString().trim(),

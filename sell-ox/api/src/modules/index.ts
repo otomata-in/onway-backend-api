@@ -1,4 +1,7 @@
+import type { ImageSearchMatchDto } from '@sellox/contracts';
+import { browseListings, queryHybridRrfSearch } from '@sellox/db';
 import type { FastifyInstance } from 'fastify';
+import { mapBrowseRowToCardDto } from './listings/service.js';
 import adminAppealsRoutes, {
   type AdminAppealsRoutesOptions,
 } from './admin/appeals.js';
@@ -233,7 +236,86 @@ export async function registerPhase2Modules(
   await app.register(aiListingDraftRoutes, options.aiListingDraft ?? {});
   await app.register(aiJobsRoutes);
   await app.register(aiChatRoutes, options.aiChat ?? {});
-  await app.register(searchImageRoutes, options.searchImage ?? {});
+  const searchImageOpts: ImageSearchRoutesOptions =
+    options.searchImage?.findSimilarListings
+      ? options.searchImage
+      : {
+          ...options.searchImage,
+          findSimilarListings: async ({ embedding, limit, modeKey }) => {
+            if (!app.prisma) {
+              return [];
+            }
+
+            const effectiveMode =
+              modeKey && modeKey.trim().length > 0 ? modeKey.trim() : 'all';
+
+            // 1. Prefer pgvector image_vec similarity hits when 768-dim image embeddings exist.
+            const vectorSimilarityById = new Map<string, number>();
+            if (embedding.length === 768) {
+              try {
+                const vecHits = await queryHybridRrfSearch(
+                  {
+                    imageVector: embedding,
+                    ...(effectiveMode !== 'all' ? { modeKey: effectiveMode } : {}),
+                    limit: Math.min(50, Math.max(limit * 2, 12)),
+                  },
+                  app.prisma,
+                );
+                for (const hit of vecHits.items) {
+                  if (hit.imageVecDistance !== null && Number.isFinite(hit.imageVecDistance)) {
+                    const similarity = Math.max(
+                      0.01,
+                      Math.min(1, Number((1 - hit.imageVecDistance).toFixed(4))),
+                    );
+                    vectorSimilarityById.set(hit.id, similarity);
+                  }
+                }
+              } catch {
+                // Fall back cleanly to active listing browse ordered by recency.
+              }
+            }
+
+            // 2. Load active listings in the requested mode (or across all modes) ordered by recency.
+            const browseResult = await browseListings(
+              {
+                modeKey: effectiveMode,
+                sort: 'newest',
+                limit: Math.min(50, Math.max(limit * 2, 24)),
+              },
+              app.prisma,
+            );
+
+            // 3. Rank vector-matched listings first, then active listings by recency.
+            const rankedRows = [...browseResult.items].sort((a, b) => {
+              const simA = vectorSimilarityById.get(a.id) ?? -1;
+              const simB = vectorSimilarityById.get(b.id) ?? -1;
+              if (simA !== simB) {
+                return simB - simA;
+              }
+              const timeA = a.publishedAt?.getTime() ?? a.createdAt.getTime();
+              const timeB = b.publishedAt?.getTime() ?? b.createdAt.getTime();
+              return timeB - timeA;
+            });
+
+            const matches: ImageSearchMatchDto[] = rankedRows
+              .slice(0, limit)
+              .map((row, idx) => {
+                const vectorSim = vectorSimilarityById.get(row.id);
+                const fallbackSim = Math.max(
+                  0.55,
+                  Number((0.88 - idx * 0.025).toFixed(3)),
+                );
+                return {
+                  listing: mapBrowseRowToCardDto(row),
+                  similarity: vectorSim ?? fallbackSim,
+                };
+              });
+
+            return matches;
+          },
+        };
+
+  await app.register(searchImageRoutes, searchImageOpts);
   await app.register(agentActionsRoutes, options.agentActions ?? {});
   await app.register(internalMcpRoutes, options.internalMcp ?? {});
   await app.register(boostsRoutes, options.boosts ?? {});

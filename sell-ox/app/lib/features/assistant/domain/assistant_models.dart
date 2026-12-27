@@ -795,6 +795,265 @@ class AssistantPromptChip {
       ];
     }
 
+    if (mode == 'appliances') {
+      return <AssistantPromptChip>[
+        AssistantPromptChip(
+          labelEn: 'Fair price?',
+          labelMl: 'ന്യായമായ വിലയാണോ?',
+          promptEn:
+              'Is the price fair for "$title" compared to nearby appliances?',
+          promptMl:
+              '"$title" എന്നതിന്റെ വില അടുത്തുള്ള സമാന ഉപകരണങ്ങളെ അപേക്ഷിച്ച് ന്യായമാണോ?',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Appliance check list',
+          labelMl: 'പരിശോധിക്കേണ്ട കാര്യങ്ങൾ',
+          promptEn:
+              'What working demo, power/cooling, bill, and warranty checks should I do before buying "$title"?',
+          promptMl:
+              '"$title" വാങ്ങുന്നതിന് മുമ്പ് പ്രവർത്തനം, ബിൽ, വാറന്റി എന്നിവയിൽ എന്തെല്ലാം പരിശോധിക്കണം?',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Compare similar',
+          labelMl: 'സമാനമായവ താരതമ്യം',
+          promptEn:
+              'Find similar nearby appliance listings to compare with "$title".',
+          promptMl:
+              '"$title" എന്നതുമായി താരതമ്യം ചെയ്യാൻ അടുത്തുള്ള സമാന ഉപകരണങ്ങൾ കാണിക്കുക.',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Suggest an offer',
+          labelMl: 'ഓഫർ നിർദ്ദേശിക്കുക',
+          promptEn:
+              'Suggest a reasonable offer price and prepare send_offer for "$title".',
+          promptMl:
+              '"$title" എന്നതിന് ന്യായമായ ഒരു ഓഫർ തുക നിർദ്ദേശിച്ച് send_offer തയ്യാറാക്കുക.',
+        ),
+      ];
+    }
+
+    if (mode == 'furniture') {
+      return <AssistantPromptChip>[
+        AssistantPromptChip(
+          labelEn: 'Fair price?',
+          labelMl: 'ന്യായമായ വിലയാണോ?',
+          promptEn:
+              'Is the price fair for "$title" compared to nearby furniture?',
+          promptMl:
+              '"$title" എന്നതിന്റെ വില അടുത്തുള്ള സമാന ഫർണിച്ചറുകളെ അപേക്ഷിച്ച് ന്യായമാണോ?',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Wood & build check',
+          labelMl: 'ഗുണമേന്മ പരിശോധന',
+          promptEn:
+              'What material, joint sturdiness, wear, and dimension/transport checks should I do before buying "$title"?',
+          promptMl:
+              '"$title" വാങ്ങുന്നതിന് മുമ്പ് തടി/ബിൽഡ് ഗുണമേന്മ, അളവുകൾ, കൊണ്ടുപോകൽ എന്നിവയിൽ എന്തെല്ലാം ശ്രദ്ധിക്കണം?',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Compare similar',
+          labelMl: 'സമാനമായവ താരതമ്യം',
+          promptEn:
+              'Find similar nearby furniture listings to compare with "$title".',
+          promptMl:
+              '"$title" എന്നതുമായി താരതമ്യം ചെയ്യാൻ അടുത്തുള്ള സമാന ഫർണിച്ചറുകൾ കാണിക്കുക.',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Suggest an offer',
+          labelMl: 'ഓഫർ നിർദ്ദേശിക്കുക',
+          promptEn:
+              'Suggest a reasonable offer price and prepare send_offer for "$title".',
+          promptMl:
+              '"$title" എന്നതിന് ന്യായമായ ഒരു ഓഫർ തുക നിർദ്ദേശിച്ച് send_offer തയ്യാറാക്കുക.',
+        ),
+      ];
+    }
+
+    if (mode == 'fashion') {
+      return <AssistantPromptChip>[
+        AssistantPromptChip(
+          labelEn: 'Fair price?',
+          labelMl: 'ന്യായമായ വിലയാണോ?',
+          promptEn:
+              'Is the price fair for "$title" compared to similar fashion items nearby?',
+          promptMl:
+              '"$title" എന്നതിന്റെ വില അടുത്തുള്ള സമാന ഫാഷൻ ഉൽപ്പന്നങ്ങളെ അപേക്ഷിച്ച് ന്യായമാണോ?',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Size & authenticity',
+          labelMl: 'സൈസും ഗുണമേന്മയും',
+          promptEn:
+              'What size, fabric condition, originality/tags, and wear checks should I confirm before buying "$title"?',
+          promptMl:
+              '"$title" വാങ്ങുന്നതിന് മുമ്പ് സൈസ്, തുണിയുടെ അവസ്ഥ, ഒറിജിനാലിറ്റി എന്നിവയിൽ എന്തെല്ലാം പരിശോധിക്കണം?',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Ask seller',
+          labelMl: 'വിൽപ്പനക്കാരനോട് ചോദിക്കുക',
+          promptEn:
+              'Draft a polite question to ask the seller about fit, condition, and usage of "$title".',
+          promptMl:
+              '"$title" എന്നതിന്റെ സൈസ്, അവസ്ഥ എന്നിവയെക്കുറിച്ച് വിൽപ്പനക്കാരനോട് ചോദിക്കാൻ മാന്യമായ ഒരു ചോദ്യം തയ്യാറാക്കുക.',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Suggest an offer',
+          labelMl: 'ഓഫർ നിർദ്ദേശിക്കുക',
+          promptEn:
+              'Suggest a reasonable offer price and prepare send_offer for "$title".',
+          promptMl:
+              '"$title" എന്നതിന് ന്യായമായ ഒരു ഓഫർ തുക നിർദ്ദേശിച്ച് send_offer തയ്യാറാക്കുക.',
+        ),
+      ];
+    }
+
+    if (mode == 'hobbies') {
+      return <AssistantPromptChip>[
+        AssistantPromptChip(
+          labelEn: 'Fair price?',
+          labelMl: 'ന്യായമായ വിലയാണോ?',
+          promptEn:
+              'Is the price fair for "$title" compared to similar hobby listings nearby?',
+          promptMl:
+              '"$title" എന്നതിന്റെ വില അടുത്തുള്ള സമാന പരസ്യങ്ങളെ അപേക്ഷിച്ച് ന്യായമാണോ?',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Condition & parts',
+          labelMl: 'അവസ്ഥയും ഭാഗങ്ങളും',
+          promptEn:
+              'What condition, completeness, accessories, and wear checks should I do before buying "$title"?',
+          promptMl:
+              '"$title" വാങ്ങുന്നതിന് മുമ്പ് അവസ്ഥ, ഭാഗങ്ങൾ, ആക്‌സസറികൾ എന്നിവയിൽ എന്തെല്ലാം പരിശോധിക്കണം?',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Compare similar',
+          labelMl: 'സമാനമായവ താരതമ്യം',
+          promptEn:
+              'Find similar nearby hobby listings to compare with "$title".',
+          promptMl:
+              '"$title" എന്നതുമായി താരതമ്യം ചെയ്യാൻ അടുത്തുള്ള സമാന പരസ്യങ്ങൾ കാണിക്കുക.',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Suggest an offer',
+          labelMl: 'ഓഫർ നിർദ്ദേശിക്കുക',
+          promptEn:
+              'Suggest a reasonable offer price and prepare send_offer for "$title".',
+          promptMl:
+              '"$title" എന്നതിന് ന്യായമായ ഒരു ഓഫർ തുക നിർദ്ദേശിച്ച് send_offer തയ്യാറാക്കുക.',
+        ),
+      ];
+    }
+
+    if (mode == 'pets') {
+      return <AssistantPromptChip>[
+        AssistantPromptChip(
+          labelEn: 'Vaccination & health',
+          labelMl: 'വാക്സിനേഷനും ആരോഗ്യവും',
+          promptEn:
+              'What vaccination records, age, diet, and vet history questions should I ask about "$title"?',
+          promptMl:
+              '"$title" എന്നതിനെക്കുറിച്ച് വാക്സിനേഷൻ, പ്രായം, ഭക്ഷണം, ആരോഗ്യ വിവരങ്ങൾ എന്നിവയിൽ എന്തെല്ലാം ചോദിക്കണം?',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Care checklist',
+          labelMl: 'പരിപാലന ലിസ്റ്റ്',
+          promptEn:
+              'Give me a practical care and readiness checklist before bringing home "$title".',
+          promptMl:
+              '"$title" വീട്ടിലേക്ക് കൊണ്ടുവരുന്നതിന് മുമ്പ് തയ്യാറാക്കേണ്ട കാര്യങ്ങൾ എന്തെല്ലാമാണ്?',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Ask owner',
+          labelMl: 'ഉടമയോട് ചോദിക്കുക',
+          promptEn:
+              'Draft a polite message to ask the owner about temperament, care routine, and meeting "$title".',
+          promptMl:
+              '"$title" എന്നതിന്റെ സ്വഭാവം, പരിപാലനം എന്നിവയെക്കുറിച്ച് ഉടമയോട് ചോദിക്കാൻ മാന്യമായ ഒരു സന്ദേശം തയ്യാറാക്കുക.',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Plan a safe meet',
+          labelMl: 'സുരക്ഷിത കൂടിക്കാഴ്ച',
+          promptEn:
+              'Help me plan a safe in-person meet to see "$title" and verify all details.',
+          promptMl:
+              '"$title" നേരിട്ട് കണ്ട് വിവരങ്ങൾ ഉറപ്പുവരുത്താൻ സുരക്ഷിതമായ ഒരു കൂടിക്കാഴ്ച പ്ലാൻ ചെയ്യാൻ സഹായിക്കുക.',
+        ),
+      ];
+    }
+
+    if (mode == 'commercial') {
+      return <AssistantPromptChip>[
+        AssistantPromptChip(
+          labelEn: 'Fair price?',
+          labelMl: 'ന്യായമായ വിലയാണോ?',
+          promptEn:
+              'Is the price fair for "$title" compared to similar commercial equipment nearby?',
+          promptMl:
+              '"$title" എന്നതിന്റെ വില അടുത്തുള്ള സമാന കൊമേഴ്‌സ്യൽ ഉപകരണങ്ങളെ അപേക്ഷിച്ച് ന്യായമാണോ?',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Specs & bill check',
+          labelMl: 'സ്പെക്സ് & ബിൽ പരിശോധന',
+          promptEn:
+              'What GST invoice, usage hours, power requirement, and maintenance checks should I do before buying "$title"?',
+          promptMl:
+              '"$title" വാങ്ങുന്നതിന് മുമ്പ് ജിഎസ്ടി ബിൽ, ഉപയോഗ സമയം, മെയിന്റനൻസ് എന്നിവയിൽ എന്തെല്ലാം പരിശോധിക്കണം?',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Compare similar',
+          labelMl: 'സമാനമായവ താരതമ്യം',
+          promptEn:
+              'Find similar nearby commercial equipment listings to compare with "$title".',
+          promptMl:
+              '"$title" എന്നതുമായി താരതമ്യം ചെയ്യാൻ അടുത്തുള്ള സമാന കൊമേഴ്‌സ്യൽ ഉപകരണങ്ങൾ കാണിക്കുക.',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Suggest an offer',
+          labelMl: 'ഓഫർ നിർദ്ദേശിക്കുക',
+          promptEn:
+              'Suggest a reasonable offer price and prepare send_offer for "$title".',
+          promptMl:
+              '"$title" എന്നതിന് ന്യായമായ ഒരു ഓഫർ തുക നിർദ്ദേശിച്ച് send_offer തയ്യാറാക്കുക.',
+        ),
+      ];
+    }
+
+    if (mode == 'free') {
+      return <AssistantPromptChip>[
+        AssistantPromptChip(
+          labelEn: 'Still available?',
+          labelMl: 'ഇപ്പോഴും ലഭ്യമാണോ?',
+          promptEn:
+              'Draft a polite message to ask if "$title" is still available for free pickup.',
+          promptMl:
+              '"$title" സൗജന്യ പിക്കപ്പിനായി ഇപ്പോഴും ലഭ്യമാണോ എന്ന് ചോദിക്കാൻ മാന്യമായ ഒരു സന്ദേശം തയ്യാറാക്കുക.',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Pickup timing',
+          labelMl: 'പിക്കപ്പ് സമയം',
+          promptEn:
+              'Help me ask the giver about convenient pickup timings and transport needed for "$title".',
+          promptMl:
+              '"$title" എടുക്കാൻ സൗകര്യപ്രദമായ സമയവും കൊണ്ടുപോകാനുള്ള കാര്യങ്ങളും ചോദിക്കാൻ സഹായിക്കുക.',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Condition check',
+          labelMl: 'അവസ്ഥ പരിശോധന',
+          promptEn:
+              'What quick condition or usability details should I confirm before picking up "$title"?',
+          promptMl:
+              '"$title" പിക്കപ്പ് ചെയ്യുന്നതിന് മുമ്പ് അതിന്റെ അവസ്ഥയെക്കുറിച്ച് എന്തെല്ലാം ചോദിച്ചറിയണം?',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Exact area',
+          labelMl: 'കൃത്യമായ സ്ഥലം',
+          promptEn:
+              'Draft a short message asking for the pickup landmark or a safe public meeting spot for "$title".',
+          promptMl:
+              '"$title" വാങ്ങാനുള്ള ലാൻഡ്മാർക്ക് അല്ലെങ്കിൽ സുരക്ഷിതമായ പൊതു സ്ഥലം ചോദിക്കാൻ ഒരു സന്ദേശം തയ്യാറാക്കുക.',
+        ),
+      ];
+    }
+
     return <AssistantPromptChip>[
       AssistantPromptChip(
         labelEn: 'Fair price?',

@@ -50,6 +50,78 @@ class AiDraftController extends StateNotifier<AiDraftState> {
     r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
   );
 
+  /// All 67 canonical category keys across all 10 marketplace modes, used as
+  /// the fallback catalog when live categories have not been passed in.
+  static const List<String> fallbackCategoryKeys = <String>[
+    'real_estate.land',
+    'real_estate.house',
+    'real_estate.apartment',
+    'real_estate.villa',
+    'real_estate.commercial_space',
+    'real_estate.pg_hostel',
+    'motors.car',
+    'motors.bike',
+    'motors.scooter',
+    'motors.commercial_vehicle',
+    'motors.bicycle',
+    'motors.spare_parts',
+    'gadgets.mobile',
+    'gadgets.tablet',
+    'gadgets.laptop',
+    'gadgets.camera',
+    'gadgets.smartwatch',
+    'gadgets.audio',
+    'gadgets.gaming',
+    'gadgets.accessories',
+    'appliances.refrigerator',
+    'appliances.washing_machine',
+    'appliances.air_conditioner',
+    'appliances.television',
+    'appliances.microwave',
+    'appliances.water_purifier',
+    'appliances.kitchen',
+    'appliances.other',
+    'furniture.sofa',
+    'furniture.bed',
+    'furniture.wardrobe',
+    'furniture.dining',
+    'furniture.table_chair',
+    'furniture.office',
+    'furniture.decor',
+    'furniture.other',
+    'fashion.mens',
+    'fashion.womens',
+    'fashion.kids',
+    'fashion.footwear',
+    'fashion.watches',
+    'fashion.bags_accessories',
+    'fashion.ethnic_bridal',
+    'commercial.restaurant_kitchen',
+    'commercial.office_pos',
+    'commercial.machinery',
+    'commercial.agricultural',
+    'commercial.medical_clinic',
+    'commercial.wholesale_lot',
+    'hobbies.books',
+    'hobbies.musical_instruments',
+    'hobbies.sports_fitness',
+    'hobbies.art_collectibles',
+    'hobbies.board_games',
+    'hobbies.cycles_outdoor',
+    'pets.dogs',
+    'pets.cats',
+    'pets.fish_aquarium',
+    'pets.birds_legal',
+    'pets.food_accessories',
+    'pets.adoption',
+    'free.household',
+    'free.books_study',
+    'free.electronics',
+    'free.furniture',
+    'free.kids_baby',
+    'free.moving_out',
+  ];
+
   final AiDraftDataSource _dataSource;
   final ByoAiService? _byoAiService;
   final Duration pollInterval;
@@ -165,7 +237,11 @@ class AiDraftController extends StateNotifier<AiDraftState> {
     }
 
     final price = parseIntInr(sMap['suggestedPriceInr'] ?? sMap['priceInr']);
-    if (price != null && price > 0) {
+    final isFreeCategory = categoryKey != null &&
+        (categoryKey.toLowerCase() == 'free' ||
+            categoryKey.toLowerCase().startsWith('free.'));
+    final isGiveawayOrFree = listingType == 'GIVEAWAY' || isFreeCategory;
+    if (price != null && (price > 0 || (price == 0 && isGiveawayOrFree))) {
       suggestions['priceInr'] = AiDraftFieldSuggestion(
         fieldKey: 'priceInr',
         value: price,
@@ -251,7 +327,7 @@ class AiDraftController extends StateNotifier<AiDraftState> {
 
     try {
       // Prefer on-device BYO-AI directly on the seller's photos + prompt when
-      // configured: zero mock responses, supports all 10 modes & 53 categories.
+      // configured: zero mock responses, supports all 10 modes & 67 categories.
       final byo = _byoAiService;
       if (byo != null && (photos.isNotEmpty || trimmedPrompt.isNotEmpty)) {
         final cfg = await byo.loadConfig();
@@ -260,17 +336,7 @@ class AiDraftController extends StateNotifier<AiDraftState> {
           final allowedCats = availableCategories.toSet();
           final catListText = availableCategories.isNotEmpty
               ? availableCategories.join(', ')
-              : 'real_estate.land, real_estate.house, real_estate.apartment, real_estate.villa, '
-                  'real_estate.commercial_space, real_estate.pg_hostel, '
-                  'motors.car, motors.bike, motors.scooter, motors.commercial_vehicle, motors.bicycle, motors.spare_parts, '
-                  'gadgets.mobile, gadgets.tablet, gadgets.laptop, gadgets.camera, gadgets.smartwatch, gadgets.audio, gadgets.gaming, gadgets.accessories, '
-                  'appliances.refrigerator, appliances.washing_machine, appliances.air_conditioner, appliances.television, appliances.microwave, appliances.water_purifier, appliances.kitchen, appliances.other, '
-                  'furniture.sofa, furniture.bed, furniture.wardrobe, furniture.dining, furniture.table_chair, furniture.office, furniture.decor, furniture.other, '
-                  'fashion.mens, fashion.womens, fashion.footwear, fashion.watches, '
-                  'commercial.restaurant_kitchen, commercial.office_pos, commercial.machinery, '
-                  'hobbies.books, hobbies.musical_instruments, hobbies.sports_fitness, '
-                  'pets.dogs, pets.cats, pets.fish_aquarium, pets.food_accessories, '
-                  'free.household, free.books_study, free.furniture';
+              : fallbackCategoryKeys.join(', ');
           final schemaLine = activeCategoryFields.isNotEmpty
               ? 'Active category attribute keys: ${activeCategoryFields.join(', ')}.'
               : '';
@@ -297,7 +363,7 @@ class AiDraftController extends StateNotifier<AiDraftState> {
               '- "attributes": object of relevant category spec keys inferred from photos/notes (e.g. '
               'real_estate: area_value (number), area_unit ("cents"|"acres"|"sqft"|"sqm"), bedrooms (int), bathrooms (int), facing, water_source ("municipal"|"well"|"borewell"|"none"), ownership ("freehold"|"leasehold"|"cooperative"|"power_of_attorney"); '
               'gadgets: brand, model, storage_gb (int), ram_gb (int), processor, battery_health_pct (int), warranty_remaining; '
-              'motors: brand, model, year (int), km_driven (int), fuel_type, transmission, owner_count (int); '
+              'motors: brand, model, year (int), km_driven (int), fuel, transmission, owners (int); '
               'appliances/furniture/fashion/commercial/pets: brand, model, material, size, capacity, tonnage, breed, age_months).\n'
               '- "confidenceMap": object mapping field keys to 0..1 floats.\n'
               'Never invent specs not supported by the photos or seller notes.';
@@ -350,10 +416,16 @@ class AiDraftController extends StateNotifier<AiDraftState> {
         return;
       }
 
-      final jobId = await _dataSource.createDraftJob(
-        mediaIds: validServerIds,
-        modeKey: modeKey,
-      );
+      final jobId = _dataSource is DioAiDraftDataSource
+          ? await _dataSource.createDraftJob(
+              mediaIds: validServerIds,
+              modeKey: modeKey,
+              userNote: trimmedPrompt.isNotEmpty ? trimmedPrompt : null,
+            )
+          : await _dataSource.createDraftJob(
+              mediaIds: validServerIds,
+              modeKey: modeKey,
+            );
       if (_cancelled) return;
 
       state = state.copyWith(
@@ -454,13 +526,17 @@ class DioAiDraftDataSource implements AiDraftDataSource {
   Future<String> createDraftJob({
     required List<String> mediaIds,
     String? modeKey,
+    String? userNote,
   }) async {
+    final trimmedNote = userNote?.trim();
     final response = await _dio.post<Object?>(
       Endpoints.aiListingDraft,
       data: <String, Object?>{
         'mediaIds': mediaIds,
         if (modeKey != null && modeKey.isNotEmpty && modeKey != 'all')
           'modeKeyHint': modeKey,
+        if (trimmedNote != null && trimmedNote.isNotEmpty)
+          'userNote': trimmedNote,
       },
     );
     final map = _unwrap(response.data);
@@ -529,7 +605,7 @@ class DioAiDraftDataSource implements AiDraftDataSource {
         );
       }
 
-      final cat = sMap['categoryKey']?.toString();
+      final cat = sMap['categoryKey']?.toString().trim();
       if (cat != null && cat.isNotEmpty) {
         suggestions['categoryKey'] = AiDraftFieldSuggestion(
           fieldKey: 'categoryKey',
@@ -538,14 +614,69 @@ class DioAiDraftDataSource implements AiDraftDataSource {
         );
       }
 
+      final listingType = sMap['listingType']?.toString().trim().toUpperCase();
+      if (listingType != null &&
+          (listingType == 'SALE' ||
+              listingType == 'RENT' ||
+              listingType == 'GIVEAWAY')) {
+        suggestions['listingType'] = AiDraftFieldSuggestion(
+          fieldKey: 'listingType',
+          value: listingType,
+          confidence: confFor('listingType', 0.90),
+        );
+      }
+
+      final condition = sMap['condition']?.toString().trim().toUpperCase();
+      const validConditions = <String>{
+        'NEW',
+        'LIKE_NEW',
+        'GOOD',
+        'FAIR',
+        'FOR_PARTS',
+      };
+      if (condition != null && validConditions.contains(condition)) {
+        suggestions['condition'] = AiDraftFieldSuggestion(
+          fieldKey: 'condition',
+          value: condition,
+          confidence: confFor('condition', 0.85),
+        );
+      }
+
       final price =
           ((sMap['suggestedPriceInr'] ?? sMap['priceInr']) as num?)?.toInt();
-      if (price != null && price > 0) {
+      final isFreeCategory = cat != null &&
+          (cat.toLowerCase() == 'free' ||
+              cat.toLowerCase().startsWith('free.'));
+      final isGiveawayOrFree = listingType == 'GIVEAWAY' || isFreeCategory;
+      if (price != null && (price > 0 || (price == 0 && isGiveawayOrFree))) {
         suggestions['priceInr'] = AiDraftFieldSuggestion(
           fieldKey: 'priceInr',
           value: price,
           confidence: confFor('suggestedPriceInr', 0.78),
         );
+      }
+
+      final rawAttrs = sMap['attributes'];
+      if (rawAttrs is Map<Object?, Object?>) {
+        for (final entry in rawAttrs.entries) {
+          final attrKey = entry.key?.toString().trim() ?? '';
+          final attrVal = entry.value;
+          if (attrKey.isEmpty ||
+              attrKey == 'area_sqft_normalized' ||
+              attrKey == 'external_video_url' ||
+              attrKey == 'youtube_video_url' ||
+              attrVal == null) {
+            continue;
+          }
+          if (attrVal is String && attrVal.trim().isEmpty) {
+            continue;
+          }
+          suggestions[attrKey] = AiDraftFieldSuggestion(
+            fieldKey: attrKey,
+            value: attrVal is String ? attrVal.trim() : attrVal,
+            confidence: confFor(attrKey, 0.82),
+          );
+        }
       }
     }
 

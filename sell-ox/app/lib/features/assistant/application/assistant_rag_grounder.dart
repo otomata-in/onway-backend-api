@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:sellox/core/api/dio_providers.dart';
 import 'package:sellox/core/api/endpoints.dart';
 import 'package:sellox/core/auth/auth_state_provider.dart';
+import 'package:sellox/core/location/indian_states.dart';
 import 'package:sellox/core/location/location_service.dart';
 import 'package:sellox/core/mode/active_mode_provider.dart';
 import 'package:sellox/core/utils/inr_formatter.dart';
@@ -255,40 +256,62 @@ class AssistantRagGrounder {
     // Mode & category hint
     String? modeOverride;
     String? categoryOverride;
-    if (RegExp(r'\b(plot|plots|land|cent|cents)\b').hasMatch(lower)) {
+    if (RegExp(
+      r'(?<!accident\s)(?<!hassle\s)(?<!scratch\s)\b(giveaway|giveaways|freecycle|free)\b(?!\s+(?:delivery|shipping|wifi|parking|service))',
+    ).hasMatch(lower)) {
+      modeOverride = 'free';
+    } else if (RegExp(r'\b(plot|plots|land|cent|cents)\b').hasMatch(lower)) {
       modeOverride = 'real_estate';
       categoryOverride = 'real_estate.land';
-    } else if (RegExp(r'\b(house|villa|flat|apartment|bhk|commercial|property|real\s*estate)\b')
-        .hasMatch(lower)) {
+    } else if (RegExp(
+      r'\b(house|villa|flat|apartment|bhk|property|real\s*estate|commercial\s+(?:property|space|building|shop|office|land|plot))\b',
+    ).hasMatch(lower)) {
       modeOverride = 'real_estate';
-    } else if (RegExp(r'\b(smartphone|smartphones|mobile|mobiles|phone|phones|iphone|samsung|pixel|oneplus|xiaomi|redmi|vivo|oppo|realme|android)\b')
-        .hasMatch(lower)) {
+    } else if (RegExp(
+      r'\b(commercial|machinery|industrial|generator|pos\s*machine|billing\s*machine|display\s*counter|shop\s*rack|salon\s*chair|restaurant\s*equipment|kitchen\s*equipment|office\s*equipment|photocopier|xerox)\b',
+    ).hasMatch(lower)) {
+      modeOverride = 'commercial';
+    } else if (RegExp(
+      r'\b(smartphone|smartphones|mobile|mobiles|phone|phones|iphone|samsung|pixel|oneplus|xiaomi|redmi|vivo|oppo|realme|android)\b',
+    ).hasMatch(lower)) {
       modeOverride = 'gadgets';
       categoryOverride = 'gadgets.mobile';
     } else if (RegExp(r'\b(laptop|laptops|notebook|macbook|thinkpad)\b')
         .hasMatch(lower)) {
       modeOverride = 'gadgets';
       categoryOverride = 'gadgets.laptop';
-    } else if (RegExp(r'\b(tablet|ipad|camera|tv|gadget|electronic|electronics)\b')
-        .hasMatch(lower)) {
+    } else if (RegExp(
+      r'\b(tablet|ipad|camera|dslr|smartwatch|earbuds|headphone|headphones|speaker|console|playstation|ps5|xbox|gadget|electronic|electronics)\b',
+    ).hasMatch(lower)) {
       modeOverride = 'gadgets';
-    } else if (RegExp(r'\b(car|cars|bike|bikes|scooter|scooters|activa|suv|sedan|motorcycle|vehicle|motors)\b')
-        .hasMatch(lower)) {
+    } else if (RegExp(
+      r'\b(car|cars|bike|bikes|scooter|scooters|activa|suv|sedan|motorcycle|vehicle|motors|royal\s*enfield)\b',
+    ).hasMatch(lower)) {
       modeOverride = 'motors';
-    } else if (RegExp(r'\b(fridge|refrigerator|washing\s*machine|ac|air\s*conditioner|sofa|furniture|appliance|appliances)\b')
-        .hasMatch(lower)) {
+    } else if (RegExp(
+      r'\b(tv|television|smart\s*tv|fridge|refrigerator|washing\s*machine|ac|air\s*conditioner|microwave|oven|geyser|mixer|grinder|dishwasher|inverter|appliance|appliances)\b',
+    ).hasMatch(lower)) {
       modeOverride = 'appliances';
+    } else if (RegExp(
+      r'\b(sofa|sofas|couch|furniture|bed|beds|mattress|table|tables|chair|chairs|wardrobe|cupboard|almirah|dining\s*set|desk|bookshelf|recliner|cot)\b',
+    ).hasMatch(lower)) {
+      modeOverride = 'furniture';
+    } else if (RegExp(
+      r'\b(fashion|clothes|clothing|dress|dresses|saree|sarees|kurti|kurta|shirt|shirts|jeans|jacket|shoes|sneakers|footwear|watch|watches|handbag|jewellery|jewelry|lehenga|ethnic\s*wear)\b',
+    ).hasMatch(lower)) {
+      modeOverride = 'fashion';
+    } else if (RegExp(
+      r'\b(hobby|hobbies|book|books|guitar|keyboard|piano|bicycle|cycle|cricket|badminton|gym|dumbbell|treadmill|toy|toys|board\s*game|collectible|collectibles|vinyl|camping|sports)\b',
+    ).hasMatch(lower)) {
+      modeOverride = 'hobbies';
+    } else if (RegExp(
+      r'\b(pet|pets|dog|dogs|puppy|puppies|cat|cats|kitten|kittens|bird|birds|aquarium|fish\s*tank|pet\s*food|cage|leash|kennel|hamster|rabbit)\b',
+    ).hasMatch(lower)) {
+      modeOverride = 'pets';
     }
 
     // Scope hint: detect state/pan-India prompts (including typo "accross")
-    String? stateHint;
-    if (RegExp(r'\b(kerala)\b').hasMatch(lower)) {
-      stateHint = 'Kerala';
-    } else if (RegExp(r'\b(tamil\s*nadu)\b').hasMatch(lower)) {
-      stateHint = 'Tamil Nadu';
-    } else if (RegExp(r'\b(karnataka)\b').hasMatch(lower)) {
-      stateHint = 'Karnataka';
-    }
+    final stateHint = _detectStateHint(lower);
     final isBroadScope = stateHint != null ||
         RegExp(r'\b(across|accross|all\s*india|entire|whole|state|everywhere|throughout)\b')
             .hasMatch(lower);
@@ -457,21 +480,86 @@ class AssistantRagGrounder {
     );
   }
 
+  static String? _detectStateHint(String lower) {
+    if (RegExp(r'\b(new\s*delhi|delhi)\b').hasMatch(lower)) {
+      return 'Delhi (NCT)';
+    }
+    if (RegExp(r'\b(jammu\s*(?:&|and)\s*kashmir|kashmir)\b').hasMatch(lower)) {
+      return 'Jammu & Kashmir';
+    }
+    if (RegExp(r'\b(andaman(?:\s*(?:&|and)\s*nicobar)?)\b').hasMatch(lower)) {
+      return 'Andaman & Nicobar';
+    }
+    for (final state in kIndianStates) {
+      final pattern = RegExp.escape(state.name.toLowerCase())
+          .replaceAll(r'\ ', r'\s+');
+      if (RegExp('\\b$pattern\\b').hasMatch(lower)) {
+        return state.name;
+      }
+    }
+    return null;
+  }
+
   List<Map<String, Object?>> _filterByStateHint(
     List<Map<String, Object?>> items,
     String? stateHint,
   ) {
     if (stateHint == null || items.isEmpty) return items;
-    if (stateHint == 'Kerala') {
-      return items.where((item) {
-        final district = (_readText(item['district']) ?? '').toLowerCase();
-        final locality = (_readText(item['localityName'] ?? item['locality']) ?? '').toLowerCase();
+    final stateArea = findIndianStateByName(stateHint);
+    if (stateArea == null) return items;
+
+    final targetLower = stateArea.name.toLowerCase();
+    final shortTarget = targetLower.replaceAll(RegExp(r'\s*\([^)]*\)'), '').trim();
+
+    return items.where((item) {
+      final itemState =
+          (_readText(item['state'] ?? item['stateName']) ?? '').toLowerCase();
+      if (itemState.isNotEmpty) {
+        return itemState == targetLower ||
+            itemState.contains(shortTarget) ||
+            targetLower.contains(itemState);
+      }
+
+      final coords = _extractCoordinates(item);
+      if (coords != null) {
+        return coords.lat >= stateArea.minLat &&
+            coords.lat <= stateArea.maxLat &&
+            coords.lng >= stateArea.minLng &&
+            coords.lng <= stateArea.maxLng;
+      }
+
+      final district = (_readText(item['district']) ?? '').toLowerCase();
+      final locality =
+          (_readText(item['localityName'] ?? item['locality']) ?? '')
+              .toLowerCase();
+      if (district.contains(shortTarget) || locality.contains(shortTarget)) {
+        return true;
+      }
+      if (stateArea.name == 'Kerala') {
         return _keralaDistrictHints.any(
           (hint) => district.contains(hint) || locality.contains(hint),
         );
-      }).toList(growable: false);
+      }
+      return false;
+    }).toList(growable: false);
+  }
+
+  ({double lat, double lng})? _extractCoordinates(Map<String, Object?> item) {
+    double? lat = (item['lat'] as num?)?.toDouble() ??
+        (item['latitude'] as num?)?.toDouble();
+    double? lng = (item['lng'] as num?)?.toDouble() ??
+        (item['longitude'] as num?)?.toDouble();
+    final pt = item['point'] ?? item['location'];
+    if ((lat == null || lng == null) && pt is Map<Object?, Object?>) {
+      lat ??= (pt['lat'] as num?)?.toDouble() ??
+          (pt['latitude'] as num?)?.toDouble();
+      lng ??= (pt['lng'] as num?)?.toDouble() ??
+          (pt['longitude'] as num?)?.toDouble();
     }
-    return items;
+    if (lat == null || lng == null || !lat.isFinite || !lng.isFinite) {
+      return null;
+    }
+    return (lat: lat, lng: lng);
   }
 
   Future<List<Map<String, Object?>>> _searchListings({

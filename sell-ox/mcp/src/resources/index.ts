@@ -31,13 +31,16 @@ export interface SelloxLocalitySummary {
 }
 
 export const DEFAULT_LOCALITIES: readonly SelloxLocalitySummary[] = Object.freeze([
+  { slug: 'bengaluru', name: 'Bengaluru', district: 'Bengaluru Urban', lat: 12.9716, lng: 77.5946, defaultRadiusKm: 12 },
+  { slug: 'mumbai', name: 'Mumbai', district: 'Mumbai', lat: 19.076, lng: 72.8777, defaultRadiusKm: 12 },
+  { slug: 'delhi', name: 'New Delhi', district: 'New Delhi', lat: 28.6139, lng: 77.209, defaultRadiusKm: 12 },
+  { slug: 'hyderabad', name: 'Hyderabad', district: 'Hyderabad', lat: 17.385, lng: 78.4867, defaultRadiusKm: 12 },
+  { slug: 'chennai', name: 'Chennai', district: 'Chennai', lat: 13.0827, lng: 80.2707, defaultRadiusKm: 12 },
+  { slug: 'pune', name: 'Pune', district: 'Pune', lat: 18.5204, lng: 73.8567, defaultRadiusKm: 10 },
+  { slug: 'kolkata', name: 'Kolkata', district: 'Kolkata', lat: 22.5726, lng: 88.3639, defaultRadiusKm: 10 },
   { slug: 'kochi', name: 'Kochi', district: 'Ernakulam', lat: 9.9312, lng: 76.2673, defaultRadiusKm: 10 },
-  { slug: 'kakkanad', name: 'Kakkanad', district: 'Ernakulam', lat: 10.0159, lng: 76.3419, defaultRadiusKm: 6 },
-  { slug: 'edappally', name: 'Edappally', district: 'Ernakulam', lat: 10.0261, lng: 76.3125, defaultRadiusKm: 5 },
-  { slug: 'aluva', name: 'Aluva', district: 'Ernakulam', lat: 10.1004, lng: 76.357, defaultRadiusKm: 8 },
-  { slug: 'trivandrum', name: 'Thiruvananthapuram', district: 'Thiruvananthapuram', lat: 8.5241, lng: 76.9366, defaultRadiusKm: 10 },
-  { slug: 'kozhikode', name: 'Kozhikode', district: 'Kozhikode', lat: 11.2588, lng: 75.7804, defaultRadiusKm: 10 },
-  { slug: 'thrissur', name: 'Thrissur', district: 'Thrissur', lat: 10.5276, lng: 76.2144, defaultRadiusKm: 10 },
+  { slug: 'ahmedabad', name: 'Ahmedabad', district: 'Ahmedabad', lat: 23.0225, lng: 72.5714, defaultRadiusKm: 10 },
+  { slug: 'jaipur', name: 'Jaipur', district: 'Jaipur', lat: 26.9124, lng: 75.7873, defaultRadiusKm: 10 },
 ]);
 
 export const SELLOX_RESOURCE_DEFINITIONS: readonly McpResourceDefinition[] = Object.freeze([
@@ -50,7 +53,7 @@ export const SELLOX_RESOURCE_DEFINITIONS: readonly McpResourceDefinition[] = Obj
   {
     uri: SELLOX_RESOURCE_URIS.localities,
     name: 'Sell-Ox Supported Localities',
-    description: 'Approximate reference localities across Kerala supported for marketplace discovery.',
+    description: 'Approximate reference localities across India supported for marketplace discovery.',
     mimeType: 'application/json',
   },
   {

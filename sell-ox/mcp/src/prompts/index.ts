@@ -37,7 +37,7 @@ export const SELLOX_PROMPT_DEFINITIONS: readonly McpPromptDefinition[] = Object.
     description: 'Compare 2–4 shortlisted Sell-Ox listings across price, condition, distance, and trust signals.',
     arguments: [
       { name: 'listingIds', description: 'Comma-separated listing IDs to compare', required: true },
-      { name: 'priorities', description: 'Buyer priorities (e.g. low mileage, near Kakkanad)', required: false },
+      { name: 'priorities', description: 'Buyer priorities (e.g. low mileage, near your area)', required: false },
     ],
   },
   {
@@ -78,7 +78,7 @@ export function renderSelloxPrompt(
   switch (name) {
     case 'find_best_deal': {
       const query = str('query', 'marketplace item');
-      const locality = str('locality', 'Kerala');
+      const locality = str('locality', 'India');
       const budget = str('budgetInr');
       return {
         description: 'Find best-value Sell-Ox listings matching buyer intent.',

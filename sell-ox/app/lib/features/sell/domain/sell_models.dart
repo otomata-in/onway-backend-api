@@ -581,6 +581,7 @@ class SellDraftState {
       containsNonEnglishScript(description) ||
       attributesContainNonEnglish(attributes);
   bool get hasValidTitle => title.trim().length >= 5;
+  bool get hasValidCondition => isRealEstate || condition != null;
   bool get hasValidPrice => isGiveaway || (priceInr != null && priceInr! > 0);
   bool get hasValidBoundary =>
       boundaryVertices.isEmpty || boundarySummary.isValid;
@@ -588,6 +589,7 @@ class SellDraftState {
 
   bool get canPublish =>
       hasCategory &&
+      hasValidCondition &&
       hasValidTitle &&
       !hasNonEnglishContent &&
       hasValidPrice &&

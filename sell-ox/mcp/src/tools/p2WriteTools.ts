@@ -10,6 +10,8 @@
  *   - `publish_listing`
  *   - `update_listing`
  *   - `mark_listing_sold`
+ *   - `pause_listing`
+ *   - `delete_listing`
  *   - `renew_listing`
  *   - `send_offer`
  *   - `ask_seller_question`
@@ -247,6 +249,13 @@ export function registerPhase2WriteTools(
 ): McpToolRegistry {
   // --- Direct low-risk writes (policy-aware: NEVER_ALLOW -> 403 FORBIDDEN, ALWAYS_ASK -> APPROVAL_REQUIRED) ---
 
+  const GeoPointInputSchema = z
+    .object({
+      lat: z.number().min(-90).max(90),
+      lng: z.number().min(-180).max(180),
+    })
+    .strict();
+
   const SingleListingDraftItemInputSchema = z
     .object({
       clientRefId: z.string().trim().min(1).max(64).optional(),
@@ -261,15 +270,14 @@ export function registerPhase2WriteTools(
       condition: z.string().nullable().optional(),
       locality: z.string().optional(),
       localityId: z.string().uuid().optional(),
-      location: z
-        .object({
-          lat: z.number().min(-90).max(90),
-          lng: z.number().min(-180).max(180),
-        })
-        .optional(),
+      location: GeoPointInputSchema.optional(),
+      anchorLocation: GeoPointInputSchema.optional(),
+      privacyRadiusM: z.number().min(0).max(3000).optional(),
       locationPrecision: z.enum(['EXACT', 'APPROXIMATE']).optional(),
+      boundary: z.record(z.string(), z.unknown()).nullable().optional(),
       attributes: z.record(z.string(), z.unknown()).optional(),
       mediaIds: z.array(z.string().uuid()).max(16).optional(),
+      externalVideoUrl: z.string().url().nullable().optional(),
     })
     .strict();
 
@@ -282,9 +290,19 @@ export function registerPhase2WriteTools(
         title: z.string().trim().min(3).max(120),
         description: z.string().max(4000).optional(),
         priceInr: z.number().min(0),
-        condition: z.string().optional(),
+        negotiable: z.boolean().optional(),
+        openToExchange: z.boolean().optional(),
+        condition: z.string().nullable().optional(),
         locality: z.string().optional(),
+        localityId: z.string().uuid().optional(),
+        location: GeoPointInputSchema.optional(),
+        anchorLocation: GeoPointInputSchema.optional(),
+        privacyRadiusM: z.number().min(0).max(3000).optional(),
+        locationPrecision: z.enum(['EXACT', 'APPROXIMATE']).optional(),
+        boundary: z.record(z.string(), z.unknown()).nullable().optional(),
         attributes: z.record(z.string(), z.unknown()).optional(),
+        mediaIds: z.array(z.string().uuid()).max(16).optional(),
+        externalVideoUrl: z.string().url().nullable().optional(),
         idempotencyKey: z.string().min(1).max(128).optional(),
       })
       .strict(),
@@ -321,9 +339,33 @@ export function registerPhase2WriteTools(
         title: { type: 'string', minLength: 3, maxLength: 120 },
         description: { type: 'string', maxLength: 4000 },
         priceInr: { type: 'number', min: 0 },
-        condition: { type: 'string' },
+        negotiable: { type: 'boolean' },
+        openToExchange: { type: 'boolean' },
+        condition: { type: ['string', 'null'] },
         locality: { type: 'string' },
+        localityId: { type: 'string', format: 'uuid' },
+        location: {
+          type: 'object',
+          required: ['lat', 'lng'],
+          properties: {
+            lat: { type: 'number', minimum: -90, maximum: 90 },
+            lng: { type: 'number', minimum: -180, maximum: 180 },
+          },
+        },
+        anchorLocation: {
+          type: 'object',
+          required: ['lat', 'lng'],
+          properties: {
+            lat: { type: 'number', minimum: -90, maximum: 90 },
+            lng: { type: 'number', minimum: -180, maximum: 180 },
+          },
+        },
+        privacyRadiusM: { type: 'number', minimum: 0, maximum: 3000 },
+        locationPrecision: { type: 'string', enum: ['EXACT', 'APPROXIMATE'] },
+        boundary: { type: ['object', 'null'] },
         attributes: { type: 'object' },
+        mediaIds: { type: 'array', maxItems: 16, items: { type: 'string', format: 'uuid' } },
+        externalVideoUrl: { type: ['string', 'null'], format: 'uri' },
         items: {
           type: 'array',
           minItems: 1,
@@ -782,6 +824,90 @@ export function registerPhase2WriteTools(
         summary: `Mark listing ${args.listingId} as sold`,
         requiredScopes: ['listings:write'],
         payload: { listingId: args.listingId, soldOutsideSellox: args.soldOutsideSellox },
+        idempotencyKey: args.idempotencyKey,
+        ctx,
+        deps,
+      }),
+  });
+
+  registerMcpTool(registry, {
+    name: 'pause_listing',
+    description: 'Requests human approval (`APPROVAL_REQUIRED`) to temporarily pause an active listing.',
+    phase: 2,
+    isWrite: true,
+    allowAnonymous: false,
+    requiredScopes: ['listings:write'],
+    inputJsonSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['listingId'],
+      properties: {
+        listingId: { type: 'string' },
+        reason: { type: 'string', maxLength: 300 },
+        idempotencyKey: { type: 'string' },
+      },
+    },
+    inputSchema: z
+      .object({
+        listingId: z.string().min(1),
+        reason: z.string().max(300).optional(),
+        idempotencyKey: z.string().min(1).max(128).optional(),
+      })
+      .strict(),
+    handler: (args, ctx) =>
+      runHitlAction({
+        toolName: 'pause_listing',
+        actionType: 'PAUSE_LISTING',
+        targetType: 'listing',
+        targetId: args.listingId,
+        summary: `Pause listing ${args.listingId}`,
+        requiredScopes: ['listings:write'],
+        payload: {
+          listingId: args.listingId,
+          ...(args.reason !== undefined ? { reason: args.reason } : {}),
+        },
+        idempotencyKey: args.idempotencyKey,
+        ctx,
+        deps,
+      }),
+  });
+
+  registerMcpTool(registry, {
+    name: 'delete_listing',
+    description: 'Requests human approval (`APPROVAL_REQUIRED`) to permanently delete a listing.',
+    phase: 2,
+    isWrite: true,
+    allowAnonymous: false,
+    requiredScopes: ['listings:write'],
+    inputJsonSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['listingId'],
+      properties: {
+        listingId: { type: 'string' },
+        reason: { type: 'string', maxLength: 300 },
+        idempotencyKey: { type: 'string' },
+      },
+    },
+    inputSchema: z
+      .object({
+        listingId: z.string().min(1),
+        reason: z.string().max(300).optional(),
+        idempotencyKey: z.string().min(1).max(128).optional(),
+      })
+      .strict(),
+    handler: (args, ctx) =>
+      runHitlAction({
+        toolName: 'delete_listing',
+        actionType: 'DELETE_LISTING',
+        targetType: 'listing',
+        targetId: args.listingId,
+        summary: `Delete listing ${args.listingId}`,
+        requiredScopes: ['listings:write'],
+        payload: {
+          listingId: args.listingId,
+          ...(args.reason !== undefined ? { reason: args.reason } : {}),
+        },
         idempotencyKey: args.idempotencyKey,
         ctx,
         deps,

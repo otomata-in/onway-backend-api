@@ -81,6 +81,7 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
   bool _isVoiceDictating = false;
   bool? _voiceIsMlOverride;
   String? _dismissedModeConflictKey;
+  String? _lastAppliedSchemaKey;
 
   @override
   void initState() {
@@ -717,6 +718,25 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
     final notifier =
         ref.read(sellDraftControllerProvider(_effectiveDraftId).notifier);
 
+    final activeSchema = draft.categoryKey.isNotEmpty
+        ? ref.watch(categorySchemaProvider(draft.categoryKey)).valueOrNull
+        : null;
+    if (activeSchema != null && activeSchema.categoryKey == draft.categoryKey) {
+      final schemaSignature =
+          '${activeSchema.categoryKey}:${activeSchema.schemaVersion}';
+      if (_lastAppliedSchemaKey != schemaSignature) {
+        _lastAppliedSchemaKey = schemaSignature;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          ref
+              .read(sellDraftControllerProvider(_effectiveDraftId).notifier)
+              .applyCategorySchema(activeSchema);
+        });
+      }
+    } else if (draft.categoryKey.isEmpty) {
+      _lastAppliedSchemaKey = null;
+    }
+
     if (_titleController.text != draft.title) {
       _titleController.value = TextEditingValue(
         text: draft.title,
@@ -1188,6 +1208,28 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
     final schemaAsync = draft.categoryKey.isNotEmpty
         ? ref.watch(categorySchemaProvider(draft.categoryKey))
         : null;
+    final activeSchema = schemaAsync?.valueOrNull;
+
+    final concreteModeKeys = catalog.enabledModes
+        .where((m) => m.key != 'all' && !m.isVirtual)
+        .map((m) => m.key)
+        .toList(growable: false);
+    final selectableModeKeys =
+        concreteModeKeys.isNotEmpty ? concreteModeKeys : kConcreteSellModes;
+
+    final schemaAllowedTypes = <ListingType>{
+      if (activeSchema != null)
+        for (final rawType in activeSchema.allowedListingTypes)
+          if (!ListingType.fromJson(rawType).isUnknown)
+            ListingType.fromJson(rawType),
+    }.toList(growable: false);
+    final effectiveListingTypes = schemaAllowedTypes.isNotEmpty
+        ? schemaAllowedTypes
+        : <ListingType>[
+            ListingType.sale,
+            if (draft.isRealEstate) ListingType.rent,
+            ListingType.giveaway,
+          ];
 
     final modeConflict = draft.isCategoryLocked
         ? null
@@ -1283,7 +1325,7 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
           spacing: SellOxSpacing.sm,
           runSpacing: SellOxSpacing.xs,
           children: <Widget>[
-            for (final modeKey in kConcreteSellModes)
+            for (final modeKey in selectableModeKeys)
               ChoiceChip(
                 label: Text(
                   catalog
@@ -1324,22 +1366,19 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
         Wrap(
           spacing: SellOxSpacing.sm,
           children: <Widget>[
-            ChoiceChip(
-              label: Text(strings.typeSale),
-              selected: draft.listingType == ListingType.sale,
-              onSelected: (_) => notifier.setListingType(ListingType.sale),
-            ),
-            if (draft.isRealEstate)
+            for (final type in effectiveListingTypes)
               ChoiceChip(
-                label: Text(strings.typeRent),
-                selected: draft.listingType == ListingType.rent,
-                onSelected: (_) => notifier.setListingType(ListingType.rent),
+                label: Text(
+                  switch (type) {
+                    ListingType.sale => strings.typeSale,
+                    ListingType.rent => strings.typeRent,
+                    ListingType.giveaway => strings.typeGiveaway,
+                    ListingType.unknown => type.wireValue,
+                  },
+                ),
+                selected: draft.listingType == type,
+                onSelected: (_) => notifier.setListingType(type),
               ),
-            ChoiceChip(
-              label: Text(strings.typeGiveaway),
-              selected: draft.listingType == ListingType.giveaway,
-              onSelected: (_) => notifier.setListingType(ListingType.giveaway),
-            ),
           ],
         ),
         if (!draft.isRealEstate) ...<Widget>[
@@ -1497,6 +1536,14 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
     required SellStrings strings,
     required SellOxModeThemeExtension ext,
   }) {
+    final activeSchema = draft.categoryKey.isNotEmpty
+        ? ref.watch(categorySchemaProvider(draft.categoryKey)).valueOrNull
+        : null;
+    final supportsBoundary = activeSchema == null
+        ? true
+        : (activeSchema.rawJson['supportsBoundary'] is bool
+            ? activeSchema.rawJson['supportsBoundary']! as bool
+            : activeSchema.supportsBoundary);
     final pin = draft.location.latLng;
     final prevPin = _lastRenderedPin;
     if (prevPin != null &&
@@ -1525,14 +1572,17 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
                 initialZoom: 15,
                 onTap: (_, pt) {
                   final inferred = inferLocalityForPosition(pt);
-                  notifier.setLocation(
-                    draft.location.copyWith(
-                      lat: pt.latitude,
-                      lng: pt.longitude,
-                      localityLabel: inferred.localityLabel,
-                      district: inferred.district,
-                    ),
+                  final candidate = draft.location.copyWith(
+                    lat: pt.latitude,
+                    lng: pt.longitude,
+                    localityLabel: inferred.localityLabel,
+                    district: inferred.district,
                   );
+                  if (!draft.isRealEstate && draft.privacyRadiusM > 0) {
+                    notifier.setShiftedLocation(candidate);
+                  } else {
+                    notifier.setLocation(candidate);
+                  }
                 },
               ),
               children: <Widget>[
@@ -1708,7 +1758,7 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
             },
           ),
         ],
-        if (draft.isRealEstate) ...<Widget>[
+        if (draft.isRealEstate && supportsBoundary) ...<Widget>[
           const SizedBox(height: SellOxSpacing.md),
           SellBoundaryDrawer(
             center: draft.location.latLng,
@@ -2260,6 +2310,7 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
     final checks = <(String, bool)>[
       (strings.checkPhotos, draft.usableMediaCount >= 1),
       (strings.checkCategory, draft.hasCategory),
+      if (!draft.isRealEstate) (strings.conditionLabel, draft.hasValidCondition),
       (strings.checkTitle, draft.hasValidTitle),
       (strings.checkPrice, draft.hasValidPrice),
       (strings.checkArea, draft.isInServiceArea),
