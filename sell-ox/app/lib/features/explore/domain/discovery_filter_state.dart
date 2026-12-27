@@ -10,8 +10,10 @@ import 'package:sellox/core/mode/mode_key.dart';
 
 const Object _kUnset = Object();
 
-/// Geographic discovery scope (`Radius`, `State`, or `All India`).
+/// Geographic discovery scope (`Viewport` = free map browsing with no distance
+/// filter, `Radius` = user-centric distance circle, `State`, or `All India`).
 enum GeoScope {
+  viewport,
   radius,
   state,
   allIndia,
@@ -35,7 +37,7 @@ class DiscoveryFilterState {
     this.attributes = const <String, Object?>{},
     this.center = kTechnoparkDefaultCenter,
     this.radiusKm = 5,
-    this.geoScope = GeoScope.radius,
+    this.geoScope = GeoScope.viewport,
     this.selectedState,
     this.localityName,
     this.query,
@@ -105,10 +107,19 @@ class DiscoveryFilterState {
   /// Whether any non-geo facet filter is active.
   bool get hasFacetFilters => activeFilterCount > 0;
 
+  /// Whether the user explicitly enabled the user-centric km distance filter.
+  bool get isDistanceFilterActive => geoScope == GeoScope.radius;
+
+  /// Whether any explicit geographic filter (`radius`, `state`, `allIndia`) is active.
+  bool get isGeoFilterActive => geoScope != GeoScope.viewport;
+
   /// Computes the authoritative geographic bounding box for the active scope
-  /// (`radius`, `state`, or `allIndia`). Used so filter changes immediately
+  /// (`viewport`, `radius`, `state`, or `allIndia`). Used so filter changes immediately
   /// query the exact area selected by the user instead of a stale camera box.
   GeoBoundsDto boundsForScope() {
+    if (geoScope == GeoScope.viewport && bbox != null) {
+      return bbox!;
+    }
     if (geoScope == GeoScope.allIndia) {
       return kAllIndiaArea.bbox;
     }
@@ -132,6 +143,7 @@ class DiscoveryFilterState {
 
   /// Suggested map zoom level for the active area scope.
   int zoomForScope() {
+    if (geoScope == GeoScope.viewport) return 14;
     if (geoScope == GeoScope.allIndia) return 5;
     if (geoScope == GeoScope.state) return 7;
     if (radiusKm >= 200) return 8;
@@ -181,6 +193,10 @@ class DiscoveryFilterState {
     final boundsOnly = useBbox && bbox != null;
     if (boundsOnly) {
       params['bbox'] = formatBbox(bbox!);
+    } else if (geoScope == GeoScope.viewport) {
+      if (bbox != null) {
+        params['bbox'] = formatBbox(bbox!);
+      }
     } else if (geoScope == GeoScope.state && selectedState != null) {
       final stateArea = findIndianStateByName(selectedState);
       if (stateArea != null) {

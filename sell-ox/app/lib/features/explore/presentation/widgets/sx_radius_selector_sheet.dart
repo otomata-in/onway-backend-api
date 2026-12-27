@@ -9,6 +9,11 @@ import 'package:sellox/features/explore/presentation/explore_strings.dart';
 /// Selected distance/area scope returned by [SxRadiusSelectorSheet.showArea].
 @immutable
 class GeoScopeSelection {
+  const GeoScopeSelection.viewport()
+      : scope = GeoScope.viewport,
+        radiusKm = 5,
+        stateName = null;
+
   const GeoScopeSelection.radius(this.radiusKm)
       : scope = GeoScope.radius,
         stateName = null;
@@ -110,6 +115,8 @@ class _SxRadiusSelectorSheetState extends State<SxRadiusSelectorSheet> {
   void _emitSelection() {
     if (widget.onApplySelection != null) {
       switch (_scope) {
+        case GeoScope.viewport:
+          widget.onApplySelection!(const GeoScopeSelection.viewport());
         case GeoScope.radius:
           widget.onApplySelection!(GeoScopeSelection.radius(_radiusKm.round()));
         case GeoScope.state:
@@ -131,7 +138,9 @@ class _SxRadiusSelectorSheetState extends State<SxRadiusSelectorSheet> {
     final rounded = _radiusKm.round();
     final showAreaControls = widget.onApplySelection != null;
 
+    final isMl = Localizations.localeOf(context).languageCode == 'ml';
     final badgeText = switch (_scope) {
+      GeoScope.viewport => isMl ? 'ഓഫ് (മാപ്പ്)' : 'Off (Map area)',
       GeoScope.allIndia => strings.allIndiaLabel,
       GeoScope.state => _selectedState ?? strings.stateScopeLabel,
       GeoScope.radius => strings.radiusKm(rounded),
@@ -208,6 +217,23 @@ class _SxRadiusSelectorSheetState extends State<SxRadiusSelectorSheet> {
                   spacing: SellOxSpacing.sm,
                   runSpacing: SellOxSpacing.xs,
                   children: <Widget>[
+                    if (showAreaControls)
+                      ChoiceChip(
+                        key: const ValueKey<String>('radius_chip_viewport'),
+                        avatar: const Icon(Icons.layers_clear_outlined, size: 16),
+                        label: Text(
+                          isMl ? 'ഓഫ് (മാപ്പ്)' : 'Off (Map area)',
+                          textHeightBehavior:
+                              SellOxTypography.safeTextHeightBehavior,
+                        ),
+                        selected: _scope == GeoScope.viewport,
+                        selectedColor: ext.primarySoft,
+                        materialTapTargetSize: MaterialTapTargetSize.padded,
+                        onSelected: (_) => setState(() {
+                          _scope = GeoScope.viewport;
+                          _showStateList = false;
+                        }),
+                      ),
                     ...SxRadiusSelectorSheet.presets.map((preset) {
                       final selected =
                           _scope == GeoScope.radius && rounded == preset;

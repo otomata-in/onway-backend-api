@@ -5,10 +5,20 @@ import 'package:sellox/core/widgets/sx_toast.dart';
 import 'package:sellox/features/explore/domain/discovery_filter_state.dart';
 
 void main() {
-  test('DiscoveryFilterState supports 100km, 200km, State bbox, and All India', () {
+  test('DiscoveryFilterState defaults to free viewport and supports opt-in Radius, State, and All India', () {
     const base = DiscoveryFilterState();
-    expect(base.copyWith(radiusKm: 100).toSearchQueryParams()['radiusKm'], 100);
-    expect(base.copyWith(radiusKm: 200).toSearchQueryParams()['radiusKm'], 200);
+    expect(base.geoScope, GeoScope.viewport);
+    expect(base.isDistanceFilterActive, isFalse);
+    expect(base.isGeoFilterActive, isFalse);
+    expect(base.toSearchQueryParams().containsKey('radiusKm'), isFalse);
+
+    final r100 = base.copyWith(geoScope: GeoScope.radius, radiusKm: 100);
+    expect(r100.isDistanceFilterActive, isTrue);
+    expect(r100.toSearchQueryParams()['radiusKm'], 100);
+    expect(
+      base.copyWith(geoScope: GeoScope.radius, radiusKm: 200).toSearchQueryParams()['radiusKm'],
+      200,
+    );
 
     final kerala = base.copyWith(
       geoScope: GeoScope.state,

@@ -36,6 +36,7 @@ class DiscoveryFilterNotifier extends Notifier<DiscoveryFilterState> {
       center: seedFix?.position ?? kTechnoparkDefaultCenter,
       localityName: seedFix?.localityLabel,
       radiusKm: activeMode.defaultRadiusKm,
+      geoScope: GeoScope.viewport,
     );
   }
 
@@ -98,6 +99,13 @@ class DiscoveryFilterNotifier extends Notifier<DiscoveryFilterState> {
     state = state.copyWith(attributes: Map<String, Object?>.unmodifiable(next));
   }
 
+  void clearDistanceFilter() {
+    state = state.copyWith(
+      geoScope: GeoScope.viewport,
+      selectedState: null,
+    );
+  }
+
   void setRadiusKm(int radiusKm) {
     state = state.copyWith(
       radiusKm: radiusKm.clamp(1, 200),
@@ -122,6 +130,10 @@ class DiscoveryFilterNotifier extends Notifier<DiscoveryFilterState> {
 
   void widenRadius({int targetKm = 25}) {
     if (state.geoScope == GeoScope.allIndia) {
+      return;
+    }
+    if (state.geoScope == GeoScope.viewport) {
+      setRadiusKm(targetKm);
       return;
     }
     if (state.geoScope == GeoScope.state) {

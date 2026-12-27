@@ -162,8 +162,10 @@ class ExploreMapState {
 /// cached area fallback, and loop-guarded pin <-> carousel selection (`07 §8.2–8.3`).
 class ExploreMapController extends Notifier<ExploreMapState> {
   static const Duration panDebounceDuration = Duration(milliseconds: 300);
+  static const Duration autoSearchDelay = Duration(milliseconds: 1500);
 
   late final Debouncer _panDebouncer;
+  late final Debouncer _autoSearchDebouncer;
   CancelToken? _activeCancelToken;
   int _fetchGeneration = 0;
   GeoBoundsDto? _pendingCameraBounds;
@@ -175,6 +177,7 @@ class ExploreMapController extends Notifier<ExploreMapState> {
   ExploreMapState build() {
     _disposed = false;
     _panDebouncer = Debouncer(delay: panDebounceDuration);
+    _autoSearchDebouncer = Debouncer(delay: autoSearchDelay);
 
     ref.listen<DiscoveryFilterState>(discoveryFilterProvider, (prev, next) {
       if (prev == null) {
@@ -204,12 +207,14 @@ class ExploreMapController extends Notifier<ExploreMapState> {
           );
           unawaited(loadCachedArea());
         }
-        // When radius/state/All India/center changes, immediately query the NEW
-        // scope's true bounding box & zoom instead of the stale street-level camera bbox!
-        final bounds = scopeChanged
+        // When an explicit radius/state/All India scope changes, query the NEW
+        // scope's true bounding box & zoom; when returning to free viewport mode,
+        // keep the current map camera bounds.
+        final useScopeBounds = scopeChanged && next.isGeoFilterActive;
+        final bounds = useScopeBounds
             ? next.boundsForScope()
             : (_pendingCameraBounds ?? state.lastFetchedBounds ?? next.boundsForScope());
-        final targetZoom = scopeChanged ? next.zoomForScope() : _pendingCameraZoom;
+        final targetZoom = useScopeBounds ? next.zoomForScope() : _pendingCameraZoom;
         unawaited(fetchViewport(bounds: bounds, zoom: targetZoom));
       }
     });
@@ -217,6 +222,7 @@ class ExploreMapController extends Notifier<ExploreMapState> {
     ref.onDispose(() {
       _disposed = true;
       _panDebouncer.dispose();
+      _autoSearchDebouncer.dispose();
       _cancelInFlight();
     });
 
@@ -247,13 +253,28 @@ class ExploreMapController extends Notifier<ExploreMapState> {
     }
   }
 
+  /// Marks the next camera move as programmatic so `onCameraMoveEnd` does not
+  /// schedule a redundant auto-search timer.
+  void markProgrammaticMove() {
+    _panDebouncer.cancel();
+    _autoSearchDebouncer.cancel();
+    if (!state.isProgrammaticMove) {
+      state = state.copyWith(isProgrammaticMove: true);
+    }
+  }
+
   /// Called when the user starts panning the map.
   void onUserPanStart() {
     _panDebouncer.cancel();
+    _autoSearchDebouncer.cancel();
     _cancelInFlight();
   }
 
-  /// Called when the map camera settles after a user drag/zoom (`300ms` debounce).
+  /// Called when the map camera settles after a user drag/zoom.
+  /// - Fast-path (`300ms`): initial fetch, explicit `autoFetch`, or crossing
+  ///   real-estate plot-boundary zoom tiers (`z14+`, `z16+`, `z18+`).
+  /// - Idle auto-search (`1.5s`): automatically invokes "Search this area"
+  ///   once the user stops moving the map for 1.5 seconds.
   void onCameraMoveEnd({
     required GeoBoundsDto bounds,
     required int zoom,
@@ -267,28 +288,40 @@ class ExploreMapController extends Notifier<ExploreMapState> {
       return;
     }
 
-    _panDebouncer.run(() {
+    _panDebouncer.cancel();
+    _autoSearchDebouncer.cancel();
+
+    final needsBoundaryRefresh = shouldAutoFetchPlotBoundaries(
+      nextZoom: zoom,
+      lastFetchedZoom: _lastFetchedZoom,
+      pins: state.pins,
+    );
+    if (autoFetch || state.lastFetchedBounds == null || needsBoundaryRefresh) {
+      _panDebouncer.run(() {
+        if (_disposed) {
+          return;
+        }
+        unawaited(fetchViewport(bounds: bounds, zoom: zoom));
+      });
+      return;
+    }
+
+    state = state.copyWith(
+      zoom: zoom,
+      showSearchThisArea: true,
+    );
+    _autoSearchDebouncer.run(() {
       if (_disposed) {
         return;
       }
-      final needsBoundaryRefresh = shouldAutoFetchPlotBoundaries(
-        nextZoom: zoom,
-        lastFetchedZoom: _lastFetchedZoom,
-        pins: state.pins,
-      );
-      if (autoFetch || state.lastFetchedBounds == null || needsBoundaryRefresh) {
-        unawaited(fetchViewport(bounds: bounds, zoom: zoom));
-      } else {
-        state = state.copyWith(
-          zoom: zoom,
-          showSearchThisArea: true,
-        );
-      }
+      unawaited(fetchViewport(bounds: bounds, zoom: zoom));
     });
   }
 
   /// Explicitly triggers a viewport refresh for the current settled camera bounds.
   Future<void> searchThisArea() async {
+    _panDebouncer.cancel();
+    _autoSearchDebouncer.cancel();
     final bounds = _pendingCameraBounds ?? state.lastFetchedBounds;
     if (bounds == null) {
       return;
@@ -303,6 +336,8 @@ class ExploreMapController extends Notifier<ExploreMapState> {
     required GeoBoundsDto bounds,
     required int zoom,
   }) async {
+    _panDebouncer.cancel();
+    _autoSearchDebouncer.cancel();
     _cancelInFlight();
     final token = CancelToken();
     _activeCancelToken = token;

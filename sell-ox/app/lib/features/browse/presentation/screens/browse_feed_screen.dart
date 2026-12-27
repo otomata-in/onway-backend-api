@@ -105,6 +105,8 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
     if (selection == null || !mounted) return;
     final notifier = ref.read(discoveryFilterProvider.notifier);
     switch (selection.scope) {
+      case GeoScope.viewport:
+        notifier.clearDistanceFilter();
       case GeoScope.radius:
         notifier.setRadiusKm(selection.radiusKm);
       case GeoScope.state:
@@ -208,6 +210,8 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
                         ),
                         subtitle: Text(
                           switch (filter.geoScope) {
+                            GeoScope.viewport =>
+                              isMl ? 'ഓഫ് (എല്ലാ പ്രദേശവും)' : 'Off (Any area)',
                             GeoScope.allIndia =>
                               isMl ? 'ഇന്ത്യ മുഴുവൻ' : 'All India',
                             GeoScope.state => filter.selectedState ?? 'State',
@@ -544,6 +548,10 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
                     ),
                     label: Text(
                       switch (filter.geoScope) {
+                        GeoScope.viewport =>
+                          Localizations.localeOf(context).languageCode == 'ml'
+                              ? 'ദൂരം'
+                              : 'Distance',
                         GeoScope.allIndia => strings.allIndiaLabel,
                         GeoScope.state => filter.selectedState ?? 'State',
                         GeoScope.radius => '${filter.radiusKm} km',
@@ -726,6 +734,8 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
           const SizedBox(height: SellOxSpacing.xs),
           Text(
             switch (filter.geoScope) {
+              GeoScope.viewport =>
+                strings.emptySubtitleForArea(strings.allIndiaLabel),
               GeoScope.allIndia =>
                 strings.emptySubtitleForArea(strings.allIndiaLabel),
               GeoScope.state => strings.emptySubtitleForArea(

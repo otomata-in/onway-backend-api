@@ -15,7 +15,6 @@ import 'package:sellox/core/api/generated/enums.dart' hide SafeMeetSpotType;
 import 'package:sellox/core/api/generated/models.dart' hide SafeMeetSpotDto;
 import 'package:sellox/core/config/bootstrap_provider.dart';
 import 'package:sellox/core/location/cached_tile_provider.dart';
-import 'package:sellox/core/location/indian_states.dart';
 import 'package:sellox/core/location/location_service.dart';
 import 'package:sellox/core/location/map_pin_callout_layout.dart';
 import 'package:sellox/core/location/pin_collision_filter.dart';
@@ -460,6 +459,30 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
     }, growable: false);
   }
 
+  void _fitCameraToGeoScope(DiscoveryFilterState filter) {
+    if (!filter.isGeoFilterActive) {
+      return;
+    }
+    final boundsDto = filter.boundsForScope();
+    final targetBounds = LatLngBounds(
+      LatLng(boundsDto.minLat, boundsDto.minLng),
+      LatLng(boundsDto.maxLat, boundsDto.maxLng),
+    );
+    ref.read(exploreMapControllerProvider.notifier).markProgrammaticMove();
+    try {
+      _mapController.fitCamera(
+        CameraFit.bounds(
+          bounds: targetBounds,
+          padding: const EdgeInsets.fromLTRB(28, 175, 28, 190),
+          maxZoom: 16.5,
+          minZoom: 4.0,
+        ),
+      );
+    } on Object {
+      _moveMapSafely(filter.center, filter.zoomForScope().toDouble());
+    }
+  }
+
   Future<void> _openRadiusSheet(DiscoveryFilterState filter) async {
     final selection = await SxRadiusSelectorSheet.showArea(
       context,
@@ -469,33 +492,32 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
     );
     if (selection == null || !mounted) return;
 
-    setState(() => _isEmptyBannerDismissed = false);
+    setState(() {
+      _isEmptyBannerDismissed = false;
+      _isZoomInPromptDismissed = false;
+    });
     final filterNotifier = ref.read(discoveryFilterProvider.notifier);
-    // Move camera first using programmatic guard so it does not trigger a stale
-    // duplicate pan fetch; ExploreMapController's filter listener will immediately
-    // fetch the new scope's true bounding box.
     switch (selection.scope) {
+      case GeoScope.viewport:
+        filterNotifier.clearDistanceFilter();
       case GeoScope.radius:
-        final zoom = selection.radiusKm >= 200
-            ? 8.0
-            : selection.radiusKm >= 100
-                ? 9.0
-                : selection.radiusKm >= 50
-                    ? 10.0
-                    : selection.radiusKm >= 25
-                        ? 11.0
-                        : 12.5;
-        _moveMapSafely(filter.center, zoom);
+        // Anchor distance circle strictly to the user's current location.
+        final locService = ref.read(locationServiceProvider);
+        final userCenter = _userGpsPosition ??
+            locService.lastGpsResolution?.position ??
+            filter.center;
+        if (userCenter != filter.center) {
+          filterNotifier.setCenter(
+            userCenter,
+            localityName:
+                locService.lastGpsResolution?.localityLabel ?? filter.localityName,
+          );
+        }
         filterNotifier.setRadiusKm(selection.radiusKm);
       case GeoScope.state:
         final stateName = selection.stateName ?? 'Kerala';
-        final area = findIndianStateByName(stateName);
-        if (area != null) {
-          _moveMapSafely(area.center, 7.0);
-        }
         filterNotifier.setStateScope(stateName);
       case GeoScope.allIndia:
-        _moveMapSafely(kAllIndiaArea.center, 4.8);
         filterNotifier.setAllIndiaScope();
     }
   }
@@ -947,6 +969,17 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final filter = ref.watch(discoveryFilterProvider);
+    ref.listen<DiscoveryFilterState>(discoveryFilterProvider, (prev, next) {
+      if (prev == null) {
+        return;
+      }
+      final geoChanged = prev.geoScope != next.geoScope ||
+          prev.radiusKm != next.radiusKm ||
+          prev.selectedState != next.selectedState;
+      if (geoChanged && next.isGeoFilterActive) {
+        _fitCameraToGeoScope(next);
+      }
+    });
     final mapState = ref.watch(exploreMapControllerProvider);
     final heatmapState = ref.watch(heatmapOverlayControllerProvider);
     final lassoState = ref.watch(lassoPolygonControllerProvider);
@@ -989,7 +1022,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
               options: MapOptions(
                 initialCenter: filter.center,
                 initialZoom: mapState.zoom.toDouble(),
-                minZoom: 7,
+                minZoom: 4,
                 maxZoom: 19,
                 onTap: (_, latLng) {
                   if (lassoState.isDrawing && !lassoState.isClosed) {
@@ -1574,10 +1607,14 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                                 ? Icons.public_rounded
                                 : Icons.radar_rounded,
                             size: 16,
-                            color: ext.primary,
+                            color: filter.isGeoFilterActive
+                                ? ext.primary
+                                : ext.inkSecondary,
                           ),
                           label: Text(
                             switch (filter.geoScope) {
+                              GeoScope.viewport =>
+                                isMl ? 'ദൂരം' : 'Distance',
                               GeoScope.allIndia => strings.allIndiaLabel,
                               GeoScope.state =>
                                 filter.selectedState ?? strings.stateScopeLabel,
@@ -1586,7 +1623,9 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                             textHeightBehavior:
                                 SellOxTypography.safeTextHeightBehavior,
                           ),
-                          backgroundColor: ext.surfaceElevated,
+                          backgroundColor: filter.isGeoFilterActive
+                              ? ext.primarySoft
+                              : ext.surfaceElevated,
                           materialTapTargetSize: MaterialTapTargetSize.padded,
                           onPressed: () => _openRadiusSheet(filter),
                         ),
@@ -1899,7 +1938,11 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                         RoutePaths.listingDetail(listing.id),
                       ),
                     )
-                  : (!mapState.isLoading && !_isEmptyBannerDismissed
+                  : (!mapState.isLoading &&
+                          !_isEmptyBannerDismissed &&
+                          ((mapState.errorMessage != null &&
+                                  mapState.errorMessage!.isNotEmpty) ||
+                              filter.isDistanceFilterActive)
                       ? _ExploreEmptyCard(
                           strings: strings,
                           widenLabel: strings.widenButtonLabel(
@@ -1920,9 +1963,10 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                           },
                           onClear: () {
                             setState(() => _isEmptyBannerDismissed = false);
-                            ref
-                                .read(discoveryFilterProvider.notifier)
-                                .clearFacets();
+                            final notifier =
+                                ref.read(discoveryFilterProvider.notifier);
+                            notifier.clearFacets();
+                            notifier.clearDistanceFilter();
                           },
                           onRetry: () {
                             setState(() => _isEmptyBannerDismissed = false);
