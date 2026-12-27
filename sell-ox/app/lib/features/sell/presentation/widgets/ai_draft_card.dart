@@ -19,6 +19,7 @@ class AiDraftCard extends StatelessWidget {
     required this.onApplySuggestion,
     this.onApplyAll,
     this.onContinueManually,
+    this.promptController,
     this.canAutoFill = true,
     this.locale,
   });
@@ -28,8 +29,28 @@ class AiDraftCard extends StatelessWidget {
   final ValueChanged<AiDraftFieldSuggestion> onApplySuggestion;
   final VoidCallback? onApplyAll;
   final VoidCallback? onContinueManually;
+  final TextEditingController? promptController;
   final bool canAutoFill;
   final Locale? locale;
+
+  static String _prettyFieldLabel(String key) {
+    return switch (key) {
+      'categoryKey' => 'Category',
+      'listingType' => 'Type',
+      'condition' => 'Condition',
+      'title' => 'Title',
+      'description' => 'Description',
+      'priceInr' => 'Total Price (₹)',
+      'price_per_unit_inr' => 'Price / Unit (₹)',
+      'area_value' => 'Area',
+      'area_unit' => 'Unit',
+      _ => key
+          .split('_')
+          .where((p) => p.isNotEmpty)
+          .map((p) => '${p[0].toUpperCase()}${p.substring(1)}')
+          .join(' '),
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +61,6 @@ class AiDraftCard extends StatelessWidget {
 
     final title = isMl ? 'AI ഫോട്ടോ ഡ്രാഫ്റ്റ്' : 'AI Photo Draft';
     final ctaLabel = isMl ? 'AI ഉപയോഗിച്ച് പൂരിപ്പിക്കുക' : 'Auto-fill with AI';
-    final badgeLabel = isMl ? 'AI നിർദ്ദേശം' : 'AI suggested';
 
     return Container(
       width: double.infinity,
@@ -89,11 +109,39 @@ class AiDraftCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: SellOxSpacing.sm),
+          if (promptController != null && !state.isBusy) ...<Widget>[
+            TextField(
+              key: const ValueKey<String>('ai_draft_user_prompt_input'),
+              controller: promptController,
+              maxLines: 2,
+              minLines: 1,
+              textInputAction: TextInputAction.done,
+              style: ext.typography.bodySm,
+              decoration: InputDecoration(
+                isDense: true,
+                prefixIcon: Icon(
+                  Icons.edit_note_rounded,
+                  size: 20,
+                  color: ext.primary,
+                ),
+                labelText: isMl
+                    ? 'കൂടുതൽ വിവരങ്ങൾ നൽകുക (ഐച്ഛികം)'
+                    : 'Add quick details for AI (optional)',
+                hintText: isMl
+                    ? 'ഉദാ: 10 സെന്റ് പ്ലോട്ട് 2 ലക്ഷം/സെന്റ് · iPhone 14 Pro Max 256GB ₹35000'
+                    : 'e.g. 10 cent plot 2L/cent · iPhone 14 Pro Max 256GB ₹35,000 · Dell i5 ₹30k',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(SellOxRadius.sm),
+                ),
+              ),
+            ),
+            const SizedBox(height: SellOxSpacing.sm),
+          ],
           if (state.status == AiDraftStatus.idle) ...<Widget>[
             Text(
               isMl
-                  ? 'നിങ്ങളുടെ ഫോട്ടോകളിൽ നിന്ന് തലക്കെട്ടും വിഭാഗവും വിലയും AI നിർദ്ദേശിക്കും.'
-                  : 'Generate title, category, and price suggestions from your photos.',
+                  ? 'ഫോട്ടോകളിൽ നിന്നും നിങ്ങളുടെ കുറിപ്പിൽ നിന്നും വിഭാഗം, തലക്കെട്ട്, വിവരണം, വില, സ്പെക്സ് എന്നിവ AI പൂരിപ്പിക്കും.'
+                  : 'AI fills category, title, description, price & specs from your photos and notes.',
               textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
               style: ext.typography.bodySm.copyWith(
                 color: isDark
@@ -188,7 +236,7 @@ class AiDraftCard extends StatelessWidget {
                       children: <Widget>[
                         Flexible(
                           child: Text(
-                            '$badgeLabel · ${suggestion.fieldKey}: ${suggestion.value} (${suggestion.confidencePercent}%)',
+                            '${_prettyFieldLabel(suggestion.fieldKey)}: ${suggestion.value} (${suggestion.confidencePercent}%)',
                             textHeightBehavior:
                                 SellOxTypography.safeTextHeightBehavior,
                             style: ext.typography.caption.copyWith(
@@ -211,6 +259,15 @@ class AiDraftCard extends StatelessWidget {
                   ),
                 );
               }).toList(growable: false),
+            ),
+            const SizedBox(height: SellOxSpacing.sm),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton.icon(
+                onPressed: canAutoFill ? onAutoFill : null,
+                icon: const Icon(Icons.refresh_rounded, size: 16),
+                label: Text(isMl ? 'വീണ്ടും തയ്യാറാക്കുക' : 'Regenerate'),
+              ),
             ),
           ] else if (state.isManualFallback) ...<Widget>[
             Semantics(

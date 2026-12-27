@@ -66,8 +66,12 @@ class AiDraftController extends StateNotifier<AiDraftState> {
         .toList(growable: false);
   }
 
-  /// Parses JSON returned by a BYO-AI vision model into structured suggestions.
-  static Map<String, AiDraftFieldSuggestion> parseByoVisionJson(String rawText) {
+  /// Parses JSON returned by a BYO-AI vision/text model into structured suggestions
+  /// covering all 10 marketplace modes, pricing, condition, and category attributes.
+  static Map<String, AiDraftFieldSuggestion> parseByoVisionJson(
+    String rawText, {
+    Set<String>? allowedCategoryKeys,
+  }) {
     var cleaned = rawText.trim();
     if (cleaned.startsWith('```')) {
       cleaned = cleaned
@@ -95,6 +99,47 @@ class AiDraftController extends StateNotifier<AiDraftState> {
 
     final suggestions = <String, AiDraftFieldSuggestion>{};
 
+    final categoryKey = sMap['categoryKey']?.toString().trim();
+    if (categoryKey != null &&
+        categoryKey.contains('.') &&
+        (allowedCategoryKeys == null ||
+            allowedCategoryKeys.isEmpty ||
+            allowedCategoryKeys.contains(categoryKey))) {
+      suggestions['categoryKey'] = AiDraftFieldSuggestion(
+        fieldKey: 'categoryKey',
+        value: categoryKey,
+        confidence: confFor('categoryKey', 0.90),
+      );
+    }
+
+    final listingType = sMap['listingType']?.toString().trim().toUpperCase();
+    if (listingType != null &&
+        (listingType == 'SALE' ||
+            listingType == 'RENT' ||
+            listingType == 'GIVEAWAY')) {
+      suggestions['listingType'] = AiDraftFieldSuggestion(
+        fieldKey: 'listingType',
+        value: listingType,
+        confidence: confFor('listingType', 0.92),
+      );
+    }
+
+    final condition = sMap['condition']?.toString().trim().toUpperCase();
+    const validConditions = <String>{
+      'NEW',
+      'LIKE_NEW',
+      'GOOD',
+      'FAIR',
+      'FOR_PARTS',
+    };
+    if (condition != null && validConditions.contains(condition)) {
+      suggestions['condition'] = AiDraftFieldSuggestion(
+        fieldKey: 'condition',
+        value: condition,
+        confidence: confFor('condition', 0.85),
+      );
+    }
+
     final title = sMap['title']?.toString().trim();
     if (title != null && title.isNotEmpty) {
       suggestions['title'] = AiDraftFieldSuggestion(
@@ -109,31 +154,55 @@ class AiDraftController extends StateNotifier<AiDraftState> {
       suggestions['description'] = AiDraftFieldSuggestion(
         fieldKey: 'description',
         value: description,
-        confidence: confFor('description', 0.85),
+        confidence: confFor('description', 0.86),
       );
     }
 
-    final categoryKey = sMap['categoryKey']?.toString().trim();
-    if (categoryKey != null && categoryKey.contains('.')) {
-      suggestions['categoryKey'] = AiDraftFieldSuggestion(
-        fieldKey: 'categoryKey',
-        value: categoryKey,
-        confidence: confFor('categoryKey', 0.86),
-      );
+    int? parseIntInr(Object? raw) {
+      if (raw == null) return null;
+      if (raw is num) return raw.round();
+      return int.tryParse(raw.toString().replaceAll(RegExp(r'[^0-9]'), ''));
     }
 
-    final rawPrice = sMap['suggestedPriceInr'] ?? sMap['priceInr'];
-    final price = rawPrice is num
-        ? rawPrice.round()
-        : int.tryParse(
-            rawPrice?.toString().replaceAll(RegExp(r'[^0-9]'), '') ?? '',
-          );
+    final price = parseIntInr(sMap['suggestedPriceInr'] ?? sMap['priceInr']);
     if (price != null && price > 0) {
       suggestions['priceInr'] = AiDraftFieldSuggestion(
         fieldKey: 'priceInr',
         value: price,
-        confidence: confFor('suggestedPriceInr', 0.78),
+        confidence: confFor('suggestedPriceInr', 0.84),
       );
+    }
+
+    final perUnitPrice = parseIntInr(sMap['pricePerUnitInr']);
+    if (perUnitPrice != null && perUnitPrice > 0) {
+      suggestions['price_per_unit_inr'] = AiDraftFieldSuggestion(
+        fieldKey: 'price_per_unit_inr',
+        value: perUnitPrice,
+        confidence: confFor('pricePerUnitInr', 0.86),
+      );
+    }
+
+    final rawAttrs = sMap['attributes'];
+    if (rawAttrs is Map<Object?, Object?>) {
+      for (final entry in rawAttrs.entries) {
+        final attrKey = entry.key?.toString().trim() ?? '';
+        final attrVal = entry.value;
+        if (attrKey.isEmpty ||
+            attrKey == 'area_sqft_normalized' ||
+            attrKey == 'external_video_url' ||
+            attrKey == 'youtube_video_url' ||
+            attrVal == null) {
+          continue;
+        }
+        if (attrVal is String && attrVal.trim().isEmpty) {
+          continue;
+        }
+        suggestions[attrKey] = AiDraftFieldSuggestion(
+          fieldKey: attrKey,
+          value: attrVal is String ? attrVal.trim() : attrVal,
+          confidence: confFor(attrKey, 0.82),
+        );
+      }
     }
 
     return suggestions;
@@ -160,15 +229,19 @@ class AiDraftController extends StateNotifier<AiDraftState> {
     required List<String> mediaIds,
     List<({Uint8List bytes, String mimeType})> photos =
         const <({Uint8List bytes, String mimeType})>[],
+    String? userPrompt,
     String? modeKey,
+    List<String> availableCategories = const <String>[],
+    List<String> activeCategoryFields = const <String>[],
   }) async {
+    final trimmedPrompt = userPrompt?.trim() ?? '';
     final validServerIds = filterValidServerMediaIds(mediaIds);
-    if (photos.isEmpty && validServerIds.isEmpty) {
+    if (photos.isEmpty && validServerIds.isEmpty && trimmedPrompt.isEmpty) {
       state = state.copyWith(
         status: AiDraftStatus.error,
         errorMessage: mediaIds.isNotEmpty
             ? 'Photos are still uploading. Please wait a moment and tap Retry.'
-            : 'Add at least 1 photo before using AI auto-fill.',
+            : 'Add at least 1 photo or enter quick details before using AI auto-fill.',
       );
       return;
     }
@@ -177,37 +250,83 @@ class AiDraftController extends StateNotifier<AiDraftState> {
     state = const AiDraftState(status: AiDraftStatus.submitting);
 
     try {
-      // Prefer on-device BYO-AI vision directly on the seller's photos when
-      // configured: zero mock responses, instant analysis, no server UUID wait.
+      // Prefer on-device BYO-AI directly on the seller's photos + prompt when
+      // configured: zero mock responses, supports all 10 modes & 53 categories.
       final byo = _byoAiService;
-      if (byo != null && photos.isNotEmpty) {
+      if (byo != null && (photos.isNotEmpty || trimmedPrompt.isNotEmpty)) {
         final cfg = await byo.loadConfig();
         if (_cancelled) return;
         if (cfg.isConnected) {
-          final modeLine = (modeKey != null && modeKey.isNotEmpty && modeKey != 'all')
-              ? 'Marketplace mode hint: $modeKey.'
-              : 'Marketplace mode: general classifieds in India.';
-          final rawJson = await byo.generateJsonFromImages(
-            systemPrompt:
-                'You are Sell-Ox AI, an Indian marketplace listing assistant. '
-                'Inspect the attached listing photos carefully and return ONLY a '
-                'single valid JSON object with keys: '
-                '"title" (concise, natural Indian marketplace title, max 80 chars), '
-                '"description" (helpful 2-3 sentence honest description of what is visible), '
-                '"suggestedPriceInr" (realistic integer INR estimate or null if unsure), '
-                '"confidenceMap" (object with 0..1 floats for title, description, suggestedPriceInr). '
-                'Do not invent specifications that are not visible in the photos.',
-            userPrompt:
-                '$modeLine Analyze these photo(s) and generate the listing draft JSON.',
-            images: photos,
-          );
+          final allowedCats = availableCategories.toSet();
+          final catListText = availableCategories.isNotEmpty
+              ? availableCategories.join(', ')
+              : 'real_estate.land, real_estate.house, real_estate.apartment, real_estate.villa, '
+                  'real_estate.commercial_space, real_estate.pg_hostel, '
+                  'motors.car, motors.bike, motors.scooter, motors.commercial_vehicle, motors.bicycle, motors.spare_parts, '
+                  'gadgets.mobile, gadgets.tablet, gadgets.laptop, gadgets.camera, gadgets.smartwatch, gadgets.audio, gadgets.gaming, gadgets.accessories, '
+                  'appliances.refrigerator, appliances.washing_machine, appliances.air_conditioner, appliances.television, appliances.microwave, appliances.water_purifier, appliances.kitchen, appliances.other, '
+                  'furniture.sofa, furniture.bed, furniture.wardrobe, furniture.dining, furniture.table_chair, furniture.office, furniture.decor, furniture.other, '
+                  'fashion.mens, fashion.womens, fashion.footwear, fashion.watches, '
+                  'commercial.restaurant_kitchen, commercial.office_pos, commercial.machinery, '
+                  'hobbies.books, hobbies.musical_instruments, hobbies.sports_fitness, '
+                  'pets.dogs, pets.cats, pets.fish_aquarium, pets.food_accessories, '
+                  'free.household, free.books_study, free.furniture';
+          final schemaLine = activeCategoryFields.isNotEmpty
+              ? 'Active category attribute keys: ${activeCategoryFields.join(', ')}.'
+              : '';
+          final modeLine =
+              (modeKey != null && modeKey.isNotEmpty && modeKey != 'all')
+                  ? 'Current mode hint: $modeKey (override if photos/prompt clearly belong to another category).'
+                  : 'Select the best matching category from the catalog.';
+          final noteLine = trimmedPrompt.isNotEmpty
+              ? 'Seller notes/prompt: "$trimmedPrompt"'
+              : 'No text notes provided; rely on the attached photo(s).';
+
+          final systemPrompt =
+              'You are Sell-Ox AI, an Indian marketplace listing assistant supporting ALL categories '
+              '(Real Estate, Motors, Mobiles & Gadgets, Home Appliances, Furniture, Fashion, Commercial, Hobbies, Pets, Free). '
+              'Analyze the attached photo(s) and seller notes and return ONLY a single valid JSON object with keys:\n'
+              '- "categoryKey": exact string from [$catListText]\n'
+              '- "listingType": "SALE" | "RENT" | "GIVEAWAY"\n'
+              '- "condition": "NEW" | "LIKE_NEW" | "GOOD" | "FAIR" | "FOR_PARTS" (omit or null for real_estate)\n'
+              '- "title": concise, natural Indian marketplace title (max 80 chars)\n'
+              '- "description": helpful, honest 2-3 sentence description combining visible photo details + seller notes\n'
+              '- "suggestedPriceInr": integer total price in INR (convert Indian units: 1 lakh = 100000, 1 crore = 10000000; '
+              'if seller gives per-cent/per-unit price like "10 cent, 2 lakhs per cent", set suggestedPriceInr = 2000000 AND pricePerUnitInr = 200000; 0 for GIVEAWAY; null if unknown)\n'
+              '- "pricePerUnitInr": integer per-unit price in INR ONLY when seller specifies a per-cent/per-acre/per-sqft/per-unit rate (else null)\n'
+              '- "attributes": object of relevant category spec keys inferred from photos/notes (e.g. '
+              'real_estate: area_value (number), area_unit ("cents"|"acres"|"sqft"|"sqm"), bedrooms (int), bathrooms (int), facing, water_source ("municipal"|"well"|"borewell"|"none"), ownership ("freehold"|"leasehold"|"cooperative"|"power_of_attorney"); '
+              'gadgets: brand, model, storage_gb (int), ram_gb (int), processor, battery_health_pct (int), warranty_remaining; '
+              'motors: brand, model, year (int), km_driven (int), fuel_type, transmission, owner_count (int); '
+              'appliances/furniture/fashion/commercial/pets: brand, model, material, size, capacity, tonnage, breed, age_months).\n'
+              '- "confidenceMap": object mapping field keys to 0..1 floats.\n'
+              'Never invent specs not supported by the photos or seller notes.';
+
+          final userMsg = '$modeLine\n$schemaLine\n$noteLine\nReturn ONLY raw JSON.';
+
+          final rawJson = photos.isNotEmpty
+              ? await byo.generateJsonFromImages(
+                  systemPrompt: systemPrompt,
+                  userPrompt: userMsg,
+                  images: photos,
+                  maxTokens: 1100,
+                )
+              : await byo.generateChatReply(
+                  systemPrompt: systemPrompt,
+                  history: const <({String role, String content})>[],
+                  message: userMsg,
+                  maxTokens: 1100,
+                );
           if (_cancelled) return;
-          final suggestions = parseByoVisionJson(rawJson);
+          final suggestions = parseByoVisionJson(
+            rawJson,
+            allowedCategoryKeys: allowedCats.isEmpty ? null : allowedCats,
+          );
           if (suggestions.isEmpty) {
             state = state.copyWith(
               status: AiDraftStatus.error,
               errorMessage:
-                  'AI could not extract listing details from these photos. Try another photo or continue manually.',
+                  'AI could not extract listing details. Try adding a short note or clearer photo.',
             );
             return;
           }

@@ -58,6 +58,7 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
   late final TextEditingController _priceController;
   late final TextEditingController _perUnitPriceController;
   late final TextEditingController _inlineQuantityController;
+  final TextEditingController _aiPromptController = TextEditingController();
   final TextEditingController _giveawayZeroController =
       TextEditingController(text: '0');
   late final FocusNode _priceFocusNode;
@@ -127,6 +128,7 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
     _priceController.dispose();
     _perUnitPriceController.dispose();
     _inlineQuantityController.dispose();
+    _aiPromptController.dispose();
     _giveawayZeroController.dispose();
     _priceFocusNode.dispose();
     _perUnitPriceFocusNode.dispose();
@@ -419,15 +421,89 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
       notifier.selectCategory(cat);
     } else if (key == 'modeKey') {
       notifier.selectMode(val.toString());
+    } else if (key == 'listingType') {
+      final raw = val.toString().toUpperCase();
+      if (raw == 'SALE') {
+        notifier.setListingType(ListingType.sale);
+      } else if (raw == 'RENT') {
+        notifier.setListingType(ListingType.rent);
+      } else if (raw == 'GIVEAWAY') {
+        notifier.setListingType(ListingType.giveaway);
+      }
+    } else if (key == 'condition') {
+      final raw = val.toString().toUpperCase();
+      final mapped = switch (raw) {
+        'NEW' => ItemCondition.newItem,
+        'LIKE_NEW' => ItemCondition.likeNew,
+        'GOOD' => ItemCondition.good,
+        'FAIR' => ItemCondition.fair,
+        'FOR_PARTS' => ItemCondition.forParts,
+        _ => null,
+      };
+      if (mapped != null) {
+        notifier.setCondition(mapped);
+      }
+    } else if (key == 'price_per_unit_inr') {
+      final parsed = val is num ? val.round() : int.tryParse(val.toString());
+      if (parsed != null && parsed > 0) {
+        notifier.setPerUnitPriceInr(parsed);
+      }
     } else if (key == 'priceInr' || key == 'suggestedPriceInr') {
-      final parsed = val is num ? val.toInt() : int.tryParse(val.toString());
-      if (parsed != null) {
+      final parsed = val is num ? val.round() : int.tryParse(val.toString());
+      if (parsed != null && parsed >= 0) {
         notifier.setPriceInr(parsed);
       }
     } else {
       notifier.setAttribute(key, val);
     }
     ref.read(aiDraftControllerProvider.notifier).markAccepted(key);
+  }
+
+  void _applyAllAiSuggestions(
+    Map<String, AiDraftFieldSuggestion> suggestions,
+    SellDraftController notifier,
+  ) {
+    // Apply in deterministic order:
+    // 1. categoryKey/modeKey first so category change doesn't clear attributes/pricing
+    // 2. listingType & condition
+    // 3. title & description
+    // 4. attributes (area_value, area_unit, brand, model, storage_gb, etc.)
+    // 5. price_per_unit_inr (auto-computes total) or total priceInr last
+    const priorityOrder = <String>[
+      'modeKey',
+      'categoryKey',
+      'listingType',
+      'condition',
+      'title',
+      'description',
+    ];
+    final applied = <String>{};
+    for (final key in priorityOrder) {
+      final s = suggestions[key];
+      if (s != null) {
+        _applyAiSuggestion(s, notifier);
+        applied.add(key);
+      }
+    }
+    for (final entry in suggestions.entries) {
+      if (applied.contains(entry.key) ||
+          entry.key == 'priceInr' ||
+          entry.key == 'suggestedPriceInr' ||
+          entry.key == 'price_per_unit_inr') {
+        continue;
+      }
+      _applyAiSuggestion(entry.value, notifier);
+      applied.add(entry.key);
+    }
+    final perUnit = suggestions['price_per_unit_inr'];
+    final total = suggestions['priceInr'] ?? suggestions['suggestedPriceInr'];
+    if (perUnit != null) {
+      _applyAiSuggestion(perUnit, notifier);
+    } else if (total != null) {
+      _applyAiSuggestion(total, notifier);
+    }
+    ref.read(aiDraftControllerProvider.notifier).markAllAccepted();
+    SxToast.show(context, 'AI suggestions applied to your listing.');
   }
 
   Future<void> _handleVoiceDictationToggle(
@@ -873,6 +949,7 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
         const SizedBox(height: SellOxSpacing.md),
         AiDraftCard(
           state: aiState,
+          promptController: _aiPromptController,
           onAutoFill: () async {
             final ok = await ByoAiGate.ensureConfigured(
               context,
@@ -882,22 +959,46 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
             if (!ok || !mounted) return;
             final photos = await notifier.readPhotoBytesForAi();
             if (!mounted) return;
+
+            final catalog = ref.read(modeConfigProvider);
+            final allCategoryKeys = <String>[
+              for (final mode in catalog.enabledModes)
+                if (mode.key != 'all')
+                  for (final cat in catalog.categoriesForMode(mode.key))
+                    cat.key,
+            ];
+
+            final activeFieldKeys = <String>[];
+            final activeCat = draft.categoryKey;
+            if (activeCat.isNotEmpty) {
+              final schema =
+                  ref.read(categorySchemaProvider(activeCat)).valueOrNull;
+              final rawFields = schema?.rawJson['fields'];
+              if (rawFields is List<Object?>) {
+                for (final raw in rawFields.whereType<Map<Object?, Object?>>()) {
+                  final k = raw['key']?.toString();
+                  if (k != null && k.isNotEmpty && k != 'area_sqft_normalized') {
+                    activeFieldKeys.add(k);
+                  }
+                }
+              }
+            }
+
             unawaited(
               aiNotifier.requestAutoFill(
                 mediaIds: serverMediaIds,
                 photos: photos,
+                userPrompt: _aiPromptController.text,
                 modeKey: draft.modeKey,
+                availableCategories: allCategoryKeys,
+                activeCategoryFields: activeFieldKeys,
               ),
             );
           },
           onApplySuggestion: (suggestion) =>
               _applyAiSuggestion(suggestion, notifier),
-          onApplyAll: () {
-            for (final suggestion in aiState.suggestions.values) {
-              _applyAiSuggestion(suggestion, notifier);
-            }
-            aiNotifier.markAllAccepted();
-          },
+          onApplyAll: () =>
+              _applyAllAiSuggestions(aiState.suggestions, notifier),
           onContinueManually: aiNotifier.continueManually,
         ),
         const SizedBox(height: SellOxSpacing.md),
