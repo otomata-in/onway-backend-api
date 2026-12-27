@@ -829,8 +829,9 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
   }) {
     final aiState = ref.watch(aiDraftControllerProvider);
     final aiNotifier = ref.read(aiDraftControllerProvider.notifier);
-    final mediaIds = draft.mediaItems
-        .map((m) => m.mediaId ?? m.localAssetId)
+    final serverMediaIds = draft.mediaItems
+        .map((m) => m.mediaId)
+        .whereType<String>()
         .where((id) => id.isNotEmpty)
         .toList(growable: false);
 
@@ -879,9 +880,12 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
               featureName: 'AI Photo Draft',
             );
             if (!ok || !mounted) return;
+            final photos = await notifier.readPhotoBytesForAi();
+            if (!mounted) return;
             unawaited(
               aiNotifier.requestAutoFill(
-                mediaIds: mediaIds,
+                mediaIds: serverMediaIds,
+                photos: photos,
                 modeKey: draft.modeKey,
               ),
             );

@@ -940,6 +940,22 @@ class SellDraftController extends StateNotifier<SellDraftState> {
     await _uploadPhoto(localAssetId);
   }
 
+  /// Returns up to [maxPhotos] local photo byte payloads for on-device BYO-AI
+  /// vision auto-fill without waiting on server media IDs.
+  Future<List<({Uint8List bytes, String mimeType})>> readPhotoBytesForAi({
+    int maxPhotos = 3,
+  }) async {
+    final result = <({Uint8List bytes, String mimeType})>[];
+    for (final item in state.mediaItems) {
+      if (result.length >= maxPhotos) break;
+      final bytes = _pendingBytes[item.localAssetId] ?? await _readLocalPhoto(item);
+      if (bytes != null && bytes.isNotEmpty) {
+        result.add((bytes: bytes, mimeType: item.mimeType));
+      }
+    }
+    return result;
+  }
+
   /// Retries a photo whose upload or processing failed.
   Future<void> retryMedia(String localAssetId) async {
     final item = _mediaItem(localAssetId);

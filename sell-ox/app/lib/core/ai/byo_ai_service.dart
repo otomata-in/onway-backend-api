@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -572,6 +573,174 @@ class ByoAiService {
       rethrow;
     } on Object {
       throw const ByoAiException('Unexpected error while contacting Gemini.');
+    }
+  }
+
+  /// Sends up to 3 local photos + prompt directly to the user's configured
+  /// BYO-AI vision-capable model (Gemini / OpenAI / Anthropic / Compatible)
+  /// and returns the model's raw text/JSON response.
+  Future<String> generateJsonFromImages({
+    required String systemPrompt,
+    required String userPrompt,
+    required List<({Uint8List bytes, String mimeType})> images,
+    int maxTokens = 900,
+  }) async {
+    if (images.isEmpty) {
+      throw const ByoAiException('Add at least 1 photo before using AI auto-fill.');
+    }
+    final config = await loadConfig();
+    if (!config.isConnected) {
+      throw const ByoAiException(
+        'AI is not configured. Open Me → AI Settings to add your API key.',
+      );
+    }
+    final apiKey = await _secureStorage.read(key: apiKeyStorageKey);
+    if (apiKey == null || apiKey.trim().isEmpty) {
+      throw const ByoAiException(
+        'API key not found. Please save your AI key in Me → AI Settings.',
+      );
+    }
+
+    final baseUrl = config.provider == ByoAiProvider.openaiCompatible
+        ? validateBaseUrl(config.baseUrl)
+        : config.effectiveBaseUrl;
+    final model = config.effectiveModel;
+    final boundedImages = images.take(3).toList(growable: false);
+
+    try {
+      switch (config.provider) {
+        case ByoAiProvider.gemini:
+          final url =
+              '$baseUrl/v1beta/models/${Uri.encodeComponent(model)}:generateContent';
+          final parts = <Map<String, Object?>>[
+            <String, Object?>{'text': userPrompt},
+            for (final img in boundedImages)
+              <String, Object?>{
+                'inlineData': <String, String>{
+                  'mimeType': img.mimeType,
+                  'data': base64Encode(img.bytes),
+                },
+              },
+          ];
+          final response = await _dio.post<dynamic>(
+            url,
+            data: <String, Object?>{
+              'systemInstruction': <String, Object?>{
+                'parts': <Map<String, String>>[
+                  <String, String>{'text': systemPrompt},
+                ],
+              },
+              'contents': <Map<String, Object?>>[
+                <String, Object?>{
+                  'role': 'user',
+                  'parts': parts,
+                },
+              ],
+              'generationConfig': <String, Object?>{
+                'maxOutputTokens': maxTokens,
+                'temperature': 0.2,
+                'responseMimeType': 'application/json',
+              },
+            },
+            options: Options(
+              headers: <String, String>{
+                'Content-Type': 'application/json',
+                'x-goog-api-key': apiKey.trim(),
+              },
+            ),
+          );
+          return _extractGeminiText(response.data);
+
+        case ByoAiProvider.openai:
+        case ByoAiProvider.openaiCompatible:
+          final url = baseUrl.endsWith('/v1')
+              ? '$baseUrl/chat/completions'
+              : '$baseUrl/v1/chat/completions';
+          final contentParts = <Map<String, Object?>>[
+            <String, Object?>{'type': 'text', 'text': userPrompt},
+            for (final img in boundedImages)
+              <String, Object?>{
+                'type': 'image_url',
+                'image_url': <String, String>{
+                  'url': 'data:${img.mimeType};base64,${base64Encode(img.bytes)}',
+                  'detail': 'low',
+                },
+              },
+          ];
+          final response = await _dio.post<dynamic>(
+            url,
+            data: <String, Object?>{
+              'model': model,
+              'temperature': 0.2,
+              'max_tokens': maxTokens,
+              'messages': <Map<String, Object?>>[
+                <String, Object?>{'role': 'system', 'content': systemPrompt},
+                <String, Object?>{'role': 'user', 'content': contentParts},
+              ],
+            },
+            options: Options(
+              headers: <String, String>{
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ${apiKey.trim()}',
+              },
+            ),
+          );
+          return _extractOpenAiText(response.data);
+
+        case ByoAiProvider.anthropic:
+          final url = baseUrl.endsWith('/v1')
+              ? '$baseUrl/messages'
+              : '$baseUrl/v1/messages';
+          final contentParts = <Map<String, Object?>>[
+            for (final img in boundedImages)
+              <String, Object?>{
+                'type': 'image',
+                'source': <String, String>{
+                  'type': 'base64',
+                  'media_type': img.mimeType,
+                  'data': base64Encode(img.bytes),
+                },
+              },
+            <String, Object?>{'type': 'text', 'text': userPrompt},
+          ];
+          final response = await _dio.post<dynamic>(
+            url,
+            data: <String, Object?>{
+              'model': model,
+              'max_tokens': maxTokens,
+              'system': systemPrompt,
+              'messages': <Map<String, Object?>>[
+                <String, Object?>{'role': 'user', 'content': contentParts},
+              ],
+            },
+            options: Options(
+              headers: <String, String>{
+                'Content-Type': 'application/json',
+                'x-api-key': apiKey.trim(),
+                'anthropic-version': '2023-06-01',
+              },
+            ),
+          );
+          return _extractAnthropicText(response.data);
+      }
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (status == 401 || status == 403) {
+        throw ByoAiException(
+          'API key was rejected by ${config.provider.displayName} (HTTP $status).',
+        );
+      }
+      if (status == 429) {
+        throw ByoAiException(
+          '${config.provider.displayName} rate limit reached. Please wait a moment and retry.',
+        );
+      }
+      final detail = _extractProviderErrorMessage(e.response?.data);
+      throw ByoAiException(
+        detail != null && detail.isNotEmpty
+            ? '${config.provider.displayName} error: $detail'
+            : 'Could not reach ${config.provider.displayName}. Check your connection and retry.',
+      );
     }
   }
 

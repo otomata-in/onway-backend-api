@@ -1,7 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sellox/core/ai/byo_ai_models.dart';
+import 'package:sellox/core/ai/byo_ai_service.dart';
+import 'package:sellox/core/api/app_failure.dart';
 import 'package:sellox/core/api/dio_providers.dart';
 import 'package:sellox/core/api/endpoints.dart';
 import 'package:sellox/features/sell/domain/sell_p2_models.dart';
@@ -34,25 +39,136 @@ abstract class AiDraftDataSource {
 class AiDraftController extends StateNotifier<AiDraftState> {
   AiDraftController({
     required AiDraftDataSource dataSource,
+    ByoAiService? byoAiService,
     this.pollInterval = const Duration(milliseconds: 900),
     this.maxPolls = 10,
   })  : _dataSource = dataSource,
+        _byoAiService = byoAiService,
         super(const AiDraftState());
 
+  static final RegExp _uuidPattern = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  );
+
   final AiDraftDataSource _dataSource;
+  final ByoAiService? _byoAiService;
   final Duration pollInterval;
   final int maxPolls;
 
   bool _cancelled = false;
 
+  /// Filters out non-UUID local asset IDs (e.g. `asset_<uuid>`) so the backend
+  /// `/v1/ai/listing-draft` validator never receives an invalid UUID.
+  static List<String> filterValidServerMediaIds(Iterable<String> mediaIds) {
+    return mediaIds
+        .map((id) => id.trim())
+        .where((id) => _uuidPattern.hasMatch(id))
+        .toList(growable: false);
+  }
+
+  /// Parses JSON returned by a BYO-AI vision model into structured suggestions.
+  static Map<String, AiDraftFieldSuggestion> parseByoVisionJson(String rawText) {
+    var cleaned = rawText.trim();
+    if (cleaned.startsWith('```')) {
+      cleaned = cleaned
+          .replaceFirst(RegExp(r'^```(?:json)?\s*', caseSensitive: false), '')
+          .replaceFirst(RegExp(r'\s*```$'), '')
+          .trim();
+    }
+    final start = cleaned.indexOf('{');
+    final end = cleaned.lastIndexOf('}');
+    if (start >= 0 && end > start) {
+      cleaned = cleaned.substring(start, end + 1);
+    }
+    final decoded = jsonDecode(cleaned);
+    if (decoded is! Map<Object?, Object?>) {
+      return const <String, AiDraftFieldSuggestion>{};
+    }
+    final sMap = Map<String, Object?>.from(decoded);
+    final confMap = sMap['confidenceMap'] is Map<Object?, Object?>
+        ? Map<String, Object?>.from(
+            sMap['confidenceMap']! as Map<Object?, Object?>,
+          )
+        : const <String, Object?>{};
+    double confFor(String key, double fallback) =>
+        ((confMap[key] as num?)?.toDouble() ?? fallback).clamp(0.1, 0.99);
+
+    final suggestions = <String, AiDraftFieldSuggestion>{};
+
+    final title = sMap['title']?.toString().trim();
+    if (title != null && title.isNotEmpty) {
+      suggestions['title'] = AiDraftFieldSuggestion(
+        fieldKey: 'title',
+        value: title,
+        confidence: confFor('title', 0.90),
+      );
+    }
+
+    final description = sMap['description']?.toString().trim();
+    if (description != null && description.isNotEmpty) {
+      suggestions['description'] = AiDraftFieldSuggestion(
+        fieldKey: 'description',
+        value: description,
+        confidence: confFor('description', 0.85),
+      );
+    }
+
+    final categoryKey = sMap['categoryKey']?.toString().trim();
+    if (categoryKey != null && categoryKey.contains('.')) {
+      suggestions['categoryKey'] = AiDraftFieldSuggestion(
+        fieldKey: 'categoryKey',
+        value: categoryKey,
+        confidence: confFor('categoryKey', 0.86),
+      );
+    }
+
+    final rawPrice = sMap['suggestedPriceInr'] ?? sMap['priceInr'];
+    final price = rawPrice is num
+        ? rawPrice.round()
+        : int.tryParse(
+            rawPrice?.toString().replaceAll(RegExp(r'[^0-9]'), '') ?? '',
+          );
+    if (price != null && price > 0) {
+      suggestions['priceInr'] = AiDraftFieldSuggestion(
+        fieldKey: 'priceInr',
+        value: price,
+        confidence: confFor('suggestedPriceInr', 0.78),
+      );
+    }
+
+    return suggestions;
+  }
+
+  static String friendlyErrorMessage(Object err) {
+    if (err is ByoAiException) {
+      return err.message;
+    }
+    if (err is DioException) {
+      final failure = AppFailure.fromDioException(err);
+      if (failure.displayMessage.trim().isNotEmpty) {
+        return failure.displayMessage;
+      }
+      return 'Could not complete AI auto-fill. Please retry or continue manually.';
+    }
+    if (err is FormatException) {
+      return 'AI returned an unreadable response. Please retry or continue manually.';
+    }
+    return 'AI auto-fill could not complete right now. You can retry or continue manually.';
+  }
+
   Future<void> requestAutoFill({
     required List<String> mediaIds,
+    List<({Uint8List bytes, String mimeType})> photos =
+        const <({Uint8List bytes, String mimeType})>[],
     String? modeKey,
   }) async {
-    if (mediaIds.isEmpty) {
+    final validServerIds = filterValidServerMediaIds(mediaIds);
+    if (photos.isEmpty && validServerIds.isEmpty) {
       state = state.copyWith(
         status: AiDraftStatus.error,
-        errorMessage: 'Add at least 1 photo before using AI auto-fill.',
+        errorMessage: mediaIds.isNotEmpty
+            ? 'Photos are still uploading. Please wait a moment and tap Retry.'
+            : 'Add at least 1 photo before using AI auto-fill.',
       );
       return;
     }
@@ -61,8 +177,62 @@ class AiDraftController extends StateNotifier<AiDraftState> {
     state = const AiDraftState(status: AiDraftStatus.submitting);
 
     try {
+      // Prefer on-device BYO-AI vision directly on the seller's photos when
+      // configured: zero mock responses, instant analysis, no server UUID wait.
+      final byo = _byoAiService;
+      if (byo != null && photos.isNotEmpty) {
+        final cfg = await byo.loadConfig();
+        if (_cancelled) return;
+        if (cfg.isConnected) {
+          final modeLine = (modeKey != null && modeKey.isNotEmpty && modeKey != 'all')
+              ? 'Marketplace mode hint: $modeKey.'
+              : 'Marketplace mode: general classifieds in India.';
+          final rawJson = await byo.generateJsonFromImages(
+            systemPrompt:
+                'You are Sell-Ox AI, an Indian marketplace listing assistant. '
+                'Inspect the attached listing photos carefully and return ONLY a '
+                'single valid JSON object with keys: '
+                '"title" (concise, natural Indian marketplace title, max 80 chars), '
+                '"description" (helpful 2-3 sentence honest description of what is visible), '
+                '"suggestedPriceInr" (realistic integer INR estimate or null if unsure), '
+                '"confidenceMap" (object with 0..1 floats for title, description, suggestedPriceInr). '
+                'Do not invent specifications that are not visible in the photos.',
+            userPrompt:
+                '$modeLine Analyze these photo(s) and generate the listing draft JSON.',
+            images: photos,
+          );
+          if (_cancelled) return;
+          final suggestions = parseByoVisionJson(rawJson);
+          if (suggestions.isEmpty) {
+            state = state.copyWith(
+              status: AiDraftStatus.error,
+              errorMessage:
+                  'AI could not extract listing details from these photos. Try another photo or continue manually.',
+            );
+            return;
+          }
+          state = state.copyWith(
+            status: AiDraftStatus.completed,
+            suggestions: Map<String, AiDraftFieldSuggestion>.unmodifiable(
+              suggestions,
+            ),
+            clearError: true,
+          );
+          return;
+        }
+      }
+
+      if (validServerIds.isEmpty) {
+        state = state.copyWith(
+          status: AiDraftStatus.error,
+          errorMessage:
+              'Photos are still uploading. Please wait a moment and tap Retry.',
+        );
+        return;
+      }
+
       final jobId = await _dataSource.createDraftJob(
-        mediaIds: mediaIds,
+        mediaIds: validServerIds,
         modeKey: modeKey,
       );
       if (_cancelled) return;
@@ -113,7 +283,7 @@ class AiDraftController extends StateNotifier<AiDraftState> {
       if (_cancelled) return;
       state = state.copyWith(
         status: AiDraftStatus.error,
-        errorMessage: err.toString(),
+        errorMessage: friendlyErrorMessage(err),
       );
     }
   }
@@ -287,6 +457,7 @@ final aiDraftControllerProvider =
     StateNotifierProvider.autoDispose<AiDraftController, AiDraftState>(
   (ref) => AiDraftController(
     dataSource: ref.watch(aiDraftDataSourceProvider),
+    byoAiService: ref.watch(byoAiServiceProvider),
   ),
 );
 
