@@ -17,7 +17,19 @@ class VideoCompressionTier {
   final int targetFrameRate;
 }
 
-/// Pure, unit-testable adaptive compression planner.
+/// Orientation-aware output dimensions preserving portrait vs landscape aspect.
+class TargetVideoDimensions {
+  const TargetVideoDimensions({
+    required this.width,
+    required this.height,
+  });
+
+  final int width;
+  final int height;
+}
+
+/// Pure, unit-testable adaptive compression planner using bitrate budget and
+/// bits-per-pixel-per-frame (`bppf`) pre-flight complexity analysis.
 abstract final class VideoCompressionPlanner {
   /// Skip encoding when the source file is already compact & compatible.
   static const int fastSkipMaxBytes = 15 * 1024 * 1024; // 15 MB
@@ -33,6 +45,44 @@ abstract final class VideoCompressionPlanner {
     const audioReserveKbps = 96.0;
     final videoKbps = (totalBudgetKbps - audioReserveKbps).floor();
     return videoKbps.clamp(500, 3500);
+  }
+
+  /// Computes source bits-per-pixel-per-frame (`bppf`) complexity metric.
+  /// Higher values indicate noisy/high-motion/4K footage that benefits from
+  /// starting straight at a more aggressive resolution/FPS tier.
+  static double estimateBitsPerPixelPerFrame({
+    required int inputBytes,
+    required double durationSeconds,
+    int? width,
+    int? height,
+    double frameRate = 30.0,
+  }) {
+    final w = (width ?? 1280).clamp(160, 7680);
+    final h = (height ?? 720).clamp(160, 7680);
+    final safeDur = durationSeconds <= 0 ? 1.0 : durationSeconds;
+    final safeFps = frameRate <= 0 ? 30.0 : frameRate;
+    final bitsPerSecond = (inputBytes * 8.0) / safeDur;
+    return bitsPerSecond / (w * h * safeFps);
+  }
+
+  /// Computes orientation-aware dimensions capped at [maxLongEdge] (even integers).
+  static TargetVideoDimensions fitDimensions({
+    required int width,
+    required int height,
+    int maxLongEdge = 1280,
+  }) {
+    if (width <= 0 || height <= 0) {
+      return TargetVideoDimensions(width: maxLongEdge, height: (maxLongEdge * 9 ~/ 16) & ~1);
+    }
+    final longEdge = width > height ? width : height;
+    if (longEdge <= maxLongEdge) {
+      return TargetVideoDimensions(width: width & ~1, height: height & ~1);
+    }
+    final scale = maxLongEdge / longEdge;
+    return TargetVideoDimensions(
+      width: (width * scale).round() & ~1,
+      height: (height * scale).round() & ~1,
+    );
   }
 
   /// Returns `true` when [sizeBytes] is already small enough in MP4/H.264 to
@@ -56,16 +106,40 @@ abstract final class VideoCompressionPlanner {
     return true;
   }
 
-  /// Builds the ordered adaptive compression ladder based on input size & duration.
+  /// Builds the ordered adaptive compression ladder based on input size,
+  /// duration, and `bppf` complexity so ultra-dense sources don't waste a pass.
   static List<VideoCompressionTier> planLadder({
     required int inputBytes,
     required double durationSeconds,
+    int? width,
+    int? height,
   }) {
     final mbPerSec =
         durationSeconds <= 0 ? 0.0 : (inputBytes / (1024 * 1024)) / durationSeconds;
+    final bppf = estimateBitsPerPixelPerFrame(
+      inputBytes: inputBytes,
+      durationSeconds: durationSeconds,
+      width: width,
+      height: height,
+    );
 
-    // Very high-bitrate 4K/60fps sources start straight at balanced 720p30
-    // and step down cleanly to 540p24 / 480p24 if still above 30 MB.
+    // Extremely dense/noisy clips skip straight to 540p24 to avoid a doomed 720p pass.
+    if (mbPerSec >= 6.0 || bppf >= 0.45) {
+      return const <VideoCompressionTier>[
+        VideoCompressionTier(
+          label: '540p · 24 fps',
+          quality: VideoQuality.Res960x540Quality,
+          targetFrameRate: 24,
+        ),
+        VideoCompressionTier(
+          label: '480p · 24 fps',
+          quality: VideoQuality.Res640x480Quality,
+          targetFrameRate: 24,
+        ),
+      ];
+    }
+
+    // High-bitrate 4K/60fps sources start at balanced 720p30 and step down cleanly.
     if (mbPerSec >= 3.0 || inputBytes > 80 * 1024 * 1024) {
       return const <VideoCompressionTier>[
         VideoCompressionTier(
@@ -111,6 +185,7 @@ class AdaptiveCompressionResult {
     required this.wasSkipped,
     required this.tierLabel,
     required this.isExceptionBand,
+    this.thumbnailPath,
   });
 
   final String filePath;
@@ -119,6 +194,7 @@ class AdaptiveCompressionResult {
   final double durationSeconds;
   final bool wasSkipped;
   final String tierLabel;
+  final String? thumbnailPath;
 
   /// `true` when output fell in the `30–50 MB` allowed exception band.
   final bool isExceptionBand;
@@ -155,6 +231,20 @@ class AdaptiveVideoCompressor {
     } catch (_) {}
   }
 
+  /// Generates a lightweight on-device poster thumbnail JPEG for listing cards.
+  Future<String?> generatePosterThumbnail(String videoPath) async {
+    try {
+      final file = await VideoCompress.getFileThumbnail(
+        videoPath,
+        quality: 75,
+        position: 500,
+      );
+      return file.existsSync() ? file.path : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Compresses [inputPath] along the adaptive ladder until output is
   /// `<= 30 MB` (or returns the best output `<= 50 MB` as an exception).
   ///
@@ -188,6 +278,8 @@ class AdaptiveVideoCompressor {
     final ladder = VideoCompressionPlanner.planLadder(
       inputBytes: originalBytes,
       durationSeconds: durationSeconds,
+      width: width,
+      height: height,
     );
 
     AdaptiveCompressionResult? bestUnderHardCap;

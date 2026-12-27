@@ -917,9 +917,11 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
               _videoCompressionSummary = null;
             });
           },
-          youtubeUrl: draft.attributes['youtube_video_url']?.toString(),
+          youtubeUrl: (draft.attributes['external_video_url'] ??
+                  draft.attributes['youtube_video_url'])
+              ?.toString(),
           onYoutubeUrlChanged: (url) =>
-              notifier.setAttribute('youtube_video_url', url),
+              notifier.setAttribute('external_video_url', url),
         ),
         const SizedBox(height: SellOxSpacing.md),
         if (draft.mediaItems.isEmpty)

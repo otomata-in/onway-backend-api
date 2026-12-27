@@ -254,12 +254,40 @@ abstract final class VideoAttachmentValidator {
   }
 }
 
-/// Validates and normalizes YouTube URLs (`watch?v=`, `youtu.be/`, `shorts/`).
-abstract final class YouTubeUrlParser {
-  static final RegExp _idPattern = RegExp(r'^[A-Za-z0-9_-]{11}$');
+/// Supported external video platforms (no duration limit; zero platform egress).
+enum ExternalVideoPlatform {
+  youtube,
+  instagram,
+  facebook,
+}
 
-  /// Extracts the 11-character YouTube video ID, or `null` if invalid.
-  static String? extractVideoId(String rawUrl) {
+/// Normalized external video link parsed by [ExternalVideoUrlParser].
+class ParsedExternalVideo {
+  const ParsedExternalVideo({
+    required this.platform,
+    required this.normalizedUrl,
+    required this.label,
+    this.videoId,
+    this.thumbnailUrl,
+  });
+
+  final ExternalVideoPlatform platform;
+  final String normalizedUrl;
+  final String label;
+  final String? videoId;
+  final String? thumbnailUrl;
+}
+
+/// Strict allowlist parser for YouTube, Instagram Reels/Posts, and Facebook Videos.
+///
+/// Rejects arbitrary or spoofed domains so listings only link to trusted hosts.
+abstract final class ExternalVideoUrlParser {
+  static final RegExp _ytIdPattern = RegExp(r'^[A-Za-z0-9_-]{11}$');
+  static final RegExp _igCodePattern = RegExp(r'^[A-Za-z0-9_-]{5,40}$');
+  static final RegExp _fbDigitsPattern = RegExp(r'^\d{5,30}$');
+  static final RegExp _fbShortPattern = RegExp(r'^[A-Za-z0-9_-]{4,40}$');
+
+  static ParsedExternalVideo? parse(String rawUrl) {
     final trimmed = rawUrl.trim();
     if (trimmed.isEmpty) {
       return null;
@@ -272,32 +300,137 @@ abstract final class YouTubeUrlParser {
     if (scheme != 'https' && scheme != 'http') {
       return null;
     }
-    final host = uri.host.toLowerCase().replaceFirst(RegExp(r'^www\.|^m\.'), '');
-    String? candidateId;
-    if (host == 'youtu.be') {
-      if (uri.pathSegments.isNotEmpty) {
-        candidateId = uri.pathSegments.first;
-      }
-    } else if (host == 'youtube.com' || host == 'youtube-nocookie.com') {
-      if (uri.path == '/watch') {
-        candidateId = uri.queryParameters['v'];
+    final host = uri.host
+        .toLowerCase()
+        .replaceFirst(RegExp(r'^www\.|^m\.|^web\.|^mobile\.'), '');
+
+    // 1. YouTube
+    if (host == 'youtu.be' ||
+        host == 'youtube.com' ||
+        host == 'youtube-nocookie.com') {
+      String? id;
+      if (host == 'youtu.be' && uri.pathSegments.isNotEmpty) {
+        id = uri.pathSegments.first;
+      } else if (uri.path == '/watch') {
+        id = uri.queryParameters['v'];
       } else if (uri.pathSegments.length >= 2 &&
           (uri.pathSegments.first == 'shorts' ||
               uri.pathSegments.first == 'embed' ||
               uri.pathSegments.first == 'live')) {
-        candidateId = uri.pathSegments[1];
+        id = uri.pathSegments[1];
       }
-    }
-    if (candidateId == null || !_idPattern.hasMatch(candidateId)) {
+      if (id != null && _ytIdPattern.hasMatch(id)) {
+        return ParsedExternalVideo(
+          platform: ExternalVideoPlatform.youtube,
+          normalizedUrl: 'https://youtu.be/$id',
+          label: 'YouTube Video',
+          videoId: id,
+          thumbnailUrl: 'https://img.youtube.com/vi/$id/hqdefault.jpg',
+        );
+      }
       return null;
     }
-    return candidateId;
+
+    // 2. Instagram Reels / Videos / Posts
+    if (host == 'instagram.com' || host == 'instagr.am') {
+      final segs = uri.pathSegments;
+      if (segs.length >= 2 &&
+          (segs[0] == 'reel' || segs[0] == 'reels' || segs[0] == 'p')) {
+        final code = segs[1];
+        if (_igCodePattern.hasMatch(code)) {
+          final kind = segs[0] == 'p' ? 'p' : 'reel';
+          return ParsedExternalVideo(
+            platform: ExternalVideoPlatform.instagram,
+            normalizedUrl: 'https://www.instagram.com/$kind/$code/',
+            label: kind == 'reel' ? 'Instagram Reel' : 'Instagram Video',
+            videoId: code,
+          );
+        }
+      }
+      return null;
+    }
+
+    // 3. Facebook Videos / Reels / Watch / fb.watch
+    if (host == 'fb.watch') {
+      if (uri.pathSegments.isNotEmpty &&
+          _fbShortPattern.hasMatch(uri.pathSegments.first)) {
+        final code = uri.pathSegments.first;
+        return ParsedExternalVideo(
+          platform: ExternalVideoPlatform.facebook,
+          normalizedUrl: 'https://fb.watch/$code/',
+          label: 'Facebook Video',
+          videoId: code,
+        );
+      }
+      return null;
+    }
+    if (host == 'facebook.com' || host == 'fb.com') {
+      final segs = uri.pathSegments;
+      if (segs.length >= 2 && segs[0] == 'reel' && _fbDigitsPattern.hasMatch(segs[1])) {
+        return ParsedExternalVideo(
+          platform: ExternalVideoPlatform.facebook,
+          normalizedUrl: 'https://www.facebook.com/reel/${segs[1]}/',
+          label: 'Facebook Reel',
+          videoId: segs[1],
+        );
+      }
+      if (uri.path == '/watch' || (segs.length == 1 && segs[0] == 'watch')) {
+        final v = uri.queryParameters['v'];
+        if (v != null && _fbDigitsPattern.hasMatch(v)) {
+          return ParsedExternalVideo(
+            platform: ExternalVideoPlatform.facebook,
+            normalizedUrl: 'https://www.facebook.com/watch/?v=$v',
+            label: 'Facebook Video',
+            videoId: v,
+          );
+        }
+      }
+      final videosIdx = segs.indexOf('videos');
+      if (videosIdx >= 0 && videosIdx + 1 < segs.length) {
+        final maybeId = segs[videosIdx + 1];
+        if (_fbDigitsPattern.hasMatch(maybeId)) {
+          return ParsedExternalVideo(
+            platform: ExternalVideoPlatform.facebook,
+            normalizedUrl: 'https://www.facebook.com/watch/?v=$maybeId',
+            label: 'Facebook Video',
+            videoId: maybeId,
+          );
+        }
+      }
+      if (segs.length >= 2 && segs[0] == 'share' && (segs[1] == 'r' || segs[1] == 'v')) {
+        final code = segs.length >= 3 ? segs[2] : null;
+        if (code != null && _fbShortPattern.hasMatch(code)) {
+          return ParsedExternalVideo(
+            platform: ExternalVideoPlatform.facebook,
+            normalizedUrl: 'https://www.facebook.com/share/${segs[1]}/$code/',
+            label: segs[1] == 'r' ? 'Facebook Reel' : 'Facebook Video',
+            videoId: code,
+          );
+        }
+      }
+      return null;
+    }
+
+    return null;
   }
 
-  /// Returns canonical `https://youtu.be/<id>` URL or `null` if invalid.
+  static String? normalize(String rawUrl) => parse(rawUrl)?.normalizedUrl;
+}
+
+/// Backwards-compatible wrapper delegating to [ExternalVideoUrlParser].
+abstract final class YouTubeUrlParser {
+  static String? extractVideoId(String rawUrl) {
+    final parsed = ExternalVideoUrlParser.parse(rawUrl);
+    return parsed?.platform == ExternalVideoPlatform.youtube
+        ? parsed?.videoId
+        : null;
+  }
+
   static String? normalize(String rawUrl) {
-    final id = extractVideoId(rawUrl);
-    return id == null ? null : 'https://youtu.be/$id';
+    final parsed = ExternalVideoUrlParser.parse(rawUrl);
+    return parsed?.platform == ExternalVideoPlatform.youtube
+        ? parsed?.normalizedUrl
+        : null;
   }
 }
 
