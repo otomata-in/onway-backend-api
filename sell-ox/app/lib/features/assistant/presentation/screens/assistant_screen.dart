@@ -64,6 +64,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             longitude: existingFix?.position.longitude,
             scopedListingId: widget.scopedListingId,
             scopedListingTitle: widget.scopedListingTitle,
+            replaceScope: true,
           );
       if (existingFix == null) {
         unawaited(() async {
@@ -160,7 +161,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     final showSetupBanner = !byoConnected && !mcpConnected;
 
     final chips = state.hasListingScope
-        ? AssistantPromptChip.forListing(state.scopedListingTitle)
+        ? AssistantPromptChip.forListing(
+            state.scopedListingTitle,
+            modeKey: state.modeKey,
+          )
         : AssistantPromptChip.generalDefaults;
 
     return Scaffold(

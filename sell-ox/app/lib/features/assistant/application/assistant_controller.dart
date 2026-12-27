@@ -6,6 +6,7 @@ import 'package:sellox/core/ai/byo_ai_models.dart';
 import 'package:sellox/core/ai/byo_ai_service.dart';
 import 'package:sellox/core/api/app_failure.dart';
 import 'package:sellox/core/api/dio_providers.dart';
+import 'package:sellox/core/api/endpoints.dart';
 import 'package:sellox/core/auth/auth_state_provider.dart';
 import 'package:sellox/features/assistant/application/assistant_rag_grounder.dart';
 import 'package:sellox/features/assistant/application/assistant_tool_executor.dart';
@@ -54,7 +55,106 @@ class AssistantController extends Notifier<AssistantState> {
     return const AssistantState();
   }
 
+  final Map<String, String> _scopedListingSummaryCache = <String, String>{};
+
   AssistantRepository get _repo => ref.read(assistantRepositoryProvider);
+
+  /// Formats a public `/v1/listings/:id` JSON payload into a concise grounded
+  /// summary injected into the assistant system prompt on turn 1.
+  static String formatScopedListingContext(Map<String, dynamic> data) {
+    final lines = <String>[];
+    final title = data['title']?.toString().trim();
+    final publicCode = data['publicCode']?.toString().trim();
+    if (title != null && title.isNotEmpty) {
+      lines.add(
+        '- Title: $title${publicCode != null && publicCode.isNotEmpty ? ' ($publicCode)' : ''}',
+      );
+    }
+    final mode = data['modeKey']?.toString();
+    final cat = data['categoryKey']?.toString();
+    final listingType = data['listingType']?.toString();
+    final condition = data['condition']?.toString();
+    lines.add(
+      '- Category: ${cat ?? mode ?? 'unknown'} · Type: ${listingType ?? 'SALE'}${condition != null && condition.isNotEmpty ? ' · Condition: $condition' : ''}',
+    );
+    final priceObj = data['price'];
+    if (priceObj is Map) {
+      final formatted = priceObj['formatted'] ?? priceObj['amountInr'];
+      final neg = priceObj['negotiable'] == true ? ' (Negotiable)' : '';
+      final perUnit = priceObj['pricePerUnit'];
+      final unitStr = perUnit is Map && perUnit['formatted'] != null
+          ? ' · ${perUnit['formatted']}'
+          : '';
+      if (formatted != null) {
+        lines.add('- Price: $formatted$unitStr$neg');
+      }
+    } else if (data['priceInr'] != null) {
+      lines.add('- Price: ₹${data['priceInr']}');
+    }
+    final locality = data['localityName']?.toString().trim();
+    final district = data['district']?.toString().trim();
+    final locParts = <String>[
+      if (locality != null && locality.isNotEmpty) locality,
+      if (district != null && district.isNotEmpty) district,
+    ];
+    if (locParts.isNotEmpty) {
+      lines.add('- Location: ${locParts.join(', ')}');
+    }
+    final boundaryCent = data['boundaryAreaCent'];
+    if (data['hasBoundary'] == true) {
+      lines.add(
+        '- Plot boundary: Marked on map${boundaryCent != null ? ' (~$boundaryCent cents)' : ''}',
+      );
+    }
+    final attrs = data['attributes'];
+    if (attrs is Map && attrs.isNotEmpty) {
+      final specPairs = <String>[];
+      for (final entry in attrs.entries) {
+        final k = entry.key.toString();
+        if (k == 'area_sqft_normalized' ||
+            k == 'external_video_url' ||
+            k == 'youtube_video_url') {
+          continue;
+        }
+        final v = entry.value;
+        if (v == null || v.toString().trim().isEmpty) continue;
+        specPairs.add('$k=$v');
+        if (specPairs.length >= 12) break;
+      }
+      if (specPairs.isNotEmpty) {
+        lines.add('- Specs: ${specPairs.join(', ')}');
+      }
+    }
+    final desc = data['description']?.toString().trim();
+    if (desc != null && desc.isNotEmpty) {
+      final clipped = desc.length > 350 ? '${desc.substring(0, 350)}…' : desc;
+      lines.add('- Description: $clipped');
+    }
+    return lines.join('\n');
+  }
+
+  Future<String?> _loadScopedListingSummary(String listingId) async {
+    final cached = _scopedListingSummaryCache[listingId];
+    if (cached != null) {
+      return cached;
+    }
+    try {
+      final dio = ref.read(apiDioProvider);
+      final resp =
+          await dio.get<Map<String, dynamic>>(Endpoints.listing(listingId));
+      final raw = resp.data?['data'];
+      if (raw is Map<String, dynamic>) {
+        final summary = formatScopedListingContext(raw);
+        if (summary.isNotEmpty) {
+          _scopedListingSummaryCache[listingId] = summary;
+          return summary;
+        }
+      }
+    } on Object {
+      // Non-fatal: Gemini can still call get_listing_detail tool directly.
+    }
+    return null;
+  }
 
   void configureContext({
     String? modeKey,
@@ -64,15 +164,26 @@ class AssistantController extends Notifier<AssistantState> {
     double? longitude,
     String? scopedListingId,
     String? scopedListingTitle,
+    bool replaceScope = false,
   }) {
+    final nextScopedId =
+        replaceScope ? scopedListingId : (scopedListingId ?? state.scopedListingId);
+    final nextScopedTitle = replaceScope
+        ? scopedListingTitle
+        : (scopedListingTitle ?? state.scopedListingTitle);
+    final scopeChanged = replaceScope && nextScopedId != state.scopedListingId;
+
     state = state.copyWith(
       modeKey: modeKey ?? state.modeKey,
       localeCode: localeCode ?? state.localeCode,
       localityLabel: localityLabel ?? state.localityLabel,
       latitude: latitude ?? state.latitude,
       longitude: longitude ?? state.longitude,
-      scopedListingId: scopedListingId ?? state.scopedListingId,
-      scopedListingTitle: scopedListingTitle ?? state.scopedListingTitle,
+      scopedListingId: nextScopedId,
+      scopedListingTitle: nextScopedTitle,
+      messages: scopeChanged ? const <AssistantMessage>[] : state.messages,
+      errorMessage: scopeChanged ? null : state.errorMessage,
+      pendingNavigationRoute: scopeChanged ? null : state.pendingNavigationRoute,
     );
   }
 
@@ -162,12 +273,15 @@ class AssistantController extends Notifier<AssistantState> {
           final seenCardIds = <String>{};
           final toolExecutor = ref.read(assistantToolExecutorProvider);
           var callCounter = 0;
+          final scopedSummary = state.hasListingScope
+              ? await _loadScopedListingSummary(state.scopedListingId!)
+              : null;
 
           final sysPrompt = <String>[
             'You are the Sell-Ox marketplace AI assistant for India.',
             'You have live Sell-Ox read API tools. ALWAYS call the appropriate tools to fetch real data before answering questions about listings, prices, categories, or comparisons.',
             'Strict rules:',
-            '- ONLY quote prices, titles, refs, locations, and specs returned by tool calls. Never invent listings or prices.',
+            '- ONLY quote prices, titles, refs, locations, and specs returned by tool calls or the grounded listing context below. Never invent listings or prices.',
             '- You ALREADY HAVE the user\'s live location below — do NOT ask for their city or PIN code.',
             '- For category-specific queries (e.g. smartphones -> category: "gadgets.mobile", laptops -> "gadgets.laptop", plots -> "real_estate.land"), pass the category and omit generic words from q.',
             '- For state-wide (e.g. "across Kerala") or pan-India queries, omit lat/lng/radiusKm and fetch a higher limit (e.g. 20), then filter accurately by district/state.',
@@ -184,6 +298,11 @@ class AssistantController extends Notifier<AssistantState> {
             '- Active radius: ${liveCtx.radiusKm} km',
             if (state.hasListingScope)
               '- Scoped listing: "${state.scopedListingTitle ?? state.scopedListingId}" (id: ${state.scopedListingId})',
+            if (scopedSummary != null) ...<String>[
+              '',
+              'SCOPED LISTING SNAPSHOT (grounded live data):',
+              scopedSummary,
+            ],
           ].join('\n');
 
           final reply = await ref.read(byoAiServiceProvider).generateToolAwareReply(

@@ -18,6 +18,7 @@ import 'package:sellox/core/utils/inr_formatter.dart';
 import 'package:sellox/core/utils/ist_date_formatter.dart';
 import 'package:sellox/core/utils/unit_pricing.dart';
 import 'package:sellox/core/widgets/sx_loading_mark.dart';
+import 'package:sellox/features/assistant/domain/assistant_models.dart';
 import 'package:sellox/features/listing/application/listing_providers.dart';
 import 'package:sellox/features/listing/data/listing_repository.dart';
 import 'package:sellox/features/listing/domain/listing_models.dart';
@@ -173,7 +174,10 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     });
   }
 
-  Future<void> _openAssistantForListing(ListingDetailModel listing) async {
+  Future<void> _openAssistantForListing(
+    ListingDetailModel listing, {
+    String? initialPrompt,
+  }) async {
     final ok = await ByoAiGate.ensureConfigured(
       context,
       ref,
@@ -187,6 +191,8 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
         'listingTitle': listing.title,
         'mode': listing.modeKey,
         if (listing.localityName.isNotEmpty) 'locality': listing.localityName,
+        if (initialPrompt != null && initialPrompt.trim().isNotEmpty)
+          'q': initialPrompt.trim(),
       },
     );
     await context.push(uri.toString());
@@ -783,6 +789,37 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                         if (listing.openToExchange)
                           Chip(label: Text(s.openToExchange)),
                       ],
+                    ),
+                    const SizedBox(height: 6),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: AssistantPromptChip.forListing(
+                          listing.title,
+                          modeKey: listing.modeKey,
+                        )
+                            .take(3)
+                            .map(
+                              (chip) => Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: ActionChip(
+                                  visualDensity: VisualDensity.compact,
+                                  label: Text(
+                                    isMl ? chip.labelMl : chip.labelEn,
+                                    style: typo.caption.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  onPressed: () => _openAssistantForListing(
+                                    listing,
+                                    initialPrompt:
+                                        isMl ? chip.promptMl : chip.promptEn,
+                                  ),
+                                ),
+                              ),
+                            )
+                            .toList(growable: false),
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Text(

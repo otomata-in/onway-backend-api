@@ -685,19 +685,131 @@ class AssistantPromptChip {
     ),
   ];
 
-  static List<AssistantPromptChip> forListing(String? listingTitle) {
+  static List<AssistantPromptChip> forListing(
+    String? listingTitle, {
+    String? modeKey,
+  }) {
     final title = (listingTitle != null && listingTitle.trim().isNotEmpty)
         ? listingTitle.trim()
         : 'this listing';
+    final mode = (modeKey ?? '').trim().toLowerCase();
+
+    if (mode == 'real_estate') {
+      return <AssistantPromptChip>[
+        AssistantPromptChip(
+          labelEn: 'Fair price?',
+          labelMl: 'ന്യായമായ വിലയാണോ?',
+          promptEn:
+              'Is the price and per-cent rate fair for "$title" compared to nearby properties?',
+          promptMl:
+              '"$title" എന്നതിന്റെ വിലയും സെന്റ് നിരക്കും അടുത്തുള്ള വസ്തുക്കളെ അപേക്ഷിച്ച് ന്യായമാണോ?',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Legal & plot checklist',
+          labelMl: 'രേഖകളും പ്ലോട്ടും പരിശോധിക്കൂ',
+          promptEn:
+              'Give me a practical buyer checklist (documents, road access, boundaries, utilities) before buying "$title".',
+          promptMl:
+              '"$title" വാങ്ങുന്നതിന് മുമ്പ് പരിശോധിക്കേണ്ട രേഖകളും കാര്യങ്ങളും ലിസ്റ്റ് ചെയ്യുക.',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Compare nearby',
+          labelMl: 'അടുത്തുള്ളവ താരതമ്യം',
+          promptEn: 'Find similar nearby real estate listings to compare with "$title".',
+          promptMl: '"$title" എന്നതുമായി താരതമ്യം ചെയ്യാൻ അടുത്തുള്ള സമാന പരസ്യങ്ങൾ കണ്ടെത്തുക.',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Suggest an offer',
+          labelMl: 'ഓഫർ നിർദ്ദേശിക്കുക',
+          promptEn:
+              'Suggest a reasonable offer price and prepare send_offer for "$title".',
+          promptMl:
+              '"$title" എന്നതിന് ന്യായമായ ഒരു ഓഫർ തുക നിർദ്ദേശിച്ച് send_offer തയ്യാറാക്കുക.',
+        ),
+      ];
+    }
+
+    if (mode == 'gadgets') {
+      return <AssistantPromptChip>[
+        AssistantPromptChip(
+          labelEn: 'Fair price?',
+          labelMl: 'ന്യായമായ വിലയാണോ?',
+          promptEn: 'Is the price fair for "$title" compared to similar listings nearby?',
+          promptMl: '"$title" എന്നതിന്റെ വില അടുത്തുള്ള സമാന പരസ്യങ്ങളെ അപേക്ഷിച്ച് ന്യായമാണോ?',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Device check list',
+          labelMl: 'പരിശോധിക്കേണ്ട കാര്യങ്ങൾ',
+          promptEn:
+              'What physical, battery, warranty, and originality checks should I do before buying "$title"?',
+          promptMl:
+              '"$title" വാങ്ങുന്നതിന് മുമ്പ് പരിശോധിക്കേണ്ട പ്രധാന കാര്യങ്ങൾ എന്തെല്ലാമാണ്?',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Compare similar',
+          labelMl: 'സമാനമായവ താരതമ്യം',
+          promptEn: 'Find similar nearby listings to compare with "$title".',
+          promptMl: '"$title" എന്നതുമായി താരതമ്യം ചെയ്യാൻ അടുത്തുള്ള സമാന പരസ്യങ്ങൾ കാണിക്കുക.',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Suggest an offer',
+          labelMl: 'ഓഫർ നിർദ്ദേശിക്കുക',
+          promptEn:
+              'Suggest a reasonable offer price and prepare send_offer for "$title".',
+          promptMl:
+              '"$title" എന്നതിന് ന്യായമായ ഒരു ഓഫർ തുക നിർദ്ദേശിച്ച് send_offer തയ്യാറാക്കുക.',
+        ),
+      ];
+    }
+
+    if (mode == 'motors') {
+      return <AssistantPromptChip>[
+        AssistantPromptChip(
+          labelEn: 'Fair price?',
+          labelMl: 'ന്യായമായ വിലയാണോ?',
+          promptEn: 'Is the price fair for "$title" compared to nearby vehicles?',
+          promptMl: '"$title" എന്നതിന്റെ വില അടുത്തുള്ള സമാന വാഹനങ്ങളെ അപേക്ഷിച്ച് ന്യായമാണോ?',
+        ),
+        AssistantPromptChip(
+          labelEn: 'RC & inspection list',
+          labelMl: 'RC & പരിശോധന ലിസ്റ്റ്',
+          promptEn:
+              'What RC, insurance, service history, and test-drive checks should I do before buying "$title"?',
+          promptMl:
+              '"$title" വാങ്ങുന്നതിന് മുമ്പ് RC, ഇൻഷുറൻസ്, വാഹന പരിശോധന എന്നിവയിൽ എന്തെല്ലാം ശ്രദ്ധിക്കണം?',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Compare similar',
+          labelMl: 'സമാനമായവ താരതമ്യം',
+          promptEn: 'Find similar nearby vehicles to compare with "$title".',
+          promptMl: '"$title" എന്നതുമായി താരതമ്യം ചെയ്യാൻ അടുത്തുള്ള സമാന വാഹനങ്ങൾ കാണിക്കുക.',
+        ),
+        AssistantPromptChip(
+          labelEn: 'Suggest an offer',
+          labelMl: 'ഓഫർ നിർദ്ദേശിക്കുക',
+          promptEn:
+              'Suggest a reasonable offer price and prepare send_offer for "$title".',
+          promptMl:
+              '"$title" എന്നതിന് ന്യായമായ ഒരു ഓഫർ തുക നിർദ്ദേശിച്ച് send_offer തയ്യാറാക്കുക.',
+        ),
+      ];
+    }
+
     return <AssistantPromptChip>[
       AssistantPromptChip(
-        labelEn: 'Is this a fair price?',
-        labelMl: 'ഇത് ന്യായമായ വിലയാണോ?',
+        labelEn: 'Fair price?',
+        labelMl: 'ന്യായമായ വിലയാണോ?',
         promptEn: 'Is the price fair for "$title" compared to nearby peers?',
         promptMl: '"$title" എന്ന ലിസ്റ്റിംഗിന്റെ വില അടുത്തുള്ള സമാന വിപണി നിരക്കിനെ അപേക്ഷിച്ച് ന്യായമാണോ?',
       ),
       AssistantPromptChip(
-        labelEn: 'Ask seller a question',
+        labelEn: 'What to check?',
+        labelMl: 'എന്തൊക്കെ ശ്രദ്ധിക്കണം?',
+        promptEn: 'What key things should I inspect before buying "$title"?',
+        promptMl: '"$title" വാങ്ങുന്നതിന് മുമ്പ് എന്തെല്ലാം പരിശോധിക്കണം?',
+      ),
+      AssistantPromptChip(
+        labelEn: 'Ask seller',
         labelMl: 'വിൽപ്പനക്കാരനോട് ചോദിക്കുക',
         promptEn: 'Draft a polite question to ask the seller about "$title".',
         promptMl: '"$title" കുറിച്ച് വിൽപ്പനക്കാരനോട് ചോദിക്കാൻ മാന്യമായ ഒരു ചോദ്യം തയ്യാറാക്കുക.',
