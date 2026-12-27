@@ -25,6 +25,8 @@ import 'package:sellox/features/listing/listing_p3_exports.dart';
 import 'package:sellox/features/listing/presentation/listing_strings.dart';
 import 'package:sellox/features/listing/presentation/widgets/mode_specific_blocks.dart';
 import 'package:sellox/features/listing/presentation/widgets/p2_listing_widgets.dart';
+import 'package:sellox/features/sell/domain/sell_p2_models.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Listing detail screen (`/listing/:id`, `P1-APP-12`).
 class ListingDetailScreen extends ConsumerStatefulWidget {
@@ -836,6 +838,12 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                           'price_per_unit_inr',
                         };
                         final visibleAttrs = listing.attributes.entries
+                            .where(
+                              (e) =>
+                                  e.key != 'external_video_url' &&
+                                  e.key != 'youtube_video_url' &&
+                                  e.key != 'area_sqft_normalized',
+                            )
                             .where((e) => !hiddenSpecKeys.contains(e.key))
                             .toList(growable: false);
                         if (visibleAttrs.isEmpty) {
@@ -873,6 +881,24 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                             ),
                             const SizedBox(height: 16),
                           ],
+                        );
+                      },
+                    ),
+                    Builder(
+                      builder: (_) {
+                        final rawVideoUrl =
+                            (listing.attributes['external_video_url'] ??
+                                    listing.attributes['youtube_video_url'])
+                                ?.toString();
+                        final parsedVideo = rawVideoUrl == null
+                            ? null
+                            : ExternalVideoUrlParser.parse(rawVideoUrl);
+                        if (parsedVideo == null) {
+                          return const SizedBox.shrink();
+                        }
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: _ExternalVideoCard(video: parsedVideo),
                         );
                       },
                     ),
@@ -1223,6 +1249,93 @@ class _StatusBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(message),
+    );
+  }
+}
+
+class _ExternalVideoCard extends StatelessWidget {
+  const _ExternalVideoCard({required this.video});
+
+  final ParsedExternalVideo video;
+
+  @override
+  Widget build(BuildContext context) {
+    final (accent, icon, ctaLabel) = switch (video.platform) {
+      ExternalVideoPlatform.youtube => (
+          const Color(0xFFDC2626),
+          Icons.play_circle_fill_rounded,
+          'Watch on YouTube',
+        ),
+      ExternalVideoPlatform.instagram => (
+          const Color(0xFFC026D3),
+          Icons.video_collection_rounded,
+          'Watch ${video.label}',
+        ),
+      ExternalVideoPlatform.facebook => (
+          const Color(0xFF1877F2),
+          Icons.ondemand_video_rounded,
+          'Watch ${video.label}',
+        ),
+    };
+
+    return Material(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => launchUrl(
+          Uri.parse(video.normalizedUrl),
+          mode: LaunchMode.externalApplication,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            if (video.thumbnailUrl != null)
+              Stack(
+                alignment: Alignment.center,
+                children: <Widget>[
+                  AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: Image.network(
+                      video.thumbnailUrl!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        color: accent.withValues(alpha: 0.14),
+                        child: Icon(icon, size: 48, color: accent),
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.58),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(icon, size: 36, color: Colors.white),
+                  ),
+                ],
+              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: <Widget>[
+                  Icon(icon, color: accent, size: 22),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      ctaLabel,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                  ),
+                  const Icon(Icons.open_in_new_rounded, size: 18),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
