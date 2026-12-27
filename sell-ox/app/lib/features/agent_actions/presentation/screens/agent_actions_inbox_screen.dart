@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/utils/inr_formatter.dart';
+import 'package:sellox/core/widgets/sx_loading_mark.dart';
 import 'package:sellox/features/agent_actions/application/agent_actions_controller.dart';
 import 'package:sellox/features/agent_actions/domain/agent_actions_models.dart';
 import 'package:sellox/features/agent_actions/presentation/agent_actions_strings.dart';
@@ -205,7 +206,7 @@ class _AgentActionsInboxScreenState
                 const Center(
                   child: Padding(
                     padding: EdgeInsets.all(SellOxSpacing.xl),
-                    child: CircularProgressIndicator(),
+                    child: SxLoadingMark(),
                   ),
                 )
               else if (state.items.isEmpty)

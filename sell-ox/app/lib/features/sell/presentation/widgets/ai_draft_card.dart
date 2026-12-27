@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
+import 'package:sellox/core/widgets/sx_loading_mark.dart';
 import 'package:sellox/features/sell/domain/mode_conflict_detector.dart';
 import 'package:sellox/features/sell/domain/sell_p2_models.dart';
 
@@ -175,14 +176,7 @@ class AiDraftCard extends StatelessWidget {
               liveRegion: true,
               child: Row(
                 children: <Widget>[
-                  SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.2,
-                      color: ext.primary,
-                    ),
-                  ),
+                  const SxLoadingMark(size: 36, showGlow: false),
                   const SizedBox(width: SellOxSpacing.sm),
                   Expanded(
                     child: Text(

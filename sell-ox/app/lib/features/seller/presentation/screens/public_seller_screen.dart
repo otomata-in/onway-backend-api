@@ -8,6 +8,7 @@ import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
 import 'package:sellox/core/utils/inr_formatter.dart';
 import 'package:sellox/core/utils/ist_date_formatter.dart';
+import 'package:sellox/core/widgets/sx_loading_mark.dart';
 import 'package:sellox/features/seller/application/seller_providers.dart';
 import 'package:sellox/features/seller/data/seller_repository.dart';
 import 'package:sellox/features/seller/domain/seller_models.dart';
@@ -126,7 +127,7 @@ class _PublicSellerScreenState extends ConsumerState<PublicSellerScreen> {
 
     return profileAsync.when(
       loading: () => const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(child: SxLoadingMark()),
       ),
       error: (_, __) => Scaffold(
         appBar: AppBar(),
@@ -358,7 +359,7 @@ class _SellerListingsTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final query = (sellerId: sellerId, status: status);
     return ref.watch(sellerListingsProvider(query)).when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const Center(child: SxLoadingMark()),
           error: (_, __) => Center(child: Text(emptyText)),
           data: (page) {
             if (page.items.isEmpty) {
@@ -419,7 +420,7 @@ class _SellerReviewsTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isMl = locale.languageCode == 'ml';
     return ref.watch(sellerReviewsProvider(sellerId)).when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const Center(child: SxLoadingMark()),
           error: (_, __) => Center(
             child: Text(
               isMl ? 'റിവ്യൂകൾ ലഭ്യമല്ല' : 'No verified reviews yet.',

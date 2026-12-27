@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +11,7 @@ import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/mode/mode_config_provider.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
+import 'package:sellox/core/widgets/sx_loading_mark.dart';
 
 /// Cold-start `/splash` bootstrap screen (`08 §1`).
 ///
@@ -33,23 +33,17 @@ class SplashScreen extends ConsumerStatefulWidget {
   ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends ConsumerState<SplashScreen>
-    with SingleTickerProviderStateMixin {
+class _SplashScreenState extends ConsumerState<SplashScreen> {
   Timer? _timeoutTimer;
-  late final AnimationController _spinController;
   bool _timedOut = false;
   bool _bootstrapStarted = false;
   bool _logoRequested = false;
 
-  static const AssetImage _logo = AssetImage('assets/images/sellox_mark.png');
+  static const AssetImage _logo = SxLoadingMark.logoAsset;
 
   @override
   void initState() {
     super.initState();
-    _spinController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 7200),
-    )..repeat();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !_bootstrapStarted) {
         _bootstrapStarted = true;
@@ -75,7 +69,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   @override
   void dispose() {
     _timeoutTimer?.cancel();
-    _spinController.dispose();
     super.dispose();
   }
 
@@ -128,64 +121,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  if (disableAnimations || _timedOut)
-                    const Image(
-                      image: _logo,
-                      width: 160,
-                      height: 160,
-                      excludeFromSemantics: true,
-                    )
-                  else
-                    AnimatedBuilder(
-                      animation: _spinController,
-                      child: const Image(
-                        image: _logo,
-                        width: 160,
-                        height: 160,
-                        excludeFromSemantics: true,
-                      ),
-                      builder: (context, logoChild) {
-                        final t = _spinController.value;
-                        // Smooth organic anti-clockwise spin with gentle varying speed.
-                        // Derivative (angular speed) stays strictly negative (CCW) while surging smoothly.
-                        final twoPiT = 2.0 * math.pi * t;
-                        final angle = -(2.0 * twoPiT +
-                            0.42 * math.sin(2.0 * twoPiT) +
-                            0.18 * math.sin(3.0 * twoPiT));
-                        final pulse = 1.0 + 0.038 * math.sin(twoPiT * 2.0);
-                        final glowAlpha = 0.14 + 0.10 * (0.5 + 0.5 * math.sin(twoPiT * 2.0));
-                        return Stack(
-                          alignment: Alignment.center,
-                          children: <Widget>[
-                            Transform.scale(
-                              scale: 1.0 + 0.09 * math.sin(twoPiT * 2.0),
-                              child: Container(
-                                width: 176,
-                                height: 176,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  boxShadow: <BoxShadow>[
-                                    BoxShadow(
-                                      color: SellOxColors.brandDeep
-                                          .withValues(alpha: glowAlpha),
-                                      blurRadius: 34,
-                                      spreadRadius: 4,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            Transform.scale(
-                              scale: pulse,
-                              child: Transform.rotate(
-                                angle: angle,
-                                child: logoChild,
-                              ),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
+                  SxLoadingMark(
+                    size: 160,
+                    animate: !disableAnimations && !_timedOut,
+                  ),
                   const SizedBox(height: SellOxSpacing.lg),
                   Text(
                     l10n.appTitle,

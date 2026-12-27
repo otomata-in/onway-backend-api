@@ -8,6 +8,7 @@ import 'package:sellox/core/api/endpoints.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/utils/ist_date_formatter.dart';
+import 'package:sellox/core/widgets/sx_loading_mark.dart';
 import 'package:sellox/core/widgets/sx_offline_banner.dart';
 import 'package:sellox/features/ai_connect/ai_connect_p3_exports.dart';
 import 'package:sellox/features/ai_connect/application/ai_connect_controller.dart';
@@ -370,7 +371,7 @@ class _ConnectAiScreenState extends ConsumerState<ConnectAiScreen> {
                     const Center(
                       child: Padding(
                         padding: EdgeInsets.all(SellOxSpacing.lg),
-                        child: CircularProgressIndicator(),
+                        child: SxLoadingMark(),
                       ),
                     )
                   else if (state.activeTokens.isEmpty)

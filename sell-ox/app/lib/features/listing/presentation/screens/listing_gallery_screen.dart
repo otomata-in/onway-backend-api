@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sellox/core/l10n/locale_provider.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/utils/ist_date_formatter.dart';
+import 'package:sellox/core/widgets/sx_loading_mark.dart';
 import 'package:sellox/features/listing/application/listing_providers.dart';
 import 'package:sellox/features/listing/domain/listing_models.dart';
 import 'package:sellox/features/listing/presentation/listing_strings.dart';
@@ -55,7 +56,7 @@ class _ListingGalleryScreenState extends ConsumerState<ListingGalleryScreen> {
     return ref.watch(listingDetailProvider(widget.listingId)).when(
           loading: () => const Scaffold(
             backgroundColor: Color(0xFF020617),
-            body: Center(child: CircularProgressIndicator()),
+            body: Center(child: SxLoadingMark()),
           ),
           error: (_, __) => Scaffold(
             backgroundColor: const Color(0xFF020617),

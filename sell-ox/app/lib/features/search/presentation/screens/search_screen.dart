@@ -9,6 +9,7 @@ import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
 import 'package:sellox/core/widgets/sx_listing_card.dart';
+import 'package:sellox/core/widgets/sx_loading_mark.dart';
 import 'package:sellox/features/search/application/search_controller.dart';
 import 'package:sellox/features/search/domain/search_p2_models.dart';
 import 'package:sellox/features/search/presentation/search_strings.dart';
@@ -562,7 +563,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     SearchState state,
   ) {
     if (state.isLoading && state.results.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: SxLoadingMark());
     }
 
     if (state.errorMessage != null && state.results.isEmpty) {
@@ -688,7 +689,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     if (index >= state.results.length) {
                       return const Padding(
                         padding: EdgeInsets.all(SellOxSpacing.lg),
-                        child: Center(child: CircularProgressIndicator()),
+                        child: Center(
+                          child: SxLoadingMark(size: 40, showGlow: false),
+                        ),
                       );
                     }
                     final item = state.results[index];

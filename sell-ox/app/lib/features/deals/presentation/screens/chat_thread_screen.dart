@@ -18,6 +18,7 @@ import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
 import 'package:sellox/core/utils/inr_formatter.dart';
 import 'package:sellox/core/utils/ist_date_formatter.dart';
+import 'package:sellox/core/widgets/sx_loading_mark.dart';
 import 'package:sellox/core/widgets/sx_offline_banner.dart';
 import 'package:sellox/core/widgets/sx_safety_nudge_banner.dart';
 import 'package:sellox/features/deals/application/ai_safe_meet_service.dart';
@@ -583,7 +584,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 36),
                         child: Column(
                           children: <Widget>[
-                            const CircularProgressIndicator(),
+                            const SxLoadingMark(),
                             const SizedBox(height: SellOxSpacing.md),
                             Text(
                               isMl
@@ -1122,7 +1123,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
             ),
           Expanded(
             child: state.isLoading && state.messages.isEmpty
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(child: SxLoadingMark())
                 : state.messages.isEmpty
                     ? Center(
                         child: Padding(

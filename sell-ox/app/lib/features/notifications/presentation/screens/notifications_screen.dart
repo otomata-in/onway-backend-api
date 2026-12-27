@@ -6,6 +6,7 @@ import 'package:sellox/core/l10n/locale_provider.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/utils/ist_date_formatter.dart';
+import 'package:sellox/core/widgets/sx_loading_mark.dart';
 import 'package:sellox/features/notifications/application/notifications_providers.dart';
 import 'package:sellox/features/notifications/domain/notification_models.dart';
 import 'package:sellox/features/notifications/presentation/notifications_strings.dart';
@@ -172,7 +173,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           ),
           Expanded(
             child: notifAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const Center(child: SxLoadingMark()),
               error: (_, __) => Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

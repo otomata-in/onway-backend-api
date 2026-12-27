@@ -9,6 +9,7 @@ import 'package:sellox/core/l10n/sellox_languages.dart';
 import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
+import 'package:sellox/core/widgets/sx_loading_mark.dart';
 import 'package:sellox/features/settings/application/settings_controller.dart';
 import 'package:sellox/features/settings/domain/settings_models.dart';
 import 'package:sellox/features/settings/presentation/settings_strings.dart';
@@ -547,7 +548,7 @@ class _BlockedUsersSheet extends ConsumerWidget {
             Text(strings.blockedUsersTitle, style: modeTheme.typography.h2),
             const SizedBox(height: SellOxSpacing.md),
             if (state.isLoadingBlocks)
-              const Center(child: CircularProgressIndicator())
+              const Center(child: SxLoadingMark())
             else if (state.blockedUsers.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: SellOxSpacing.lg),

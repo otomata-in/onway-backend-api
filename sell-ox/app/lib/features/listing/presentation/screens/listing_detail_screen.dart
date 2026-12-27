@@ -17,6 +17,7 @@ import 'package:sellox/core/theme/sellox_typography.dart';
 import 'package:sellox/core/utils/inr_formatter.dart';
 import 'package:sellox/core/utils/ist_date_formatter.dart';
 import 'package:sellox/core/utils/unit_pricing.dart';
+import 'package:sellox/core/widgets/sx_loading_mark.dart';
 import 'package:sellox/features/listing/application/listing_providers.dart';
 import 'package:sellox/features/listing/data/listing_repository.dart';
 import 'package:sellox/features/listing/domain/listing_models.dart';
@@ -402,7 +403,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
 
     return detailAsync.when(
       loading: () => const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(child: SxLoadingMark()),
       ),
       error: (_, __) => Scaffold(
         appBar: AppBar(),

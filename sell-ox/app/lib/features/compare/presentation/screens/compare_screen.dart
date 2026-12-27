@@ -8,6 +8,7 @@ import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
 import 'package:sellox/core/utils/inr_formatter.dart';
+import 'package:sellox/core/widgets/sx_loading_mark.dart';
 import 'package:sellox/features/compare/application/compare_tray_provider.dart';
 import 'package:sellox/features/compare/domain/compare_models.dart';
 import 'package:sellox/features/compare/presentation/compare_strings.dart';
@@ -141,7 +142,7 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
               onBrowse: () => context.go(RoutePaths.browse),
             )
           : ref.watch(compareMatrixProvider(ids.join(','))).when(
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => const Center(child: SxLoadingMark()),
                 error: (_, __) => Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),

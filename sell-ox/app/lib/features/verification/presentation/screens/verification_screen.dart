@@ -10,6 +10,7 @@ import 'package:sellox/core/api/generated/enums.dart' hide GovtIdDocumentType;
 import 'package:sellox/core/router/deep_link_normalizer.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
+import 'package:sellox/core/widgets/sx_loading_mark.dart';
 import 'package:sellox/features/verification/application/verification_controller.dart';
 import 'package:sellox/features/verification/domain/verification_models.dart';
 import 'package:sellox/features/verification/presentation/verification_strings.dart';
@@ -325,7 +326,7 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen> {
               const Center(
                 child: Padding(
                   padding: EdgeInsets.all(SellOxSpacing.xl),
-                  child: CircularProgressIndicator(),
+                  child: SxLoadingMark(),
                 ),
               )
             else ...<Widget>[

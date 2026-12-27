@@ -27,6 +27,7 @@ import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
 import 'package:sellox/core/utils/inr_formatter.dart';
 import 'package:sellox/core/widgets/mode_top_bar.dart';
+import 'package:sellox/core/widgets/sx_loading_mark.dart';
 import 'package:sellox/core/widgets/sx_offline_banner.dart';
 import 'package:sellox/core/widgets/sx_price_pin.dart';
 import 'package:sellox/core/widgets/sx_toast.dart';
@@ -603,7 +604,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 48),
                         child: Column(
                           children: <Widget>[
-                            const CircularProgressIndicator(),
+                            const SxLoadingMark(),
                             const SizedBox(height: SellOxSpacing.md),
                             Text(
                               isMl

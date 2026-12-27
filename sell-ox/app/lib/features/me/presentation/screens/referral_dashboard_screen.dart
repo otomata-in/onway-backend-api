@@ -7,6 +7,7 @@ import 'package:sellox/core/referral/pending_referral_provider.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
+import 'package:sellox/core/widgets/sx_loading_mark.dart';
 import 'package:sellox/features/me/application/me_controller.dart';
 import 'package:sellox/features/me/domain/referral_models.dart';
 import 'package:share_plus/share_plus.dart';
@@ -195,7 +196,7 @@ class _ReferralDashboardScreenState
         ),
       ),
       body: referralsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(child: SxLoadingMark()),
         error: (_, __) => Center(
           child: Padding(
             padding: const EdgeInsets.all(SellOxSpacing.xl),

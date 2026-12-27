@@ -9,6 +9,7 @@ import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
 import 'package:sellox/core/utils/ist_date_formatter.dart';
+import 'package:sellox/core/widgets/sx_loading_mark.dart';
 import 'package:sellox/core/widgets/sx_offline_banner.dart';
 import 'package:sellox/features/alerts/application/alerts_controller.dart';
 import 'package:sellox/features/alerts/domain/alerts_models.dart';
@@ -57,7 +58,7 @@ class AlertsScreen extends ConsumerWidget {
             ),
           Expanded(
             child: alertsAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const Center(child: SxLoadingMark()),
               error: (_, __) => Center(
                 child: Padding(
                   padding: const EdgeInsets.all(SellOxSpacing.xl),

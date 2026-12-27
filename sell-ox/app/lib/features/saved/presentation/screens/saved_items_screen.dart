@@ -7,6 +7,7 @@ import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
 import 'package:sellox/core/utils/inr_formatter.dart';
 import 'package:sellox/core/widgets/sx_listing_card.dart';
+import 'package:sellox/core/widgets/sx_loading_mark.dart';
 import 'package:sellox/core/widgets/sx_offline_banner.dart';
 import 'package:sellox/features/saved/application/saved_controller.dart';
 import 'package:sellox/features/saved/domain/saved_models.dart';
@@ -99,7 +100,7 @@ class SavedItemsScreen extends ConsumerWidget {
             ),
           Expanded(
             child: watchlistAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const Center(child: SxLoadingMark()),
               error: (_, __) => Center(
                 child: Padding(
                   padding: const EdgeInsets.all(SellOxSpacing.xl),

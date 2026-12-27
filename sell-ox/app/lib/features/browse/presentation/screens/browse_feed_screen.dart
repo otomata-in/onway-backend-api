@@ -18,6 +18,7 @@ import 'package:sellox/core/theme/sellox_typography.dart';
 import 'package:sellox/core/widgets/mode_top_bar.dart';
 import 'package:sellox/core/widgets/sx_facet_filter_sheet.dart';
 import 'package:sellox/core/widgets/sx_listing_card.dart';
+import 'package:sellox/core/widgets/sx_loading_mark.dart';
 import 'package:sellox/core/widgets/sx_offline_banner.dart';
 import 'package:sellox/core/widgets/sx_toast.dart';
 import 'package:sellox/features/browse/application/browse_controller.dart';
@@ -680,7 +681,7 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
     BrowseFeedState feed,
   ) {
     if (feed.isLoading && feed.items.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: SxLoadingMark());
     }
 
     if (feed.errorMessage != null && feed.items.isEmpty) {
@@ -887,7 +888,7 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
             ),
             child: Center(
               child: feed.isLoadingMore
-                  ? const CircularProgressIndicator()
+                  ? const SxLoadingMark(size: 40, showGlow: false)
                   : feed.paginationError != null
                       ? OutlinedButton(
                           onPressed: () => unawaited(

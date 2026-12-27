@@ -12,6 +12,7 @@ import 'package:sellox/core/theme/sellox_typography.dart';
 import 'package:sellox/core/utils/inr_formatter.dart';
 import 'package:sellox/core/utils/ist_date_formatter.dart';
 import 'package:sellox/core/widgets/mode_top_bar.dart';
+import 'package:sellox/core/widgets/sx_loading_mark.dart';
 import 'package:sellox/core/widgets/sx_offline_banner.dart';
 import 'package:sellox/features/deals/application/deals_inbox_controller.dart';
 import 'package:sellox/features/deals/application/focus_deals_provider.dart';
@@ -207,7 +208,7 @@ class _DealsInboxScreenState extends ConsumerState<DealsInboxScreen> {
     required Locale locale,
   }) {
     if (state.isLoading && state.items.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: SxLoadingMark());
     }
 
     if (state.errorMessage != null && state.items.isEmpty) {
@@ -441,7 +442,7 @@ class _DealsInboxScreenState extends ConsumerState<DealsInboxScreen> {
           if (state.isLoadingMore)
             const Padding(
               padding: EdgeInsets.all(SellOxSpacing.md),
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: SxLoadingMark(size: 40, showGlow: false)),
             ),
         ],
       ),

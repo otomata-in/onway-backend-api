@@ -24,6 +24,7 @@ import 'package:sellox/core/theme/sellox_typography.dart';
 import 'package:sellox/core/utils/english_text.dart';
 import 'package:sellox/core/utils/inr_formatter.dart';
 import 'package:sellox/core/utils/unit_pricing.dart';
+import 'package:sellox/core/widgets/sx_loading_mark.dart';
 import 'package:sellox/core/widgets/sx_offline_banner.dart';
 import 'package:sellox/core/widgets/sx_schema_form_field.dart';
 import 'package:sellox/core/widgets/sx_toast.dart';
@@ -824,7 +825,7 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
               ),
             Expanded(
               child: draft.isLoading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const Center(child: SxLoadingMark())
                   : SingleChildScrollView(
                       padding: const EdgeInsets.all(SellOxSpacing.md),
                       child: switch (draft.currentStep) {
@@ -1409,7 +1410,7 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
         if (schemaAsync != null) ...<Widget>[
           const SizedBox(height: SellOxSpacing.lg),
           schemaAsync.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => const Center(child: SxLoadingMark()),
             error: (_, __) => const SizedBox.shrink(),
             data: (schema) {
               final rawFields = schema.rawJson['fields'];

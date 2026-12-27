@@ -11,6 +11,7 @@ import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
 import 'package:sellox/core/utils/inr_formatter.dart';
 import 'package:sellox/core/widgets/sx_blurhash_image.dart';
+import 'package:sellox/core/widgets/sx_loading_mark.dart';
 import 'package:sellox/features/me/application/me_controller.dart';
 import 'package:sellox/features/me/data/me_repository.dart';
 import 'package:sellox/features/me/domain/me_models.dart';
@@ -148,7 +149,7 @@ class MyListingsScreen extends ConsumerWidget {
           // Tab content
           Expanded(
             child: listAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const Center(child: SxLoadingMark()),
               error: (_, __) => Center(
                 child: Padding(
                   padding: const EdgeInsets.all(SellOxSpacing.xl),
@@ -492,7 +493,7 @@ class MyListingsScreen extends ConsumerWidget {
                   convosAsync.when(
                     loading: () => const Padding(
                       padding: EdgeInsets.symmetric(vertical: SellOxSpacing.md),
-                      child: Center(child: CircularProgressIndicator()),
+                      child: Center(child: SxLoadingMark()),
                     ),
                     error: (_, __) => const SizedBox.shrink(),
                     data: (convos) {

@@ -17,6 +17,7 @@ import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
 import 'package:sellox/core/widgets/sx_listing_card.dart';
+import 'package:sellox/core/widgets/sx_loading_mark.dart';
 import 'package:sellox/core/widgets/sx_offline_banner.dart';
 import 'package:sellox/features/search/data/search_repository.dart';
 import 'package:sellox/features/search/domain/search_models.dart';
@@ -521,7 +522,7 @@ class _VisualImageSearchScreenState
                 if (_visualState.status == VisualSearchStatus.analyzing)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: SellOxSpacing.xl),
-                    child: Center(child: CircularProgressIndicator()),
+                    child: Center(child: SxLoadingMark()),
                   )
                 else if (_matches.isNotEmpty) ...<Widget>[
                   Text(
