@@ -24,6 +24,23 @@ export const MAP_CLUSTER_COUNT_THRESHOLD = 120 as const;
 export const MAP_PROMOTED_MAX_RATIO = 0.15 as const;
 export const MAP_PROMOTED_MAX_PINS = 30 as const;
 export const MAP_BOUNDARY_SIMPLIFY_TOLERANCE_DEG = 0.00003 as const;
+export const MAP_BOUNDARY_SIMPLIFY_MID_DEG = 0.000008 as const;
+export const MAP_BOUNDARY_SIMPLIFY_FINE_DEG = 0.000002 as const;
+
+/**
+ * Returns zoom-adaptive PostGIS topology-preserving simplification tolerance
+ * in degrees so small plots stay crisp at street zoom (z16–19) while staying
+ * lightweight at neighborhood zoom (z14–15).
+ */
+export function resolveBoundarySimplifyToleranceDeg(zoom: number): number {
+  if (zoom >= 18) {
+    return MAP_BOUNDARY_SIMPLIFY_FINE_DEG;
+  }
+  if (zoom >= 16) {
+    return MAP_BOUNDARY_SIMPLIFY_MID_DEG;
+  }
+  return MAP_BOUNDARY_SIMPLIFY_TOLERANCE_DEG;
+}
 
 export interface MapViewportQueryInput {
   readonly minLng: number;
@@ -210,11 +227,12 @@ async function fetchPinsByIds(
     return [];
   }
 
+  const simplifyTolerance = resolveBoundarySimplifyToleranceDeg(zoom);
   const boundaryExpr =
     zoom >= MAP_CLUSTER_ZOOM_THRESHOLD
       ? Prisma.sql`CASE
           WHEN l.location_precision = 'EXACT' AND l.boundary IS NOT NULL
-          THEN ST_AsGeoJSON(ST_SimplifyPreserveTopology(l.boundary::geometry, ${MAP_BOUNDARY_SIMPLIFY_TOLERANCE_DEG}::double precision), 6)
+          THEN ST_AsGeoJSON(ST_SimplifyPreserveTopology(l.boundary::geometry, ${simplifyTolerance}::double precision), 6)
           ELSE NULL
         END`
       : Prisma.sql`NULL::text`;
@@ -506,7 +524,7 @@ export async function queryMapViewport(
           THEN ST_AsGeoJSON(
             ST_SimplifyPreserveTopology(
               l.boundary::geometry,
-              ${MAP_BOUNDARY_SIMPLIFY_TOLERANCE_DEG}::double precision
+              ${resolveBoundarySimplifyToleranceDeg(input.zoom)}::double precision
             ),
             6
           )

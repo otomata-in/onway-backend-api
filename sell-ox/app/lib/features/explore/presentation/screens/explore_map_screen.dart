@@ -36,6 +36,7 @@ import 'package:sellox/features/explore/application/explore_map_controller.dart'
 import 'package:sellox/features/explore/application/explore_p2_controllers.dart';
 import 'package:sellox/features/explore/domain/discovery_filter_state.dart';
 import 'package:sellox/features/explore/domain/explore_p2_models.dart';
+import 'package:sellox/features/explore/domain/plot_boundary_geometry.dart';
 import 'package:sellox/features/explore/explore_p3_exports.dart';
 import 'package:sellox/features/explore/presentation/explore_strings.dart';
 import 'package:sellox/features/explore/presentation/widgets/p2_explore_overlays.dart';
@@ -65,6 +66,8 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
   LatLng? _spiderCenter;
   List<ListingCardDto> _spiderItems = const <ListingCardDto>[];
   String? _spiderClusterId;
+  final Map<String, GeoPolygon> _spiderBoundaryCache = <String, GeoPolygon>{};
+  final Set<String> _spiderBoundaryInFlight = <String>{};
 
   @override
   void initState() {
@@ -339,11 +342,13 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
       final fanZoom = mapState.zoom < 12 ? 12.5 : mapState.zoom.toDouble();
       _moveMapSafely(center, fanZoom);
       if (matched.length >= 2) {
+        final expanded = matched.take(10).toList(growable: false);
         setState(() {
           _spiderCenter = center;
-          _spiderItems = matched.take(10).toList(growable: false);
+          _spiderItems = expanded;
           _spiderClusterId = cluster.clusterId;
         });
+        _fetchSpiderBoundaries(expanded);
         return;
       }
       // If cluster items aren't in the current 20-card list, open a clean sheet or fetch zoomed bounds.
@@ -367,11 +372,13 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
             lng <= cluster.bounds.maxLng + pad;
       }).toList(growable: false);
       if (refreshedMatch.length >= 2) {
+        final expanded = refreshedMatch.take(10).toList(growable: false);
         setState(() {
           _spiderCenter = center;
-          _spiderItems = refreshedMatch.take(10).toList(growable: false);
+          _spiderItems = expanded;
           _spiderClusterId = cluster.clusterId;
         });
+        _fetchSpiderBoundaries(expanded);
       }
       return;
     }
@@ -691,36 +698,169 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
     );
   }
 
+  /// Loads exact plot polygons for spiderfied real-estate listings so expanded
+  /// cluster items render their plot boundaries just like normal map pins.
+  void _fetchSpiderBoundaries(List<ListingCardDto> items) {
+    final reItems = items
+        .where(
+          (item) => item.modeKey == ModeKey.realEstate && item.hasBoundary,
+        )
+        .toList(growable: false);
+    if (reItems.isEmpty) {
+      return;
+    }
+
+    final mapPins = ref.read(exploreMapControllerProvider).pins;
+    final pinsById = <String, MapPinDto>{
+      for (final pin in mapPins) pin.listingId: pin,
+    };
+
+    var updatedFromPins = false;
+    final toFetch = <String>[];
+    for (final item in reItems) {
+      if (_spiderBoundaryCache.containsKey(item.id)) {
+        continue;
+      }
+      final pin = pinsById[item.id];
+      if (pin != null &&
+          pin.locationPrecision == LocationPrecision.exact &&
+          pin.boundary != null &&
+          pin.boundary!.coordinates.isNotEmpty) {
+        _spiderBoundaryCache[item.id] = pin.boundary!;
+        updatedFromPins = true;
+        continue;
+      }
+      if (!_spiderBoundaryInFlight.contains(item.id)) {
+        toFetch.add(item.id);
+      }
+    }
+
+    if (updatedFromPins && mounted) {
+      setState(() {});
+    }
+
+    if (toFetch.isEmpty) {
+      return;
+    }
+
+    final dio = ref.read(apiDioProvider);
+    for (final listingId in toFetch) {
+      _spiderBoundaryInFlight.add(listingId);
+      unawaited(
+        dio
+            .get<Map<String, dynamic>>(Endpoints.listing(listingId))
+            .then((response) {
+          final body = response.data;
+          final data = body?['data'];
+          if (data is! Map<String, dynamic>) {
+            return;
+          }
+          // Strict privacy check: never display boundaries for APPROXIMATE listings.
+          if (data['locationPrecision'] != 'EXACT') {
+            return;
+          }
+          final rawBoundary = data['boundary'];
+          if (rawBoundary is! Map<String, dynamic>) {
+            return;
+          }
+          final parsed = GeoPolygon.fromJson(rawBoundary);
+          if (parsed.coordinates.isEmpty) {
+            return;
+          }
+          _spiderBoundaryCache[listingId] = parsed;
+          if (mounted && _spiderItems.any((item) => item.id == listingId)) {
+            setState(() {});
+          }
+        }).catchError((Object _) {
+          // Non-fatal: spiderfy pin remains usable without boundary outline.
+        }).whenComplete(() {
+          _spiderBoundaryInFlight.remove(listingId);
+        }),
+      );
+    }
+  }
+
   List<Polygon> _buildPlotPolygons(
     ExploreMapState mapState,
     SellOxModeThemeExtension ext,
-    int cameraZoom,
+    double cameraZoom,
   ) {
-    final exactPins = mapState.exactBoundaryPinsAt(cameraZoom);
-    if (exactPins.isEmpty) {
-      return const <Polygon>[];
-    }
-
+    final renderedIds = <String>{};
     final polygons = <Polygon>[];
-    for (final pin in exactPins) {
-      final ring = pin.boundary!.coordinates.first;
-      if (ring.length < 3) {
-        continue;
+
+    void addBoundaryPolygon({
+      required String listingId,
+      required GeoPolygon boundary,
+      required double effectiveZoom,
+    }) {
+      if (boundary.coordinates.isEmpty || !renderedIds.add(listingId)) {
+        return;
       }
-      final isSelected = pin.listingId == mapState.selectedListingId;
+      final unselectedStyle =
+          plotBoundaryStyleForZoom(effectiveZoom, isSelected: false);
+      if (!unselectedStyle.isVisible) {
+        return;
+      }
+      final selectedStyle =
+          plotBoundaryStyleForZoom(effectiveZoom, isSelected: true);
+      final outerRing = geoJsonRingToLatLng(boundary.coordinates.first);
+      if (outerRing.length < 3) {
+        return;
+      }
+      final holes = boundary.coordinates.length > 1
+          ? boundary.coordinates
+              .sublist(1)
+              .map(geoJsonRingToLatLng)
+              .where((ring) => ring.length >= 3)
+              .toList(growable: false)
+          : null;
+      final isSelected = listingId == mapState.selectedListingId;
+      final style = isSelected ? selectedStyle : unselectedStyle;
+      final baseBorder =
+          isSelected ? ext.ctaBg : const Color(0xFF059669);
+
       polygons.add(
         Polygon(
-          points: ring
-              .map((coord) => LatLng(coord[1], coord[0]))
-              .toList(growable: false),
-          color: const Color(0xFF059669)
-              .withValues(alpha: isSelected ? 0.30 : 0.18),
-          borderColor:
-              isSelected ? ext.ctaBg : const Color(0xFF059669),
-          borderStrokeWidth: isSelected ? 3.0 : 2.0,
+          points: outerRing,
+          holePointsList: holes,
+          color: const Color(0xFF059669).withValues(alpha: style.fillAlpha),
+          borderColor: baseBorder.withValues(alpha: style.opacity),
+          borderStrokeWidth: style.strokeWidth,
+          strokeCap: StrokeCap.round,
+          strokeJoin: StrokeJoin.round,
         ),
       );
     }
+
+    final exactPins = mapState.exactBoundaryPinsAt(cameraZoom);
+    for (final pin in exactPins) {
+      addBoundaryPolygon(
+        listingId: pin.listingId,
+        boundary: pin.boundary!,
+        effectiveZoom: cameraZoom,
+      );
+    }
+
+    // Expanded (spiderfied) cluster real-estate items also display their exact
+    // plot boundaries immediately so co-located properties stay visually clear.
+    if (_spiderCenter != null && _spiderItems.isNotEmpty) {
+      final spiderEffectiveZoom =
+          math.max(cameraZoom, kPlotBoundaryMinZoom + 0.7);
+      for (final item in _spiderItems) {
+        if (item.modeKey != ModeKey.realEstate || !item.hasBoundary) {
+          continue;
+        }
+        final cached = _spiderBoundaryCache[item.id];
+        if (cached != null) {
+          addBoundaryPolygon(
+            listingId: item.id,
+            boundary: cached,
+            effectiveZoom: spiderEffectiveZoom,
+          );
+        }
+      }
+    }
+
     return polygons;
   }
 
@@ -806,6 +946,16 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                   }
                   if (_spiderCenter != null) {
                     _clearSpiderfy();
+                    return;
+                  }
+                  // Tap directly inside an exact real-estate plot boundary to select it.
+                  final hitPlot = findPlotPinAtPoint(
+                    latLng,
+                    mapState.pins,
+                    _mapController.camera.zoom,
+                  );
+                  if (hitPlot != null) {
+                    _handlePinTap(hitPlot, mapState);
                   }
                 },
               ),
@@ -849,14 +999,14 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                       ),
                   ],
                 ),
-                // Read the live camera so every kind of zoom shows the plots.
+                // Read the live continuous camera zoom so boundaries scale & fade smoothly.
                 Builder(
                   builder: (mapContext) => PolygonLayer(
                     polygons: <Polygon>[
                       ..._buildPlotPolygons(
                         mapState,
                         ext,
-                        MapCamera.of(mapContext).zoom.round(),
+                        MapCamera.of(mapContext).zoom,
                       ),
                       if (lassoState.points.length >= 3)
                         Polygon(
@@ -913,26 +1063,86 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                     // fully visible and tappable when coordinates are close.
                     ...collisionResult.visiblePills.map((candidate) {
                       final pin = candidate.payload!;
-                      final liveZoom = MapCamera.of(mapContext).zoom.round();
+                      final liveZoom = MapCamera.of(mapContext).zoom;
                       final showHint = liveZoom >= 13;
                       final hint = showHint
                           ? SxPricePin.shortHintFromTitle(pin.title)
                           : null;
+                      final hasExactPlot = pin.modeKey == ModeKey.realEstate &&
+                          pin.locationPrecision == LocationPrecision.exact &&
+                          pin.boundary != null &&
+                          pin.boundary!.coordinates.isNotEmpty;
+                      final outerRing = hasExactPlot
+                          ? geoJsonRingToLatLng(pin.boundary!.coordinates.first)
+                          : const <LatLng>[];
+                      final holeRings = hasExactPlot &&
+                              pin.boundary!.coordinates.length > 1
+                          ? pin.boundary!.coordinates
+                              .sublist(1)
+                              .map(geoJsonRingToLatLng)
+                              .where((r) => r.length >= 3)
+                              .toList(growable: false)
+                          : const <List<LatLng>>[];
+                      final anchorPoint =
+                          liveZoom >= kPlotBoundaryMinZoom && outerRing.length >= 3
+                              ? computePolygonCentroid(outerRing)
+                              : candidate.position;
+                      final areaCents = liveZoom >= kPlotAreaLabelMinZoom &&
+                              outerRing.length >= 3
+                          ? estimatePolygonAreaCents(outerRing, holes: holeRings)
+                          : 0.0;
+                      final showAreaBadge = areaCents >= 0.25;
                       return Marker(
-                        point: candidate.position,
+                        point: anchorPoint,
                         width: hint != null ? 124 : 112,
-                        height: hint != null ? 58 : 52,
-                        // Sit above the point so the price tag does not cover the plot outline.
-                        alignment: liveZoom >= 15 && pin.boundary != null
+                        height: (hint != null ? 58 : 52) +
+                            (showAreaBadge ? 18 : 0),
+                        // Sit above the centroid so the price tag never hides the plot shape.
+                        alignment: liveZoom >= 15 && hasExactPlot
                             ? Alignment.topCenter
                             : Alignment.center,
-                        child: SxPricePin.fromDto(
-                          pin,
-                          itemHint: hint,
-                          isSelected:
-                              pin.listingId == mapState.selectedListingId,
-                          locale: locale,
-                          onTap: () => _handlePinTap(pin, mapState),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            SxPricePin.fromDto(
+                              pin,
+                              itemHint: hint,
+                              isSelected:
+                                  pin.listingId == mapState.selectedListingId,
+                              locale: locale,
+                              onTap: () => _handlePinTap(pin, mapState),
+                            ),
+                            if (showAreaBadge)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF065F46)
+                                        .withValues(alpha: 0.92),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 1,
+                                    ),
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 1.5,
+                                    ),
+                                    child: Text(
+                                      formatCompactPlotArea(areaCents),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w700,
+                                        height: 1.1,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       );
                     }),

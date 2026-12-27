@@ -10,6 +10,7 @@ import 'package:sellox/features/explore/application/discovery_filter_provider.da
 import 'package:sellox/features/explore/data/explore_repository.dart';
 import 'package:sellox/features/explore/domain/discovery_filter_state.dart';
 import 'package:sellox/features/explore/domain/explore_models.dart';
+import 'package:sellox/features/explore/domain/plot_boundary_geometry.dart';
 
 const Object _kUnset = Object();
 
@@ -91,12 +92,13 @@ class ExploreMapState {
     return -1;
   }
 
-  /// Real-estate `EXACT` plot polygons visible strictly at `zoom >= 15` (`00 D-26`, `08 §5.4 #4`).
-  List<MapPinDto> get visibleExactBoundaryPins => exactBoundaryPinsAt(zoom);
+  /// Real-estate `EXACT` plot polygons visible starting at `zoom >= 14` (`00 D-26`, `08 §5.4 #4`).
+  List<MapPinDto> get visibleExactBoundaryPins =>
+      exactBoundaryPinsAt(zoom.toDouble());
 
-  /// Same rule for the live camera zoom, which can be ahead of [zoom].
-  List<MapPinDto> exactBoundaryPinsAt(int cameraZoom) {
-    if (cameraZoom < 15) {
+  /// Same rule for the live continuous camera zoom, which can be ahead of [zoom].
+  List<MapPinDto> exactBoundaryPinsAt(num cameraZoom) {
+    if (cameraZoom < kPlotBoundaryMinZoom) {
       return const <MapPinDto>[];
     }
     return pins
