@@ -206,7 +206,10 @@ function mapApiListingToMcpRecord(rawInput: unknown): McpRawListingRecord {
   const listingType: 'SALE' | 'RENT' | 'GIVEAWAY' =
     rawListingType === 'RENT' || rawListingType === 'GIVEAWAY' ? rawListingType : 'SALE';
 
-  const rawVerdict = asString(raw.fairPriceVerdict ?? asRecord(raw.fairPriceBand).verdict, 'UNKNOWN').toUpperCase();
+  const rawVerdict = asString(
+    raw.fairPriceVerdict ?? raw.priceVerdict ?? asRecord(raw.fairPriceBand).verdict,
+    'UNKNOWN',
+  ).toUpperCase();
   const fairPriceVerdict: 'GOOD' | 'FAIR' | 'HIGH' | 'UNKNOWN' =
     rawVerdict === 'GOOD' || rawVerdict === 'FAIR' || rawVerdict === 'HIGH'
       ? rawVerdict
@@ -272,7 +275,7 @@ function mapApiListingToMcpRecord(rawInput: unknown): McpRawListingRecord {
       : null;
 
   return {
-    id: asString(raw.id),
+    id: asString(raw.id ?? raw.listingId),
     publicCode: asString(raw.publicCode, asString(raw.id).slice(0, 8)),
     sellerId: asString(raw.sellerId ?? sellerRaw.id),
     modeKey: asString(raw.modeKey, 'all'),

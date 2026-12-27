@@ -3238,6 +3238,9 @@
       },
       "CreateListingDraftBody": {
         "properties": {
+          "anchorLocation": {
+            "$ref": "#/components/schemas/GeoPoint"
+          },
           "attributes": {
             "additionalProperties": {},
             "default": {},
@@ -3344,6 +3347,11 @@
           },
           "priceInr": {
             "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "privacyRadiusM": {
+            "maximum": 3000,
             "minimum": 0,
             "type": "integer"
           },
@@ -12773,6 +12781,9 @@
       },
       "UpdateListingBody": {
         "properties": {
+          "anchorLocation": {
+            "$ref": "#/components/schemas/GeoPoint"
+          },
           "attributes": {
             "additionalProperties": {},
             "type": "object"
@@ -12869,6 +12880,11 @@
           },
           "priceInr": {
             "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "privacyRadiusM": {
+            "maximum": 3000,
             "minimum": 0,
             "type": "integer"
           },
