@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:sellox/core/api/generated/enums.dart';
+import 'package:sellox/core/api/generated/models.dart';
+import 'package:sellox/features/explore/application/explore_map_controller.dart';
 import 'package:sellox/features/explore/domain/plot_boundary_geometry.dart';
 
 void main() {
@@ -105,6 +108,88 @@ void main() {
       ];
       final cents = estimatePolygonAreaCents(square);
       expect(cents, closeTo(9.9, 0.3));
+    });
+  });
+
+  group('shouldAutoFetchPlotBoundaries', () {
+    MapPinDto makePlotPin({GeoPolygon? boundary}) => MapPinDto(
+          listingId: 'plot-1',
+          publicCode: 'SX-PLOT01',
+          publicLocation: const GeoPoint(lat: 8.5, lng: 76.9),
+          locationPrecision: LocationPrecision.exact,
+          priceInr: 4500000,
+          shortPrice: '₹45L',
+          modeKey: ModeKey.realEstate,
+          categoryKey: 'real_estate.plots',
+          listingType: ListingType.sale,
+          priceVerdict: PriceVerdict.fair,
+          isPromoted: false,
+          hasBoundary: true,
+          boundary: boundary,
+        );
+
+    const samplePoly = GeoPolygon(
+      type: GeoPolygonType.polygon,
+      coordinates: <List<List<double>>>[
+        <List<double>>[
+          <double>[76.9, 8.5],
+          <double>[76.9002, 8.5],
+          <double>[76.9002, 8.5002],
+          <double>[76.9, 8.5002],
+          <double>[76.9, 8.5],
+        ],
+      ],
+    );
+
+    test('returns false below boundary zoom threshold (z14)', () {
+      expect(
+        shouldAutoFetchPlotBoundaries(
+          nextZoom: 13,
+          lastFetchedZoom: 10,
+          pins: <MapPinDto>[makePlotPin()],
+        ),
+        isFalse,
+      );
+    });
+
+    test('triggers auto-fetch when zooming past z14 with unloaded boundary', () {
+      expect(
+        shouldAutoFetchPlotBoundaries(
+          nextZoom: 15,
+          lastFetchedZoom: 11,
+          pins: <MapPinDto>[makePlotPin()],
+        ),
+        isTrue,
+      );
+    });
+
+    test('triggers auto-fetch when upgrading PostGIS precision tier (z14->z16, z16->z18)', () {
+      final loaded = <MapPinDto>[makePlotPin(boundary: samplePoly)];
+      expect(
+        shouldAutoFetchPlotBoundaries(
+          nextZoom: 16,
+          lastFetchedZoom: 14,
+          pins: loaded,
+        ),
+        isTrue,
+      );
+      expect(
+        shouldAutoFetchPlotBoundaries(
+          nextZoom: 18,
+          lastFetchedZoom: 16,
+          pins: loaded,
+        ),
+        isTrue,
+      );
+      // Same tier with already-loaded boundary does not redundantly refetch on pan.
+      expect(
+        shouldAutoFetchPlotBoundaries(
+          nextZoom: 15,
+          lastFetchedZoom: 15,
+          pins: loaded,
+        ),
+        isFalse,
+      );
     });
   });
 }

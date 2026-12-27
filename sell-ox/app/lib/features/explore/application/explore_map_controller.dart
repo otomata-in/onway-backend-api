@@ -168,6 +168,7 @@ class ExploreMapController extends Notifier<ExploreMapState> {
   int _fetchGeneration = 0;
   GeoBoundsDto? _pendingCameraBounds;
   int _pendingCameraZoom = 14;
+  int? _lastFetchedZoom;
   bool _disposed = false;
 
   @override
@@ -231,6 +232,7 @@ class ExploreMapController extends Notifier<ExploreMapState> {
       return;
     }
     if (state.pins.isEmpty && state.clusters.isEmpty) {
+      _lastFetchedZoom = snapshot.viewport.zoom;
       state = state.copyWith(
         clusters: snapshot.viewport.clusters,
         pins: snapshot.viewport.pins,
@@ -269,7 +271,12 @@ class ExploreMapController extends Notifier<ExploreMapState> {
       if (_disposed) {
         return;
       }
-      if (autoFetch || state.lastFetchedBounds == null) {
+      final needsBoundaryRefresh = shouldAutoFetchPlotBoundaries(
+        nextZoom: zoom,
+        lastFetchedZoom: _lastFetchedZoom,
+        pins: state.pins,
+      );
+      if (autoFetch || state.lastFetchedBounds == null || needsBoundaryRefresh) {
         unawaited(fetchViewport(bounds: bounds, zoom: zoom));
       } else {
         state = state.copyWith(
@@ -347,6 +354,7 @@ class ExploreMapController extends Notifier<ExploreMapState> {
       // Enforce client-side promoted pin safety cap (`<= 30`, `AGENTS.md §4`).
       final cappedPins = _enforcePromotedCap(viewport.pins);
       final nowUtc = DateTime.now().toUtc();
+      _lastFetchedZoom = viewport.zoom;
 
       state = state.copyWith(
         clusters: viewport.clusters,
@@ -517,6 +525,53 @@ class ExploreMapController extends Notifier<ExploreMapState> {
     }
     _activeCancelToken = null;
   }
+}
+
+/// Returns `true` when zooming into `zoom >= kPlotBoundaryMinZoom` (14) should
+/// automatically refresh the viewport so real-estate plot boundaries load
+/// dynamically without requiring a manual "Search this area" tap.
+bool shouldAutoFetchPlotBoundaries({
+  required int nextZoom,
+  required int? lastFetchedZoom,
+  required List<MapPinDto> pins,
+}) {
+  if (nextZoom < kPlotBoundaryMinZoom) {
+    return false;
+  }
+
+  final hasUnloadedPlotBoundary = pins.any(
+    (pin) =>
+        pin.modeKey == ModeKey.realEstate &&
+        pin.hasBoundary &&
+        pin.locationPrecision == LocationPrecision.exact &&
+        (pin.boundary == null || pin.boundary!.coordinates.isEmpty),
+  );
+  if (hasUnloadedPlotBoundary) {
+    return true;
+  }
+
+  // Crossed upward from zoomed-out (< 14) into plot-boundary zoom (>= 14).
+  if (lastFetchedZoom != null && lastFetchedZoom < kPlotBoundaryMinZoom) {
+    return true;
+  }
+
+  // Upgraded into a sharper PostGIS boundary simplification tier (z16 / z18)
+  // while exact real-estate plot boundaries are present.
+  final hasAnyExactPlot = pins.any(
+    (pin) =>
+        pin.modeKey == ModeKey.realEstate &&
+        pin.hasBoundary &&
+        pin.locationPrecision == LocationPrecision.exact,
+  );
+  if (hasAnyExactPlot && lastFetchedZoom != null) {
+    if (lastFetchedZoom < 16 && nextZoom >= 16) {
+      return true;
+    }
+    if (lastFetchedZoom < 18 && nextZoom >= 18) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /// Canonical Riverpod provider for `ExploreMapScreen`.
