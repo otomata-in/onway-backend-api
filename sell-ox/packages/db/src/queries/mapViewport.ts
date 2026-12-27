@@ -19,7 +19,8 @@ import {
 } from './types.js';
 
 export const MAP_HARD_MAX_BUDGET = 200 as const;
-export const MAP_CLUSTER_ZOOM_THRESHOLD = 14 as const;
+export const MAP_BOUNDARY_ZOOM_THRESHOLD = 14 as const;
+export const MAP_CLUSTER_ZOOM_THRESHOLD = 12 as const;
 export const MAP_CLUSTER_COUNT_THRESHOLD = 120 as const;
 export const MAP_PROMOTED_MAX_RATIO = 0.15 as const;
 export const MAP_PROMOTED_MAX_PINS = 30 as const;
@@ -155,7 +156,7 @@ function mapRawPinsWithPromotedCap(
     }
 
     const allowSimplifiedBoundary =
-      zoom >= MAP_CLUSTER_ZOOM_THRESHOLD && row.location_precision === 'EXACT';
+      zoom >= MAP_BOUNDARY_ZOOM_THRESHOLD && row.location_precision === 'EXACT';
 
     return {
       listingId: row.id,
@@ -229,7 +230,7 @@ async function fetchPinsByIds(
 
   const simplifyTolerance = resolveBoundarySimplifyToleranceDeg(zoom);
   const boundaryExpr =
-    zoom >= MAP_CLUSTER_ZOOM_THRESHOLD
+    zoom >= MAP_BOUNDARY_ZOOM_THRESHOLD
       ? Prisma.sql`CASE
           WHEN l.location_precision = 'EXACT' AND l.boundary IS NOT NULL
           THEN ST_AsGeoJSON(ST_SimplifyPreserveTopology(l.boundary::geometry, ${simplifyTolerance}::double precision), 6)
@@ -311,6 +312,7 @@ async function runViewportClusteringQuery(
           WITH filtered AS (
             SELECT
               l.id,
+              l.seller_id,
               l.price_inr,
               l.public_lat,
               l.public_lng,
@@ -331,14 +333,14 @@ async function runViewportClusteringQuery(
           labeled AS (
             SELECT
               f.*,
-              ST_ClusterDBSCAN(f.geom, eps := ${gridDeg}::double precision, minpoints := 2) OVER () AS cid
+              ST_ClusterDBSCAN(f.geom, eps := ${gridDeg}::double precision, minpoints := 2) OVER (PARTITION BY f.seller_id) AS cid
             FROM filtered f
           ),
           bucketed AS (
             SELECT
               l.*,
               CASE
-                WHEN l.cid IS NOT NULL THEN 'dbscan_' || l.cid::text
+                WHEN l.cid IS NOT NULL THEN 'dbscan_' || l.seller_id::text || '_' || l.cid::text
                 ELSE 'single_' || l.id::text
               END AS bucket_key
             FROM labeled l
@@ -349,7 +351,7 @@ async function runViewportClusteringQuery(
             ST_X(ST_Centroid(ST_Collect(b.geom)))::double precision AS lng,
             COUNT(*)::int AS count,
             MIN(b.price_inr)::int AS min_price_inr,
-            PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY b.price_inr)::int AS median_price_inr,
+            ${medianExpr.strings[0]?.includes('AVG') ? Prisma.sql`ROUND(AVG(b.price_inr))::int` : Prisma.sql`PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY b.price_inr)::int`} AS median_price_inr,
             MAX(b.price_inr)::int AS max_price_inr,
             MIN(b.public_lat)::double precision AS min_lat,
             MIN(b.public_lng)::double precision AS min_lng,
@@ -367,6 +369,7 @@ async function runViewportClusteringQuery(
           WITH filtered AS (
             SELECT
               l.id,
+              l.seller_id,
               l.price_inr,
               l.public_lat,
               l.public_lng,
@@ -392,7 +395,9 @@ async function runViewportClusteringQuery(
           SELECT
             ROUND((ST_X(f.snapped) / ${gridDeg}::double precision))::bigint::text
               || '_'
-              || ROUND((ST_Y(f.snapped) / ${gridDeg}::double precision))::bigint::text AS bucket_key,
+              || ROUND((ST_Y(f.snapped) / ${gridDeg}::double precision))::bigint::text
+              || '_'
+              || LEFT(f.seller_id::text, 8) AS bucket_key,
             ST_Y(ST_Centroid(ST_Collect(f.geom)))::double precision AS lat,
             ST_X(ST_Centroid(ST_Collect(f.geom)))::double precision AS lng,
             COUNT(*)::int AS count,
@@ -407,7 +412,7 @@ async function runViewportClusteringQuery(
             CASE WHEN COUNT(*) = 1 THEN (ARRAY_AGG(f.id))[1]::text ELSE NULL END AS singleton_id
           FROM filtered f
           CROSS JOIN totals t
-          GROUP BY f.snapped, t.total_in_viewport
+          GROUP BY f.snapped, f.seller_id, t.total_in_viewport
           ORDER BY count DESC, bucket_key ASC
           LIMIT ${budget}
         `);

@@ -17,6 +17,7 @@ import 'package:sellox/core/config/bootstrap_provider.dart';
 import 'package:sellox/core/location/cached_tile_provider.dart';
 import 'package:sellox/core/location/indian_states.dart';
 import 'package:sellox/core/location/location_service.dart';
+import 'package:sellox/core/location/map_pin_callout_layout.dart';
 import 'package:sellox/core/location/pin_collision_filter.dart';
 import 'package:sellox/core/mode/active_mode_provider.dart';
 import 'package:sellox/core/mode/mode_config_provider.dart';
@@ -865,6 +866,48 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
     return polygons;
   }
 
+  List<PlacedMapPin<MapPinDto>> _layoutPinsForZoom(
+    ExploreMapState mapState,
+    double liveZoom,
+  ) {
+    final showHint = liveZoom >= 13.0;
+    final candidates = mapState.pins.map((pin) {
+      final hasExactPlot = pin.modeKey == ModeKey.realEstate &&
+          pin.locationPrecision == LocationPrecision.exact &&
+          pin.boundary != null &&
+          pin.boundary!.coordinates.isNotEmpty;
+      final outerRing = hasExactPlot
+          ? geoJsonRingToLatLng(pin.boundary!.coordinates.first)
+          : const <LatLng>[];
+      final anchor =
+          liveZoom >= kPlotBoundaryMinZoom && outerRing.length >= 3
+              ? computePolygonCentroid(outerRing)
+              : LatLng(pin.publicLocation.lat, pin.publicLocation.lng);
+      final hint =
+          showHint ? SxPricePin.shortHintFromTitle(pin.title) : null;
+      return MapPinCandidate<MapPinDto>(
+        id: pin.listingId,
+        position: anchor,
+        isSelected: pin.listingId == mapState.selectedListingId,
+        isPromoted: pin.isPromoted,
+        widthPx: hint != null ? 124.0 : 112.0,
+        heightPx: hint != null ? 58.0 : 52.0,
+        verdictRank: switch (pin.priceVerdict) {
+          PriceVerdict.good => PinVerdictRank.good,
+          PriceVerdict.fair => PinVerdictRank.fair,
+          PriceVerdict.high => PinVerdictRank.high,
+          PriceVerdict.unknown => PinVerdictRank.unknown,
+        },
+        payload: pin,
+      );
+    }).toList(growable: false);
+
+    return MapPinCalloutLayout.layout<MapPinDto>(
+      candidates: candidates,
+      zoom: liveZoom,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
@@ -890,27 +933,6 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
     final subCategories = isAllMode
         ? const <CategorySummary>[]
         : catalog.categoriesForMode(filter.mode.wireKey);
-
-    final collisionResult = PinCollisionFilter.filter<MapPinDto>(
-      candidates: mapState.pins
-          .map(
-            (pin) => MapPinCandidate<MapPinDto>(
-              id: pin.listingId,
-              position: LatLng(pin.publicLocation.lat, pin.publicLocation.lng),
-              isSelected: pin.listingId == mapState.selectedListingId,
-              isPromoted: pin.isPromoted,
-              verdictRank: switch (pin.priceVerdict) {
-                PriceVerdict.good => PinVerdictRank.good,
-                PriceVerdict.fair => PinVerdictRank.fair,
-                PriceVerdict.high => PinVerdictRank.high,
-                PriceVerdict.unknown => PinVerdictRank.unknown,
-              },
-              payload: pin,
-            ),
-          )
-          .toList(growable: false),
-      zoom: mapState.zoom.toDouble(),
-    );
 
     final selectedPin = mapState.selectedPin;
     final showPrivacyCircle = selectedPin != null &&
@@ -1031,150 +1053,235 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                       ),
                     ],
                   ),
+                // Pointer leader lines connecting displaced non-overlapping pins back
+                // to their exact geographic location when zoomed out.
                 Builder(
-                  builder: (mapContext) => MarkerLayer(
-                  markers: <Marker>[
-                    if (_userGpsPosition != null)
-                      Marker(
-                        point: _userGpsPosition!,
-                        width: 24,
-                        height: 24,
-                        child: IgnorePointer(
-                          child: DecoratedBox(
-                            key: const ValueKey<String>('explore_user_gps_dot'),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF2563EB),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: Colors.white,
-                                width: 3,
-                              ),
-                              boxShadow: const <BoxShadow>[
-                                BoxShadow(
-                                  color: Color(0x44000000),
-                                  blurRadius: 6,
-                                  offset: Offset(0, 2),
+                  builder: (mapContext) {
+                    final liveZoom = MapCamera.of(mapContext).zoom;
+                    final placedPins = _layoutPinsForZoom(mapState, liveZoom);
+                    final displaced = placedPins
+                        .where((p) => p.isDisplaced)
+                        .toList(growable: false);
+                    if (displaced.isEmpty) {
+                      return const SizedBox.shrink();
+                    }
+                    return PolylineLayer(
+                      polylines: <Polyline>[
+                        for (final p in displaced)
+                          Polyline(
+                            points: <LatLng>[
+                              p.anchorPosition,
+                              p.displayPosition,
+                            ],
+                            color: p.candidate.isSelected
+                                ? ext.ctaBg
+                                : ext.primary.withValues(alpha: 0.78),
+                            strokeWidth: p.candidate.isSelected ? 2.2 : 1.5,
+                          ),
+                      ],
+                    );
+                  },
+                ),
+                Builder(
+                  builder: (mapContext) {
+                    final liveZoom = MapCamera.of(mapContext).zoom;
+                    final placedPins = _layoutPinsForZoom(mapState, liveZoom);
+                    final showHint = liveZoom >= 13.0;
+                    // Draw selected pin last so it stays on top of neighboring pills.
+                    final orderedPins = <PlacedMapPin<MapPinDto>>[
+                      ...placedPins.where((p) => !p.candidate.isSelected),
+                      ...placedPins.where((p) => p.candidate.isSelected),
+                    ];
+                    return MarkerLayer(
+                      markers: <Marker>[
+                        if (_userGpsPosition != null)
+                          Marker(
+                            point: _userGpsPosition!,
+                            width: 24,
+                            height: 24,
+                            child: IgnorePointer(
+                              child: DecoratedBox(
+                                key: const ValueKey<String>(
+                                  'explore_user_gps_dot',
                                 ),
-                              ],
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF2563EB),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 3,
+                                  ),
+                                  boxShadow: const <BoxShadow>[
+                                    BoxShadow(
+                                      color: Color(0x44000000),
+                                      blurRadius: 6,
+                                      offset: Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
-                        ),
-                      ),
-                    // Single pins render below cluster bubbles so clusters stay
-                    // fully visible and tappable when coordinates are close.
-                    ...collisionResult.visiblePills.map((candidate) {
-                      final pin = candidate.payload!;
-                      final liveZoom = MapCamera.of(mapContext).zoom;
-                      final showHint = liveZoom >= 13;
-                      final hint = showHint
-                          ? SxPricePin.shortHintFromTitle(pin.title)
-                          : null;
-                      final hasExactPlot = pin.modeKey == ModeKey.realEstate &&
-                          pin.locationPrecision == LocationPrecision.exact &&
-                          pin.boundary != null &&
-                          pin.boundary!.coordinates.isNotEmpty;
-                      final outerRing = hasExactPlot
-                          ? geoJsonRingToLatLng(pin.boundary!.coordinates.first)
-                          : const <LatLng>[];
-                      final holeRings = hasExactPlot &&
-                              pin.boundary!.coordinates.length > 1
-                          ? pin.boundary!.coordinates
-                              .sublist(1)
-                              .map(geoJsonRingToLatLng)
-                              .where((r) => r.length >= 3)
-                              .toList(growable: false)
-                          : const <List<LatLng>>[];
-                      final anchorPoint =
-                          liveZoom >= kPlotBoundaryMinZoom && outerRing.length >= 3
-                              ? computePolygonCentroid(outerRing)
-                              : candidate.position;
-                      final areaCents = liveZoom >= kPlotAreaLabelMinZoom &&
-                              outerRing.length >= 3
-                          ? estimatePolygonAreaCents(outerRing, holes: holeRings)
-                          : 0.0;
-                      final showAreaBadge = areaCents >= 0.25;
-                      return Marker(
-                        point: anchorPoint,
-                        width: hint != null ? 124 : 112,
-                        height: (hint != null ? 58 : 52) +
-                            (showAreaBadge ? 18 : 0),
-                        // Sit above the centroid so the price tag never hides the plot shape.
-                        alignment: liveZoom >= 15 && hasExactPlot
-                            ? Alignment.topCenter
-                            : Alignment.center,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            SxPricePin.fromDto(
-                              pin,
-                              itemHint: hint,
-                              isSelected:
-                                  pin.listingId == mapState.selectedListingId,
-                              locale: locale,
-                              onTap: () => _handlePinTap(pin, mapState),
-                            ),
-                            if (showAreaBadge)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 2),
+                        // Exact-location anchor dots for displaced callout pins.
+                        for (final placed in orderedPins)
+                          if (placed.isDisplaced)
+                            Marker(
+                              point: placed.anchorPosition,
+                              width: 10,
+                              height: 10,
+                              child: IgnorePointer(
                                 child: DecoratedBox(
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF065F46)
-                                        .withValues(alpha: 0.92),
-                                    borderRadius: BorderRadius.circular(8),
+                                    color: placed.candidate.isSelected
+                                        ? ext.ctaBg
+                                        : ext.primary,
+                                    shape: BoxShape.circle,
                                     border: Border.all(
                                       color: Colors.white,
-                                      width: 1,
-                                    ),
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 1.5,
-                                    ),
-                                    child: Text(
-                                      formatCompactPlotArea(areaCents),
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 9.5,
-                                        fontWeight: FontWeight.w700,
-                                        height: 1.1,
-                                      ),
+                                      width: 1.6,
                                     ),
                                   ),
                                 ),
                               ),
-                          ],
-                        ),
-                      );
-                    }),
-                    ...mapState.clusters.map(
-                      (cluster) {
-                        String? label;
-                        final minP = cluster.minPriceInr;
-                        final medP = cluster.medianPriceInr;
-                        if (minP != null && minP > 0) {
-                          label = InrFormatter.formatCompact(minP, locale: locale);
-                        } else if (medP != null && medP > 0) {
-                          label = InrFormatter.formatCompact(medP, locale: locale);
-                        } else if (minP == 0) {
-                          label = isMl ? 'സൗജന്യം' : 'Free';
-                        }
-                        return Marker(
-                          point: LatLng(cluster.point.lat, cluster.point.lng),
-                          width: 76,
-                          height: 56,
-                          child: SxClusterMarker(
-                            count: cluster.count,
-                            minPriceLabel: label,
-                            onTap: () => unawaited(
-                              _handleClusterTap(cluster, mapState),
                             ),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
+                        // Non-overlapping, dynamically zoom-scaled single pins.
+                        ...orderedPins.map((placed) {
+                          final pin = placed.candidate.payload!;
+                          final hint = showHint
+                              ? SxPricePin.shortHintFromTitle(pin.title)
+                              : null;
+                          final hasExactPlot =
+                              pin.modeKey == ModeKey.realEstate &&
+                                  pin.locationPrecision ==
+                                      LocationPrecision.exact &&
+                                  pin.boundary != null &&
+                                  pin.boundary!.coordinates.isNotEmpty;
+                          final outerRing = hasExactPlot
+                              ? geoJsonRingToLatLng(
+                                  pin.boundary!.coordinates.first,
+                                )
+                              : const <LatLng>[];
+                          final holeRings = hasExactPlot &&
+                                  pin.boundary!.coordinates.length > 1
+                              ? pin.boundary!.coordinates
+                                  .sublist(1)
+                                  .map(geoJsonRingToLatLng)
+                                  .where((r) => r.length >= 3)
+                                  .toList(growable: false)
+                              : const <List<LatLng>>[];
+                          final areaCents = liveZoom >= kPlotAreaLabelMinZoom &&
+                                  outerRing.length >= 3
+                              ? estimatePolygonAreaCents(
+                                  outerRing,
+                                  holes: holeRings,
+                                )
+                              : 0.0;
+                          final showAreaBadge = areaCents >= 0.25;
+                          final baseWidth = hint != null ? 124.0 : 112.0;
+                          final baseHeight = (hint != null ? 58.0 : 52.0) +
+                              (showAreaBadge ? 18.0 : 0.0);
+                          return Marker(
+                            point: placed.displayPosition,
+                            width: baseWidth,
+                            height: baseHeight,
+                            // Sit above the centroid when not displaced so the plot stays clear.
+                            alignment: !placed.isDisplaced &&
+                                    liveZoom >= 15 &&
+                                    hasExactPlot
+                                ? Alignment.topCenter
+                                : Alignment.center,
+                            child: Transform.scale(
+                              scale: placed.scale,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  SxPricePin.fromDto(
+                                    pin,
+                                    itemHint: hint,
+                                    isSelected: pin.listingId ==
+                                        mapState.selectedListingId,
+                                    locale: locale,
+                                    onTap: () => _handlePinTap(pin, mapState),
+                                  ),
+                                  if (showAreaBadge)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 2),
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF065F46)
+                                              .withValues(alpha: 0.92),
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: Colors.white,
+                                            width: 1,
+                                          ),
+                                        ),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                            vertical: 1.5,
+                                          ),
+                                          child: Text(
+                                            formatCompactPlotArea(areaCents),
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 9.5,
+                                              fontWeight: FontWeight.w700,
+                                              height: 1.1,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }),
+                        ...mapState.clusters.map(
+                          (cluster) {
+                            String? label;
+                            final minP = cluster.minPriceInr;
+                            final medP = cluster.medianPriceInr;
+                            if (minP != null && minP > 0) {
+                              label = InrFormatter.formatCompact(
+                                minP,
+                                locale: locale,
+                              );
+                            } else if (medP != null && medP > 0) {
+                              label = InrFormatter.formatCompact(
+                                medP,
+                                locale: locale,
+                              );
+                            } else if (minP == 0) {
+                              label = isMl ? 'സൗജന്യം' : 'Free';
+                            }
+                            return Marker(
+                              point: LatLng(
+                                cluster.point.lat,
+                                cluster.point.lng,
+                              ),
+                              width: 76,
+                              height: 56,
+                              child: Transform.scale(
+                                scale: MapPinCalloutLayout.pinScaleForZoom(
+                                  liveZoom,
+                                ),
+                                child: SxClusterMarker(
+                                  count: cluster.count,
+                                  minPriceLabel: label,
+                                  onTap: () => unawaited(
+                                    _handleClusterTap(cluster, mapState),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    );
+                  },
                 ),
                 Positioned(
                   left: SellOxSpacing.sm,
