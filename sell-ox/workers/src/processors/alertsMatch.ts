@@ -3,12 +3,14 @@ import {
   type AlertsMatchJobPayload,
   AlertsMatchJobPayloadSchema,
   type NotificationPushJobPayload,
+  RT_SERVER_EVENTS,
 } from '@sellox/contracts/core';
 import {
   type DbQueryExecutor,
   type SavedSearchAlertMatchRow,
   matchSavedSearchesForListing,
 } from '@sellox/db';
+import type { RealtimeSocketEmitter } from '../lib/socket-emitter.js';
 
 export interface AlertsMatchListingSnapshot {
   readonly id: string;
@@ -51,6 +53,7 @@ export interface AlertsMatchRepository {
 export interface AlertsMatchDeps {
   readonly repo: AlertsMatchRepository;
   readonly enqueuePush: (payload: NotificationPushJobPayload) => Promise<void>;
+  readonly socketEmitter?: RealtimeSocketEmitter;
   readonly logger?: Logger;
   readonly now?: () => Date;
 }
@@ -210,6 +213,19 @@ export async function processAlertsMatchJob(
       },
     });
     notificationsCreated += 1;
+
+    if (deps.socketEmitter) {
+      deps.socketEmitter.emitToUser(match.userId, RT_SERVER_EVENTS.NOTIFICATION_NEW, {
+        notification: {
+          id: created.id,
+          type: matchReason,
+          title: notifTitle,
+          body: notifBody,
+          deepLink,
+          createdAt: now.toISOString(),
+        },
+      });
+    }
 
     if (match.pushEnabled) {
       await deps.enqueuePush({

@@ -88,6 +88,8 @@ const adminRoutes: FastifyPluginAsync<AdminRoutesOptions> = async (
     prisma: app.prisma,
     moderationService: domainModerationService,
     redis: app.redis,
+    ...(app.realtimeBroadcaster ? { broadcaster: app.realtimeBroadcaster } : {}),
+    ...(app.queues ? { queues: app.queues } : {}),
     ...(opts.now !== undefined ? { now: opts.now } : {}),
   });
 

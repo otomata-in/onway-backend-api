@@ -304,7 +304,17 @@ export function createProductionAlertsDigestRepository(
       });
     },
 
-    createDigestNotification({ userId, title, body, deepLink, dataJson }) {
+    createDigestNotification({
+      userId,
+      title,
+      body,
+      titleEn,
+      titleMl,
+      bodyEn,
+      bodyMl,
+      deepLink,
+      dataJson,
+    }) {
       const frequency = dataJson.frequency === 'WEEKLY' ? 'WEEKLY' : 'DAILY';
       const dateTag = typeof dataJson.dateTag === 'string' ? dataJson.dateTag : '';
       const dedupKey = dateTag ? `alerts_digest:${frequency.toLowerCase()}:${dateTag}` : null;
@@ -313,10 +323,10 @@ export function createProductionAlertsDigestRepository(
         data: {
           userId,
           type: 'SYSTEM',
-          titleEn: title,
-          titleMl: title,
-          bodyEn: body,
-          bodyMl: body,
+          titleEn: titleEn ?? title,
+          titleMl: titleMl ?? title,
+          bodyEn: bodyEn ?? body,
+          bodyMl: bodyMl ?? body,
           deepLink,
           ...(dedupKey ? { dedupKey } : {}),
           dataJson: dataJson as Prisma.InputJsonValue,
@@ -601,6 +611,20 @@ export function createProductionNotificationsPushRepository(
         where: { id: { in: [...tokenIds] } },
       });
       return deleted.count;
+    },
+
+    async markNotificationPushSent(notificationId, sentAt) {
+      if (typeof prisma.notification?.updateMany !== 'function') {
+        return;
+      }
+      try {
+        await prisma.notification.updateMany({
+          where: { id: notificationId },
+          data: { pushSentAt: sentAt },
+        });
+      } catch {
+        // Safe no-op if notification row does not exist or ID is invalid
+      }
     },
   };
 }

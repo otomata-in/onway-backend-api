@@ -32,8 +32,12 @@ import {
 } from '@sellox/domain';
 import type { AuthUser, SignAccessTokenInput } from '../../plugins/auth.js';
 import { ApiHttpError } from '../../plugins/error-handler.js';
+import type { QueueRegistry } from '../../plugins/queues.js';
 import type { RedisLike } from '../../plugins/redis.js';
+import type { Broadcaster } from '../../realtime/broadcaster.js';
+import { dispatchNotification } from '../notifications/dispatcher.js';
 import {
+  type ReferralNotificationDeps,
   applyReferralCodeTx,
   generateUniqueReferralCodeTx,
   qualifyPendingReferralIfPhoneVerifiedTx,
@@ -138,7 +142,11 @@ export interface AuthServiceDeps {
   readonly googleVerifier: GoogleTokenVerifier;
   readonly signAccessToken: (input: SignAccessTokenInput) => Promise<string>;
   readonly appReviewAccount?: AppReviewAccountConfig | undefined;
-  readonly logger?: Pick<FastifyBaseLogger, 'info'> | undefined;
+  readonly broadcaster?: Pick<Broadcaster, 'notificationNew'> | null | undefined;
+  readonly queues?: QueueRegistry | null | undefined;
+  readonly logger?:
+    | (Pick<FastifyBaseLogger, 'info'> & Partial<Pick<FastifyBaseLogger, 'warn'>>)
+    | undefined;
   readonly now?: () => Date;
 }
 
@@ -150,7 +158,11 @@ export class AuthService {
   private readonly googleVerifier: GoogleTokenVerifier;
   private readonly signAccessTokenFn: (input: SignAccessTokenInput) => Promise<string>;
   private readonly appReviewAccount: AppReviewAccountConfig | undefined;
-  private readonly logger: Pick<FastifyBaseLogger, 'info'> | undefined;
+  private readonly broadcaster: Pick<Broadcaster, 'notificationNew'> | null | undefined;
+  private readonly queues: QueueRegistry | null | undefined;
+  private readonly logger:
+    | (Pick<FastifyBaseLogger, 'info'> & Partial<Pick<FastifyBaseLogger, 'warn'>>)
+    | undefined;
   private readonly clock: () => Date;
 
   constructor(deps: AuthServiceDeps) {
@@ -164,8 +176,22 @@ export class AuthService {
       'appReviewAccount' in deps
         ? deps.appReviewAccount
         : resolveAppReviewAccount(deps.config);
+    this.broadcaster = deps.broadcaster;
+    this.queues = deps.queues;
     this.logger = deps.logger;
     this.clock = deps.now ?? (() => new Date());
+  }
+
+  private get referralNotificationDeps(): ReferralNotificationDeps {
+    const warnLogger =
+      this.logger && typeof this.logger.warn === 'function'
+        ? (this.logger as { warn: (obj: unknown, msg?: string) => void })
+        : undefined;
+    return {
+      ...(this.broadcaster !== undefined ? { broadcaster: this.broadcaster } : {}),
+      ...(this.queues !== undefined ? { queues: this.queues } : {}),
+      ...(warnLogger !== undefined ? { logger: warnLogger } : {}),
+    };
   }
 
   private resolveNow(ctx?: { readonly now?: Date }): Date {
@@ -618,7 +644,12 @@ export class AuthService {
           typeof tx.referral?.findUnique === 'function'
         ) {
           try {
-            await qualifyPendingReferralIfPhoneVerifiedTx(tx, existingUser.id, now);
+            await qualifyPendingReferralIfPhoneVerifiedTx(
+              tx,
+              existingUser.id,
+              now,
+              this.referralNotificationDeps,
+            );
           } catch (referralErr) {
             this.logger?.info(
               {
@@ -649,6 +680,7 @@ export class AuthService {
             rawReferralCode: body.referralCode,
             now,
             enforceLateClaimWindow: !isNewUser,
+            notifDeps: this.referralNotificationDeps,
           });
         } catch (referralErr) {
           this.logger?.info(
@@ -906,6 +938,7 @@ export class AuthService {
             rawReferralCode: body.referralCode,
             now,
             enforceLateClaimWindow: !isNewUser,
+            notifDeps: this.referralNotificationDeps,
           });
         } catch (referralErr) {
           this.logger?.info(
@@ -1145,15 +1178,12 @@ export class AuthService {
 
           // 3. Emit bilingual SAFETY_ALERT notification (idempotent per familyId)
           const dedupKey = `reuse_alert:${targetRow.familyId}`;
-          await tx.notification.upsert({
-            where: {
-              userId_dedupKey: {
-                userId: user.id,
-                dedupKey,
-              },
+          await dispatchNotification(
+            {
+              prisma: tx as unknown as PrismaClient,
+              ...this.referralNotificationDeps,
             },
-            update: {},
-            create: {
+            {
               userId: user.id,
               type: 'SAFETY_ALERT',
               titleEn: 'Security alert: Session signed out',
@@ -1163,13 +1193,16 @@ export class AuthService {
               bodyMl:
                 'നിങ്ങളുടെ അക്കൗണ്ടിൽ സംശയാസ്പദമായ ടോക്കൺ പുനരുപയോഗം കണ്ടെത്തിയതിനാൽ സുരക്ഷയ്ക്കായി ആ ഡിവൈസ് സെഷൻ റദ്ദാക്കിയിരിക്കുന്നു.',
               deepLink: 'sellox://me/settings',
-              dataJson: {
+              entityType: 'session',
+              entityId: targetRow.familyId,
+              data: {
                 reason: 'REFRESH_TOKEN_REUSE_DETECTED',
                 familyId: targetRow.familyId,
               },
               dedupKey,
+              bypassQuietHours: true,
             },
-          });
+          );
 
           // Return normally from $transaction so Postgres COMMITS the family-wide revocation & alert!
           return {

@@ -38,6 +38,8 @@ const referralsRoutes: FastifyPluginAsync<ReferralsRoutesOptions> = async (
   const typed = app.withTypeProvider<ZodTypeProvider>();
   const service = new ReferralsApiService({
     prisma: app.prisma,
+    ...(app.realtimeBroadcaster ? { broadcaster: app.realtimeBroadcaster } : {}),
+    ...(app.queues ? { queues: app.queues } : {}),
     ...(opts.now !== undefined ? { now: opts.now } : {}),
   });
 

@@ -26,6 +26,8 @@ const agentActionsRoutes: FastifyPluginAsync<AgentActionsRoutesOptions> = async 
   const typed = app.withTypeProvider<ZodTypeProvider>();
   const service = new AgentActionsApiService({
     prisma: app.prisma,
+    ...(app.realtimeBroadcaster ? { broadcaster: app.realtimeBroadcaster } : {}),
+    ...(app.queues ? { queues: app.queues } : {}),
     ...(opts.agentActionService !== undefined
       ? { agentActionService: opts.agentActionService }
       : {}),

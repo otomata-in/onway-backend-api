@@ -19,14 +19,26 @@ import {
   normalizeReferralCodeInput,
 } from '@sellox/domain';
 import { ApiHttpError } from '../../plugins/error-handler.js';
+import type { QueueRegistry } from '../../plugins/queues.js';
+import type { Broadcaster } from '../../realtime/broadcaster.js';
+import { dispatchNotification } from '../notifications/dispatcher.js';
 
 const MS_PER_HOUR = 3_600_000;
 const MS_PER_DAY = 86_400_000;
 
 export type PrismaTxOrClient = Prisma.TransactionClient | PrismaClient;
 
+export interface ReferralNotificationDeps {
+  readonly broadcaster?: Pick<Broadcaster, 'notificationNew'> | null | undefined;
+  readonly queues?: QueueRegistry | null | undefined;
+  readonly logger?: { warn: (obj: unknown, msg?: string) => void } | null | undefined;
+}
+
 export interface ReferralsApiServiceDeps {
   readonly prisma: PrismaClient;
+  readonly broadcaster?: Pick<Broadcaster, 'notificationNew'> | null | undefined;
+  readonly queues?: QueueRegistry | null | undefined;
+  readonly logger?: { warn: (obj: unknown, msg?: string) => void } | null | undefined;
   readonly now?: () => Date;
 }
 
@@ -178,6 +190,7 @@ export async function reconcileReferrerMilestonesTx(
   tx: PrismaTxOrClient,
   referrerUserId: string,
   now: Date,
+  notifDeps?: ReferralNotificationDeps,
 ): Promise<{
   readonly qualifiedCount: number;
   readonly referrer: RawLockedUserReferralRow;
@@ -238,50 +251,31 @@ export async function reconcileReferrerMilestonesTx(
   if (evaluated.newlyUnlockedMilestones.length > 0) {
     for (const milestone of evaluated.newlyUnlockedMilestones) {
       const notif = buildMilestoneNotificationPayload(milestone, referrerUserId);
-      if (typeof tx.notification?.upsert === 'function') {
-        await tx.notification.upsert({
-          where: {
-            userId_dedupKey: {
-              userId: referrerUserId,
-              dedupKey: notif.dedupKey,
-            },
-          },
-          update: {},
-          create: {
-            userId: referrerUserId,
-            type: 'SYSTEM',
-            titleEn: notif.titleEn,
-            titleMl: notif.titleMl,
-            bodyEn: notif.bodyEn,
-            bodyMl: notif.bodyMl,
-            deepLink: 'sellox://me/referrals',
-            dataJson: {
-              kind: 'REFERRAL_MILESTONE_UNLOCKED',
-              milestone,
-              qualifiedReferralsCount: qualifiedCount,
-            },
-            dedupKey: notif.dedupKey,
-          },
-        });
-      } else if (typeof tx.notification?.create === 'function') {
-        await tx.notification.create({
+      await dispatchNotification(
+        {
+          prisma: tx as unknown as PrismaClient,
+          ...(notifDeps?.broadcaster !== undefined ? { broadcaster: notifDeps.broadcaster } : {}),
+          ...(notifDeps?.queues !== undefined ? { queues: notifDeps.queues } : {}),
+          ...(notifDeps?.logger !== undefined ? { logger: notifDeps.logger } : {}),
+        },
+        {
+          userId: referrerUserId,
+          type: 'SYSTEM',
+          titleEn: notif.titleEn,
+          titleMl: notif.titleMl,
+          bodyEn: notif.bodyEn,
+          bodyMl: notif.bodyMl,
+          deepLink: 'sellox://me/referrals',
+          entityType: 'referral',
+          entityId: referrerUserId,
           data: {
-            userId: referrerUserId,
-            type: 'SYSTEM',
-            titleEn: notif.titleEn,
-            titleMl: notif.titleMl,
-            bodyEn: notif.bodyEn,
-            bodyMl: notif.bodyMl,
-            deepLink: 'sellox://me/referrals',
-            dataJson: {
-              kind: 'REFERRAL_MILESTONE_UNLOCKED',
-              milestone,
-              qualifiedReferralsCount: qualifiedCount,
-            },
-            dedupKey: notif.dedupKey,
+            kind: 'REFERRAL_MILESTONE_UNLOCKED',
+            milestone,
+            qualifiedReferralsCount: qualifiedCount,
           },
-        });
-      }
+          dedupKey: notif.dedupKey,
+        },
+      );
     }
   }
 
@@ -366,6 +360,7 @@ export interface ApplyReferralCodeTxOptions {
   readonly rawReferralCode: string;
   readonly now: Date;
   readonly enforceLateClaimWindow: boolean;
+  readonly notifDeps?: ReferralNotificationDeps | undefined;
 }
 
 export interface ApplyReferralCodeTxResult {
@@ -544,7 +539,7 @@ export async function applyReferralCodeTx(
   });
 
   if (status === 'QUALIFIED') {
-    await reconcileReferrerMilestonesTx(tx, referrer.id, now);
+    await reconcileReferrerMilestonesTx(tx, referrer.id, now, options.notifDeps);
   }
 
   return {
@@ -562,6 +557,7 @@ export async function qualifyPendingReferralIfPhoneVerifiedTx(
   tx: PrismaTxOrClient,
   inviteeUserId: string,
   now: Date,
+  notifDeps?: ReferralNotificationDeps,
 ): Promise<boolean> {
   if (typeof tx.referral?.findUnique !== 'function') {
     return false;
@@ -629,17 +625,31 @@ export async function qualifyPendingReferralIfPhoneVerifiedTx(
     },
   });
 
-  await reconcileReferrerMilestonesTx(tx, referrer.id, now);
+  await reconcileReferrerMilestonesTx(tx, referrer.id, now, notifDeps);
   return true;
 }
 
 export class ReferralsApiService {
   private readonly prisma: PrismaClient;
+  private readonly broadcaster: Pick<Broadcaster, 'notificationNew'> | null | undefined;
+  private readonly queues: QueueRegistry | null | undefined;
+  private readonly logger: { warn: (obj: unknown, msg?: string) => void } | null | undefined;
   private readonly now: () => Date;
 
   constructor(deps: ReferralsApiServiceDeps) {
     this.prisma = deps.prisma;
+    this.broadcaster = deps.broadcaster;
+    this.queues = deps.queues;
+    this.logger = deps.logger;
     this.now = deps.now ?? (() => new Date());
+  }
+
+  private get notificationDeps(): ReferralNotificationDeps {
+    return {
+      ...(this.broadcaster !== undefined ? { broadcaster: this.broadcaster } : {}),
+      ...(this.queues !== undefined ? { queues: this.queues } : {}),
+      ...(this.logger !== undefined ? { logger: this.logger } : {}),
+    };
   }
 
   public async lookupPublicCode(rawCode: string): Promise<PublicReferralCodeLookupDto> {
@@ -685,7 +695,7 @@ export class ReferralsApiService {
     const referralCode = await ensureUserReferralCode(this.prisma, userId);
 
     const reconciled = await this.prisma.$transaction(async (tx) => {
-      return reconcileReferrerMilestonesTx(tx, userId, now);
+      return reconcileReferrerMilestonesTx(tx, userId, now, this.notificationDeps);
     });
 
     const userRow = await this.prisma.user.findUnique({
@@ -853,6 +863,7 @@ export class ReferralsApiService {
         rawReferralCode,
         now,
         enforceLateClaimWindow: true,
+        notifDeps: this.notificationDeps,
       });
     });
 
@@ -876,7 +887,12 @@ export class ReferralsApiService {
     const now = this.now();
 
     return this.prisma.$transaction(async (tx) => {
-      const reconciled = await reconcileReferrerMilestonesTx(tx, userId, now);
+      const reconciled = await reconcileReferrerMilestonesTx(
+        tx,
+        userId,
+        now,
+        this.notificationDeps,
+      );
       const lockedUser = reconciled.referrer;
 
       const qualifiedAtDates = await loadQualifiedAtDates(tx, userId);

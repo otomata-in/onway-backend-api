@@ -19,6 +19,7 @@ export interface NotificationsPushRepository {
   getUserLanguage(userId: string): Promise<'en' | 'ml' | null>;
   listActiveDeviceTokens(userId: string): Promise<readonly PushRecipientDevice[]>;
   deleteDeviceTokens(tokenIds: readonly string[]): Promise<number>;
+  markNotificationPushSent?(notificationId: string, sentAt: Date): Promise<void>;
 }
 
 /** IST timezone offset from UTC (+05:30 = 330 minutes). */
@@ -60,10 +61,15 @@ export function computeNextIstQuietHoursEnd(date: Date): Date {
 }
 
 /**
- * `SAFETY_ALERT` notifications always bypass quiet hours regardless of flag.
+ * `SAFETY_ALERT` notifications always bypass quiet hours regardless of flag,
+ * as do templates configured with `bypassQuietHours: true` (e.g. `NEW_MESSAGE`).
  */
-export function shouldBypassQuietHours(type: string, explicitBypass = false): boolean {
-  return type === 'SAFETY_ALERT' || explicitBypass;
+export function shouldBypassQuietHours(
+  type: string,
+  explicitBypass = false,
+  templateBypass = false,
+): boolean {
+  return type === 'SAFETY_ALERT' || explicitBypass || templateBypass;
 }
 
 export interface NotificationsPushDeps {
@@ -118,7 +124,7 @@ export async function processNotificationsPushJob(
 
   if (
     checkQuietHours &&
-    !shouldBypassQuietHours(payload.type, payload.bypassQuietHours) &&
+    !shouldBypassQuietHours(payload.type, payload.bypassQuietHours, rendered.bypassQuietHours) &&
     isWithinIstQuietHours(now)
   ) {
     const deliverAt = computeNextIstQuietHoursEnd(now);
@@ -209,6 +215,10 @@ export async function processNotificationsPushJob(
 
   if (deadTokenIds.length > 0) {
     await deps.repo.deleteDeviceTokens(deadTokenIds);
+  }
+
+  if (sentCount > 0 && deps.repo.markNotificationPushSent) {
+    await deps.repo.markNotificationPushSent(payload.notificationId, now);
   }
 
   deps.logger?.info(

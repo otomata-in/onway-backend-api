@@ -64,11 +64,13 @@ class NotificationsRepository {
       final map = Map<String, Object?>.from(raw);
       final data = map['data'];
       if (data is Map<Object?, Object?>) {
-        return (data['unreadCount'] as num?)?.toInt() ??
+        return (data['unreadNotifications'] as num?)?.toInt() ??
+            (data['unreadCount'] as num?)?.toInt() ??
             (data['count'] as num?)?.toInt() ??
             0;
       }
-      return (map['unreadCount'] as num?)?.toInt() ??
+      return (map['unreadNotifications'] as num?)?.toInt() ??
+          (map['unreadCount'] as num?)?.toInt() ??
           (map['count'] as num?)?.toInt() ??
           0;
     }
@@ -87,6 +89,13 @@ class NotificationsRepository {
     await _dio.post<Object?>(
       Endpoints.notificationsRead,
       data: <String, Object?>{'all': true},
+    );
+  }
+
+  Future<void> deleteNotification(String id) async {
+    if (id.trim().isEmpty) return;
+    await _dio.delete<Object?>(
+      '${Endpoints.notifications}/${Uri.encodeComponent(id)}',
     );
   }
 }

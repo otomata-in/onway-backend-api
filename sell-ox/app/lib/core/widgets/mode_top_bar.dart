@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sellox/core/auth/auth_state_provider.dart';
 import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/mode/active_mode_provider.dart';
 import 'package:sellox/core/mode/mode_config_provider.dart';
@@ -7,6 +8,7 @@ import 'package:sellox/core/theme/mode_theme_provider.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/widgets/mode_selector_sheet.dart';
+import 'package:sellox/features/notifications/application/notifications_providers.dart';
 
 /// Top marketplace mode switcher bar (`SxModeSwitcherBar`, `06 §6.1 #1`).
 ///
@@ -66,6 +68,10 @@ class ModeTopBar extends ConsumerWidget implements PreferredSizeWidget {
     );
     final modeTheme = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isAuthenticated = ref.watch(isAuthenticatedProvider);
+    final effectiveUnreadCount = unreadNotificationsCount > 0
+        ? unreadNotificationsCount
+        : (isAuthenticated ? ref.watch(unreadNotificationCountProvider) : 0);
 
     final modeLabel = modeDef.localizedName(locale);
     final modeSemanticsLabel = isMl
@@ -73,10 +79,10 @@ class ModeTopBar extends ConsumerWidget implements PreferredSizeWidget {
         : 'Current mode: $modeLabel. Tap to switch category mode';
     final searchLabel = l10n?.actionSearch ?? (isMl ? 'തിരയുക' : 'Search');
     final assistantLabel = isMl ? 'Sell-Ox AI സഹായി' : 'Sell-Ox AI Assistant';
-    final notificationsLabel = unreadNotificationsCount > 0
+    final notificationsLabel = effectiveUnreadCount > 0
         ? (isMl
-            ? 'അറിയിപ്പുകൾ, $unreadNotificationsCount വായിക്കാത്തവ'
-            : 'Notifications, $unreadNotificationsCount unread')
+            ? 'അറിയിപ്പുകൾ, $effectiveUnreadCount വായിക്കാത്തവ'
+            : 'Notifications, $effectiveUnreadCount unread')
         : (isMl ? 'അറിയിപ്പുകൾ' : 'Notifications');
 
     final barDecoration = isFloatingOverlay
@@ -247,7 +253,7 @@ class ModeTopBar extends ConsumerWidget implements PreferredSizeWidget {
                     buttonKey: notificationsActionKey,
                     icon: Icons.notifications_none_rounded,
                     semanticsLabel: notificationsLabel,
-                    badgeCount: unreadNotificationsCount,
+                    badgeCount: effectiveUnreadCount,
                     modeTheme: modeTheme,
                     onTap: onNotificationsTap,
                   ),

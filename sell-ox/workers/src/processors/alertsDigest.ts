@@ -3,7 +3,11 @@ import {
   type AlertsDigestJobPayload,
   AlertsDigestJobPayloadSchema,
   type NotificationPushJobPayload,
+  RT_SERVER_EVENTS,
 } from '@sellox/contracts/core';
+import type { RealtimeSocketEmitter } from '../lib/socket-emitter.js';
+
+const STALE_WINDOW_END_THRESHOLD_MS = 15 * 60_000;
 
 export interface PendingDigestMatchRow {
   readonly matchId: string;
@@ -28,6 +32,10 @@ export interface AlertsDigestRepository {
     readonly userId: string;
     readonly title: string;
     readonly body: string;
+    readonly titleEn?: string;
+    readonly titleMl?: string;
+    readonly bodyEn?: string;
+    readonly bodyMl?: string;
     readonly deepLink: string;
     readonly dataJson: Record<string, unknown>;
   }): Promise<{ readonly id: string }>;
@@ -40,6 +48,7 @@ export interface AlertsDigestRepository {
 export interface AlertsDigestDeps {
   readonly repo: AlertsDigestRepository;
   readonly enqueuePush: (payload: NotificationPushJobPayload) => Promise<void>;
+  readonly socketEmitter?: RealtimeSocketEmitter;
   readonly logger?: Logger;
   readonly now?: () => Date;
 }
@@ -62,10 +71,18 @@ export async function processAlertsDigestJob(
   deps: AlertsDigestDeps,
 ): Promise<AlertsDigestResult> {
   const payload = AlertsDigestJobPayloadSchema.parse(rawPayload);
-  const windowStart = new Date(payload.windowStartIso);
-  const windowEnd = new Date(payload.windowEndIso);
   const now = deps.now ? deps.now() : new Date();
-  const dateTag = payload.windowEndIso.slice(0, 10);
+  const parsedWindowEnd = new Date(payload.windowEndIso);
+  const isStaleWindowEnd =
+    Number.isNaN(parsedWindowEnd.getTime()) ||
+    now.getTime() - parsedWindowEnd.getTime() > STALE_WINDOW_END_THRESHOLD_MS;
+  const windowEnd = isStaleWindowEnd ? now : parsedWindowEnd;
+  const windowStart = isStaleWindowEnd
+    ? new Date(
+        windowEnd.getTime() - (payload.frequency === 'WEEKLY' ? 7 : 1) * 24 * 60 * 60 * 1000,
+      )
+    : new Date(payload.windowStartIso);
+  const dateTag = windowEnd.toISOString().slice(0, 10);
 
   const pending = await deps.repo.findPendingDigestMatches({
     frequency: payload.frequency,
@@ -103,15 +120,16 @@ export async function processAlertsDigestJob(
     const count = userMatches.length;
     const isMl = first.language === 'ml';
 
-    const title = isMl
-      ? `${payload.frequency === 'DAILY' ? 'ഇന്നത്തെ' : 'ആഴ്ചയിലെ'} ${count} പുതിയ പൊരുത്തങ്ങൾ`
-      : `${count} new ${payload.frequency === 'DAILY' ? 'daily' : 'weekly'} saved-search ${count === 1 ? 'match' : 'matches'}`;
+    const titleEn = `${count} new ${payload.frequency === 'DAILY' ? 'daily' : 'weekly'} saved-search ${count === 1 ? 'match' : 'matches'}`;
+    const titleMl = `${payload.frequency === 'DAILY' ? 'ഇന്നത്തെ' : 'ആഴ്ചയിലെ'} ${count} പുതിയ പൊരുത്തങ്ങൾ`;
 
     const searchSummary = uniqueSearchNames.slice(0, 3).join(', ');
     const moreSuffix = uniqueSearchNames.length > 3 ? ` +${uniqueSearchNames.length - 3}` : '';
-    const body = isMl
-      ? `${searchSummary}${moreSuffix} എന്നിവയിൽ ${count} പുതിയ പരസ്യങ്ങൾ കണ്ടെത്തി.`
-      : `${count} new ${count === 1 ? 'listing' : 'listings'} across ${searchSummary}${moreSuffix}.`;
+    const bodyEn = `${count} new ${count === 1 ? 'listing' : 'listings'} across ${searchSummary}${moreSuffix}.`;
+    const bodyMl = `${searchSummary}${moreSuffix} എന്നിവയിൽ ${count} പുതിയ പരസ്യങ്ങൾ കണ്ടെത്തി.`;
+
+    const title = isMl ? titleMl : titleEn;
+    const body = isMl ? bodyMl : bodyEn;
 
     const deepLink =
       count === 1
@@ -122,6 +140,10 @@ export async function processAlertsDigestJob(
       userId,
       title,
       body,
+      titleEn,
+      titleMl,
+      bodyEn,
+      bodyMl,
       deepLink,
       dataJson: {
         frequency: payload.frequency,
@@ -131,6 +153,19 @@ export async function processAlertsDigestJob(
         dateTag,
       },
     });
+
+    if (deps.socketEmitter) {
+      deps.socketEmitter.emitToUser(userId, RT_SERVER_EVENTS.NOTIFICATION_NEW, {
+        notification: {
+          id: created.id,
+          type: 'SYSTEM',
+          title,
+          body,
+          deepLink,
+          createdAt: now.toISOString(),
+        },
+      });
+    }
 
     await deps.repo.markMatchesNotified({
       matchIds: userMatches.map((m) => m.matchId),
@@ -146,8 +181,10 @@ export async function processAlertsDigestJob(
         userId,
         type: 'SYSTEM',
         templateVars: {
-          title,
-          body,
+          title: titleEn,
+          titleMl,
+          body: bodyEn,
+          bodyMl,
           notificationId: created.id,
         },
         deepLink,

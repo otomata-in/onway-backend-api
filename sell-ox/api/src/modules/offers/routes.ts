@@ -29,6 +29,8 @@ const offersRoutes: FastifyPluginAsync<OffersRoutesOptions> = async (
   const typed = app.withTypeProvider<ZodTypeProvider>();
   const service = new OffersApiService({
     prisma: app.prisma,
+    ...(app.realtimeBroadcaster ? { broadcaster: app.realtimeBroadcaster } : {}),
+    ...(app.queues ? { queues: app.queues } : {}),
     ...(opts.offerService !== undefined ? { offerService: opts.offerService } : {}),
     ...(opts.now !== undefined ? { now: opts.now } : {}),
   });

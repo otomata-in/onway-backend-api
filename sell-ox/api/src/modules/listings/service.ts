@@ -1,5 +1,6 @@
 import { loadQualifiedAtDates } from '../referrals/service.js';
 import {
+  QUEUE_NAMES,
   buildListingCardSpecs,
   type CompareListingsResponse,
   type CreateListingDraftBody,
@@ -36,6 +37,9 @@ import {
   type PersistedListingRecord,
 } from '@sellox/domain';
 import { ApiHttpError } from '../../plugins/error-handler.js';
+import type { QueueRegistry } from '../../plugins/queues.js';
+import type { Broadcaster } from '../../realtime/broadcaster.js';
+import { dispatchNotification } from '../notifications/dispatcher.js';
 import { assertPetAndWildlifeCompliant } from './batchDraft.js';
 import { buildCompareListingsResponse, parseCompareIds } from './compare.js';
 import { formatShortPriceInr } from '../map/service.js';
@@ -49,6 +53,9 @@ export interface ListingsApiServiceDeps {
   readonly getDetail?: GetListingDetailFn | undefined;
   readonly getSimilar?: GetSimilarListingsFn | undefined;
   readonly fuzzSecret?: string | undefined;
+  readonly broadcaster?: Pick<Broadcaster, 'notificationNew'> | null | undefined;
+  readonly queues?: QueueRegistry | null | undefined;
+  readonly logger?: { warn: (obj: unknown, msg?: string) => void } | null | undefined;
   readonly now?: (() => Date) | undefined;
 }
 
@@ -349,6 +356,9 @@ export class ListingsApiService {
   private readonly getDetailFn: GetListingDetailFn;
   private readonly getSimilarFn: GetSimilarListingsFn;
   private readonly fuzzSecret: string | undefined;
+  private readonly broadcaster: Pick<Broadcaster, 'notificationNew'> | null | undefined;
+  private readonly queues: QueueRegistry | null | undefined;
+  private readonly logger: { warn: (obj: unknown, msg?: string) => void } | null | undefined;
   private readonly now: () => Date;
 
   constructor(deps: ListingsApiServiceDeps) {
@@ -359,7 +369,19 @@ export class ListingsApiService {
     this.getDetailFn = deps.getDetail ?? getListingDetail;
     this.getSimilarFn = deps.getSimilar ?? getSimilarListings;
     this.fuzzSecret = deps.fuzzSecret;
+    this.broadcaster = deps.broadcaster;
+    this.queues = deps.queues;
+    this.logger = deps.logger;
     this.now = deps.now ?? (() => new Date());
+  }
+
+  private get notificationDeps() {
+    return {
+      prisma: this.prisma,
+      ...(this.broadcaster !== undefined ? { broadcaster: this.broadcaster } : {}),
+      ...(this.queues !== undefined ? { queues: this.queues } : {}),
+      ...(this.logger !== undefined ? { logger: this.logger } : {}),
+    };
   }
 
   public async getListingByIdOrCode(
@@ -571,6 +593,19 @@ export class ListingsApiService {
     body: UpdateListingBody,
   ): Promise<ListingDetailDto> {
     await this.assertStoredListingCompliant(userId, listingId, body);
+    const before =
+      body.priceInr !== undefined && typeof this.prisma.listing?.findUnique === 'function'
+        ? await this.prisma.listing.findUnique({
+            where: { id: listingId },
+            select: {
+              priceInr: true,
+              status: true,
+              title: true,
+              sellerId: true,
+              listingType: true,
+            },
+          })
+        : null;
     const locality = body.location
       ? await this.resolveLocality(body.location, body.localityId)
       : null;
@@ -606,6 +641,70 @@ export class ListingsApiService {
       );
     } catch (err) {
       mapDomainErrorToApiError(err);
+    }
+
+    if (
+      body.priceInr !== undefined &&
+      before &&
+      before.status === 'ACTIVE' &&
+      body.priceInr < before.priceInr
+    ) {
+      const oldPriceInr = before.priceInr;
+      const newPriceInr = body.priceInr;
+      const effectiveType = body.listingType ?? before.listingType;
+      const oldFormatted = formatInrDisplay(oldPriceInr, before.listingType);
+      const newFormatted = formatInrDisplay(newPriceInr, effectiveType);
+      const listingTitle = body.title ?? before.title;
+
+      if (typeof this.prisma.watch?.findMany === 'function') {
+        const watchers = await this.prisma.watch
+          .findMany({
+            where: { listingId, notifyOnPriceDrop: true },
+            select: { userId: true },
+          })
+          .catch(() => []);
+
+        await Promise.all(
+          watchers
+            .filter((w) => w.userId !== before.sellerId)
+            .map((w) =>
+              dispatchNotification(this.notificationDeps, {
+                userId: w.userId,
+                type: 'PRICE_DROP',
+                titleEn: `Price dropped on "${listingTitle}"`,
+                titleMl: `"${listingTitle}" വില കുറഞ്ഞു`,
+                bodyEn: `Dropped from ${oldFormatted} to ${newFormatted}. Check it out before it's gone!`,
+                bodyMl: `വില ${oldFormatted}-ൽ നിന്ന് ${newFormatted} ആയി കുറഞ്ഞു. വേഗം പരിശോധിക്കൂ!`,
+                deepLink: `sellox://listing/${listingId}`,
+                entityType: 'listing',
+                entityId: listingId,
+                data: { listingId, oldPriceInr, newPriceInr },
+                dedupKey: `price_drop:${listingId}:${newPriceInr}`,
+                templateVars: {
+                  listingTitle,
+                  oldPrice: oldFormatted,
+                  newPrice: newFormatted,
+                },
+              }),
+            ),
+        );
+      }
+
+      if (this.queues) {
+        await this.queues
+          .enqueue(QUEUE_NAMES.ALERTS_MATCH, {
+            listingId,
+            event: 'PRICE_DROP',
+            oldPriceInr,
+            newPriceInr,
+          })
+          .catch((err) => {
+            this.logger?.warn(
+              { err, listingId },
+              'Failed to enqueue alerts.match job on price drop',
+            );
+          });
+      }
     }
 
     return this.getListingByIdOrCode(listingId, userId);
@@ -689,6 +788,19 @@ export class ListingsApiService {
         },
         buildMachineContext(userId, role, now, user?.phoneVerified ?? false),
       );
+      if (res.listing.status === 'ACTIVE' && this.queues) {
+        await this.queues
+          .enqueue(QUEUE_NAMES.ALERTS_MATCH, {
+            listingId: res.listing.id,
+            event: 'NEW_ACTIVE',
+          })
+          .catch((err) => {
+            this.logger?.warn(
+              { err, listingId: res.listing.id },
+              'Failed to enqueue alerts.match job on publish',
+            );
+          });
+      }
       return { id: res.listing.id, status: res.listing.status };
     } catch (err) {
       mapDomainErrorToApiError(err);
@@ -714,6 +826,39 @@ export class ListingsApiService {
             : {}),
         },
       );
+
+      if (typeof this.prisma.watch?.findMany === 'function') {
+        const watchers = await this.prisma.watch
+          .findMany({
+            where: { listingId },
+            select: { userId: true },
+          })
+          .catch(() => []);
+
+        const sellerId = res.listing.sellerId ?? userId;
+        const listingTitle = res.listing.title || 'Listing';
+        await Promise.all(
+          watchers
+            .filter((w) => w.userId !== sellerId)
+            .map((w) =>
+              dispatchNotification(this.notificationDeps, {
+                userId: w.userId,
+                type: 'LISTING_SOLD_WATCHED',
+                titleEn: `Watched listing sold: "${listingTitle}"`,
+                titleMl: `നിങ്ങൾ ശ്രദ്ധിച്ചിരുന്ന പരസ്യം വിറ്റുപോയി: "${listingTitle}"`,
+                bodyEn: `"${listingTitle}" has been marked as sold. Browse similar items nearby.`,
+                bodyMl: `"${listingTitle}" വിറ്റുപോയി. സമീപത്തുള്ള സമാനമായ പരസ്യങ്ങൾ പരിശോധിക്കൂ.`,
+                deepLink: `sellox://listing/${listingId}`,
+                entityType: 'listing',
+                entityId: listingId,
+                data: { listingId },
+                dedupKey: `sold_watched:${listingId}`,
+                templateVars: { listingTitle },
+              }),
+            ),
+        );
+      }
+
       return { id: res.listing.id, status: res.listing.status };
     } catch (err) {
       mapDomainErrorToApiError(err);

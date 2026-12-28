@@ -17,7 +17,8 @@ class UnreadNotificationCountNotifier extends Notifier<int> {
     _sub?.cancel();
     _sub = socket.events.listen((envelope) {
       if (envelope.event == SocketEvents.notificationNew) {
-        final rawCount = envelope.payload['unreadCount'];
+        final rawCount = envelope.payload['unreadNotifications'] ??
+            envelope.payload['unreadCount'];
         if (rawCount is num) {
           state = rawCount.toInt().clamp(0, 9999);
         } else {
@@ -34,6 +35,10 @@ class UnreadNotificationCountNotifier extends Notifier<int> {
 
   void setCount(int count) {
     state = count < 0 ? 0 : count;
+  }
+
+  void increment() {
+    state = (state + 1).clamp(0, 9999);
   }
 
   void decrement() {
@@ -160,6 +165,36 @@ class NotificationsController
       await ref.read(notificationsRepositoryProvider).markRead(<String>[item.id]);
     } on Object {
       // Keep UI responsive; next refresh reconciles exact server state.
+    }
+  }
+
+  Future<bool> deleteNotification(AppNotificationItem item) async {
+    final previous = state.valueOrNull;
+    final previousCount = ref.read(unreadNotificationCountProvider);
+    if (previous != null) {
+      state = AsyncData<NotificationsPage>(
+        NotificationsPage(
+          items: previous.items
+              .where((e) => e.id != item.id)
+              .toList(growable: false),
+          nextCursor: previous.nextCursor,
+          hasMore: previous.hasMore,
+        ),
+      );
+      if (!item.isRead) {
+        ref.read(unreadNotificationCountProvider.notifier).decrement();
+      }
+    }
+
+    try {
+      await ref.read(notificationsRepositoryProvider).deleteNotification(item.id);
+      return true;
+    } on Object {
+      if (previous != null) {
+        state = AsyncData<NotificationsPage>(previous);
+        ref.read(unreadNotificationCountProvider.notifier).setCount(previousCount);
+      }
+      return false;
     }
   }
 

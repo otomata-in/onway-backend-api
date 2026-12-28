@@ -34,6 +34,40 @@ function encodeCursor(createdAt: Date, id: string): string {
   ).toString('base64url');
 }
 
+function nonEmptyString(value: unknown): string | undefined {
+  return typeof value === 'string' && value.length > 0 ? value : undefined;
+}
+
+function resolveEntityReference(extra: Record<string, unknown>): {
+  entityType?: string;
+  entityId?: string;
+} {
+  let entityType = nonEmptyString(extra.entityType);
+  let entityId = nonEmptyString(extra.entityId);
+
+  if (!entityType || !entityId) {
+    const fallbacks: readonly [string, string][] = [
+      ['conversationId', 'CONVERSATION'],
+      ['listingId', 'LISTING'],
+      ['visitId', 'VISIT'],
+      ['actionId', 'AGENT_ACTION'],
+    ];
+    for (const [key, fallbackType] of fallbacks) {
+      const candidate = nonEmptyString(extra[key]);
+      if (candidate) {
+        entityType ??= fallbackType;
+        entityId ??= candidate;
+        break;
+      }
+    }
+  }
+
+  return {
+    ...(entityType ? { entityType } : {}),
+    ...(entityId ? { entityId } : {}),
+  };
+}
+
 const notificationsRoutes: FastifyPluginAsync = async (
   app: FastifyInstance,
 ): Promise<void> => {
@@ -117,14 +151,15 @@ const notificationsRoutes: FastifyPluginAsync = async (
           row.dataJson && typeof row.dataJson === 'object' && !Array.isArray(row.dataJson)
             ? (row.dataJson as Record<string, unknown>)
             : {};
+        const { entityType, entityId } = resolveEntityReference(extra);
         return {
           id: row.id,
           type: row.type,
           title: lang === 'ml' ? row.titleMl : row.titleEn,
           body: lang === 'ml' ? row.bodyMl : row.bodyEn,
           deepLink: row.deepLink,
-          ...(typeof extra.entityType === 'string' ? { entityType: extra.entityType } : {}),
-          ...(typeof extra.entityId === 'string' ? { entityId: extra.entityId } : {}),
+          ...(entityType ? { entityType } : {}),
+          ...(entityId ? { entityId } : {}),
           isRead: row.readAt !== null,
           readAt: row.readAt ? row.readAt.toISOString() : null,
           createdAt: row.createdAt.toISOString(),
@@ -179,6 +214,142 @@ const notificationsRoutes: FastifyPluginAsync = async (
       return {
         data: {
           markedCount: updated.count,
+          unreadCount,
+        },
+        meta: { requestId: req.requestId },
+      };
+    },
+  });
+
+  typed.route({
+    method: 'POST',
+    url: '/v1/notifications/:id/read',
+    config: { rateLimit: 'RATE_WRITE' },
+    preHandler: [app.authenticate],
+    schema: {
+      tags: ['Notifications'],
+      summary: 'Mark a single notification as read',
+      params: z.object({
+        id: z.string().uuid(),
+      }),
+      response: {
+        200: apiSuccessSchema(MarkNotificationsReadResponseSchema),
+      },
+    },
+    handler: async (req) => {
+      if (!req.authUser) {
+        throw new ApiHttpError('UNAUTHORIZED', 'Authentication required');
+      }
+
+      const now = new Date();
+      const updated = await app.prisma.notification.updateMany({
+        where: {
+          id: req.params.id,
+          userId: req.authUser.userId,
+          readAt: null,
+        },
+        data: { readAt: now },
+      });
+
+      const unreadCount = await app.prisma.notification.count({
+        where: { userId: req.authUser.userId, readAt: null },
+      });
+
+      return {
+        data: {
+          markedCount: updated.count,
+          unreadCount,
+        },
+        meta: { requestId: req.requestId },
+      };
+    },
+  });
+
+  typed.route({
+    method: 'POST',
+    url: '/v1/notifications/read-all',
+    config: { rateLimit: 'RATE_WRITE' },
+    preHandler: [app.authenticate],
+    schema: {
+      tags: ['Notifications'],
+      summary: 'Mark all unread notifications as read',
+      response: {
+        200: apiSuccessSchema(MarkNotificationsReadResponseSchema),
+      },
+    },
+    handler: async (req) => {
+      if (!req.authUser) {
+        throw new ApiHttpError('UNAUTHORIZED', 'Authentication required');
+      }
+
+      const now = new Date();
+      const updated = await app.prisma.notification.updateMany({
+        where: {
+          userId: req.authUser.userId,
+          readAt: null,
+        },
+        data: { readAt: now },
+      });
+
+      const unreadCount = await app.prisma.notification.count({
+        where: { userId: req.authUser.userId, readAt: null },
+      });
+
+      return {
+        data: {
+          markedCount: updated.count,
+          unreadCount,
+        },
+        meta: { requestId: req.requestId },
+      };
+    },
+  });
+
+  typed.route({
+    method: 'DELETE',
+    url: '/v1/notifications/:id',
+    config: { rateLimit: 'RATE_WRITE' },
+    preHandler: [app.authenticate],
+    schema: {
+      tags: ['Notifications'],
+      summary: 'Delete a notification owned by the authenticated user',
+      params: z.object({
+        id: z.string().uuid(),
+      }),
+      response: {
+        200: apiSuccessSchema(
+          z.object({
+            deleted: z.boolean(),
+            id: z.string().uuid(),
+            unreadCount: z.number().int().min(0),
+          }),
+        ),
+      },
+    },
+    handler: async (req) => {
+      if (!req.authUser) {
+        throw new ApiHttpError('UNAUTHORIZED', 'Authentication required');
+      }
+
+      const deleted = await app.prisma.notification.deleteMany({
+        where: {
+          id: req.params.id,
+          userId: req.authUser.userId,
+        },
+      });
+
+      if (deleted.count === 0) {
+        throw new ApiHttpError('NOT_FOUND', 'Notification not found');
+      }
+
+      const unreadCount = await app.prisma.notification.count({
+        where: { userId: req.authUser.userId, readAt: null },
+      });
+
+      return {
+        data: {
+          deleted: true,
+          id: req.params.id,
           unreadCount,
         },
         meta: { requestId: req.requestId },

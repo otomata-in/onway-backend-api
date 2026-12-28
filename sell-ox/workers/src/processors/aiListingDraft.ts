@@ -4,6 +4,7 @@ import {
   type AiListingDraftJobPayload,
   AiListingDraftJobPayloadSchema,
   type Language,
+  type NotificationPushJobPayload,
   RT_SERVER_EVENTS,
 } from '@sellox/contracts/core';
 import type {
@@ -79,6 +80,7 @@ export interface AiListingDraftDeps {
   readonly repo: AiListingDraftRepository;
   readonly intelligence: Pick<IntelligenceProvider, 'draftListingFromImages'>;
   readonly fetchImageBytes: (objectKey: string) => Promise<Uint8Array | null>;
+  readonly enqueuePush?: (payload: NotificationPushJobPayload) => Promise<void>;
   readonly socketEmitter?: RealtimeSocketEmitter;
   readonly logger?: Logger;
   readonly now?: () => Date;
@@ -331,6 +333,8 @@ export async function processAiListingDraftJob(
     language: payload.language,
     deepLink,
     suggestedTitle: localizedTitle,
+    suggestedTitleEn: draftOutput.title.en,
+    suggestedTitleMl: draftOutput.title.ml,
     createdAt: completedAt,
   });
 
@@ -364,10 +368,22 @@ async function emitDraftNotification(
     readonly language: Language;
     readonly deepLink: string;
     readonly suggestedTitle?: string;
+    readonly suggestedTitleEn?: string;
+    readonly suggestedTitleMl?: string;
     readonly createdAt: Date;
   },
 ): Promise<boolean> {
   const copy = defaultNotificationCopy(params.outcome, params.language, params.suggestedTitle);
+  const copyEn = defaultNotificationCopy(
+    params.outcome,
+    'en',
+    params.suggestedTitleEn ?? params.suggestedTitle,
+  );
+  const copyMl = defaultNotificationCopy(
+    params.outcome,
+    'ml',
+    params.suggestedTitleMl ?? params.suggestedTitle,
+  );
   let notificationId = params.aiJobId;
 
   if (deps.repo.createNotification) {
@@ -385,19 +401,40 @@ async function emitDraftNotification(
     notificationId = created.id;
   }
 
-  if (!deps.socketEmitter) {
-    return false;
+  let sent = false;
+
+  if (deps.socketEmitter) {
+    deps.socketEmitter.emitToUser(params.userId, RT_SERVER_EVENTS.NOTIFICATION_NEW, {
+      notification: {
+        id: notificationId,
+        type: 'SYSTEM',
+        title: copy.title,
+        body: copy.body,
+        deepLink: params.deepLink,
+        createdAt: params.createdAt.toISOString(),
+      },
+    });
+    sent = true;
   }
 
-  deps.socketEmitter.emitToUser(params.userId, RT_SERVER_EVENTS.NOTIFICATION_NEW, {
-    notification: {
-      id: notificationId,
+  if (deps.enqueuePush) {
+    await deps.enqueuePush({
+      notificationId,
+      userId: params.userId,
       type: 'SYSTEM',
-      title: copy.title,
-      body: copy.body,
+      templateVars: {
+        title: copyEn.title,
+        titleMl: copyMl.title,
+        body: copyEn.body,
+        bodyMl: copyMl.body,
+        notificationId,
+      },
       deepLink: params.deepLink,
-      createdAt: params.createdAt.toISOString(),
-    },
-  });
-  return true;
+      collapseKey: `ai_draft_${params.aiJobId}`,
+      bypassQuietHours: false,
+    });
+    sent = true;
+  }
+
+  return sent;
 }

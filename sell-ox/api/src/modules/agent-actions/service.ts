@@ -16,10 +16,16 @@ import {
   type MachineContext,
 } from '@sellox/domain';
 import { ApiHttpError } from '../../plugins/error-handler.js';
+import type { QueueRegistry } from '../../plugins/queues.js';
+import type { Broadcaster } from '../../realtime/broadcaster.js';
+import { dispatchNotification } from '../notifications/dispatcher.js';
 
 export interface AgentActionsApiServiceDeps {
   readonly prisma: PrismaClient;
   readonly agentActionService?: AgentActionService;
+  readonly broadcaster?: Pick<Broadcaster, 'notificationNew'> | null | undefined;
+  readonly queues?: QueueRegistry | null | undefined;
+  readonly logger?: { warn: (obj: unknown, msg?: string) => void } | null | undefined;
   readonly now?: () => Date;
 }
 
@@ -220,6 +226,9 @@ function buildContext(userId: string, role: string, now: Date): MachineContext {
 export class AgentActionsApiService {
   private readonly prisma: PrismaClient;
   private readonly agentActionService: AgentActionService;
+  private readonly broadcaster: Pick<Broadcaster, 'notificationNew'> | null | undefined;
+  private readonly queues: QueueRegistry | null | undefined;
+  private readonly logger: { warn: (obj: unknown, msg?: string) => void } | null | undefined;
   private readonly now: () => Date;
 
   constructor(deps: AgentActionsApiServiceDeps) {
@@ -227,7 +236,19 @@ export class AgentActionsApiService {
     this.agentActionService =
       deps.agentActionService ??
       new AgentActionService({ repo: createPrismaAgentActionRepository(deps.prisma) });
+    this.broadcaster = deps.broadcaster;
+    this.queues = deps.queues;
+    this.logger = deps.logger;
     this.now = deps.now ?? (() => new Date());
+  }
+
+  private get notificationDeps() {
+    return {
+      prisma: this.prisma,
+      ...(this.broadcaster !== undefined ? { broadcaster: this.broadcaster } : {}),
+      ...(this.queues !== undefined ? { queues: this.queues } : {}),
+      ...(this.logger !== undefined ? { logger: this.logger } : {}),
+    };
   }
 
   public async listActions(
@@ -324,6 +345,30 @@ export class AgentActionsApiService {
         },
         buildContext(userId, role, now),
       );
+      const isFailed = result.action.status === 'FAILED';
+      await dispatchNotification(this.notificationDeps, {
+        userId: result.action.userId,
+        type: 'AGENT_ACTION_RESULT',
+        titleEn: isFailed ? 'AI agent action failed' : 'AI agent action completed',
+        titleMl: isFailed ? 'AI ഏജന്റ് ആക്ഷൻ പരാജയപ്പെട്ടു' : 'AI ഏജന്റ് ആക്ഷൻ പൂർത്തിയായി',
+        bodyEn: isFailed
+          ? result.action.failureReason
+            ? `Action failed: ${result.action.failureReason}`
+            : 'Your approved AI agent action could not be completed.'
+          : 'Your approved AI agent action has been executed.',
+        bodyMl: isFailed
+          ? 'നിങ്ങൾ അംഗീകരിച്ച AI ഏജന്റ് ആക്ഷൻ പൂർത്തിയാക്കാൻ കഴിഞ്ഞില്ല.'
+          : 'നിങ്ങൾ അംഗീകരിച്ച AI ഏജന്റ് ആക്ഷൻ വിജയകരമായി നടപ്പിലാക്കി.',
+        deepLink: 'sellox://inbox/agent-actions',
+        entityType: 'agent_action',
+        entityId: result.action.id,
+        data: {
+          actionId: result.action.id,
+          kind: result.action.kind,
+          status: result.action.status,
+        },
+        dedupKey: `agent_action_result:${result.action.id}:${result.action.status}`,
+      });
       return {
         action: mapSnapshotToDto(result.action, { createdAt: now, updatedAt: now }),
       };
@@ -344,6 +389,26 @@ export class AgentActionsApiService {
         { actionId },
         buildContext(userId, role, now),
       );
+      await dispatchNotification(this.notificationDeps, {
+        userId: result.action.userId,
+        type: 'AGENT_ACTION_RESULT',
+        titleEn: 'AI agent action rejected',
+        titleMl: 'AI ഏജന്റ് ആക്ഷൻ നിരസിച്ചു',
+        bodyEn: body.reason
+          ? `Action rejected: ${body.reason}`
+          : 'The pending AI agent action was rejected.',
+        bodyMl: 'തീർച്ചപ്പെടുത്താത്ത AI ഏജന്റ് ആക്ഷൻ നിരസിച്ചു.',
+        deepLink: 'sellox://inbox/agent-actions',
+        entityType: 'agent_action',
+        entityId: result.action.id,
+        data: {
+          actionId: result.action.id,
+          kind: result.action.kind,
+          status: result.action.status,
+          ...(body.reason !== undefined ? { reason: body.reason } : {}),
+        },
+        dedupKey: `agent_action_result:${result.action.id}:${result.action.status}`,
+      });
       return {
         action: mapSnapshotToDto(result.action, {
           resultSummary: body.reason ?? null,

@@ -1,17 +1,23 @@
-import type {
-  AnswerQuestionRequest,
-  CreateQuestionRequest,
-  ListingQuestionDto,
-  ListingQuestionsListResponse,
-  ListingQuestionsQuery,
-  QuestionAuthorSummaryDto,
-  VerificationType,
+import {
+  type AnswerQuestionRequest,
+  type CreateQuestionRequest,
+  type ListingQuestionDto,
+  type ListingQuestionsListResponse,
+  type ListingQuestionsQuery,
+  QUEUE_NAMES,
+  type QuestionAuthorSummaryDto,
+  type VerificationType,
 } from '@sellox/contracts';
 import type { PrismaClient } from '@sellox/db';
 import { ApiHttpError } from '../../plugins/error-handler.js';
+import type { QueueRegistry } from '../../plugins/queues.js';
+import type { Broadcaster } from '../../realtime/broadcaster.js';
+import { dispatchNotification } from '../notifications/dispatcher.js';
 
 export interface QuestionsApiServiceDeps {
   readonly prisma: PrismaClient;
+  readonly queues?: QueueRegistry;
+  readonly broadcaster?: Broadcaster;
   readonly now?: () => Date;
 }
 
@@ -110,10 +116,18 @@ const QUESTION_SELECT = {
  */
 export class QuestionsApiService {
   private readonly prisma: PrismaClient;
+  private readonly queues?: QueueRegistry;
+  private readonly broadcaster?: Broadcaster;
   private readonly now: () => Date;
 
   constructor(deps: QuestionsApiServiceDeps) {
     this.prisma = deps.prisma;
+    if (deps.queues !== undefined) {
+      this.queues = deps.queues;
+    }
+    if (deps.broadcaster !== undefined) {
+      this.broadcaster = deps.broadcaster;
+    }
     this.now = deps.now ?? (() => new Date());
   }
 
@@ -198,6 +212,52 @@ export class QuestionsApiService {
       select: QUESTION_SELECT,
     });
 
+    try {
+      const preview = body.body.trim().slice(0, 140);
+      await dispatchNotification(
+        {
+          prisma: this.prisma,
+          ...(this.broadcaster !== undefined ? { broadcaster: this.broadcaster } : {}),
+          ...(this.queues !== undefined ? { queues: this.queues } : {}),
+        },
+        {
+          userId: listing.sellerId,
+          type: 'SYSTEM',
+          titleEn: 'New question on your listing',
+          titleMl: 'നിങ്ങളുടെ പരസ്യത്തിൽ പുതിയ ചോദ്യം',
+          bodyEn: preview,
+          bodyMl: preview,
+          deepLink: `sellox://listing/${listingId}`,
+          entityType: 'listing',
+          entityId: listingId,
+          data: {
+            kind: 'QUESTION_RECEIVED',
+            questionId: created.id,
+            listingId,
+          },
+        },
+      );
+    } catch {
+      // Non-fatal notification dispatch failure
+    }
+
+    const autoAnswerQueue = (QUEUE_NAMES as Record<string, string>)['AUTO_ANSWER_QA'];
+    if (this.queues && autoAnswerQueue) {
+      await (
+        this.queues as unknown as {
+          enqueue(name: string, data: unknown): Promise<unknown>;
+        }
+      )
+        .enqueue(autoAnswerQueue, {
+          questionId: created.id,
+          listingId,
+          askerId,
+        })
+        .catch(() => {
+          // Non-fatal auto-answer QA enqueue failure
+        });
+    }
+
     return toQuestionDto({
       ...created,
       asker: body.isAnonymous ? null : created.asker,
@@ -214,6 +274,7 @@ export class QuestionsApiService {
       select: {
         id: true,
         listingId: true,
+        askerId: true,
         isHidden: true,
         listing: {
           select: { sellerId: true, deletedAt: true },
@@ -238,6 +299,38 @@ export class QuestionsApiService {
       },
       select: QUESTION_SELECT,
     });
+
+    const recipientId = existing.askerId ?? updated.asker?.id;
+    if (recipientId && recipientId !== actorId) {
+      try {
+        const preview = body.answer.trim().slice(0, 140);
+        await dispatchNotification(
+          {
+            prisma: this.prisma,
+            ...(this.broadcaster !== undefined ? { broadcaster: this.broadcaster } : {}),
+            ...(this.queues !== undefined ? { queues: this.queues } : {}),
+          },
+          {
+            userId: recipientId,
+            type: 'SYSTEM',
+            titleEn: 'Seller answered your question',
+            titleMl: 'വിൽപ്പനക്കാരൻ നിങ്ങളുടെ ചോദ്യത്തിന് മറുപടി നൽകി',
+            bodyEn: preview,
+            bodyMl: preview,
+            deepLink: `sellox://listing/${existing.listingId}`,
+            entityType: 'listing',
+            entityId: existing.listingId,
+            data: {
+              kind: 'QUESTION_ANSWERED',
+              questionId: updated.id,
+              listingId: existing.listingId,
+            },
+          },
+        );
+      } catch {
+        // Non-fatal notification dispatch failure
+      }
+    }
 
     return toQuestionDto(updated);
   }

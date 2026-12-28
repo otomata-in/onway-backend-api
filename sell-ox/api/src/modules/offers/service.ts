@@ -20,11 +20,20 @@ import {
   type OfferTx,
 } from '@sellox/domain';
 import { ApiHttpError } from '../../plugins/error-handler.js';
+import type { QueueRegistry } from '../../plugins/queues.js';
+import type { Broadcaster } from '../../realtime/broadcaster.js';
+import { dispatchNotification } from '../notifications/dispatcher.js';
 
 export interface OffersApiServiceDeps {
   readonly prisma: PrismaClient;
   readonly offerService?: OfferService;
+  readonly queues?: QueueRegistry;
+  readonly broadcaster?: Broadcaster;
   readonly now?: () => Date;
+}
+
+function formatInrAmount(amountInr: number): string {
+  return `₹${new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(amountInr)}`;
 }
 
 function mapDomainErrorToHttp(err: unknown): never {
@@ -295,6 +304,8 @@ function computeExpiryHours(body: { expiresInHours?: number; expiresAt?: string 
 export class OffersApiService {
   private readonly prisma: PrismaClient;
   private readonly offerService: OfferService;
+  private readonly queues?: QueueRegistry;
+  private readonly broadcaster?: Broadcaster;
   private readonly now: () => Date;
 
   constructor(deps: OffersApiServiceDeps) {
@@ -302,7 +313,57 @@ export class OffersApiService {
     this.offerService =
       deps.offerService ??
       new OfferService({ repo: createPrismaOfferRepository(deps.prisma) });
+    if (deps.queues !== undefined) {
+      this.queues = deps.queues;
+    }
+    if (deps.broadcaster !== undefined) {
+      this.broadcaster = deps.broadcaster;
+    }
     this.now = deps.now ?? (() => new Date());
+  }
+
+  private async notifyOffer(input: {
+    readonly recipientId: string;
+    readonly type: 'OFFER_RECEIVED' | 'OFFER_UPDATED';
+    readonly titleEn: string;
+    readonly titleMl: string;
+    readonly bodyEn: string;
+    readonly bodyMl: string;
+    readonly conversationId: string;
+    readonly offerId: string;
+    readonly listingId: string;
+    readonly amountInr: number;
+    readonly status?: string;
+  }): Promise<void> {
+    try {
+      await dispatchNotification(
+        {
+          prisma: this.prisma,
+          ...(this.broadcaster !== undefined ? { broadcaster: this.broadcaster } : {}),
+          ...(this.queues !== undefined ? { queues: this.queues } : {}),
+        },
+        {
+          userId: input.recipientId,
+          type: input.type,
+          titleEn: input.titleEn,
+          titleMl: input.titleMl,
+          bodyEn: input.bodyEn,
+          bodyMl: input.bodyMl,
+          deepLink: `sellox://deals/${input.conversationId}`,
+          entityType: 'conversation',
+          entityId: input.conversationId,
+          data: {
+            offerId: input.offerId,
+            listingId: input.listingId,
+            conversationId: input.conversationId,
+            amountInr: input.amountInr,
+            ...(input.status !== undefined ? { status: input.status } : {}),
+          },
+        },
+      );
+    } catch {
+      // Non-fatal notification dispatch failure
+    }
   }
 
   public async listConversationOffers(
@@ -395,6 +456,21 @@ export class OffersApiService {
           .catch(() => undefined);
       }
 
+      const recipientId = userId === conv.buyerId ? conv.sellerId : conv.buyerId;
+      const formattedAmount = formatInrAmount(result.offer.amountInr);
+      await this.notifyOffer({
+        recipientId,
+        type: 'OFFER_RECEIVED',
+        titleEn: `New offer of ${formattedAmount}`,
+        titleMl: `${formattedAmount} പുതിയ ഓഫർ`,
+        bodyEn: `You received a new offer of ${formattedAmount}.`,
+        bodyMl: `നിങ്ങൾക്ക് ${formattedAmount} പുതിയ ഓഫർ ലഭിച്ചു.`,
+        conversationId: conv.id,
+        offerId: result.offer.id,
+        listingId: result.offer.listingId,
+        amountInr: result.offer.amountInr,
+      });
+
       return {
         offer: mapSnapshotToDto(result.offer, { note: body.note ?? null, createdAt: now }),
         dealStage: (conv.dealStage === 'ENQUIRY' ? 'NEGOTIATING' : conv.dealStage) as DealStage,
@@ -416,6 +492,24 @@ export class OffersApiService {
         { offerId },
         buildContext(userId, role, now),
       );
+
+      const recipientId =
+        userId === result.offer.buyerId ? result.offer.sellerId : result.offer.buyerId;
+      const formattedAmount = formatInrAmount(result.offer.amountInr);
+      await this.notifyOffer({
+        recipientId,
+        type: 'OFFER_UPDATED',
+        titleEn: `Offer accepted (${formattedAmount})`,
+        titleMl: `ഓഫർ സ്വീകരിച്ചു (${formattedAmount})`,
+        bodyEn: `Your offer of ${formattedAmount} was accepted.`,
+        bodyMl: `${formattedAmount} ഓഫർ സ്വീകരിച്ചു.`,
+        conversationId: result.offer.conversationId,
+        offerId: result.offer.id,
+        listingId: result.offer.listingId,
+        amountInr: result.offer.amountInr,
+        status: 'ACCEPTED',
+      });
+
       return {
         offer: mapSnapshotToDto(result.offer, { createdAt: now }),
         dealStage: 'AGREED',
@@ -437,6 +531,24 @@ export class OffersApiService {
         { offerId },
         buildContext(userId, role, now),
       );
+
+      const recipientId =
+        userId === result.offer.buyerId ? result.offer.sellerId : result.offer.buyerId;
+      const formattedAmount = formatInrAmount(result.offer.amountInr);
+      await this.notifyOffer({
+        recipientId,
+        type: 'OFFER_UPDATED',
+        titleEn: `Offer declined (${formattedAmount})`,
+        titleMl: `ഓഫർ നിരസിച്ചു (${formattedAmount})`,
+        bodyEn: `Your offer of ${formattedAmount} was declined.`,
+        bodyMl: `${formattedAmount} ഓഫർ നിരസിച്ചു.`,
+        conversationId: result.offer.conversationId,
+        offerId: result.offer.id,
+        listingId: result.offer.listingId,
+        amountInr: result.offer.amountInr,
+        status: 'DECLINED',
+      });
+
       return {
         offer: mapSnapshotToDto(result.offer, { createdAt: now }),
       };
@@ -463,6 +575,24 @@ export class OffersApiService {
         },
         buildContext(userId, role, now),
       );
+
+      const counter = result.counterOffer;
+      const recipientId = userId === counter.buyerId ? counter.sellerId : counter.buyerId;
+      const formattedAmount = formatInrAmount(counter.amountInr);
+      await this.notifyOffer({
+        recipientId,
+        type: 'OFFER_UPDATED',
+        titleEn: `Counter offer received (${formattedAmount})`,
+        titleMl: `കൗണ്ടർ ഓഫർ ലഭിച്ചു (${formattedAmount})`,
+        bodyEn: `A counter offer of ${formattedAmount} was proposed.`,
+        bodyMl: `${formattedAmount} കൗണ്ടർ ഓഫർ നിർദ്ദേശിച്ചു.`,
+        conversationId: counter.conversationId,
+        offerId: counter.id,
+        listingId: counter.listingId,
+        amountInr: counter.amountInr,
+        status: 'COUNTERED',
+      });
+
       return {
         offer: mapSnapshotToDto(result.counterOffer, { note: body.note ?? null, createdAt: now }),
         dealStage: 'NEGOTIATING',
@@ -484,6 +614,24 @@ export class OffersApiService {
         { offerId },
         buildContext(userId, role, now),
       );
+
+      const recipientId =
+        userId === result.offer.buyerId ? result.offer.sellerId : result.offer.buyerId;
+      const formattedAmount = formatInrAmount(result.offer.amountInr);
+      await this.notifyOffer({
+        recipientId,
+        type: 'OFFER_UPDATED',
+        titleEn: `Offer withdrawn (${formattedAmount})`,
+        titleMl: `ഓഫർ പിൻവലിച്ചു (${formattedAmount})`,
+        bodyEn: `The offer of ${formattedAmount} was withdrawn.`,
+        bodyMl: `${formattedAmount} ഓഫർ പിൻവലിച്ചു.`,
+        conversationId: result.offer.conversationId,
+        offerId: result.offer.id,
+        listingId: result.offer.listingId,
+        amountInr: result.offer.amountInr,
+        status: 'WITHDRAWN',
+      });
+
       return {
         offer: mapSnapshotToDto(result.offer, { createdAt: now }),
       };

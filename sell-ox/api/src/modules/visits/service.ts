@@ -36,11 +36,24 @@ import {
   type VisitTx,
 } from '@sellox/domain';
 import { ApiHttpError } from '../../plugins/error-handler.js';
+import type { QueueRegistry } from '../../plugins/queues.js';
+import type { Broadcaster } from '../../realtime/broadcaster.js';
+import { dispatchNotification } from '../notifications/dispatcher.js';
 
 export interface VisitsApiServiceDeps {
   readonly prisma: PrismaClient;
   readonly visitService?: VisitService;
+  readonly queues?: QueueRegistry;
+  readonly broadcaster?: Broadcaster;
   readonly now?: () => Date;
+}
+
+function formatVisitTime(date: Date): string {
+  return new Intl.DateTimeFormat('en-IN', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Asia/Kolkata',
+  }).format(date);
 }
 
 function mapDomainErrorToHttp(err: unknown): never {
@@ -563,6 +576,8 @@ interface RawSafeSpotRow {
 export class VisitsApiService {
   private readonly prisma: PrismaClient;
   private readonly visitService: VisitService;
+  private readonly queues?: QueueRegistry;
+  private readonly broadcaster?: Broadcaster;
   private readonly getNow: () => Date;
 
   constructor(deps: VisitsApiServiceDeps) {
@@ -570,7 +585,57 @@ export class VisitsApiService {
     this.visitService =
       deps.visitService ??
       new VisitService({ repo: createPrismaVisitRepository(deps.prisma) });
+    if (deps.queues !== undefined) {
+      this.queues = deps.queues;
+    }
+    if (deps.broadcaster !== undefined) {
+      this.broadcaster = deps.broadcaster;
+    }
     this.getNow = deps.now ?? (() => new Date());
+  }
+
+  private async notifyVisit(input: {
+    readonly visit: VisitSnapshot;
+    readonly actorId: string;
+    readonly type: 'VISIT_REQUESTED' | 'VISIT_UPDATED';
+    readonly titleEn: string;
+    readonly titleMl: string;
+    readonly bodyEn: string;
+    readonly bodyMl: string;
+  }): Promise<void> {
+    const recipientId =
+      input.actorId === input.visit.buyerId
+        ? input.visit.sellerId
+        : input.visit.buyerId;
+    try {
+      await dispatchNotification(
+        {
+          prisma: this.prisma,
+          ...(this.broadcaster !== undefined ? { broadcaster: this.broadcaster } : {}),
+          ...(this.queues !== undefined ? { queues: this.queues } : {}),
+        },
+        {
+          userId: recipientId,
+          type: input.type,
+          titleEn: input.titleEn,
+          titleMl: input.titleMl,
+          bodyEn: input.bodyEn,
+          bodyMl: input.bodyMl,
+          deepLink: `sellox://deals/${input.visit.conversationId}`,
+          entityType: 'conversation',
+          entityId: input.visit.conversationId,
+          data: {
+            visitId: input.visit.id,
+            listingId: input.visit.listingId,
+            conversationId: input.visit.conversationId,
+            status: input.visit.status,
+            scheduledAt: input.visit.scheduledAt.toISOString(),
+          },
+        },
+      );
+    } catch {
+      // Non-fatal notification dispatch failure
+    }
   }
 
   private async hydrateVisitDto(
@@ -675,6 +740,18 @@ export class VisitsApiService {
         },
         buildActiveUserContext(userId, role, now),
       );
+
+      const scheduledLabel = formatVisitTime(result.visit.scheduledAt);
+      await this.notifyVisit({
+        visit: result.visit,
+        actorId: userId,
+        type: 'VISIT_REQUESTED',
+        titleEn: 'New visit requested',
+        titleMl: 'പുതിയ സന്ദർശന അഭ്യർത്ഥന',
+        bodyEn: `A visit has been proposed for ${scheduledLabel}.`,
+        bodyMl: `${scheduledLabel} സമയത്ത് സന്ദർശനം നിർദ്ദേശിച്ചു.`,
+      });
+
       return this.hydrateVisitDto(result.visit);
     } catch (err) {
       mapDomainErrorToHttp(err);
@@ -831,6 +908,18 @@ export class VisitsApiService {
         },
         buildActiveUserContext(userId, role, now),
       );
+
+      const scheduledLabel = formatVisitTime(result.visit.scheduledAt);
+      await this.notifyVisit({
+        visit: result.visit,
+        actorId: userId,
+        type: 'VISIT_UPDATED',
+        titleEn: 'Visit confirmed',
+        titleMl: 'സന്ദർശനം സ്ഥിരീകരിച്ചു',
+        bodyEn: `Your visit for ${scheduledLabel} has been confirmed.`,
+        bodyMl: `${scheduledLabel} സമയത്തെ സന്ദർശനം സ്ഥിരീകരിച്ചു.`,
+      });
+
       return this.hydrateVisitDto(result.visit, 'VISIT_SCHEDULED');
     } catch (err) {
       mapDomainErrorToHttp(err);
@@ -863,6 +952,18 @@ export class VisitsApiService {
         },
         buildActiveUserContext(userId, role, now),
       );
+
+      const scheduledLabel = formatVisitTime(result.visit.scheduledAt);
+      await this.notifyVisit({
+        visit: result.visit,
+        actorId: userId,
+        type: 'VISIT_UPDATED',
+        titleEn: 'Visit rescheduled',
+        titleMl: 'സന്ദർശന സമയം മാറ്റി',
+        bodyEn: `The visit has been rescheduled to ${scheduledLabel}.`,
+        bodyMl: `സന്ദർശനം ${scheduledLabel} സമയത്തേക്ക് മാറ്റി.`,
+      });
+
       return this.hydrateVisitDto(result.visit);
     } catch (err) {
       mapDomainErrorToHttp(err);
@@ -887,6 +988,17 @@ export class VisitsApiService {
         },
         buildActiveUserContext(userId, role, now),
       );
+
+      await this.notifyVisit({
+        visit: result.visit,
+        actorId: userId,
+        type: 'VISIT_UPDATED',
+        titleEn: 'Visit cancelled',
+        titleMl: 'സന്ദർശനം റദ്ദാക്കി',
+        bodyEn: 'The scheduled visit has been cancelled.',
+        bodyMl: 'നിശ്ചയിച്ച സന്ദർശനം റദ്ദാക്കി.',
+      });
+
       return this.hydrateVisitDto(result.visit);
     } catch (err) {
       mapDomainErrorToHttp(err);
@@ -912,6 +1024,24 @@ export class VisitsApiService {
         },
         buildActiveUserContext(userId, role, now),
       );
+
+      const isNoShow = body.outcome === 'NO_SHOW';
+      await this.notifyVisit({
+        visit: result.visit,
+        actorId: userId,
+        type: 'VISIT_UPDATED',
+        titleEn: isNoShow ? 'Visit marked as no-show' : 'Visit completed',
+        titleMl: isNoShow
+          ? 'സന്ദർശനം ഹാജരായില്ല എന്ന് രേഖപ്പെടുത്തി'
+          : 'സന്ദർശനം പൂർത്തിയായി',
+        bodyEn: isNoShow
+          ? 'The scheduled visit was marked as no-show.'
+          : 'The scheduled visit has been marked as completed.',
+        bodyMl: isNoShow
+          ? 'നിശ്ചയിച്ച സന്ദർശനം ഹാജരായില്ല എന്ന് രേഖപ്പെടുത്തി.'
+          : 'നിശ്ചയിച്ച സന്ദർശനം പൂർത്തിയായതായി രേഖപ്പെടുത്തി.',
+      });
+
       return this.hydrateVisitDto(
         result.visit,
         body.outcome === 'COMPLETED' ? 'COMPLETED' : undefined,

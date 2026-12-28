@@ -14,8 +14,11 @@ import {
   type ModerationService,
 } from '@sellox/domain';
 import { ApiHttpError } from '../../plugins/error-handler.js';
+import type { QueueRegistry } from '../../plugins/queues.js';
 import type { RedisLike } from '../../plugins/redis.js';
+import type { Broadcaster } from '../../realtime/broadcaster.js';
 import { patRedisCacheKey } from '../ai-connect/service.js';
+import { dispatchNotification } from '../notifications/dispatcher.js';
 
 const MS_PER_DAY = 86_400_000;
 
@@ -23,6 +26,9 @@ export interface AdminServiceDeps {
   readonly prisma: PrismaClient;
   readonly moderationService: ModerationService;
   readonly redis: RedisLike;
+  readonly broadcaster?: Pick<Broadcaster, 'notificationNew'> | null | undefined;
+  readonly queues?: QueueRegistry | null | undefined;
+  readonly logger?: { warn: (obj: unknown, msg?: string) => void } | null | undefined;
   readonly now?: () => Date;
 }
 
@@ -52,13 +58,28 @@ export class AdminService {
   private readonly prisma: PrismaClient;
   private readonly moderationService: ModerationService;
   private readonly redis: RedisLike;
+  private readonly broadcaster: Pick<Broadcaster, 'notificationNew'> | null | undefined;
+  private readonly queues: QueueRegistry | null | undefined;
+  private readonly logger: { warn: (obj: unknown, msg?: string) => void } | null | undefined;
   private readonly getNow: () => Date;
 
   constructor(deps: AdminServiceDeps) {
     this.prisma = deps.prisma;
     this.moderationService = deps.moderationService;
     this.redis = deps.redis;
+    this.broadcaster = deps.broadcaster;
+    this.queues = deps.queues;
+    this.logger = deps.logger;
     this.getNow = deps.now ?? (() => new Date());
+  }
+
+  private get notificationDeps() {
+    return {
+      prisma: this.prisma,
+      ...(this.broadcaster !== undefined ? { broadcaster: this.broadcaster } : {}),
+      ...(this.queues !== undefined ? { queues: this.queues } : {}),
+      ...(this.logger !== undefined ? { logger: this.logger } : {}),
+    };
   }
 
   private buildContext(actor: { userId: string; role: UserRole }): MachineContext {
@@ -242,7 +263,7 @@ export class AdminService {
   }> {
     const listing = await this.prisma.listing.findUnique({
       where: { id: input.listingId },
-      select: { id: true, sellerId: true, status: true },
+      select: { id: true, sellerId: true, status: true, title: true },
     });
     if (!listing) {
       throw new ApiHttpError('NOT_FOUND', 'Listing not found');
@@ -273,6 +294,54 @@ export class AdminService {
         : input.action === 'REJECT'
           ? 'REJECTED'
           : 'REMOVED';
+
+    const listingTitle = listing.title || 'Your listing';
+    if (newStatus === 'ACTIVE') {
+      await dispatchNotification(this.notificationDeps, {
+        userId: listing.sellerId,
+        type: 'LISTING_APPROVED',
+        titleEn: `Listing approved: "${listingTitle}"`,
+        titleMl: `പരസ്യം അംഗീകരിച്ചു: "${listingTitle}"`,
+        bodyEn: `Your listing "${listingTitle}" is now live on Sell-Ox.`,
+        bodyMl: `നിങ്ങളുടെ "${listingTitle}" എന്ന പരസ്യം ഇപ്പോൾ സെൽ-ഓക്സിൽ ലൈവാണ്.`,
+        deepLink: `sellox://listing/${listing.id}`,
+        entityType: 'listing',
+        entityId: listing.id,
+        data: {
+          listingId: listing.id,
+          moderationActionId: result.action.id,
+          action: input.action,
+        },
+        dedupKey: `listing_approved:${listing.id}:${result.action.id}`,
+        templateVars: { listingTitle },
+      });
+    } else {
+      const reasonText = input.note?.trim() || input.reasonCode;
+      const isRejected = newStatus === 'REJECTED';
+      await dispatchNotification(this.notificationDeps, {
+        userId: listing.sellerId,
+        type: 'LISTING_REJECTED',
+        titleEn: isRejected
+          ? `Listing rejected: "${listingTitle}"`
+          : `Listing removed: "${listingTitle}"`,
+        titleMl: isRejected
+          ? `പരസ്യം നിരസിച്ചു: "${listingTitle}"`
+          : `പരസ്യം നീക്കം ചെയ്തു: "${listingTitle}"`,
+        bodyEn: `Your listing "${listingTitle}" was ${newStatus.toLowerCase()} (${reasonText}).`,
+        bodyMl: `നിങ്ങളുടെ "${listingTitle}" എന്ന പരസ്യം ${isRejected ? 'നിരസിച്ചു' : 'നീക്കം ചെയ്തു'} (${reasonText}).`,
+        deepLink: 'sellox://me/listings',
+        entityType: 'listing',
+        entityId: listing.id,
+        data: {
+          listingId: listing.id,
+          moderationActionId: result.action.id,
+          action: input.action,
+          reasonCode: input.reasonCode,
+        },
+        dedupKey: `listing_rejected:${listing.id}:${result.action.id}`,
+        templateVars: { listingTitle, reason: reasonText },
+      });
+    }
 
     return {
       listingId: listing.id,

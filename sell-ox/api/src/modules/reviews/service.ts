@@ -26,11 +26,17 @@ import {
   sanitizeReviewComment,
 } from '@sellox/domain';
 import { ApiHttpError } from '../../plugins/error-handler.js';
+import type { QueueRegistry } from '../../plugins/queues.js';
+import type { Broadcaster } from '../../realtime/broadcaster.js';
+import { dispatchNotification } from '../notifications/dispatcher.js';
 
 const MS_PER_HOUR = 3_600_000;
 
 export interface ReviewsApiServiceDeps {
   readonly prisma: PrismaClient;
+  readonly broadcaster?: Pick<Broadcaster, 'notificationNew'> | null | undefined;
+  readonly queues?: QueueRegistry | null | undefined;
+  readonly logger?: { warn: (obj: unknown, msg?: string) => void } | null | undefined;
   readonly now?: () => Date;
 }
 
@@ -118,11 +124,26 @@ function computeEditableUntilIso(
 
 export class ReviewsApiService {
   private readonly prisma: PrismaClient;
+  private readonly broadcaster: Pick<Broadcaster, 'notificationNew'> | null | undefined;
+  private readonly queues: QueueRegistry | null | undefined;
+  private readonly logger: { warn: (obj: unknown, msg?: string) => void } | null | undefined;
   private readonly getNow: () => Date;
 
   constructor(deps: ReviewsApiServiceDeps) {
     this.prisma = deps.prisma;
+    this.broadcaster = deps.broadcaster;
+    this.queues = deps.queues;
+    this.logger = deps.logger;
     this.getNow = deps.now ?? (() => new Date());
+  }
+
+  private get notificationDeps() {
+    return {
+      prisma: this.prisma,
+      ...(this.broadcaster !== undefined ? { broadcaster: this.broadcaster } : {}),
+      ...(this.queues !== undefined ? { queues: this.queues } : {}),
+      ...(this.logger !== undefined ? { logger: this.logger } : {}),
+    };
   }
 
   /**
@@ -146,7 +167,7 @@ export class ReviewsApiService {
       const validTags = assertValidReviewTags(body.tags);
       const cleanComment = sanitizeReviewComment(body.comment ?? null);
 
-      return await this.prisma.$transaction(async (tx) => {
+      const review = await this.prisma.$transaction(async (tx) => {
         const eligibility = await checkReviewEligibility(
           {
             conversationId,
@@ -283,6 +304,35 @@ export class ReviewsApiService {
           updatedAt: created.updatedAt.toISOString(),
         });
       });
+
+      const starsText = `${review.rating}★`;
+      const reviewerName = review.reviewer?.displayName ?? 'A user';
+      const listingTitle = review.listingTitle ?? 'your listing';
+      await dispatchNotification(this.notificationDeps, {
+        userId: review.revieweeId,
+        type: 'REVIEW_RECEIVED',
+        titleEn: `New ${starsText} review received`,
+        titleMl: `പുതിയ ${starsText} റിവ്യൂ ലഭിച്ചു`,
+        bodyEn: `${reviewerName} rated you ${review.rating}/5 for "${listingTitle}".`,
+        bodyMl: `"${listingTitle}" ഇടപാടിന് ${reviewerName} നിങ്ങൾക്ക് ${review.rating}/5 റേറ്റിംഗ് നൽകി.`,
+        deepLink: `sellox://seller/${review.revieweeId}`,
+        entityType: 'seller',
+        entityId: review.revieweeId,
+        data: {
+          reviewId: review.id,
+          conversationId: review.conversationId,
+          listingId: review.listingId,
+          rating: review.rating,
+        },
+        dedupKey: `review_received:${review.id}`,
+        templateVars: {
+          reviewerName,
+          rating: review.rating,
+          listingTitle,
+        },
+      });
+
+      return review;
     } catch (err) {
       mapDomainErrorToHttp(err);
     }

@@ -70,6 +70,8 @@ const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (
     config: app.config,
     prisma: app.prisma,
     redis: app.redis,
+    ...(app.realtimeBroadcaster ? { broadcaster: app.realtimeBroadcaster } : {}),
+    ...(app.queues ? { queues: app.queues } : {}),
     otpProvider,
     googleVerifier,
     signAccessToken: (input) => app.signAccessToken(input),

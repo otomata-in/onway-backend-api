@@ -28,6 +28,8 @@ const questionsRoutes: FastifyPluginAsync<QuestionsRoutesOptions> = async (
   const typed = app.withTypeProvider<ZodTypeProvider>();
   const service = new QuestionsApiService({
     prisma: app.prisma,
+    ...(app.realtimeBroadcaster ? { broadcaster: app.realtimeBroadcaster } : {}),
+    ...(app.queues ? { queues: app.queues } : {}),
     ...(opts.now !== undefined ? { now: opts.now } : {}),
   });
 

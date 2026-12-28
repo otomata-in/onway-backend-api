@@ -235,7 +235,10 @@ abstract final class DeepLinkNormalizer {
       }
     }
 
-    // Canonicalize known redirect aliases (`/deals/agent-actions` -> `/inbox/agent-actions`, etc.).
+    // Canonicalize known redirect aliases (`/deals/agent-actions` -> `/inbox/agent-actions`,
+    // `/conversations/:id` -> `/deals/:id`, `/chat/:id` -> `/deals/:id`,
+    // `/chats/:id` -> `/deals/:id`, `/listings/:id` -> `/listing/:id`,
+    // `/actions/:id` -> `/inbox/agent-actions`, `/agent-actions/:id` -> `/inbox/agent-actions`).
     final canonicalPath = RoutePaths.resolveAlias(path);
 
     if (!RoutePaths.isKnownCanonicalPath(canonicalPath)) {

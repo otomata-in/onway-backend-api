@@ -66,20 +66,41 @@ export interface ListingExpireResult {
   readonly pushJobsEnqueued: number;
 }
 
+const STALE_SCHEDULED_AT_THRESHOLD_MS = 15 * 60_000;
+
+function resolveEffectiveNow(scheduledAtIso: string | undefined, injectedNow?: () => Date): Date {
+  if (injectedNow) {
+    return injectedNow();
+  }
+  const liveNow = new Date();
+  if (!scheduledAtIso) {
+    return liveNow;
+  }
+  const parsed = new Date(scheduledAtIso);
+  if (
+    Number.isNaN(parsed.getTime()) ||
+    liveNow.getTime() - parsed.getTime() > STALE_SCHEDULED_AT_THRESHOLD_MS
+  ) {
+    return liveNow;
+  }
+  return parsed;
+}
+
 /**
  * BullMQ processor for `listing.expire` (`00 §10`, `01 US-07.03`, `04 §5.2`, `04 §6`).
  *
  * Runs hourly (`0 * * * *`):
- * 1. Sends `LISTING_EXPIRING` once per listing at `-reminderLeadDays` (default `-3d`).
- * 2. Transitions past-due `ACTIVE` listings to `EXPIRED` via CAS.
- * 3. Emits `listing:status_changed` via Redis Emitter and enqueues `LISTING_EXPIRED` push.
+ * 1. Transitions past-due `ACTIVE` listings to `EXPIRED` via CAS, emits `listing:status_changed`
+ *    and `notification:new`, and enqueues `LISTING_EXPIRED` push.
+ * 2. Sends `LISTING_EXPIRING` once per listing at `-reminderLeadDays` (default `-3d`),
+ *    emits `notification:new`, and enqueues `LISTING_EXPIRING` push.
  */
 export async function processListingExpireJob(
   rawPayload: ListingExpireJobPayload,
   deps: ListingExpireDeps,
 ): Promise<ListingExpireResult> {
   const payload = ListingExpireJobPayloadSchema.parse(rawPayload);
-  const now = deps.now ? deps.now() : new Date(payload.scheduledAtIso);
+  const now = resolveEffectiveNow(payload.scheduledAtIso, deps.now);
   const reminderCutoff = new Date(now.getTime() + payload.reminderLeadDays * 86_400_000);
 
   let remindersSent = 0;
@@ -87,54 +108,7 @@ export async function processListingExpireJob(
   let socketEventsEmitted = 0;
   let pushJobsEnqueued = 0;
 
-  // 1. -3d expiry reminders (sent once per listing)
-  const approaching = await deps.repo.findListingsApproachingExpiry({
-    now,
-    reminderCutoff,
-    limit: payload.batchLimit,
-  });
-
-  for (const listing of approaching) {
-    const claimed = await deps.repo.markExpiryReminderSent({
-      listingId: listing.id,
-      sentAt: now,
-    });
-    if (!claimed) {
-      continue;
-    }
-
-    const deepLink = 'sellox://me/listings';
-    const notif = await deps.repo.createNotification({
-      userId: listing.sellerId,
-      type: 'LISTING_EXPIRING',
-      title: `Listing expires in ${payload.reminderLeadDays} days`,
-      body: `Renew ${listing.title} for free to keep getting leads`,
-      deepLink,
-      dataJson: {
-        listingId: listing.id,
-        expiresAt: listing.expiresAt.toISOString(),
-        reminderLeadDays: payload.reminderLeadDays,
-      },
-    });
-
-    await deps.enqueuePush({
-      notificationId: notif.id,
-      userId: listing.sellerId,
-      type: 'LISTING_EXPIRING',
-      templateVars: {
-        listingTitle: listing.title,
-        listingId: listing.id,
-      },
-      deepLink,
-      collapseKey: `expiring_${listing.id}`,
-      bypassQuietHours: false,
-    });
-
-    remindersSent += 1;
-    pushJobsEnqueued += 1;
-  }
-
-  // 2. Past-due ACTIVE -> EXPIRED transitions
+  // 1. Past-due ACTIVE -> EXPIRED transitions
   const pastDue = await deps.repo.findPastDueActiveListings({
     now,
     limit: payload.batchLimit,
@@ -161,17 +135,32 @@ export async function processListingExpireJob(
     }
 
     const deepLink = 'sellox://me/listings';
+    const expiredTitle = 'Listing expired';
+    const expiredBody = `${listing.title} is no longer visible. Renew anytime.`;
     const notif = await deps.repo.createNotification({
       userId: listing.sellerId,
       type: 'LISTING_EXPIRED',
-      title: 'Listing expired',
-      body: `${listing.title} is no longer visible. Renew anytime.`,
+      title: expiredTitle,
+      body: expiredBody,
       deepLink,
       dataJson: {
         listingId: listing.id,
         expiredAt: now.toISOString(),
       },
     });
+
+    if (deps.socketEmitter) {
+      deps.socketEmitter.emitToUser(listing.sellerId, RT_SERVER_EVENTS.NOTIFICATION_NEW, {
+        notification: {
+          id: notif.id,
+          type: 'LISTING_EXPIRED',
+          title: expiredTitle,
+          body: expiredBody,
+          deepLink,
+          createdAt: now.toISOString(),
+        },
+      });
+    }
 
     await deps.enqueuePush({
       notificationId: notif.id,
@@ -185,6 +174,68 @@ export async function processListingExpireJob(
       collapseKey: `expired_${listing.id}`,
       bypassQuietHours: false,
     });
+    pushJobsEnqueued += 1;
+  }
+
+  // 2. -3d expiry reminders (sent once per listing)
+  const approaching = await deps.repo.findListingsApproachingExpiry({
+    now,
+    reminderCutoff,
+    limit: payload.batchLimit,
+  });
+
+  for (const listing of approaching) {
+    const claimed = await deps.repo.markExpiryReminderSent({
+      listingId: listing.id,
+      sentAt: now,
+    });
+    if (!claimed) {
+      continue;
+    }
+
+    const deepLink = 'sellox://me/listings';
+    const expiringTitle = `Listing expires in ${payload.reminderLeadDays} days`;
+    const expiringBody = `Renew ${listing.title} for free to keep getting leads`;
+    const notif = await deps.repo.createNotification({
+      userId: listing.sellerId,
+      type: 'LISTING_EXPIRING',
+      title: expiringTitle,
+      body: expiringBody,
+      deepLink,
+      dataJson: {
+        listingId: listing.id,
+        expiresAt: listing.expiresAt.toISOString(),
+        reminderLeadDays: payload.reminderLeadDays,
+      },
+    });
+
+    if (deps.socketEmitter) {
+      deps.socketEmitter.emitToUser(listing.sellerId, RT_SERVER_EVENTS.NOTIFICATION_NEW, {
+        notification: {
+          id: notif.id,
+          type: 'LISTING_EXPIRING',
+          title: expiringTitle,
+          body: expiringBody,
+          deepLink,
+          createdAt: now.toISOString(),
+        },
+      });
+    }
+
+    await deps.enqueuePush({
+      notificationId: notif.id,
+      userId: listing.sellerId,
+      type: 'LISTING_EXPIRING',
+      templateVars: {
+        listingTitle: listing.title,
+        listingId: listing.id,
+      },
+      deepLink,
+      collapseKey: `expiring_${listing.id}`,
+      bypassQuietHours: false,
+    });
+
+    remindersSent += 1;
     pushJobsEnqueued += 1;
   }
 

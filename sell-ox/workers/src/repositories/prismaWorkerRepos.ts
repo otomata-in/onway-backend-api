@@ -357,11 +357,13 @@ export function buildProductionWorkerDeps(
     alertsMatch: {
       repo: createProductionAlertsMatchRepository(prisma),
       enqueuePush,
+      ...(socketEmitter ? { socketEmitter } : {}),
       ...(logger ? { logger } : {}),
     },
     alertsDigest: {
       repo: createProductionAlertsDigestRepository(prisma),
       enqueuePush,
+      ...(socketEmitter ? { socketEmitter } : {}),
       ...(logger ? { logger } : {}),
     },
     listingExpire: {
@@ -405,6 +407,7 @@ export function buildProductionWorkerDeps(
       repo: createProductionAiListingDraftRepository(prisma),
       intelligence,
       fetchImageBytes,
+      enqueuePush,
       ...(socketEmitter ? { socketEmitter } : {}),
       ...(logger ? { logger } : {}),
     },

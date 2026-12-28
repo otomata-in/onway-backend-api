@@ -31,6 +31,8 @@ const reviewsRoutes: FastifyPluginAsync<ReviewsRoutesOptions> = async (
   const typed = app.withTypeProvider<ZodTypeProvider>();
   const service = new ReviewsApiService({
     prisma: app.prisma,
+    ...(app.realtimeBroadcaster ? { broadcaster: app.realtimeBroadcaster } : {}),
+    ...(app.queues ? { queues: app.queues } : {}),
     ...(opts.now !== undefined ? { now: opts.now } : {}),
   });
 

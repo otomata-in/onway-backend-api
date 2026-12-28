@@ -278,11 +278,23 @@ export async function processVisitReminderJob(
   deps: VisitReminderDeps,
 ): Promise<VisitReminderResult> {
   const payload = VisitReminderJobPayloadSchema.parse(rawPayload);
-  const now = deps.now
-    ? deps.now()
-    : payload.scheduledAtIso
-      ? new Date(payload.scheduledAtIso)
-      : new Date();
+  const STALE_SCHEDULED_AT_THRESHOLD_MS = 15 * 60_000;
+  let now: Date;
+  if (deps.now) {
+    now = deps.now();
+  } else {
+    const liveNow = new Date();
+    const parsedScheduledAt = payload.scheduledAtIso ? new Date(payload.scheduledAtIso) : null;
+    if (
+      !parsedScheduledAt ||
+      Number.isNaN(parsedScheduledAt.getTime()) ||
+      liveNow.getTime() - parsedScheduledAt.getTime() > STALE_SCHEDULED_AT_THRESHOLD_MS
+    ) {
+      now = liveNow;
+    } else {
+      now = parsedScheduledAt;
+    }
+  }
   const windowEnd = new Date(now.getTime() + payload.leadMinutes * 60_000);
 
   let mode: 'SINGLE' | 'SWEEP' = 'SWEEP';

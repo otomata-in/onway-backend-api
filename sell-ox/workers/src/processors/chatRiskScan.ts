@@ -76,6 +76,10 @@ export interface ChatRiskScanRepository {
     readonly userId: string;
     readonly title: string;
     readonly body: string;
+    readonly titleEn?: string;
+    readonly titleMl?: string;
+    readonly bodyEn?: string;
+    readonly bodyMl?: string;
     readonly deepLink: string;
     readonly dataJson: Record<string, unknown>;
   }): Promise<{ readonly id: string; readonly createdAt: Date }>;
@@ -132,6 +136,29 @@ const WARNING_COPY_BY_SIGNAL: Readonly<Record<string, BilingualCopy>> = {
   },
 };
 
+const SHORT_WARNING_BY_SIGNAL: Readonly<Record<string, BilingualCopy>> = {
+  CHAT_OTP_REQUEST: {
+    en: 'OTP or remote-access scam pattern detected',
+    ml: 'OTP അല്ലെങ്കിൽ റിമോട്ട് ആപ്പ് തട്ടിപ്പ് സൂചന കണ്ടെത്തി',
+  },
+  CHAT_PAYMENT_QR: {
+    en: 'Suspicious payment QR or UPI request detected',
+    ml: 'സംശയാസ്പദമായ QR അല്ലെങ്കിൽ UPI അഭ്യർത്ഥന കണ്ടെത്തി',
+  },
+  CHAT_ADVANCE_PAYMENT: {
+    en: 'Advance payment request detected',
+    ml: 'മുൻകൂർ പണം ആവശ്യപ്പെട്ടതായി കണ്ടെത്തി',
+  },
+  CHAT_OFF_PLATFORM_LINK: {
+    en: 'Suspicious external link detected',
+    ml: 'സംശയാസ്പദമായ ബാഹ്യ ലിങ്ക് കണ്ടെത്തി',
+  },
+  MASS_MESSAGING: {
+    en: 'Unusual mass-messaging activity detected',
+    ml: 'അസാധാരണമായ സന്ദേശ പ്രവാഹം കണ്ടെത്തി',
+  },
+};
+
 function computeCombinedRiskScore(scores: readonly number[]): {
   readonly aggregateRiskScore: number;
   readonly riskLevel: RiskLevel;
@@ -154,8 +181,19 @@ function computeCombinedRiskScore(scores: readonly number[]): {
 function buildLocalizedSafetyBanner(
   primarySignal: RiskSignalType,
   language: Language,
-): { readonly bannerText: string; readonly title: string; readonly bodyEn: string; readonly bodyMl: string } {
+): {
+  readonly bannerText: string;
+  readonly title: string;
+  readonly bodyEn: string;
+  readonly bodyMl: string;
+  readonly warningShortEn: string;
+  readonly warningShortMl: string;
+} {
   const copy = WARNING_COPY_BY_SIGNAL[primarySignal] ?? WARNING_COPY_BY_SIGNAL.CHAT_ADVANCE_PAYMENT!;
+  const shortCopy = SHORT_WARNING_BY_SIGNAL[primarySignal] ?? {
+    en: 'Suspicious chat activity detected',
+    ml: 'സംശയാസ്പദമായ ചാറ്റ് പ്രവർത്തനം കണ്ടെത്തി',
+  };
   const bannerText = language === 'ml' ? copy.ml : copy.en;
   const title = language === 'ml' ? 'സുരക്ഷാ മുന്നറിയിപ്പ്' : 'Safety alert';
   return {
@@ -163,6 +201,8 @@ function buildLocalizedSafetyBanner(
     title,
     bodyEn: copy.en,
     bodyMl: copy.ml,
+    warningShortEn: shortCopy.en,
+    warningShortMl: shortCopy.ml,
   };
 }
 
@@ -349,11 +389,15 @@ export async function processChatRiskScanJob(
       });
     }
 
-    const deepLink = `sellox://chats/${message.conversationId}`;
+    const deepLink = `sellox://deals/${message.conversationId}`;
     const alertNotif = await deps.repo.createSafetyAlertNotification({
       userId: message.recipientId,
       title: localized.title,
       body: localized.bannerText,
+      titleEn: 'Safety alert',
+      titleMl: 'സുരക്ഷാ മുന്നറിയിപ്പ്',
+      bodyEn: localized.bodyEn,
+      bodyMl: localized.bodyMl,
       deepLink,
       dataJson: {
         conversationId: message.conversationId,
@@ -362,6 +406,8 @@ export async function processChatRiskScanJob(
         signalsDetected,
         aggregateRiskScore,
         riskLevel,
+        bodyEn: localized.bodyEn,
+        bodyMl: localized.bodyMl,
       },
     });
     safetyAlertCreated = true;
@@ -385,6 +431,9 @@ export async function processChatRiskScanJob(
         userId: message.recipientId,
         type: 'SAFETY_ALERT',
         templateVars: {
+          warningShort: localized.warningShortEn,
+          warningShortMl: localized.warningShortMl,
+          conversationId: message.conversationId,
           signal: primarySignal,
           riskLevel,
           score: aggregateRiskScore,

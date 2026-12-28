@@ -30,8 +30,10 @@ import type {
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ApiHttpError } from '../../plugins/error-handler.js';
+import type { Broadcaster } from '../../realtime/broadcaster.js';
 import { assertPetAndWildlifeCompliant } from '../listings/batchDraft.js';
 import { ListingsApiService } from '../listings/service.js';
+import { dispatchNotification } from '../notifications/dispatcher.js';
 import { SavedSearchesService } from '../saved-searches/service.js';
 
 export const INTERNAL_MCP_TOKEN_HEADER = 'x-internal-mcp-token';
@@ -45,6 +47,7 @@ export interface InternalMcpRoutesOptions {
   /** Override expected internal token (defaults to `MCP_INTERNAL_SERVICE_TOKEN` or `INTERNAL_MCP_TOKEN`). */
   readonly internalToken?: string;
   readonly listingService?: ListingService;
+  readonly broadcaster?: Pick<Broadcaster, 'notificationNew'>;
   readonly now?: () => Date;
 }
 
@@ -470,8 +473,41 @@ const internalMcpRoutes: FastifyPluginAsync<InternalMcpRoutesOptions> = async (
     ...(opts.listingService !== undefined
       ? { listingService: opts.listingService }
       : {}),
+    ...(opts.broadcaster !== undefined ? { broadcaster: opts.broadcaster } : {}),
+    queues: app.queues,
+    logger: app.log,
     now: nowFn,
   });
+
+  const dispatchPendingAgentActionNotification = async (action: {
+    id: string;
+    userId: string;
+    kind: AgentActionKind;
+    summaryEn: string;
+    summaryMl: string;
+  }): Promise<void> => {
+    await dispatchNotification(
+      {
+        prisma: app.prisma,
+        ...(opts.broadcaster !== undefined ? { broadcaster: opts.broadcaster } : {}),
+        ...(app.queues !== undefined ? { queues: app.queues } : {}),
+        logger: app.log,
+      },
+      {
+        userId: action.userId,
+        type: 'AGENT_ACTION_PENDING',
+        titleEn: 'AI action needs your approval',
+        titleMl: 'AI ആക്ഷന് നിങ്ങളുടെ അനുമതി ആവശ്യമാണ്',
+        bodyEn: action.summaryEn,
+        bodyMl: action.summaryMl,
+        deepLink: 'sellox://inbox/agent-actions',
+        entityType: 'agent_action',
+        entityId: action.id,
+        data: { actionId: action.id, kind: action.kind },
+        dedupKey: `agent_action_pending:${action.id}`,
+      },
+    );
+  };
 
   const savedSearchesService = new SavedSearchesService({
     prisma: app.prisma,
@@ -518,6 +554,8 @@ const internalMcpRoutes: FastifyPluginAsync<InternalMcpRoutesOptions> = async (
         updatedAt: now,
       },
     });
+
+    await dispatchPendingAgentActionNotification(created);
 
     return {
       actionId: created.id,
@@ -1103,6 +1141,8 @@ const internalMcpRoutes: FastifyPluginAsync<InternalMcpRoutesOptions> = async (
           updatedAt: now,
         },
       });
+
+      await dispatchPendingAgentActionNotification(created);
 
       const baseUrl = resolveWebBaseUrl(app);
       const reviewUrl = `${baseUrl}/ai-connect/actions/${created.id}`;

@@ -48,6 +48,8 @@ const listingsRoutes: FastifyPluginAsync<ListingsRoutesOptions> = async (
   const service = new ListingsApiService({
     prisma: app.prisma,
     fuzzSecret: app.config.LOCATION_FUZZ_SECRET,
+    ...(app.realtimeBroadcaster ? { broadcaster: app.realtimeBroadcaster } : {}),
+    ...(app.queues ? { queues: app.queues } : {}),
     ...(opts.listingService !== undefined ? { listingService: opts.listingService } : {}),
     ...(opts.getDetail !== undefined ? { getDetail: opts.getDetail } : {}),
     ...(opts.getSimilar !== undefined ? { getSimilar: opts.getSimilar } : {}),

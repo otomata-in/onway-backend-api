@@ -133,12 +133,14 @@ import s3Plugin, {
   createInMemoryS3Service,
   validatePresignMediaConstraints,
 } from './plugins/s3.js';
+import type { Broadcaster } from './realtime/broadcaster.js';
 import { attachRealtimeServer } from './realtime/socket-server.js';
 import zodPlugin, { extractValidationDetails, isRequestValidationError } from './plugins/zod.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
     config: ApiEnv;
+    realtimeBroadcaster: Broadcaster | null;
   }
 }
 
@@ -440,6 +442,7 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<FastifyInsta
         redis: app.redis,
         redisUrl: config.REDIS_URL,
       });
+      app.decorate('realtimeBroadcaster', realtime.broadcaster);
       // Open websockets would otherwise keep the HTTP server from closing.
       app.addHook('preClose', async () => realtime.close());
       await registerPhase1Modules(app, {
@@ -450,11 +453,14 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<FastifyInsta
         },
       });
     } else {
+      app.decorate('realtimeBroadcaster', null);
       await registerPhase1Modules(app, phase1Modules);
     }
     await registerPhase2Modules(app, opts.phase2Modules ?? {});
     await registerPhase3Modules(app, opts.phase3Modules ?? {});
     await registerPhase4Modules(app, opts.phase4Modules ?? {});
+  } else {
+    app.decorate('realtimeBroadcaster', null);
   }
 
   return app;

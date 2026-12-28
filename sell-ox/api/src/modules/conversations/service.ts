@@ -14,6 +14,7 @@ import {
 import { ApiHttpError } from '../../plugins/error-handler.js';
 import type { QueueRegistry } from '../../plugins/queues.js';
 import type { Broadcaster } from '../../realtime/broadcaster.js';
+import { dispatchNotification } from '../notifications/dispatcher.js';
 
 export interface ConversationsServiceDeps {
   readonly prisma: PrismaClient;
@@ -483,21 +484,72 @@ export class ConversationsApiService {
       },
     });
 
-    await this.queues
-      .enqueue(QUEUE_NAMES.NOTIFICATIONS_PUSH, {
-        notificationId: globalThis.crypto.randomUUID(),
-        userId: recipientId,
-        type: 'NEW_MESSAGE',
-        templateVars: {
-          preview: input.message.body ? input.message.body.slice(0, 80) : 'Sent an image',
+    try {
+      const [sender, conversation] = await Promise.all([
+        this.prisma.user
+          .findUnique({
+            where: { id: input.senderId },
+            select: { displayName: true },
+          })
+          .catch(() => null),
+        this.prisma.conversation
+          .findUnique({
+            where: { id: input.conversationId },
+            select: { listing: { select: { title: true } } },
+          })
+          .catch(() => null),
+      ]);
+
+      const senderName = sender?.displayName?.trim() || '';
+      const listingTitle = conversation?.listing?.title?.trim() || '';
+      const trimmedBody = input.message.body?.trim() ?? '';
+      const previewEn = trimmedBody.length > 0 ? trimmedBody.slice(0, 120) : 'Sent an image';
+      const previewMl = trimmedBody.length > 0 ? trimmedBody.slice(0, 120) : 'ചിത്രം അയച്ചു';
+      const titleEn = senderName || 'New message';
+      const titleMl = senderName || 'പുതിയ സന്ദേശം';
+      const bodyEn = listingTitle ? `${listingTitle}: ${previewEn}` : previewEn;
+      const bodyMl = listingTitle ? `${listingTitle}: ${previewMl}` : previewMl;
+
+      await dispatchNotification(
+        {
+          prisma: this.prisma,
+          queues: this.queues,
+          ...(this.broadcaster !== undefined ? { broadcaster: this.broadcaster } : {}),
         },
-        deepLink: `sellox://conversations/${input.conversationId}`,
-        collapseKey: `conv_${input.conversationId}`,
-        bypassQuietHours: false,
-      })
-      .catch(() => {
-        // Non-fatal push enqueue failure
-      });
+        {
+          userId: recipientId,
+          type: 'NEW_MESSAGE',
+          titleEn,
+          titleMl,
+          bodyEn,
+          bodyMl,
+          deepLink: `sellox://deals/${input.conversationId}`,
+          entityType: 'conversation',
+          entityId: input.conversationId,
+          templateVars: {
+            senderName: titleEn,
+            listingTitle,
+            preview: previewEn,
+            conversationId: input.conversationId,
+          },
+          bypassQuietHours: true,
+        },
+      );
+    } catch {
+      // Non-fatal notification dispatch failure
+    }
+
+    if (this.queues && input.message.body && input.message.body.trim().length > 0) {
+      await this.queues
+        .enqueue(QUEUE_NAMES.CHAT_RISK_SCAN, {
+          messageId: input.message.id,
+          conversationId: input.conversationId,
+          senderId: input.senderId,
+        })
+        .catch(() => {
+          // Non-fatal chat risk scan enqueue failure
+        });
+    }
   }
 
   public async listConversations(input: {

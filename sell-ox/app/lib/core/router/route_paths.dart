@@ -69,6 +69,8 @@ abstract final class RoutePaths {
     '/auth/login': login,
     '/auth/otp': loginOtp,
     '/deals/agent-actions': agentActionsInbox,
+    '/agent-actions': agentActionsInbox,
+    '/actions': agentActionsInbox,
     '/me/connect-ai': meAi,
     '/me/notifications': notifications,
   };
@@ -138,10 +140,36 @@ abstract final class RoutePaths {
     return '$login?from=${Uri.encodeQueryComponent(fromRoute)}';
   }
 
-  /// Resolves a redirect alias path (e.g. `/me/connect-ai` -> `/me/ai`) if one
-  /// matches [cleanPath], otherwise returns [cleanPath] unchanged.
+  /// Resolves a redirect alias path (e.g. `/me/connect-ai` -> `/me/ai`,
+  /// `/conversations/:id` -> `/deals/:id`, `/listings/:id` -> `/listing/:id`,
+  /// `/actions/:id` -> `/inbox/agent-actions`) if one matches [cleanPath],
+  /// otherwise returns [cleanPath] unchanged.
   static String resolveAlias(String cleanPath) {
-    return redirectAliases[cleanPath] ?? cleanPath;
+    final direct = redirectAliases[cleanPath];
+    if (direct != null) {
+      return direct;
+    }
+
+    final segments = cleanPath
+        .split('/')
+        .where((s) => s.isNotEmpty)
+        .toList(growable: false);
+
+    if (segments.length == 2) {
+      final head = segments[0].toLowerCase();
+      final id = segments[1];
+      if (head == 'conversations' || head == 'chat' || head == 'chats') {
+        return '/deals/$id';
+      }
+      if (head == 'listings') {
+        return '/listing/$id';
+      }
+      if (head == 'actions' || head == 'agent-actions') {
+        return agentActionsInbox;
+      }
+    }
+
+    return cleanPath;
   }
 
   /// Returns `true` if [cleanPath] (without query string, already alias-resolved)

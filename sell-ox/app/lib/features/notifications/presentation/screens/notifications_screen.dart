@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/l10n/locale_provider.dart';
+import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/utils/ist_date_formatter.dart';
@@ -117,13 +118,18 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     await ref.read(notificationsControllerProvider.notifier).markAsRead(item);
     if (!mounted) return;
     final target = item.resolveTargetRoute();
-    await context.push(target);
+    if (target != null &&
+        target.isNotEmpty &&
+        target != RoutePaths.notifications) {
+      await context.push(target);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final locale = ref.watch(localeProvider);
-    final s = NotificationsStrings.of(locale.languageCode == 'ml');
+    final isMl = locale.languageCode == 'ml';
+    final s = NotificationsStrings.of(isMl);
     final unreadOnly = ref.watch(notificationsUnreadOnlyProvider);
     final unreadCount = ref.watch(unreadNotificationCountProvider);
     final modeTheme = Theme.of(context).extension<SellOxModeThemeExtension>();
@@ -132,13 +138,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         modeTheme?.primarySoft ?? Theme.of(context).colorScheme.primaryContainer;
 
     final notifAsync = ref.watch(notificationsControllerProvider);
+    final hasAnyUnread = unreadCount > 0 ||
+        (notifAsync.valueOrNull?.items.any((i) => !i.isRead) ?? false);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(s.title),
         actions: <Widget>[
           TextButton(
-            onPressed: unreadCount > 0 ? () => _onMarkAllRead(s) : null,
+            onPressed: hasAnyUnread ? () => _onMarkAllRead(s) : null,
             child: Text(s.markAllRead),
           ),
         ],
@@ -220,53 +228,113 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     itemBuilder: (ctx, i) {
                       final item = page.items[i];
                       final accent = _colorFor(item.type, primary);
-                      return ColoredBox(
-                        color: item.isRead
-                            ? Colors.transparent
-                            : primarySoft.withValues(alpha: 0.35),
-                        child: ListTile(
-                          minVerticalPadding: 12,
-                          leading: CircleAvatar(
-                            backgroundColor: accent.withValues(alpha: 0.14),
-                            child: Icon(_iconFor(item.type), color: accent),
+                      final ctaLabel = item.actionLabel(isMl);
+                      return Dismissible(
+                        key: ValueKey<String>('notif_${item.id}'),
+                        direction: DismissDirection.endToStart,
+                        background: Container(
+                          color: SellOxColors.dangerRed,
+                          alignment: Alignment.centerRight,
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: const Icon(
+                            Icons.delete_outline_rounded,
+                            color: Colors.white,
                           ),
-                          title: Text(
-                            item.title,
-                            style: TextStyle(
-                              fontWeight:
-                                  item.isRead ? FontWeight.w500 : FontWeight.w700,
+                        ),
+                        onDismissed: (_) {
+                          ref
+                              .read(notificationsControllerProvider.notifier)
+                              .deleteNotification(item);
+                        },
+                        child: ColoredBox(
+                          color: item.isRead
+                              ? Colors.transparent
+                              : primarySoft.withValues(alpha: 0.35),
+                          child: ListTile(
+                            minVerticalPadding: 12,
+                            leading: CircleAvatar(
+                              backgroundColor: accent.withValues(alpha: 0.14),
+                              child: Icon(_iconFor(item.type), color: accent),
                             ),
-                          ),
-                          subtitle: Text(
-                            item.body,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          trailing: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: <Widget>[
-                              Text(
-                                IstDateFormatter.formatRelative(
-                                  item.createdAt,
-                                  locale: locale,
-                                ),
-                                style: Theme.of(ctx).textTheme.bodySmall,
+                            title: Text(
+                              item.title,
+                              style: TextStyle(
+                                fontWeight: item.isRead
+                                    ? FontWeight.w500
+                                    : FontWeight.w700,
                               ),
-                              if (!item.isRead) ...<Widget>[
-                                const SizedBox(height: 6),
-                                Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: BoxDecoration(
-                                    color: primary,
-                                    shape: BoxShape.circle,
-                                  ),
+                            ),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                Text(
+                                  item.body,
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
+                                if (ctaLabel != null) ...<Widget>[
+                                  const SizedBox(height: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: accent.withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: <Widget>[
+                                        Text(
+                                          ctaLabel,
+                                          style: Theme.of(ctx)
+                                              .textTheme
+                                              .labelSmall
+                                              ?.copyWith(
+                                                color: accent,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                        ),
+                                        const SizedBox(width: 2),
+                                        Icon(
+                                          Icons.chevron_right_rounded,
+                                          size: 14,
+                                          color: accent,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ],
-                            ],
+                            ),
+                            trailing: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: <Widget>[
+                                Text(
+                                  IstDateFormatter.formatRelative(
+                                    item.createdAt,
+                                    locale: locale,
+                                  ),
+                                  style: Theme.of(ctx).textTheme.bodySmall,
+                                ),
+                                if (!item.isRead) ...<Widget>[
+                                  const SizedBox(height: 6),
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      color: primary,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            onTap: () => _onTapItem(item),
                           ),
-                          onTap: () => _onTapItem(item),
                         ),
                       );
                     },
