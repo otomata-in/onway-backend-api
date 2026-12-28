@@ -65,10 +65,14 @@ abstract final class Endpoints {
   // ---------------------------------------------------------------------------
   // Verification (DEC-001 REC-03, 04 §2.9)
   // ---------------------------------------------------------------------------
+  static const String verificationPhoneRequest = '/v1/verification/phone/request';
+  static const String verificationPhoneVerify = '/v1/verification/phone/verify';
   static const String verificationEmailRequest = '/v1/verification/email/request';
   static const String verificationEmailVerify = '/v1/verification/email/verify';
   static const String verificationGovtId = '/v1/verification/govt-id/init';
   static const String verificationGovtIdStatus = '/v1/verification/govt-id/status';
+  static const String verificationDealerSubmit = '/v1/verification/dealer/submit';
+  static const String verificationDealerStatus = '/v1/verification/dealer/status';
 
   // ---------------------------------------------------------------------------
   // Config, Modes, Categories & Localities (00 §7)

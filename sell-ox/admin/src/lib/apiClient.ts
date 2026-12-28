@@ -22,6 +22,8 @@ import {
   RiskSignalTypeSchema,
   SuspendUserBodySchema,
   SuspendUserResponseSchema,
+  VerificationStatusSchema,
+  VerificationTypeSchema,
   apiSuccessSchema,
   type AdminAppealsListQuery,
   type AdminAppealsListResponse,
@@ -39,6 +41,8 @@ import {
   type RevokePatTokenResponse,
   type SuspendUserBody,
   type SuspendUserResponse,
+  type VerificationStatus,
+  type VerificationType,
 } from '@sellox/contracts';
 import { z } from 'zod';
 
@@ -134,6 +138,90 @@ export const AdminMcpUsageDtoSchema = z.object({
   generatedAt: z.string().datetime(),
 });
 export type AdminMcpUsageDto = z.infer<typeof AdminMcpUsageDtoSchema>;
+
+export const AdminVerificationListQuerySchema = z.object({
+  status: VerificationStatusSchema.optional(),
+  type: VerificationTypeSchema.optional(),
+  limit: z.number().int().min(1).max(100).optional(),
+});
+export type AdminVerificationListQuery = z.infer<
+  typeof AdminVerificationListQuerySchema
+>;
+
+export const AdminVerificationUserDtoSchema = z.object({
+  id: z.string().uuid(),
+  displayName: z.string().nullable().optional(),
+  phoneMasked: z.string().nullable().optional(),
+  email: z.string().nullable().optional(),
+  status: z.string().optional(),
+  trustScore: z.number().optional(),
+  govtIdVerified: z.boolean().optional(),
+  createdAt: z.string().optional(),
+});
+export type AdminVerificationUserDto = z.infer<
+  typeof AdminVerificationUserDtoSchema
+>;
+
+export const AdminVerificationItemDtoSchema = z.object({
+  id: z.string().uuid(),
+  userId: z.string().uuid(),
+  type: VerificationTypeSchema,
+  status: VerificationStatusSchema,
+  providerRef: z.string().nullable().optional(),
+  maskedTarget: z.string().nullable().optional(),
+  metadata: z.record(z.unknown()).default({}),
+  verifiedAt: z.string().nullable().optional(),
+  rejectedReason: z.string().nullable().optional(),
+  expiresAt: z.string().nullable().optional(),
+  createdAt: z.string(),
+  updatedAt: z.string().optional(),
+  user: AdminVerificationUserDtoSchema.nullable().optional(),
+});
+export type AdminVerificationItemDto = z.infer<
+  typeof AdminVerificationItemDtoSchema
+>;
+
+export const AdminVerificationDecisionResultSchema = z.object({
+  id: z.string().uuid(),
+  userId: z.string().uuid().optional(),
+  type: VerificationTypeSchema.optional(),
+  status: VerificationStatusSchema,
+  verifiedAt: z.string().nullable().optional(),
+  rejectedReason: z.string().nullable().optional(),
+  moderationActionId: z.string().uuid().optional(),
+  updatedAt: z.string().optional(),
+});
+export type AdminVerificationDecisionResult = z.infer<
+  typeof AdminVerificationDecisionResultSchema
+>;
+
+export interface AdminVerificationListResult {
+  readonly items: AdminVerificationItemDto[];
+  readonly total: number;
+  readonly nextCursor?: string | null;
+  readonly hasMore?: boolean;
+}
+
+const AdminVerificationArrayEnvelopeSchema = z.object({
+  data: z.array(AdminVerificationItemDtoSchema),
+  meta: z
+    .object({
+      total: z.number().int().nonnegative().optional(),
+      nextCursor: z.string().nullable().optional(),
+      hasMore: z.boolean().optional(),
+    })
+    .passthrough()
+    .optional(),
+});
+
+const AdminVerificationObjectEnvelopeSchema = z.object({
+  data: z.object({
+    items: z.array(AdminVerificationItemDtoSchema),
+    total: z.number().int().nonnegative().optional(),
+    nextCursor: z.string().nullable().optional(),
+    hasMore: z.boolean().optional(),
+  }),
+});
 
 const PaginatedQueueEnvelopeSchema = z.object({
   data: z.array(ModerationQueueItemDtoSchema),
@@ -493,6 +581,125 @@ export class AdminApiClient {
       path: `/v1/admin/api-tokens/${id}`,
       ...(idempotencyKey !== undefined ? { idempotencyKey } : {}),
       parse: (raw) => envelopeSchema.parse(raw).data,
+    });
+  }
+
+  public async listVerifications(
+    query: AdminVerificationListQuery = {},
+  ): Promise<AdminVerificationListResult> {
+    const validatedQuery = AdminVerificationListQuerySchema.parse(query);
+    return this.requestJson({
+      method: 'GET',
+      path: '/v1/admin/verifications',
+      query: {
+        status: validatedQuery.status,
+        type: validatedQuery.type,
+        limit: validatedQuery.limit,
+      },
+      parse: (raw) => {
+        const asArrayEnvelope =
+          AdminVerificationArrayEnvelopeSchema.safeParse(raw);
+        if (asArrayEnvelope.success) {
+          const items = asArrayEnvelope.data.data;
+          const meta = asArrayEnvelope.data.meta;
+          return {
+            items,
+            total: meta?.total ?? items.length,
+            ...(meta?.nextCursor !== undefined
+              ? { nextCursor: meta.nextCursor }
+              : {}),
+            ...(meta?.hasMore !== undefined ? { hasMore: meta.hasMore } : {}),
+          };
+        }
+
+        const asObjectEnvelope =
+          AdminVerificationObjectEnvelopeSchema.safeParse(raw);
+        if (asObjectEnvelope.success) {
+          const payload = asObjectEnvelope.data.data;
+          return {
+            items: payload.items,
+            total: payload.total ?? payload.items.length,
+            ...(payload.nextCursor !== undefined
+              ? { nextCursor: payload.nextCursor }
+              : {}),
+            ...(payload.hasMore !== undefined
+              ? { hasMore: payload.hasMore }
+              : {}),
+          };
+        }
+
+        const directItems = z
+          .object({
+            items: z.array(AdminVerificationItemDtoSchema),
+            total: z.number().int().nonnegative().optional(),
+            nextCursor: z.string().nullable().optional(),
+            hasMore: z.boolean().optional(),
+          })
+          .parse(raw);
+
+        return {
+          items: directItems.items,
+          total: directItems.total ?? directItems.items.length,
+          ...(directItems.nextCursor !== undefined
+            ? { nextCursor: directItems.nextCursor }
+            : {}),
+          ...(directItems.hasMore !== undefined
+            ? { hasMore: directItems.hasMore }
+            : {}),
+        };
+      },
+    });
+  }
+
+  public async approveVerification(
+    id: string,
+    note?: string,
+    idempotencyKey?: string,
+  ): Promise<AdminVerificationDecisionResult> {
+    const verificationId = z.string().uuid().parse(id);
+    const trimmedNote = note?.trim();
+    const body =
+      trimmedNote && trimmedNote.length > 0 ? { note: trimmedNote } : {};
+    const envelopeSchema = apiSuccessSchema(
+      AdminVerificationDecisionResultSchema,
+    );
+    return this.requestJson({
+      method: 'POST',
+      path: `/v1/admin/verifications/${verificationId}/approve`,
+      body,
+      ...(idempotencyKey !== undefined ? { idempotencyKey } : {}),
+      parse: (raw) => {
+        const wrapped = envelopeSchema.safeParse(raw);
+        if (wrapped.success) {
+          return wrapped.data.data;
+        }
+        return AdminVerificationDecisionResultSchema.parse(raw);
+      },
+    });
+  }
+
+  public async rejectVerification(
+    id: string,
+    reason: string,
+    idempotencyKey?: string,
+  ): Promise<AdminVerificationDecisionResult> {
+    const verificationId = z.string().uuid().parse(id);
+    const validatedReason = z.string().trim().min(1).max(500).parse(reason);
+    const envelopeSchema = apiSuccessSchema(
+      AdminVerificationDecisionResultSchema,
+    );
+    return this.requestJson({
+      method: 'POST',
+      path: `/v1/admin/verifications/${verificationId}/reject`,
+      body: { reason: validatedReason },
+      ...(idempotencyKey !== undefined ? { idempotencyKey } : {}),
+      parse: (raw) => {
+        const wrapped = envelopeSchema.safeParse(raw);
+        if (wrapped.success) {
+          return wrapped.data.data;
+        }
+        return AdminVerificationDecisionResultSchema.parse(raw);
+      },
     });
   }
 }

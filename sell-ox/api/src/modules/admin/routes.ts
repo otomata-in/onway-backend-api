@@ -21,6 +21,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ApiHttpError } from '../../plugins/error-handler.js';
 import { AdminService } from './service.js';
+import { adminVerificationsRoutes } from './verifications.js';
 
 export interface AdminRoutesOptions {
   readonly moderationService?: ModerationService;
@@ -209,6 +210,11 @@ const adminRoutes: FastifyPluginAsync<AdminRoutesOptions> = async (
       };
     },
   });
+
+  await app.register(
+    adminVerificationsRoutes,
+    opts.now !== undefined ? { now: opts.now } : {},
+  );
 };
 
 export default adminRoutes;

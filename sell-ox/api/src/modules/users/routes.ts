@@ -100,6 +100,7 @@ const usersRoutes: FastifyPluginAsync = async (
       if (user.phoneVerified) verifications.push('PHONE');
       if (user.emailVerified) verifications.push('EMAIL');
       if (user.govtIdVerified) verifications.push('GOVT_ID');
+      if (user.isDealer) verifications.push('DEALER_GST');
 
       return {
         data: {
@@ -227,6 +228,7 @@ const usersRoutes: FastifyPluginAsync = async (
               phoneVerified: true,
               emailVerified: true,
               govtIdVerified: true,
+              isDealer: true,
               ratingAvg: true,
             },
           },
@@ -249,6 +251,7 @@ const usersRoutes: FastifyPluginAsync = async (
         if (l.seller.phoneVerified) verifications.push('PHONE');
         if (l.seller.emailVerified) verifications.push('EMAIL');
         if (l.seller.govtIdVerified) verifications.push('GOVT_ID');
+        if (l.seller.isDealer) verifications.push('DEALER_GST');
 
         return {
           id: l.id,

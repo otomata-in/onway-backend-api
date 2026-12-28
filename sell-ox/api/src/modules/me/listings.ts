@@ -141,6 +141,7 @@ const meListingsRoutes: FastifyPluginAsync = async (
                 phoneVerified: true,
                 emailVerified: true,
                 govtIdVerified: true,
+                isDealer: true,
                 ratingAvg: true,
               },
             },
@@ -181,6 +182,7 @@ const meListingsRoutes: FastifyPluginAsync = async (
         if (row.seller.phoneVerified) verifications.push('PHONE');
         if (row.seller.emailVerified) verifications.push('EMAIL');
         if (row.seller.govtIdVerified) verifications.push('GOVT_ID');
+        if (row.seller.isDealer) verifications.push('DEALER_GST');
 
         return {
           id: row.id,

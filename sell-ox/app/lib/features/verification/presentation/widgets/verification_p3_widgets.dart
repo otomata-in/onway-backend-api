@@ -223,6 +223,14 @@ class _SxGovtIdKycSessionCardState extends State<SxGovtIdKycSessionCard> {
   }
 
   @override
+  void didUpdateWidget(covariant SxGovtIdKycSessionCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.session == null && widget.session != null) {
+      _selectedDocType = widget.session!.documentType;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -369,7 +377,16 @@ class _SxGovtIdKycSessionCardState extends State<SxGovtIdKycSessionCard> {
                   minimumSize:
                       const Size(double.infinity, SxSpacing.touchMin),
                 ),
-                icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                icon: widget.isLaunching
+                    ? SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: ext.onPrimary,
+                        ),
+                      )
+                    : const Icon(Icons.open_in_new_rounded, size: 18),
                 label: Text(
                   session?.status == VerificationStatus.pending
                       ? (isMl

@@ -762,11 +762,44 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(
-                      conv.counterparty.displayName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: ext.typography.title,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Flexible(
+                          child: Text(
+                            conv.counterparty.displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: ext.typography.title,
+                          ),
+                        ),
+                        if (conv.counterparty.govtIdVerified ||
+                            conv.counterparty.isDealerVerified ||
+                            conv.counterparty.phoneVerified) ...<Widget>[
+                          const SizedBox(width: 4),
+                          Tooltip(
+                            message: conv.counterparty.govtIdVerified
+                                ? (isMl ? 'ഐഡി സ്ഥിരീകരിച്ചു' : 'ID Verified')
+                                : conv.counterparty.isDealerVerified
+                                    ? (isMl
+                                        ? 'വേരിഫൈഡ് ഡീലർ'
+                                        : 'Verified Dealer')
+                                    : (isMl
+                                        ? 'ഫോൺ സ്ഥിരീകരിച്ചു'
+                                        : 'Phone Verified'),
+                            child: Icon(
+                              conv.counterparty.govtIdVerified
+                                  ? Icons.verified_user_rounded
+                                  : Icons.verified_rounded,
+                              size: 16,
+                              color:
+                                  Theme.of(context).brightness == Brightness.dark
+                                      ? SellOxColors.verifiedGreenTextDark
+                                      : SellOxColors.verifiedGreen,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                     if (state.isCounterpartTyping)
                       Text(

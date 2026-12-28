@@ -10,7 +10,8 @@ final verificationRepositoryProvider = Provider<VerificationRepository>((ref) {
   return DioVerificationRepository(ref.watch(apiDioProvider));
 });
 
-/// Controller managing `/me/verification` status, Phone OTP link, and Email OTP.
+/// Controller managing `/me/verification` status, Phone OTP link, Email OTP,
+/// tokenized Govt ID KYC, and Dealer GST/RERA verification.
 class VerificationController extends Notifier<VerificationState> {
   @override
   VerificationState build() => const VerificationState();
@@ -39,10 +40,98 @@ class VerificationController extends Notifier<VerificationState> {
     }
   }
 
+  Future<void> loadGovtIdStatus() async {
+    final repo = _repo;
+    if (repo is! KycDealerVerificationRepository) {
+      return;
+    }
+    final kycRepo = repo as KycDealerVerificationRepository;
+    try {
+      final record = await kycRepo.fetchGovtIdStatus();
+      final nextEntries = record == null
+          ? state.entries
+          : _upsertEntry(
+              state.entries,
+              VerificationEntry(
+                kind: VerificationKind.govtId,
+                status: record.status,
+                maskedValue: record.maskedTarget,
+                rejectionReason: record.rejectedReason,
+                verifiedAt: record.verifiedAt,
+                expiresAt: record.expiresAt,
+              ),
+            );
+      state = state.copyWith(
+        govtIdStatus: record,
+        entries: nextEntries,
+      );
+    } on AppFailure {
+      // Non-fatal hydration; top-level verifications list remains visible.
+    } on Object {
+      // Non-fatal hydration.
+    }
+  }
+
+  Future<GovtIdVerificationRecord?> initGovtId({
+    required String documentType,
+    required String redirectReturnUrl,
+  }) async {
+    final repo = _repo;
+    if (repo is! KycDealerVerificationRepository) {
+      state = state.copyWith(
+        isLaunchingGovtId: false,
+        errorMessage: 'Government ID KYC is unavailable in this environment.',
+      );
+      return null;
+    }
+    final kycRepo = repo as KycDealerVerificationRepository;
+    state = state.copyWith(
+      isLaunchingGovtId: true,
+      errorMessage: null,
+      successMessage: null,
+    );
+    try {
+      final record = await kycRepo.initGovtIdVerification(
+        documentType: documentType,
+        redirectReturnUrl: redirectReturnUrl,
+      );
+      final nextEntries = _upsertEntry(
+        state.entries,
+        VerificationEntry(
+          kind: VerificationKind.govtId,
+          status: record.status,
+          maskedValue: record.maskedTarget,
+          rejectionReason: record.rejectedReason,
+          verifiedAt: record.verifiedAt,
+          expiresAt: record.expiresAt,
+        ),
+      );
+      state = state.copyWith(
+        isLaunchingGovtId: false,
+        govtIdStatus: record,
+        entries: nextEntries,
+        errorMessage: null,
+      );
+      return record;
+    } on AppFailure catch (e) {
+      state = state.copyWith(
+        isLaunchingGovtId: false,
+        errorMessage: e.displayMessage,
+      );
+      return null;
+    } on Object catch (e) {
+      state = state.copyWith(
+        isLaunchingGovtId: false,
+        errorMessage: e.toString(),
+      );
+      return null;
+    }
+  }
+
   Future<VerificationOtpChallenge?> requestPhoneOtp(String phoneE164) async {
     state = state.copyWith(
       isBusy: true,
-      errorMessage: null,
+      sheetErrorMessage: null,
       successMessage: null,
       remainingAttempts: null,
     );
@@ -51,12 +140,19 @@ class VerificationController extends Notifier<VerificationState> {
       state = state.copyWith(
         isBusy: false,
         activePhoneChallenge: challenge,
+        sheetErrorMessage: null,
       );
       return challenge;
     } on AppFailure catch (e) {
       state = state.copyWith(
         isBusy: false,
-        errorMessage: e.displayMessage,
+        sheetErrorMessage: e.displayMessage,
+      );
+      return null;
+    } on Object catch (e) {
+      state = state.copyWith(
+        isBusy: false,
+        sheetErrorMessage: e.toString(),
       );
       return null;
     }
@@ -68,7 +164,7 @@ class VerificationController extends Notifier<VerificationState> {
 
     state = state.copyWith(
       isBusy: true,
-      errorMessage: null,
+      sheetErrorMessage: null,
       successMessage: null,
     );
     try {
@@ -85,6 +181,7 @@ class VerificationController extends Notifier<VerificationState> {
         isBusy: false,
         entries: updated,
         activePhoneChallenge: null,
+        sheetErrorMessage: null,
         successMessage: 'PHONE_VERIFIED',
         remainingAttempts: null,
       );
@@ -98,8 +195,14 @@ class VerificationController extends Notifier<VerificationState> {
     } on AppFailure catch (e) {
       state = state.copyWith(
         isBusy: false,
-        errorMessage: e.displayMessage,
+        sheetErrorMessage: e.displayMessage,
         remainingAttempts: _extractRemainingAttempts(e),
+      );
+      return false;
+    } on Object catch (e) {
+      state = state.copyWith(
+        isBusy: false,
+        sheetErrorMessage: e.toString(),
       );
       return false;
     }
@@ -108,7 +211,7 @@ class VerificationController extends Notifier<VerificationState> {
   Future<VerificationOtpChallenge?> requestEmailOtp(String email) async {
     state = state.copyWith(
       isBusy: true,
-      errorMessage: null,
+      sheetErrorMessage: null,
       successMessage: null,
       remainingAttempts: null,
     );
@@ -117,12 +220,19 @@ class VerificationController extends Notifier<VerificationState> {
       state = state.copyWith(
         isBusy: false,
         activeEmailChallenge: challenge,
+        sheetErrorMessage: null,
       );
       return challenge;
     } on AppFailure catch (e) {
       state = state.copyWith(
         isBusy: false,
-        errorMessage: e.displayMessage,
+        sheetErrorMessage: e.displayMessage,
+      );
+      return null;
+    } on Object catch (e) {
+      state = state.copyWith(
+        isBusy: false,
+        sheetErrorMessage: e.toString(),
       );
       return null;
     }
@@ -134,7 +244,7 @@ class VerificationController extends Notifier<VerificationState> {
 
     state = state.copyWith(
       isBusy: true,
-      errorMessage: null,
+      sheetErrorMessage: null,
       successMessage: null,
     );
     try {
@@ -151,6 +261,7 @@ class VerificationController extends Notifier<VerificationState> {
         isBusy: false,
         entries: updated,
         activeEmailChallenge: null,
+        sheetErrorMessage: null,
         successMessage: 'EMAIL_VERIFIED',
         remainingAttempts: null,
       );
@@ -163,18 +274,84 @@ class VerificationController extends Notifier<VerificationState> {
     } on AppFailure catch (e) {
       state = state.copyWith(
         isBusy: false,
-        errorMessage: e.displayMessage,
+        sheetErrorMessage: e.displayMessage,
         remainingAttempts: _extractRemainingAttempts(e),
       );
       return false;
+    } on Object catch (e) {
+      state = state.copyWith(
+        isBusy: false,
+        sheetErrorMessage: e.toString(),
+      );
+      return false;
     }
+  }
+
+  Future<bool> submitDealerVerification({
+    required String businessName,
+    String? gstin,
+    String? reraNumber,
+  }) async {
+    final repo = _repo;
+    if (repo is! KycDealerVerificationRepository) {
+      state = state.copyWith(
+        isBusy: false,
+        sheetErrorMessage: 'Dealer verification is unavailable in this environment.',
+      );
+      return false;
+    }
+    final kycRepo = repo as KycDealerVerificationRepository;
+    state = state.copyWith(
+      isBusy: true,
+      sheetErrorMessage: null,
+      successMessage: null,
+    );
+    try {
+      final entry = await kycRepo.submitDealerVerification(
+        businessName: businessName,
+        gstin: gstin,
+        reraNumber: reraNumber,
+      );
+      final updated = _upsertEntry(state.entries, entry);
+      state = state.copyWith(
+        isBusy: false,
+        entries: updated,
+        sheetErrorMessage: null,
+        successMessage: 'DEALER_SUBMITTED',
+      );
+      try {
+        await ref.read(authStateProvider.notifier).refreshProfile();
+      } on Object {
+        // Non-fatal sync.
+      }
+      return true;
+    } on AppFailure catch (e) {
+      state = state.copyWith(
+        isBusy: false,
+        sheetErrorMessage: e.displayMessage,
+      );
+      return false;
+    } on Object catch (e) {
+      state = state.copyWith(
+        isBusy: false,
+        sheetErrorMessage: e.toString(),
+      );
+      return false;
+    }
+  }
+
+  void clearSheetError() {
+    state = state.copyWith(
+      sheetErrorMessage: null,
+      remainingAttempts: null,
+    );
   }
 
   void clearChallenges() {
     state = state.copyWith(
       activeEmailChallenge: null,
       activePhoneChallenge: null,
-      errorMessage: null,
+      sheetErrorMessage: null,
       remainingAttempts: null,
     );
   }
@@ -184,32 +361,34 @@ class VerificationController extends Notifier<VerificationState> {
     VerificationKind kind, {
     String? maskedValue,
   }) {
+    final existing = current.where((e) => e.kind == kind).firstOrNull;
+    return _upsertEntry(
+      current,
+      VerificationEntry(
+        kind: kind,
+        status: VerificationItemStatus.verified,
+        maskedValue: maskedValue ?? existing?.maskedValue,
+        verifiedAt: DateTime.now().toUtc(),
+      ),
+    );
+  }
+
+  List<VerificationEntry> _upsertEntry(
+    List<VerificationEntry> current,
+    VerificationEntry replacement,
+  ) {
     final next = <VerificationEntry>[];
     var replaced = false;
     for (final e in current) {
-      if (e.kind == kind) {
-        next.add(
-          VerificationEntry(
-            kind: kind,
-            status: VerificationItemStatus.verified,
-            maskedValue: maskedValue ?? e.maskedValue,
-            verifiedAt: DateTime.now().toUtc(),
-          ),
-        );
+      if (e.kind == replacement.kind) {
+        next.add(replacement);
         replaced = true;
       } else {
         next.add(e);
       }
     }
     if (!replaced) {
-      next.add(
-        VerificationEntry(
-          kind: kind,
-          status: VerificationItemStatus.verified,
-          maskedValue: maskedValue,
-          verifiedAt: DateTime.now().toUtc(),
-        ),
-      );
+      next.add(replacement);
     }
     return next;
   }

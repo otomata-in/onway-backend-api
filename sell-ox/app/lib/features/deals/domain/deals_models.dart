@@ -50,6 +50,7 @@ class DealCounterparty {
     this.avatarUrl,
     this.phoneVerified = false,
     this.govtIdVerified = false,
+    this.isDealerVerified = false,
     this.lastActiveAt,
   });
 
@@ -58,16 +59,28 @@ class DealCounterparty {
   final String? avatarUrl;
   final bool phoneVerified;
   final bool govtIdVerified;
+  final bool isDealerVerified;
   final DateTime? lastActiveAt;
 
   factory DealCounterparty.fromJson(Map<String, Object?> json) {
     final activeRaw = json['lastActiveAt']?.toString();
+    final rawVerifs = json['verifications'];
+    final verifications = <String>[
+      if (rawVerifs is List<Object?>)
+        for (final v in rawVerifs)
+          if (v != null && v.toString().trim().isNotEmpty)
+            v.toString().trim().toUpperCase(),
+    ];
     return DealCounterparty(
       id: (json['id'] ?? '').toString(),
       displayName: (json['displayName'] ?? 'Sell-Ox User').toString(),
       avatarUrl: json['avatarUrl']?.toString(),
-      phoneVerified: json['phoneVerified'] == true,
-      govtIdVerified: json['govtIdVerified'] == true,
+      phoneVerified:
+          json['phoneVerified'] == true || verifications.contains('PHONE'),
+      govtIdVerified:
+          json['govtIdVerified'] == true || verifications.contains('GOVT_ID'),
+      isDealerVerified: json['isDealerVerified'] == true ||
+          verifications.contains('DEALER_GST'),
       lastActiveAt:
           activeRaw != null ? DateTime.tryParse(activeRaw)?.toUtc() : null,
     );
@@ -79,6 +92,7 @@ class DealCounterparty {
         if (avatarUrl != null) 'avatarUrl': avatarUrl,
         'phoneVerified': phoneVerified,
         'govtIdVerified': govtIdVerified,
+        'isDealerVerified': isDealerVerified,
         if (lastActiveAt != null)
           'lastActiveAt': lastActiveAt!.toUtc().toIso8601String(),
       };

@@ -51,6 +51,8 @@ class VerificationEntry {
     this.maskedValue,
     this.rejectionReason,
     this.verifiedAt,
+    this.expiresAt,
+    this.metadata,
     this.isPhase3ComingSoon = false,
   });
 
@@ -59,9 +61,39 @@ class VerificationEntry {
   final String? maskedValue;
   final String? rejectionReason;
   final DateTime? verifiedAt;
+  final DateTime? expiresAt;
+  final Map<String, Object?>? metadata;
   final bool isPhase3ComingSoon;
 
   bool get isVerified => status == VerificationItemStatus.verified;
+}
+
+class GovtIdVerificationRecord {
+  const GovtIdVerificationRecord({
+    required this.verificationId,
+    required this.status,
+    required this.providerRef,
+    this.documentType = 'DIGILOCKER',
+    this.maskedTarget,
+    this.providerSessionUrl,
+    this.verifiedAt,
+    this.rejectedReason,
+    this.expiresAt,
+  });
+
+  final String verificationId;
+  final String documentType;
+  final VerificationItemStatus status;
+  final String providerRef;
+  final String? maskedTarget;
+  final String? providerSessionUrl;
+  final DateTime? verifiedAt;
+  final String? rejectedReason;
+  final DateTime? expiresAt;
+
+  bool get isVerified => status == VerificationItemStatus.verified;
+  bool get isPending => status == VerificationItemStatus.pending;
+  bool get isRejected => status == VerificationItemStatus.rejected;
 }
 
 class VerificationOtpChallenge {
@@ -105,20 +137,26 @@ class VerificationState {
   const VerificationState({
     this.isLoading = false,
     this.isBusy = false,
+    this.isLaunchingGovtId = false,
     this.entries = const <VerificationEntry>[],
     this.activeEmailChallenge,
     this.activePhoneChallenge,
+    this.govtIdStatus,
     this.errorMessage,
+    this.sheetErrorMessage,
     this.successMessage,
     this.remainingAttempts,
   });
 
   final bool isLoading;
   final bool isBusy;
+  final bool isLaunchingGovtId;
   final List<VerificationEntry> entries;
   final VerificationOtpChallenge? activeEmailChallenge;
   final VerificationOtpChallenge? activePhoneChallenge;
+  final GovtIdVerificationRecord? govtIdStatus;
   final String? errorMessage;
+  final String? sheetErrorMessage;
   final String? successMessage;
   final int? remainingAttempts;
 
@@ -135,7 +173,9 @@ class VerificationState {
 
   bool get hasVerifiedPhone => entryFor(VerificationKind.phone).isVerified;
   bool get hasVerifiedEmail => entryFor(VerificationKind.email).isVerified;
-  bool get hasVerifiedGovtId => entryFor(VerificationKind.govtId).isVerified;
+  bool get hasVerifiedGovtId =>
+      entryFor(VerificationKind.govtId).isVerified ||
+      (govtIdStatus?.isVerified ?? false);
 
   /// Trust score formula matching `09 §10.3` (base 50 + 5 Email + 20 Govt ID).
   int get trustScore {
@@ -148,16 +188,20 @@ class VerificationState {
   VerificationState copyWith({
     bool? isLoading,
     bool? isBusy,
+    bool? isLaunchingGovtId,
     List<VerificationEntry>? entries,
     Object? activeEmailChallenge = _sentinel,
     Object? activePhoneChallenge = _sentinel,
+    Object? govtIdStatus = _sentinel,
     Object? errorMessage = _sentinel,
+    Object? sheetErrorMessage = _sentinel,
     Object? successMessage = _sentinel,
     Object? remainingAttempts = _sentinel,
   }) {
     return VerificationState(
       isLoading: isLoading ?? this.isLoading,
       isBusy: isBusy ?? this.isBusy,
+      isLaunchingGovtId: isLaunchingGovtId ?? this.isLaunchingGovtId,
       entries: entries ?? this.entries,
       activeEmailChallenge: identical(activeEmailChallenge, _sentinel)
           ? this.activeEmailChallenge
@@ -165,9 +209,15 @@ class VerificationState {
       activePhoneChallenge: identical(activePhoneChallenge, _sentinel)
           ? this.activePhoneChallenge
           : activePhoneChallenge as VerificationOtpChallenge?,
+      govtIdStatus: identical(govtIdStatus, _sentinel)
+          ? this.govtIdStatus
+          : govtIdStatus as GovtIdVerificationRecord?,
       errorMessage: identical(errorMessage, _sentinel)
           ? this.errorMessage
           : errorMessage as String?,
+      sheetErrorMessage: identical(sheetErrorMessage, _sentinel)
+          ? this.sheetErrorMessage
+          : sheetErrorMessage as String?,
       successMessage: identical(successMessage, _sentinel)
           ? this.successMessage
           : successMessage as String?,

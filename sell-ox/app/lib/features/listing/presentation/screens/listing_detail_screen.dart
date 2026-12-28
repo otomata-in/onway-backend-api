@@ -206,8 +206,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     final hasVerifiedSeller = listing.seller.verifications.any(
       (v) =>
           v.toUpperCase() == 'GOVT_ID' ||
-          v.toUpperCase() == 'DEALER_GST' ||
-          v.toUpperCase() == 'PHONE',
+          v.toUpperCase() == 'DEALER_GST',
     );
     if (!explicitlyInspected && !hasVerifiedSeller) {
       return null;
@@ -1023,15 +1022,44 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                           ),
                         ),
                         title: Text(listing.seller.displayName),
-                        subtitle: Text(
-                          [
-                            if (listing.seller.ratingAvg != null)
-                              '★ ${listing.seller.ratingAvg!.toStringAsFixed(1)}',
-                            if (listing.seller.soldCount > 0)
-                              '${listing.seller.soldCount} sold',
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            if (listing.seller.ratingAvg != null ||
+                                listing.seller.soldCount > 0)
+                              Text(
+                                <String>[
+                                  if (listing.seller.ratingAvg != null)
+                                    '★ ${listing.seller.ratingAvg!.toStringAsFixed(1)}',
+                                  if (listing.seller.soldCount > 0)
+                                    isMl
+                                        ? '${listing.seller.soldCount} വിറ്റു'
+                                        : '${listing.seller.soldCount} sold',
+                                ].join(' · '),
+                              ),
                             if (listing.seller.verifications.isNotEmpty)
-                              listing.seller.verifications.join(' · '),
-                          ].join(' · '),
+                              Padding(
+                                padding: EdgeInsets.only(
+                                  top: (listing.seller.ratingAvg != null ||
+                                          listing.seller.soldCount > 0)
+                                      ? 4
+                                      : 2,
+                                ),
+                                child: Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  children: listing.seller.verifications
+                                      .map(
+                                        (code) => _SellerVerificationPill(
+                                          code: code,
+                                          isMl: isMl,
+                                        ),
+                                      )
+                                      .toList(growable: false),
+                                ),
+                              ),
+                          ],
                         ),
                         trailing: Text(s.viewProfile),
                         onTap: listing.seller.id.isNotEmpty
@@ -1373,6 +1401,92 @@ class _ExternalVideoCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _SellerVerificationPill extends StatelessWidget {
+  const _SellerVerificationPill({
+    required this.code,
+    required this.isMl,
+  });
+
+  final String code;
+  final bool isMl;
+
+  (IconData, String) _resolveMeta() {
+    switch (code.trim().toUpperCase()) {
+      case 'PHONE':
+        return (
+          Icons.phone_android_rounded,
+          isMl ? 'ഫോൺ സ്ഥിരീകരിച്ചു' : 'Phone Verified',
+        );
+      case 'EMAIL':
+        return (
+          Icons.mark_email_read_rounded,
+          isMl ? 'ഇമെയിൽ സ്ഥിരീകരിച്ചു' : 'Email Verified',
+        );
+      case 'GOVT_ID':
+        return (
+          Icons.verified_user_rounded,
+          isMl ? 'ഐഡി സ്ഥിരീകരിച്ചു' : 'ID Verified',
+        );
+      case 'DEALER_GST':
+        return (
+          Icons.storefront_rounded,
+          isMl ? 'വേരിഫൈഡ് ഡീലർ' : 'Verified Dealer',
+        );
+      default:
+        final cleaned = code
+            .trim()
+            .replaceAll('_', ' ')
+            .toLowerCase()
+            .split(' ')
+            .where((part) => part.isNotEmpty)
+            .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
+            .join(' ');
+        return (
+          Icons.verified_rounded,
+          cleaned.isNotEmpty ? cleaned : (isMl ? 'സ്ഥിരീകരിച്ചു' : 'Verified'),
+        );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final (icon, label) = _resolveMeta();
+    final fg = isDark
+        ? SellOxColors.verifiedGreenTextDark
+        : SellOxColors.verifiedGreenTextLight;
+    final bg = isDark
+        ? SellOxColors.verifiedGreen.withValues(alpha: 0.16)
+        : SellOxColors.verifiedGreenSoftLight;
+    final border = SellOxColors.verifiedGreen.withValues(
+      alpha: isDark ? 0.42 : 0.25,
+    );
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(icon, size: 12, color: fg),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: fg,
+                  fontWeight: FontWeight.w600,
+                ),
+          ),
+        ],
       ),
     );
   }

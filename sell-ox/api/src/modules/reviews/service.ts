@@ -57,11 +57,13 @@ function buildVerifications(user: {
   phoneVerified: boolean;
   emailVerified: boolean;
   govtIdVerified: boolean;
+  isDealer: boolean;
 }): VerificationType[] {
   const verifications: VerificationType[] = [];
   if (user.phoneVerified) verifications.push('PHONE');
   if (user.emailVerified) verifications.push('EMAIL');
   if (user.govtIdVerified) verifications.push('GOVT_ID');
+  if (user.isDealer) verifications.push('DEALER_GST');
   return verifications;
 }
 
@@ -268,6 +270,7 @@ export class ReviewsApiService {
                 phoneVerified: true,
                 emailVerified: true,
                 govtIdVerified: true,
+                isDealer: true,
               },
             },
           },
@@ -429,6 +432,7 @@ export class ReviewsApiService {
                 phoneVerified: true,
                 emailVerified: true,
                 govtIdVerified: true,
+                isDealer: true,
               },
             },
             conversation: {
@@ -526,6 +530,7 @@ export class ReviewsApiService {
             phoneVerified: true,
             emailVerified: true,
             govtIdVerified: true,
+            isDealer: true,
           },
         },
         conversation: {

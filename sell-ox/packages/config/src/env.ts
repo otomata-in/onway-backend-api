@@ -203,6 +203,12 @@ export type PaymentProvider = (typeof PAYMENT_PROVIDER_VALUES)[number];
 export const MASKED_CALL_PROVIDER_VALUES = ['mock', 'exotel'] as const;
 export type MaskedCallProvider = (typeof MASKED_CALL_PROVIDER_VALUES)[number];
 
+export const KYC_PROVIDER_VALUES = ['digilocker', 'manual_review'] as const;
+export type KycProvider = (typeof KYC_PROVIDER_VALUES)[number];
+
+export const EMAIL_PROVIDER_VALUES = ['console', 'resend'] as const;
+export type EmailProvider = (typeof EMAIL_PROVIDER_VALUES)[number];
+
 export const MOCK_AI_FAULT_VALUES = ['none', 'timeout', 'http_503', 'malformed_json'] as const;
 export type MockAiFault = (typeof MOCK_AI_FAULT_VALUES)[number];
 
@@ -375,6 +381,29 @@ const baseEnvObjectSchema = z.object({
   PAYMENT_KEY_ID: optionalNonEmptyString(),
   PAYMENT_KEY_SECRET: optionalNonEmptyString(),
   PAYMENT_WEBHOOK_SECRET: optionalMinLengthSecret('PAYMENT_WEBHOOK_SECRET', 32),
+
+  // KYC / DigiLocker & Transactional Email OTP (Phase 3 Verification)
+  KYC_PROVIDER: z.preprocess(
+    (v) => trimToUndefined(v) ?? 'manual_review',
+    z.enum(KYC_PROVIDER_VALUES),
+  ),
+  DIGILOCKER_CLIENT_ID: optionalNonEmptyString(),
+  DIGILOCKER_CLIENT_SECRET: optionalNonEmptyString(),
+  DIGILOCKER_REDIRECT_URI: z.preprocess(trimToUndefined, httpUrlString.optional()),
+  DIGILOCKER_BASE_URL: z.preprocess(
+    (v) => trimToUndefined(v) ?? 'https://digilocker.meripehchaan.gov.in',
+    httpUrlString,
+  ),
+  KYC_WEBHOOK_SECRET: optionalNonEmptyString(),
+  EMAIL_PROVIDER: z.preprocess(
+    (v) => trimToUndefined(v) ?? 'console',
+    z.enum(EMAIL_PROVIDER_VALUES),
+  ),
+  RESEND_API_KEY: optionalNonEmptyString(),
+  EMAIL_FROM: z.preprocess(
+    (v) => trimToUndefined(v) ?? 'Sell-Ox <noreply@onwaymarket.in>',
+    z.string().min(1),
+  ),
 
   // Statutory Compliance & Observability (00 §13, 11 §11, 13 §6, PCC-13-Env)
   GRIEVANCE_OFFICER_NAME: z.preprocess(

@@ -28,6 +28,7 @@ interface RawUserSummary {
   phoneVerified: boolean;
   emailVerified: boolean;
   govtIdVerified: boolean;
+  isDealer: boolean;
 }
 
 function toAuthorSummary(user: RawUserSummary | null): QuestionAuthorSummaryDto | null {
@@ -38,6 +39,7 @@ function toAuthorSummary(user: RawUserSummary | null): QuestionAuthorSummaryDto 
   if (user.phoneVerified) verifications.push('PHONE');
   if (user.emailVerified) verifications.push('EMAIL');
   if (user.govtIdVerified) verifications.push('GOVT_ID');
+  if (user.isDealer) verifications.push('DEALER_GST');
 
   // Strict zero-PII projection: NEVER expose phone, phoneE164, email, or private location.
   return {
@@ -96,6 +98,7 @@ const QUESTION_SELECT = {
       phoneVerified: true,
       emailVerified: true,
       govtIdVerified: true,
+      isDealer: true,
     },
   },
   answeredBy: {
@@ -106,6 +109,7 @@ const QUESTION_SELECT = {
       phoneVerified: true,
       emailVerified: true,
       govtIdVerified: true,
+      isDealer: true,
     },
   },
 } as const;

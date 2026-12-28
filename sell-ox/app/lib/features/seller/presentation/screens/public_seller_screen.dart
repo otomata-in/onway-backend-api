@@ -92,7 +92,7 @@ class _PublicSellerScreenState extends ConsumerState<PublicSellerScreen> {
     });
   }
 
-  String _badgeLabel(String code, SellerStrings s) {
+  String _badgeLabel(String code, SellerStrings s, {required bool isMl}) {
     switch (code.toUpperCase()) {
       case 'PHONE':
         return s.phoneVerified;
@@ -100,6 +100,8 @@ class _PublicSellerScreenState extends ConsumerState<PublicSellerScreen> {
         return s.emailVerified;
       case 'GOVT_ID':
         return s.idVerified;
+      case 'DEALER_GST':
+        return isMl ? 'വേരിഫൈഡ് ഡീലർ (GST)' : 'Verified Dealer (GST)';
       default:
         return code;
     }
@@ -218,39 +220,69 @@ class _PublicSellerScreenState extends ConsumerState<PublicSellerScreen> {
                           ),
                         ],
                       ),
-                      if (profile.verifications.isNotEmpty) ...<Widget>[
+                      if (profile.isProSeller ||
+                          profile.verifications.isNotEmpty) ...<Widget>[
                         const SizedBox(height: 12),
                         Wrap(
                           spacing: 8,
                           runSpacing: 6,
-                          children: profile.verifications.map((v) {
-                            return Chip(
-                              avatar: Icon(
-                                Icons.verified_rounded,
-                                size: 16,
-                                color: isDark
-                                    ? const Color(0xFF6EE7B7)
-                                    : SellOxColors.verifiedGreen,
+                          children: <Widget>[
+                            if (profile.isProSeller)
+                              Chip(
+                                avatar: Icon(
+                                  Icons.workspace_premium_rounded,
+                                  size: 16,
+                                  color: isDark
+                                      ? SellOxColors.goldAmberTextDark
+                                      : SellOxColors.goldAmber,
+                                ),
+                                backgroundColor: isDark
+                                    ? SellOxColors.goldAmberSoftDark
+                                    : SellOxColors.goldAmberSoftLight,
+                                side: BorderSide(
+                                  color: SellOxColors.goldAmberRim.withValues(
+                                    alpha: isDark ? 0.55 : 0.45,
+                                  ),
+                                ),
+                                label: Text(
+                                  'Pro',
+                                  style: typo.caption.copyWith(
+                                    color: isDark
+                                        ? SellOxColors.goldAmberTextDark
+                                        : SellOxColors.goldAmberTextLight,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
                               ),
-                              backgroundColor: isDark
-                                  ? SellOxColors.verifiedGreen
-                                      .withValues(alpha: 0.18)
-                                  : SellOxColors.verifiedGreenSoftLight,
-                              side: BorderSide(
-                                color: SellOxColors.verifiedGreen
-                                    .withValues(alpha: isDark ? 0.45 : 0.25),
-                              ),
-                              label: Text(
-                                _badgeLabel(v, s),
-                                style: typo.caption.copyWith(
+                            ...profile.verifications.map((v) {
+                              return Chip(
+                                avatar: Icon(
+                                  Icons.verified_rounded,
+                                  size: 16,
                                   color: isDark
                                       ? const Color(0xFF6EE7B7)
                                       : SellOxColors.verifiedGreen,
-                                  fontWeight: FontWeight.w600,
                                 ),
-                              ),
-                            );
-                          }).toList(growable: false),
+                                backgroundColor: isDark
+                                    ? SellOxColors.verifiedGreen
+                                        .withValues(alpha: 0.18)
+                                    : SellOxColors.verifiedGreenSoftLight,
+                                side: BorderSide(
+                                  color: SellOxColors.verifiedGreen
+                                      .withValues(alpha: isDark ? 0.45 : 0.25),
+                                ),
+                                label: Text(
+                                  _badgeLabel(v, s, isMl: isMl),
+                                  style: typo.caption.copyWith(
+                                    color: isDark
+                                        ? const Color(0xFF6EE7B7)
+                                        : SellOxColors.verifiedGreen,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              );
+                            }),
+                          ],
                         ),
                       ],
                       const SizedBox(height: 10),
