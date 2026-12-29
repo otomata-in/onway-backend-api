@@ -47,7 +47,7 @@ type BrokerTab = 'dashboard' | 'inventory' | 'crm' | 'intel' | 'plans' | 'ai';
 type ImporterMode = 'csv' | 'whatsapp';
 type LeadStageFilter = 'ALL' | 'NEW' | 'OFFER' | 'VISIT' | 'CLOSED';
 type InventorySortKey = 'updatedAt' | 'priceInr' | 'title' | 'status' | 'views';
-type BulkActionType = 'PUBLISH' | 'PAUSE' | 'RENEW' | 'ADJUST_PRICE' | 'DELETE';
+type BulkActionType = 'PUBLISH' | 'PAUSE' | 'RENEW' | 'PRICE_ADJUST_PCT' | 'DELETE';
 
 interface ExtendedUserMe extends UserMeDto {
   readonly quotas: UserMeDto['quotas'] & {
@@ -1199,8 +1199,11 @@ export default function BrokerProWorkspacePage() {
     }
 
     const parsedDelta = Number(priceDeltaPct);
-    if (action === 'ADJUST_PRICE' && (!Number.isFinite(parsedDelta) || parsedDelta === 0)) {
-      setNotice({ type: 'error', text: 'Enter a non-zero price adjustment percentage (e.g. -5 or 10).' });
+    if (
+      action === 'PRICE_ADJUST_PCT' &&
+      (!Number.isFinite(parsedDelta) || parsedDelta === 0 || parsedDelta < -50 || parsedDelta > 100)
+    ) {
+      setNotice({ type: 'error', text: 'Enter a non-zero price adjustment percentage between -50 and 100 (e.g. -5 or 10).' });
       return;
     }
 
@@ -1211,8 +1214,8 @@ export default function BrokerProWorkspacePage() {
         listingIds: selectedIds,
         action,
       };
-      if (action === 'ADJUST_PRICE') {
-        payload['priceDeltaPct'] = parsedDelta;
+      if (action === 'PRICE_ADJUST_PCT') {
+        payload['percentDelta'] = parsedDelta;
       }
       const res = await apiFetch<{
         updatedCount?: number;
@@ -2307,7 +2310,7 @@ export default function BrokerProWorkspacePage() {
                         type="button"
                         className="sx-broker-btn"
                         disabled={selectedIds.length === 0 || bulkBusy}
-                        onClick={() => void handleBulkAction('ADJUST_PRICE')}
+                        onClick={() => void handleBulkAction('PRICE_ADJUST_PCT')}
                       >
                         Adjust Price (%)
                       </button>
