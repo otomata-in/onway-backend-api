@@ -5,6 +5,7 @@ import 'package:sellox/core/api/dio_providers.dart';
 import 'package:sellox/core/api/endpoints.dart';
 import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/utils/inr_formatter.dart';
+import 'package:sellox/features/assistant/domain/assistant_context_window.dart';
 import 'package:sellox/features/assistant/domain/assistant_models.dart';
 import 'package:sellox/features/deals/application/ai_safe_meet_service.dart';
 
@@ -1004,7 +1005,7 @@ class AssistantToolExecutor {
     Map<String, Object?> args,
   ) async {
     try {
-      return switch (toolName) {
+      final rawResult = switch (toolName) {
         'search_listings' => await _searchListings(args),
         'get_listing' => await _getListing(args),
         'get_price_insight' => await _getSimpleListingSubresource(
@@ -1038,21 +1039,51 @@ class AssistantToolExecutor {
             summary: 'Unknown tool',
           ),
       };
+      return _withBoundedPayload(rawResult);
     } on DioException catch (e) {
       final status = e.response?.statusCode;
-      return AssistantToolExecutionResult(
-        payload: <String, Object?>{
-          'error': 'API request failed${status != null ? ' (HTTP $status)' : ''}',
-          'detail': e.response?.data?.toString(),
-        },
-        summary: 'API error${status != null ? ' ($status)' : ''}',
+      return _withBoundedPayload(
+        AssistantToolExecutionResult(
+          payload: <String, Object?>{
+            'error': 'API request failed${status != null ? ' (HTTP $status)' : ''}',
+            'detail': e.response?.data?.toString(),
+          },
+          summary: 'API error${status != null ? ' ($status)' : ''}',
+        ),
       );
     } on Object catch (e) {
-      return AssistantToolExecutionResult(
-        payload: <String, Object?>{'error': e.toString()},
-        summary: 'Tool error',
+      return _withBoundedPayload(
+        AssistantToolExecutionResult(
+          payload: <String, Object?>{'error': e.toString()},
+          summary: 'Tool error',
+        ),
       );
     }
+  }
+
+  static AssistantToolExecutionResult _withBoundedPayload(
+    AssistantToolExecutionResult result,
+  ) {
+    final truncated = AssistantContextWindowManager.truncateToolPayload(
+      result.payload,
+      maxChars: 3500,
+    );
+    if (identical(truncated, result.payload)) {
+      return result;
+    }
+    final boundedMap = truncated is Map<String, Object?>
+        ? truncated
+        : truncated is Map
+            ? Map<String, Object?>.from(truncated)
+            : <String, Object?>{
+                'data': truncated,
+                '_truncated': true,
+              };
+    return AssistantToolExecutionResult(
+      payload: boundedMap,
+      summary: result.summary,
+      cards: result.cards,
+    );
   }
 
   Future<AssistantToolExecutionResult> _searchListings(
@@ -1453,15 +1484,17 @@ class AssistantToolExecutor {
       }),
     );
 
-    return AssistantToolExecutionResult(
-      payload: <String, Object?>{
-        'scannedDeals': deals.length,
-        'count': findings.length,
-        'contactsFound': findings,
-      },
-      summary: findings.isEmpty
-          ? 'No phone numbers shared yet'
-          : '${findings.length} contact(s) found',
+    return _withBoundedPayload(
+      AssistantToolExecutionResult(
+        payload: <String, Object?>{
+          'scannedDeals': deals.length,
+          'count': findings.length,
+          'contactsFound': findings,
+        },
+        summary: findings.isEmpty
+            ? 'No phone numbers shared yet'
+            : '${findings.length} contact(s) found',
+      ),
     );
   }
 

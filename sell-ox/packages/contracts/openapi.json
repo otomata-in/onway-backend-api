@@ -724,6 +724,10 @@
             "maxItems": 20,
             "type": "array"
           },
+          "listingId": {
+            "format": "uuid",
+            "type": "string"
+          },
           "locale": {
             "allOf": [
               {

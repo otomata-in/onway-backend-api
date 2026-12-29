@@ -6,7 +6,11 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:sellox/core/ai/byo_ai_models.dart';
+import 'package:sellox/features/assistant/domain/assistant_context_window.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// A single chat turn exchanged with a BYO-AI provider.
+typedef ByoChatMessage = ({String role, String content});
 
 /// On-device Bring-Your-Own-AI service for zero-platform-cost listing translation.
 ///
@@ -297,9 +301,12 @@ class ByoAiService {
 
   /// Generates a concise marketplace assistant reply directly on-device using
   /// the user's configured BYO-AI provider (e.g. Gemini, OpenAI, Anthropic).
+  ///
+  /// Sends native multi-turn `messages` / `contents` arrays to all providers
+  /// whenever [history] is non-empty.
   Future<String> generateChatReply({
     required String message,
-    required List<({String role, String content})> history,
+    required List<ByoChatMessage> history,
     required String systemPrompt,
     int maxTokens = 1024,
   }) async {
@@ -312,20 +319,17 @@ class ByoAiService {
     }
 
     final baseUrl = validateBaseUrl(config.effectiveBaseUrl);
-    final trimmedHistory = history.length > 10
-        ? history.sublist(history.length - 10)
+    final trimmedHistory = history.length > 24
+        ? history.sublist(history.length - 24)
         : history;
+    final cleanMessage = message.trim();
 
-    final userPromptBuffer = StringBuffer();
-    if (trimmedHistory.isNotEmpty) {
-      userPromptBuffer.writeln('Recent conversation:');
-      for (final turn in trimmedHistory) {
-        final label = turn.role == 'user' ? 'User' : 'Assistant';
-        userPromptBuffer.writeln('$label: ${turn.content}');
-      }
-      userPromptBuffer.writeln();
-    }
-    userPromptBuffer.write('User: ${message.trim()}');
+    final nativeMessages = trimmedHistory.isNotEmpty
+        ? <ByoChatMessage>[
+            ...trimmedHistory,
+            (role: 'user', content: cleanMessage),
+          ]
+        : null;
 
     final reply = await _callProvider(
       provider: config.provider,
@@ -333,7 +337,8 @@ class ByoAiService {
       model: config.effectiveModel,
       apiKey: apiKey,
       systemPrompt: systemPrompt,
-      userPrompt: userPromptBuffer.toString(),
+      userPrompt: cleanMessage,
+      messages: nativeMessages,
       maxTokens: maxTokens,
     );
 
@@ -343,6 +348,63 @@ class ByoAiService {
       );
     }
     return reply.trim();
+  }
+
+  /// Generates a lightweight rolling summary of evicted conversation turns
+  /// (`maxTokens: 320`, `temperature: 0.1`).
+  ///
+  /// Returns `null` on any error so callers can seamlessly fall back to
+  /// [AssistantContextWindowManager.buildDeterministicSummary].
+  Future<String?> summarizeConversation({
+    required ByoAiConfig config,
+    required String apiKey,
+    String? previousSummary,
+    required List<ByoChatMessage> turnsToCompact,
+  }) async {
+    final cleanKey = apiKey.trim();
+    if (cleanKey.isEmpty || turnsToCompact.isEmpty) return null;
+
+    try {
+      final baseUrl = validateBaseUrl(
+        config.provider == ByoAiProvider.openaiCompatible
+            ? config.baseUrl
+            : config.effectiveBaseUrl,
+      );
+
+      final promptBuffer = StringBuffer();
+      final prev = previousSummary?.trim() ?? '';
+      if (prev.isNotEmpty) {
+        promptBuffer.writeln('Existing summary:');
+        promptBuffer.writeln(prev);
+        promptBuffer.writeln();
+      }
+      promptBuffer.writeln('Conversation turns to compact:');
+      for (final turn in turnsToCompact) {
+        final label = turn.role == 'user' ? 'User' : 'Assistant';
+        promptBuffer.writeln('$label: ${turn.content.trim()}');
+      }
+
+      const systemPrompt =
+          'Summarize the marketplace conversation concisely in <= 900 characters. '
+          'Preserve user requirements (budget, location, category, preferences), '
+          'listing IDs/titles mentioned, and actions taken or pending. '
+          'Output plain text only without markdown headers.';
+
+      final summary = await _callProvider(
+        provider: config.provider,
+        baseUrl: baseUrl,
+        model: config.effectiveModel,
+        apiKey: cleanKey,
+        systemPrompt: systemPrompt,
+        userPrompt: promptBuffer.toString().trim(),
+        maxTokens: 320,
+        temperature: 0.1,
+      );
+      final trimmed = summary.trim();
+      return trimmed.isEmpty ? null : trimmed;
+    } on Object {
+      return null;
+    }
   }
 
   /// Runs a multi-step **Gemini Function Calling** loop directly on-device so
@@ -381,8 +443,8 @@ class ByoAiService {
     final url =
         '$baseUrl/v1beta/models/${Uri.encodeComponent(config.effectiveModel)}:generateContent';
 
-    final trimmedHistory = history.length > 8
-        ? history.sublist(history.length - 8)
+    final trimmedHistory = history.length > 24
+        ? history.sublist(history.length - 24)
         : history;
 
     final contents = <Map<String, Object?>>[
@@ -464,11 +526,20 @@ class ByoAiService {
 
       final responseParts = <Map<String, Object?>>[];
       for (final call in functionCalls) {
-        final resultPayload = await onToolCall(call.name, call.args);
+        final toolOutput = await onToolCall(call.name, call.args);
+        final clipped = AssistantContextWindowManager.truncateToolPayload(
+          toolOutput,
+          maxChars: 3500,
+        );
+        final boundedResponse = clipped is Map<String, Object?>
+            ? clipped
+            : clipped is Map
+                ? Map<String, Object?>.from(clipped)
+                : <String, Object?>{'result': clipped};
         responseParts.add(<String, Object?>{
           'functionResponse': <String, Object?>{
             'name': call.name,
-            'response': resultPayload,
+            'response': boundedResponse,
           },
         });
       }
@@ -752,12 +823,33 @@ class ByoAiService {
     required String systemPrompt,
     required String userPrompt,
     required int maxTokens,
+    List<ByoChatMessage>? messages,
+    double temperature = 0.2,
   }) async {
+    final hasMultiTurn = messages != null && messages.isNotEmpty;
     try {
       switch (provider) {
         case ByoAiProvider.gemini:
           final url =
               '$baseUrl/v1beta/models/${Uri.encodeComponent(model)}:generateContent';
+          final contents = hasMultiTurn
+              ? <Map<String, Object?>>[
+                  for (final turn in messages)
+                    <String, Object?>{
+                      'role': turn.role == 'user' ? 'user' : 'model',
+                      'parts': <Map<String, String>>[
+                        <String, String>{'text': turn.content},
+                      ],
+                    },
+                ]
+              : <Map<String, Object?>>[
+                  <String, Object?>{
+                    'role': 'user',
+                    'parts': <Map<String, String>>[
+                      <String, String>{'text': userPrompt},
+                    ],
+                  },
+                ];
           final response = await _dio.post<dynamic>(
             url,
             data: <String, Object?>{
@@ -766,17 +858,10 @@ class ByoAiService {
                   <String, String>{'text': systemPrompt},
                 ],
               },
-              'contents': <Map<String, Object?>>[
-                <String, Object?>{
-                  'role': 'user',
-                  'parts': <Map<String, String>>[
-                    <String, String>{'text': userPrompt},
-                  ],
-                },
-              ],
+              'contents': contents,
               'generationConfig': <String, Object?>{
                 'maxOutputTokens': maxTokens,
-                'temperature': 0.2,
+                'temperature': temperature,
               },
             },
             options: Options(
@@ -793,16 +878,24 @@ class ByoAiService {
           final url = baseUrl.endsWith('/v1')
               ? '$baseUrl/chat/completions'
               : '$baseUrl/v1/chat/completions';
+          final openAiMessages = <Map<String, String>>[
+            <String, String>{'role': 'system', 'content': systemPrompt},
+            if (hasMultiTurn)
+              for (final turn in messages)
+                <String, String>{
+                  'role': turn.role == 'user' ? 'user' : 'assistant',
+                  'content': turn.content,
+                }
+            else
+              <String, String>{'role': 'user', 'content': userPrompt},
+          ];
           final response = await _dio.post<dynamic>(
             url,
             data: <String, Object?>{
               'model': model,
-              'temperature': 0.2,
+              'temperature': temperature,
               'max_tokens': maxTokens,
-              'messages': <Map<String, String>>[
-                <String, String>{'role': 'system', 'content': systemPrompt},
-                <String, String>{'role': 'user', 'content': userPrompt},
-              ],
+              'messages': openAiMessages,
             },
             options: Options(
               headers: <String, String>{
@@ -817,15 +910,22 @@ class ByoAiService {
           final url = baseUrl.endsWith('/v1')
               ? '$baseUrl/messages'
               : '$baseUrl/v1/messages';
+          final anthropicMessages = hasMultiTurn
+              ? _normalizeAnthropicMessages(
+                  messages,
+                  fallbackUserPrompt: userPrompt,
+                )
+              : <Map<String, String>>[
+                  <String, String>{'role': 'user', 'content': userPrompt},
+                ];
           final response = await _dio.post<dynamic>(
             url,
             data: <String, Object?>{
               'model': model,
               'max_tokens': maxTokens,
+              'temperature': temperature,
               'system': systemPrompt,
-              'messages': <Map<String, String>>[
-                <String, String>{'role': 'user', 'content': userPrompt},
-              ],
+              'messages': anthropicMessages,
             },
             options: Options(
               headers: <String, String>{
@@ -875,6 +975,37 @@ class ByoAiService {
         'Unexpected error while contacting ${provider.displayName}.',
       );
     }
+  }
+
+  /// Normalizes multi-turn messages for Anthropic's Messages API:
+  /// merges consecutive same-role turns and ensures the first turn is `user`.
+  static List<Map<String, String>> _normalizeAnthropicMessages(
+    List<ByoChatMessage> messages, {
+    required String fallbackUserPrompt,
+  }) {
+    final normalized = <Map<String, String>>[];
+    for (final turn in messages) {
+      final text = turn.content.trim();
+      if (text.isEmpty) continue;
+      final role = turn.role == 'user' ? 'user' : 'assistant';
+      if (normalized.isEmpty && role != 'user') {
+        continue;
+      }
+      if (normalized.isNotEmpty && normalized.last['role'] == role) {
+        normalized.last = <String, String>{
+          'role': role,
+          'content': '${normalized.last['content']}\n\n$text',
+        };
+      } else {
+        normalized.add(<String, String>{'role': role, 'content': text});
+      }
+    }
+    if (normalized.isEmpty) {
+      return <Map<String, String>>[
+        <String, String>{'role': 'user', 'content': fallbackUserPrompt},
+      ];
+    }
+    return normalized;
   }
 
   String? _extractProviderErrorMessage(dynamic data) {

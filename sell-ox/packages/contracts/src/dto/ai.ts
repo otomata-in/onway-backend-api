@@ -111,6 +111,7 @@ export const AiChatRequestSchema = z.object({
   locale: LanguageSchema.default('en'),
   modeKey: ModeKeySchema.optional(),
   point: GeoPointSchema.optional(),
+  listingId: z.string().uuid().optional(),
 });
 export type AiChatRequest = z.infer<typeof AiChatRequestSchema>;
 

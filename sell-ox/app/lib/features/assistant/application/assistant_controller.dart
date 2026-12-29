@@ -7,10 +7,13 @@ import 'package:sellox/core/ai/byo_ai_service.dart';
 import 'package:sellox/core/api/app_failure.dart';
 import 'package:sellox/core/api/dio_providers.dart';
 import 'package:sellox/core/api/endpoints.dart';
+import 'package:sellox/core/auth/auth_state.dart';
 import 'package:sellox/core/auth/auth_state_provider.dart';
 import 'package:sellox/features/assistant/application/assistant_rag_grounder.dart';
 import 'package:sellox/features/assistant/application/assistant_tool_executor.dart';
 import 'package:sellox/features/assistant/data/assistant_repository.dart';
+import 'package:sellox/features/assistant/data/assistant_session_store.dart';
+import 'package:sellox/features/assistant/domain/assistant_context_window.dart';
 import 'package:sellox/features/assistant/domain/assistant_models.dart';
 import 'package:sellox/features/deals/application/deals_inbox_controller.dart';
 import 'package:sellox/features/deals/application/focus_deals_provider.dart';
@@ -56,8 +59,35 @@ class AssistantController extends Notifier<AssistantState> {
   }
 
   final Map<String, String> _scopedListingSummaryCache = <String, String>{};
+  DateTime? _sessionCreatedAtUtc;
+  bool _sessionPinned = false;
+  int _sessionOpSeq = 0;
+  bool _initialHydrated = false;
+  Future<void>? _pendingHydration;
 
   AssistantRepository get _repo => ref.read(assistantRepositoryProvider);
+  AssistantSessionStore get _store => ref.read(assistantSessionStoreProvider);
+
+  String get _userKey {
+    final auth = ref.read(authStateProvider);
+    if (auth is AuthAuthenticated && auth.user.id.trim().isNotEmpty) {
+      return auth.user.id.trim();
+    }
+    return 'guest';
+  }
+
+  String _newSessionId() =>
+      'sess_${DateTime.now().toUtc().microsecondsSinceEpoch}';
+
+  /// Refreshes [AssistantState.recentSessions] from [AssistantSessionStore].
+  Future<void> refreshSessions() async {
+    try {
+      final sessions = await _store.listSessions(_userKey);
+      state = state.copyWith(recentSessions: sessions);
+    } on Object {
+      // Non-fatal: keep existing in-memory list if disk read fails.
+    }
+  }
 
   /// Formats a public `/v1/listings/:id` JSON payload into a concise grounded
   /// summary injected into the assistant system prompt on turn 1.
@@ -171,7 +201,54 @@ class AssistantController extends Notifier<AssistantState> {
     final nextScopedTitle = replaceScope
         ? scopedListingTitle
         : (scopedListingTitle ?? state.scopedListingTitle);
-    final scopeChanged = replaceScope && nextScopedId != state.scopedListingId;
+    final normalizedCurrentScope = state.scopedListingId?.trim();
+    final normalizedNextScope = nextScopedId?.trim();
+    final scopeChanged = replaceScope &&
+        (normalizedNextScope ?? '') != (normalizedCurrentScope ?? '');
+
+    if (scopeChanged) {
+      final outgoingState = state;
+      final outgoingCreatedAt = _sessionCreatedAtUtc;
+      final outgoingPinned = _sessionPinned;
+      final opSeq = ++_sessionOpSeq;
+
+      unawaited(_subscription?.cancel());
+      _subscription = null;
+      _pendingLocalHitl.clear();
+      _sessionCreatedAtUtc = DateTime.now().toUtc();
+      _sessionPinned = false;
+      _initialHydrated = true;
+
+      state = state.copyWith(
+        sessionId: _newSessionId(),
+        sessionTitle: null,
+        modeKey: modeKey ?? state.modeKey,
+        localeCode: localeCode ?? state.localeCode,
+        localityLabel: localityLabel ?? state.localityLabel,
+        latitude: latitude ?? state.latitude,
+        longitude: longitude ?? state.longitude,
+        scopedListingId: nextScopedId,
+        scopedListingTitle: nextScopedTitle,
+        messages: const <AssistantMessage>[],
+        rollingSummary: null,
+        summarizedUpToMessageId: null,
+        referencedListings: const <AssistantReferencedListing>[],
+        actionOutcomes: const <AssistantActionOutcome>[],
+        isStreaming: false,
+        errorMessage: null,
+        errorRetryable: false,
+        pendingNavigationRoute: null,
+      );
+
+      _pendingHydration = _persistAndResumeScope(
+        opSeq: opSeq,
+        outgoingState: outgoingState,
+        outgoingCreatedAt: outgoingCreatedAt,
+        outgoingPinned: outgoingPinned,
+        targetScopedListingId: normalizedNextScope,
+      );
+      return;
+    }
 
     state = state.copyWith(
       modeKey: modeKey ?? state.modeKey,
@@ -181,17 +258,574 @@ class AssistantController extends Notifier<AssistantState> {
       longitude: longitude ?? state.longitude,
       scopedListingId: nextScopedId,
       scopedListingTitle: nextScopedTitle,
-      messages: scopeChanged ? const <AssistantMessage>[] : state.messages,
-      errorMessage: scopeChanged ? null : state.errorMessage,
-      pendingNavigationRoute: scopeChanged ? null : state.pendingNavigationRoute,
+    );
+
+    if (!_initialHydrated && state.messages.isEmpty && !state.isStreaming) {
+      _initialHydrated = true;
+      final opSeq = ++_sessionOpSeq;
+      _pendingHydration = _hydrateInitialSession(
+        opSeq: opSeq,
+        targetScopedListingId: normalizedNextScope,
+      );
+    }
+  }
+
+  Future<void> _persistAndResumeScope({
+    required int opSeq,
+    required AssistantState outgoingState,
+    required DateTime? outgoingCreatedAt,
+    required bool outgoingPinned,
+    required String? targetScopedListingId,
+  }) async {
+    try {
+      if (outgoingState.messages.isNotEmpty) {
+        await _persistSessionSnapshot(
+          outgoingState,
+          createdAtUtc: outgoingCreatedAt,
+          pinned: outgoingPinned,
+        );
+      }
+      await _resumeLatestForScope(
+        opSeq: opSeq,
+        targetScopedListingId: targetScopedListingId,
+      );
+    } on Object {
+      // Non-fatal: keep fresh in-memory session if persistence fails.
+    }
+  }
+
+  Future<void> _hydrateInitialSession({
+    required int opSeq,
+    required String? targetScopedListingId,
+  }) async {
+    try {
+      await _resumeLatestForScope(
+        opSeq: opSeq,
+        targetScopedListingId: targetScopedListingId,
+      );
+    } on Object {
+      // Non-fatal: keep empty session if disk read fails.
+    }
+  }
+
+  Future<void> _resumeLatestForScope({
+    required int opSeq,
+    required String? targetScopedListingId,
+  }) async {
+    final userKey = _userKey;
+    final sessions = await _store.listSessions(userKey);
+    if (opSeq != _sessionOpSeq) return;
+
+    final hasListing =
+        targetScopedListingId != null && targetScopedListingId.isNotEmpty;
+    final match = hasListing
+        ? await _store.findLatestForListing(userKey, targetScopedListingId)
+        : await _store.findLatestGeneral(userKey);
+    if (opSeq != _sessionOpSeq) return;
+
+    if (match != null && state.messages.isEmpty && !state.isStreaming) {
+      final record = await _store.loadSession(userKey, match.id);
+      if (opSeq != _sessionOpSeq) return;
+      if (record != null && state.messages.isEmpty && !state.isStreaming) {
+        _applyLoadedRecord(record, sessions);
+        return;
+      }
+    }
+
+    state = state.copyWith(
+      sessionId: state.sessionId ?? _newSessionId(),
+      recentSessions: sessions,
     );
   }
 
-  void clearListingScope() {
+  void _applyLoadedRecord(
+    AssistantSessionRecord record,
+    List<AssistantSessionSummary> sessions,
+  ) {
+    final isListing =
+        record.summary.scopeKind == AssistantSessionScopeKind.listing;
+    _sessionCreatedAtUtc = record.summary.createdAtUtc;
+    _sessionPinned = record.summary.pinned;
+
     state = state.copyWith(
+      sessionId: record.summary.id,
+      sessionTitle: record.summary.title,
+      modeKey: record.summary.modeKey,
+      localityLabel: record.summary.localityName ?? state.localityLabel,
+      scopedListingId: isListing ? record.summary.scopedListingId : null,
+      scopedListingTitle: isListing ? record.summary.scopedListingTitle : null,
+      messages: record.messages,
+      rollingSummary: record.rollingSummary,
+      summarizedUpToMessageId: record.summarizedUpToMessageId,
+      referencedListings: record.referencedListings,
+      actionOutcomes: record.actionOutcomes,
+      recentSessions: sessions,
+      isStreaming: false,
+      errorMessage: null,
+      errorRetryable: false,
+      pendingNavigationRoute: null,
+    );
+  }
+
+  /// Starts a fresh empty chat session after persisting the current one.
+  Future<void> startNewChat({bool keepListingScope = false}) async {
+    final opSeq = ++_sessionOpSeq;
+    await _subscription?.cancel();
+    _subscription = null;
+    _pendingLocalHitl.clear();
+
+    if (state.messages.isNotEmpty) {
+      await _persistCurrentSession();
+    }
+    if (opSeq != _sessionOpSeq) return;
+
+    _sessionCreatedAtUtc = DateTime.now().toUtc();
+    _sessionPinned = false;
+    _initialHydrated = true;
+
+    final sessions = await _store.listSessions(_userKey);
+    if (opSeq != _sessionOpSeq) return;
+
+    state = state.copyWith(
+      sessionId: _newSessionId(),
+      sessionTitle: null,
+      scopedListingId: keepListingScope ? state.scopedListingId : null,
+      scopedListingTitle: keepListingScope ? state.scopedListingTitle : null,
+      messages: const <AssistantMessage>[],
+      rollingSummary: null,
+      summarizedUpToMessageId: null,
+      referencedListings: const <AssistantReferencedListing>[],
+      actionOutcomes: const <AssistantActionOutcome>[],
+      recentSessions: sessions,
+      isStreaming: false,
+      errorMessage: null,
+      errorRetryable: false,
+      pendingNavigationRoute: null,
+    );
+  }
+
+  /// Switches the active conversation to a previously persisted session.
+  Future<void> switchSession(String sessionId) async {
+    final targetId = sessionId.trim();
+    if (targetId.isEmpty) return;
+    if (targetId == state.sessionId && state.messages.isNotEmpty) return;
+
+    final opSeq = ++_sessionOpSeq;
+    await _subscription?.cancel();
+    _subscription = null;
+    _pendingLocalHitl.clear();
+
+    if (state.messages.isNotEmpty) {
+      await _persistCurrentSession();
+    }
+    if (opSeq != _sessionOpSeq) return;
+
+    final userKey = _userKey;
+    final record = await _store.loadSession(userKey, targetId);
+    final sessions = await _store.listSessions(userKey);
+    if (opSeq != _sessionOpSeq) return;
+
+    if (record == null) {
+      state = state.copyWith(recentSessions: sessions);
+      return;
+    }
+
+    _initialHydrated = true;
+    _applyLoadedRecord(record, sessions);
+  }
+
+  /// Renames a persisted session in both index and record.
+  Future<void> renameSession(String sessionId, String newTitle) async {
+    final trimmed = newTitle.trim();
+    if (trimmed.isEmpty) return;
+    final sessions = await _store.renameSession(_userKey, sessionId, trimmed);
+    state = state.copyWith(
+      recentSessions: sessions,
+      sessionTitle: state.sessionId == sessionId ? trimmed : state.sessionTitle,
+    );
+  }
+
+  /// Toggles the pinned status of a persisted session.
+  Future<void> togglePinSession(String sessionId) async {
+    final sessions = await _store.togglePinSession(_userKey, sessionId);
+    if (state.sessionId == sessionId) {
+      final updated = sessions.where((s) => s.id == sessionId).firstOrNull;
+      if (updated != null) {
+        _sessionPinned = updated.pinned;
+      }
+    }
+    state = state.copyWith(recentSessions: sessions);
+  }
+
+  /// Deletes a persisted session; if it was active, resets to a fresh chat.
+  Future<void> deleteSession(String sessionId) async {
+    final sessions = await _store.deleteSession(_userKey, sessionId);
+    if (state.sessionId == sessionId) {
+      _sessionOpSeq++;
+      await _subscription?.cancel();
+      _subscription = null;
+      _pendingLocalHitl.clear();
+      _sessionCreatedAtUtc = DateTime.now().toUtc();
+      _sessionPinned = false;
+      state = state.copyWith(
+        sessionId: _newSessionId(),
+        sessionTitle: null,
+        scopedListingId: null,
+        scopedListingTitle: null,
+        messages: const <AssistantMessage>[],
+        rollingSummary: null,
+        summarizedUpToMessageId: null,
+        referencedListings: const <AssistantReferencedListing>[],
+        actionOutcomes: const <AssistantActionOutcome>[],
+        recentSessions: sessions,
+        isStreaming: false,
+        errorMessage: null,
+        errorRetryable: false,
+        pendingNavigationRoute: null,
+      );
+    } else {
+      state = state.copyWith(recentSessions: sessions);
+    }
+  }
+
+  /// Clears all persisted sessions for the current user and starts fresh.
+  Future<void> clearAllSessions() async {
+    _sessionOpSeq++;
+    await _subscription?.cancel();
+    _subscription = null;
+    _pendingLocalHitl.clear();
+    await _store.clearAllSessions(_userKey);
+    _sessionCreatedAtUtc = DateTime.now().toUtc();
+    _sessionPinned = false;
+    state = state.copyWith(
+      sessionId: _newSessionId(),
+      sessionTitle: null,
       scopedListingId: null,
       scopedListingTitle: null,
+      messages: const <AssistantMessage>[],
+      rollingSummary: null,
+      summarizedUpToMessageId: null,
+      referencedListings: const <AssistantReferencedListing>[],
+      actionOutcomes: const <AssistantActionOutcome>[],
+      recentSessions: const <AssistantSessionSummary>[],
+      isStreaming: false,
+      errorMessage: null,
+      errorRetryable: false,
+      pendingNavigationRoute: null,
     );
+  }
+
+  Future<void> clearListingScope() async {
+    final opSeq = ++_sessionOpSeq;
+    await _subscription?.cancel();
+    _subscription = null;
+    _pendingLocalHitl.clear();
+
+    if (state.messages.isNotEmpty) {
+      await _persistCurrentSession();
+    }
+    if (opSeq != _sessionOpSeq) return;
+
+    _sessionCreatedAtUtc = DateTime.now().toUtc();
+    _sessionPinned = false;
+    _initialHydrated = true;
+
+    state = state.copyWith(
+      sessionId: _newSessionId(),
+      sessionTitle: null,
+      scopedListingId: null,
+      scopedListingTitle: null,
+      messages: const <AssistantMessage>[],
+      rollingSummary: null,
+      summarizedUpToMessageId: null,
+      referencedListings: const <AssistantReferencedListing>[],
+      actionOutcomes: const <AssistantActionOutcome>[],
+      isStreaming: false,
+      errorMessage: null,
+      errorRetryable: false,
+      pendingNavigationRoute: null,
+    );
+
+    await _resumeLatestForScope(
+      opSeq: opSeq,
+      targetScopedListingId: null,
+    );
+  }
+
+  static String _deriveSessionTitle(AssistantState s) {
+    final existing = s.sessionTitle?.trim();
+    if (existing != null && existing.isNotEmpty) {
+      return existing;
+    }
+    if (s.hasListingScope) {
+      final listingTitle = s.scopedListingTitle?.trim();
+      if (listingTitle != null && listingTitle.isNotEmpty) {
+        return listingTitle.length <= 48
+            ? listingTitle
+            : '${listingTitle.substring(0, 47)}…';
+      }
+    }
+    for (final msg in s.messages) {
+      if (msg.role == AssistantMessageRole.user) {
+        final cleaned = msg.text.replaceAll(RegExp(r'\s+'), ' ').trim();
+        if (cleaned.isNotEmpty) {
+          return cleaned.length <= 48
+              ? cleaned
+              : '${cleaned.substring(0, 47)}…';
+        }
+      }
+    }
+    return 'New chat';
+  }
+
+  static String _deriveLastMessagePreview(List<AssistantMessage> messages) {
+    for (var i = messages.length - 1; i >= 0; i--) {
+      final cleaned = messages[i].text.replaceAll(RegExp(r'\s+'), ' ').trim();
+      if (cleaned.isNotEmpty) {
+        return cleaned.length <= 120
+            ? cleaned
+            : '${cleaned.substring(0, 119)}…';
+      }
+    }
+    return '';
+  }
+
+  static List<AssistantReferencedListing> _mergeReferencedListings(
+    List<AssistantReferencedListing> existing,
+    List<AssistantMessage> messages,
+    String modeKey,
+  ) {
+    final ordered = <String, AssistantReferencedListing>{};
+    for (final ref in existing) {
+      if (ref.id.trim().isNotEmpty) {
+        ordered[ref.id.trim()] = ref;
+      }
+    }
+    for (final msg in messages) {
+      for (final card in msg.listings) {
+        final id = card.id.trim();
+        if (id.isEmpty) continue;
+        // Move to end so most recently seen cards stay within the latest 12.
+        ordered.remove(id);
+        ordered[id] = AssistantReferencedListing(
+          id: id,
+          title: card.title,
+          shortPrice: card.priceInr > 0 ? '₹${card.priceInr}' : card.listingType,
+          locality: card.locality,
+          modeKey: modeKey,
+        );
+      }
+    }
+    final list = ordered.values.toList(growable: false);
+    return list.length > 12 ? list.sublist(list.length - 12) : list;
+  }
+
+  static List<Map<String, String>> _referencedListingsAsMaps(
+    List<AssistantReferencedListing> refs,
+  ) {
+    return refs
+        .map(
+          (r) => <String, String>{
+            'id': r.id,
+            'title': r.title,
+            if (r.shortPrice != null && r.shortPrice!.isNotEmpty)
+              'price': r.shortPrice!,
+            if (r.locality != null && r.locality!.isNotEmpty)
+              'locality': r.locality!,
+            if (r.publicCode != null && r.publicCode!.isNotEmpty)
+              'ref': r.publicCode!,
+            if (r.modeKey != null && r.modeKey!.isNotEmpty)
+              'mode': r.modeKey!,
+          },
+        )
+        .toList(growable: false);
+  }
+
+  Future<List<AssistantSessionSummary>> _persistSessionSnapshot(
+    AssistantState snapshot, {
+    DateTime? createdAtUtc,
+    bool pinned = false,
+  }) async {
+    final sessionId = (snapshot.sessionId?.trim().isNotEmpty ?? false)
+        ? snapshot.sessionId!.trim()
+        : _newSessionId();
+    final now = DateTime.now().toUtc();
+    final effectiveCreatedAt = createdAtUtc ??
+        (snapshot.messages.isNotEmpty ? snapshot.messages.first.createdAt : now);
+    final sanitizedMessages = snapshot.messages
+        .map((m) => m.isStreaming ? m.copyWith(isStreaming: false) : m)
+        .toList(growable: false);
+
+    final summary = AssistantSessionSummary(
+      id: sessionId,
+      title: _deriveSessionTitle(snapshot),
+      scopeKind: snapshot.hasListingScope
+          ? AssistantSessionScopeKind.listing
+          : AssistantSessionScopeKind.general,
+      scopedListingId:
+          snapshot.hasListingScope ? snapshot.scopedListingId : null,
+      scopedListingTitle:
+          snapshot.hasListingScope ? snapshot.scopedListingTitle : null,
+      modeKey: snapshot.modeKey,
+      localityName: snapshot.localityLabel,
+      lastMessagePreview: _deriveLastMessagePreview(sanitizedMessages),
+      messageCount: sanitizedMessages.length,
+      pinned: pinned,
+      hasRollingSummary: snapshot.rollingSummary != null &&
+          snapshot.rollingSummary!.trim().isNotEmpty,
+      createdAtUtc: effectiveCreatedAt,
+      updatedAtUtc: now,
+    );
+
+    final record = AssistantSessionRecord(
+      summary: summary,
+      messages: sanitizedMessages,
+      rollingSummary: snapshot.rollingSummary,
+      summarizedUpToMessageId: snapshot.summarizedUpToMessageId,
+      referencedListings: snapshot.referencedListings,
+      actionOutcomes: snapshot.actionOutcomes,
+    );
+
+    return _store.saveSession(_userKey, record);
+  }
+
+  Future<void> _persistCurrentSession() async {
+    if (state.messages.isEmpty) return;
+    final sessionId = (state.sessionId?.trim().isNotEmpty ?? false)
+        ? state.sessionId!.trim()
+        : _newSessionId();
+    final title = _deriveSessionTitle(state);
+    if (state.sessionId != sessionId || state.sessionTitle != title) {
+      state = state.copyWith(sessionId: sessionId, sessionTitle: title);
+    }
+    try {
+      final sessions = await _persistSessionSnapshot(
+        state,
+        createdAtUtc: _sessionCreatedAtUtc,
+        pinned: _sessionPinned,
+      );
+      state = state.copyWith(recentSessions: sessions);
+    } on Object {
+      // Non-fatal: keep in-memory conversation intact if disk write fails.
+    }
+  }
+
+  Future<void> _finalizeAfterReply({
+    ByoAiConfig? byoConfig,
+    BuiltContextWindow? window,
+  }) async {
+    final mergedRefs = _mergeReferencedListings(
+      state.referencedListings,
+      state.messages,
+      state.modeKey,
+    );
+    final sessionId = (state.sessionId?.trim().isNotEmpty ?? false)
+        ? state.sessionId!.trim()
+        : _newSessionId();
+    final title = _deriveSessionTitle(state);
+    _sessionCreatedAtUtc ??= state.messages.isNotEmpty
+        ? state.messages.first.createdAt
+        : DateTime.now().toUtc();
+
+    state = state.copyWith(
+      sessionId: sessionId,
+      sessionTitle: title,
+      referencedListings: mergedRefs,
+    );
+
+    await _persistCurrentSession();
+
+    if (byoConfig != null &&
+        window != null &&
+        window.needsCompaction &&
+        window.turnsToCompact.isNotEmpty &&
+        window.newSummarizedUpToId != null) {
+      unawaited(
+        _runBackgroundCompaction(
+          targetSessionId: sessionId,
+          byoConfig: byoConfig,
+          previousSummary: state.rollingSummary,
+          turnsToCompact: window.turnsToCompact,
+          newSummarizedUpToId: window.newSummarizedUpToId!,
+          referencedListings: mergedRefs,
+        ),
+      );
+    }
+  }
+
+  Future<void> _runBackgroundCompaction({
+    required String targetSessionId,
+    required ByoAiConfig byoConfig,
+    required String? previousSummary,
+    required List<ContextWindowTurn> turnsToCompact,
+    required String newSummarizedUpToId,
+    required List<AssistantReferencedListing> referencedListings,
+  }) async {
+    try {
+      final byoService = ref.read(byoAiServiceProvider);
+      final apiKey = await byoService.loadApiKey();
+      String? summary;
+      if (apiKey != null && apiKey.isNotEmpty) {
+        summary = await byoService.summarizeConversation(
+          config: byoConfig,
+          apiKey: apiKey,
+          previousSummary: previousSummary,
+          turnsToCompact: turnsToCompact
+              .map((t) => (role: t.role, content: t.content))
+              .toList(growable: false),
+        );
+      }
+      if (summary == null || summary.trim().isEmpty) {
+        summary = AssistantContextWindowManager.buildDeterministicSummary(
+          previousSummary: previousSummary,
+          evictedTurns: turnsToCompact,
+          referencedListings: _referencedListingsAsMaps(referencedListings),
+        );
+      }
+      if (summary.trim().isEmpty) return;
+      if (state.sessionId != targetSessionId) return;
+
+      state = state.copyWith(
+        rollingSummary: summary.trim(),
+        summarizedUpToMessageId: newSummarizedUpToId,
+      );
+      await _persistCurrentSession();
+    } on Object {
+      // Non-fatal: background compaction failure never interrupts chat.
+    }
+  }
+
+  Future<void> _recordHitlOutcome({
+    required String agentActionId,
+    required String summary,
+    required String status,
+  }) async {
+    final compactSummary = summary.replaceAll(RegExp(r'\s+'), ' ').trim();
+    final clipped = compactSummary.length <= 120
+        ? compactSummary
+        : '${compactSummary.substring(0, 119)}…';
+    final outcome = AssistantActionOutcome(
+      actionId: agentActionId,
+      summary: clipped.isEmpty ? agentActionId : clipped,
+      status: status,
+      timestampUtc: DateTime.now().toUtc(),
+    );
+    final merged = <AssistantActionOutcome>[...state.actionOutcomes, outcome];
+    final bounded =
+        merged.length > 10 ? merged.sublist(merged.length - 10) : merged;
+    state = state.copyWith(actionOutcomes: bounded);
+    await _persistCurrentSession();
+  }
+
+  String _findHitlSummary(String agentActionId) {
+    for (final msg in state.messages.reversed) {
+      for (final c in msg.hitlConfirms) {
+        if (c.agentActionId == agentActionId) {
+          return '${c.kind}: ${c.summary}';
+        }
+      }
+    }
+    return agentActionId;
   }
 
   void clearPendingNavigation() {
@@ -207,18 +841,28 @@ class AssistantController extends Notifier<AssistantState> {
     final text = rawText.trim();
     if (text.isEmpty || state.isStreaming) return;
 
+    final pending = _pendingHydration;
+    if (pending != null) {
+      await pending;
+      if (state.isStreaming) return;
+    }
+
     await _subscription?.cancel();
     _subscription = null;
 
     final now = DateTime.now().toUtc();
-    final history = state.messages
+    final priorTurns = state.messages
         .where((m) => m.text.trim().isNotEmpty)
         .map(
-          (m) => AssistantHistoryEntry(
+          (m) => ContextWindowTurn(
+            id: m.id,
             role: m.role == AssistantMessageRole.user ? 'user' : 'assistant',
             content: m.text.trim(),
           ),
         )
+        .toList(growable: false);
+    final history = priorTurns
+        .map((t) => AssistantHistoryEntry(role: t.role, content: t.content))
         .toList(growable: false);
 
     final userMsg = AssistantMessage(
@@ -269,6 +913,21 @@ class AssistantController extends Notifier<AssistantState> {
           );
         }
 
+        final contextWindow = AssistantContextWindowManager.buildWindow(
+          provider: byoConfig.provider,
+          allTurns: priorTurns,
+          rollingSummary: state.rollingSummary,
+          summarizedUpToId: state.summarizedUpToMessageId,
+          referencedListings:
+              _referencedListingsAsMaps(state.referencedListings),
+          actionOutcomes: state.actionOutcomes
+              .map((o) => '${o.summary} -> ${o.status}')
+              .toList(growable: false),
+        );
+        final windowHistory = contextWindow.recentTurns
+            .map((t) => (role: t.role, content: t.content))
+            .toList(growable: false);
+
         if (byoConfig.provider == ByoAiProvider.gemini) {
           final seenCardIds = <String>{};
           final toolExecutor = ref.read(assistantToolExecutorProvider);
@@ -277,7 +936,7 @@ class AssistantController extends Notifier<AssistantState> {
               ? await _loadScopedListingSummary(state.scopedListingId!)
               : null;
 
-          final sysPrompt = <String>[
+          final baseSysPrompt = <String>[
             'You are the Sell-Ox marketplace AI assistant for India.',
             'You have live Sell-Ox read API tools. ALWAYS call the appropriate tools to fetch real data before answering questions about listings, prices, categories, or comparisons.',
             'Strict rules:',
@@ -304,12 +963,13 @@ class AssistantController extends Notifier<AssistantState> {
               scopedSummary,
             ],
           ].join('\n');
+          final sysPrompt = contextWindow.systemAddon.isNotEmpty
+              ? '$baseSysPrompt\n\n${contextWindow.systemAddon}'
+              : baseSysPrompt;
 
           final reply = await ref.read(byoAiServiceProvider).generateToolAwareReply(
                 message: text,
-                history: history
-                    .map((h) => (role: h.role, content: h.content))
-                    .toList(growable: false),
+                history: windowHistory,
                 systemPrompt: sysPrompt,
                 functionDeclarations:
                     AssistantToolExecutor.geminiFunctionDeclarations,
@@ -1369,6 +2029,10 @@ class AssistantController extends Notifier<AssistantState> {
               finishReason: 'stop',
             ),
           );
+          await _finalizeAfterReply(
+            byoConfig: byoConfig,
+            window: contextWindow,
+          );
           return;
         }
 
@@ -1410,12 +2074,14 @@ class AssistantController extends Notifier<AssistantState> {
           );
         }
 
+        final groundedSysPrompt = contextWindow.systemAddon.isNotEmpty
+            ? '${grounded.systemPrompt}\n\n${contextWindow.systemAddon}'
+            : grounded.systemPrompt;
+
         final reply = await ref.read(byoAiServiceProvider).generateChatReply(
               message: text,
-              history: history
-                  .map((h) => (role: h.role, content: h.content))
-                  .toList(growable: false),
-              systemPrompt: grounded.systemPrompt,
+              history: windowHistory,
+              systemPrompt: groundedSysPrompt,
             );
         state = AssistantStateReducer.applyEvent(
           state,
@@ -1428,6 +2094,10 @@ class AssistantController extends Notifier<AssistantState> {
             requestId: 'byo_${now.microsecondsSinceEpoch}',
             finishReason: 'stop',
           ),
+        );
+        await _finalizeAfterReply(
+          byoConfig: byoConfig,
+          window: contextWindow,
         );
       } on ByoAiException catch (e) {
         if (byoConfig.provider != ByoAiProvider.gemini) {
@@ -1506,6 +2176,7 @@ class AssistantController extends Notifier<AssistantState> {
     );
 
     await completer.future;
+    await _finalizeAfterReply();
   }
 
   Future<void> cancelStream() async {
@@ -1528,6 +2199,7 @@ class AssistantController extends Notifier<AssistantState> {
     required bool approve,
     String? payloadDigest,
   }) async {
+    final hitlSummary = _findHitlSummary(agentActionId);
     final pendingLocal = _pendingLocalHitl[agentActionId];
     if (pendingLocal != null) {
       if (!approve) {
@@ -1536,6 +2208,11 @@ class AssistantController extends Notifier<AssistantState> {
           state,
           agentActionId: agentActionId,
           status: AssistantHitlCardStatus.rejected,
+        );
+        await _recordHitlOutcome(
+          agentActionId: agentActionId,
+          summary: hitlSummary,
+          status: AssistantHitlCardStatus.rejected.name,
         );
         return;
       }
@@ -1605,6 +2282,11 @@ class AssistantController extends Notifier<AssistantState> {
           agentActionId: agentActionId,
           status: AssistantHitlCardStatus.approved,
         );
+        await _recordHitlOutcome(
+          agentActionId: agentActionId,
+          summary: hitlSummary,
+          status: AssistantHitlCardStatus.approved.name,
+        );
       } on AppFailure catch (e) {
         state = AssistantStateReducer.updateHitlStatus(
           state,
@@ -1612,12 +2294,22 @@ class AssistantController extends Notifier<AssistantState> {
           status: AssistantHitlCardStatus.failed,
           errorMessage: e.displayMessage,
         );
+        await _recordHitlOutcome(
+          agentActionId: agentActionId,
+          summary: hitlSummary,
+          status: AssistantHitlCardStatus.failed.name,
+        );
       } on Object catch (e) {
         state = AssistantStateReducer.updateHitlStatus(
           state,
           agentActionId: agentActionId,
           status: AssistantHitlCardStatus.failed,
           errorMessage: e.toString(),
+        );
+        await _recordHitlOutcome(
+          agentActionId: agentActionId,
+          summary: hitlSummary,
+          status: AssistantHitlCardStatus.failed.name,
         );
       }
       return;
@@ -1629,12 +2321,18 @@ class AssistantController extends Notifier<AssistantState> {
         approve: approve,
         payloadDigest: payloadDigest,
       );
+      final nextStatus = approve
+          ? AssistantHitlCardStatus.approved
+          : AssistantHitlCardStatus.rejected;
       state = AssistantStateReducer.updateHitlStatus(
         state,
         agentActionId: agentActionId,
-        status: approve
-            ? AssistantHitlCardStatus.approved
-            : AssistantHitlCardStatus.rejected,
+        status: nextStatus,
+      );
+      await _recordHitlOutcome(
+        agentActionId: agentActionId,
+        summary: hitlSummary,
+        status: nextStatus.name,
       );
     } on AppFailure catch (e) {
       state = AssistantStateReducer.updateHitlStatus(
@@ -1643,12 +2341,22 @@ class AssistantController extends Notifier<AssistantState> {
         status: AssistantHitlCardStatus.failed,
         errorMessage: e.displayMessage,
       );
+      await _recordHitlOutcome(
+        agentActionId: agentActionId,
+        summary: hitlSummary,
+        status: AssistantHitlCardStatus.failed.name,
+      );
     } on Object catch (e) {
       state = AssistantStateReducer.updateHitlStatus(
         state,
         agentActionId: agentActionId,
         status: AssistantHitlCardStatus.failed,
         errorMessage: e.toString(),
+      );
+      await _recordHitlOutcome(
+        agentActionId: agentActionId,
+        summary: hitlSummary,
+        status: AssistantHitlCardStatus.failed.name,
       );
     }
   }

@@ -107,6 +107,7 @@ const aiChatRoutes: FastifyPluginAsync<AiChatRoutesOptions> = async (
             ...(req.body.point !== undefined
               ? { lat: req.body.point.lat, lng: req.body.point.lng }
               : {}),
+            ...(req.body.listingId !== undefined ? { listingId: req.body.listingId } : {}),
           },
           messages: [
             ...req.body.history.map((h) => ({

@@ -15,6 +15,7 @@ import 'package:sellox/features/ai_connect/application/ai_connect_controller.dar
 import 'package:sellox/features/assistant/application/assistant_controller.dart';
 import 'package:sellox/features/assistant/domain/assistant_models.dart';
 import 'package:sellox/features/assistant/presentation/assistant_strings.dart';
+import 'package:sellox/features/assistant/presentation/widgets/assistant_sessions_sheet.dart';
 
 /// Mode/location/locale-aware **In-App AI Assistant** screen (`/assistant`, `P2-APP-06`).
 class AssistantScreen extends ConsumerStatefulWidget {
@@ -86,6 +87,34 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         unawaited(ref.read(assistantControllerProvider.notifier).sendMessage(initial));
       }
     });
+  }
+
+  void _showMemoryDialog(BuildContext context, String summary) {
+    unawaited(
+      showDialog<void>(
+        context: context,
+        builder: (dialogContext) {
+          return AlertDialog(
+            title: const Row(
+              children: <Widget>[
+                Icon(Icons.auto_awesome_rounded, size: 20),
+                SizedBox(width: SellOxSpacing.sm),
+                Text('Active chat memory'),
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: Text(summary),
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('Close'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
   }
 
   @override
@@ -170,18 +199,38 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(s.appBarTitle),
+        actions: <Widget>[
+          IconButton(
+            tooltip: 'Chat history',
+            icon: const Icon(Icons.history_rounded),
+            onPressed: () => unawaited(AssistantSessionsSheet.show(context)),
+          ),
+          IconButton(
+            tooltip: 'New chat',
+            icon: const Icon(Icons.add_comment_outlined),
+            onPressed: () => unawaited(
+              ref.read(assistantControllerProvider.notifier).startNewChat(),
+            ),
+          ),
+        ],
       ),
       body: SafeArea(
         child: Column(
           children: <Widget>[
-            // Context chips: mode, locale, location, scoped listing
+            // Context chips: mode, locale, location, scoped listing, memory
             _ContextStrip(
               state: state,
               strings: s,
               modeTheme: modeTheme,
-              onClearListing: () => ref
-                  .read(assistantControllerProvider.notifier)
-                  .clearListingScope(),
+              onClearListing: () => unawaited(
+                ref
+                    .read(assistantControllerProvider.notifier)
+                    .clearListingScope(),
+              ),
+              onTapMemory: state.rollingSummary != null &&
+                      state.rollingSummary!.trim().isNotEmpty
+                  ? () => _showMemoryDialog(context, state.rollingSummary!)
+                  : null,
             ),
             if (showSetupBanner)
               ByoAiNotConfiguredBanner(
@@ -259,15 +308,19 @@ class _ContextStrip extends StatelessWidget {
     required this.strings,
     required this.modeTheme,
     required this.onClearListing,
+    this.onTapMemory,
   });
 
   final AssistantState state;
   final AssistantStrings strings;
   final SellOxModeThemeExtension modeTheme;
   final VoidCallback onClearListing;
+  final VoidCallback? onTapMemory;
 
   @override
   Widget build(BuildContext context) {
+    final hasMemory = state.rollingSummary != null &&
+        state.rollingSummary!.trim().isNotEmpty;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(
@@ -298,6 +351,41 @@ class _ContextStrip extends StatelessWidget {
               icon: Icons.location_on_outlined,
               label: state.localityLabel!,
               modeTheme: modeTheme,
+            ),
+          if (hasMemory)
+            InkWell(
+              borderRadius: BorderRadius.circular(SellOxRadius.pill),
+              onTap: onTapMemory,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SellOxSpacing.sm,
+                  vertical: SellOxSpacing.xs,
+                ),
+                decoration: BoxDecoration(
+                  color: modeTheme.primarySoft,
+                  borderRadius: BorderRadius.circular(SellOxRadius.pill),
+                  border: Border.all(
+                    color: modeTheme.primary.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(
+                      Icons.auto_awesome_rounded,
+                      size: 14,
+                      color: modeTheme.primary,
+                    ),
+                    const SizedBox(width: SellOxSpacing.xs),
+                    Text(
+                      'Memory active',
+                      style: modeTheme.typography.badge.copyWith(
+                        color: modeTheme.badgeText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           if (state.hasListingScope)
             InputChip(
@@ -898,6 +986,37 @@ class _InlineHitlCard extends StatelessWidget {
                   child: Text(strings.approve),
                 ),
               ],
+            )
+          else if (confirm.status == AssistantHitlCardStatus.expired)
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: SellOxSpacing.sm,
+                vertical: SellOxSpacing.xs,
+              ),
+              decoration: BoxDecoration(
+                color: modeTheme.surfaceMuted,
+                borderRadius: BorderRadius.circular(SellOxRadius.pill),
+                border: Border.all(color: modeTheme.borderSubtle),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Icon(
+                    Icons.schedule_rounded,
+                    size: 14,
+                    color: modeTheme.inkSecondary,
+                  ),
+                  const SizedBox(width: SellOxSpacing.xs),
+                  Flexible(
+                    child: Text(
+                      'Session expired — ask again to retry',
+                      style: modeTheme.typography.badge.copyWith(
+                        color: modeTheme.inkSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             )
           else
             Text(

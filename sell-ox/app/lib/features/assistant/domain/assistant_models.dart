@@ -28,7 +28,23 @@ enum AssistantToolCallStatus {
 }
 
 /// Resolution status for an inline HITL confirmation card.
-enum AssistantHitlCardStatus { pending, approved, rejected, failed }
+enum AssistantHitlCardStatus {
+  pending,
+  approved,
+  rejected,
+  failed,
+  expired;
+
+  static AssistantHitlCardStatus fromName(String? raw) {
+    return switch (raw?.trim().toLowerCase()) {
+      'approved' => AssistantHitlCardStatus.approved,
+      'rejected' => AssistantHitlCardStatus.rejected,
+      'failed' => AssistantHitlCardStatus.failed,
+      'expired' => AssistantHitlCardStatus.expired,
+      _ => AssistantHitlCardStatus.pending,
+    };
+  }
+}
 
 /// Lightweight listing card rendered inside the assistant transcript.
 class AssistantMiniListing {
@@ -107,6 +123,18 @@ class AssistantMiniListing {
   final double? deltaPct;
   final String? thumbnailUrl;
   final double? distanceMeters;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'title': title,
+        'priceInr': priceInr,
+        'listingType': listingType,
+        if (locality != null) 'locality': locality,
+        'priceVerdict': priceVerdict,
+        if (deltaPct != null) 'deltaPct': deltaPct,
+        if (thumbnailUrl != null) 'thumbnailUrl': thumbnailUrl,
+        if (distanceMeters != null) 'distanceMeters': distanceMeters,
+      };
 }
 
 /// Tool call badge tracked inside an assistant message bubble.
@@ -117,6 +145,18 @@ class AssistantToolCall {
     required this.status,
     this.summary,
   });
+
+  factory AssistantToolCall.fromJson(Map<String, Object?> json) {
+    final tool = (json['tool']?.toString() ?? 'tool').trim();
+    final callId = (json['callId'] ?? json['id'] ?? tool).toString().trim();
+    final rawSummary = json['summary']?.toString();
+    return AssistantToolCall(
+      callId: callId.isEmpty ? (tool.isEmpty ? 'tool' : tool) : callId,
+      tool: tool.isEmpty ? 'tool' : tool,
+      status: AssistantToolCallStatus.fromWire(json['status']?.toString()),
+      summary: (rawSummary != null && rawSummary.isNotEmpty) ? rawSummary : null,
+    );
+  }
 
   final String callId;
   final String tool;
@@ -134,6 +174,13 @@ class AssistantToolCall {
       summary: summary ?? this.summary,
     );
   }
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'callId': callId,
+        'tool': tool,
+        'status': status.wireValue,
+        if (summary != null) 'summary': summary,
+      };
 }
 
 /// Inline HITL confirmation card emitted by `hitl_confirm` SSE events.
@@ -156,6 +203,13 @@ class AssistantHitlConfirm {
         ? DateTime.tryParse(expiresRaw)?.toUtc() ??
             DateTime.now().toUtc().add(const Duration(hours: 24))
         : DateTime.now().toUtc().add(const Duration(hours: 24));
+    final rawStatus = json['status']?.toString();
+    final status = (rawStatus == null || rawStatus.trim().isEmpty)
+        ? AssistantHitlCardStatus.pending
+        : AssistantHitlCardStatus.fromName(rawStatus);
+    final rawError = json['errorMessage']?.toString();
+    final errorMessage =
+        (rawError != null && rawError.isNotEmpty) ? rawError : null;
 
     return AssistantHitlConfirm(
       agentActionId: (json['agentActionId'] ?? json['id'] ?? '').toString().trim(),
@@ -163,6 +217,8 @@ class AssistantHitlConfirm {
       summary: (json['summary']?.toString() ?? '').trim(),
       payloadDigest: (json['payloadDigest']?.toString() ?? '').trim(),
       expiresAt: expiresAt,
+      status: status,
+      errorMessage: errorMessage,
     );
   }
 
@@ -180,7 +236,7 @@ class AssistantHitlConfirm {
 
   AssistantHitlConfirm copyWith({
     AssistantHitlCardStatus? status,
-    Object? errorMessage = _sentinel,
+    Object? errorMessage = _kUnset,
   }) {
     return AssistantHitlConfirm(
       agentActionId: agentActionId,
@@ -189,11 +245,21 @@ class AssistantHitlConfirm {
       payloadDigest: payloadDigest,
       expiresAt: expiresAt,
       status: status ?? this.status,
-      errorMessage: identical(errorMessage, _sentinel)
+      errorMessage: identical(errorMessage, _kUnset)
           ? this.errorMessage
           : errorMessage as String?,
     );
   }
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'agentActionId': agentActionId,
+        'kind': kind,
+        'summary': summary,
+        'payloadDigest': payloadDigest,
+        'expiresAt': expiresAt.toUtc().toIso8601String(),
+        'status': status.name,
+        if (errorMessage != null) 'errorMessage': errorMessage,
+      };
 }
 
 /// Discriminated union of canonical `POST /v1/ai/chat` SSE events
@@ -379,6 +445,62 @@ class AssistantMessage {
     this.errorMessage,
   });
 
+  factory AssistantMessage.fromJson(Map<String, Object?> json) {
+    final roleRaw = json['role']?.toString().trim().toLowerCase();
+    final role = roleRaw == 'user'
+        ? AssistantMessageRole.user
+        : AssistantMessageRole.assistant;
+    final createdRaw = json['createdAt']?.toString();
+    final createdAt = (createdRaw != null && createdRaw.isNotEmpty)
+        ? DateTime.tryParse(createdRaw)?.toUtc() ??
+            DateTime.fromMillisecondsSinceEpoch(0, isUtc: true)
+        : DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+
+    final rawToolCalls = json['toolCalls'];
+    final toolCalls = rawToolCalls is List<Object?>
+        ? rawToolCalls
+            .whereType<Map<Object?, Object?>>()
+            .map((m) => AssistantToolCall.fromJson(Map<String, Object?>.from(m)))
+            .toList(growable: false)
+        : const <AssistantToolCall>[];
+
+    final rawListings = json['listings'];
+    final listings = rawListings is List<Object?>
+        ? rawListings
+            .whereType<Map<Object?, Object?>>()
+            .map(
+              (m) => AssistantMiniListing.fromJson(Map<String, Object?>.from(m)),
+            )
+            .toList(growable: false)
+        : const <AssistantMiniListing>[];
+
+    final rawHitl = json['hitlConfirms'];
+    final hitlConfirms = rawHitl is List<Object?>
+        ? rawHitl
+            .whereType<Map<Object?, Object?>>()
+            .map(
+              (m) => AssistantHitlConfirm.fromJson(Map<String, Object?>.from(m)),
+            )
+            .toList(growable: false)
+        : const <AssistantHitlConfirm>[];
+
+    final rawError = json['errorMessage']?.toString();
+    final errorMessage =
+        (rawError != null && rawError.isNotEmpty) ? rawError : null;
+
+    return AssistantMessage(
+      id: (json['id']?.toString() ?? '').trim(),
+      role: role,
+      text: json['text']?.toString() ?? '',
+      createdAt: createdAt,
+      toolCalls: toolCalls,
+      listings: listings,
+      hitlConfirms: hitlConfirms,
+      isStreaming: false,
+      errorMessage: errorMessage,
+    );
+  }
+
   final String id;
   final AssistantMessageRole role;
   final String text;
@@ -395,7 +517,7 @@ class AssistantMessage {
     List<AssistantMiniListing>? listings,
     List<AssistantHitlConfirm>? hitlConfirms,
     bool? isStreaming,
-    Object? errorMessage = _sentinel,
+    Object? errorMessage = _kUnset,
   }) {
     return AssistantMessage(
       id: id,
@@ -406,11 +528,402 @@ class AssistantMessage {
       listings: listings ?? this.listings,
       hitlConfirms: hitlConfirms ?? this.hitlConfirms,
       isStreaming: isStreaming ?? this.isStreaming,
-      errorMessage: identical(errorMessage, _sentinel)
+      errorMessage: identical(errorMessage, _kUnset)
           ? this.errorMessage
           : errorMessage as String?,
     );
   }
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'role': role.name,
+        'text': text,
+        'createdAt': createdAt.toUtc().toIso8601String(),
+        if (toolCalls.isNotEmpty)
+          'toolCalls':
+              toolCalls.map((c) => c.toJson()).toList(growable: false),
+        if (listings.isNotEmpty)
+          'listings': listings.map((l) => l.toJson()).toList(growable: false),
+        if (hitlConfirms.isNotEmpty)
+          'hitlConfirms':
+              hitlConfirms.map((h) => h.toJson()).toList(growable: false),
+        if (errorMessage != null) 'errorMessage': errorMessage,
+      };
+}
+
+/// Scope kind for a persisted AI assistant chat session.
+enum AssistantSessionScopeKind {
+  general,
+  listing;
+
+  static AssistantSessionScopeKind fromName(String? raw) {
+    return switch (raw?.trim().toLowerCase()) {
+      'listing' => AssistantSessionScopeKind.listing,
+      _ => AssistantSessionScopeKind.general,
+    };
+  }
+}
+
+/// Compact reference to a listing discussed or returned in an assistant session.
+class AssistantReferencedListing {
+  const AssistantReferencedListing({
+    required this.id,
+    this.publicCode,
+    required this.title,
+    this.shortPrice,
+    this.locality,
+    this.modeKey,
+  });
+
+  factory AssistantReferencedListing.fromJson(Map<String, Object?> json) {
+    String? nonEmpty(Object? raw) {
+      final value = raw?.toString().trim();
+      return (value != null && value.isNotEmpty) ? value : null;
+    }
+
+    return AssistantReferencedListing(
+      id: (json['id']?.toString() ?? '').trim(),
+      publicCode: nonEmpty(json['publicCode']),
+      title: (json['title']?.toString() ?? 'Listing').trim(),
+      shortPrice: nonEmpty(json['shortPrice']),
+      locality: nonEmpty(json['locality']),
+      modeKey: nonEmpty(json['modeKey']),
+    );
+  }
+
+  final String id;
+  final String? publicCode;
+  final String title;
+  final String? shortPrice;
+  final String? locality;
+  final String? modeKey;
+
+  AssistantReferencedListing copyWith({
+    String? id,
+    Object? publicCode = _kUnset,
+    String? title,
+    Object? shortPrice = _kUnset,
+    Object? locality = _kUnset,
+    Object? modeKey = _kUnset,
+  }) {
+    return AssistantReferencedListing(
+      id: id ?? this.id,
+      publicCode: identical(publicCode, _kUnset)
+          ? this.publicCode
+          : publicCode as String?,
+      title: title ?? this.title,
+      shortPrice: identical(shortPrice, _kUnset)
+          ? this.shortPrice
+          : shortPrice as String?,
+      locality: identical(locality, _kUnset)
+          ? this.locality
+          : locality as String?,
+      modeKey: identical(modeKey, _kUnset)
+          ? this.modeKey
+          : modeKey as String?,
+    );
+  }
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        if (publicCode != null) 'publicCode': publicCode,
+        'title': title,
+        if (shortPrice != null) 'shortPrice': shortPrice,
+        if (locality != null) 'locality': locality,
+        if (modeKey != null) 'modeKey': modeKey,
+      };
+}
+
+/// Recorded outcome of an agent / HITL action executed inside a session.
+class AssistantActionOutcome {
+  const AssistantActionOutcome({
+    required this.actionId,
+    required this.summary,
+    required this.status,
+    required this.timestampUtc,
+  });
+
+  factory AssistantActionOutcome.fromJson(Map<String, Object?> json) {
+    final tsRaw = json['timestampUtc']?.toString();
+    final timestampUtc = (tsRaw != null && tsRaw.isNotEmpty)
+        ? DateTime.tryParse(tsRaw)?.toUtc() ??
+            DateTime.fromMillisecondsSinceEpoch(0, isUtc: true)
+        : DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+
+    return AssistantActionOutcome(
+      actionId: (json['actionId']?.toString() ?? '').trim(),
+      summary: (json['summary']?.toString() ?? '').trim(),
+      status: (json['status']?.toString() ?? '').trim(),
+      timestampUtc: timestampUtc,
+    );
+  }
+
+  final String actionId;
+  final String summary;
+  final String status;
+  final DateTime timestampUtc;
+
+  AssistantActionOutcome copyWith({
+    String? actionId,
+    String? summary,
+    String? status,
+    DateTime? timestampUtc,
+  }) {
+    return AssistantActionOutcome(
+      actionId: actionId ?? this.actionId,
+      summary: summary ?? this.summary,
+      status: status ?? this.status,
+      timestampUtc: timestampUtc ?? this.timestampUtc,
+    );
+  }
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'actionId': actionId,
+        'summary': summary,
+        'status': status,
+        'timestampUtc': timestampUtc.toUtc().toIso8601String(),
+      };
+}
+
+/// Index metadata for a persisted AI assistant chat session.
+class AssistantSessionSummary {
+  const AssistantSessionSummary({
+    required this.id,
+    required this.title,
+    this.scopeKind = AssistantSessionScopeKind.general,
+    this.scopedListingId,
+    this.scopedListingTitle,
+    this.modeKey = 'all',
+    this.localityName,
+    this.lastMessagePreview = '',
+    this.messageCount = 0,
+    this.pinned = false,
+    this.hasRollingSummary = false,
+    required this.createdAtUtc,
+    required this.updatedAtUtc,
+  });
+
+  factory AssistantSessionSummary.fromJson(Map<String, Object?> json) {
+    String? nonEmpty(Object? raw) {
+      final value = raw?.toString().trim();
+      return (value != null && value.isNotEmpty) ? value : null;
+    }
+
+    DateTime parseUtc(Object? raw, DateTime fallback) {
+      final str = raw?.toString();
+      if (str == null || str.isEmpty) return fallback;
+      return DateTime.tryParse(str)?.toUtc() ?? fallback;
+    }
+
+    final epoch = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+    final createdAtUtc = parseUtc(json['createdAtUtc'], epoch);
+    final updatedAtUtc = parseUtc(json['updatedAtUtc'], createdAtUtc);
+    final rawCount = json['messageCount'];
+    final messageCount = rawCount is num
+        ? rawCount.toInt()
+        : int.tryParse(rawCount?.toString() ?? '') ?? 0;
+
+    return AssistantSessionSummary(
+      id: (json['id']?.toString() ?? '').trim(),
+      title: (json['title']?.toString() ?? 'New chat').trim(),
+      scopeKind: AssistantSessionScopeKind.fromName(
+        json['scopeKind']?.toString(),
+      ),
+      scopedListingId: nonEmpty(json['scopedListingId']),
+      scopedListingTitle: nonEmpty(json['scopedListingTitle']),
+      modeKey: nonEmpty(json['modeKey']) ?? 'all',
+      localityName: nonEmpty(json['localityName']),
+      lastMessagePreview: json['lastMessagePreview']?.toString() ?? '',
+      messageCount: messageCount < 0 ? 0 : messageCount,
+      pinned: json['pinned'] == true,
+      hasRollingSummary: json['hasRollingSummary'] == true,
+      createdAtUtc: createdAtUtc,
+      updatedAtUtc: updatedAtUtc,
+    );
+  }
+
+  final String id;
+  final String title;
+  final AssistantSessionScopeKind scopeKind;
+  final String? scopedListingId;
+  final String? scopedListingTitle;
+  final String modeKey;
+  final String? localityName;
+  final String lastMessagePreview;
+  final int messageCount;
+  final bool pinned;
+  final bool hasRollingSummary;
+  final DateTime createdAtUtc;
+  final DateTime updatedAtUtc;
+
+  AssistantSessionSummary copyWith({
+    String? id,
+    String? title,
+    AssistantSessionScopeKind? scopeKind,
+    Object? scopedListingId = _kUnset,
+    Object? scopedListingTitle = _kUnset,
+    String? modeKey,
+    Object? localityName = _kUnset,
+    String? lastMessagePreview,
+    int? messageCount,
+    bool? pinned,
+    bool? hasRollingSummary,
+    DateTime? createdAtUtc,
+    DateTime? updatedAtUtc,
+  }) {
+    return AssistantSessionSummary(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      scopeKind: scopeKind ?? this.scopeKind,
+      scopedListingId: identical(scopedListingId, _kUnset)
+          ? this.scopedListingId
+          : scopedListingId as String?,
+      scopedListingTitle: identical(scopedListingTitle, _kUnset)
+          ? this.scopedListingTitle
+          : scopedListingTitle as String?,
+      modeKey: modeKey ?? this.modeKey,
+      localityName: identical(localityName, _kUnset)
+          ? this.localityName
+          : localityName as String?,
+      lastMessagePreview: lastMessagePreview ?? this.lastMessagePreview,
+      messageCount: messageCount ?? this.messageCount,
+      pinned: pinned ?? this.pinned,
+      hasRollingSummary: hasRollingSummary ?? this.hasRollingSummary,
+      createdAtUtc: createdAtUtc ?? this.createdAtUtc,
+      updatedAtUtc: updatedAtUtc ?? this.updatedAtUtc,
+    );
+  }
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'id': id,
+        'title': title,
+        'scopeKind': scopeKind.name,
+        if (scopedListingId != null) 'scopedListingId': scopedListingId,
+        if (scopedListingTitle != null)
+          'scopedListingTitle': scopedListingTitle,
+        'modeKey': modeKey,
+        if (localityName != null) 'localityName': localityName,
+        'lastMessagePreview': lastMessagePreview,
+        'messageCount': messageCount,
+        'pinned': pinned,
+        'hasRollingSummary': hasRollingSummary,
+        'createdAtUtc': createdAtUtc.toUtc().toIso8601String(),
+        'updatedAtUtc': updatedAtUtc.toUtc().toIso8601String(),
+      };
+}
+
+/// Full persisted record for an AI assistant chat session.
+class AssistantSessionRecord {
+  const AssistantSessionRecord({
+    required this.summary,
+    this.messages = const <AssistantMessage>[],
+    this.rollingSummary,
+    this.summarizedUpToMessageId,
+    this.referencedListings = const <AssistantReferencedListing>[],
+    this.actionOutcomes = const <AssistantActionOutcome>[],
+  });
+
+  factory AssistantSessionRecord.fromJson(Map<String, Object?> json) {
+    final rawSummary = json['summary'];
+    final summary = rawSummary is Map<Object?, Object?>
+        ? AssistantSessionSummary.fromJson(
+            Map<String, Object?>.from(rawSummary),
+          )
+        : AssistantSessionSummary.fromJson(const <String, Object?>{});
+
+    final rawMessages = json['messages'];
+    final messages = rawMessages is List<Object?>
+        ? rawMessages
+            .whereType<Map<Object?, Object?>>()
+            .map(
+              (m) => AssistantMessage.fromJson(Map<String, Object?>.from(m)),
+            )
+            .toList(growable: false)
+        : const <AssistantMessage>[];
+
+    final rawRefs = json['referencedListings'];
+    final referencedListings = rawRefs is List<Object?>
+        ? rawRefs
+            .whereType<Map<Object?, Object?>>()
+            .map(
+              (m) => AssistantReferencedListing.fromJson(
+                Map<String, Object?>.from(m),
+              ),
+            )
+            .toList(growable: false)
+        : const <AssistantReferencedListing>[];
+
+    final rawOutcomes = json['actionOutcomes'];
+    final actionOutcomes = rawOutcomes is List<Object?>
+        ? rawOutcomes
+            .whereType<Map<Object?, Object?>>()
+            .map(
+              (m) => AssistantActionOutcome.fromJson(
+                Map<String, Object?>.from(m),
+              ),
+            )
+            .toList(growable: false)
+        : const <AssistantActionOutcome>[];
+
+    final rollingRaw = json['rollingSummary']?.toString();
+    final rollingSummary =
+        (rollingRaw != null && rollingRaw.trim().isNotEmpty) ? rollingRaw : null;
+    final upToRaw = json['summarizedUpToMessageId']?.toString().trim();
+    final summarizedUpToMessageId =
+        (upToRaw != null && upToRaw.isNotEmpty) ? upToRaw : null;
+
+    return AssistantSessionRecord(
+      summary: summary,
+      messages: messages,
+      rollingSummary: rollingSummary,
+      summarizedUpToMessageId: summarizedUpToMessageId,
+      referencedListings: referencedListings,
+      actionOutcomes: actionOutcomes,
+    );
+  }
+
+  final AssistantSessionSummary summary;
+  final List<AssistantMessage> messages;
+  final String? rollingSummary;
+  final String? summarizedUpToMessageId;
+  final List<AssistantReferencedListing> referencedListings;
+  final List<AssistantActionOutcome> actionOutcomes;
+
+  AssistantSessionRecord copyWith({
+    AssistantSessionSummary? summary,
+    List<AssistantMessage>? messages,
+    Object? rollingSummary = _kUnset,
+    Object? summarizedUpToMessageId = _kUnset,
+    List<AssistantReferencedListing>? referencedListings,
+    List<AssistantActionOutcome>? actionOutcomes,
+  }) {
+    return AssistantSessionRecord(
+      summary: summary ?? this.summary,
+      messages: messages ?? this.messages,
+      rollingSummary: identical(rollingSummary, _kUnset)
+          ? this.rollingSummary
+          : rollingSummary as String?,
+      summarizedUpToMessageId: identical(summarizedUpToMessageId, _kUnset)
+          ? this.summarizedUpToMessageId
+          : summarizedUpToMessageId as String?,
+      referencedListings: referencedListings ?? this.referencedListings,
+      actionOutcomes: actionOutcomes ?? this.actionOutcomes,
+    );
+  }
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'summary': summary.toJson(),
+        'messages': messages.map((m) => m.toJson()).toList(growable: false),
+        if (rollingSummary != null) 'rollingSummary': rollingSummary,
+        if (summarizedUpToMessageId != null)
+          'summarizedUpToMessageId': summarizedUpToMessageId,
+        if (referencedListings.isNotEmpty)
+          'referencedListings':
+              referencedListings.map((r) => r.toJson()).toList(growable: false),
+        if (actionOutcomes.isNotEmpty)
+          'actionOutcomes':
+              actionOutcomes.map((a) => a.toJson()).toList(growable: false),
+      };
 }
 
 /// Serializable history entry sent in `POST /v1/ai/chat`.
@@ -430,6 +943,7 @@ class AssistantHistoryEntry {
 class AssistantState {
   const AssistantState({
     this.sessionId,
+    this.sessionTitle,
     this.modeKey = 'all',
     this.localeCode = 'en',
     this.localityLabel,
@@ -438,6 +952,11 @@ class AssistantState {
     this.scopedListingId,
     this.scopedListingTitle,
     this.messages = const <AssistantMessage>[],
+    this.rollingSummary,
+    this.summarizedUpToMessageId,
+    this.referencedListings = const <AssistantReferencedListing>[],
+    this.actionOutcomes = const <AssistantActionOutcome>[],
+    this.recentSessions = const <AssistantSessionSummary>[],
     this.isStreaming = false,
     this.errorMessage,
     this.errorRetryable = false,
@@ -445,6 +964,7 @@ class AssistantState {
   });
 
   final String? sessionId;
+  final String? sessionTitle;
   final String modeKey;
   final String localeCode;
   final String? localityLabel;
@@ -453,6 +973,11 @@ class AssistantState {
   final String? scopedListingId;
   final String? scopedListingTitle;
   final List<AssistantMessage> messages;
+  final String? rollingSummary;
+  final String? summarizedUpToMessageId;
+  final List<AssistantReferencedListing> referencedListings;
+  final List<AssistantActionOutcome> actionOutcomes;
+  final List<AssistantSessionSummary> recentSessions;
   final bool isStreaming;
   final String? errorMessage;
   final bool errorRetryable;
@@ -462,48 +987,66 @@ class AssistantState {
       scopedListingId != null && scopedListingId!.trim().isNotEmpty;
 
   AssistantState copyWith({
-    Object? sessionId = _sentinel,
+    Object? sessionId = _kUnset,
+    Object? sessionTitle = _kUnset,
     String? modeKey,
     String? localeCode,
-    Object? localityLabel = _sentinel,
-    Object? latitude = _sentinel,
-    Object? longitude = _sentinel,
-    Object? scopedListingId = _sentinel,
-    Object? scopedListingTitle = _sentinel,
+    Object? localityLabel = _kUnset,
+    Object? latitude = _kUnset,
+    Object? longitude = _kUnset,
+    Object? scopedListingId = _kUnset,
+    Object? scopedListingTitle = _kUnset,
     List<AssistantMessage>? messages,
+    Object? rollingSummary = _kUnset,
+    Object? summarizedUpToMessageId = _kUnset,
+    List<AssistantReferencedListing>? referencedListings,
+    List<AssistantActionOutcome>? actionOutcomes,
+    List<AssistantSessionSummary>? recentSessions,
     bool? isStreaming,
-    Object? errorMessage = _sentinel,
+    Object? errorMessage = _kUnset,
     bool? errorRetryable,
-    Object? pendingNavigationRoute = _sentinel,
+    Object? pendingNavigationRoute = _kUnset,
   }) {
     return AssistantState(
-      sessionId: identical(sessionId, _sentinel)
+      sessionId: identical(sessionId, _kUnset)
           ? this.sessionId
           : sessionId as String?,
+      sessionTitle: identical(sessionTitle, _kUnset)
+          ? this.sessionTitle
+          : sessionTitle as String?,
       modeKey: modeKey ?? this.modeKey,
       localeCode: localeCode ?? this.localeCode,
-      localityLabel: identical(localityLabel, _sentinel)
+      localityLabel: identical(localityLabel, _kUnset)
           ? this.localityLabel
           : localityLabel as String?,
-      latitude: identical(latitude, _sentinel)
+      latitude: identical(latitude, _kUnset)
           ? this.latitude
           : latitude as double?,
-      longitude: identical(longitude, _sentinel)
+      longitude: identical(longitude, _kUnset)
           ? this.longitude
           : longitude as double?,
-      scopedListingId: identical(scopedListingId, _sentinel)
+      scopedListingId: identical(scopedListingId, _kUnset)
           ? this.scopedListingId
           : scopedListingId as String?,
-      scopedListingTitle: identical(scopedListingTitle, _sentinel)
+      scopedListingTitle: identical(scopedListingTitle, _kUnset)
           ? this.scopedListingTitle
           : scopedListingTitle as String?,
       messages: messages ?? this.messages,
+      rollingSummary: identical(rollingSummary, _kUnset)
+          ? this.rollingSummary
+          : rollingSummary as String?,
+      summarizedUpToMessageId: identical(summarizedUpToMessageId, _kUnset)
+          ? this.summarizedUpToMessageId
+          : summarizedUpToMessageId as String?,
+      referencedListings: referencedListings ?? this.referencedListings,
+      actionOutcomes: actionOutcomes ?? this.actionOutcomes,
+      recentSessions: recentSessions ?? this.recentSessions,
       isStreaming: isStreaming ?? this.isStreaming,
-      errorMessage: identical(errorMessage, _sentinel)
+      errorMessage: identical(errorMessage, _kUnset)
           ? this.errorMessage
           : errorMessage as String?,
       errorRetryable: errorRetryable ?? this.errorRetryable,
-      pendingNavigationRoute: identical(pendingNavigationRoute, _sentinel)
+      pendingNavigationRoute: identical(pendingNavigationRoute, _kUnset)
           ? this.pendingNavigationRoute
           : pendingNavigationRoute as String?,
     );
@@ -1083,4 +1626,4 @@ class AssistantPromptChip {
   }
 }
 
-const Object _sentinel = Object();
+const Object _kUnset = Object();

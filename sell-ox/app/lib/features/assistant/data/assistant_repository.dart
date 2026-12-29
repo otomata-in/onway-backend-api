@@ -43,10 +43,11 @@ class DioAssistantRepository implements AssistantRepository {
     double? longitude,
     String? listingId,
   }) async* {
-    final trimmedMessage =
-        listingId != null && listingId.trim().isNotEmpty
-            ? '[Listing: ${listingId.trim()}] ${message.trim()}'
-            : message.trim();
+    final trimmedListingId = listingId?.trim();
+    final hasListingId = trimmedListingId != null && trimmedListingId.isNotEmpty;
+    final trimmedMessage = hasListingId
+        ? '[Listing: $trimmedListingId] ${message.trim()}'
+        : message.trim();
 
     final body = <String, Object?>{
       if (sessionId != null && sessionId.trim().isNotEmpty)
@@ -58,6 +59,7 @@ class DioAssistantRepository implements AssistantRepository {
         'modeKey': modeKey.trim(),
       if (latitude != null && longitude != null)
         'point': <String, Object?>{'lat': latitude, 'lng': longitude},
+      if (hasListingId) 'listingId': trimmedListingId,
     };
 
     try {
