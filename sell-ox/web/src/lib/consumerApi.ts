@@ -859,3 +859,214 @@ export async function submitModerationAppeal(
   });
 }
 
+// ============================================================================
+// Typed Browser Helpers — Partner Dealer Discovery & Authorized Catalog Sync
+// ============================================================================
+
+export type DealerLeadStage =
+  | 'DISCOVERED'
+  | 'CONTACTED'
+  | 'CONSENTED'
+  | 'LIVE_SYNCING'
+  | 'REJECTED';
+
+export type DealerCatalogSourceType =
+  | 'GOOGLE_SHEET'
+  | 'CSV'
+  | 'WHATSAPP_BATCH'
+  | 'OWN_WEBSITE_FEED'
+  | 'API_PUSH';
+
+export interface DealerLeadDto {
+  readonly id: string;
+  readonly district: string;
+  readonly state: string;
+  readonly name: string;
+  readonly locality: string | null;
+  readonly address: string | null;
+  readonly lat: number | null;
+  readonly lng: number | null;
+  readonly phone: string | null;
+  readonly websiteUrl: string | null;
+  readonly source: string;
+  readonly externalRef: string | null;
+  readonly stage: string;
+  readonly linkedUserId: string | null;
+  readonly notes: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface DealerCatalogSourceDto {
+  readonly id: string;
+  readonly dealerUserId: string;
+  readonly dealerLeadId: string | null;
+  readonly name: string;
+  readonly sourceType: DealerCatalogSourceType | string;
+  readonly sourceUrl: string | null;
+  readonly consentAcceptedAt: string;
+  readonly syncIntervalHours: number;
+  readonly lastSyncedAt: string | null;
+  readonly lastSyncStatus: string | null;
+  readonly lastSyncSummary: Readonly<Record<string, unknown>> | null;
+  readonly activeCarsCount: number;
+  readonly enabled: boolean;
+  readonly createdAt: string;
+}
+
+export interface DiscoverPartnerDealersResponse {
+  readonly district: string;
+  readonly discoveredCount: number;
+  readonly createdCount: number;
+  readonly updatedCount: number;
+  readonly items: readonly DealerLeadDto[];
+}
+
+export interface FetchPartnerLeadsResponse {
+  readonly items: readonly DealerLeadDto[];
+  readonly summary: Readonly<Record<string, number>>;
+}
+
+export interface FetchPartnerCatalogSourcesResponse {
+  readonly items: readonly DealerCatalogSourceDto[];
+}
+
+export interface SyncPartnerCatalogSourceResponse {
+  readonly sourceId: string;
+  readonly createdCount: number;
+  readonly updatedCount: number;
+  readonly autoSoldCount: number;
+  readonly skippedCount: number;
+  readonly errors: readonly {
+    readonly sku: string;
+    readonly reason: string;
+  }[];
+}
+
+export interface ParsedWhatsappCarStockItem {
+  readonly externalSku: string;
+  readonly title: string;
+  readonly brand?: string;
+  readonly model?: string;
+  readonly year?: number;
+  readonly fuelType?: string;
+  readonly transmission?: string;
+  readonly odometerKm?: number;
+  readonly priceInr: number;
+  readonly locality?: string;
+  readonly registrationCode?: string;
+}
+
+export interface ParseWhatsappCarStockResponse {
+  readonly items: readonly ParsedWhatsappCarStockItem[];
+}
+
+export async function discoverPartnerDealers(body: {
+  readonly district: string;
+  readonly state?: string;
+}): Promise<DiscoverPartnerDealersResponse> {
+  return apiFetch<DiscoverPartnerDealersResponse>('/v1/admin/partners/discover', {
+    method: 'POST',
+    timeoutMs: 30000,
+    body: {
+      district: body.district,
+      ...(body.state ? { state: body.state } : {}),
+    },
+  });
+}
+
+export async function fetchPartnerLeads(params?: {
+  readonly district?: string;
+  readonly stage?: string;
+  readonly q?: string;
+}): Promise<FetchPartnerLeadsResponse> {
+  return apiFetch<FetchPartnerLeadsResponse>('/v1/admin/partners/leads', {
+    method: 'GET',
+    query: {
+      district: params?.district,
+      stage: params?.stage,
+      q: params?.q,
+    },
+  });
+}
+
+export async function updatePartnerLead(
+  id: string,
+  body: {
+    readonly stage?: string;
+    readonly notes?: string;
+    readonly phone?: string;
+    readonly websiteUrl?: string;
+  },
+): Promise<DealerLeadDto> {
+  return apiFetch<DealerLeadDto>(
+    `/v1/admin/partners/leads/${encodeURIComponent(id)}`,
+    {
+      method: 'PATCH',
+      body: {
+        ...(body.stage !== undefined ? { stage: body.stage } : {}),
+        ...(body.notes !== undefined ? { notes: body.notes } : {}),
+        ...(body.phone !== undefined ? { phone: body.phone } : {}),
+        ...(body.websiteUrl !== undefined ? { websiteUrl: body.websiteUrl } : {}),
+      },
+    },
+  );
+}
+
+export async function fetchPartnerCatalogSources(): Promise<FetchPartnerCatalogSourcesResponse> {
+  return apiFetch<FetchPartnerCatalogSourcesResponse>('/v1/partners/sources', {
+    method: 'GET',
+  });
+}
+
+export async function createPartnerCatalogSource(body: {
+  readonly name: string;
+  readonly sourceType: DealerCatalogSourceType;
+  readonly sourceUrl?: string;
+  readonly consentAccepted: boolean;
+  readonly dealerLeadId?: string;
+  readonly syncIntervalHours?: number;
+}): Promise<DealerCatalogSourceDto> {
+  return apiFetch<DealerCatalogSourceDto>('/v1/partners/sources', {
+    method: 'POST',
+    body: {
+      name: body.name,
+      sourceType: body.sourceType,
+      consentAccepted: body.consentAccepted,
+      ...(body.sourceUrl ? { sourceUrl: body.sourceUrl } : {}),
+      ...(body.dealerLeadId ? { dealerLeadId: body.dealerLeadId } : {}),
+      ...(body.syncIntervalHours !== undefined
+        ? { syncIntervalHours: body.syncIntervalHours }
+        : {}),
+    },
+  });
+}
+
+export async function syncPartnerCatalogSource(
+  sourceId: string,
+  body?: {
+    readonly csvText?: string;
+    readonly whatsappText?: string;
+    readonly items?: Record<string, unknown>[];
+    readonly publishImmediately?: boolean;
+  },
+): Promise<SyncPartnerCatalogSourceResponse> {
+  return apiFetch<SyncPartnerCatalogSourceResponse>(
+    `/v1/partners/sources/${encodeURIComponent(sourceId)}/sync`,
+    {
+      method: 'POST',
+      timeoutMs: 30000,
+      body: body ?? {},
+    },
+  );
+}
+
+export async function parseWhatsappCarStock(
+  text: string,
+): Promise<ParseWhatsappCarStockResponse> {
+  return apiFetch<ParseWhatsappCarStockResponse>('/v1/partners/whatsapp-parse', {
+    method: 'POST',
+    body: { text },
+  });
+}
+

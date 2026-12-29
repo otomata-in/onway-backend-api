@@ -365,6 +365,28 @@ enum PartnerType {
   PROPERTY_LEGAL_CHECK
 }
 
+enum DealerLeadSource {
+  OSM
+  GOOGLE_PLACES
+  MANUAL
+}
+
+enum DealerLeadStage {
+  DISCOVERED
+  CONTACTED
+  CONSENTED
+  LIVE_SYNCING
+  REJECTED
+}
+
+enum DealerCatalogSourceType {
+  GOOGLE_SHEET
+  CSV
+  WHATSAPP_BATCH
+  OWN_WEBSITE_FEED
+  API_PUSH
+}
+
 // ============================================================================
 // 1. CORE IDENTITY, AUTH, CONSENT & PREFERENCES
 // ============================================================================
@@ -1741,4 +1763,72 @@ model Referral {
   @@index([referrerUserId, status, qualifiedAt(sort: Desc)])
   @@index([referralCodeUsed])
   @@map("referrals")
+}
+
+// ============================================================================
+// 11. LEGAL DEALER DISCOVERY & AUTHORIZED CATALOG SYNC PORTAL
+// ============================================================================
+
+model DealerLead {
+  id           String           @id @default(uuid()) @db.Uuid
+  district     String
+  state        String           @default("Kerala")
+  name         String
+  locality     String?
+  address      String?
+  lat          Float?
+  lng          Float?
+  phone        String?
+  websiteUrl   String?          @map("website_url")
+  source       DealerLeadSource @default(OSM)
+  externalRef  String           @unique @map("external_ref")
+  stage        DealerLeadStage  @default(DISCOVERED)
+  linkedUserId String?          @map("linked_user_id") @db.Uuid
+  notes        String?
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([district, stage])
+  @@map("dealer_leads")
+}
+
+model DealerCatalogSource {
+  id                String                  @id @default(uuid()) @db.Uuid
+  dealerUserId      String                  @map("dealer_user_id") @db.Uuid
+  dealerLeadId      String?                 @map("dealer_lead_id") @db.Uuid
+  name              String
+  sourceType        DealerCatalogSourceType @map("source_type")
+  sourceUrl         String?                 @map("source_url")
+  consentAcceptedAt DateTime                @map("consent_accepted_at") @db.Timestamptz(6)
+  consentIp         String?                 @map("consent_ip")
+  syncIntervalHours Int                     @default(24) @map("sync_interval_hours")
+  lastSyncedAt      DateTime?               @map("last_synced_at") @db.Timestamptz(6)
+  lastSyncStatus    String?                 @map("last_sync_status")
+  lastSyncSummary   Json?                   @map("last_sync_summary")
+  activeCarsCount   Int                     @default(0) @map("active_cars_count")
+  enabled           Boolean                 @default(true)
+  createdAt         DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  items DealerCatalogItemMap[]
+
+  @@index([dealerUserId])
+  @@map("dealer_catalog_sources")
+}
+
+model DealerCatalogItemMap {
+  id          String   @id @default(uuid()) @db.Uuid
+  sourceId    String   @map("source_id") @db.Uuid
+  externalSku String   @map("external_sku")
+  listingId   String   @map("listing_id") @db.Uuid
+  lastHash    String   @map("last_hash")
+  status      String   @default("ACTIVE")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  source DealerCatalogSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceId, externalSku])
+  @@index([listingId])
+  @@map("dealer_catalog_item_maps")
 }
