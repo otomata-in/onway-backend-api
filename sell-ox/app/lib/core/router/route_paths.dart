@@ -169,6 +169,12 @@ abstract final class RoutePaths {
       }
     }
 
+    if (segments.length == 3 &&
+        segments[0].toLowerCase() == 'post' &&
+        segments[1].toLowerCase() == 'draft') {
+      return '/sell/draft/${segments[2]}';
+    }
+
     return cleanPath;
   }
 
