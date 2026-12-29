@@ -13,6 +13,7 @@ import type {
   ListingCardDto,
   ListingStatus,
   MeReferralsDashboardDto,
+  ModerationAppealDto,
   PaymentProvider,
   RedeemReferralBoostResponse,
   ReferralMilestoneDto,
@@ -28,8 +29,10 @@ import {
   ConsumerApiError,
   MODE_THEMES,
   apiFetch,
+  fetchMyAppeals,
   formatInr,
   readWebSession,
+  submitModerationAppeal,
   subscribeWebSession,
   writeWebSession,
   type WebAuthSession,
@@ -42,6 +45,7 @@ interface ExtendedUserMe extends UserMeDto {
 }
 
 interface MeListingItem extends ListingCardDto {
+  readonly moderationActionId?: string | null;
   readonly sellerStats?: {
     readonly views: number;
     readonly saves: number;
@@ -169,6 +173,19 @@ export default function AccountDashboardPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
+  // Moderation & Appeals state
+  const [appeals, setAppeals] = useState<ModerationAppealDto[]>([]);
+  const [flaggedListings, setFlaggedListings] = useState<MeListingItem[]>([]);
+  const [loadingAppeals, setLoadingAppeals] = useState(false);
+  const [openAppealListingId, setOpenAppealListingId] = useState<string | null>(null);
+  const [appealReasonByListing, setAppealReasonByListing] = useState<Record<string, string>>({});
+  const [appealActionIdByListing, setAppealActionIdByListing] = useState<Record<string, string>>({});
+  const [submittingAppealId, setSubmittingAppealId] = useState<string | null>(null);
+  const [appealFeedback, setAppealFeedback] = useState<{
+    readonly type: 'success' | 'error';
+    readonly text: string;
+  } | null>(null);
+
   useEffect(() => {
     setSession(readWebSession());
     setHydrated(true);
@@ -263,11 +280,46 @@ export default function AccountDashboardPage() {
     }
   }, []);
 
+  const loadModerationAndAppeals = useCallback(async () => {
+    setLoadingAppeals(true);
+    try {
+      const [appealsRes, pendingReviewRes, removedRes, rejectedRes] =
+        await Promise.all([
+          fetchMyAppeals().catch(() => [] as ModerationAppealDto[]),
+          apiFetch<MeListingItem[]>('/v1/me/listings', {
+            query: { status: 'PENDING_REVIEW', limit: 25 },
+          }).catch(() => [] as MeListingItem[]),
+          apiFetch<MeListingItem[]>('/v1/me/listings', {
+            query: { status: 'REMOVED', limit: 25 },
+          }).catch(() => [] as MeListingItem[]),
+          apiFetch<MeListingItem[]>('/v1/me/listings', {
+            query: { status: 'REJECTED', limit: 25 },
+          }).catch(() => [] as MeListingItem[]),
+        ]);
+      setAppeals(Array.isArray(appealsRes) ? appealsRes : []);
+      const combined = [
+        ...(Array.isArray(pendingReviewRes) ? pendingReviewRes : []),
+        ...(Array.isArray(removedRes) ? removedRes : []),
+        ...(Array.isArray(rejectedRes) ? rejectedRes : []),
+      ];
+      const seen = new Set<string>();
+      const uniqueFlagged = combined.filter((item) => {
+        if (seen.has(item.id)) return false;
+        seen.add(item.id);
+        return true;
+      });
+      setFlaggedListings(uniqueFlagged);
+    } finally {
+      setLoadingAppeals(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (session) {
       void loadProfileAndVerifications();
+      void loadModerationAndAppeals();
     }
-  }, [session, loadProfileAndVerifications]);
+  }, [session, loadProfileAndVerifications, loadModerationAndAppeals]);
 
   useEffect(() => {
     if (session) {
@@ -688,6 +740,64 @@ export default function AccountDashboardPage() {
       );
     } finally {
       setVerifyingEmail(false);
+    }
+  };
+
+  const handleSubmitListingAppeal = async (
+    e: FormEvent,
+    listing: MeListingItem,
+  ) => {
+    e.preventDefault();
+    setAppealFeedback(null);
+    const reasonText = (appealReasonByListing[listing.id] ?? '').trim();
+    const moderationActionId = (
+      listing.moderationActionId ??
+      appealActionIdByListing[listing.id] ??
+      ''
+    ).trim();
+
+    if (!moderationActionId) {
+      setAppealFeedback({
+        type: 'error',
+        text: 'A Moderation Action ID is required to submit an appeal directly. If you do not have one, please contact Grievance Support.',
+      });
+      return;
+    }
+    if (reasonText.length < 10) {
+      setAppealFeedback({
+        type: 'error',
+        text: 'Please provide at least 10 characters explaining why this moderation decision should be reviewed.',
+      });
+      return;
+    }
+
+    setSubmittingAppealId(listing.id);
+    try {
+      await submitModerationAppeal({
+        moderationActionId,
+        reasonText,
+      });
+      setAppealFeedback({
+        type: 'success',
+        text: `Appeal submitted for "${listing.title}". Our 4-eyes moderation team will review it.`,
+      });
+      setOpenAppealListingId(null);
+      setAppealReasonByListing((prev) => {
+        const next = { ...prev };
+        delete next[listing.id];
+        return next;
+      });
+      await loadModerationAndAppeals();
+    } catch (err) {
+      setAppealFeedback({
+        type: 'error',
+        text:
+          err instanceof ConsumerApiError
+            ? err.message
+            : 'Could not submit moderation appeal right now.',
+      });
+    } finally {
+      setSubmittingAppealId(null);
     }
   };
 
@@ -3160,6 +3270,405 @@ export default function AccountDashboardPage() {
                 </article>
               );
             })}
+          </div>
+        )}
+      </section>
+
+      {/* Moderation & Appeals */}
+      <section
+        aria-labelledby="moderation-appeals-heading"
+        data-testid="moderation-appeals-card"
+        style={{
+          backgroundColor: '#FFFFFF',
+          border: '1px solid #CBD5E1',
+          borderRadius: '16px',
+          padding: '22px 24px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '16px',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '10px',
+          }}
+        >
+          <div>
+            <h2
+              id="moderation-appeals-heading"
+              style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: '#0F172A' }}
+            >
+              Moderation &amp; Appeals
+            </h2>
+            <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#475569' }}>
+              Track listings under safety review or removed, and follow the status of your submitted appeals.
+            </p>
+          </div>
+          <Link
+            href="/legal/prohibited-items"
+            style={{
+              fontSize: '12.5px',
+              fontWeight: 700,
+              color: '#5B3FC0',
+              textDecoration: 'underline',
+            }}
+          >
+            Safety Policy &amp; Grievance Support →
+          </Link>
+        </div>
+
+        {appealFeedback ? (
+          <div
+            role={appealFeedback.type === 'error' ? 'alert' : 'status'}
+            style={{
+              padding: '11px 14px',
+              borderRadius: '10px',
+              backgroundColor: appealFeedback.type === 'error' ? '#FEF2F2' : '#ECFDF5',
+              border:
+                appealFeedback.type === 'error'
+                  ? '1px solid #FCA5A5'
+                  : '1px solid #6EE7B7',
+              color: appealFeedback.type === 'error' ? '#991B1B' : '#065F46',
+              fontSize: '13px',
+              fontWeight: 700,
+            }}
+          >
+            {appealFeedback.text}
+          </div>
+        ) : null}
+
+        {loadingAppeals ? (
+          <div style={{ padding: '18px', textAlign: 'center', color: '#475569', fontSize: '13.5px' }}>
+            Loading moderation notices and appeals…
+          </div>
+        ) : flaggedListings.length === 0 && appeals.length === 0 ? (
+          <div
+            style={{
+              padding: '20px',
+              textAlign: 'center',
+              backgroundColor: '#F8FAFC',
+              borderRadius: '12px',
+              border: '1px solid #E2E8F0',
+              color: '#475569',
+              fontSize: '13.5px',
+            }}
+          >
+            No moderation notices or appeals on your account. Your listings are in good standing.
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+            {/* Flagged Listings (PENDING_REVIEW / REMOVED / REJECTED) */}
+            {flaggedListings.length > 0 ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <h3 style={{ margin: 0, fontSize: '14.5px', fontWeight: 800, color: '#334155' }}>
+                  Listings Under Review or Removed ({flaggedListings.length})
+                </h3>
+                {flaggedListings.map((item) => {
+                  const isPending = item.status === 'PENDING_REVIEW';
+                  const badgeBg = isPending ? '#FFFBEB' : '#FEF2F2';
+                  const badgeBorder = isPending ? '#FCD34D' : '#FCA5A5';
+                  const badgeColor = isPending ? '#92400E' : '#991B1B';
+                  const isFormOpen = openAppealListingId === item.id;
+                  const existingAppeal = appeals.find((a) => a.targetId === item.id);
+                  const isSubmitting = submittingAppealId === item.id;
+
+                  return (
+                    <article
+                      key={item.id}
+                      style={{
+                        border: '1px solid #CBD5E1',
+                        borderRadius: '12px',
+                        padding: '14px 16px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '10px',
+                        backgroundColor: '#FFFFFF',
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          flexWrap: 'wrap',
+                          gap: '10px',
+                        }}
+                      >
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                            <span
+                              style={{
+                                padding: '2px 9px',
+                                borderRadius: '999px',
+                                fontSize: '11.5px',
+                                fontWeight: 800,
+                                backgroundColor: badgeBg,
+                                color: badgeColor,
+                                border: `1px solid ${badgeBorder}`,
+                              }}
+                            >
+                              {item.status.replace('_', ' ')}
+                            </span>
+                            <code style={{ fontSize: '12px', color: '#475569' }}>
+                              {item.publicCode}
+                            </code>
+                          </div>
+                          <strong style={{ fontSize: '15px', color: '#0F172A' }}>
+                            {item.title}
+                          </strong>
+                          <span style={{ fontSize: '12.5px', color: '#64748B' }}>
+                            {item.price.formatted} · {item.localityName}, {item.district}
+                          </span>
+                        </div>
+
+                        {existingAppeal ? (
+                          <span
+                            style={{
+                              padding: '5px 10px',
+                              borderRadius: '8px',
+                              backgroundColor: '#EEF2FF',
+                              border: '1px solid #A5B4FC',
+                              color: '#3730A3',
+                              fontSize: '12px',
+                              fontWeight: 700,
+                            }}
+                          >
+                            Appeal {existingAppeal.status.replace('_', ' ')}
+                          </span>
+                        ) : (
+                          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAppealFeedback(null);
+                                setOpenAppealListingId(isFormOpen ? null : item.id);
+                              }}
+                              style={{
+                                padding: '7px 13px',
+                                borderRadius: '8px',
+                                border: '1px solid #7459D9',
+                                backgroundColor: isFormOpen ? '#F3EFFF' : '#7459D9',
+                                color: isFormOpen ? '#5B3FC0' : '#FFFFFF',
+                                fontSize: '12.5px',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {isFormOpen ? 'Cancel Appeal' : 'Submit Appeal'}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      {isFormOpen && !existingAppeal ? (
+                        <form
+                          onSubmit={(e) => void handleSubmitListingAppeal(e, item)}
+                          style={{
+                            padding: '12px 14px',
+                            borderRadius: '10px',
+                            backgroundColor: '#F8FAFC',
+                            border: '1px solid #E2E8F0',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '10px',
+                          }}
+                        >
+                          {!item.moderationActionId ? (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                              <label
+                                htmlFor={`appeal-action-id-${item.id}`}
+                                style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155' }}
+                              >
+                                Moderation Action ID (from your moderation notice)
+                              </label>
+                              <input
+                                id={`appeal-action-id-${item.id}`}
+                                type="text"
+                                value={appealActionIdByListing[item.id] ?? ''}
+                                onChange={(e) =>
+                                  setAppealActionIdByListing((prev) => ({
+                                    ...prev,
+                                    [item.id]: e.target.value,
+                                  }))
+                                }
+                                placeholder="Paste Moderation Action UUID (optional if contacting Grievance Support)"
+                                style={{
+                                  padding: '8px 10px',
+                                  borderRadius: '8px',
+                                  border: '1px solid #CBD5E1',
+                                  fontSize: '13px',
+                                  backgroundColor: '#FFFFFF',
+                                }}
+                              />
+                              <div style={{ fontSize: '12px', color: '#64748B' }}>
+                                Don&apos;t have a Moderation Action ID?{' '}
+                                <a
+                                  href={`mailto:grievance@onwaymarket.in?subject=${encodeURIComponent(`Moderation Appeal for Listing ${item.publicCode}`)}`}
+                                  style={{ color: '#5B3FC0', fontWeight: 700, textDecoration: 'underline' }}
+                                >
+                                  Contact Grievance Support →
+                                </a>
+                              </div>
+                            </div>
+                          ) : null}
+
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                            <label
+                              htmlFor={`appeal-reason-${item.id}`}
+                              style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155' }}
+                            >
+                              Why should this decision be overturned?
+                            </label>
+                            <textarea
+                              id={`appeal-reason-${item.id}`}
+                              rows={3}
+                              minLength={10}
+                              maxLength={2000}
+                              value={appealReasonByListing[item.id] ?? ''}
+                              onChange={(e) =>
+                                setAppealReasonByListing((prev) => ({
+                                  ...prev,
+                                  [item.id]: e.target.value,
+                                }))
+                              }
+                              placeholder="Explain why your listing complies with Sell-Ox policies (min 10 characters)…"
+                              style={{
+                                padding: '8px 10px',
+                                borderRadius: '8px',
+                                border: '1px solid #CBD5E1',
+                                fontSize: '13px',
+                                backgroundColor: '#FFFFFF',
+                                resize: 'vertical',
+                              }}
+                            />
+                          </div>
+
+                          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                            <button
+                              type="submit"
+                              disabled={isSubmitting}
+                              style={{
+                                padding: '8px 15px',
+                                borderRadius: '8px',
+                                border: 'none',
+                                backgroundColor: '#7459D9',
+                                color: '#FFFFFF',
+                                fontSize: '12.5px',
+                                fontWeight: 800,
+                                cursor: isSubmitting ? 'wait' : 'pointer',
+                              }}
+                            >
+                              {isSubmitting ? 'Submitting Appeal…' : 'Send Appeal'}
+                            </button>
+                          </div>
+                        </form>
+                      ) : null}
+                    </article>
+                  );
+                })}
+              </div>
+            ) : null}
+
+            {/* Submitted Appeals History */}
+            {appeals.length > 0 ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <h3 style={{ margin: 0, fontSize: '14.5px', fontWeight: 800, color: '#334155' }}>
+                  Submitted Appeals ({appeals.length})
+                </h3>
+                {appeals.map((appeal) => {
+                  const statusStyles: Record<
+                    ModerationAppealDto['status'],
+                    { bg: string; border: string; color: string }
+                  > = {
+                    SUBMITTED: { bg: '#EEF2FF', border: '#A5B4FC', color: '#3730A3' },
+                    IN_REVIEW: { bg: '#FFFBEB', border: '#FCD34D', color: '#92400E' },
+                    UPHELD: { bg: '#FEF2F2', border: '#FCA5A5', color: '#991B1B' },
+                    OVERTURNED: { bg: '#ECFDF5', border: '#6EE7B7', color: '#065F46' },
+                  };
+                  const st = statusStyles[appeal.status] ?? statusStyles.SUBMITTED;
+                  return (
+                    <article
+                      key={appeal.id}
+                      style={{
+                        border: '1px solid #CBD5E1',
+                        borderRadius: '12px',
+                        padding: '14px 16px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '8px',
+                        backgroundColor: '#FFFFFF',
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          flexWrap: 'wrap',
+                          gap: '8px',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <span
+                            style={{
+                              padding: '2px 9px',
+                              borderRadius: '999px',
+                              fontSize: '11.5px',
+                              fontWeight: 800,
+                              backgroundColor: st.bg,
+                              color: st.color,
+                              border: `1px solid ${st.border}`,
+                            }}
+                          >
+                            {appeal.status.replace('_', ' ')}
+                          </span>
+                          {appeal.actionType ? (
+                            <span style={{ fontSize: '12px', fontWeight: 700, color: '#475569' }}>
+                              {appeal.actionType.replace('_', ' ')}
+                            </span>
+                          ) : null}
+                          {appeal.targetType ? (
+                            <code style={{ fontSize: '11.5px', color: '#64748B' }}>
+                              {appeal.targetType}
+                            </code>
+                          ) : null}
+                        </div>
+
+                        <span style={{ fontSize: '12px', color: '#64748B' }}>
+                          Submitted {new Date(appeal.createdAt).toLocaleDateString('en-IN')}
+                          {appeal.decidedAt
+                            ? ` · Decided ${new Date(appeal.decidedAt).toLocaleDateString('en-IN')}`
+                            : ''}
+                        </span>
+                      </div>
+
+                      <div style={{ fontSize: '13.5px', color: '#0F172A', lineHeight: 1.5 }}>
+                        <strong>Reason:</strong> {appeal.reasonText}
+                      </div>
+
+                      {appeal.decisionNote ? (
+                        <div
+                          style={{
+                            padding: '9px 12px',
+                            borderRadius: '8px',
+                            backgroundColor: '#F8FAFC',
+                            border: '1px solid #E2E8F0',
+                            fontSize: '13px',
+                            color: '#334155',
+                          }}
+                        >
+                          <strong>Reviewer Note:</strong> {appeal.decisionNote}
+                        </div>
+                      ) : null}
+                    </article>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
         )}
       </section>

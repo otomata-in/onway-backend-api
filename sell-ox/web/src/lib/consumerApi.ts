@@ -8,6 +8,7 @@ import type {
   ListingType,
   MarkNotificationsReadResponse,
   ModeKey,
+  ModerationAppealDto,
   NotificationDto,
   NotificationType,
   PriceEstimateResponse,
@@ -760,6 +761,100 @@ export async function fetchPriceTrend(
       localityId: params.localityId,
       months: params.months,
       granularity: params.granularity,
+    },
+  });
+}
+
+// ============================================================================
+// Typed Browser Helpers — Trust, Reports, Blocks & Moderation Appeals
+// ============================================================================
+
+export type ReportReason =
+  | 'SCAM'
+  | 'PROHIBITED_ITEM'
+  | 'OFFENSIVE'
+  | 'MISLEADING'
+  | 'WRONG_CATEGORY'
+  | 'DUPLICATE'
+  | 'ALREADY_SOLD'
+  | 'OTHER';
+
+export type ReportTargetType = 'LISTING' | 'USER' | 'MESSAGE';
+
+export interface SubmitUserReportBody {
+  readonly targetType: ReportTargetType;
+  readonly targetId: string;
+  readonly reason: ReportReason;
+  readonly details?: string;
+}
+
+export interface SubmitUserReportResponse {
+  readonly reportId: string;
+  readonly targetType?: ReportTargetType;
+  readonly targetId?: string;
+  readonly reason?: ReportReason;
+  readonly status: string;
+  readonly createdAt?: string;
+  readonly quarantined?: boolean;
+}
+
+export interface BlockUserResponse {
+  readonly blockedUserId: string;
+  readonly blocked: boolean;
+}
+
+export interface SubmitModerationAppealBody {
+  readonly moderationActionId: string;
+  readonly reasonText: string;
+  readonly evidenceMediaIds?: readonly string[];
+}
+
+export async function submitUserReport(
+  body: SubmitUserReportBody,
+): Promise<SubmitUserReportResponse> {
+  const trimmedDetails = body.details?.trim();
+  return apiFetch<SubmitUserReportResponse>('/v1/reports', {
+    method: 'POST',
+    body: {
+      targetType: body.targetType,
+      targetId: body.targetId,
+      reason: body.reason,
+      ...(trimmedDetails ? { details: trimmedDetails } : {}),
+    },
+  });
+}
+
+export async function blockUser(
+  userId: string,
+  reason?: string,
+): Promise<BlockUserResponse> {
+  const trimmedReason = reason?.trim();
+  return apiFetch<BlockUserResponse>(
+    `/v1/users/${encodeURIComponent(userId)}/block`,
+    {
+      method: 'POST',
+      ...(trimmedReason ? { body: { reason: trimmedReason } } : {}),
+    },
+  );
+}
+
+export async function fetchMyAppeals(): Promise<ModerationAppealDto[]> {
+  return apiFetch<ModerationAppealDto[]>('/v1/me/appeals', {
+    method: 'GET',
+  });
+}
+
+export async function submitModerationAppeal(
+  body: SubmitModerationAppealBody,
+): Promise<ModerationAppealDto> {
+  return apiFetch<ModerationAppealDto>('/v1/me/appeals', {
+    method: 'POST',
+    body: {
+      moderationActionId: body.moderationActionId,
+      reasonText: body.reasonText.trim(),
+      ...(body.evidenceMediaIds && body.evidenceMediaIds.length > 0
+        ? { evidenceMediaIds: [...body.evidenceMediaIds] }
+        : {}),
     },
   });
 }

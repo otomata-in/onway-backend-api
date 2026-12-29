@@ -19,6 +19,8 @@ export interface ActorContext {
   readonly role?: UserRole;
   readonly userStatus?: UserStatus;
   readonly phoneVerified?: boolean;
+  readonly govtIdVerified?: boolean;
+  readonly trustScore?: number;
   readonly isPro?: boolean;
   readonly accountCreatedAt?: Date;
 }

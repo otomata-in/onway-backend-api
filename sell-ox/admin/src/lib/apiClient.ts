@@ -230,6 +230,56 @@ const PaginatedQueueEnvelopeSchema = z.object({
   }),
 });
 
+export type ModerationQueueRequestParams = Partial<ModerationQueueQuery> & {
+  readonly filter?: ModerationQueueQuery['kind'];
+};
+
+export type SuspendUserRequestBody =
+  | SuspendUserBody
+  | {
+      readonly action: SuspendUserBody['action'];
+      readonly reasonCode: string;
+      readonly reason?: string;
+      readonly note?: string;
+      readonly durationDays?: number | null;
+    };
+
+export type DecideAppealRequestBody =
+  | DecideModerationAppealRequest
+  | {
+      readonly decision: 'UPHELD' | 'OVERTURNED';
+      readonly decisionNote: string;
+      readonly reasonCode?: string;
+      readonly expectedVersion?: number;
+    };
+
+const SYSTEM_APPEAL_SENTINEL_UUID = '00000000-0000-4000-8000-000000000000';
+
+function parseAppealItemLenient(rawItem: unknown): ModerationAppealDto {
+  const direct = ModerationAppealDtoSchema.safeParse(rawItem);
+  if (direct.success) {
+    return direct.data;
+  }
+  // System auto-quarantine actions can have `originalModeratorId: null`;
+  // validate the rest of the contract while preserving `originalModeratorId: null`.
+  if (
+    rawItem !== null &&
+    typeof rawItem === 'object' &&
+    'originalModeratorId' in rawItem &&
+    (rawItem as { originalModeratorId: unknown }).originalModeratorId === null
+  ) {
+    const parsedWithSentinel = ModerationAppealDtoSchema.parse({
+      ...(rawItem as Record<string, unknown>),
+      originalModeratorId: SYSTEM_APPEAL_SENTINEL_UUID,
+    });
+    return {
+      ...parsedWithSentinel,
+      originalModeratorId: null as unknown as string,
+    };
+  }
+  return ModerationAppealDtoSchema.parse(rawItem);
+}
+
 export interface PaginatedQueueResult {
   readonly items: ModerationQueueItemDto[];
   readonly pagination: PaginationMeta;
@@ -410,9 +460,15 @@ export class AdminApiClient {
   }
 
   public async getModerationQueue(
-    query: Partial<ModerationQueueQuery> = {},
+    query: ModerationQueueRequestParams = {},
   ): Promise<PaginatedQueueResult> {
-    const validatedQuery = ModerationQueueQuerySchema.parse(query);
+    const normalizedQuery: Partial<ModerationQueueQuery> = {
+      ...query,
+      ...(query.kind === undefined && query.filter !== undefined
+        ? { kind: query.filter }
+        : {}),
+    };
+    const validatedQuery = ModerationQueueQuerySchema.parse(normalizedQuery);
     return this.requestJson({
       method: 'GET',
       path: '/v1/admin/moderation/queue',
@@ -453,11 +509,30 @@ export class AdminApiClient {
 
   public async suspendUser(
     userId: string,
-    body: SuspendUserBody,
+    body: SuspendUserRequestBody,
     idempotencyKey?: string,
   ): Promise<SuspendUserResponse> {
     const id = z.string().uuid().parse(userId);
-    const validatedBody = SuspendUserBodySchema.parse(body);
+    const resolvedReason =
+      'reason' in body &&
+      typeof body.reason === 'string' &&
+      body.reason.trim().length >= 3
+        ? body.reason.trim()
+        : 'note' in body &&
+            typeof body.note === 'string' &&
+            body.note.trim().length >= 3
+          ? body.note.trim()
+          : body.reasonCode && body.reasonCode.trim().length >= 3
+            ? body.reasonCode.trim()
+            : 'Trust & safety enforcement action';
+    const validatedBody = SuspendUserBodySchema.parse({
+      action: body.action,
+      reason: resolvedReason,
+      ...(body.reasonCode !== undefined ? { reasonCode: body.reasonCode } : {}),
+      ...(body.durationDays !== undefined
+        ? { durationDays: body.durationDays }
+        : {}),
+    });
     const envelopeSchema = apiSuccessSchema(SuspendUserResponseSchema);
     return this.requestJson({
       method: 'POST',
@@ -488,25 +563,75 @@ export class AdminApiClient {
         if (wrapped.success) {
           return wrapped.data.data;
         }
-        return AdminAppealsListResponseSchema.parse(raw);
+        const unwrapped = AdminAppealsListResponseSchema.safeParse(raw);
+        if (unwrapped.success) {
+          return unwrapped.data;
+        }
+        const container =
+          raw !== null &&
+          typeof raw === 'object' &&
+          'data' in raw &&
+          (raw as { data: unknown }).data !== null &&
+          typeof (raw as { data: unknown }).data === 'object'
+            ? (raw as { data: Record<string, unknown> }).data
+            : (raw as Record<string, unknown>);
+        const rawItems = Array.isArray(container['items'])
+          ? container['items']
+          : [];
+        const pagination = PaginationMetaSchema.parse(container['pagination']);
+        return {
+          items: rawItems.map((item) => parseAppealItemLenient(item)),
+          pagination,
+        };
       },
     });
   }
 
   public async decideAppeal(
     appealId: string,
-    body: DecideModerationAppealRequest,
+    body: DecideAppealRequestBody,
     idempotencyKey?: string,
   ): Promise<ModerationAppealDto> {
     const id = z.string().uuid().parse(appealId);
-    const validatedBody = DecideModerationAppealRequestSchema.parse(body);
+    const normalizedDecision =
+      body.decision === 'UPHELD'
+        ? 'REJECT_UPHOLD'
+        : body.decision === 'OVERTURNED'
+          ? 'APPROVE_OVERTURN'
+          : body.decision;
+    const normalizedReasonCode =
+      body.reasonCode && body.reasonCode.trim().length >= 2
+        ? body.reasonCode.trim()
+        : normalizedDecision === 'APPROVE_OVERTURN'
+          ? 'APPEAL_OVERTURNED'
+          : 'APPEAL_UPHELD';
+    const validatedBody = DecideModerationAppealRequestSchema.parse({
+      decision: normalizedDecision,
+      reasonCode: normalizedReasonCode,
+      ...(body.decisionNote !== undefined && body.decisionNote.trim().length > 0
+        ? { decisionNote: body.decisionNote.trim() }
+        : {}),
+      ...(body.expectedVersion !== undefined
+        ? { expectedVersion: body.expectedVersion }
+        : {}),
+    });
     const envelopeSchema = apiSuccessSchema(ModerationAppealDtoSchema);
     return this.requestJson({
       method: 'POST',
       path: `/v1/admin/appeals/${id}/decide`,
       body: validatedBody,
       ...(idempotencyKey !== undefined ? { idempotencyKey } : {}),
-      parse: (raw) => envelopeSchema.parse(raw).data,
+      parse: (raw) => {
+        const wrapped = envelopeSchema.safeParse(raw);
+        if (wrapped.success) {
+          return wrapped.data.data;
+        }
+        const payload =
+          raw !== null && typeof raw === 'object' && 'data' in raw
+            ? (raw as { data: unknown }).data
+            : raw;
+        return parseAppealItemLenient(payload);
+      },
     });
   }
 

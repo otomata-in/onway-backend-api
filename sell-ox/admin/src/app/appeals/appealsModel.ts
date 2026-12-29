@@ -42,8 +42,16 @@ export interface AppealDecisionGateViewModel {
   readonly isTier4OverturnRestricted: boolean;
 }
 
+export interface AppealDecisionSubject {
+  readonly status: ModerationAppealDto['status'];
+  readonly originalModeratorId: string | null | undefined;
+  readonly appellantId: string;
+  readonly isTier4PermanentBan?: boolean | undefined;
+  readonly version?: number | undefined;
+}
+
 export function evaluateAppealDecisionGate(
-  appeal: ModerationAppealDto,
+  appeal: AppealDecisionSubject,
   actor: AdminActorIdentity | null | undefined,
 ): AppealDecisionGateViewModel {
   const access = evaluateAdminAccess(actor);
@@ -72,7 +80,11 @@ export function evaluateAppealDecisionGate(
     };
   }
 
-  if (appeal.originalModeratorId === access.actorId) {
+  if (
+    appeal.originalModeratorId !== null &&
+    appeal.originalModeratorId !== undefined &&
+    appeal.originalModeratorId === access.actorId
+  ) {
     return {
       canUphold: false,
       canOverturn: false,
@@ -115,7 +127,7 @@ export function evaluateAppealDecisionGate(
 }
 
 export function buildValidatedAppealDecision(params: {
-  readonly appeal: ModerationAppealDto;
+  readonly appeal: AppealDecisionSubject;
   readonly actor: AdminActorIdentity | null | undefined;
   readonly decision: ModerationAppealDecision;
   readonly reasonCode: string;
@@ -134,7 +146,11 @@ export function buildValidatedAppealDecision(params: {
     });
   }
 
-  if (params.appeal.originalModeratorId === actorId) {
+  if (
+    params.appeal.originalModeratorId !== null &&
+    params.appeal.originalModeratorId !== undefined &&
+    params.appeal.originalModeratorId === actorId
+  ) {
     throw new AdminRbacError({
       statusCode: 403,
       code: 'FORBIDDEN',

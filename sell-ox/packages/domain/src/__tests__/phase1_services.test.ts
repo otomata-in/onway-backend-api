@@ -449,4 +449,117 @@ describe('ModerationService (P1-DOM-03)', () => {
     expect(repo.resolvedSignals).toContain('lst-scam');
     expect(repo.listingStatuses.get('lst-scam')).toBe('REMOVE');
   });
+
+  it('hides listing for reporter, creates system ModerationAction on quarantine, and auto-suspends seller on 3rd strike', async () => {
+    const hidden: string[] = [];
+    const riskSignals: Array<{ targetId: string; riskLevel: string; score: number }> = [];
+    const systemActions: Array<{ id: string; actionType: string; reasonCode: string }> = [];
+    const strikes: Array<{ userId: string; reasonCode: string; expiresAt: Date }> = [];
+    const suspendedUsers: Array<{ userId: string; reason: string }> = [];
+
+    let idSeq = 1;
+    const repo: ModerationRepository = {
+      async runInTransaction(fn) {
+        const tx: ModerationTx = {
+          hasRecentReportByUser: async () => false,
+          countReportsSubmittedSince: async () => 0,
+          countDistinctVerifiedHighSevReportersSince: async () => 0,
+          createReport: async (snap) => snap,
+          findReportById: async () => null,
+          updateReport: async (snap) => snap,
+          createModerationActionAudit: async (action) => action,
+          resolveOpenReportsForTarget: async () => 0,
+          resolveOpenRiskSignalsForTarget: async () => {},
+          quarantineListing: async () => {},
+          applyListingModerationStatus: async () => {},
+          applyUserEnforcement: async () => {},
+          hideListingForUser: async (userId, listingId) => {
+            hidden.push(`${userId}:${listingId}`);
+          },
+          getListingModerationContext: async () => ({
+            sellerId: 'seller-new',
+            title: 'Suspicious Phone',
+            status: 'ACTIVE',
+            sellerCreatedAt: new Date(NOW.getTime() - 12 * 3_600_000),
+            sellerTrustScore: 30,
+            sellerGovtIdVerified: false,
+          }),
+          getPriorDistinctReportersSince: async () => [],
+          createRiskSignal: async (s) => {
+            riskSignals.push({ targetId: s.targetId, riskLevel: s.riskLevel, score: s.score });
+          },
+          createSystemModerationAction: async (a) => {
+            systemActions.push({ id: a.id, actionType: a.actionType, reasonCode: a.reasonCode });
+            return a.id;
+          },
+          createUserStrike: async (st) => {
+            strikes.push({ userId: st.userId, reasonCode: st.reasonCode, expiresAt: st.expiresAt });
+          },
+          countActiveUserStrikes: async (userId, now) =>
+            strikes.filter((s) => s.userId === userId && s.expiresAt > now).length,
+          autoSuspendUserForStrikes: async (s) => {
+            suspendedUsers.push({ userId: s.userId, reason: s.reason });
+          },
+        };
+        return fn(tx);
+      },
+    };
+
+    const service = new ModerationService({ repo, generateId: () => `gen-${idSeq++}` });
+
+    const rep = await service.submitUserReport(
+      {
+        id: 'rep-new-seller',
+        reporterId: 'reporter-1',
+        targetType: 'LISTING',
+        targetId: 'lst-1',
+        targetOwnerId: 'seller-new',
+        reason: 'OFFENSIVE',
+      },
+      userCtx('reporter-1'),
+    );
+
+    expect(rep.hiddenForReporter).toBe(true);
+    expect(rep.quarantined).toBe(true);
+    expect(rep.quarantineReason).toBe('SINGLE_SEVERE_REPORT_NEW_SELLER');
+    expect(rep.moderationActionId).toBe('gen-1');
+    expect(rep.listingOwnerId).toBe('seller-new');
+    expect(rep.listingTitle).toBe('Suspicious Phone');
+    expect(hidden).toEqual(['reporter-1:lst-1']);
+    expect(riskSignals).toEqual([{ targetId: 'lst-1', riskLevel: 'HIGH', score: 80 }]);
+    expect(systemActions).toEqual([
+      { id: 'gen-1', actionType: 'REJECT', reasonCode: 'SINGLE_SEVERE_REPORT_NEW_SELLER' },
+    ]);
+
+    const modCtx: MachineContext = {
+      now: NOW,
+      actorId: 'mod-1',
+      actor: {
+        kind: 'MODERATOR',
+        userId: 'mod-1',
+        role: 'MODERATOR',
+        userStatus: 'ACTIVE',
+        phoneVerified: true,
+      },
+    };
+
+    for (let i = 1; i <= 3; i += 1) {
+      await service.applyModerationAction(
+        {
+          actionType: 'REMOVE',
+          reasonCode: 'PROHIBITED_CONTENT',
+          targetType: 'LISTING',
+          targetId: `lst-${i}`,
+          targetListingId: `lst-${i}`,
+          targetOwnerId: 'seller-new',
+        },
+        modCtx,
+      );
+    }
+
+    expect(strikes).toHaveLength(3);
+    expect(suspendedUsers).toEqual([
+      { userId: 'seller-new', reason: '3 confirmed policy strikes within 60 days' },
+    ]);
+  });
 });

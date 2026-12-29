@@ -302,94 +302,338 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
 
   void _openReportSheet(ListingDetailModel listing, ListingStrings s) {
     _requireAuthOrRun(() {
-      String selectedReason = 'SCAM';
+      final isMl = s.isMl;
+      ReportReason selectedReason = ReportReason.scam;
       final detailsCtrl = TextEditingController();
-      showModalBottomSheet<void>(
+      bool isSubmitting = false;
+      String? errorMessage;
+
+      final reasons = <({ReportReason reason, String label, IconData icon})>[
+        (
+          reason: ReportReason.scam,
+          label: s.reasonScam,
+          icon: Icons.gpp_bad_outlined,
+        ),
+        (
+          reason: ReportReason.prohibitedItem,
+          label: isMl ? 'നിരോധിത ഇനം' : 'Prohibited item',
+          icon: Icons.not_interested_rounded,
+        ),
+        (
+          reason: ReportReason.offensive,
+          label: s.reasonOffensive,
+          icon: Icons.report_gmailerrorred_rounded,
+        ),
+        (
+          reason: ReportReason.misleading,
+          label: s.reasonMisleading,
+          icon: Icons.warning_amber_rounded,
+        ),
+        (
+          reason: ReportReason.wrongCategory,
+          label: isMl ? 'തെറ്റായ വിഭാഗം' : 'Wrong category',
+          icon: Icons.category_outlined,
+        ),
+        (
+          reason: ReportReason.duplicate,
+          label: isMl ? 'ആവർത്തിച്ച പരസ്യം' : 'Duplicate ad',
+          icon: Icons.content_copy_rounded,
+        ),
+        (
+          reason: ReportReason.alreadySold,
+          label: isMl ? 'ഇതിനകം വിറ്റുപോയി' : 'Already sold',
+          icon: Icons.sell_outlined,
+        ),
+        (
+          reason: ReportReason.other,
+          label: s.reasonOther,
+          icon: Icons.more_horiz_rounded,
+        ),
+      ];
+
+      showModalBottomSheet<ReportSubmissionResult>(
         context: context,
         isScrollControlled: true,
         builder: (sheetCtx) {
           return StatefulBuilder(
             builder: (ctx, setSheetState) {
-              return Padding(
-                padding: EdgeInsets.fromLTRB(
-                  20,
-                  20,
-                  20,
-                  MediaQuery.of(ctx).viewInsets.bottom + 20,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Text(s.report, style: Theme.of(ctx).textTheme.titleLarge),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: <MapEntry<String, String>>[
-                        MapEntry('SCAM', s.reasonScam),
-                        MapEntry('MISLEADING', s.reasonMisleading),
-                        MapEntry('OFFENSIVE', s.reasonOffensive),
-                        MapEntry('OTHER', s.reasonOther),
-                      ].map((entry) {
-                        return ChoiceChip(
-                          label: Text(entry.value),
-                          selected: selectedReason == entry.key,
-                          onSelected: (_) =>
-                              setSheetState(() => selectedReason = entry.key),
-                        );
-                      }).toList(growable: false),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: detailsCtrl,
-                      maxLines: 3,
-                      decoration: InputDecoration(
-                        labelText: s.detailsOptional,
-                        border: const OutlineInputBorder(),
+              return SafeArea(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    20,
+                    20,
+                    MediaQuery.of(ctx).viewInsets.bottom + 20,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Text(s.report, style: Theme.of(ctx).textTheme.titleLarge),
+                      const SizedBox(height: 4),
+                      Text(
+                        isMl
+                            ? 'റിപ്പോർട്ട് ചെയ്താൽ ഈ പരസ്യം നിങ്ങളുടെ ഫീഡിൽ നിന്ന് മറയ്ക്കും.'
+                            : 'Select a reason. Reported ads are immediately hidden from your feed.',
+                        style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                            ),
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: <Widget>[
-                        TextButton(
-                          onPressed: () => Navigator.of(sheetCtx).pop(),
-                          child: Text(s.cancel),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: reasons.map((item) {
+                          final isSelected = selectedReason == item.reason;
+                          return ChoiceChip(
+                            avatar: Icon(
+                              item.icon,
+                              size: 18,
+                              color: isSelected
+                                  ? Theme.of(ctx).colorScheme.onSecondaryContainer
+                                  : Theme.of(ctx).colorScheme.onSurfaceVariant,
+                            ),
+                            label: Text(item.label),
+                            selected: isSelected,
+                            onSelected: isSubmitting
+                                ? null
+                                : (_) => setSheetState(
+                                      () => selectedReason = item.reason,
+                                    ),
+                          );
+                        }).toList(growable: false),
+                      ),
+                      const SizedBox(height: 14),
+                      TextField(
+                        controller: detailsCtrl,
+                        enabled: !isSubmitting,
+                        maxLines: 3,
+                        maxLength: 500,
+                        decoration: InputDecoration(
+                          labelText: s.detailsOptional,
+                          border: const OutlineInputBorder(),
                         ),
-                        const SizedBox(width: 8),
-                        FilledButton(
-                          onPressed: () async {
-                            await ref.read(listingRepositoryProvider).submitReport(
-                                  targetType: 'LISTING',
-                                  targetId: listing.id,
-                                  reason: selectedReason,
-                                  details: detailsCtrl.text,
-                                );
-                            if (sheetCtx.mounted) {
-                              Navigator.of(sheetCtx).pop();
-                            }
-                            if (mounted) {
-                              ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..clearSnackBars()
-          ..showSnackBar(
-                                SnackBar(content: Text(s.reportSubmitted)),
-                              );
-                            }
-                          },
-                          child: Text(s.submit),
+                      ),
+                      if (errorMessage != null) ...<Widget>[
+                        const SizedBox(height: 8),
+                        Text(
+                          errorMessage!,
+                          style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                                color: Theme.of(ctx).colorScheme.error,
+                              ),
                         ),
                       ],
-                    ),
-                  ],
+                      const SizedBox(height: 12),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: <Widget>[
+                          TextButton(
+                            onPressed: isSubmitting
+                                ? null
+                                : () => Navigator.of(sheetCtx).pop(),
+                            child: Text(s.cancel),
+                          ),
+                          const SizedBox(width: 8),
+                          FilledButton(
+                            onPressed: isSubmitting
+                                ? null
+                                : () async {
+                                    setSheetState(() {
+                                      isSubmitting = true;
+                                      errorMessage = null;
+                                    });
+                                    try {
+                                      final result = await ref
+                                          .read(listingRepositoryProvider)
+                                          .submitReport(
+                                            targetType: 'LISTING',
+                                            targetId: listing.id,
+                                            reason: selectedReason.wireValue,
+                                            details: detailsCtrl.text,
+                                          );
+                                      if (sheetCtx.mounted) {
+                                        Navigator.of(sheetCtx).pop(result);
+                                      }
+                                    } on Object {
+                                      if (sheetCtx.mounted) {
+                                        setSheetState(() {
+                                          isSubmitting = false;
+                                          errorMessage = isMl
+                                              ? 'റിപ്പോർട്ട് സമർപ്പിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.'
+                                              : 'Could not submit report right now. Please try again.';
+                                        });
+                                      }
+                                    }
+                                  },
+                            child: isSubmitting
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : Text(s.submit),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               );
             },
           );
         },
-      );
+      ).then((result) async {
+        detailsCtrl.dispose();
+        if (result == null || !mounted) return;
+        await _showReportConfirmationAndPop(listing, result, isMl: isMl);
+      });
     });
+  }
+
+  Future<void> _showReportConfirmationAndPop(
+    ListingDetailModel listing,
+    ReportSubmissionResult result, {
+    required bool isMl,
+  }) async {
+    final canBlockSeller = !listing.isOwner && listing.seller.id.isNotEmpty;
+    bool isBlocking = false;
+    bool sellerBlocked = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dlgCtx) {
+        return StatefulBuilder(
+          builder: (ctx, setDlgState) {
+            return AlertDialog(
+              icon: const Icon(
+                Icons.check_circle_outline_rounded,
+                color: SellOxColors.verifiedGreen,
+                size: 36,
+              ),
+              title: Text(
+                isMl ? 'റിപ്പോർട്ട് സമർപ്പിച്ചു' : 'Report submitted',
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    isMl
+                        ? 'റിപ്പോർട്ട് സമർപ്പിച്ചു — ഈ പരസ്യം നിങ്ങളുടെ ഫീഡിൽ നിന്ന് മറച്ചിരിക്കുന്നു.'
+                        : 'Report submitted — this ad has been hidden from your feed.',
+                  ),
+                  if (result.quarantined) ...<Widget>[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: SellOxColors.cautionAmberSoftLight,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          const Icon(
+                            Icons.shield_outlined,
+                            size: 18,
+                            color: SellOxColors.cautionAmber,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              isMl
+                                  ? 'സുരക്ഷാ പരിശോധനയ്ക്കായി ഈ പരസ്യം താൽക്കാലികമായി സസ്പെൻഡ് ചെയ്തിരിക്കുന്നു.'
+                                  : 'This ad has been temporarily suspended for safety review.',
+                              style: Theme.of(ctx).textTheme.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              actions: <Widget>[
+                if (canBlockSeller)
+                  OutlinedButton.icon(
+                    onPressed: (isBlocking || sellerBlocked)
+                        ? null
+                        : () async {
+                            setDlgState(() => isBlocking = true);
+                            try {
+                              await ref
+                                  .read(listingRepositoryProvider)
+                                  .blockUser(
+                                    listing.seller.id,
+                                    reason:
+                                        'Blocked after reporting listing ${listing.id}',
+                                  );
+                              sellerBlocked = true;
+                              if (dlgCtx.mounted) {
+                                Navigator.of(dlgCtx).pop();
+                              }
+                            } on Object {
+                              if (dlgCtx.mounted) {
+                                setDlgState(() => isBlocking = false);
+                                ScaffoldMessenger.of(dlgCtx)
+                                  ..hideCurrentSnackBar()
+                                  ..clearSnackBars()
+                                  ..showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        isMl
+                                            ? 'വിൽപ്പനക്കാരനെ ബ്ലോക്ക് ചെയ്യാനായില്ല.'
+                                            : 'Could not block seller right now.',
+                                      ),
+                                    ),
+                                  );
+                              }
+                            }
+                          },
+                    icon: isBlocking
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.block_rounded, size: 18),
+                    label: Text(
+                      isMl ? 'വിൽപ്പനക്കാരനെ ബ്ലോക്ക് ചെയ്യുക' : 'Block Seller',
+                    ),
+                  ),
+                FilledButton(
+                  onPressed: () => Navigator.of(dlgCtx).pop(),
+                  child: Text(isMl ? 'ശരി' : 'Done'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (!mounted) return;
+    if (sellerBlocked) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              isMl
+                  ? 'വിൽപ്പനക്കാരനെ ബ്ലോക്ക് ചെയ്തു.'
+                  : 'Seller blocked. You will no longer see their ads.',
+            ),
+          ),
+        );
+    }
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(RoutePaths.explore);
+    }
   }
 
   @override

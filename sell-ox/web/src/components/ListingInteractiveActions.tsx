@@ -20,15 +20,33 @@ import {
   ConsumerApiError,
   MODE_THEMES,
   apiFetch,
+  blockUser,
   formatCompactInr,
   formatInr,
   readCompareIds,
   readWebSession,
+  submitUserReport,
   subscribeCompareIds,
   subscribeWebSession,
   toggleCompareId,
+  type ReportReason,
+  type SubmitUserReportResponse,
   type WebAuthSession,
 } from '../lib/consumerApi';
+
+const REPORT_REASON_OPTIONS: readonly {
+  readonly value: ReportReason;
+  readonly label: string;
+}[] = [
+  { value: 'SCAM', label: 'Scam / Fraud' },
+  { value: 'PROHIBITED_ITEM', label: 'Prohibited / Illegal Item' },
+  { value: 'OFFENSIVE', label: 'Offensive / Inappropriate Content' },
+  { value: 'MISLEADING', label: 'Misleading / Fake Details' },
+  { value: 'WRONG_CATEGORY', label: 'Wrong Category' },
+  { value: 'DUPLICATE', label: 'Duplicate Listing' },
+  { value: 'ALREADY_SOLD', label: 'Already Sold' },
+  { value: 'OTHER', label: 'Other' },
+];
 
 export interface ListingInteractiveActionsProps {
   readonly listingId: string;
@@ -122,6 +140,18 @@ export function ListingInteractiveActions({
   const [initialMessage, setInitialMessage] = useState<string>('');
   const [chatBusy, setChatBusy] = useState<boolean>(false);
   const [chatError, setChatError] = useState<string | null>(null);
+
+  // Report Ad & Block Seller state
+  const [reportModalOpen, setReportModalOpen] = useState<boolean>(false);
+  const [reportReason, setReportReason] = useState<ReportReason>('SCAM');
+  const [reportDetails, setReportDetails] = useState<string>('');
+  const [reportBusy, setReportBusy] = useState<boolean>(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [reportResult, setReportResult] =
+    useState<SubmitUserReportResponse | null>(null);
+  const [blockBusy, setBlockBusy] = useState<boolean>(false);
+  const [sellerBlocked, setSellerBlocked] = useState<boolean>(false);
+  const [blockError, setBlockError] = useState<string | null>(null);
 
   // Live Fair-Price IQR Insight state
   const [priceInsight, setPriceInsight] = useState<PriceInsightDto | null>(null);
@@ -295,6 +325,62 @@ export function ListingInteractiveActions({
   const handleToggleCompare = () => {
     const next = toggleCompareId(listingId);
     setCompareIds(next);
+  };
+
+  const handleOpenReportModal = () => {
+    setReportError(null);
+    setBlockError(null);
+    setReportModalOpen(true);
+  };
+
+  const handleSubmitReport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setReportError(null);
+    const currentSession = readWebSession();
+    if (!currentSession) {
+      navigateTo(`/login?from=/listing/${encodeURIComponent(listingId)}`);
+      return;
+    }
+
+    setReportBusy(true);
+    try {
+      const trimmed = reportDetails.trim();
+      const res = await submitUserReport({
+        targetType: 'LISTING',
+        targetId: listingId,
+        reason: reportReason,
+        ...(trimmed.length > 0 ? { details: trimmed } : {}),
+      });
+      setReportResult(res);
+    } catch (err) {
+      setReportError(
+        err instanceof ConsumerApiError
+          ? err.message
+          : 'Could not submit report right now. Please try again.',
+      );
+    } finally {
+      setReportBusy(false);
+    }
+  };
+
+  const handleBlockSeller = async () => {
+    if (!sellerId) {
+      return;
+    }
+    setBlockError(null);
+    setBlockBusy(true);
+    try {
+      await blockUser(sellerId, 'Reported inappropriate listing');
+      setSellerBlocked(true);
+    } catch (err) {
+      setBlockError(
+        err instanceof ConsumerApiError
+          ? err.message
+          : 'Could not block seller right now.',
+      );
+    } finally {
+      setBlockBusy(false);
+    }
   };
 
   const handleStartConversation = async () => {
@@ -791,9 +877,396 @@ export function ListingInteractiveActions({
                 {chatError}
               </div>
             ) : null}
+
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '10px',
+                paddingTop: '8px',
+                borderTop: '1px dashed #E2E8F0',
+                flexWrap: 'wrap',
+              }}
+            >
+              <span style={{ fontSize: '12px', color: '#64748B' }}>
+                See something suspicious or prohibited?
+              </span>
+              <button
+                type="button"
+                data-testid="report-ad-button"
+                onClick={handleOpenReportModal}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '6px 12px',
+                  borderRadius: '8px',
+                  border: reportResult
+                    ? '1px solid #FCA5A5'
+                    : '1px solid #E2E8F0',
+                  backgroundColor: reportResult ? '#FEF2F2' : '#FFFFFF',
+                  color: reportResult ? '#991B1B' : '#475569',
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {reportResult ? '✓ Ad Reported' : '🚩 Report Ad'}
+              </button>
+            </div>
           </div>
         )}
       </section>
+
+      {/* Compact Report Ad Modal */}
+      {reportModalOpen && !isOwner ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="report-ad-modal-title"
+          data-testid="report-ad-modal"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setReportModalOpen(false);
+            }
+          }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 60,
+            backgroundColor: 'rgba(15, 23, 42, 0.55)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+          }}
+        >
+          <div
+            style={{
+              width: '100%',
+              maxWidth: '460px',
+              maxHeight: '90vh',
+              overflowY: 'auto',
+              backgroundColor: '#FFFFFF',
+              borderRadius: '16px',
+              border: '1px solid #CBD5E1',
+              padding: '20px 22px',
+              boxShadow: '0 20px 45px rgba(15, 23, 42, 0.25)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '14px',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '10px',
+              }}
+            >
+              <h3
+                id="report-ad-modal-title"
+                style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: '#0F172A' }}
+              >
+                🚩 Report Ad
+              </h3>
+              <button
+                type="button"
+                aria-label="Close report modal"
+                onClick={() => setReportModalOpen(false)}
+                style={{
+                  padding: '5px 10px',
+                  borderRadius: '8px',
+                  border: '1px solid #CBD5E1',
+                  backgroundColor: '#F8FAFC',
+                  color: '#334155',
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                Close
+              </button>
+            </div>
+
+            {!session ? (
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '12px',
+                  padding: '14px',
+                  borderRadius: '12px',
+                  backgroundColor: '#F8FAFC',
+                  border: '1px solid #E2E8F0',
+                }}
+              >
+                <p style={{ margin: 0, fontSize: '13.5px', color: '#334155', lineHeight: 1.5 }}>
+                  Please sign in to report <strong>{title}</strong> so our Trust &amp; Safety team can
+                  review it and hide it from your feed.
+                </p>
+                <Link
+                  href={`/login?from=/listing/${encodeURIComponent(listingId)}`}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '10px 16px',
+                    borderRadius: '10px',
+                    backgroundColor: '#7459D9',
+                    color: '#FFFFFF',
+                    fontSize: '13.5px',
+                    fontWeight: 800,
+                    textDecoration: 'none',
+                  }}
+                >
+                  Sign In to Report Ad →
+                </Link>
+              </div>
+            ) : reportResult ? (
+              <div
+                data-testid="report-ad-confirmation"
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '12px',
+                }}
+              >
+                <div
+                  role="status"
+                  style={{
+                    padding: '14px',
+                    borderRadius: '12px',
+                    backgroundColor: '#ECFDF5',
+                    border: '1px solid #6EE7B7',
+                    color: '#065F46',
+                    fontSize: '13.5px',
+                    lineHeight: 1.5,
+                  }}
+                >
+                  <strong>Report received — this listing has been hidden from your feed.</strong>
+                  {reportResult.quarantined ? (
+                    <div style={{ marginTop: '6px', fontWeight: 700, color: '#92400E' }}>
+                      This ad has been temporarily suspended for safety review.
+                    </div>
+                  ) : null}
+                </div>
+
+                {sellerId ? (
+                  <div
+                    style={{
+                      padding: '12px 14px',
+                      borderRadius: '12px',
+                      backgroundColor: '#F8FAFC',
+                      border: '1px solid #E2E8F0',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '10px',
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <div style={{ fontSize: '12.5px', color: '#334155' }}>
+                      Want to stop seeing ads or messages from{' '}
+                      <strong>{sellerDisplayName}</strong>?
+                    </div>
+                    {sellerBlocked ? (
+                      <span
+                        role="status"
+                        style={{
+                          padding: '6px 12px',
+                          borderRadius: '8px',
+                          backgroundColor: '#FEF2F2',
+                          border: '1px solid #FCA5A5',
+                          color: '#991B1B',
+                          fontSize: '12.5px',
+                          fontWeight: 800,
+                        }}
+                      >
+                        ✓ Seller Blocked
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        data-testid="block-seller-button"
+                        disabled={blockBusy}
+                        onClick={() => void handleBlockSeller()}
+                        style={{
+                          padding: '7px 14px',
+                          borderRadius: '8px',
+                          border: '1px solid #DC2626',
+                          backgroundColor: '#DC2626',
+                          color: '#FFFFFF',
+                          fontSize: '12.5px',
+                          fontWeight: 800,
+                          cursor: blockBusy ? 'wait' : 'pointer',
+                        }}
+                      >
+                        {blockBusy ? 'Blocking…' : 'Block Seller'}
+                      </button>
+                    )}
+                  </div>
+                ) : null}
+
+                {blockError ? (
+                  <div
+                    role="alert"
+                    style={{ fontSize: '12.5px', color: '#B91C1C', fontWeight: 600 }}
+                  >
+                    {blockError}
+                  </div>
+                ) : null}
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <button
+                    type="button"
+                    onClick={() => setReportModalOpen(false)}
+                    style={{
+                      padding: '8px 16px',
+                      borderRadius: '9px',
+                      border: 'none',
+                      backgroundColor: '#0F172A',
+                      color: '#FFFFFF',
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Done
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form
+                onSubmit={(e) => void handleSubmitReport(e)}
+                style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
+              >
+                <div style={{ fontSize: '12.5px', color: '#475569' }}>
+                  Select the reason for reporting <strong>{title}</strong> ({publicCode}):
+                </div>
+
+                <div
+                  role="radiogroup"
+                  aria-label="Report reason"
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+                    gap: '8px',
+                  }}
+                >
+                  {REPORT_REASON_OPTIONS.map((opt) => {
+                    const selected = reportReason === opt.value;
+                    return (
+                      <label
+                        key={opt.value}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          padding: '9px 11px',
+                          borderRadius: '10px',
+                          border: selected ? '1.5px solid #DC2626' : '1px solid #CBD5E1',
+                          backgroundColor: selected ? '#FEF2F2' : '#FFFFFF',
+                          color: selected ? '#991B1B' : '#0F172A',
+                          fontSize: '12.5px',
+                          fontWeight: selected ? 800 : 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <input
+                          type="radio"
+                          name="reportReason"
+                          value={opt.value}
+                          checked={selected}
+                          onChange={() => setReportReason(opt.value)}
+                        />
+                        <span>{opt.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                  <label
+                    htmlFor={`report-details-${listingId}`}
+                    style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155' }}
+                  >
+                    Additional details (optional)
+                  </label>
+                  <textarea
+                    id={`report-details-${listingId}`}
+                    rows={3}
+                    maxLength={1000}
+                    value={reportDetails}
+                    onChange={(e) => setReportDetails(e.target.value)}
+                    placeholder="Share any context that helps our Trust & Safety team review faster…"
+                    style={{
+                      padding: '9px 11px',
+                      borderRadius: '10px',
+                      border: '1px solid #CBD5E1',
+                      fontSize: '13px',
+                      resize: 'vertical',
+                    }}
+                  />
+                </div>
+
+                {reportError ? (
+                  <div
+                    role="alert"
+                    style={{ fontSize: '12.5px', color: '#B91C1C', fontWeight: 600 }}
+                  >
+                    {reportError}
+                  </div>
+                ) : null}
+
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'flex-end',
+                    gap: '8px',
+                    paddingTop: '4px',
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setReportModalOpen(false)}
+                    style={{
+                      padding: '9px 14px',
+                      borderRadius: '9px',
+                      border: '1px solid #CBD5E1',
+                      backgroundColor: '#F8FAFC',
+                      color: '#334155',
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={reportBusy}
+                    style={{
+                      padding: '9px 16px',
+                      borderRadius: '9px',
+                      border: 'none',
+                      backgroundColor: '#DC2626',
+                      color: '#FFFFFF',
+                      fontSize: '13px',
+                      fontWeight: 800,
+                      cursor: reportBusy ? 'wait' : 'pointer',
+                    }}
+                  >
+                    {reportBusy ? 'Submitting…' : 'Submit Report'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      ) : null}
 
       {/* 2. Live Fair-Price IQR Gauge */}
       <section

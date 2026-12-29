@@ -480,7 +480,34 @@ export class MapService {
       }
     }
 
-    // 3. Optional routing ETA batching (applied outside shared tile cache)
+    // 3. Exclude per-user hidden listings (e.g. listings the viewer reported)
+    // Applied after tile cache lookup so newly reported ads disappear immediately.
+    if (
+      viewerId &&
+      payload.pins.length > 0 &&
+      typeof this.prisma.hiddenListing?.findMany === 'function'
+    ) {
+      const hiddenRows = await this.prisma.hiddenListing.findMany({
+        where: { userId: viewerId },
+        select: { listingId: true },
+      });
+      if (hiddenRows.length > 0) {
+        const hiddenSet = new Set(hiddenRows.map((r) => r.listingId));
+        const filteredPins = payload.pins.filter(
+          (pin) => !hiddenSet.has(pin.listingId),
+        );
+        const removedCount = payload.pins.length - filteredPins.length;
+        if (removedCount > 0) {
+          payload = {
+            ...payload,
+            totalInViewport: Math.max(0, payload.totalInViewport - removedCount),
+            pins: filteredPins,
+          };
+        }
+      }
+    }
+
+    // 4. Optional routing ETA batching (applied outside shared tile cache)
     if (
       query.travelOriginLat !== undefined &&
       query.travelOriginLng !== undefined &&

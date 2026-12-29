@@ -107,7 +107,12 @@ export class AdminAppealsApiService {
     const actionWhere = {
       ...(query.targetType ? { targetType: query.targetType } : {}),
       ...(query.excludeModeratorId
-        ? { moderatorId: { not: query.excludeModeratorId } }
+        ? {
+            OR: [
+              { moderatorId: null },
+              { moderatorId: { not: query.excludeModeratorId } },
+            ],
+          }
         : {}),
     };
 

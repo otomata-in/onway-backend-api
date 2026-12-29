@@ -461,6 +461,8 @@ model User {
   partnerBookings         PartnerBooking[]         @relation("UserPartnerBookings")
   buyerReservationHolds   ReservationHold[]        @relation("BuyerReservationHolds")
   sellerReservationHolds  ReservationHold[]        @relation("SellerReservationHolds")
+  hiddenListings          HiddenListing[]
+  strikes                 UserStrike[]
 
   @@index([status, deletedAt])
   @@index([homeLocalityId])
@@ -714,6 +716,8 @@ model Listing {
   priceVerdict      PriceVerdict                             @default(UNKNOWN) @map("price_verdict")
   riskScore         Int                                      @default(0) @map("risk_score") // 0..100
   riskLevel         RiskLevel                                @default(LOW) @map("risk_level")
+  quarantinedAt     DateTime?                                @map("quarantined_at") @db.Timestamptz(6)
+  quarantineReason  String?                                  @map("quarantine_reason")
   // Counters, Reservation & Promotion
   viewsCount        Int                                      @default(0) @map("views_count")
   savesCount        Int                                      @default(0) @map("saves_count")
@@ -755,6 +759,7 @@ model Listing {
   aiJobsApplied      AiJob[]               @relation("AiJobAppliedListing")
   partnerBookings    PartnerBooking[]      @relation("ListingPartnerBookings")
   reservationHolds   ReservationHold[]     @relation("ListingReservationHolds")
+  hiddenListings     HiddenListing[]
 
   @@index([sellerId, status, updatedAt(sort: Desc)])
   @@index([modeKey, categoryId, status])
@@ -1177,7 +1182,7 @@ model RiskSignal {
 
 model ModerationAction {
   id              String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  moderatorId     String               @map("moderator_id") @db.Uuid
+  moderatorId     String?              @map("moderator_id") @db.Uuid
   reportId        String?              @map("report_id") @db.Uuid
   targetType      ReportTargetType     @map("target_type")
   targetId        String               @map("target_id") @db.Uuid
@@ -1189,7 +1194,7 @@ model ModerationAction {
   notes           String?
   createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  moderator      User                 @relation("ModeratorActor", fields: [moderatorId], references: [id], onDelete: Restrict)
+  moderator      User?                @relation("ModeratorActor", fields: [moderatorId], references: [id], onDelete: Restrict)
   report         Report?              @relation(fields: [reportId], references: [id], onDelete: SetNull)
   targetListing  Listing?             @relation("ModerationTargetListing", fields: [targetListingId], references: [id], onDelete: SetNull)
   targetUser     User?                @relation("ModerationTargetUser", fields: [targetUserId], references: [id], onDelete: SetNull)
@@ -1224,6 +1229,36 @@ model ModerationAppeal {
   @@index([appellantId, createdAt(sort: Desc)])
   @@index([reviewerId])
   @@map("moderation_appeals")
+}
+
+model HiddenListing {
+  userId    String   @map("user_id") @db.Uuid
+  listingId String   @map("listing_id") @db.Uuid
+  reason    String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@id([userId, listingId])
+  @@index([listingId])
+  @@map("hidden_listings")
+}
+
+model UserStrike {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId             String   @map("user_id") @db.Uuid
+  listingId          String?  @map("listing_id") @db.Uuid
+  moderationActionId String?  @map("moderation_action_id") @db.Uuid
+  reasonCode         String   @map("reason_code")
+  severity           String   @default("STANDARD")
+  expiresAt          DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("user_strikes")
 }
 
 model BannedIdentityHash {

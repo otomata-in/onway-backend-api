@@ -31,6 +31,14 @@ export interface MeAppealsRoutesOptions {
 
 const TIER4_PATTERN = /TIER_?4|PERMANENT/i;
 
+/**
+ * Sentinel UUID used when a `ModerationAction` was created automatically by
+ * the system (`moderatorId: null`, e.g. report-driven auto-quarantine) so that
+ * strict 4-eyes checks (`reviewerId !== originalModeratorId`) allow any
+ * moderator or admin to adjudicate the appeal while satisfying the UUID contract.
+ */
+export const SYSTEM_AUTO_MODERATOR_ID = '00000000-0000-4000-8000-000000000000';
+
 export function mapAppealDomainErrorToHttp(err: unknown): never {
   if (err instanceof ApiHttpError) {
     throw err;
@@ -167,7 +175,7 @@ async function resolveActionContext(
 
   return {
     id: action.id,
-    moderatorId: action.moderatorId,
+    moderatorId: action.moderatorId ?? SYSTEM_AUTO_MODERATOR_ID,
     actionType: action.actionType,
     targetType: action.targetType,
     targetId: action.targetId,
@@ -466,7 +474,7 @@ export async function hydrateAppealRowToDto(
     updatedAt: Date;
     moderationAction: {
       id: string;
-      moderatorId: string;
+      moderatorId: string | null;
       actionType: ModerationActionType;
       targetType: ReportTargetType;
       targetId: string;
@@ -499,7 +507,7 @@ export async function hydrateAppealRowToDto(
   return ModerationAppealDtoSchema.parse({
     id: row.id,
     moderationActionId: row.moderationActionId,
-    originalModeratorId: row.moderationAction.moderatorId,
+    originalModeratorId: row.moderationAction.moderatorId ?? SYSTEM_AUTO_MODERATOR_ID,
     actionType: row.moderationAction.actionType,
     targetType: row.moderationAction.targetType,
     targetId: row.moderationAction.targetId,

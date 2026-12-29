@@ -29,6 +29,7 @@ import {
 import { McpGovernanceView } from '../src/app/mcp/page';
 import { PlatformKpiOverviewView } from '../src/app/page';
 import ModerationQueuePage from '../src/app/queue/page';
+import { ModerationQueueWorkbench } from '../src/components/moderation/ModerationQueueWorkbench';
 import { CategorySchemasEditorView } from '../src/app/schemas/page';
 import {
   getPhase3SchemasGroupedByMode,
@@ -367,7 +368,39 @@ describe('P3-QA-02: @sellox/admin RBAC, 4-Eyes Appeals, Live Schema & MCP Revoke
 
       const queueHtml = renderToStaticMarkup(createElement(ModerationQueuePage));
       expect(queueHtml).toContain('Priority Moderation Queue');
-      expect(queueHtml).toContain('2 / 64 bits');
+      expect(queueHtml).toContain('Loading live moderation queue');
+      expect(queueHtml).toContain('High Risk');
+
+      const workbenchHtml = renderToStaticMarkup(
+        createElement(ModerationQueueWorkbench, {
+          actor: MODERATOR_M1,
+          items: [{ ...highRiskItem, verifiedReportCount: 1, hasOpenAppeal: true }],
+          selectedListingPhashHex: 'f0e1d2c3b4a59687',
+          duplicateMatches: buildDuplicatePhotoClusterDiffs({
+            sourceListingId: highRiskItem.listing.id,
+            sourceSellerId: highRiskItem.seller.id,
+            sourcePhashHex: 'f0e1d2c3b4a59687',
+            candidates: [
+              {
+                listingId: '39999999-9999-4999-8999-999999999991',
+                publicCode: 'SX-TVM-4410',
+                title: 'Original Verified Listing',
+                sellerId: '42222222-2222-4222-8222-222222222222',
+                sellerDisplayName: 'Verified Seller',
+                status: 'ACTIVE',
+                pHashHex: 'f0e1d2c3b4a59682',
+                thumbnailUrl: null,
+                createdAt: '2026-12-18T10:00:00.000Z',
+              },
+            ],
+          }),
+          liveFetch: false,
+        }),
+      );
+      expect(workbenchHtml).toContain('2 / 64 bits');
+      expect(workbenchHtml).toContain('OPEN APPEAL');
+      expect(workbenchHtml).toContain('Remove Listing (+1 Strike)');
+      expect(workbenchHtml).toContain('Suspend Seller');
     });
   });
 
@@ -467,6 +500,18 @@ describe('P3-QA-02: @sellox/admin RBAC, 4-Eyes Appeals, Live Schema & MCP Revoke
         reasonCode: 'KYC_CLEARED_BY_ADMIN',
       });
       expect(adminOverturn.decision).toBe('APPROVE_OVERTURN');
+
+      // System auto-quarantine (originalModeratorId === null) -> any moderator/admin can review
+      const systemAutoGate = evaluateAppealDecisionGate(
+        {
+          ...baseAppeal,
+          originalModeratorId: null,
+        },
+        MODERATOR_M1,
+      );
+      expect(systemAutoGate.isFourEyesBlocked).toBe(false);
+      expect(systemAutoGate.canUphold).toBe(true);
+      expect(systemAutoGate.canOverturn).toBe(true);
 
       const appealsHtml = renderToStaticMarkup(
         createElement(AppealsWorkbenchView, { actor: MODERATOR_M1 }),

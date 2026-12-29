@@ -168,6 +168,75 @@ export class AdminService {
 
     const hasMore = listings.length > input.limit;
     const pageRows = hasMore ? listings.slice(0, input.limit) : listings;
+    const now = this.getNow();
+
+    const sellerIds = [...new Set(pageRows.map((row) => row.seller.id))];
+    const listingIds = pageRows.map((row) => row.id);
+
+    const strikeCountBySellerId = new Map<string, number>();
+    const verifiedReportCountByListingId = new Map<string, number>();
+    const openAppealListingIds = new Set<string>();
+
+    if (pageRows.length > 0) {
+      const [activeStrikes, verifiedReports, openAppeals] = await Promise.all([
+        typeof this.prisma.userStrike?.findMany === 'function'
+          ? this.prisma.userStrike.findMany({
+              where: {
+                userId: { in: sellerIds },
+                expiresAt: { gt: now },
+              },
+              select: { userId: true },
+            })
+          : Promise.resolve([]),
+        typeof this.prisma.report?.findMany === 'function'
+          ? this.prisma.report.findMany({
+              where: {
+                targetType: 'LISTING',
+                targetId: { in: listingIds },
+                status: { in: ['OPEN', 'IN_REVIEW'] },
+                reporter: { phoneVerified: true },
+              },
+              select: { targetId: true },
+            })
+          : Promise.resolve([]),
+        typeof this.prisma.moderationAppeal?.findMany === 'function'
+          ? this.prisma.moderationAppeal.findMany({
+              where: {
+                status: { in: ['SUBMITTED', 'IN_REVIEW'] },
+                moderationAction: {
+                  targetType: 'LISTING',
+                  targetId: { in: listingIds },
+                },
+              },
+              select: {
+                moderationAction: {
+                  select: { targetId: true },
+                },
+              },
+            })
+          : Promise.resolve([]),
+      ]);
+
+      for (const strike of activeStrikes) {
+        strikeCountBySellerId.set(
+          strike.userId,
+          (strikeCountBySellerId.get(strike.userId) ?? 0) + 1,
+        );
+      }
+
+      for (const report of verifiedReports) {
+        verifiedReportCountByListingId.set(
+          report.targetId,
+          (verifiedReportCountByListingId.get(report.targetId) ?? 0) + 1,
+        );
+      }
+
+      for (const appeal of openAppeals) {
+        if (appeal.moderationAction?.targetId) {
+          openAppealListingIds.add(appeal.moderationAction.targetId);
+        }
+      }
+    }
 
     const data: ModerationQueueItemDto[] = pageRows.map((row) => {
       const highestRiskScore = Math.max(
@@ -197,7 +266,7 @@ export class AdminService {
             lng: row.publicLng,
           },
           thumbnailUrl: row.media[0]?.urlThumb ?? null,
-          isPromoted: row.boostedUntil !== null && row.boostedUntil.getTime() > this.getNow().getTime(),
+          isPromoted: row.boostedUntil !== null && row.boostedUntil.getTime() > now.getTime(),
           publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
           createdAt: row.createdAt.toISOString(),
         },
@@ -206,7 +275,7 @@ export class AdminService {
           displayName: row.seller.displayName,
           status: row.seller.status,
           trustScore: row.seller.trustScore,
-          strikeCount60d: 0,
+          strikeCount60d: strikeCountBySellerId.get(row.seller.id) ?? 0,
           verifications: buildModeratorVerifications(row.seller),
           createdAt: row.seller.createdAt.toISOString(),
         },
@@ -214,8 +283,8 @@ export class AdminService {
         highestRiskScore: Math.min(100, highestRiskScore),
         riskLevel: row.riskLevel,
         openReportCount,
-        verifiedReportCount: 0,
-        hasOpenAppeal: false,
+        verifiedReportCount: verifiedReportCountByListingId.get(row.id) ?? 0,
+        hasOpenAppeal: openAppealListingIds.has(row.id),
         riskSignals: row.riskSignals.map((s) => ({
           id: s.id,
           signalType: s.signalType,

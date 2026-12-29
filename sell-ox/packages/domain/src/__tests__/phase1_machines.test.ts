@@ -40,6 +40,8 @@ import {
 import {
   APPEALABLE_MODERATION_ACTIONS,
   computeAggregateRiskScore,
+  computeReporterWeight,
+  evaluateReportSubmission,
   executeModerationAction,
   recordRiskSignalAndEvaluateQuarantine,
   submitModerationAppeal,
@@ -1543,15 +1545,88 @@ describe('computeAggregateRiskScore', () => {
   });
 });
 
+describe('computeReporterWeight', () => {
+  it('assigns 0 for unverified, 0.25 for <48h, 1.0 for standard verified, and 1.5 for govtId or trustScore >= 75', () => {
+    expect(computeReporterWeight({ phoneVerified: false, accountAgeHours: 100, govtIdVerified: true })).toBe(0);
+    expect(computeReporterWeight({ phoneVerified: true, accountAgeHours: 24, govtIdVerified: true })).toBe(0.25);
+    expect(computeReporterWeight({ phoneVerified: true, accountAgeHours: 48, trustScore: 50 })).toBe(1.0);
+    expect(computeReporterWeight({ phoneVerified: true, accountAgeHours: 48, govtIdVerified: true })).toBe(1.5);
+    expect(computeReporterWeight({ phoneVerified: true, accountAgeHours: 72, trustScore: 75 })).toBe(1.5);
+  });
+});
+
 describe('submitReport', () => {
-  it('creates an OPEN report with trimmed notes and event', () => {
+  it('creates an OPEN report with trimmed notes, hideForReporter, and CREATE_RISK_SIGNAL for single severe report on established seller', () => {
     const r = submitReport(modeReportInput({ notes: '  hi  ' }), modeUserCtx('u1', true, { requestId: 'req' }));
     expect(r.state.status).toBe('OPEN');
     expect(r.state.notes).toBe('hi');
+    expect(r.hideForReporter).toBe(true);
     expect(r.events).toHaveLength(1);
     expect(r.events[0]?.type).toBe('ReportSubmitted');
     expect(r.events[0]?.requestId).toBe('req');
+    expect(r.effects).toEqual([
+      {
+        kind: 'CREATE_RISK_SIGNAL',
+        targetType: 'LISTING',
+        targetId: 'l1',
+        signalType: 'HIGH_REPORT_VELOCITY',
+        riskLevel: 'MEDIUM',
+        score: 45,
+        reason: 'SCAM',
+      },
+    ]);
+  });
+
+  it('keeps listing ACTIVE with hideForReporter=true on single standard report (Case A)', () => {
+    const r = evaluateReportSubmission(
+      modeReportInput({ reason: 'WRONG_CATEGORY' }),
+      modeUserCtx('u1', true),
+    );
+    expect(r.hideForReporter).toBe(true);
+    expect(r.events).toHaveLength(1);
     expect(r.effects).toHaveLength(0);
+  });
+
+  it('auto-quarantines on single severe report against brand-new unverified seller (Case B)', () => {
+    const r = evaluateReportSubmission(
+      modeReportInput({
+        reason: 'OFFENSIVE',
+        sellerAccountAgeHours: 12,
+        sellerTrustScore: 40,
+        sellerGovtIdVerified: false,
+      }),
+      modeUserCtx('u1', true),
+    );
+    expect(r.hideForReporter).toBe(true);
+    expect(r.events.map((e) => e.type)).toEqual(['ReportSubmitted', 'RiskThresholdBreached']);
+    expect(r.effects).toEqual([
+      {
+        kind: 'AUTO_QUARANTINE_LISTING',
+        listingId: 'l1',
+        aggregateRiskScore: 80,
+        reason: 'SINGLE_SEVERE_REPORT_NEW_SELLER',
+      },
+    ]);
+  });
+
+  it('auto-quarantines on multi-reporter standard threshold >= 3 distinct & >= 3.0 weight (Case D)', () => {
+    const r = evaluateReportSubmission(
+      modeReportInput({
+        reason: 'MISLEADING',
+        priorDistinctStandardReporters72h: 2,
+        priorWeightedStandardTotal72h: 2.0,
+      }),
+      modeUserCtx('u1', true),
+    );
+    expect(r.events.map((e) => e.type)).toEqual(['ReportSubmitted', 'RiskThresholdBreached']);
+    expect(r.effects).toEqual([
+      {
+        kind: 'AUTO_QUARANTINE_LISTING',
+        listingId: 'l1',
+        aggregateRiskScore: 75,
+        reason: 'MULTI_REPORTER_STANDARD_THRESHOLD',
+      },
+    ]);
   });
 
   it('nulls blank notes and omits requestId', () => {
@@ -1603,20 +1678,23 @@ describe('submitReport', () => {
 
   it('weights young and unverified reporters lower', () => {
     const young = submitReport(
-      modeReportInput({ priorDistinctVerifiedHighSevReporters24h: 2, reporterAccountAgeHours: 10 }),
+      modeReportInput({ priorDistinctVerifiedHighSevReporters24h: 1, reporterAccountAgeHours: 10 }),
       modeUserCtx(),
     );
     expect(young.events).toHaveLength(1);
+    expect(young.effects).toHaveLength(0);
     const unverified = submitReport(
       modeReportInput({ priorDistinctVerifiedHighSevReporters24h: 2 }),
       modeUserCtx('u1', false),
     );
     expect(unverified.events).toHaveLength(1);
+    expect(unverified.effects).toHaveLength(0);
     const lowSev = submitReport(
       modeReportInput({ priorDistinctVerifiedHighSevReporters24h: 5, reason: 'SPAM' }),
       modeUserCtx(),
     );
     expect(lowSev.events).toHaveLength(1);
+    expect(lowSev.effects).toHaveLength(0);
   });
 });
 

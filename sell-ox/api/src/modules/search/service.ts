@@ -101,6 +101,8 @@ export class SearchApiService {
     const hasKeyword = typeof query.q === 'string' && query.q.trim().length > 0;
     const requestedSort = query.sort ?? (hasKeyword ? 'relevance' : 'newest');
 
+    const hiddenListingIds = await this.loadHiddenListingIds(viewerId);
+
     if (hasKeyword && requestedSort === 'relevance') {
       const searchInput: SearchP1Input = {
         queryText: query.q!.trim(),
@@ -121,11 +123,17 @@ export class SearchApiService {
         limit: query.limit,
       };
       const result = await this.searchP1Fn(searchInput, this.prisma);
+      const mapped = result.items.map(mapBrowseRowToCardDto);
+      const filtered =
+        hiddenListingIds.size > 0
+          ? mapped.filter((item) => !hiddenListingIds.has(item.id))
+          : mapped;
+      const removedCount = mapped.length - filtered.length;
       return {
-        items: result.items.map(mapBrowseRowToCardDto),
+        items: filtered,
         nextCursor: result.nextCursor,
         hasMore: result.hasMore,
-        totalApprox: result.totalApprox,
+        totalApprox: Math.max(0, result.totalApprox - removedCount),
       };
     }
 
@@ -148,12 +156,30 @@ export class SearchApiService {
       limit: query.limit,
     };
     const result = await this.browseFn(browseInput, this.prisma);
+    const mapped = result.items.map(mapBrowseRowToCardDto);
+    const filtered =
+      hiddenListingIds.size > 0
+        ? mapped.filter((item) => !hiddenListingIds.has(item.id))
+        : mapped;
     return {
-      items: result.items.map(mapBrowseRowToCardDto),
+      items: filtered,
       nextCursor: result.nextCursor,
       hasMore: result.hasMore,
-      totalApprox: result.items.length,
+      totalApprox: filtered.length,
     };
+  }
+
+  private async loadHiddenListingIds(
+    viewerId?: string | null,
+  ): Promise<Set<string>> {
+    if (!viewerId || typeof this.prisma.hiddenListing?.findMany !== 'function') {
+      return new Set();
+    }
+    const rows = await this.prisma.hiddenListing.findMany({
+      where: { userId: viewerId },
+      select: { listingId: true },
+    });
+    return new Set(rows.map((r) => r.listingId));
   }
 
   public async parseNaturalLanguage(

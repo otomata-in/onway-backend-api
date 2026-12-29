@@ -28,6 +28,8 @@ const MS_PER_DAY = 86_400_000;
 export const REPORT_HOURLY_RATE_LIMIT = 10;
 export const RISK_AUTO_QUARANTINE_SCORE_THRESHOLD = 80;
 export const VERIFIED_REPORTS_AUTO_QUARANTINE_THRESHOLD = 3;
+export const SEVERE_REPORTS_AUTO_QUARANTINE_THRESHOLD = 2;
+export const STANDARD_REPORTS_AUTO_QUARANTINE_THRESHOLD = 3;
 export const APPEAL_SUBMISSION_WINDOW_DAYS = 7;
 export const TIER_2_TRUST_SCORE_PENALTY = 15;
 export const TIER_3_MIN_SUSPEND_DAYS = 7;
@@ -36,7 +38,36 @@ export const TIER_3_MAX_SUSPEND_DAYS = 30;
 export const HIGH_SEVERITY_REPORT_REASONS: ReadonlySet<ReportReason> = new Set<ReportReason>([
   'SCAM',
   'PROHIBITED_ITEM',
+  'OFFENSIVE',
 ]);
+
+export interface ReporterWeightInput {
+  readonly phoneVerified?: boolean;
+  readonly govtIdVerified?: boolean;
+  readonly trustScore?: number;
+  readonly accountAgeHours?: number;
+}
+
+/**
+ * Computes anti-brigading reporter trust weight:
+ * - `!phoneVerified` => `0`
+ * - `phoneVerified && ageHours < 48` => `0.25`
+ * - `phoneVerified && ageHours >= 48 && (govtIdVerified || trustScore >= 75)` => `1.5`
+ * - `phoneVerified && ageHours >= 48` => `1.0`
+ */
+export function computeReporterWeight(actor: ReporterWeightInput): number {
+  if (!actor.phoneVerified) {
+    return 0;
+  }
+  const ageHours = actor.accountAgeHours ?? 72;
+  if (ageHours < 48) {
+    return 0.25;
+  }
+  if (actor.govtIdVerified || (actor.trustScore ?? 50) >= 75) {
+    return 1.5;
+  }
+  return 1.0;
+}
 
 export const APPEALABLE_MODERATION_ACTIONS: ReadonlySet<ModerationActionType> =
   new Set<ModerationActionType>(['REJECT', 'REMOVE', 'SUSPEND_USER']);
@@ -117,7 +148,7 @@ export interface ModerationAppealSnapshot {
   readonly id: string;
   readonly moderationActionId: string;
   readonly appellantUserId: string;
-  readonly originalModeratorId: string;
+  readonly originalModeratorId: string | null;
   readonly originalActionType: ModerationActionType;
   readonly isTier4PermanentBan: boolean;
   readonly status: AppealStatus;
@@ -133,6 +164,15 @@ export type ModerationSideEffect =
       readonly kind: 'AUTO_QUARANTINE_LISTING';
       readonly listingId: string;
       readonly aggregateRiskScore: number;
+      readonly reason: string;
+    }
+  | {
+      readonly kind: 'CREATE_RISK_SIGNAL';
+      readonly targetType: ReportTargetType;
+      readonly targetId: string;
+      readonly signalType: RiskSignalType;
+      readonly riskLevel: RiskLevel;
+      readonly score: number;
       readonly reason: string;
     }
   | {
@@ -180,11 +220,27 @@ export interface SubmitReportInput {
   readonly alreadyReportedWithin24h?: boolean;
   readonly reportsSubmittedInLastHour?: number;
   /**
-   * Count of prior distinct `phoneVerified` reporters (`>= 48h` account age) for
-   * `SCAM` / `PROHIBITED_ITEM` on this target within the last 24 hours (`10 §15.3–15.4`).
+   * Legacy count of prior distinct `phoneVerified` reporters (`>= 48h` account age) for
+   * severe reports on this target. Used as fallback when 48h severe metrics are omitted.
    */
   readonly priorDistinctVerifiedHighSevReporters24h?: number;
   readonly reporterAccountAgeHours?: number;
+  readonly reporterGovtIdVerified?: boolean;
+  readonly reporterTrustScore?: number;
+  /** Prior distinct verified severe reporters within 48h (excluding current reporter). */
+  readonly priorDistinctSevereReporters48h?: number;
+  /** Sum of reporter weights for prior severe reporters within 48h (excluding current reporter). */
+  readonly priorWeightedSevereTotal48h?: number;
+  /** Prior distinct verified standard reporters within 72h (excluding current reporter). */
+  readonly priorDistinctStandardReporters72h?: number;
+  /** Sum of reporter weights for prior standard reporters within 72h (excluding current reporter). */
+  readonly priorWeightedStandardTotal72h?: number;
+  /** Listing owner's account age in hours (used for Case B new-seller fast quarantine). */
+  readonly sellerAccountAgeHours?: number;
+  /** Listing owner's trust score (0..100). */
+  readonly sellerTrustScore?: number;
+  /** Whether the listing owner has verified government ID. */
+  readonly sellerGovtIdVerified?: boolean;
   readonly currentListingStatus?: ListingStatus;
 }
 
@@ -257,13 +313,15 @@ export function computeAggregateRiskScore(scores: readonly number[]): {
 }
 
 /**
- * Pure factory filing a user `Report` (`OPEN`) and evaluating anti-brigading
- * `>= 3` distinct verified-reporter auto-quarantine (`10 §15.3–15.4`, `11 §6.2 #12`).
+ * Pure factory filing a user `Report` (`OPEN`) and evaluating single- vs. multi-reporter
+ * inappropriate ad suspension rules (`Case A..D`, anti-brigading weights).
  */
-export function submitReport(
+export function evaluateReportSubmission(
   input: SubmitReportInput,
   ctx: MachineContext,
-): TransitionResult<ReportSnapshot, ModerationSideEffect> {
+): TransitionResult<ReportSnapshot, ModerationSideEffect> & {
+  readonly hideForReporter: boolean;
+} {
   assertValidClock(ctx.now);
   const actor = assertActiveUser(ctx);
 
@@ -325,56 +383,173 @@ export function submitReport(
   ];
 
   const effects: ModerationSideEffect[] = [];
-
-  // Anti-brigading check (`10 §15.4`, `11 §6.2 #12`):
-  // Verified reporters (>= 48h old by default) carry 1.0 weight; < 48h sockpuppets carry 0.25x weight.
+  const hideForReporter = input.targetType === 'LISTING';
   const isHighSev = HIGH_SEVERITY_REPORT_REASONS.has(input.reason);
-  const reporterVerified = Boolean(actor.phoneVerified);
-  const ageHours = input.reporterAccountAgeHours ?? 72;
-  const reporterWeight = reporterVerified ? (ageHours >= 48 ? 1.0 : 0.25) : 0;
-  const weightedVerifiedTotal =
-    (input.priorDistinctVerifiedHighSevReporters24h ?? 0) + (isHighSev ? reporterWeight : 0);
+  const canQuarantineListing =
+    input.targetType === 'LISTING' &&
+    (input.currentListingStatus === undefined || input.currentListingStatus === 'ACTIVE');
 
-  if (
-    isHighSev &&
-    weightedVerifiedTotal >= VERIFIED_REPORTS_AUTO_QUARANTINE_THRESHOLD
-  ) {
-    events.push(
-      createDomainEvent(
-        'RiskThresholdBreached',
-        {
-          targetId: input.targetId,
-          aggregateScore: 85,
-        },
-        {
-          now: ctx.now,
-          aggregateType: 'Report',
-          aggregateId: snapshot.id,
-          actorId: actor.userId,
-          ...(ctx.requestId !== undefined ? { requestId: ctx.requestId } : {}),
-        },
-      ),
-    );
+  const reporterWeight = computeReporterWeight({
+    phoneVerified: Boolean(actor.phoneVerified),
+    ...(input.reporterGovtIdVerified !== undefined
+      ? { govtIdVerified: input.reporterGovtIdVerified }
+      : actor.govtIdVerified !== undefined
+        ? { govtIdVerified: actor.govtIdVerified }
+        : {}),
+    ...(input.reporterTrustScore !== undefined
+      ? { trustScore: input.reporterTrustScore }
+      : actor.trustScore !== undefined
+        ? { trustScore: actor.trustScore }
+        : {}),
+    accountAgeHours: input.reporterAccountAgeHours ?? 72,
+  });
 
-    if (
-      input.targetType === 'LISTING' &&
-      (input.currentListingStatus === undefined || input.currentListingStatus === 'ACTIVE')
-    ) {
-      effects.push({
-        kind: 'AUTO_QUARANTINE_LISTING',
-        listingId: input.targetId,
-        aggregateRiskScore: 85,
-        reason: 'HIGH_VERIFIED_REPORT_VELOCITY',
-      });
+  if (reporterWeight > 0) {
+    if (isHighSev) {
+      const priorDistinctSevere =
+        input.priorDistinctSevereReporters48h ??
+        input.priorDistinctVerifiedHighSevReporters24h ??
+        0;
+      const priorWeightedSevere =
+        input.priorWeightedSevereTotal48h ??
+        input.priorDistinctVerifiedHighSevReporters24h ??
+        0;
+      const distinctSevereReporters = priorDistinctSevere + 1;
+      const weightedSevereTotal = priorWeightedSevere + reporterWeight;
+
+      if (
+        distinctSevereReporters >= SEVERE_REPORTS_AUTO_QUARANTINE_THRESHOLD &&
+        weightedSevereTotal >= 2.0
+      ) {
+        // Case C: Multi-reporter severe (48h)
+        events.push(
+          createDomainEvent(
+            'RiskThresholdBreached',
+            {
+              targetId: input.targetId,
+              aggregateScore: 85,
+            },
+            {
+              now: ctx.now,
+              aggregateType: 'Report',
+              aggregateId: snapshot.id,
+              actorId: actor.userId,
+              ...(ctx.requestId !== undefined ? { requestId: ctx.requestId } : {}),
+            },
+          ),
+        );
+
+        if (canQuarantineListing) {
+          effects.push({
+            kind: 'AUTO_QUARANTINE_LISTING',
+            listingId: input.targetId,
+            aggregateRiskScore: 85,
+            reason: 'HIGH_VERIFIED_REPORT_VELOCITY',
+          });
+        }
+      } else if (reporterWeight >= 1.0) {
+        // Case B: Single severe report from trusted/verified reporter
+        const isBrandNewUnverifiedSeller =
+          input.sellerAccountAgeHours !== undefined &&
+          input.sellerAccountAgeHours < 48 &&
+          (input.sellerTrustScore ?? 50) < 50 &&
+          !input.sellerGovtIdVerified;
+
+        if (isBrandNewUnverifiedSeller) {
+          events.push(
+            createDomainEvent(
+              'RiskThresholdBreached',
+              {
+                targetId: input.targetId,
+                aggregateScore: 80,
+              },
+              {
+                now: ctx.now,
+                aggregateType: 'Report',
+                aggregateId: snapshot.id,
+                actorId: actor.userId,
+                ...(ctx.requestId !== undefined ? { requestId: ctx.requestId } : {}),
+              },
+            ),
+          );
+
+          if (canQuarantineListing) {
+            effects.push({
+              kind: 'AUTO_QUARANTINE_LISTING',
+              listingId: input.targetId,
+              aggregateRiskScore: 80,
+              reason: 'SINGLE_SEVERE_REPORT_NEW_SELLER',
+            });
+          }
+        } else {
+          effects.push({
+            kind: 'CREATE_RISK_SIGNAL',
+            targetType: input.targetType,
+            targetId: input.targetId,
+            signalType: 'HIGH_REPORT_VELOCITY',
+            riskLevel: 'MEDIUM',
+            score: 45,
+            reason: input.reason,
+          });
+        }
+      }
+    } else {
+      // Standard report reasons
+      const priorDistinctStandard = input.priorDistinctStandardReporters72h ?? 0;
+      const priorWeightedStandard =
+        input.priorWeightedStandardTotal72h ?? priorDistinctStandard;
+      const distinctStandardReporters = priorDistinctStandard + 1;
+      const weightedStandardTotal = priorWeightedStandard + reporterWeight;
+
+      if (
+        distinctStandardReporters >= STANDARD_REPORTS_AUTO_QUARANTINE_THRESHOLD &&
+        weightedStandardTotal >= 3.0
+      ) {
+        // Case D: Multi-reporter standard (72h)
+        events.push(
+          createDomainEvent(
+            'RiskThresholdBreached',
+            {
+              targetId: input.targetId,
+              aggregateScore: 75,
+            },
+            {
+              now: ctx.now,
+              aggregateType: 'Report',
+              aggregateId: snapshot.id,
+              actorId: actor.userId,
+              ...(ctx.requestId !== undefined ? { requestId: ctx.requestId } : {}),
+            },
+          ),
+        );
+
+        if (canQuarantineListing) {
+          effects.push({
+            kind: 'AUTO_QUARANTINE_LISTING',
+            listingId: input.targetId,
+            aggregateRiskScore: 75,
+            reason: 'MULTI_REPORTER_STANDARD_THRESHOLD',
+          });
+        }
+      }
+      // Case A: Single standard report -> stays ACTIVE, hideForReporter: true
     }
   }
 
-  return createTransitionResult({
+  const base = createTransitionResult({
     state: snapshot,
     events,
     effects,
   });
+
+  return Object.freeze({
+    ...base,
+    hideForReporter,
+  });
 }
+
+/** Backward-compatible alias for `evaluateReportSubmission`. */
+export const submitReport = evaluateReportSubmission;
 
 /**
  * Pure state machine transitioning `ReportSnapshot` (`OPEN -> IN_REVIEW -> ACTIONED | DISMISSED`
@@ -922,7 +1097,7 @@ export function transitionModerationAppeal(
     : assertModeratorOrAdmin(ctx);
 
   // Strict Four-Eyes Principle (`10 §16.4`, `11 §8.4`)
-  if (reviewer.userId === appeal.originalModeratorId) {
+  if (appeal.originalModeratorId !== null && reviewer.userId === appeal.originalModeratorId) {
     throw DomainError.forbidden(
       'Four-eyes principle: original moderator cannot claim or decide their own moderation appeal',
     );

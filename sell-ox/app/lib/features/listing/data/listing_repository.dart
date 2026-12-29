@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sellox/core/api/dio_providers.dart';
 import 'package:sellox/core/api/endpoints.dart';
@@ -6,6 +7,76 @@ import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/api/generated/models.dart';
 import 'package:sellox/features/listing/domain/listing_models.dart';
 import 'package:sellox/features/listing/domain/listing_p2_models.dart';
+
+/// Structured result returned by `POST /v1/reports`.
+@immutable
+class ReportSubmissionResult {
+  const ReportSubmissionResult({
+    required this.reportId,
+    this.hiddenForReporter = true,
+    this.quarantined = false,
+    this.quarantineReason,
+  });
+
+  final String reportId;
+  final bool hiddenForReporter;
+  final bool quarantined;
+  final String? quarantineReason;
+
+  factory ReportSubmissionResult.fromJson(Map<String, Object?> json) {
+    final hiddenRaw = json['hiddenForReporter'];
+    final hiddenForReporter = hiddenRaw is bool ? hiddenRaw : true;
+    final quarantined = json['quarantined'] == true;
+    final quarantineReasonRaw = json['quarantineReason']?.toString().trim();
+    return ReportSubmissionResult(
+      reportId: (json['reportId'] ?? json['id'] ?? '').toString(),
+      hiddenForReporter: hiddenForReporter,
+      quarantined: quarantined,
+      quarantineReason:
+          (quarantineReasonRaw != null && quarantineReasonRaw.isNotEmpty)
+              ? quarantineReasonRaw
+              : null,
+    );
+  }
+}
+
+/// Moderation appeal record returned by `GET /v1/me/appeals` and `POST /v1/me/appeals`.
+@immutable
+class ModerationAppealItem {
+  const ModerationAppealItem({
+    required this.id,
+    required this.moderationActionId,
+    required this.status,
+    required this.reasonText,
+    this.decisionNotes,
+    this.createdAt,
+    this.decidedAt,
+  });
+
+  final String id;
+  final String moderationActionId;
+  final String status;
+  final String reasonText;
+  final String? decisionNotes;
+  final DateTime? createdAt;
+  final DateTime? decidedAt;
+
+  factory ModerationAppealItem.fromJson(Map<String, Object?> json) {
+    final createdRaw = json['createdAt']?.toString();
+    final decidedRaw = json['decidedAt']?.toString();
+    final notesRaw = json['decisionNotes']?.toString().trim();
+    return ModerationAppealItem(
+      id: (json['id'] ?? json['appealId'] ?? '').toString(),
+      moderationActionId: (json['moderationActionId'] ?? '').toString(),
+      status: (json['status'] ?? 'SUBMITTED').toString().toUpperCase(),
+      reasonText: (json['reasonText'] ?? '').toString(),
+      decisionNotes:
+          (notesRaw != null && notesRaw.isNotEmpty) ? notesRaw : null,
+      createdAt: createdRaw != null ? DateTime.tryParse(createdRaw) : null,
+      decidedAt: decidedRaw != null ? DateTime.tryParse(decidedRaw) : null,
+    );
+  }
+}
 
 /// Repository for listing detail, similar rail, view tracking, watch, chat & reports.
 class ListingRepository {
@@ -79,25 +150,60 @@ class ListingRepository {
     return id;
   }
 
-  Future<void> submitReport({
+  Future<ReportSubmissionResult> submitReport({
     required String targetType,
     required String targetId,
     required String reason,
     String? details,
   }) async {
-    await _dio.post<Object?>(
+    final response = await _dio.post<Object?>(
       Endpoints.reports,
       data: <String, Object?>{
         'targetType': targetType,
         'targetId': targetId,
         'reason': reason,
-        if (details != null && details.trim().isNotEmpty) 'details': details.trim(),
+        if (details != null && details.trim().isNotEmpty)
+          'details': details.trim(),
       },
+    );
+    final map = _unwrapMap(response.data);
+    return ReportSubmissionResult.fromJson(map);
+  }
+
+  Future<void> blockUser(String userId, {String? reason}) async {
+    final trimmedReason = reason?.trim();
+    await _dio.post<Object?>(
+      Endpoints.userBlock(userId),
+      data: (trimmedReason != null && trimmedReason.isNotEmpty)
+          ? <String, Object?>{'reason': trimmedReason}
+          : null,
     );
   }
 
-  Future<void> blockSeller(String sellerId) async {
-    await _dio.post<Object?>(Endpoints.userBlock(sellerId));
+  Future<void> blockSeller(String sellerId, {String? reason}) =>
+      blockUser(sellerId, reason: reason);
+
+  Future<ModerationAppealItem> submitAppeal({
+    required String moderationActionId,
+    required String reasonText,
+  }) async {
+    final response = await _dio.post<Object?>(
+      Endpoints.meAppeals,
+      data: <String, Object?>{
+        'moderationActionId': moderationActionId.trim(),
+        'reasonText': reasonText.trim(),
+      },
+    );
+    final map = _unwrapMap(response.data);
+    return ModerationAppealItem.fromJson(map);
+  }
+
+  Future<List<ModerationAppealItem>> fetchMyAppeals() async {
+    final response = await _dio.get<Object?>(Endpoints.meAppeals);
+    final list = _unwrapList(response.data);
+    return list
+        .map(ModerationAppealItem.fromJson)
+        .toList(growable: false);
   }
 
   /// Fetches fair-price IQR band from `GET /v1/listings/:id/price-insight`,
