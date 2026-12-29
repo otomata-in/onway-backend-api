@@ -17,6 +17,7 @@ import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ApiHttpError } from '../../plugins/error-handler.js';
+import { bulkListingActionRoutes } from './bulkAction.js';
 import {
   type GetListingDetailFn,
   type GetSimilarListingsFn,
@@ -61,7 +62,9 @@ const listingsRoutes: FastifyPluginAsync<ListingsRoutesOptions> = async (
     ...(opts.viewDedupTtlSec !== undefined ? { dedupTtlSec: opts.viewDedupTtlSec } : {}),
   });
 
-  // Register `/compare` BEFORE `/:id` so Fastify does not match `compare` as an `:id` param.
+  // Register `/compare` and `/bulk-action` BEFORE `/:id` so Fastify does not match them as `:id`.
+  await app.register(bulkListingActionRoutes);
+
   typed.route({
     method: 'GET',
     url: '/v1/listings/compare',

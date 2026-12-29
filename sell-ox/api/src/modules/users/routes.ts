@@ -122,7 +122,7 @@ const usersRoutes: FastifyPluginAsync = async (
           responseRatePct: user.responseRatePct,
           memberSince: user.createdAt.toISOString(),
           lastActiveAt: user.lastActiveAt ? user.lastActiveAt.toISOString() : null,
-          isProSeller: user.quotaTier === 'PRO',
+          isProSeller: user.quotaTier === 'PRO' || user.isDealer,
           isDealer: user.isDealer,
         },
         meta: { requestId: req.requestId },

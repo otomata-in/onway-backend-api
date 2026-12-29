@@ -54,6 +54,41 @@ function defaultPartnerTypeForMode(modeKey: ModeKey): PartnerType {
   return 'MOVERS';
 }
 
+function getAskAiQuickChips(modeKey: ModeKey): readonly string[] {
+  switch (modeKey) {
+    case 'real_estate':
+      return [
+        'Is this price fair for this area?',
+        'What legal & title docs should I verify?',
+        'Estimate registration & stamp duty',
+      ];
+    case 'motors':
+      return [
+        'Is this price fair for the year & km?',
+        'What should I check during inspection?',
+        'Estimate RC transfer & insurance cost',
+      ];
+    case 'gadgets':
+      return [
+        'Is this a good deal vs market price?',
+        'What hardware & battery checks to run?',
+        'How to verify warranty & serial number?',
+      ];
+    case 'free':
+      return [
+        'Draft a polite pickup request message',
+        'What should I check before pickup?',
+        'Suggest a safe public handover spot',
+      ];
+    default:
+      return [
+        'Is this asking price fair locally?',
+        'What should I inspect before buying?',
+        'Help me draft a polite counter-offer',
+      ];
+  }
+}
+
 function tomorrowIsoDateInput(): string {
   const dt = new Date(Date.now() + 24 * 60 * 60 * 1000);
   return dt.toISOString().slice(0, 10);
@@ -121,6 +156,7 @@ export function ListingInteractiveActions({
 
   const isOwner = Boolean(session?.user.id && session.user.id === sellerId);
   const inCompare = compareIds.includes(listingId);
+  const askAiChips = useMemo(() => getAskAiQuickChips(modeKey), [modeKey]);
 
   const navigateTo = useCallback((href: string) => {
     if (typeof window !== 'undefined') {
@@ -604,6 +640,73 @@ export function ListingInteractiveActions({
             {watchMessage}
           </div>
         ) : null}
+
+        {/* Listing-Scoped Ask AI Quick Chips */}
+        <div
+          data-testid="ask-ai-listing-strip"
+          style={{
+            padding: '12px 14px',
+            borderRadius: '12px',
+            backgroundColor: '#F5F3FF',
+            border: '1px solid #DDD6FE',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '6px',
+            }}
+          >
+            <span
+              style={{
+                fontSize: '12.5px',
+                fontWeight: 800,
+                color: '#4C1D95',
+              }}
+            >
+              ✨ Ask AI about this listing
+            </span>
+            <Link
+              href={`/assistant?listingId=${encodeURIComponent(listingId)}&listingTitle=${encodeURIComponent(title)}`}
+              style={{
+                fontSize: '12px',
+                fontWeight: 700,
+                color: '#5B3FC0',
+                textDecoration: 'underline',
+              }}
+            >
+              Open AI Assistant →
+            </Link>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px' }}>
+            {askAiChips.map((prompt) => (
+              <Link
+                key={prompt}
+                href={`/assistant?listingId=${encodeURIComponent(listingId)}&listingTitle=${encodeURIComponent(title)}&q=${encodeURIComponent(prompt)}`}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  padding: '6px 11px',
+                  borderRadius: '999px',
+                  backgroundColor: '#FFFFFF',
+                  border: '1px solid #C4B5FD',
+                  color: '#4C1D95',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  textDecoration: 'none',
+                }}
+              >
+                {prompt}
+              </Link>
+            ))}
+          </div>
+        </div>
 
         {/* Chat / Make Offer Launcher */}
         {isOwner ? (

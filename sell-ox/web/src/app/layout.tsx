@@ -1,8 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import './globals.css';
 import { WebTopNav } from '../components/WebTopNav';
 import { SELLOX_CANONICAL_ORIGIN } from '../lib/seoMetadata';
+
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('sellox_theme');if(t==='dark'||t==='light'){document.documentElement.dataset.theme=t;}}catch(e){}})();`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SELLOX_CANONICAL_ORIGIN),
@@ -44,14 +47,17 @@ export default function RootLayout({
   readonly children: ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body
         style={{
           margin: 0,
           fontFamily:
             'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Malayalam", "Noto Sans Tamil", "Noto Sans Kannada", "Noto Sans Devanagari", sans-serif',
-          backgroundColor: '#F8FAFC',
-          color: '#0F172A',
+          backgroundColor: 'var(--sx-canvas)',
+          color: 'var(--sx-ink)',
           minHeight: '100vh',
           display: 'flex',
           flexDirection: 'column',
@@ -59,48 +65,19 @@ export default function RootLayout({
         }}
       >
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: SITE_JSON_LD }} />
-        <a
-          href="#main-content"
-          style={{
-            position: 'absolute',
-            left: '-9999px',
-            top: '8px',
-            backgroundColor: '#7459D9',
-            color: '#FFFFFF',
-            padding: '8px 14px',
-            borderRadius: '6px',
-            fontWeight: 700,
-            zIndex: 100,
-          }}
-        >
+        <a href="#main-content" className="sx-skip-link">
           Skip to main content
         </a>
 
-        <header
-          style={{
-            backgroundColor: '#FFFFFF',
-            borderBottom: '1px solid #CBD5E1',
-            padding: '14px 24px',
-          }}
-        >
-          <div
-            style={{
-              maxWidth: '1240px',
-              margin: '0 auto',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '16px',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <header className="sx-site-header">
+          <div className="sx-site-header-inner">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0 }}>
               <Link
                 href="/"
                 aria-label="Sell-Ox Marketplace Home"
                 style={{
                   textDecoration: 'none',
-                  color: '#0F172A',
+                  color: 'var(--sx-ink)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '10px',
@@ -121,11 +98,11 @@ export default function RootLayout({
                   <span
                     style={{
                       fontSize: '12px',
-                      color: '#334155',
+                      color: 'var(--sx-ink-secondary)',
                       fontWeight: 500,
                     }}
                   >
-                    Kerala &amp; South India Hyperlocal
+                    India&apos;s AI &amp; Map Marketplace
                   </span>
                 </span>
               </Link>

@@ -7,6 +7,8 @@ import type {
   BoostPlansListResponse,
   ClaimReferralCodeResponse,
   EmailVerificationRequestResponse,
+  GovtIdDocumentType,
+  GovtIdVerificationStatusDto,
   Language,
   ListingCardDto,
   ListingStatus,
@@ -18,6 +20,7 @@ import type {
   SellerFunnelAnalyticsDto,
   UserMeDto,
   VerificationRecordDto,
+  VerificationStatus,
 } from '@sellox/contracts';
 import Link from 'next/link';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
@@ -46,6 +49,47 @@ interface MeListingItem extends ListingCardDto {
     readonly pendingOffers: number;
     readonly priceHint?: string | null;
   };
+}
+
+interface PhoneVerificationRequestResponse {
+  readonly challengeId: string;
+  readonly expiresAt: string;
+  readonly resendAfterSec: number;
+  readonly maskedPhone: string;
+}
+
+interface DealerVerificationStatusDto {
+  readonly id: string | null;
+  readonly type: 'DEALER_GST';
+  readonly status: VerificationStatus | null;
+  readonly maskedTarget: string | null;
+  readonly rejectedReason: string | null;
+  readonly verifiedAt: string | null;
+  readonly businessName: string | null;
+  readonly reraNumber: string | null;
+}
+
+const INDIAN_GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+
+function resolveSafeKycReturnUrl(): string {
+  if (typeof window !== 'undefined') {
+    try {
+      const origin = window.location.origin;
+      const parsed = new URL(origin);
+      const host = parsed.hostname.toLowerCase();
+      if (
+        (parsed.protocol === 'http:' && host === 'localhost') ||
+        (parsed.protocol === 'https:' &&
+          (host === 'onwaymarket.in' || host === 'www.onwaymarket.in') &&
+          parsed.port === '')
+      ) {
+        return `${origin}/me?kyc=callback`;
+      }
+    } catch {
+      // Fallback below
+    }
+  }
+  return 'https://onwaymarket.in/me?kyc=callback';
 }
 
 type InventoryTab = 'ACTIVE' | 'DRAFT' | 'PAUSED' | 'SOLD' | 'EXPIRED';
@@ -94,10 +138,32 @@ export default function AccountDashboardPage() {
   const [copiedInviteNotice, setCopiedInviteNotice] = useState(false);
 
   const [verifications, setVerifications] = useState<VerificationRecordDto[]>([]);
+
+  // 1. Phone Link / OTP state
+  const [phoneInput, setPhoneInput] = useState('+91');
+  const [phoneChallenge, setPhoneChallenge] =
+    useState<PhoneVerificationRequestResponse | null>(null);
+  const [phoneOtpCode, setPhoneOtpCode] = useState('');
+  const [verifyingPhone, setVerifyingPhone] = useState(false);
+
+  // 2. Email OTP state
   const [emailInput, setEmailInput] = useState('');
   const [emailChallenge, setEmailChallenge] = useState<EmailVerificationRequestResponse | null>(null);
   const [emailOtpCode, setEmailOtpCode] = useState('');
   const [verifyingEmail, setVerifyingEmail] = useState(false);
+
+  // 3. Govt ID / DigiLocker KYC state
+  const [govtIdStatus, setGovtIdStatus] = useState<GovtIdVerificationStatusDto | null>(null);
+  const [govtIdDocType, setGovtIdDocType] = useState<GovtIdDocumentType>('DIGILOCKER');
+  const [initiatingGovtId, setInitiatingGovtId] = useState(false);
+
+  // 4. Dealer GST / RERA state
+  const [dealerStatus, setDealerStatus] = useState<DealerVerificationStatusDto | null>(null);
+  const [dealerBusinessName, setDealerBusinessName] = useState('');
+  const [dealerGstin, setDealerGstin] = useState('');
+  const [dealerReraNumber, setDealerReraNumber] = useState('');
+  const [submittingDealer, setSubmittingDealer] = useState(false);
+  const [showDealerResubmitForm, setShowDealerResubmitForm] = useState(false);
 
   const [exportingData, setExportingData] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -113,12 +179,21 @@ export default function AccountDashboardPage() {
 
   const loadProfileAndVerifications = useCallback(async () => {
     try {
-      const [meData, verifData, referralsRes, plansRes] = await Promise.all([
-        apiFetch<ExtendedUserMe>('/v1/me'),
-        apiFetch<VerificationRecordDto[]>('/v1/me/verifications'),
-        apiFetch<MeReferralsDashboardDto>('/v1/me/referrals').catch(() => null),
-        apiFetch<BoostPlansListResponse>('/v1/boosts/plans', { auth: false }).catch(() => null),
-      ]);
+      const [meData, verifData, referralsRes, plansRes, govtIdRes, dealerRes] =
+        await Promise.all([
+          apiFetch<ExtendedUserMe>('/v1/me'),
+          apiFetch<VerificationRecordDto[]>('/v1/me/verifications'),
+          apiFetch<MeReferralsDashboardDto>('/v1/me/referrals').catch(() => null),
+          apiFetch<BoostPlansListResponse>('/v1/boosts/plans', { auth: false }).catch(
+            () => null,
+          ),
+          apiFetch<GovtIdVerificationStatusDto>('/v1/verification/govt-id/status').catch(
+            () => null,
+          ),
+          apiFetch<DealerVerificationStatusDto>('/v1/verification/dealer/status').catch(
+            () => null,
+          ),
+        ]);
       setProfile(meData);
       setDisplayNameInput(meData.displayName);
       setLanguageInput(meData.language);
@@ -132,6 +207,16 @@ export default function AccountDashboardPage() {
       if (plansRes?.plans && plansRes.plans.length > 0) {
         setBoostPlans(plansRes.plans);
         setSelectedBoostPlan(plansRes.plans[0]!.plan);
+      }
+      setGovtIdStatus(govtIdRes);
+      if (dealerRes) {
+        setDealerStatus(dealerRes);
+        if (dealerRes.businessName) {
+          setDealerBusinessName(dealerRes.businessName);
+        }
+        if (dealerRes.reraNumber) {
+          setDealerReraNumber(dealerRes.reraNumber);
+        }
       }
     } catch (err) {
       setErrorMsg(
@@ -378,6 +463,176 @@ export default function AccountDashboardPage() {
     setSuccessMsg(`Invite link ready to copy: ${urlToCopy}`);
   };
 
+  const handleRequestPhoneOtp = async (e: FormEvent) => {
+    e.preventDefault();
+    const raw = phoneInput.replace(/[\s-]/g, '');
+    const normalized = /^\d{10}$/.test(raw) ? `+91${raw}` : raw;
+    if (!/^\+[1-9]\d{9,14}$/.test(normalized)) {
+      setErrorMsg('Enter a valid phone number in E.164 format (e.g. +919876543210).');
+      return;
+    }
+    setVerifyingPhone(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      const challenge = await apiFetch<PhoneVerificationRequestResponse>(
+        '/v1/verification/phone/request',
+        {
+          method: 'POST',
+          body: { phone: normalized },
+        },
+      );
+      setPhoneChallenge(challenge);
+      setPhoneOtpCode('');
+      setSuccessMsg(`Sent 6-digit SMS OTP to ${challenge.maskedPhone}.`);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ConsumerApiError
+          ? err.message
+          : 'Could not request phone verification OTP.',
+      );
+    } finally {
+      setVerifyingPhone(false);
+    }
+  };
+
+  const handleVerifyPhoneOtp = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!phoneChallenge) return;
+    setVerifyingPhone(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      await apiFetch<VerificationRecordDto>('/v1/verification/phone/verify', {
+        method: 'POST',
+        body: {
+          challengeId: phoneChallenge.challengeId,
+          otp: phoneOtpCode.trim(),
+        },
+      });
+      setPhoneChallenge(null);
+      setPhoneOtpCode('');
+      const currentSession = readWebSession();
+      if (currentSession) {
+        writeWebSession({
+          ...currentSession,
+          user: {
+            ...currentSession.user,
+            phoneVerified: true,
+          },
+        });
+      }
+      setSuccessMsg('Phone number verified and linked to your Sell-Ox account!');
+      await loadProfileAndVerifications();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ConsumerApiError
+          ? err.message
+          : 'Invalid or expired phone OTP code.',
+      );
+    } finally {
+      setVerifyingPhone(false);
+    }
+  };
+
+  const handleInitGovtIdKyc = async () => {
+    setInitiatingGovtId(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      const res = await apiFetch<GovtIdVerificationStatusDto>(
+        '/v1/verification/govt-id/init',
+        {
+          method: 'POST',
+          body: {
+            documentType: govtIdDocType,
+            redirectReturnUrl: resolveSafeKycReturnUrl(),
+            consentGranted: true,
+          },
+        },
+      );
+      setGovtIdStatus(res);
+      if (res.providerSessionUrl) {
+        if (typeof window !== 'undefined') {
+          window.open(res.providerSessionUrl, '_blank', 'noopener,noreferrer');
+        }
+        setSuccessMsg(
+          'DigiLocker verification session opened in a new tab. Complete KYC there to receive your verified badge.',
+        );
+      } else {
+        setSuccessMsg(
+          'Govt ID verification request submitted for manual review. You will be notified once approved.',
+        );
+      }
+      await loadProfileAndVerifications();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ConsumerApiError
+          ? err.message
+          : 'Could not initiate Govt ID / DigiLocker verification.',
+      );
+    } finally {
+      setInitiatingGovtId(false);
+    }
+  };
+
+  const handleSubmitDealerVerification = async (e: FormEvent) => {
+    e.preventDefault();
+    const businessName = dealerBusinessName.trim();
+    const gstin = dealerGstin.trim().toUpperCase();
+    const reraNumber = dealerReraNumber.trim();
+
+    if (businessName.length < 2) {
+      setErrorMsg('Business name must be at least 2 characters.');
+      return;
+    }
+    if (!gstin && !reraNumber) {
+      setErrorMsg('Enter at least a 15-character Indian GSTIN or a RERA Registration ID.');
+      return;
+    }
+    if (gstin && !INDIAN_GSTIN_REGEX.test(gstin)) {
+      setErrorMsg('Invalid 15-character Indian GSTIN format (e.g. 29ABCDE1234F1Z5).');
+      return;
+    }
+    if (reraNumber && reraNumber.length < 3) {
+      setErrorMsg('RERA Registration ID must be at least 3 characters.');
+      return;
+    }
+
+    setSubmittingDealer(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      const res = await apiFetch<DealerVerificationStatusDto>(
+        '/v1/verification/dealer/submit',
+        {
+          method: 'POST',
+          body: {
+            businessName,
+            ...(gstin ? { gstin } : {}),
+            ...(reraNumber ? { reraNumber } : {}),
+          },
+        },
+      );
+      setDealerStatus(res);
+      setShowDealerResubmitForm(false);
+      setSuccessMsg(
+        res.status === 'VERIFIED'
+          ? 'Dealer GST / RERA verification is already verified on your account.'
+          : `Dealer verification for "${businessName}" submitted for review!`,
+      );
+      await loadProfileAndVerifications();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ConsumerApiError
+          ? err.message
+          : 'Could not submit dealer GST / RERA verification.',
+      );
+    } finally {
+      setSubmittingDealer(false);
+    }
+  };
+
   const handleRequestEmailOtp = async (e: FormEvent) => {
     e.preventDefault();
     setVerifyingEmail(true);
@@ -558,10 +813,28 @@ export default function AccountDashboardPage() {
     },
   ];
 
+  const phoneRecord =
+    verifications.find((v) => v.type === 'PHONE') ??
+    profile?.verifications.find((v) => v.type === 'PHONE');
+  const isPhoneVerified =
+    phoneRecord?.status === 'VERIFIED' || session.user.phoneVerified === true;
+
   const isEmailVerified =
     verifications.some((v) => v.type === 'EMAIL' && v.status === 'VERIFIED') ||
     profile?.verifications.some((v) => v.type === 'EMAIL' && v.status === 'VERIFIED') ||
     false;
+
+  const govtIdRecord =
+    verifications.find((v) => v.type === 'GOVT_ID') ??
+    profile?.verifications.find((v) => v.type === 'GOVT_ID');
+  const resolvedGovtIdStatus: VerificationStatus | 'UNVERIFIED' =
+    govtIdStatus?.status ?? govtIdRecord?.status ?? 'UNVERIFIED';
+
+  const dealerRecord =
+    verifications.find((v) => v.type === 'DEALER_GST') ??
+    profile?.verifications.find((v) => v.type === 'DEALER_GST');
+  const resolvedDealerStatus: VerificationStatus | 'UNVERIFIED' =
+    dealerStatus?.status ?? dealerRecord?.status ?? 'UNVERIFIED';
 
   const referralCode = referrals?.referralCode ?? 'SX-INVITE';
   const referralShareUrl =
@@ -1235,7 +1508,7 @@ export default function AccountDashboardPage() {
           </form>
         </section>
 
-        {/* Verification Centre */}
+        {/* Verification Centre (4 Interactive Verifications) */}
         <section
           aria-labelledby="verification-centre-heading"
           style={{
@@ -1248,44 +1521,268 @@ export default function AccountDashboardPage() {
             gap: '14px',
           }}
         >
-          <h2
-            id="verification-centre-heading"
-            style={{ margin: 0, fontSize: '18px', fontWeight: 800 }}
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '8px',
+            }}
           >
-            Verification Centre
-          </h2>
+            <h2
+              id="verification-centre-heading"
+              style={{ margin: 0, fontSize: '18px', fontWeight: 800 }}
+            >
+              Verification Centre
+            </h2>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: '#64748B' }}>
+              {[
+                isPhoneVerified,
+                isEmailVerified,
+                resolvedGovtIdStatus === 'VERIFIED',
+                resolvedDealerStatus === 'VERIFIED',
+              ].filter(Boolean).length}{' '}
+              / 4 verified
+            </span>
+          </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-            {(['PHONE', 'EMAIL', 'GOVT_ID'] as const).map((vType) => {
-              const record =
-                verifications.find((v) => v.type === vType) ??
-                profile?.verifications.find((v) => v.type === vType);
-              const verified = record?.status === 'VERIFIED';
+          {/* 4-Badge Overview Row */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))',
+              gap: '8px',
+            }}
+          >
+            {(
+              [
+                {
+                  key: 'PHONE',
+                  label: 'Phone',
+                  status: isPhoneVerified ? 'VERIFIED' : phoneRecord?.status ?? 'UNVERIFIED',
+                  sub:
+                    profile?.phoneMasked ??
+                    (phoneRecord &&
+                    'maskedTarget' in phoneRecord &&
+                    typeof phoneRecord.maskedTarget === 'string'
+                      ? phoneRecord.maskedTarget
+                      : null),
+                },
+                {
+                  key: 'EMAIL',
+                  label: 'Email',
+                  status: isEmailVerified ? 'VERIFIED' : 'UNVERIFIED',
+                  sub: profile?.email ?? null,
+                },
+                {
+                  key: 'GOVT_ID',
+                  label: 'Govt ID / KYC',
+                  status: resolvedGovtIdStatus,
+                  sub: govtIdStatus?.maskedTarget ?? null,
+                },
+                {
+                  key: 'DEALER_GST',
+                  label: 'Dealer GST/RERA',
+                  status: resolvedDealerStatus,
+                  sub: dealerStatus?.maskedTarget ?? null,
+                },
+              ] as const
+            ).map((item) => {
+              const verified = item.status === 'VERIFIED';
+              const pending = item.status === 'PENDING';
+              const rejected = item.status === 'REJECTED';
               return (
                 <div
-                  key={vType}
+                  key={item.key}
                   style={{
-                    padding: '8px 12px',
+                    padding: '8px 10px',
                     borderRadius: '10px',
-                    border: `1px solid ${verified ? '#6EE7B7' : '#CBD5E1'}`,
-                    backgroundColor: verified ? '#ECFDF5' : '#F8FAFC',
-                    fontSize: '12.5px',
+                    border: `1px solid ${
+                      verified
+                        ? '#6EE7B7'
+                        : pending
+                          ? '#FCD34D'
+                          : rejected
+                            ? '#FCA5A5'
+                            : '#CBD5E1'
+                    }`,
+                    backgroundColor: verified
+                      ? '#ECFDF5'
+                      : pending
+                        ? '#FFFBEB'
+                        : rejected
+                          ? '#FEF2F2'
+                          : '#F8FAFC',
+                    fontSize: '12px',
                   }}
                 >
-                  <strong style={{ color: verified ? '#047857' : '#334155', display: 'block' }}>
-                    {vType.replace('_', ' ')}: {record?.status ?? 'UNVERIFIED'}
+                  <strong
+                    style={{
+                      color: verified
+                        ? '#047857'
+                        : pending
+                          ? '#B45309'
+                          : rejected
+                            ? '#B91C1C'
+                            : '#334155',
+                      display: 'block',
+                    }}
+                  >
+                    {item.label}: {item.status}
                   </strong>
-                  {'maskedTarget' in (record ?? {}) &&
-                    (record as VerificationRecordDto).maskedTarget && (
-                      <span style={{ color: '#64748B', fontSize: '11.5px' }}>
-                        {(record as VerificationRecordDto).maskedTarget}
-                      </span>
-                    )}
+                  {item.sub && (
+                    <span
+                      style={{
+                        color: '#64748B',
+                        fontSize: '11px',
+                        display: 'block',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {item.sub}
+                    </span>
+                  )}
                 </div>
               );
             })}
           </div>
 
+          {/* 1. Phone Verification / Link */}
+          <div
+            style={{
+              backgroundColor: isPhoneVerified ? '#ECFDF5' : '#F8FAFC',
+              border: `1px solid ${isPhoneVerified ? '#6EE7B7' : '#E2E8F0'}`,
+              borderRadius: '12px',
+              padding: '13px 14px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '8px',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+              <strong style={{ fontSize: '13.5px', color: isPhoneVerified ? '#065F46' : '#0F172A' }}>
+                1. Phone Verification / Link
+              </strong>
+              <span
+                style={{
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  color: isPhoneVerified ? '#047857' : '#64748B',
+                }}
+              >
+                {isPhoneVerified ? '✓ VERIFIED' : 'REQUIRED FOR DEALERS & OFFERS'}
+              </span>
+            </div>
+
+            {isPhoneVerified ? (
+              <div style={{ fontSize: '12.5px', color: '#065F46', fontWeight: 600 }}>
+                Phone verified{profile?.phoneMasked ? ` (${profile.phoneMasked})` : ''}. Your verified phone badge is active.
+              </div>
+            ) : !phoneChallenge ? (
+              <form
+                onSubmit={(e) => void handleRequestPhoneOtp(e)}
+                style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}
+              >
+                <input
+                  type="tel"
+                  required
+                  value={phoneInput}
+                  onChange={(e) => setPhoneInput(e.target.value)}
+                  placeholder="+919876543210"
+                  style={{
+                    flex: 1,
+                    minWidth: '170px',
+                    padding: '8px 11px',
+                    borderRadius: '8px',
+                    border: '1px solid #CBD5E1',
+                    fontSize: '13.5px',
+                  }}
+                />
+                <button
+                  type="submit"
+                  disabled={verifyingPhone}
+                  style={{
+                    padding: '8px 14px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    backgroundColor: '#7459D9',
+                    color: '#FFFFFF',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    cursor: verifyingPhone ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  {verifyingPhone ? 'Sending…' : 'Send Phone OTP'}
+                </button>
+              </form>
+            ) : (
+              <form
+                onSubmit={(e) => void handleVerifyPhoneOtp(e)}
+                style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}
+              >
+                <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#5B3FC0' }}>
+                  Enter 6-digit SMS OTP sent to {phoneChallenge.maskedPhone}
+                </div>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    required
+                    value={phoneOtpCode}
+                    onChange={(e) => setPhoneOtpCode(e.target.value.replace(/\D/g, ''))}
+                    placeholder="123456"
+                    style={{
+                      width: '130px',
+                      padding: '8px 11px',
+                      borderRadius: '8px',
+                      border: '1px solid #C4B5FD',
+                      fontSize: '15px',
+                      fontWeight: 700,
+                      letterSpacing: '0.15em',
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    disabled={verifyingPhone || phoneOtpCode.length !== 6}
+                    style={{
+                      padding: '8px 14px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      backgroundColor: '#7459D9',
+                      color: '#FFFFFF',
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      cursor: verifyingPhone ? 'not-allowed' : 'pointer',
+                    }}
+                  >
+                    {verifyingPhone ? 'Verifying…' : 'Verify Phone'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPhoneChallenge(null)}
+                    style={{
+                      padding: '8px 11px',
+                      borderRadius: '8px',
+                      border: '1px solid #CBD5E1',
+                      backgroundColor: '#FFFFFF',
+                      fontSize: '12.5px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Change Number
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+
+          {/* 2. Email OTP Verification */}
           {!isEmailVerified ? (
             !emailChallenge ? (
               <form
@@ -1295,13 +1792,13 @@ export default function AccountDashboardPage() {
                   flexDirection: 'column',
                   gap: '10px',
                   backgroundColor: '#F8FAFC',
-                  padding: '14px',
+                  padding: '13px 14px',
                   borderRadius: '12px',
                   border: '1px solid #E2E8F0',
                 }}
               >
-                <div style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
-                  Verify Email via 6-Digit OTP
+                <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#0F172A' }}>
+                  2. Verify Email via 6-Digit OTP
                 </div>
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   <input
@@ -1345,13 +1842,13 @@ export default function AccountDashboardPage() {
                   flexDirection: 'column',
                   gap: '10px',
                   backgroundColor: '#F3EFFF',
-                  padding: '14px',
+                  padding: '13px 14px',
                   borderRadius: '12px',
                   border: '1px solid #C4B5FD',
                 }}
               >
                 <div style={{ fontSize: '13px', fontWeight: 700, color: '#5B3FC0' }}>
-                  Enter 6-digit code sent to {emailChallenge.maskedEmail}
+                  2. Enter 6-digit code sent to {emailChallenge.maskedEmail}
                 </div>
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   <input
@@ -1411,19 +1908,477 @@ export default function AccountDashboardPage() {
             <div
               style={{
                 padding: '12px 14px',
-                borderRadius: '10px',
+                borderRadius: '12px',
                 backgroundColor: '#ECFDF5',
                 border: '1px solid #6EE7B7',
                 color: '#065F46',
-                fontSize: '13px',
+                fontSize: '12.5px',
                 fontWeight: 600,
               }}
             >
-              Your email badge is verified and displayed on your public seller cards.
+              <strong>2. Email Verified:</strong> Your email badge is verified and displayed on your public seller cards.
             </div>
           )}
+
+          {/* 3. Govt ID / DigiLocker KYC */}
+          <div
+            style={{
+              backgroundColor:
+                resolvedGovtIdStatus === 'VERIFIED'
+                  ? '#ECFDF5'
+                  : resolvedGovtIdStatus === 'PENDING'
+                    ? '#FFFBEB'
+                    : resolvedGovtIdStatus === 'REJECTED'
+                      ? '#FEF2F2'
+                      : '#F8FAFC',
+              border: `1px solid ${
+                resolvedGovtIdStatus === 'VERIFIED'
+                  ? '#6EE7B7'
+                  : resolvedGovtIdStatus === 'PENDING'
+                    ? '#FCD34D'
+                    : resolvedGovtIdStatus === 'REJECTED'
+                      ? '#FCA5A5'
+                      : '#E2E8F0'
+              }`,
+              borderRadius: '12px',
+              padding: '13px 14px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '8px',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <strong style={{ fontSize: '13.5px', color: '#0F172A' }}>
+                3. Govt ID / DigiLocker KYC
+              </strong>
+              <span
+                style={{
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  color:
+                    resolvedGovtIdStatus === 'VERIFIED'
+                      ? '#047857'
+                      : resolvedGovtIdStatus === 'PENDING'
+                        ? '#B45309'
+                        : resolvedGovtIdStatus === 'REJECTED'
+                          ? '#B91C1C'
+                          : '#64748B',
+                }}
+              >
+                {resolvedGovtIdStatus === 'VERIFIED'
+                  ? '✓ VERIFIED (+20 TRUST)'
+                  : resolvedGovtIdStatus}
+              </span>
+            </div>
+
+            {resolvedGovtIdStatus === 'VERIFIED' ? (
+              <div style={{ fontSize: '12.5px', color: '#065F46', fontWeight: 600 }}>
+                Tokenized KYC verified
+                {govtIdStatus?.maskedTarget ? ` (${govtIdStatus.maskedTarget})` : ''}. Zero raw Aadhaar or PAN data is ever stored.
+              </div>
+            ) : (
+              <>
+                {resolvedGovtIdStatus === 'PENDING' && (
+                  <div style={{ fontSize: '12.5px', color: '#92400E', fontWeight: 600 }}>
+                    {govtIdStatus?.providerSessionUrl ? (
+                      <>
+                        DigiLocker KYC session is pending completion.{' '}
+                        <a
+                          href={govtIdStatus.providerSessionUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ color: '#B45309', fontWeight: 800 }}
+                        >
+                          Continue in DigiLocker ↗
+                        </a>
+                      </>
+                    ) : (
+                      'Submitted for manual KYC review. We will notify you once verification is complete.'
+                    )}
+                  </div>
+                )}
+
+                {resolvedGovtIdStatus === 'REJECTED' && (
+                  <div style={{ fontSize: '12.5px', color: '#991B1B', fontWeight: 600 }}>
+                    Verification rejected
+                    {govtIdStatus?.rejectedReason
+                      ? `: ${govtIdStatus.rejectedReason}`
+                      : '. Please retry verification below.'}
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                  <select
+                    aria-label="Government ID document type"
+                    value={govtIdDocType}
+                    onChange={(e) => setGovtIdDocType(e.target.value as GovtIdDocumentType)}
+                    disabled={initiatingGovtId}
+                    style={{
+                      padding: '8px 10px',
+                      borderRadius: '8px',
+                      border: '1px solid #CBD5E1',
+                      backgroundColor: '#FFFFFF',
+                      fontSize: '12.5px',
+                      fontWeight: 600,
+                    }}
+                  >
+                    <option value="DIGILOCKER">DigiLocker (Recommended)</option>
+                    <option value="DRIVING_LICENSE">Driving License</option>
+                    <option value="PASSPORT">Passport</option>
+                  </select>
+                  <button
+                    type="button"
+                    disabled={initiatingGovtId}
+                    onClick={() => void handleInitGovtIdKyc()}
+                    style={{
+                      padding: '8px 14px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      backgroundColor: '#0F172A',
+                      color: '#FFFFFF',
+                      fontSize: '12.5px',
+                      fontWeight: 800,
+                      cursor: initiatingGovtId ? 'not-allowed' : 'pointer',
+                    }}
+                  >
+                    {initiatingGovtId
+                      ? 'Connecting…'
+                      : resolvedGovtIdStatus === 'REJECTED'
+                        ? 'Retry DigiLocker / Govt ID'
+                        : 'Verify with DigiLocker / Govt ID'}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* 4. Dealer GST / RERA Verification */}
+          <div
+            style={{
+              backgroundColor:
+                resolvedDealerStatus === 'VERIFIED'
+                  ? '#ECFDF5'
+                  : resolvedDealerStatus === 'PENDING'
+                    ? '#FFFBEB'
+                    : resolvedDealerStatus === 'REJECTED'
+                      ? '#FEF2F2'
+                      : '#F8FAFC',
+              border: `1px solid ${
+                resolvedDealerStatus === 'VERIFIED'
+                  ? '#6EE7B7'
+                  : resolvedDealerStatus === 'PENDING'
+                    ? '#FCD34D'
+                    : resolvedDealerStatus === 'REJECTED'
+                      ? '#FCA5A5'
+                      : '#E2E8F0'
+              }`,
+              borderRadius: '12px',
+              padding: '13px 14px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '9px',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <strong style={{ fontSize: '13.5px', color: '#0F172A' }}>
+                4. Dealer GST / RERA Verification
+              </strong>
+              <span
+                style={{
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  color:
+                    resolvedDealerStatus === 'VERIFIED'
+                      ? '#047857'
+                      : resolvedDealerStatus === 'PENDING'
+                        ? '#B45309'
+                        : resolvedDealerStatus === 'REJECTED'
+                          ? '#B91C1C'
+                          : '#64748B',
+                }}
+              >
+                {resolvedDealerStatus === 'VERIFIED'
+                  ? '✓ VERIFIED BROKER / DEALER'
+                  : resolvedDealerStatus}
+              </span>
+            </div>
+
+            {resolvedDealerStatus === 'VERIFIED' ? (
+              <div style={{ fontSize: '12.5px', color: '#065F46', fontWeight: 600 }}>
+                Verified Dealer: <strong>{dealerStatus?.businessName ?? 'Registered Business'}</strong>
+                {dealerStatus?.maskedTarget ? ` · ${dealerStatus.maskedTarget}` : ''}
+                {dealerStatus?.reraNumber ? ` · RERA: ${dealerStatus.reraNumber}` : ''}.
+              </div>
+            ) : (
+              <>
+                {resolvedDealerStatus === 'PENDING' && !showDealerResubmitForm && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: '8px',
+                    }}
+                  >
+                    <div style={{ fontSize: '12.5px', color: '#92400E', fontWeight: 600 }}>
+                      Submitted for review: <strong>{dealerStatus?.businessName ?? 'Dealer Application'}</strong>
+                      {dealerStatus?.maskedTarget ? ` (${dealerStatus.maskedTarget})` : ''}.
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowDealerResubmitForm(true)}
+                      style={{
+                        padding: '5px 10px',
+                        borderRadius: '7px',
+                        border: '1px solid #F59E0B',
+                        backgroundColor: '#FFFFFF',
+                        color: '#92400E',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Update / Resubmit
+                    </button>
+                  </div>
+                )}
+
+                {resolvedDealerStatus === 'REJECTED' && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: '8px',
+                    }}
+                  >
+                    <div style={{ fontSize: '12.5px', color: '#991B1B', fontWeight: 600 }}>
+                      Dealer verification rejected
+                      {dealerStatus?.rejectedReason
+                        ? `: ${dealerStatus.rejectedReason}`
+                        : '. Please verify your GSTIN/RERA details and resubmit.'}
+                    </div>
+                    {!showDealerResubmitForm && (
+                      <button
+                        type="button"
+                        onClick={() => setShowDealerResubmitForm(true)}
+                        style={{
+                          padding: '6px 12px',
+                          borderRadius: '8px',
+                          border: 'none',
+                          backgroundColor: '#B91C1C',
+                          color: '#FFFFFF',
+                          fontSize: '12px',
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Resubmit Credentials
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {(resolvedDealerStatus === 'UNVERIFIED' || showDealerResubmitForm) && (
+                  <form
+                    onSubmit={(e) => void handleSubmitDealerVerification(e)}
+                    style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}
+                  >
+                    {!isPhoneVerified && (
+                      <div style={{ fontSize: '11.5px', color: '#B45309', fontWeight: 600 }}>
+                        Note: Verify your phone number above first before submitting dealer credentials.
+                      </div>
+                    )}
+                    <input
+                      type="text"
+                      required
+                      minLength={2}
+                      maxLength={120}
+                      value={dealerBusinessName}
+                      onChange={(e) => setDealerBusinessName(e.target.value)}
+                      placeholder="Business / Agency Name (e.g. Malabar Estates Pvt Ltd)"
+                      style={{
+                        padding: '8px 11px',
+                        borderRadius: '8px',
+                        border: '1px solid #CBD5E1',
+                        fontSize: '13px',
+                      }}
+                    />
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                        gap: '8px',
+                      }}
+                    >
+                      <input
+                        type="text"
+                        maxLength={15}
+                        value={dealerGstin}
+                        onChange={(e) => setDealerGstin(e.target.value.toUpperCase())}
+                        placeholder="15-char GSTIN (optional)"
+                        style={{
+                          padding: '8px 11px',
+                          borderRadius: '8px',
+                          border: '1px solid #CBD5E1',
+                          fontSize: '13px',
+                        }}
+                      />
+                      <input
+                        type="text"
+                        maxLength={60}
+                        value={dealerReraNumber}
+                        onChange={(e) => setDealerReraNumber(e.target.value)}
+                        placeholder="RERA Reg ID (optional)"
+                        style={{
+                          padding: '8px 11px',
+                          borderRadius: '8px',
+                          border: '1px solid #CBD5E1',
+                          fontSize: '13px',
+                        }}
+                      />
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                      <button
+                        type="submit"
+                        disabled={submittingDealer || !isPhoneVerified}
+                        style={{
+                          padding: '8px 14px',
+                          borderRadius: '8px',
+                          border: 'none',
+                          backgroundColor:
+                            submittingDealer || !isPhoneVerified ? '#94A3B8' : '#047857',
+                          color: '#FFFFFF',
+                          fontSize: '12.5px',
+                          fontWeight: 800,
+                          cursor:
+                            submittingDealer || !isPhoneVerified ? 'not-allowed' : 'pointer',
+                        }}
+                      >
+                        {submittingDealer
+                          ? 'Submitting…'
+                          : resolvedDealerStatus === 'REJECTED'
+                            ? 'Resubmit GST / RERA'
+                            : 'Submit Dealer GST / RERA'}
+                      </button>
+                      {showDealerResubmitForm && (
+                        <button
+                          type="button"
+                          onClick={() => setShowDealerResubmitForm(false)}
+                          style={{
+                            padding: '8px 11px',
+                            borderRadius: '8px',
+                            border: '1px solid #CBD5E1',
+                            backgroundColor: '#FFFFFF',
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Cancel
+                        </button>
+                      )}
+                    </div>
+                  </form>
+                )}
+              </>
+            )}
+          </div>
         </section>
       </div>
+
+      {/* Sleek Broker Pro Workspace CTA Banner */}
+      <section
+        aria-labelledby="broker-pro-cta-heading"
+        style={{
+          background: 'linear-gradient(135deg, #1E1B4B 0%, #312E81 50%, #0F766E 100%)',
+          color: '#F8FAFC',
+          borderRadius: '16px',
+          padding: '22px 26px',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '18px',
+          boxShadow: '0 8px 24px rgba(15, 23, 42, 0.14)',
+        }}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxWidth: '680px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <span
+              style={{
+                padding: '3px 10px',
+                borderRadius: '999px',
+                backgroundColor: 'rgba(251, 191, 36, 0.22)',
+                border: '1px solid rgba(252, 211, 77, 0.6)',
+                color: '#FDE68A',
+                fontSize: '11px',
+                fontWeight: 900,
+                letterSpacing: '0.04em',
+              }}
+            >
+              ★ 60-DAY FREE FOUNDING OFFER
+            </span>
+            <span style={{ fontSize: '12px', color: '#A7F3D0', fontWeight: 700 }}>
+              Verified Broker &amp; Dealer Privileges
+            </span>
+          </div>
+          <h2
+            id="broker-pro-cta-heading"
+            style={{ margin: 0, fontSize: '21px', fontWeight: 900 }}
+          >
+            Scale Faster with Sell-Ox Broker Pro Workspace
+          </h2>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '2px' }}>
+            {[
+              '200 Active Listings',
+              'Bulk CSV / AI Upload',
+              'Lead CRM',
+              'Market Heatmap',
+              '60-Day Free Founding Offer',
+            ].map((perk) => (
+              <span
+                key={perk}
+                style={{
+                  padding: '4px 10px',
+                  borderRadius: '999px',
+                  backgroundColor: 'rgba(255, 255, 255, 0.12)',
+                  border: '1px solid rgba(255, 255, 255, 0.22)',
+                  color: '#F8FAFC',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                }}
+              >
+                ✓ {perk}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <a
+          href="/broker"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '12px 20px',
+            borderRadius: '11px',
+            backgroundColor: '#F59E0B',
+            color: '#0F172A',
+            fontSize: '14.5px',
+            fontWeight: 900,
+            textDecoration: 'none',
+            whiteSpace: 'nowrap',
+            boxShadow: '0 4px 14px rgba(245, 158, 11, 0.35)',
+          }}
+        >
+          Open Broker Pro Workspace ↗
+        </a>
+      </section>
 
       {/* Seller Funnel Analytics */}
       <section

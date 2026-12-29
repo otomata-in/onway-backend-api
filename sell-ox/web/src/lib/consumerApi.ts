@@ -1,5 +1,24 @@
 import { ssrHeaders } from './ssrHeaders';
-import type { ModeKey } from '@sellox/contracts';
+import type {
+  BatchCreateListingDraftsResponse,
+  GovtIdDocumentType,
+  GovtIdVerificationStatusDto,
+  HeatmapMetric,
+  HeatmapResponse,
+  ListingType,
+  MarkNotificationsReadResponse,
+  ModeKey,
+  NotificationDto,
+  NotificationType,
+  PriceEstimateResponse,
+  PriceTrendGranularity,
+  PriceTrendResponse,
+  SellerAnalyticsWindow,
+  SellerFunnelAnalyticsDto,
+  UnreadCountDto,
+  VerificationRecordDto,
+  VerificationStatus,
+} from '@sellox/contracts';
 
 // ============================================================================
 // Shared Browser & SSR Consumer `/v1/*` Client + Session Vault (`@sellox/web`)
@@ -391,5 +410,357 @@ export async function apiFetch<T = unknown>(
     return (parsed as { data: T }).data;
   }
   return parsed as T;
+}
+
+// ============================================================================
+// Typed Browser Helpers — Notifications, Verification, Broker Pro & Market Intel
+// ============================================================================
+
+export interface FetchNotificationsParams {
+  readonly unreadOnly?: boolean;
+  readonly limit?: number;
+  readonly cursor?: string;
+  readonly type?: NotificationType;
+}
+
+export interface MarkNotificationsReadParams {
+  readonly all?: boolean;
+  readonly notificationIds?: readonly string[];
+}
+
+export interface DeleteNotificationResponse {
+  readonly deleted: boolean;
+  readonly id: string;
+  readonly unreadCount: number;
+}
+
+export interface PhoneLinkOtpResponse {
+  readonly challengeId: string;
+  readonly maskedPhone?: string;
+  readonly expiresAt: string;
+  readonly retryAfterSec?: number;
+  readonly devOtp?: string;
+}
+
+export interface DealerVerificationStatusDto {
+  readonly id: string | null;
+  readonly type: 'DEALER_GST';
+  readonly status: VerificationStatus | null;
+  readonly maskedTarget: string | null;
+  readonly rejectedReason: string | null;
+  readonly verifiedAt: string | null;
+  readonly businessName: string | null;
+  readonly reraNumber: string | null;
+}
+
+export interface SubmitDealerVerificationBody {
+  readonly businessName: string;
+  readonly gstin?: string;
+  readonly reraNumber?: string;
+  readonly documentMediaId?: string;
+}
+
+export interface LeadItemDto {
+  readonly id: string;
+  readonly conversationId?: string;
+  readonly listingId?: string;
+  readonly listingTitle?: string;
+  readonly buyerId?: string;
+  readonly buyerName?: string;
+  readonly stage: string;
+  readonly offerAmountInr?: number | null;
+  readonly lastMessagePreview?: string | null;
+  readonly unreadCount?: number;
+  readonly updatedAt: string;
+  readonly createdAt?: string;
+}
+
+export interface FetchMyLeadsParams {
+  readonly stage?: string;
+  readonly limit?: number;
+  readonly cursor?: string;
+}
+
+export interface MyLeadsResponse {
+  readonly items?: readonly LeadItemDto[];
+  readonly leads?: readonly LeadItemDto[];
+  readonly counts?: Readonly<Record<string, number>>;
+  readonly total?: number;
+}
+
+export type BulkListingActionType =
+  | 'PUBLISH'
+  | 'PAUSE'
+  | 'RENEW'
+  | 'MARK_SOLD'
+  | 'ARCHIVE'
+  | 'DELETE'
+  | 'ADJUST_PRICE';
+
+export interface BulkListingActionBody {
+  readonly listingIds: readonly string[];
+  readonly action: BulkListingActionType | string;
+  readonly percentDelta?: number;
+}
+
+export interface BulkListingActionResponse {
+  readonly action: string;
+  readonly processedCount: number;
+  readonly succeededIds?: readonly string[];
+  readonly failed?: readonly { readonly listingId: string; readonly reason: string }[];
+}
+
+export interface FetchSellerAnalyticsParams {
+  readonly window?: SellerAnalyticsWindow;
+  readonly mode?: ModeKey;
+  readonly listingId?: string;
+}
+
+export interface FetchAreaHeatmapParams {
+  readonly bbox: string;
+  readonly mode?: ModeKey;
+  readonly modeKey?: ModeKey;
+  readonly categoryKey?: string;
+  readonly listingType?: ListingType;
+  readonly metric?: HeatmapMetric;
+  readonly resolution?: number;
+}
+
+export interface PriceEstimateParams {
+  readonly modeKey?: ModeKey;
+  readonly mode?: ModeKey;
+  readonly categoryKey: string;
+  readonly listingType?: ListingType;
+  readonly askingPriceInr?: number;
+  readonly lat?: number;
+  readonly lng?: number;
+  readonly point?: { readonly lat: number; readonly lng: number };
+  readonly localityId?: string;
+  readonly district?: string;
+  readonly radiusKm?: number;
+  readonly windowDays?: number;
+  readonly areaSqft?: number;
+  readonly areaCent?: number;
+  readonly areaAcre?: number;
+  readonly odometerKm?: number;
+}
+
+export interface PriceTrendParams {
+  readonly categoryKey: string;
+  readonly listingType?: ListingType;
+  readonly district?: string;
+  readonly localityId?: string;
+  readonly months?: number;
+  readonly granularity?: PriceTrendGranularity;
+}
+
+export async function fetchUnreadNotificationCount(): Promise<UnreadCountDto> {
+  return apiFetch<UnreadCountDto>('/v1/notifications/unread-count', {
+    method: 'GET',
+  });
+}
+
+export async function fetchNotifications(
+  params: FetchNotificationsParams = {},
+): Promise<NotificationDto[]> {
+  return apiFetch<NotificationDto[]>('/v1/notifications', {
+    method: 'GET',
+    query: {
+      unreadOnly: params.unreadOnly,
+      limit: params.limit,
+      cursor: params.cursor,
+      type: params.type,
+    },
+  });
+}
+
+export async function markNotificationsRead(
+  body: MarkNotificationsReadParams,
+): Promise<MarkNotificationsReadResponse> {
+  return apiFetch<MarkNotificationsReadResponse>('/v1/notifications/read', {
+    method: 'POST',
+    body: {
+      ...(body.all !== undefined ? { all: body.all } : {}),
+      ...(body.notificationIds !== undefined
+        ? { notificationIds: [...body.notificationIds] }
+        : {}),
+    },
+  });
+}
+
+export async function deleteNotification(
+  id: string,
+): Promise<DeleteNotificationResponse> {
+  return apiFetch<DeleteNotificationResponse>(
+    `/v1/notifications/${encodeURIComponent(id)}`,
+    {
+      method: 'DELETE',
+    },
+  );
+}
+
+export async function requestPhoneLinkOtp(
+  phone: string,
+): Promise<PhoneLinkOtpResponse> {
+  return apiFetch<PhoneLinkOtpResponse>('/v1/verification/phone/request', {
+    method: 'POST',
+    body: { phone },
+  });
+}
+
+export async function verifyPhoneLinkOtp(
+  challengeId: string,
+  otp: string,
+): Promise<VerificationRecordDto> {
+  return apiFetch<VerificationRecordDto>('/v1/verification/phone/verify', {
+    method: 'POST',
+    body: { challengeId, otp },
+  });
+}
+
+export async function fetchGovtIdStatus(): Promise<GovtIdVerificationStatusDto | null> {
+  return apiFetch<GovtIdVerificationStatusDto | null>(
+    '/v1/verification/govt-id/status',
+    { method: 'GET' },
+  );
+}
+
+export async function initGovtIdKyc(body: {
+  readonly documentType: GovtIdDocumentType;
+  readonly redirectReturnUrl: string;
+  readonly consentGranted?: true;
+}): Promise<GovtIdVerificationStatusDto> {
+  return apiFetch<GovtIdVerificationStatusDto>('/v1/verification/govt-id/init', {
+    method: 'POST',
+    body: {
+      documentType: body.documentType,
+      redirectReturnUrl: body.redirectReturnUrl,
+      consentGranted: body.consentGranted ?? true,
+    },
+  });
+}
+
+export async function fetchDealerStatus(): Promise<DealerVerificationStatusDto> {
+  return apiFetch<DealerVerificationStatusDto>('/v1/verification/dealer/status', {
+    method: 'GET',
+  });
+}
+
+export async function submitDealerVerification(
+  body: SubmitDealerVerificationBody,
+): Promise<DealerVerificationStatusDto> {
+  return apiFetch<DealerVerificationStatusDto>('/v1/verification/dealer/submit', {
+    method: 'POST',
+    body: {
+      businessName: body.businessName,
+      ...(body.gstin ? { gstin: body.gstin } : {}),
+      ...(body.reraNumber ? { reraNumber: body.reraNumber } : {}),
+      ...(body.documentMediaId ? { documentMediaId: body.documentMediaId } : {}),
+    },
+  });
+}
+
+export async function fetchMyLeads(
+  params: FetchMyLeadsParams = {},
+): Promise<MyLeadsResponse | LeadItemDto[]> {
+  return apiFetch<MyLeadsResponse | LeadItemDto[]>('/v1/me/leads', {
+    method: 'GET',
+    query: {
+      stage: params.stage,
+      limit: params.limit,
+      cursor: params.cursor,
+    },
+  });
+}
+
+export async function bulkListingAction(
+  body: BulkListingActionBody,
+): Promise<BulkListingActionResponse> {
+  return apiFetch<BulkListingActionResponse>('/v1/listings/bulk-action', {
+    method: 'POST',
+    body: {
+      listingIds: [...body.listingIds],
+      action: body.action,
+      ...(body.percentDelta !== undefined ? { percentDelta: body.percentDelta } : {}),
+    },
+  });
+}
+
+export async function batchCreateListingDrafts(
+  items: readonly Record<string, unknown>[],
+): Promise<BatchCreateListingDraftsResponse> {
+  return apiFetch<BatchCreateListingDraftsResponse>('/v1/listings/batch-draft', {
+    method: 'POST',
+    body: { items: [...items] },
+  });
+}
+
+export async function fetchSellerAnalytics(
+  params: FetchSellerAnalyticsParams = {},
+): Promise<SellerFunnelAnalyticsDto> {
+  return apiFetch<SellerFunnelAnalyticsDto>('/v1/me/analytics', {
+    method: 'GET',
+    query: {
+      window: params.window,
+      mode: params.mode,
+      listingId: params.listingId,
+    },
+  });
+}
+
+export async function fetchAreaHeatmap(
+  params: FetchAreaHeatmapParams,
+): Promise<HeatmapResponse> {
+  return apiFetch<HeatmapResponse>('/v1/map/heatmap', {
+    method: 'GET',
+    query: {
+      bbox: params.bbox,
+      modeKey: params.modeKey ?? params.mode,
+      categoryKey: params.categoryKey,
+      listingType: params.listingType,
+      metric: params.metric,
+      resolution: params.resolution,
+    },
+  });
+}
+
+export async function fetchPriceEstimate(
+  body: PriceEstimateParams,
+): Promise<PriceEstimateResponse> {
+  return apiFetch<PriceEstimateResponse>('/v1/intel/price-estimate', {
+    method: 'GET',
+    query: {
+      modeKey: body.modeKey ?? body.mode,
+      categoryKey: body.categoryKey,
+      listingType: body.listingType,
+      askingPriceInr: body.askingPriceInr,
+      lat: body.lat ?? body.point?.lat,
+      lng: body.lng ?? body.point?.lng,
+      localityId: body.localityId,
+      district: body.district,
+      radiusKm: body.radiusKm,
+      windowDays: body.windowDays,
+      areaSqft: body.areaSqft,
+      areaCent: body.areaCent,
+      areaAcre: body.areaAcre,
+      odometerKm: body.odometerKm,
+    },
+  });
+}
+
+export async function fetchPriceTrend(
+  params: PriceTrendParams,
+): Promise<PriceTrendResponse> {
+  return apiFetch<PriceTrendResponse>('/v1/intel/price-trend', {
+    method: 'GET',
+    query: {
+      categoryKey: params.categoryKey,
+      listingType: params.listingType,
+      district: params.district,
+      localityId: params.localityId,
+      months: params.months,
+      granularity: params.granularity,
+    },
+  });
 }
 

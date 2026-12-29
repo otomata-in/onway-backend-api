@@ -3,12 +3,15 @@
 import {
   ENGLISH_ONLY_MESSAGE,
   MAX_IMAGE_UPLOAD_BYTES,
+  MAX_PRIVACY_OFFSET_METERS,
+  MAX_REAL_ESTATE_OFFSET_METERS,
   classifyCategoryPricingKind,
   containsNonEnglishScript,
   findNonEnglishAttributeFields,
   evaluateVisibleWhen,
   formatExactUnitInr,
   formatReadableUnitInr,
+  geoDistanceMeters,
   normalizeAreaUnitLabels,
   normalizeLotUnitLabels,
   resolveListingUnitPricing,
@@ -198,6 +201,216 @@ const HYPERLOCAL_PRESETS: readonly CityLocalityPreset[] = [
 
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_PHOTOS = 15;
+const OSM_TILE_SIZE = 256;
+
+type ExternalVideoPlatform = 'youtube' | 'instagram' | 'facebook';
+
+interface ParsedExternalVideo {
+  readonly valid: boolean;
+  readonly normalized: string | null;
+  readonly platform: ExternalVideoPlatform | null;
+  readonly platformLabel: string | null;
+  readonly youtubeVideoId: string | null;
+  readonly error: string | null;
+}
+
+function parseExternalVideoLink(raw: string): ParsedExternalVideo {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return {
+      valid: true,
+      normalized: null,
+      platform: null,
+      platformLabel: null,
+      youtubeVideoId: null,
+      error: null,
+    };
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return {
+      valid: false,
+      normalized: null,
+      platform: null,
+      platformLabel: null,
+      youtubeVideoId: null,
+      error: 'Enter a valid https:// URL from YouTube, Instagram Reels, or Facebook Video.',
+    };
+  }
+
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    return {
+      valid: false,
+      normalized: null,
+      platform: null,
+      platformLabel: null,
+      youtubeVideoId: null,
+      error: 'Video link must start with https:// or http://.',
+    };
+  }
+
+  const host = parsed.hostname.toLowerCase().replace(/^www\./, '').replace(/^m\./, '');
+  const pathname = parsed.pathname;
+
+  // YouTube (watch, shorts, live, embed, youtu.be) — any video length allowed
+  if (
+    host === 'youtube.com' ||
+    host === 'youtu.be' ||
+    host === 'youtube-nocookie.com'
+  ) {
+    let videoId: string | null = null;
+    if (host === 'youtu.be') {
+      const seg = pathname.split('/').filter(Boolean)[0];
+      if (seg && /^[A-Za-z0-9_-]{6,20}$/.test(seg)) {
+        videoId = seg;
+      }
+    } else {
+      const vParam = parsed.searchParams.get('v');
+      if (vParam && /^[A-Za-z0-9_-]{6,20}$/.test(vParam)) {
+        videoId = vParam;
+      } else {
+        const match = pathname.match(/^\/(?:shorts|embed|live|v)\/([A-Za-z0-9_-]{6,20})/);
+        if (match?.[1]) {
+          videoId = match[1];
+        }
+      }
+    }
+
+    if (videoId) {
+      return {
+        valid: true,
+        normalized: trimmed,
+        platform: 'youtube',
+        platformLabel: 'YouTube Video',
+        youtubeVideoId: videoId,
+        error: null,
+      };
+    }
+    return {
+      valid: false,
+      normalized: null,
+      platform: null,
+      platformLabel: null,
+      youtubeVideoId: null,
+      error: 'Paste a direct YouTube watch, Shorts, or youtu.be video link.',
+    };
+  }
+
+  // Instagram Reels / Video posts
+  if (host === 'instagram.com' || host === 'instagr.am') {
+    if (/^\/(?:reel|reels|p|tv)\/[A-Za-z0-9_-]+/i.test(pathname)) {
+      return {
+        valid: true,
+        normalized: trimmed,
+        platform: 'instagram',
+        platformLabel: 'Instagram Reels',
+        youtubeVideoId: null,
+        error: null,
+      };
+    }
+    return {
+      valid: false,
+      normalized: null,
+      platform: null,
+      platformLabel: null,
+      youtubeVideoId: null,
+      error: 'Paste a direct Instagram Reels or post link (instagram.com/reel/...).',
+    };
+  }
+
+  // Facebook Video / Reels / fb.watch
+  if (host === 'facebook.com' || host === 'fb.watch' || host === 'web.facebook.com') {
+    const isFbVideo =
+      host === 'fb.watch' ||
+      /^\/(?:watch|reel|videos|share\/v|share\/r)/i.test(pathname) ||
+      /\/videos\//i.test(pathname) ||
+      parsed.searchParams.has('v');
+    if (isFbVideo) {
+      return {
+        valid: true,
+        normalized: trimmed,
+        platform: 'facebook',
+        platformLabel: 'Facebook Video',
+        youtubeVideoId: null,
+        error: null,
+      };
+    }
+    return {
+      valid: false,
+      normalized: null,
+      platform: null,
+      platformLabel: null,
+      youtubeVideoId: null,
+      error: 'Paste a direct Facebook Video, Reel, or fb.watch link.',
+    };
+  }
+
+  return {
+    valid: false,
+    normalized: null,
+    platform: null,
+    platformLabel: null,
+    youtubeVideoId: null,
+    error: 'Supported video platforms: YouTube, Instagram Reels, and Facebook Video.',
+  };
+}
+
+function lngToWorldX(lng: number, zoom: number): number {
+  return ((lng + 180) / 360) * OSM_TILE_SIZE * Math.pow(2, zoom);
+}
+
+function latToWorldY(lat: number, zoom: number): number {
+  const clamped = Math.max(-85.05112878, Math.min(85.05112878, lat));
+  const rad = (clamped * Math.PI) / 180;
+  const merc = Math.log(Math.tan(Math.PI / 4 + rad / 2));
+  return ((1 - merc / Math.PI) / 2) * OSM_TILE_SIZE * Math.pow(2, zoom);
+}
+
+function worldXToLng(worldX: number, zoom: number): number {
+  return (worldX / (OSM_TILE_SIZE * Math.pow(2, zoom))) * 360 - 180;
+}
+
+function worldYToLat(worldY: number, zoom: number): number {
+  const n = Math.PI - (2 * Math.PI * worldY) / (OSM_TILE_SIZE * Math.pow(2, zoom));
+  return (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+}
+
+function metersPerPixelAtLat(lat: number, zoom: number): number {
+  return (156543.03392 * Math.cos((lat * Math.PI) / 180)) / Math.pow(2, zoom);
+}
+
+function clampPointWithinMeters(
+  anchor: GeoPoint,
+  target: GeoPoint,
+  maxMeters: number,
+): { readonly point: GeoPoint; readonly clamped: boolean; readonly distanceM: number } {
+  const dist = geoDistanceMeters(anchor, target);
+  if (maxMeters <= 0) {
+    return { point: anchor, clamped: dist > 1, distanceM: 0 };
+  }
+  if (dist <= maxMeters) {
+    return { point: target, clamped: false, distanceM: Math.round(dist) };
+  }
+  const ratio = (maxMeters * 0.992) / dist;
+  const clampedPt: GeoPoint = {
+    lat: Number((anchor.lat + (target.lat - anchor.lat) * ratio).toFixed(6)),
+    lng: Number((anchor.lng + (target.lng - anchor.lng) * ratio).toFixed(6)),
+  };
+  return {
+    point: clampedPt,
+    clamped: true,
+    distanceM: Math.round(geoDistanceMeters(anchor, clampedPt)),
+  };
+}
+
+interface PendingAiModeConflict {
+  readonly detectedMode: ConcreteModeKey;
+  readonly detectedCategoryKey: string;
+  readonly suggestion: NonNullable<AiDraftJobDto['suggestion']>;
+}
 
 interface UploadedPhotoItem {
   readonly localId: string;
@@ -658,14 +871,17 @@ export default function SellWizardPage() {
   const [draftPublicCode, setDraftPublicCode] = useState<string | null>(null);
   const draftPromiseRef = useRef<Promise<string> | null>(null);
 
-  // Step 2: Photos & AI Draft Auto-Fill
+  // Step 2: Photos, External Video Link & AI Draft Auto-Fill
   const [photos, setPhotos] = useState<readonly UploadedPhotoItem[]>([]);
+  const [externalVideoUrl, setExternalVideoUrl] = useState<string>('');
   const [aiJob, setAiJob] = useState<AiDraftJobDto | null>(null);
   const [aiPolling, setAiPolling] = useState<boolean>(false);
   const [aiUserNote, setAiUserNote] = useState<string>('');
   const [aiSuggestedFields, setAiSuggestedFields] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
+  const [pendingAiModeConflict, setPendingAiModeConflict] =
+    useState<PendingAiModeConflict | null>(null);
 
   // Step 3: Category Schema & Dynamic Attributes
   const [categorySchema, setCategorySchema] = useState<CategorySchemaDto | null>(null);
@@ -694,10 +910,17 @@ export default function SellWizardPage() {
     lat: defaultPreset.lat,
     lng: defaultPreset.lng,
   });
+  const [anchorLocation, setAnchorLocation] = useState<GeoPoint>({
+    lat: defaultPreset.lat,
+    lng: defaultPreset.lng,
+  });
   const [mapCenter, setMapCenter] = useState<GeoPoint>({
     lat: defaultPreset.lat,
     lng: defaultPreset.lng,
   });
+  const [mapZoom, setMapZoom] = useState<number>(17);
+  const [privacyRadiusM, setPrivacyRadiusM] = useState<number>(1000);
+  const [pinClampNotice, setPinClampNotice] = useState<string | null>(null);
   const [canvasTool, setCanvasTool] = useState<'PIN' | 'POLYGON'>('PIN');
   const [boundaryVertices, setBoundaryVertices] = useState<readonly GeoPoint[]>([]);
   const [locationPrecision, setLocationPrecision] =
@@ -724,6 +947,7 @@ export default function SellWizardPage() {
             lng: Number(pos.coords.longitude.toFixed(6)),
           };
           setPinPoint(pt);
+          setAnchorLocation(pt);
           setMapCenter(pt);
           setSelectedPresetId('');
           setSelectedLocalityLabel(
@@ -839,6 +1063,13 @@ export default function SellWizardPage() {
     if (!isRealEstate) {
       setCanvasTool('PIN');
       setBoundaryVertices([]);
+      setMapZoom(privacyRadiusM >= 3000 ? 12 : privacyRadiusM >= 1000 ? 14 : 16);
+    } else {
+      setMapZoom(17);
+      setPinClampNotice(null);
+      if (geoDistanceMeters(anchorLocation, pinPoint) > MAX_REAL_ESTATE_OFFSET_METERS) {
+        setPinPoint(anchorLocation);
+      }
     }
   }, [isRealEstate, isFreeMode]);
 
@@ -939,6 +1170,17 @@ export default function SellWizardPage() {
 
     const promise = (async () => {
       const effectiveType: ListingType = isFreeMode ? 'GIVEAWAY' : listingType;
+      const effectivePrivacyRadiusM = isRealEstate
+        ? locationPrecision === 'EXACT'
+          ? 0
+          : 400
+        : privacyRadiusM;
+      const effectiveAnchor = isRealEstate ? pinPoint : anchorLocation;
+      const parsedVideo = parseExternalVideoLink(externalVideoUrl);
+      const draftAttrs: Record<string, unknown> = {};
+      if (parsedVideo.valid && parsedVideo.normalized) {
+        draftAttrs.external_video_url = parsedVideo.normalized;
+      }
       const created = await apiFetch<
         ListingDetailDto | { id: string; publicCode: string }
       >('/v1/listings', {
@@ -952,8 +1194,10 @@ export default function SellWizardPage() {
           negotiable: effectiveType === 'GIVEAWAY' ? false : negotiable,
           openToExchange,
           condition: isRealEstate ? null : condition,
-          attributes: {},
+          attributes: draftAttrs,
           location: pinPoint,
+          anchorLocation: effectiveAnchor,
+          privacyRadiusM: effectivePrivacyRadiusM,
           locationPrecision,
           ...(selectedLocalityId ? { localityId: selectedLocalityId } : {}),
         },
@@ -981,6 +1225,9 @@ export default function SellWizardPage() {
     isRealEstate,
     condition,
     pinPoint,
+    anchorLocation,
+    privacyRadiusM,
+    externalVideoUrl,
     locationPrecision,
     selectedLocalityId,
   ]);
@@ -1229,6 +1476,18 @@ export default function SellWizardPage() {
 
       if (current.status === 'SUCCEEDED' && current.suggestion) {
         const sug = current.suggestion;
+        const suggestedCategoryKey =
+          (sug as { suggestedCategoryKey?: string }).suggestedCategoryKey ??
+          sug.categoryKey;
+        const derivedModeFromCat = suggestedCategoryKey?.split('.')[0];
+        const detectedModeRaw =
+          sug.modeKey && sug.modeKey !== 'all' ? sug.modeKey : derivedModeFromCat;
+        const detectedMode = CONCRETE_MODES_ORDER.includes(
+          detectedModeRaw as ConcreteModeKey,
+        )
+          ? (detectedModeRaw as ConcreteModeKey)
+          : null;
+
         const nextBadges = new Set<string>(aiSuggestedFields);
 
         if (sug.title?.en) {
@@ -1239,12 +1498,30 @@ export default function SellWizardPage() {
           setDescription(sug.description.en.slice(0, 4000));
           nextBadges.add('description');
         }
+
+        const hasModeConflict =
+          Boolean(detectedMode) &&
+          detectedMode !== selectedMode &&
+          !isFreeMode;
+
+        if (hasModeConflict && detectedMode && suggestedCategoryKey) {
+          // Hold mode/category/spec changes until seller confirms Switch Mode vs Keep Current
+          setPendingAiModeConflict({
+            detectedMode,
+            detectedCategoryKey: suggestedCategoryKey,
+            suggestion: sug,
+          });
+          setAiSuggestedFields(nextBadges);
+          return;
+        }
+
+        setPendingAiModeConflict(null);
         if (!isRealEstate && sug.condition) {
           setCondition(sug.condition);
           nextBadges.add('condition');
         }
         if (!isFreeMode && sug.suggestedPriceInr !== null && sug.suggestedPriceInr > 0) {
-          const targetCat = sug.categoryKey ?? selectedCategoryKey;
+          const targetCat = suggestedCategoryKey ?? selectedCategoryKey;
           const targetType = sug.listingType ?? listingType;
           if (classifyCategoryPricingKind(targetCat, targetType) === 'PRIMARY_UNIT') {
             setPricingBasis('TOTAL');
@@ -1255,16 +1532,8 @@ export default function SellWizardPage() {
         if (!isFreeMode && sug.listingType) {
           setListingType(sug.listingType);
         }
-        if (
-          sug.modeKey &&
-          sug.modeKey !== 'all' &&
-          sug.modeKey !== 'free' &&
-          !isFreeMode
-        ) {
-          setSelectedMode(sug.modeKey);
-        }
-        if (sug.categoryKey && !isFreeMode) {
-          setSelectedCategoryKey(sug.categoryKey);
+        if (suggestedCategoryKey && !isFreeMode) {
+          setSelectedCategoryKey(suggestedCategoryKey);
         }
         if (sug.attributes && typeof sug.attributes === 'object') {
           const merged: Record<string, unknown> = { ...attributes };
@@ -1287,6 +1556,76 @@ export default function SellWizardPage() {
     } finally {
       setAiPolling(false);
     }
+  };
+
+  const handleConfirmSwitchAiMode = () => {
+    if (!pendingAiModeConflict) return;
+    const { detectedMode, detectedCategoryKey, suggestion: sug } =
+      pendingAiModeConflict;
+    const nextBadges = new Set<string>(aiSuggestedFields);
+    const targetIsRealEstate =
+      detectedMode === 'real_estate' ||
+      detectedCategoryKey.startsWith('real_estate.');
+    const targetIsFree = detectedMode === 'free';
+
+    setSelectedMode(detectedMode);
+    setSelectedCategoryKey(detectedCategoryKey);
+    if (!targetIsRealEstate && sug.condition) {
+      setCondition(sug.condition);
+      nextBadges.add('condition');
+    } else if (targetIsRealEstate) {
+      setCondition(null);
+    }
+    if (
+      !targetIsFree &&
+      sug.suggestedPriceInr !== null &&
+      sug.suggestedPriceInr > 0
+    ) {
+      const targetType = sug.listingType ?? listingType;
+      if (
+        classifyCategoryPricingKind(detectedCategoryKey, targetType) ===
+        'PRIMARY_UNIT'
+      ) {
+        setPricingBasis('TOTAL');
+      }
+      setPriceInrInput(String(sug.suggestedPriceInr));
+      nextBadges.add('priceInr');
+    }
+    if (!targetIsFree && sug.listingType) {
+      setListingType(sug.listingType);
+    }
+    const merged: Record<string, unknown> = {};
+    const parsedVideo = parseExternalVideoLink(externalVideoUrl);
+    if (parsedVideo.valid && parsedVideo.normalized) {
+      merged.external_video_url = parsedVideo.normalized;
+    }
+    if (sug.attributes && typeof sug.attributes === 'object') {
+      for (const [k, v] of Object.entries(sug.attributes)) {
+        if (v !== undefined && v !== null) {
+          merged[k] = v;
+          nextBadges.add(`attr:${k}`);
+        }
+      }
+    }
+    setAttributes(merged);
+    setAiSuggestedFields(nextBadges);
+    setPendingAiModeConflict(null);
+  };
+
+  const handleKeepCurrentMode = () => {
+    if (!pendingAiModeConflict) return;
+    const sug = pendingAiModeConflict.suggestion;
+    const nextBadges = new Set<string>(aiSuggestedFields);
+    if (!isFreeMode && sug.suggestedPriceInr !== null && sug.suggestedPriceInr > 0) {
+      setPriceInrInput(String(sug.suggestedPriceInr));
+      nextBadges.add('priceInr');
+    }
+    if (!isRealEstate && sug.condition) {
+      setCondition(sug.condition);
+      nextBadges.add('condition');
+    }
+    setAiSuggestedFields(nextBadges);
+    setPendingAiModeConflict(null);
   };
 
   const setAttributeValue = (key: string, value: unknown) => {
@@ -1401,21 +1740,57 @@ export default function SellWizardPage() {
     return true;
   };
 
-  // Interactive Location & Plot Boundary Canvas (~480m x 320m local metric window around mapCenter)
+  // Interactive OSM Tile Map & Plot Boundary Canvas (Web Mercator EPSG:3857)
   const CANVAS_WIDTH = 560;
   const CANVAS_HEIGHT = 340;
-  const HALF_SPAN_DEG = 0.0022; // ~245m half-span (~490m full span)
+
+  const mapProjection = useMemo(() => {
+    const centerWorldX = lngToWorldX(mapCenter.lng, mapZoom);
+    const centerWorldY = latToWorldY(mapCenter.lat, mapZoom);
+    const originWorldX = centerWorldX - CANVAS_WIDTH / 2;
+    const originWorldY = centerWorldY - CANVAS_HEIGHT / 2;
+    const maxTileIndex = Math.pow(2, mapZoom);
+
+    const minTileX = Math.floor(originWorldX / OSM_TILE_SIZE);
+    const maxTileX = Math.floor((originWorldX + CANVAS_WIDTH) / OSM_TILE_SIZE);
+    const minTileY = Math.floor(originWorldY / OSM_TILE_SIZE);
+    const maxTileY = Math.floor((originWorldY + CANVAS_HEIGHT) / OSM_TILE_SIZE);
+
+    const tiles: Array<{
+      readonly key: string;
+      readonly url: string;
+      readonly x: number;
+      readonly y: number;
+    }> = [];
+
+    for (let tx = minTileX; tx <= maxTileX; tx += 1) {
+      for (let ty = minTileY; ty <= maxTileY; ty += 1) {
+        if (ty < 0 || ty >= maxTileIndex) continue;
+        const wrappedTx = ((tx % maxTileIndex) + maxTileIndex) % maxTileIndex;
+        tiles.push({
+          key: `${mapZoom}-${tx}-${ty}`,
+          url: `https://tile.openstreetmap.org/${mapZoom}/${wrappedTx}/${ty}.png`,
+          x: tx * OSM_TILE_SIZE - originWorldX,
+          y: ty * OSM_TILE_SIZE - originWorldY,
+        });
+      }
+    }
+
+    return {
+      originWorldX,
+      originWorldY,
+      tiles,
+      metersPerPx: metersPerPixelAtLat(mapCenter.lat, mapZoom),
+    };
+  }, [mapCenter.lat, mapCenter.lng, mapZoom]);
 
   const geoToCanvas = useCallback(
     (pt: GeoPoint): { readonly x: number; readonly y: number } => {
-      const normX = (pt.lng - (mapCenter.lng - HALF_SPAN_DEG)) / (2 * HALF_SPAN_DEG);
-      const normY = (mapCenter.lat + HALF_SPAN_DEG - pt.lat) / (2 * HALF_SPAN_DEG);
-      return {
-        x: Math.max(0, Math.min(CANVAS_WIDTH, normX * CANVAS_WIDTH)),
-        y: Math.max(0, Math.min(CANVAS_HEIGHT, normY * CANVAS_HEIGHT)),
-      };
+      const x = lngToWorldX(pt.lng, mapZoom) - mapProjection.originWorldX;
+      const y = latToWorldY(pt.lat, mapZoom) - mapProjection.originWorldY;
+      return { x, y };
     },
-    [mapCenter],
+    [mapZoom, mapProjection.originWorldX, mapProjection.originWorldY],
   );
 
   const handleCanvasClick = (e: MouseEvent<SVGSVGElement>) => {
@@ -1424,19 +1799,39 @@ export default function SellWizardPage() {
     const relX = (e.clientX - rect.left) / rect.width;
     const relY = (e.clientY - rect.top) / rect.height;
 
-    const clickedLng = Number(
-      (mapCenter.lng - HALF_SPAN_DEG + relX * 2 * HALF_SPAN_DEG).toFixed(6),
-    );
-    const clickedLat = Number(
-      (mapCenter.lat + HALF_SPAN_DEG - relY * 2 * HALF_SPAN_DEG).toFixed(6),
-    );
+    const worldX = mapProjection.originWorldX + relX * CANVAS_WIDTH;
+    const worldY = mapProjection.originWorldY + relY * CANVAS_HEIGHT;
+    const clickedLng = Number(worldXToLng(worldX, mapZoom).toFixed(6));
+    const clickedLat = Number(worldYToLat(worldY, mapZoom).toFixed(6));
+    const clickedPt: GeoPoint = { lat: clickedLat, lng: clickedLng };
 
     if (canvasTool === 'POLYGON' && isRealEstate) {
       if (boundaryVertices.length >= 60) return;
-      setBoundaryVertices((prev) => [...prev, { lat: clickedLat, lng: clickedLng }]);
-    } else {
-      setPinPoint({ lat: clickedLat, lng: clickedLng });
+      setBoundaryVertices((prev) => [...prev, clickedPt]);
+      return;
     }
+
+    if (!isRealEstate) {
+      if (privacyRadiusM === 0) {
+        setPinPoint(clickedPt);
+        setAnchorLocation(clickedPt);
+        setPinClampNotice(null);
+      } else {
+        const maxRadius = Math.min(privacyRadiusM, MAX_PRIVACY_OFFSET_METERS);
+        const res = clampPointWithinMeters(anchorLocation, clickedPt, maxRadius);
+        setPinPoint(res.point);
+        setPinClampNotice(
+          res.clamped
+            ? `Pin clamped to within ${maxRadius >= 1000 ? `${maxRadius / 1000} km` : `${maxRadius}m`} of your anchor location.`
+            : null,
+        );
+      }
+      return;
+    }
+
+    setPinPoint(clickedPt);
+    setAnchorLocation(clickedPt);
+    setPinClampNotice(null);
   };
 
   const closedPlotPolygon = useMemo(
@@ -1596,7 +1991,9 @@ export default function SellWizardPage() {
     setSelectedLocalityLabel(`${preset.locality}, ${preset.city}`);
     const pt = { lat: preset.lat, lng: preset.lng };
     setPinPoint(pt);
+    setAnchorLocation(pt);
     setMapCenter(pt);
+    setPinClampNotice(null);
     setBoundaryVertices([]);
   };
 
@@ -1605,7 +2002,9 @@ export default function SellWizardPage() {
     setSelectedPresetId('');
     setSelectedLocalityLabel(`${loc.name}, ${loc.district}`);
     setPinPoint(loc.center);
+    setAnchorLocation(loc.center);
     setMapCenter(loc.center);
+    setPinClampNotice(null);
     setBoundaryVertices([]);
     setLocalitySearchQuery('');
     setLocalityResults([]);
@@ -1623,7 +2022,9 @@ export default function SellWizardPage() {
           lng: Number(pos.coords.longitude.toFixed(6)),
         };
         setPinPoint(pt);
+        setAnchorLocation(pt);
         setMapCenter(pt);
+        setPinClampNotice(null);
         setSelectedPresetId('');
         setSelectedLocalityLabel('Current GPS Coordinates');
       },
@@ -1647,6 +2048,14 @@ export default function SellWizardPage() {
       setStep(2);
       return;
     }
+    const parsedVideo = parseExternalVideoLink(externalVideoUrl);
+    if (!parsedVideo.valid) {
+      setErrorMessage(
+        parsedVideo.error ?? 'Please fix the external video link in Step 2 before publishing.',
+      );
+      setStep(2);
+      return;
+    }
     if (isRealEstate && boundaryVertices.length > 0 && boundaryVertices.length < 3) {
       setErrorMessage(
         'A Real Estate plot boundary requires at least 3 distinct vertices (or clear the boundary).',
@@ -1654,21 +2063,49 @@ export default function SellWizardPage() {
       return;
     }
 
-    const sanitizedAttrs = categorySchema
-      ? validateListingAttributesAgainstSchema(
-          attributes,
-          categorySchema,
-          effectiveListingType,
-          {
-            priceInr: parsedPriceInr,
-            condition: isRealEstate ? null : condition,
-          },
-        ).sanitizedAttributes
+    const sanitizedAttrs: Record<string, unknown> = categorySchema
+      ? {
+          ...validateListingAttributesAgainstSchema(
+            attributes,
+            categorySchema,
+            effectiveListingType,
+            {
+              priceInr: parsedPriceInr,
+              condition: isRealEstate ? null : condition,
+            },
+          ).sanitizedAttributes,
+        }
       : { ...attributes };
+
+    if (parsedVideo.normalized) {
+      sanitizedAttrs.external_video_url = parsedVideo.normalized;
+    } else {
+      delete sanitizedAttrs.external_video_url;
+    }
 
     const finalPriceInr = effectiveListingType === 'GIVEAWAY' ? 0 : parsedPriceInr;
     const finalCondition = isRealEstate ? null : condition;
     const finalBoundary = isRealEstate ? closedPlotPolygon : null;
+    const finalPrivacyRadiusM = isRealEstate
+      ? locationPrecision === 'EXACT'
+        ? 0
+        : 400
+      : privacyRadiusM;
+    const finalAnchorLocation = isRealEstate ? pinPoint : anchorLocation;
+    const finalLocation = isRealEstate
+      ? pinPoint
+      : finalPrivacyRadiusM === 0
+        ? finalAnchorLocation
+        : clampPointWithinMeters(
+            finalAnchorLocation,
+            pinPoint,
+            Math.min(finalPrivacyRadiusM, MAX_PRIVACY_OFFSET_METERS),
+          ).point;
+    const finalLocationPrecision: LocationPrecision = isRealEstate
+      ? locationPrecision
+      : finalPrivacyRadiusM === 0
+        ? 'EXACT'
+        : 'APPROXIMATE';
 
     setPublishing(true);
     try {
@@ -1689,8 +2126,10 @@ export default function SellWizardPage() {
             openToExchange,
             condition: finalCondition,
             attributes: sanitizedAttrs,
-            location: pinPoint,
-            locationPrecision,
+            location: finalLocation,
+            anchorLocation: finalAnchorLocation,
+            privacyRadiusM: finalPrivacyRadiusM,
+            locationPrecision: finalLocationPrecision,
             boundary: finalBoundary,
             ...(selectedLocalityId ? { localityId: selectedLocalityId } : {}),
           },
@@ -1711,8 +2150,10 @@ export default function SellWizardPage() {
             openToExchange,
             condition: finalCondition,
             attributes: sanitizedAttrs,
-            location: pinPoint,
-            locationPrecision,
+            location: finalLocation,
+            anchorLocation: finalAnchorLocation,
+            privacyRadiusM: finalPrivacyRadiusM,
+            locationPrecision: finalLocationPrecision,
             boundary: finalBoundary,
             ...(selectedLocalityId ? { localityId: selectedLocalityId } : {}),
           },
@@ -2127,10 +2568,10 @@ export default function SellWizardPage() {
           Sign in to list on Sell-Ox
         </h1>
         <p style={{ margin: '0 0 22px', fontSize: '15px', color: '#475569' }}>
-          Post across 10 specialized modes — Real Estate (with interactive plot polygon
-          boundaries), Motors, Gadgets, Appliances, Furniture, Fashion, Hobbies, Pets,
-          Commercial, and Free Giveaways — with 1-click AI photo auto-fill and 250–600m
-          neighbourhood location fuzzing.
+          Post across 10 specialized modes — Real Estate (with interactive OSM map plot
+          polygon boundaries), Motors, Gadgets, Appliances, Furniture, Fashion, Hobbies,
+          Pets, Commercial, and Free Giveaways — with 1-click AI photo auto-fill and up to
+          3 km privacy location shift.
         </p>
         <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
           <Link
@@ -2191,6 +2632,15 @@ export default function SellWizardPage() {
 
   const currentModeCategories = categoriesByMode[selectedMode] ?? [];
   const pinCanvasCoords = geoToCanvas(pinPoint);
+  const anchorCanvasCoords = geoToCanvas(anchorLocation);
+  const parsedExternalVideo = useMemo(
+    () => parseExternalVideoLink(externalVideoUrl),
+    [externalVideoUrl],
+  );
+  const pinOffsetMeters = useMemo(
+    () => Math.round(geoDistanceMeters(anchorLocation, pinPoint)),
+    [anchorLocation, pinPoint],
+  );
 
   return (
     <div style={{ maxWidth: '980px', margin: '0 auto 40px' }}>
@@ -2671,6 +3121,124 @@ export default function SellWizardPage() {
             </div>
           )}
 
+          {/* Optional External Video Link (YouTube / Instagram Reels / Facebook Video) */}
+          <div
+            data-testid="external-video-link-card"
+            style={{
+              padding: '16px 18px',
+              borderRadius: '14px',
+              backgroundColor: '#F8FAFC',
+              border: '1px solid #CBD5E1',
+              marginBottom: '22px',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '8px',
+                marginBottom: '6px',
+              }}
+            >
+              <label
+                htmlFor="sell-external-video-url"
+                style={{ fontSize: '14px', fontWeight: 800, color: '#0F172A' }}
+              >
+                🎬 Video Link (YouTube / Instagram Reels / Facebook Video) — Optional
+              </label>
+              {parsedExternalVideo.valid && parsedExternalVideo.platformLabel && (
+                <span
+                  data-testid="external-video-preview-badge"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    padding: '3px 10px',
+                    borderRadius: '999px',
+                    backgroundColor: '#ECFDF5',
+                    border: '1px solid #6EE7B7',
+                    color: '#065F46',
+                    fontSize: '11.5px',
+                    fontWeight: 700,
+                  }}
+                >
+                  ✓ {parsedExternalVideo.platformLabel} linked
+                </span>
+              )}
+            </div>
+            <div style={{ fontSize: '12.5px', color: '#475569', marginBottom: '10px' }}>
+              Paste a walkthrough or demo video URL of any length. Stored in{' '}
+              <code>external_video_url</code> and shown as a 16:9 Video Card on your listing.
+            </div>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <input
+                id="sell-external-video-url"
+                type="url"
+                placeholder="https://youtu.be/... or https://www.instagram.com/reel/... or https://fb.watch/..."
+                value={externalVideoUrl}
+                onChange={(e) => {
+                  const nextVal = e.target.value;
+                  setExternalVideoUrl(nextVal);
+                  const parsed = parseExternalVideoLink(nextVal);
+                  if (parsed.valid && parsed.normalized) {
+                    setAttributeValue('external_video_url', parsed.normalized);
+                  } else if (nextVal.trim() === '') {
+                    setAttributeValue('external_video_url', undefined);
+                  }
+                }}
+                style={{
+                  flex: '1 1 280px',
+                  boxSizing: 'border-box',
+                  padding: '10px 12px',
+                  borderRadius: '10px',
+                  border:
+                    !parsedExternalVideo.valid && externalVideoUrl.trim().length > 0
+                      ? '1.5px solid #DC2626'
+                      : '1px solid #94A3B8',
+                  backgroundColor: '#FFFFFF',
+                  fontSize: '13.5px',
+                  color: '#0F172A',
+                }}
+              />
+              {externalVideoUrl.trim().length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExternalVideoUrl('');
+                    setAttributeValue('external_video_url', undefined);
+                  }}
+                  style={{
+                    padding: '10px 14px',
+                    borderRadius: '10px',
+                    border: '1px solid #CBD5E1',
+                    backgroundColor: '#FFFFFF',
+                    color: '#475569',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            {!parsedExternalVideo.valid && parsedExternalVideo.error && (
+              <div
+                role="alert"
+                style={{
+                  marginTop: '6px',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  color: '#B91C1C',
+                }}
+              >
+                {parsedExternalVideo.error}
+              </div>
+            )}
+          </div>
+
           {/* AI Auto-Fill Card */}
           <div
             style={{
@@ -2741,6 +3309,70 @@ export default function SellWizardPage() {
               />
             </div>
 
+            {pendingAiModeConflict && (
+              <div
+                role="alert"
+                data-testid="ai-mode-conflict-banner"
+                style={{
+                  marginTop: '12px',
+                  padding: '12px 14px',
+                  borderRadius: '10px',
+                  backgroundColor: '#FFFBEB',
+                  border: '1.5px solid #F59E0B',
+                  color: '#78350F',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '10px',
+                }}
+              >
+                <div style={{ fontSize: '13px', fontWeight: 700 }}>
+                  ⚠️ AI detected a{' '}
+                  <strong>
+                    {MODE_THEMES[pendingAiModeConflict.detectedMode]?.label ??
+                      pendingAiModeConflict.detectedMode}
+                  </strong>{' '}
+                  item (<code>{pendingAiModeConflict.detectedCategoryKey}</code>). Switch mode or
+                  keep current ({activeTheme.label})?
+                </div>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={handleConfirmSwitchAiMode}
+                    style={{
+                      padding: '7px 14px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      backgroundColor: '#B45309',
+                      color: '#FFFFFF',
+                      fontSize: '12.5px',
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Switch Mode
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleKeepCurrentMode}
+                    style={{
+                      padding: '7px 14px',
+                      borderRadius: '8px',
+                      border: '1px solid #D97706',
+                      backgroundColor: '#FFFFFF',
+                      color: '#78350F',
+                      fontSize: '12.5px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Keep Current
+                  </button>
+                </div>
+              </div>
+            )}
+
             {aiJob && (
               <div
                 style={{
@@ -2792,7 +3424,16 @@ export default function SellWizardPage() {
             </button>
             <button
               type="button"
-              onClick={() => setStep(3)}
+              onClick={() => {
+                if (!parsedExternalVideo.valid) {
+                  setErrorMessage(
+                    parsedExternalVideo.error ?? 'Enter a valid external video link or clear it.',
+                  );
+                  return;
+                }
+                setErrorMessage(null);
+                setStep(3);
+              }}
               style={{
                 padding: '12px 22px',
                 borderRadius: '10px',
@@ -3811,7 +4452,9 @@ export default function SellWizardPage() {
                   const n = Number(e.target.value);
                   if (Number.isFinite(n) && n >= -90 && n <= 90) {
                     setPinPoint((prev) => ({ ...prev, lat: n }));
+                    setAnchorLocation((prev) => ({ ...prev, lat: n }));
                     setMapCenter((prev) => ({ ...prev, lat: n }));
+                    setPinClampNotice(null);
                   }
                 }}
                 style={{
@@ -3842,7 +4485,9 @@ export default function SellWizardPage() {
                   const n = Number(e.target.value);
                   if (Number.isFinite(n) && n >= -180 && n <= 180) {
                     setPinPoint((prev) => ({ ...prev, lng: n }));
+                    setAnchorLocation((prev) => ({ ...prev, lng: n }));
                     setMapCenter((prev) => ({ ...prev, lng: n }));
+                    setPinClampNotice(null);
                   }
                 }}
                 style={{
@@ -3933,182 +4578,277 @@ export default function SellWizardPage() {
                 )}
               </div>
 
-              {isRealEstate && (
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+                <button
+                  type="button"
+                  aria-label="Zoom out map"
+                  onClick={() => setMapZoom((z) => Math.max(11, z - 1))}
+                  style={{
+                    padding: '6px 10px',
+                    borderRadius: '6px',
+                    border: '1px solid #CBD5E1',
+                    backgroundColor: '#FFFFFF',
+                    color: '#0F172A',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  − Zoom
+                </button>
+                <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
+                  z{mapZoom}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Zoom in map"
+                  onClick={() => setMapZoom((z) => Math.min(18, z + 1))}
+                  style={{
+                    padding: '6px 10px',
+                    borderRadius: '6px',
+                    border: '1px solid #CBD5E1',
+                    backgroundColor: '#FFFFFF',
+                    color: '#0F172A',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  + Zoom
+                </button>
+
+                {!isRealEstate && pinOffsetMeters > 0 && (
                   <button
                     type="button"
                     onClick={() => {
-                      const d = 0.00035;
-                      setBoundaryVertices([
-                        { lat: Number((pinPoint.lat - d).toFixed(6)), lng: Number((pinPoint.lng - d).toFixed(6)) },
-                        { lat: Number((pinPoint.lat - d).toFixed(6)), lng: Number((pinPoint.lng + d).toFixed(6)) },
-                        { lat: Number((pinPoint.lat + d).toFixed(6)), lng: Number((pinPoint.lng + d).toFixed(6)) },
-                        { lat: Number((pinPoint.lat + d).toFixed(6)), lng: Number((pinPoint.lng - d).toFixed(6)) },
-                      ]);
+                      setPinPoint(anchorLocation);
+                      setPinClampNotice(null);
                     }}
                     style={{
                       padding: '6px 10px',
                       borderRadius: '6px',
-                      border: '1px solid #6EE7B7',
-                      backgroundColor: '#ECFDF5',
-                      color: '#065F46',
+                      border: '1px solid #C4B5FD',
+                      backgroundColor: '#F3EFFF',
+                      color: '#5B3FC0',
                       fontSize: '12px',
                       fontWeight: 600,
                       cursor: 'pointer',
                     }}
                   >
-                    Auto-Rect Around Pin
+                    Reset to Anchor
                   </button>
-                  <button
-                    type="button"
-                    disabled={boundaryVertices.length === 0}
-                    onClick={() => setBoundaryVertices((prev) => prev.slice(0, -1))}
-                    style={{
-                      padding: '6px 10px',
-                      borderRadius: '6px',
-                      border: '1px solid #CBD5E1',
-                      backgroundColor: '#FFFFFF',
-                      color: '#334155',
-                      fontSize: '12px',
-                      cursor: boundaryVertices.length === 0 ? 'not-allowed' : 'pointer',
-                    }}
-                  >
-                    Undo Vertex
-                  </button>
-                  <button
-                    type="button"
-                    disabled={boundaryVertices.length === 0}
-                    onClick={() => setBoundaryVertices([])}
-                    style={{
-                      padding: '6px 10px',
-                      borderRadius: '6px',
-                      border: '1px solid #FCA5A5',
-                      backgroundColor: '#FEF2F2',
-                      color: '#991B1B',
-                      fontSize: '12px',
-                      cursor: boundaryVertices.length === 0 ? 'not-allowed' : 'pointer',
-                    }}
-                  >
-                    Clear Boundary
-                  </button>
-                </div>
-              )}
+                )}
+
+                {isRealEstate && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const d = 0.00035;
+                        setBoundaryVertices([
+                          { lat: Number((pinPoint.lat - d).toFixed(6)), lng: Number((pinPoint.lng - d).toFixed(6)) },
+                          { lat: Number((pinPoint.lat - d).toFixed(6)), lng: Number((pinPoint.lng + d).toFixed(6)) },
+                          { lat: Number((pinPoint.lat + d).toFixed(6)), lng: Number((pinPoint.lng + d).toFixed(6)) },
+                          { lat: Number((pinPoint.lat + d).toFixed(6)), lng: Number((pinPoint.lng - d).toFixed(6)) },
+                        ]);
+                      }}
+                      style={{
+                        padding: '6px 10px',
+                        borderRadius: '6px',
+                        border: '1px solid #6EE7B7',
+                        backgroundColor: '#ECFDF5',
+                        color: '#065F46',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Auto-Rect Around Pin
+                    </button>
+                    <button
+                      type="button"
+                      disabled={boundaryVertices.length === 0}
+                      onClick={() => setBoundaryVertices((prev) => prev.slice(0, -1))}
+                      style={{
+                        padding: '6px 10px',
+                        borderRadius: '6px',
+                        border: '1px solid #CBD5E1',
+                        backgroundColor: '#FFFFFF',
+                        color: '#334155',
+                        fontSize: '12px',
+                        cursor: boundaryVertices.length === 0 ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      Undo Vertex
+                    </button>
+                    <button
+                      type="button"
+                      disabled={boundaryVertices.length === 0}
+                      onClick={() => setBoundaryVertices([])}
+                      style={{
+                        padding: '6px 10px',
+                        borderRadius: '6px',
+                        border: '1px solid #FCA5A5',
+                        backgroundColor: '#FEF2F2',
+                        color: '#991B1B',
+                        fontSize: '12px',
+                        cursor: boundaryVertices.length === 0 ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      Clear Boundary
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
 
-            <svg
-              role="application"
-              aria-label="Interactive hyperlocal pin and plot boundary canvas"
-              viewBox={`0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`}
-              onClick={handleCanvasClick}
-              style={{
-                width: '100%',
-                height: 'auto',
-                maxHeight: '340px',
-                borderRadius: '10px',
-                border: '1px solid #94A3B8',
-                backgroundColor: '#ECFEFF',
-                cursor: 'crosshair',
-                display: 'block',
-                userSelect: 'none',
-              }}
-            >
-              {/* Metric survey grid lines */}
-              {[1, 2, 3, 4, 5, 6, 7].map((idx) => (
-                <line
-                  key={`v-${idx}`}
-                  x1={(CANVAS_WIDTH / 8) * idx}
-                  y1={0}
-                  x2={(CANVAS_WIDTH / 8) * idx}
-                  y2={CANVAS_HEIGHT}
-                  stroke="#BAE6FD"
-                  strokeWidth={1}
-                />
-              ))}
-              {[1, 2, 3, 4].map((idx) => (
-                <line
-                  key={`h-${idx}`}
-                  x1={0}
-                  y1={(CANVAS_HEIGHT / 5) * idx}
-                  x2={CANVAS_WIDTH}
-                  y2={(CANVAS_HEIGHT / 5) * idx}
-                  stroke="#BAE6FD"
-                  strokeWidth={1}
-                />
-              ))}
+            <div style={{ position: 'relative' }}>
+              <svg
+                role="application"
+                aria-label="Interactive OpenStreetMap pin and plot boundary canvas"
+                viewBox={`0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`}
+                onClick={handleCanvasClick}
+                style={{
+                  width: '100%',
+                  height: 'auto',
+                  maxHeight: '360px',
+                  borderRadius: '10px',
+                  border: '1px solid #94A3B8',
+                  backgroundColor: '#E2E8F0',
+                  cursor: 'crosshair',
+                  display: 'block',
+                  userSelect: 'none',
+                }}
+              >
+                {/* Real OpenStreetMap slippy map tiles */}
+                {mapProjection.tiles.map((tile) => (
+                  <image
+                    key={tile.key}
+                    href={tile.url}
+                    x={tile.x}
+                    y={tile.y}
+                    width={OSM_TILE_SIZE}
+                    height={OSM_TILE_SIZE}
+                  />
+                ))}
 
-              {/* APPROXIMATE 250-600m privacy fuzz circle preview */}
-              {locationPrecision === 'APPROXIMATE' && (
+                {/* Privacy radius circle (3 km / 1 km for non-real-estate, <= 600m for real-estate APPROXIMATE) */}
+                {(!isRealEstate && privacyRadiusM > 0) ||
+                (isRealEstate && locationPrecision === 'APPROXIMATE') ? (
+                  <circle
+                    cx={isRealEstate ? pinCanvasCoords.x : anchorCanvasCoords.x}
+                    cy={isRealEstate ? pinCanvasCoords.y : anchorCanvasCoords.y}
+                    r={Math.max(
+                      18,
+                      Math.min(
+                        240,
+                        (isRealEstate ? 400 : privacyRadiusM) / mapProjection.metersPerPx,
+                      ),
+                    )}
+                    fill="rgba(116, 89, 217, 0.14)"
+                    stroke="#7459D9"
+                    strokeWidth={2}
+                    strokeDasharray="6 4"
+                  />
+                ) : null}
+
+                {/* Anchor marker when non-real-estate pin is shifted */}
+                {!isRealEstate && privacyRadiusM > 0 && (
+                  <g>
+                    <circle
+                      cx={anchorCanvasCoords.x}
+                      cy={anchorCanvasCoords.y}
+                      r={5}
+                      fill="#475569"
+                      stroke="#FFFFFF"
+                      strokeWidth={1.8}
+                    />
+                  </g>
+                )}
+
+                {/* Real Estate Plot Boundary Polygon */}
+                {isRealEstate && boundaryVertices.length >= 2 && (
+                  <polygon
+                    points={boundaryVertices
+                      .map((v) => {
+                        const c = geoToCanvas(v);
+                        return `${c.x},${c.y}`;
+                      })
+                      .join(' ')}
+                    fill="rgba(4, 120, 87, 0.26)"
+                    stroke="#047857"
+                    strokeWidth={2.8}
+                  />
+                )}
+
+                {isRealEstate &&
+                  boundaryVertices.map((v, idx) => {
+                    const c = geoToCanvas(v);
+                    return (
+                      <g key={`vertex-${idx}-${v.lat}-${v.lng}`}>
+                        <circle
+                          cx={c.x}
+                          cy={c.y}
+                          r={5.5}
+                          fill="#047857"
+                          stroke="#FFFFFF"
+                          strokeWidth={2}
+                        />
+                        <text
+                          x={c.x + 8}
+                          y={c.y - 6}
+                          fontSize="11"
+                          fontWeight="800"
+                          fill="#064E3B"
+                          stroke="#FFFFFF"
+                          strokeWidth={2.5}
+                          paintOrder="stroke"
+                        >
+                          V{idx + 1}
+                        </text>
+                      </g>
+                    );
+                  })}
+
+                {/* Active Pin Marker */}
                 <circle
                   cx={pinCanvasCoords.x}
                   cy={pinCanvasCoords.y}
-                  r={96}
-                  fill="rgba(30, 58, 138, 0.10)"
-                  stroke="#7459D9"
-                  strokeWidth={1.5}
-                  strokeDasharray="6 4"
-                />
-              )}
-
-              {/* Real Estate Plot Boundary Polygon */}
-              {isRealEstate && boundaryVertices.length >= 2 && (
-                <polygon
-                  points={boundaryVertices
-                    .map((v) => {
-                      const c = geoToCanvas(v);
-                      return `${c.x},${c.y}`;
-                    })
-                    .join(' ')}
-                  fill="rgba(4, 120, 87, 0.22)"
-                  stroke="#047857"
+                  r={8}
+                  fill={activeTheme.accent}
+                  stroke="#FFFFFF"
                   strokeWidth={2.5}
                 />
-              )}
-
-              {isRealEstate &&
-                boundaryVertices.map((v, idx) => {
-                  const c = geoToCanvas(v);
-                  return (
-                    <g key={`vertex-${idx}-${v.lat}-${v.lng}`}>
-                      <circle
-                        cx={c.x}
-                        cy={c.y}
-                        r={5.5}
-                        fill="#047857"
-                        stroke="#FFFFFF"
-                        strokeWidth={2}
-                      />
-                      <text
-                        x={c.x + 8}
-                        y={c.y - 6}
-                        fontSize="11"
-                        fontWeight="700"
-                        fill="#064E3B"
-                      >
-                        V{idx + 1}
-                      </text>
-                    </g>
-                  );
-                })}
-
-              {/* Exact Pin Marker */}
-              <circle
-                cx={pinCanvasCoords.x}
-                cy={pinCanvasCoords.y}
-                r={8}
-                fill={activeTheme.accent}
-                stroke="#FFFFFF"
-                strokeWidth={2.5}
-              />
-              <text
-                x={pinCanvasCoords.x + 12}
-                y={pinCanvasCoords.y + 4}
-                fontSize="12"
-                fontWeight="800"
-                fill="#0F172A"
+                <text
+                  x={pinCanvasCoords.x + 12}
+                  y={pinCanvasCoords.y + 4}
+                  fontSize="12"
+                  fontWeight="800"
+                  fill="#0F172A"
+                  stroke="#FFFFFF"
+                  strokeWidth={3}
+                  paintOrder="stroke"
+                >
+                  Pin ({pinPoint.lat.toFixed(4)}, {pinPoint.lng.toFixed(4)})
+                </text>
+              </svg>
+              <span
+                style={{
+                  position: 'absolute',
+                  right: '8px',
+                  bottom: '8px',
+                  padding: '2px 7px',
+                  borderRadius: '6px',
+                  backgroundColor: 'rgba(255, 255, 255, 0.88)',
+                  color: '#334155',
+                  fontSize: '10.5px',
+                  fontWeight: 600,
+                  pointerEvents: 'none',
+                }}
               >
-                Pin ({pinPoint.lat.toFixed(4)}, {pinPoint.lng.toFixed(4)})
-              </text>
-            </svg>
+                © OpenStreetMap contributors
+              </span>
+            </div>
 
             <div
               style={{
@@ -4123,8 +4863,10 @@ export default function SellWizardPage() {
             >
               <span>
                 {canvasTool === 'POLYGON' && isRealEstate
-                  ? 'Click 3+ corners on the canvas to trace a closed CCW GeoJSON Polygon around the plot.'
-                  : 'Click anywhere on the survey grid to place your listing pin (~500m local view).'}
+                  ? 'Click 3+ corners directly on the OpenStreetMap tiles to trace a closed CCW GeoJSON Polygon around your plot.'
+                  : !isRealEstate && privacyRadiusM > 0
+                    ? `Click anywhere within the dashed circle to shift your public pin (Offset: ${pinOffsetMeters}m / ${privacyRadiusM >= 1000 ? `${privacyRadiusM / 1000} km` : `${privacyRadiusM}m`}).`
+                    : 'Click anywhere on the map to place your exact listing pin.'}
               </span>
               {isRealEstate && closedPlotPolygon && (
                 <strong style={{ color: '#047857' }}>
@@ -4134,9 +4876,22 @@ export default function SellWizardPage() {
                 </strong>
               )}
             </div>
+            {pinClampNotice && (
+              <div
+                role="status"
+                style={{
+                  marginTop: '6px',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  color: '#5B3FC0',
+                }}
+              >
+                🛡️ {pinClampNotice}
+              </div>
+            )}
           </div>
 
-          {/* LocationPrecision Selector */}
+          {/* Location Privacy Selector */}
           <div style={{ marginBottom: '24px' }}>
             <div
               style={{
@@ -4146,64 +4901,157 @@ export default function SellWizardPage() {
                 marginBottom: '8px',
               }}
             >
-              Public Location Privacy Precision
+              {isRealEstate
+                ? 'Public Property Location Precision'
+                : 'Privacy Location Shift (Up to 3 km)'}
             </div>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-                gap: '12px',
-              }}
-            >
-              <button
-                type="button"
-                onClick={() => setLocationPrecision('APPROXIMATE')}
-                style={{
-                  padding: '14px',
-                  borderRadius: '12px',
-                  textAlign: 'left',
-                  border:
-                    locationPrecision === 'APPROXIMATE'
-                      ? '2px solid #7459D9'
-                      : '1px solid #CBD5E1',
-                  backgroundColor:
-                    locationPrecision === 'APPROXIMATE' ? '#F3EFFF' : '#FFFFFF',
-                  cursor: 'pointer',
-                }}
-              >
-                <div style={{ fontSize: '14px', fontWeight: 800, color: '#5B3FC0' }}>
-                  🛡️ APPROXIMATE (250–600m Neighbourhood Circle)
-                </div>
-                <div style={{ fontSize: '12.5px', color: '#334155', marginTop: '4px' }}>
-                  Recommended for homes &amp; personal items. Public buyers only see a
-                  deterministically fuzzed neighbourhood circle until you confirm a visit.
-                </div>
-              </button>
 
-              <button
-                type="button"
-                onClick={() => setLocationPrecision('EXACT')}
+            {isRealEstate ? (
+              <div
                 style={{
-                  padding: '14px',
-                  borderRadius: '12px',
-                  textAlign: 'left',
-                  border:
-                    locationPrecision === 'EXACT'
-                      ? '2px solid #047857'
-                      : '1px solid #CBD5E1',
-                  backgroundColor: locationPrecision === 'EXACT' ? '#ECFDF5' : '#FFFFFF',
-                  cursor: 'pointer',
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                  gap: '12px',
                 }}
               >
-                <div style={{ fontSize: '14px', fontWeight: 800, color: '#047857' }}>
-                  📍 EXACT (Plot Pin{isRealEstate ? ' & Polygon Boundary' : ''})
-                </div>
-                <div style={{ fontSize: '12.5px', color: '#334155', marginTop: '4px' }}>
-                  Best for land plots, commercial spaces, and storefronts where buyers inspect
-                  exact road frontage on the map.
-                </div>
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={() => setLocationPrecision('APPROXIMATE')}
+                  style={{
+                    padding: '14px',
+                    borderRadius: '12px',
+                    textAlign: 'left',
+                    border:
+                      locationPrecision === 'APPROXIMATE'
+                        ? '2px solid #7459D9'
+                        : '1px solid #CBD5E1',
+                    backgroundColor:
+                      locationPrecision === 'APPROXIMATE' ? '#F3EFFF' : '#FFFFFF',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <div style={{ fontSize: '14px', fontWeight: 800, color: '#5B3FC0' }}>
+                    🛡️ APPROXIMATE (≤ 600m Property Neighbourhood Circle)
+                  </div>
+                  <div style={{ fontSize: '12.5px', color: '#334155', marginTop: '4px' }}>
+                    Recommended for occupied homes. Public buyers only see a fuzzed
+                    neighbourhood circle until you confirm a visit.
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setLocationPrecision('EXACT')}
+                  style={{
+                    padding: '14px',
+                    borderRadius: '12px',
+                    textAlign: 'left',
+                    border:
+                      locationPrecision === 'EXACT'
+                        ? '2px solid #047857'
+                        : '1px solid #CBD5E1',
+                    backgroundColor: locationPrecision === 'EXACT' ? '#ECFDF5' : '#FFFFFF',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <div style={{ fontSize: '14px', fontWeight: 800, color: '#047857' }}>
+                    📍 EXACT (Plot Pin &amp; Polygon Boundary)
+                  </div>
+                  <div style={{ fontSize: '12.5px', color: '#334155', marginTop: '4px' }}>
+                    Best for land plots, commercial spaces, and storefronts where buyers inspect
+                    exact road frontage and plot boundaries on the map.
+                  </div>
+                </button>
+              </div>
+            ) : (
+              <div
+                data-testid="privacy-location-shift-selector"
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                  gap: '12px',
+                }}
+              >
+                {(
+                  [
+                    {
+                      radiusM: 0,
+                      precision: 'EXACT' as const,
+                      zoom: 16,
+                      title: '📍 Exact Location',
+                      subtitle: '0m shift — best for storefronts or public pickup points.',
+                      accent: '#047857',
+                      softBg: '#ECFDF5',
+                    },
+                    {
+                      radiusM: 1000,
+                      precision: 'APPROXIMATE' as const,
+                      zoom: 14,
+                      title: '🛡️ Within 1 km',
+                      subtitle: 'Shift pin up to 1 km from your anchor to protect home privacy.',
+                      accent: '#5B3FC0',
+                      softBg: '#F3EFFF',
+                    },
+                    {
+                      radiusM: 3000,
+                      precision: 'APPROXIMATE' as const,
+                      zoom: 12,
+                      title: '🛡️ Within 3 km',
+                      subtitle: 'Maximum privacy — shift pin up to 3 km within your locality.',
+                      accent: '#4338CA',
+                      softBg: '#EEF2FF',
+                    },
+                  ] as const
+                ).map((opt) => {
+                  const active = privacyRadiusM === opt.radiusM;
+                  return (
+                    <button
+                      key={opt.radiusM}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        setPrivacyRadiusM(opt.radiusM);
+                        setLocationPrecision(opt.precision);
+                        setMapZoom(opt.zoom);
+                        if (opt.radiusM === 0) {
+                          setPinPoint(anchorLocation);
+                          setPinClampNotice(null);
+                        } else {
+                          const clamped = clampPointWithinMeters(
+                            anchorLocation,
+                            pinPoint,
+                            opt.radiusM,
+                          );
+                          setPinPoint(clamped.point);
+                          setPinClampNotice(
+                            clamped.clamped
+                              ? `Pin adjusted to stay within ${opt.radiusM / 1000} km of your anchor.`
+                              : null,
+                          );
+                        }
+                      }}
+                      style={{
+                        padding: '14px',
+                        borderRadius: '12px',
+                        textAlign: 'left',
+                        border: active
+                          ? `2px solid ${opt.accent}`
+                          : '1px solid #CBD5E1',
+                        backgroundColor: active ? opt.softBg : '#FFFFFF',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <div style={{ fontSize: '14px', fontWeight: 800, color: opt.accent }}>
+                        {opt.title}
+                      </div>
+                      <div style={{ fontSize: '12.5px', color: '#334155', marginTop: '4px' }}>
+                        {opt.subtitle}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <div

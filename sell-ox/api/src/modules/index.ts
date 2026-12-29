@@ -65,6 +65,7 @@ import meBlocksRoutes from './me/blocks.js';
 import meBoostsRoutes from './me/boosts.js';
 import meDeleteAccountRoutes from './me/deleteAccount.js';
 import meExportRoutes from './me/export.js';
+import meLeadsRoutes from './me/leads.js';
 import meListingsRoutes from './me/listings.js';
 import meStatsRoutes from './me/stats.js';
 import mediaRoutes, { type MediaRoutesOptions } from './media/routes.js';
@@ -117,6 +118,7 @@ export const PHASE1_MODULE_NAMES = [
   'reports',
   'grievances',
   'me/listings',
+  'me/leads',
   'me/stats',
   'me/blocks',
   'me/export',
@@ -167,6 +169,7 @@ export async function registerPhase1Modules(
   await app.register(reportsRoutes, options.reports ?? {});
   await app.register(grievancesRoutes, options.grievances ?? {});
   await app.register(meListingsRoutes);
+  await app.register(meLeadsRoutes);
   await app.register(meStatsRoutes);
   await app.register(meBlocksRoutes);
   await app.register(meExportRoutes);
@@ -436,6 +439,7 @@ export {
   meBoostsRoutes,
   meDeleteAccountRoutes,
   meExportRoutes,
+  meLeadsRoutes,
   meListingsRoutes,
   meStatsRoutes,
   mediaRoutes,
