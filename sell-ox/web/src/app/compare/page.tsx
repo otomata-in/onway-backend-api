@@ -172,6 +172,79 @@ export interface CompareMatrixViewProps {
   readonly onClearAll?: () => void;
 }
 
+function resolveThumbnailUrl(
+  thumbnail: ListingDetailDto['thumbnail'] | undefined,
+): string | null {
+  return (
+    thumbnail?.variants?.thumb320 ??
+    thumbnail?.variants?.card720 ??
+    thumbnail?.variants?.full1440 ??
+    null
+  );
+}
+
+function CompareHeaderThumbnail({
+  title,
+  modeLabel,
+  thumbnailUrl,
+}: {
+  readonly title: string;
+  readonly modeLabel: string;
+  readonly thumbnailUrl: string | null;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  if (!thumbnailUrl || failed) {
+    return (
+      <div
+        aria-hidden="true"
+        style={{
+          width: '100%',
+          height: '112px',
+          borderRadius: '10px',
+          marginBottom: '10px',
+          backgroundColor: 'var(--sx-surface-elevated)',
+          border: '1px solid var(--sx-border-subtle)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          color: 'var(--sx-ink-muted)',
+          fontSize: '12px',
+          fontWeight: 700,
+        }}
+      >
+        {modeLabel}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      style={{
+        width: '100%',
+        height: '112px',
+        borderRadius: '10px',
+        marginBottom: '10px',
+        overflow: 'hidden',
+        backgroundColor: 'var(--sx-surface-elevated)',
+        border: '1px solid var(--sx-border-subtle)',
+      }}
+    >
+      <img
+        src={thumbnailUrl}
+        alt={title}
+        onError={() => setFailed(true)}
+        style={{
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          display: 'block',
+        }}
+      />
+    </div>
+  );
+}
+
 export function CompareMatrixView({
   data,
   onRemoveListing,
@@ -183,8 +256,8 @@ export function CompareMatrixView({
     <section
       aria-labelledby="compare-matrix-heading"
       style={{
-        backgroundColor: '#FFFFFF',
-        border: '1px solid #CBD5E1',
+        backgroundColor: 'var(--sx-surface)',
+        border: '1px solid var(--sx-border)',
         borderRadius: '16px',
         padding: '20px',
         overflowX: 'auto',
@@ -203,11 +276,11 @@ export function CompareMatrixView({
         <div>
           <h2
             id="compare-matrix-heading"
-            style={{ margin: 0, fontSize: '19px', fontWeight: 800 }}
+            style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}
           >
             Side-by-Side Comparison ({listings.length} Listings)
           </h2>
-          <p style={{ margin: '3px 0 0', fontSize: '13px', color: '#475569' }}>
+          <p style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-secondary)' }}>
             Zero seller PII or private addresses — comparing verified attributes,
             fair-price bands, and neighbourhood proximity.
           </p>
@@ -220,9 +293,9 @@ export function CompareMatrixView({
             style={{
               padding: '8px 14px',
               borderRadius: '8px',
-              border: '1px solid #FCA5A5',
-              backgroundColor: '#FEF2F2',
-              color: '#B91C1C',
+              border: '1px solid var(--sx-danger)',
+              backgroundColor: 'var(--sx-danger-soft)',
+              color: 'var(--sx-danger)',
               fontSize: '13px',
               fontWeight: 700,
               cursor: 'pointer',
@@ -239,6 +312,7 @@ export function CompareMatrixView({
           borderCollapse: 'collapse',
           minWidth: '640px',
           fontSize: '13.5px',
+          color: 'var(--sx-ink)',
         }}
       >
         <thead>
@@ -249,8 +323,8 @@ export function CompareMatrixView({
                 width: '190px',
                 textAlign: 'left',
                 padding: '12px',
-                borderBottom: '2px solid #CBD5E1',
-                color: '#475569',
+                borderBottom: '2px solid var(--sx-border)',
+                color: 'var(--sx-ink-secondary)',
                 fontSize: '12px',
                 textTransform: 'uppercase',
               }}
@@ -261,6 +335,7 @@ export function CompareMatrixView({
               const mTheme = MODE_THEMES[item.modeKey] ?? MODE_THEMES.all;
               const isLowest = priceComparison.lowestPriceId === item.id;
               const isBestValue = priceComparison.bestValueId === item.id;
+              const thumbUrl = resolveThumbnailUrl(item.thumbnail);
               return (
                 <th
                   key={item.id}
@@ -269,7 +344,7 @@ export function CompareMatrixView({
                     textAlign: 'left',
                     verticalAlign: 'top',
                     padding: '12px',
-                    borderBottom: '2px solid #CBD5E1',
+                    borderBottom: '2px solid var(--sx-border)',
                     minWidth: '210px',
                   }}
                 >
@@ -279,7 +354,7 @@ export function CompareMatrixView({
                       justifyContent: 'space-between',
                       alignItems: 'center',
                       gap: '6px',
-                      marginBottom: '6px',
+                      marginBottom: '8px',
                     }}
                   >
                     <span
@@ -304,9 +379,9 @@ export function CompareMatrixView({
                         style={{
                           padding: '2px 8px',
                           borderRadius: '6px',
-                          border: '1px solid #CBD5E1',
-                          backgroundColor: '#F8FAFC',
-                          color: '#475569',
+                          border: '1px solid var(--sx-border)',
+                          backgroundColor: 'var(--sx-surface-subtle)',
+                          color: 'var(--sx-ink-secondary)',
                           fontSize: '11.5px',
                           fontWeight: 700,
                           cursor: 'pointer',
@@ -319,11 +394,22 @@ export function CompareMatrixView({
 
                   <Link
                     href={`/listing/${encodeURIComponent(item.id)}`}
+                    style={{ display: 'block', textDecoration: 'none' }}
+                  >
+                    <CompareHeaderThumbnail
+                      title={item.title}
+                      modeLabel={mTheme.label}
+                      thumbnailUrl={thumbUrl}
+                    />
+                  </Link>
+
+                  <Link
+                    href={`/listing/${encodeURIComponent(item.id)}`}
                     style={{
                       display: 'block',
                       fontSize: '14.5px',
                       fontWeight: 800,
-                      color: '#0F172A',
+                      color: 'var(--sx-ink)',
                       textDecoration: 'none',
                       lineHeight: 1.35,
                     }}
@@ -378,7 +464,7 @@ export function CompareMatrixView({
 
         <tbody>
           {/* Price Row */}
-          <tr style={{ backgroundColor: '#F8FAFC' }}>
+          <tr style={{ backgroundColor: 'var(--sx-surface-subtle)' }}>
             <th scope="row" style={rowHeaderStyle}>
               Asking Price
             </th>
@@ -391,7 +477,7 @@ export function CompareMatrixView({
                       style={{
                         fontSize: '18px',
                         fontWeight: 800,
-                        color: '#047857',
+                        color: 'var(--sx-success)',
                       }}
                     >
                       {item.price.pricePerUnit.formatted}
@@ -400,14 +486,14 @@ export function CompareMatrixView({
                       style={{
                         fontSize: '13px',
                         fontWeight: 700,
-                        color: '#0F172A',
+                        color: 'var(--sx-ink)',
                         marginTop: '2px',
                       }}
                     >
                       Total:{' '}
                       {item.price.formatted || formatInr(item.price.amountInr)}
                     </div>
-                    <div style={{ fontSize: '12px', color: '#475569' }}>
+                    <div style={{ fontSize: '12px', color: 'var(--sx-ink-secondary)' }}>
                       {item.price.negotiable ? 'Negotiable' : 'Fixed Price'}
                     </div>
                   </>
@@ -417,7 +503,7 @@ export function CompareMatrixView({
                       style={{
                         fontSize: '18px',
                         fontWeight: 800,
-                        color: '#0F172A',
+                        color: 'var(--sx-ink)',
                       }}
                     >
                       {item.price.formatted || formatInr(item.price.amountInr)}
@@ -427,14 +513,14 @@ export function CompareMatrixView({
                         style={{
                           fontSize: '12.5px',
                           fontWeight: 700,
-                          color: '#065F46',
+                          color: 'var(--sx-success)',
                           marginTop: '2px',
                         }}
                       >
                         {item.price.pricePerUnit.formatted}
                       </div>
                     ) : null}
-                    <div style={{ fontSize: '12px', color: '#475569' }}>
+                    <div style={{ fontSize: '12px', color: 'var(--sx-ink-secondary)' }}>
                       {item.price.negotiable ? 'Negotiable' : 'Fixed Price'}
                     </div>
                   </>
@@ -456,7 +542,7 @@ export function CompareMatrixView({
                     ? { bg: '#EFF6FF', fg: '#1E40AF', label: 'FAIR Market Price' }
                     : item.fairPriceVerdict === 'HIGH'
                       ? { bg: '#FFFBEB', fg: '#92400E', label: 'HIGH (Above Median)' }
-                      : { bg: '#F1F5F9', fg: '#475569', label: 'Unrated / Giveaway' };
+                      : { bg: 'var(--sx-surface-elevated)', fg: 'var(--sx-ink-secondary)', label: 'Unrated / Giveaway' };
               return (
                 <td key={`verdict-${item.id}`} style={cellStyle}>
                   <span
@@ -473,7 +559,7 @@ export function CompareMatrixView({
                     {badgeColor.label}
                   </span>
                   {item.fairPriceBand?.medianInr != null ? (
-                    <div style={{ marginTop: '4px', fontSize: '12px', color: '#64748B' }}>
+                    <div style={{ marginTop: '4px', fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
                       Local median: {formatInr(item.fairPriceBand.medianInr)}
                     </div>
                   ) : null}
@@ -483,14 +569,14 @@ export function CompareMatrixView({
           </tr>
 
           {/* Locality Row */}
-          <tr style={{ backgroundColor: '#F8FAFC' }}>
+          <tr style={{ backgroundColor: 'var(--sx-surface-subtle)' }}>
             <th scope="row" style={rowHeaderStyle}>
               Neighbourhood
             </th>
             {listings.map((item) => (
               <td key={`loc-${item.id}`} style={cellStyle}>
-                <div style={{ fontWeight: 700 }}>{item.localityName}</div>
-                <div style={{ fontSize: '12px', color: '#64748B' }}>
+                <div style={{ fontWeight: 700, color: 'var(--sx-ink)' }}>{item.localityName}</div>
+                <div style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
                   {item.district} ·{' '}
                   {item.locationPrecision === 'EXACT'
                     ? 'Exact Plot'
@@ -507,10 +593,10 @@ export function CompareMatrixView({
             </th>
             {listings.map((item) => (
               <td key={`cond-${item.id}`} style={cellStyle}>
-                <div style={{ fontWeight: 600 }}>
+                <div style={{ fontWeight: 600, color: 'var(--sx-ink)' }}>
                   {item.condition ? item.condition.replace(/_/g, ' ') : 'N/A'}
                 </div>
-                <div style={{ fontSize: '12px', color: '#64748B' }}>
+                <div style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
                   Exchange: {item.openToExchange ? 'Open to Exchange' : 'Sale Only'}
                 </div>
               </td>
@@ -518,7 +604,7 @@ export function CompareMatrixView({
           </tr>
 
           {/* Seller Row */}
-          <tr style={{ backgroundColor: '#F8FAFC' }}>
+          <tr style={{ backgroundColor: 'var(--sx-surface-subtle)' }}>
             <th scope="row" style={rowHeaderStyle}>
               Verified Seller
             </th>
@@ -528,13 +614,13 @@ export function CompareMatrixView({
                   href={`/seller/${encodeURIComponent(item.seller.id)}`}
                   style={{
                     fontWeight: 700,
-                    color: '#5B3FC0',
+                    color: 'var(--sx-brand)',
                     textDecoration: 'underline',
                   }}
                 >
                   {item.seller.displayName}
                 </Link>
-                <div style={{ fontSize: '12px', color: '#475569', marginTop: '2px' }}>
+                <div style={{ fontSize: '12px', color: 'var(--sx-ink-secondary)', marginTop: '2px' }}>
                   {item.seller.ratingAvg !== null
                     ? `★ ${item.seller.ratingAvg.toFixed(1)} (${item.seller.ratingCount})`
                     : 'New seller'}{' '}
@@ -551,7 +637,7 @@ export function CompareMatrixView({
             <tr
               key={row.key}
               style={{
-                backgroundColor: idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF',
+                backgroundColor: idx % 2 === 1 ? 'var(--sx-surface-subtle)' : 'var(--sx-surface)',
               }}
             >
               <th scope="row" style={rowHeaderStyle}>
@@ -567,8 +653,8 @@ export function CompareMatrixView({
                     style={{
                       ...cellStyle,
                       fontWeight: isBest ? 800 : 500,
-                      color: isBest ? '#065F46' : '#0F172A',
-                      backgroundColor: isBest ? '#ECFDF5' : undefined,
+                      color: isBest ? 'var(--sx-success)' : 'var(--sx-ink)',
+                      backgroundColor: isBest ? 'rgba(16, 185, 129, 0.12)' : undefined,
                     }}
                   >
                     {formatAttributeCell(val, row.unit)}
@@ -592,7 +678,7 @@ export function CompareMatrixView({
                     display: 'inline-block',
                     padding: '8px 14px',
                     borderRadius: '8px',
-                    backgroundColor: '#7459D9',
+                    backgroundColor: 'var(--sx-brand)',
                     color: '#FFFFFF',
                     textDecoration: 'none',
                     fontSize: '12.5px',
@@ -613,16 +699,17 @@ export function CompareMatrixView({
 const rowHeaderStyle = {
   textAlign: 'left',
   padding: '12px',
-  borderBottom: '1px solid #E2E8F0',
+  borderBottom: '1px solid var(--sx-border-subtle)',
   fontWeight: 700,
-  color: '#334155',
+  color: 'var(--sx-ink-secondary)',
   verticalAlign: 'top',
 } as const;
 
 const cellStyle = {
   padding: '12px',
-  borderBottom: '1px solid #E2E8F0',
+  borderBottom: '1px solid var(--sx-border-subtle)',
   verticalAlign: 'top',
+  color: 'var(--sx-ink)',
 } as const;
 
 export default function CompareListingsPage() {
@@ -756,8 +843,8 @@ export default function CompareListingsPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <section
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '16px',
           padding: '22px',
           display: 'flex',
@@ -773,12 +860,12 @@ export default function CompareListingsPage() {
               margin: 0,
               fontSize: '24px',
               fontWeight: 800,
-              color: '#0F172A',
+              color: 'var(--sx-ink)',
             }}
           >
             Compare Marketplace Listings
           </h1>
-          <p style={{ margin: '4px 0 0', fontSize: '14px', color: '#475569' }}>
+          <p style={{ margin: '4px 0 0', fontSize: '14px', color: 'var(--sx-ink-secondary)' }}>
             Select 2 to 4 listings from the Explore Map or Listing Detail pages
             to compare prices, fair-price verdicts, and category specifications.
           </p>
@@ -797,7 +884,9 @@ export default function CompareListingsPage() {
             style={{
               padding: '9px 12px',
               borderRadius: '8px',
-              border: '1px solid #CBD5E1',
+              border: '1px solid var(--sx-border)',
+              backgroundColor: 'var(--sx-surface-subtle)',
+              color: 'var(--sx-ink)',
               fontSize: '13px',
               minWidth: '200px',
             }}
@@ -809,7 +898,7 @@ export default function CompareListingsPage() {
               padding: '9px 15px',
               borderRadius: '8px',
               border: 'none',
-              backgroundColor: '#4338CA',
+              backgroundColor: 'var(--sx-brand)',
               color: '#FFFFFF',
               fontSize: '13px',
               fontWeight: 700,
@@ -826,11 +915,11 @@ export default function CompareListingsPage() {
           style={{
             padding: '28px',
             borderRadius: '16px',
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #CBD5E1',
+            backgroundColor: 'var(--sx-surface)',
+            border: '1px solid var(--sx-border)',
             textAlign: 'center',
             fontSize: '14px',
-            color: '#475569',
+            color: 'var(--sx-ink-secondary)',
           }}
         >
           Loading side-by-side specification matrix…
@@ -843,9 +932,9 @@ export default function CompareListingsPage() {
           style={{
             padding: '16px 20px',
             borderRadius: '14px',
-            backgroundColor: '#FEF2F2',
-            border: '1px solid #FCA5A5',
-            color: '#B91C1C',
+            backgroundColor: 'var(--sx-danger-soft)',
+            border: '1px solid var(--sx-danger)',
+            color: 'var(--sx-danger)',
             fontSize: '13.5px',
             fontWeight: 600,
           }}
@@ -863,20 +952,20 @@ export default function CompareListingsPage() {
       ) : !loading ? (
         <section
           style={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #CBD5E1',
+            backgroundColor: 'var(--sx-surface)',
+            border: '1px solid var(--sx-border)',
             borderRadius: '16px',
             padding: '28px',
             textAlign: 'center',
           }}
         >
-          <h2 style={{ margin: '0 0 8px', fontSize: '18px', fontWeight: 800 }}>
+          <h2 style={{ margin: '0 0 8px', fontSize: '18px', fontWeight: 800, color: 'var(--sx-ink)' }}>
             {ids.length === 1
               ? '1 listing selected — add at least 1 more to compare'
               : 'Your Compare Tray has fewer than 2 listings'}
           </h2>
           {ids.length === 1 ? (
-            <p style={{ margin: '0 0 14px', fontSize: '13.5px', color: '#475569' }}>
+            <p style={{ margin: '0 0 14px', fontSize: '13.5px', color: 'var(--sx-ink-secondary)' }}>
               Currently selected: <code>{ids[0]}</code>{' '}
               <button
                 type="button"
@@ -885,7 +974,7 @@ export default function CompareListingsPage() {
                   marginLeft: '6px',
                   border: 'none',
                   background: 'transparent',
-                  color: '#B91C1C',
+                  color: 'var(--sx-danger)',
                   fontWeight: 700,
                   cursor: 'pointer',
                   textDecoration: 'underline',
@@ -910,7 +999,7 @@ export default function CompareListingsPage() {
               style={{
                 padding: '10px 16px',
                 borderRadius: '10px',
-                backgroundColor: '#7459D9',
+                backgroundColor: 'var(--sx-brand)',
                 color: '#FFFFFF',
                 textDecoration: 'none',
                 fontSize: '13.5px',
@@ -924,9 +1013,9 @@ export default function CompareListingsPage() {
               style={{
                 padding: '10px 16px',
                 borderRadius: '10px',
-                backgroundColor: '#F1F5F9',
-                color: '#0F172A',
-                border: '1px solid #CBD5E1',
+                backgroundColor: 'var(--sx-surface-elevated)',
+                color: 'var(--sx-ink)',
+                border: '1px solid var(--sx-border)',
                 textDecoration: 'none',
                 fontSize: '13.5px',
                 fontWeight: 700,

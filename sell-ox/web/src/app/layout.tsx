@@ -1,9 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import './globals.css';
+import { MobileBottomNav } from '../components/MobileBottomNav';
 import { WebTopNav } from '../components/WebTopNav';
 import { SELLOX_CANONICAL_ORIGIN } from '../lib/seoMetadata';
+
+const GOOGLE_FONTS_HREF =
+  'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap';
 
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('sellox_theme');if(t==='dark'||t==='light'){document.documentElement.dataset.theme=t;}}catch(e){}})();`;
 
@@ -49,13 +53,16 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body
         style={{
           margin: 0,
           fontFamily:
-            'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Malayalam", "Noto Sans Tamil", "Noto Sans Kannada", "Noto Sans Devanagari", sans-serif',
+            "'Plus Jakarta Sans', 'Noto Sans Malayalam', system-ui, -apple-system, sans-serif",
           backgroundColor: 'var(--sx-canvas)',
           color: 'var(--sx-ink)',
           minHeight: '100vh',
@@ -71,7 +78,7 @@ export default function RootLayout({
 
         <header className="sx-site-header">
           <div className="sx-site-header-inner">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
               <Link
                 href="/"
                 aria-label="Sell-Ox Marketplace Home"
@@ -80,15 +87,15 @@ export default function RootLayout({
                   color: 'var(--sx-ink)',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '10px',
+                  gap: '9px',
                 }}
               >
-                <img src="/sellox-mark.png" alt="" width={40} height={40} />
+                <img src="/sellox-mark.png" alt="" width={36} height={36} />
                 <span>
                   <strong
                     style={{
-                      fontSize: '19px',
-                      letterSpacing: '-0.02em',
+                      fontSize: '18px',
+                      letterSpacing: '-0.025em',
                       display: 'block',
                       lineHeight: 1.15,
                     }}
@@ -96,10 +103,12 @@ export default function RootLayout({
                     Sell-Ox
                   </strong>
                   <span
+                    className="sx-brand-subtitle"
                     style={{
-                      fontSize: '12px',
+                      fontSize: '11.5px',
                       color: 'var(--sx-ink-secondary)',
                       fontWeight: 500,
+                      display: 'block',
                     }}
                   >
                     India&apos;s AI &amp; Map Marketplace
@@ -108,7 +117,9 @@ export default function RootLayout({
               </Link>
             </div>
 
-            <WebTopNav />
+            <Suspense fallback={null}>
+              <WebTopNav />
+            </Suspense>
           </div>
         </header>
 
@@ -125,6 +136,10 @@ export default function RootLayout({
         >
           {children}
         </main>
+
+        <Suspense fallback={null}>
+          <MobileBottomNav />
+        </Suspense>
 
         <footer
           style={{
@@ -193,4 +208,3 @@ export default function RootLayout({
     </html>
   );
 }
-

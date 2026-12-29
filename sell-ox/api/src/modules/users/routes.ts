@@ -13,7 +13,7 @@ import {
 import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { ApiHttpError } from '../../plugins/error-handler.js';
-import { formatInrDisplay } from '../listings/service.js';
+import { formatInrDisplay, mapMediaItemToDto } from '../listings/service.js';
 import { formatShortPriceInr } from '../map/service.js';
 
 function decodeCursor(cursor: string): { createdAt: Date; id: string } | null {
@@ -232,6 +232,32 @@ const usersRoutes: FastifyPluginAsync = async (
               ratingAvg: true,
             },
           },
+          media: {
+            where: { status: 'READY' },
+            orderBy: { sortOrder: 'asc' },
+            take: 1,
+            select: {
+              id: true,
+              type: true,
+              status: true,
+              sortOrder: true,
+              urlThumb: true,
+              urlCard: true,
+              urlFull: true,
+              width: true,
+              height: true,
+              durationS: true,
+              blurhash: true,
+              takenInApp: true,
+            },
+          },
+          _count: {
+            select: {
+              media: {
+                where: { status: 'READY' },
+              },
+            },
+          },
         },
       });
 
@@ -279,8 +305,8 @@ const usersRoutes: FastifyPluginAsync = async (
           fairPriceVerdict: l.priceVerdict,
           condition: l.condition,
           openToExchange: l.openToExchange,
-          thumbnail: null,
-          mediaCount: 0,
+          thumbnail: l.media?.[0] ? mapMediaItemToDto(l.media[0]) : null,
+          mediaCount: l._count?.media ?? l.media?.length ?? 0,
           cardSpecs: buildListingCardSpecs({
             categoryKey: l.categoryKey,
             modeKey: l.modeKey,

@@ -2,7 +2,7 @@
 
 import type { NotificationDto, NotificationType } from '@sellox/contracts';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   apiFetch,
@@ -16,60 +16,78 @@ import {
   writeWebSession,
   type WebAuthSession,
 } from '../lib/consumerApi';
+import {
+  applyModeThemeTokens,
+  getModeTheme,
+  type SellOxModeKey,
+} from '../lib/modeThemes';
+import { ModeSelectorSheet } from './ModeSelectorSheet';
+import { SxIcon, type SxIconName } from './SxIcon';
 
 interface NavLinkSpec {
   readonly href: string;
   readonly label: string;
-  readonly highlight?: boolean;
+  readonly icon: SxIconName;
 }
 
-const PRIMARY_LINKS: readonly NavLinkSpec[] = [
-  { href: '/', label: 'Browse' },
-  { href: '/explore', label: 'Explore Map' },
-  { href: '/sell', label: '+ Sell', highlight: true },
-  { href: '/deals', label: 'Deals & Chat' },
-  { href: '/assistant', label: 'AI Assistant' },
-  { href: '/me/ai', label: 'Connect AI (MCP)' },
-  { href: '/developers', label: 'Developers' },
+const DESKTOP_PRIMARY_LINKS: readonly NavLinkSpec[] = [
+  { href: '/explore', label: 'Explore', icon: 'map' },
+  { href: '/', label: 'Browse', icon: 'view_agenda' },
+  { href: '/deals', label: 'Deals', icon: 'forum' },
+  { href: '/assistant', label: 'AI Assistant', icon: 'auto_awesome' },
+];
+
+const ACCOUNT_MENU_LINKS: readonly {
+  readonly href: string;
+  readonly label: string;
+  readonly icon: SxIconName;
+}[] = [
+  { href: '/me', label: 'Me & Profile', icon: 'person' },
+  { href: '/me/saved', label: 'Saved', icon: 'favorite' },
+  { href: '/me/alerts', label: 'Alerts', icon: 'notifications' },
+  { href: '/me/ai', label: 'Connect AI', icon: 'hub' },
+  { href: '/inbox/agent-actions', label: 'AI Approvals', icon: 'smart_toy' },
+  { href: '/developers', label: 'Developers', icon: 'code' },
+  { href: '/me/settings', label: 'Settings', icon: 'settings' },
 ];
 
 const THEME_STORAGE_KEY = 'sellox_theme';
 const NOTIF_SYNC_EVENT = 'sellox:notifications-updated';
 
-function notificationIcon(type: NotificationType): string {
+function notificationIconName(type: NotificationType): SxIconName {
   switch (type) {
     case 'NEW_MATCH':
-      return '🔎';
+      return 'search';
     case 'PRICE_DROP':
-      return '📉';
+      return 'trending_down';
     case 'NEW_MESSAGE':
-      return '💬';
+      return 'forum';
     case 'OFFER_RECEIVED':
     case 'OFFER_UPDATED':
-      return '🤝';
+      return 'handshake';
     case 'VISIT_REQUESTED':
     case 'VISIT_UPDATED':
     case 'VISIT_REMINDER':
-      return '📅';
+      return 'calendar_today';
     case 'LISTING_EXPIRING':
     case 'LISTING_EXPIRED':
-      return '⏳';
+      return 'schedule';
     case 'LISTING_APPROVED':
-      return '✅';
+      return 'check_circle';
     case 'LISTING_REJECTED':
-      return '⚠️';
+      return 'warning';
     case 'LISTING_SOLD_WATCHED':
-      return '🏷️';
+      return 'local_offer';
     case 'AGENT_ACTION_PENDING':
     case 'AGENT_ACTION_RESULT':
-      return '🤖';
+      return 'smart_toy';
     case 'REVIEW_RECEIVED':
-      return '⭐';
+      return 'star';
     case 'SAFETY_ALERT':
-      return '🛡️';
+      return 'shield';
     case 'SYSTEM':
     default:
-      return '🔔';
+      return 'notifications';
   }
 }
 
@@ -94,7 +112,13 @@ function resolveNotificationTarget(item: NotificationDto): string {
   if (deepLink.startsWith('sellox://')) {
     const cleaned = deepLink.slice('sellox://'.length).replace(/^\/+/, '');
     const [segment, id] = cleaned.split('/');
-    if ((segment === 'conversations' || segment === 'conversation' || segment === 'deals' || segment === 'chat') && id) {
+    if (
+      (segment === 'conversations' ||
+        segment === 'conversation' ||
+        segment === 'deals' ||
+        segment === 'chat') &&
+      id
+    ) {
       return `/deals?c=${encodeURIComponent(id)}`;
     }
     if ((segment === 'listings' || segment === 'listing') && id) {
@@ -164,16 +188,26 @@ function formatRelativeTime(iso: string): string {
   if (diffDay < 7) {
     return `${diffDay}d ago`;
   }
-  return new Date(ts).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  return new Date(ts).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+  });
 }
 
 export function WebTopNav() {
   const pathname = usePathname() ?? '/';
+  const searchParams = useSearchParams();
   const router = useRouter();
+
+  const urlModeParam = searchParams?.get('mode');
+  const [activeModeKey, setActiveModeKey] = useState<SellOxModeKey>('all');
+  const [modeSheetOpen, setModeSheetOpen] = useState<boolean>(false);
+
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [compareCount, setCompareCount] = useState<number>(0);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [mobileOpen, setMobileOpen] = useState<boolean>(false);
+  const [accountOpen, setAccountOpen] = useState<boolean>(false);
 
   // Notifications state
   const [unreadCount, setUnreadCount] = useState<number>(0);
@@ -181,6 +215,7 @@ export function WebTopNav() {
   const [notifLoading, setNotifLoading] = useState<boolean>(false);
   const [recentNotifs, setRecentNotifs] = useState<NotificationDto[]>([]);
   const bellContainerRef = useRef<HTMLDivElement | null>(null);
+  const accountContainerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setSession(readWebSession());
@@ -189,22 +224,37 @@ export function WebTopNav() {
     if (typeof document !== 'undefined') {
       const currentAttr = document.documentElement.dataset.theme;
       const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-      const resolved = currentAttr === 'dark' || saved === 'dark' ? 'dark' : 'light';
+      const resolved: 'light' | 'dark' =
+        currentAttr === 'dark' || saved === 'dark' ? 'dark' : 'light';
       setTheme(resolved);
     }
 
     const unsubAuth = subscribeWebSession(() => setSession(readWebSession()));
-    const unsubCmp = subscribeCompareIds(() => setCompareCount(readCompareIds().length));
+    const unsubCmp = subscribeCompareIds(() =>
+      setCompareCount(readCompareIds().length),
+    );
     return () => {
       unsubAuth();
       unsubCmp();
     };
   }, []);
 
-  // Close mobile drawer & dropdown on route change
+  // Sync mode from URL query parameter
+  useEffect(() => {
+    const resolved = getModeTheme(urlModeParam).key;
+    setActiveModeKey(resolved);
+  }, [urlModeParam]);
+
+  // Apply mode-reactive CSS tokens to <html> whenever mode or theme changes
+  useEffect(() => {
+    applyModeThemeTokens(activeModeKey, theme);
+  }, [activeModeKey, theme]);
+
+  // Close menus on route change
   useEffect(() => {
     setMobileOpen(false);
     setNotifOpen(false);
+    setAccountOpen(false);
   }, [pathname]);
 
   const pollUnreadCount = useCallback(async () => {
@@ -255,7 +305,10 @@ export function WebTopNav() {
       return;
     }
     const onMouseDown = (e: MouseEvent) => {
-      if (bellContainerRef.current && !bellContainerRef.current.contains(e.target as Node)) {
+      if (
+        bellContainerRef.current &&
+        !bellContainerRef.current.contains(e.target as Node)
+      ) {
         setNotifOpen(false);
       }
     };
@@ -271,6 +324,32 @@ export function WebTopNav() {
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [notifOpen]);
+
+  // Close account dropdown on outside click / Escape
+  useEffect(() => {
+    if (!accountOpen) {
+      return;
+    }
+    const onMouseDown = (e: MouseEvent) => {
+      if (
+        accountContainerRef.current &&
+        !accountContainerRef.current.contains(e.target as Node)
+      ) {
+        setAccountOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setAccountOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onMouseDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onMouseDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [accountOpen]);
 
   const toggleTheme = () => {
     const next: 'light' | 'dark' = theme === 'dark' ? 'light' : 'dark';
@@ -288,6 +367,7 @@ export function WebTopNav() {
   const toggleNotifDropdown = async () => {
     const nextOpen = !notifOpen;
     setNotifOpen(nextOpen);
+    setAccountOpen(false);
     if (nextOpen) {
       setNotifLoading(true);
       try {
@@ -318,7 +398,9 @@ export function WebTopNav() {
     try {
       const res = await markNotificationsRead({ all: true });
       setUnreadCount(res.unreadCount);
-      setRecentNotifs((prev) => prev.map((item) => ({ ...item, isRead: true })));
+      setRecentNotifs((prev) =>
+        prev.map((item) => ({ ...item, isRead: true })),
+      );
       window.dispatchEvent(new CustomEvent(NOTIF_SYNC_EVENT));
     } catch {
       // Ignore transient error
@@ -347,8 +429,41 @@ export function WebTopNav() {
     } finally {
       writeWebSession(null);
       setMobileOpen(false);
+      setAccountOpen(false);
     }
   };
+
+  const activeMode = getModeTheme(activeModeKey);
+  const activePalette = theme === 'dark' ? activeMode.dark : activeMode.light;
+
+  const renderModeSwitcherPill = (compact = false) => (
+    <button
+      type="button"
+      onClick={() => setModeSheetOpen(true)}
+      aria-label={`Switch marketplace mode (current: ${activeMode.label})`}
+      aria-haspopup="dialog"
+      aria-expanded={modeSheetOpen}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: compact ? '5px' : '6px',
+        padding: compact ? '6px 10px' : '7px 11px',
+        borderRadius: '999px',
+        border: `1px solid ${activePalette.primary}44`,
+        backgroundColor: activePalette.soft,
+        color: activePalette.badge,
+        fontSize: compact ? '12.5px' : '13px',
+        fontWeight: 700,
+        cursor: 'pointer',
+        whiteSpace: 'nowrap',
+        flexShrink: 0,
+      }}
+    >
+      <SxIcon name={activeMode.icon} size={compact ? 15 : 16} color={activePalette.primary} />
+      <span>{compact ? activeMode.shortLabel : activeMode.label}</span>
+      <SxIcon name="chevron_down" size={14} color={activePalette.primary} />
+    </button>
+  );
 
   const renderThemeToggle = () => (
     <button
@@ -362,16 +477,15 @@ export function WebTopNav() {
         justifyContent: 'center',
         width: '36px',
         height: '36px',
-        borderRadius: '8px',
+        borderRadius: '10px',
         border: '1px solid var(--sx-border)',
         backgroundColor: 'var(--sx-surface-elevated)',
         color: 'var(--sx-ink)',
-        fontSize: '16px',
         cursor: 'pointer',
         flexShrink: 0,
       }}
     >
-      {theme === 'dark' ? '☀️' : '🌙'}
+      <SxIcon name={theme === 'dark' ? 'light_mode' : 'dark_mode'} size={18} />
     </button>
   );
 
@@ -398,21 +512,21 @@ export function WebTopNav() {
             justifyContent: 'center',
             width: '36px',
             height: '36px',
-            borderRadius: '8px',
+            borderRadius: '10px',
             border: notifOpen
-              ? '1px solid var(--sx-brand)'
+              ? '1px solid var(--sx-mode-primary)'
               : '1px solid var(--sx-border)',
             backgroundColor: notifOpen
-              ? 'var(--sx-brand-soft)'
+              ? 'var(--sx-mode-soft)'
               : 'var(--sx-surface-elevated)',
-            color: 'var(--sx-ink)',
-            fontSize: '16px',
+            color: notifOpen ? 'var(--sx-mode-primary)' : 'var(--sx-ink)',
             cursor: 'pointer',
           }}
         >
-          <span aria-hidden="true">🔔</span>
+          <SxIcon name="notifications" size={18} />
           {unreadCount > 0 && (
             <span
+              className="sx-tabular"
               style={{
                 position: 'absolute',
                 top: '-5px',
@@ -448,7 +562,7 @@ export function WebTopNav() {
               width: 'min(360px, 90vw)',
               backgroundColor: 'var(--sx-surface)',
               border: '1px solid var(--sx-border)',
-              borderRadius: '12px',
+              borderRadius: '14px',
               boxShadow: 'var(--sx-shadow-lg)',
               zIndex: 120,
               overflow: 'hidden',
@@ -473,7 +587,7 @@ export function WebTopNav() {
                   style={{
                     border: 'none',
                     background: 'transparent',
-                    color: 'var(--sx-brand)',
+                    color: 'var(--sx-mode-primary)',
                     fontSize: '12px',
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -517,7 +631,7 @@ export function WebTopNav() {
                         borderBottom: '1px solid var(--sx-border-subtle)',
                         backgroundColor: item.isRead
                           ? 'transparent'
-                          : 'var(--sx-brand-soft)',
+                          : 'var(--sx-mode-soft)',
                         padding: '10px 14px',
                         display: 'flex',
                         gap: '10px',
@@ -525,10 +639,20 @@ export function WebTopNav() {
                       }}
                     >
                       <span
-                        aria-hidden="true"
-                        style={{ fontSize: '17px', lineHeight: 1.2, flexShrink: 0 }}
+                        style={{
+                          width: '30px',
+                          height: '30px',
+                          borderRadius: '999px',
+                          backgroundColor: 'var(--sx-surface-elevated)',
+                          color: 'var(--sx-mode-primary)',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                          marginTop: '1px',
+                        }}
                       >
-                        {notificationIcon(item.type)}
+                        <SxIcon name={notificationIconName(item.type)} size={15} />
                       </span>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <button
@@ -585,9 +709,9 @@ export function WebTopNav() {
                               type="button"
                               onClick={() => void handleMarkOneRead(item.id)}
                               style={{
-                                border: '1px solid var(--sx-brand-border)',
+                                border: '1px solid var(--sx-border)',
                                 backgroundColor: 'var(--sx-surface)',
-                                color: 'var(--sx-brand)',
+                                color: 'var(--sx-mode-primary)',
                                 borderRadius: '6px',
                                 fontSize: '11px',
                                 fontWeight: 700,
@@ -618,13 +742,17 @@ export function WebTopNav() {
                 href="/notifications"
                 onClick={() => setNotifOpen(false)}
                 style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
                   fontSize: '13px',
                   fontWeight: 700,
-                  color: 'var(--sx-brand)',
+                  color: 'var(--sx-mode-primary)',
                   textDecoration: 'none',
                 }}
               >
-                View all notifications →
+                <span>View all notifications</span>
+                <SxIcon name="arrow_forward" size={14} />
               </Link>
             </div>
           </div>
@@ -643,435 +771,527 @@ export function WebTopNav() {
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: fullWidth ? 'center' : 'flex-start',
-        gap: '4px',
-        padding: '7px 12px',
+        gap: '5px',
+        padding: fullWidth ? '10px 12px' : '7px 11px',
         borderRadius: '999px',
         textDecoration: 'none',
-        fontSize: '12.5px',
+        fontSize: fullWidth ? '13.5px' : '12.5px',
         fontWeight: 700,
         color: '#FFFFFF',
-        background: 'linear-gradient(135deg, #0F766E 0%, #7459D9 100%)',
+        background: 'linear-gradient(135deg, #0F766E 0%, #4F46E5 100%)',
         border: '1px solid transparent',
         whiteSpace: 'nowrap',
+        flexShrink: 0,
         ...(fullWidth ? { width: '100%' } : {}),
       }}
     >
-      Broker Pro ↗
+      <span>Broker Pro</span>
+      <SxIcon name="open_in_new" size={13} color="#FFFFFF" />
     </a>
   );
 
   return (
-    <nav aria-label="Primary Marketplace Navigation" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-      {/* Desktop Navigation */}
-      <ul
-        className="sx-nav-desktop"
-        style={{
-          listStyle: 'none',
-          margin: 0,
-          padding: 0,
-        }}
+    <>
+      <nav
+        aria-label="Primary Marketplace Navigation"
+        style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
       >
-        {PRIMARY_LINKS.map((item) => {
-          const isActive =
-            item.href === '/'
-              ? pathname === '/'
-              : pathname === item.href || pathname.startsWith(`${item.href}/`);
-          return (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                aria-current={isActive ? 'page' : undefined}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  padding: '8px 12px',
-                  borderRadius: '8px',
-                  textDecoration: 'none',
-                  fontSize: '13.5px',
-                  fontWeight: 600,
-                  color: item.highlight
-                    ? '#FFFFFF'
-                    : isActive
-                      ? 'var(--sx-brand)'
-                      : 'var(--sx-ink)',
-                  backgroundColor: item.highlight
-                    ? 'var(--sx-brand)'
-                    : isActive
-                      ? 'var(--sx-brand-soft)'
-                      : 'var(--sx-surface-elevated)',
-                  border: item.highlight
-                    ? '1px solid transparent'
-                    : isActive
-                      ? '1px solid var(--sx-brand-border)'
-                      : '1px solid var(--sx-border)',
-                }}
-              >
-                {item.label}
-              </Link>
-            </li>
-          );
-        })}
-
-        <li>{renderBrokerPill()}</li>
-
-        {compareCount > 0 && (
-          <li>
-            <Link
-              href="/compare"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '8px 12px',
-                borderRadius: '8px',
-                textDecoration: 'none',
-                fontSize: '13px',
-                fontWeight: 700,
-                color: '#4338CA',
-                backgroundColor: '#EEF2FF',
-                border: '1px solid #A5B4FC',
-              }}
-            >
-              Compare ({compareCount})
-            </Link>
-          </li>
-        )}
-
-        {session ? (
-          <>
-            <li>
-              <Link
-                href="/inbox/agent-actions"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  padding: '8px 11px',
-                  borderRadius: '8px',
-                  textDecoration: 'none',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  color: '#9A3412',
-                  backgroundColor: '#FFF7ED',
-                  border: '1px solid #FDBA74',
-                }}
-              >
-                AI Approvals
-              </Link>
-            </li>
-            <li>{renderNotificationBell()}</li>
-            <li>
-              <Link
-                href="/me"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '8px 12px',
-                  borderRadius: '8px',
-                  textDecoration: 'none',
-                  fontSize: '13.5px',
-                  fontWeight: 700,
-                  color: 'var(--sx-ink)',
-                  backgroundColor: 'var(--sx-surface-elevated)',
-                  border: '1px solid var(--sx-border)',
-                }}
-              >
-                {session.user.displayName || 'My Account'}
-              </Link>
-            </li>
-            <li>
-              <button
-                type="button"
-                onClick={() => void handleLogout()}
-                style={{
-                  padding: '8px 11px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--sx-border)',
-                  backgroundColor: 'var(--sx-surface)',
-                  color: 'var(--sx-ink-secondary)',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                Sign Out
-              </button>
-            </li>
-          </>
-        ) : (
-          <li>
-            <Link
-              href="/login"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                padding: '8px 14px',
-                borderRadius: '8px',
-                textDecoration: 'none',
-                fontSize: '13.5px',
-                fontWeight: 700,
-                color: '#FFFFFF',
-                backgroundColor: 'var(--sx-brand)',
-              }}
-            >
-              Sign In
-            </Link>
-          </li>
-        )}
-
-        <li>{renderThemeToggle()}</li>
-      </ul>
-
-      {/* Mobile Compact Action Bar (<900px) */}
-      <div className="sx-nav-mobile-actions">
-        {session && (
-          <Link
-            href="/notifications"
-            aria-label={
-              unreadCount > 0
-                ? `Notifications (${unreadCount} unread)`
-                : 'Notifications'
-            }
-            style={{
-              position: 'relative',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: '36px',
-              height: '36px',
-              borderRadius: '8px',
-              border: '1px solid var(--sx-border)',
-              backgroundColor: 'var(--sx-surface-elevated)',
-              color: 'var(--sx-ink)',
-              textDecoration: 'none',
-              fontSize: '16px',
-            }}
-          >
-            🔔
-            {unreadCount > 0 && (
-              <span
-                style={{
-                  position: 'absolute',
-                  top: '-4px',
-                  right: '-4px',
-                  minWidth: '17px',
-                  height: '17px',
-                  padding: '0 4px',
-                  borderRadius: '999px',
-                  backgroundColor: '#DC2626',
-                  color: '#FFFFFF',
-                  fontSize: '10px',
-                  fontWeight: 800,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                {unreadCount > 99 ? '99+' : unreadCount}
-              </span>
-            )}
-          </Link>
-        )}
-        {renderThemeToggle()}
-        <button
-          type="button"
-          className="sx-nav-mobile-toggle"
-          onClick={() => setMobileOpen((prev) => !prev)}
-          aria-expanded={mobileOpen}
-          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+        {/* Desktop Single-Row Navigation (>=900px) */}
+        <ul
+          className="sx-nav-desktop"
+          style={{
+            listStyle: 'none',
+            margin: 0,
+            padding: 0,
+          }}
         >
-          {mobileOpen ? '✕' : '☰'}
-        </button>
-      </div>
+          <li>{renderModeSwitcherPill(false)}</li>
 
-      {/* Mobile Slide-Down Drawer (<900px) */}
-      <div className="sx-nav-mobile-drawer" data-open={mobileOpen ? 'true' : 'false'}>
-        <div style={{ display: 'grid', gap: '8px' }}>
-          {PRIMARY_LINKS.map((item) => {
+          {DESKTOP_PRIMARY_LINKS.map((item) => {
             const isActive =
               item.href === '/'
                 ? pathname === '/'
                 : pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={isActive ? 'page' : undefined}
-                onClick={() => setMobileOpen(false)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '10px 12px',
-                  borderRadius: '8px',
-                  textDecoration: 'none',
-                  fontSize: '14px',
-                  fontWeight: 600,
-                  color: item.highlight
-                    ? '#FFFFFF'
-                    : isActive
-                      ? 'var(--sx-brand)'
-                      : 'var(--sx-ink)',
-                  backgroundColor: item.highlight
-                    ? 'var(--sx-brand)'
-                    : isActive
-                      ? 'var(--sx-brand-soft)'
-                      : 'var(--sx-surface-elevated)',
-                  border: item.highlight
-                    ? '1px solid transparent'
-                    : '1px solid var(--sx-border)',
-                }}
-              >
-                <span>{item.label}</span>
-                {isActive && <span aria-hidden="true">•</span>}
-              </Link>
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  aria-current={isActive ? 'page' : undefined}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    padding: '7px 10px',
+                    borderRadius: '10px',
+                    textDecoration: 'none',
+                    fontSize: '13px',
+                    fontWeight: isActive ? 700 : 600,
+                    color: isActive ? 'var(--sx-mode-primary)' : 'var(--sx-ink)',
+                    backgroundColor: isActive
+                      ? 'var(--sx-mode-soft)'
+                      : 'transparent',
+                    border: isActive
+                      ? '1px solid var(--sx-border-subtle)'
+                      : '1px solid transparent',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <SxIcon
+                    name={item.icon}
+                    size={16}
+                    color={isActive ? 'var(--sx-mode-primary)' : 'var(--sx-ink-muted)'}
+                  />
+                  <span>{item.label}</span>
+                </Link>
+              </li>
             );
           })}
 
-          {renderBrokerPill(true)}
-
-          {compareCount > 0 && (
+          <li>
             <Link
-              href="/compare"
-              onClick={() => setMobileOpen(false)}
+              href="/sell"
               style={{
-                display: 'flex',
+                display: 'inline-flex',
                 alignItems: 'center',
-                justifyContent: 'center',
-                padding: '10px 12px',
-                borderRadius: '8px',
+                gap: '4px',
+                padding: '7px 13px',
+                borderRadius: '999px',
                 textDecoration: 'none',
-                fontSize: '14px',
+                fontSize: '13px',
                 fontWeight: 700,
-                color: '#4338CA',
-                backgroundColor: '#EEF2FF',
-                border: '1px solid #A5B4FC',
+                color: '#FFFFFF',
+                backgroundColor: 'var(--sx-mode-cta, #4F46E5)',
+                whiteSpace: 'nowrap',
               }}
             >
-              Compare ({compareCount})
+              <SxIcon name="add" size={16} color="#FFFFFF" strokeWidth={2.4} />
+              <span>Sell</span>
+            </Link>
+          </li>
+
+          <li>{renderBrokerPill(false)}</li>
+
+          {compareCount > 0 && (
+            <li>
+              <Link
+                href="/compare"
+                className="sx-tabular"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  padding: '7px 10px',
+                  borderRadius: '10px',
+                  textDecoration: 'none',
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  color: 'var(--sx-mode-badge)',
+                  backgroundColor: 'var(--sx-mode-soft)',
+                  border: '1px solid var(--sx-border)',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <SxIcon name="compare_arrows" size={15} />
+                <span>{compareCount}</span>
+              </Link>
+            </li>
+          )}
+
+          {session && <li>{renderNotificationBell()}</li>}
+
+          <li>{renderThemeToggle()}</li>
+
+          {session ? (
+            <li style={{ position: 'relative' }}>
+              <div ref={accountContainerRef} style={{ position: 'relative' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAccountOpen((prev) => !prev);
+                    setNotifOpen(false);
+                  }}
+                  aria-expanded={accountOpen}
+                  aria-haspopup="menu"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '7px 11px',
+                    borderRadius: '10px',
+                    border: accountOpen
+                      ? '1px solid var(--sx-mode-primary)'
+                      : '1px solid var(--sx-border)',
+                    backgroundColor: accountOpen
+                      ? 'var(--sx-mode-soft)'
+                      : 'var(--sx-surface-elevated)',
+                    color: 'var(--sx-ink)',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <SxIcon name="person" size={16} />
+                  <span
+                    style={{
+                      maxWidth: '104px',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >
+                    {session.user.displayName || 'Me'}
+                  </span>
+                  <SxIcon name="chevron_down" size={14} />
+                </button>
+
+                {accountOpen && (
+                  <div
+                    role="menu"
+                    aria-label="Account menu"
+                    style={{
+                      position: 'absolute',
+                      right: 0,
+                      top: 'calc(100% + 8px)',
+                      width: '220px',
+                      backgroundColor: 'var(--sx-surface)',
+                      border: '1px solid var(--sx-border)',
+                      borderRadius: '14px',
+                      boxShadow: 'var(--sx-shadow-lg)',
+                      padding: '6px',
+                      zIndex: 120,
+                      display: 'grid',
+                      gap: '2px',
+                    }}
+                  >
+                    {ACCOUNT_MENU_LINKS.map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        role="menuitem"
+                        onClick={() => setAccountOpen(false)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '9px',
+                          padding: '9px 10px',
+                          borderRadius: '9px',
+                          textDecoration: 'none',
+                          fontSize: '13px',
+                          fontWeight: 600,
+                          color: 'var(--sx-ink)',
+                        }}
+                      >
+                        <SxIcon
+                          name={item.icon}
+                          size={16}
+                          color="var(--sx-ink-muted)"
+                        />
+                        <span>{item.label}</span>
+                      </Link>
+                    ))}
+                    <div
+                      style={{
+                        borderTop: '1px solid var(--sx-border-subtle)',
+                        marginTop: '4px',
+                        paddingTop: '4px',
+                      }}
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => void handleLogout()}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '9px',
+                          width: '100%',
+                          padding: '9px 10px',
+                          borderRadius: '9px',
+                          border: 'none',
+                          backgroundColor: 'transparent',
+                          color: 'var(--sx-danger)',
+                          fontSize: '13px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                      >
+                        <SxIcon name="logout" size={16} color="var(--sx-danger)" />
+                        <span>Sign Out</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </li>
+          ) : (
+            <li>
+              <Link
+                href="/login"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  padding: '7px 13px',
+                  borderRadius: '10px',
+                  textDecoration: 'none',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  color: '#FFFFFF',
+                  backgroundColor: 'var(--sx-brand)',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <SxIcon name="login" size={15} color="#FFFFFF" />
+                <span>Sign In</span>
+              </Link>
+            </li>
+          )}
+        </ul>
+
+        {/* Mobile Compact ModeTopBar (<900px) */}
+        <div className="sx-nav-mobile-actions">
+          {renderModeSwitcherPill(true)}
+
+          <Link
+            href="/explore"
+            aria-label="Search marketplace"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '36px',
+              height: '36px',
+              borderRadius: '10px',
+              border: '1px solid var(--sx-border)',
+              backgroundColor: 'var(--sx-surface-elevated)',
+              color: 'var(--sx-ink)',
+              textDecoration: 'none',
+            }}
+          >
+            <SxIcon name="search" size={18} />
+          </Link>
+
+          <Link
+            href="/assistant"
+            aria-label="AI Assistant"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '36px',
+              height: '36px',
+              borderRadius: '10px',
+              border: '1px solid var(--sx-border)',
+              backgroundColor: 'var(--sx-surface-elevated)',
+              color: 'var(--sx-mode-primary)',
+              textDecoration: 'none',
+            }}
+          >
+            <SxIcon name="auto_awesome" size={18} />
+          </Link>
+
+          {session && (
+            <Link
+              href="/notifications"
+              aria-label={
+                unreadCount > 0
+                  ? `Notifications (${unreadCount} unread)`
+                  : 'Notifications'
+              }
+              style={{
+                position: 'relative',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '36px',
+                height: '36px',
+                borderRadius: '10px',
+                border: '1px solid var(--sx-border)',
+                backgroundColor: 'var(--sx-surface-elevated)',
+                color: 'var(--sx-ink)',
+                textDecoration: 'none',
+              }}
+            >
+              <SxIcon name="notifications" size={18} />
+              {unreadCount > 0 && (
+                <span
+                  className="sx-tabular"
+                  style={{
+                    position: 'absolute',
+                    top: '-4px',
+                    right: '-4px',
+                    minWidth: '17px',
+                    height: '17px',
+                    padding: '0 4px',
+                    borderRadius: '999px',
+                    backgroundColor: '#DC2626',
+                    color: '#FFFFFF',
+                    fontSize: '10px',
+                    fontWeight: 800,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </span>
+              )}
             </Link>
           )}
 
-          <div
-            style={{
-              borderTop: '1px solid var(--sx-border-subtle)',
-              paddingTop: '8px',
-              marginTop: '4px',
-              display: 'grid',
-              gap: '8px',
-            }}
+          {renderThemeToggle()}
+
+          <button
+            type="button"
+            className="sx-nav-mobile-toggle"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            aria-expanded={mobileOpen}
+            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
           >
-            {session ? (
-              <>
-                <Link
-                  href="/notifications"
-                  onClick={() => setMobileOpen(false)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '10px 12px',
-                    borderRadius: '8px',
-                    textDecoration: 'none',
-                    fontSize: '14px',
-                    fontWeight: 600,
-                    color: 'var(--sx-ink)',
-                    backgroundColor: 'var(--sx-surface-elevated)',
-                    border: '1px solid var(--sx-border)',
-                  }}
-                >
-                  <span>🔔 Notifications</span>
-                  {unreadCount > 0 && (
-                    <span
-                      style={{
-                        backgroundColor: '#DC2626',
-                        color: '#FFFFFF',
-                        borderRadius: '999px',
-                        padding: '2px 8px',
-                        fontSize: '11px',
-                        fontWeight: 800,
-                      }}
-                    >
-                      {unreadCount}
-                    </span>
-                  )}
-                </Link>
-                <Link
-                  href="/inbox/agent-actions"
-                  onClick={() => setMobileOpen(false)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    padding: '10px 12px',
-                    borderRadius: '8px',
-                    textDecoration: 'none',
-                    fontSize: '14px',
-                    fontWeight: 600,
-                    color: '#9A3412',
-                    backgroundColor: '#FFF7ED',
-                    border: '1px solid #FDBA74',
-                  }}
-                >
-                  AI Approvals
-                </Link>
-                <Link
-                  href="/me"
-                  onClick={() => setMobileOpen(false)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    padding: '10px 12px',
-                    borderRadius: '8px',
-                    textDecoration: 'none',
-                    fontSize: '14px',
-                    fontWeight: 700,
-                    color: 'var(--sx-ink)',
-                    backgroundColor: 'var(--sx-surface-elevated)',
-                    border: '1px solid var(--sx-border)',
-                  }}
-                >
-                  {session.user.displayName || 'My Account'}
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => void handleLogout()}
-                  style={{
-                    padding: '10px 12px',
-                    borderRadius: '8px',
-                    border: '1px solid var(--sx-border)',
-                    backgroundColor: 'var(--sx-surface)',
-                    color: 'var(--sx-ink-secondary)',
-                    fontSize: '14px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  Sign Out
-                </button>
-              </>
-            ) : (
+            <SxIcon name={mobileOpen ? 'close' : 'menu'} size={18} />
+          </button>
+        </div>
+
+        {/* Mobile Overflow Drawer (<900px) */}
+        <div
+          className="sx-nav-mobile-drawer"
+          data-open={mobileOpen ? 'true' : 'false'}
+        >
+          <div style={{ display: 'grid', gap: '8px' }}>
+            {renderBrokerPill(true)}
+
+            {compareCount > 0 && (
               <Link
-                href="/login"
+                href="/compare"
                 onClick={() => setMobileOpen(false)}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  padding: '10px 14px',
-                  borderRadius: '8px',
+                  gap: '6px',
+                  padding: '10px 12px',
+                  borderRadius: '10px',
                   textDecoration: 'none',
-                  fontSize: '14px',
+                  fontSize: '13.5px',
                   fontWeight: 700,
-                  color: '#FFFFFF',
-                  backgroundColor: 'var(--sx-brand)',
+                  color: 'var(--sx-mode-badge)',
+                  backgroundColor: 'var(--sx-mode-soft)',
+                  border: '1px solid var(--sx-border)',
                 }}
               >
-                Sign In
+                <SxIcon name="compare_arrows" size={16} />
+                <span>Compare ({compareCount})</span>
               </Link>
             )}
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                gap: '8px',
+              }}
+            >
+              {[
+                { href: '/me/saved', label: 'Saved', icon: 'favorite' as SxIconName },
+                { href: '/me/alerts', label: 'Alerts', icon: 'notifications' as SxIconName },
+                { href: '/me/ai', label: 'Connect AI', icon: 'hub' as SxIconName },
+                {
+                  href: '/inbox/agent-actions',
+                  label: 'AI Approvals',
+                  icon: 'smart_toy' as SxIconName,
+                },
+                { href: '/developers', label: 'Developers', icon: 'code' as SxIconName },
+                { href: '/me/settings', label: 'Settings', icon: 'settings' as SxIconName },
+              ].map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    padding: '10px 12px',
+                    borderRadius: '10px',
+                    textDecoration: 'none',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    color: 'var(--sx-ink)',
+                    backgroundColor: 'var(--sx-surface-elevated)',
+                    border: '1px solid var(--sx-border-subtle)',
+                  }}
+                >
+                  <SxIcon name={item.icon} size={16} color="var(--sx-ink-muted)" />
+                  <span>{item.label}</span>
+                </Link>
+              ))}
+            </div>
+
+            <div
+              style={{
+                borderTop: '1px solid var(--sx-border-subtle)',
+                paddingTop: '8px',
+                display: 'grid',
+                gap: '8px',
+              }}
+            >
+              {session ? (
+                <button
+                  type="button"
+                  onClick={() => void handleLogout()}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '8px',
+                    padding: '10px 12px',
+                    borderRadius: '10px',
+                    border: '1px solid var(--sx-border)',
+                    backgroundColor: 'var(--sx-surface)',
+                    color: 'var(--sx-danger)',
+                    fontSize: '13.5px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <SxIcon name="logout" size={16} color="var(--sx-danger)" />
+                  <span>Sign Out</span>
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  onClick={() => setMobileOpen(false)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    padding: '10px 14px',
+                    borderRadius: '10px',
+                    textDecoration: 'none',
+                    fontSize: '14px',
+                    fontWeight: 700,
+                    color: '#FFFFFF',
+                    backgroundColor: 'var(--sx-brand)',
+                  }}
+                >
+                  <SxIcon name="login" size={16} color="#FFFFFF" />
+                  <span>Sign In</span>
+                </Link>
+              )}
+            </div>
           </div>
         </div>
-      </div>
-    </nav>
+      </nav>
+
+      <ModeSelectorSheet
+        open={modeSheetOpen}
+        activeModeKey={activeModeKey}
+        colorScheme={theme}
+        onClose={() => setModeSheetOpen(false)}
+        onSelectMode={(modeKey) => setActiveModeKey(modeKey)}
+      />
+    </>
   );
 }

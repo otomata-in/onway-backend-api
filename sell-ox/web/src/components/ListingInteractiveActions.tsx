@@ -3,6 +3,7 @@
 import type {
   ConversationDetailDto,
   FairPriceBand,
+  ListingCardDto,
   ListingDetailDto,
   ListingQuestionDto,
   ListingQuestionsListResponse,
@@ -11,6 +12,9 @@ import type {
   PartnerQuotesResponse,
   PartnerType,
   PriceInsightDto,
+  SafeMeetSpotDto,
+  SafeMeetSpotsResponse,
+  SimilarListingsResponse,
   WatchRemoveResponse,
   WatchUpsertResponse,
 } from '@sellox/contracts';
@@ -48,6 +52,73 @@ const REPORT_REASON_OPTIONS: readonly {
   { value: 'OTHER', label: 'Other' },
 ];
 
+interface PriceHistoryPoint {
+  readonly id: string;
+  readonly oldPriceInr: number;
+  readonly newPriceInr: number;
+  readonly source?: string;
+  readonly changedAt: string;
+}
+
+export interface SellerAvatarProps {
+  readonly avatarUrl?: string | null;
+  readonly displayName: string;
+  readonly size?: number;
+}
+
+export function SellerAvatar({
+  avatarUrl,
+  displayName,
+  size = 48,
+}: SellerAvatarProps) {
+  const [imgFailed, setImgFailed] = useState<boolean>(false);
+  const initials = displayName
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+
+  if (avatarUrl && !imgFailed) {
+    return (
+      <img
+        src={avatarUrl}
+        alt={`${displayName} avatar`}
+        onError={() => setImgFailed(true)}
+        style={{
+          width: `${size}px`,
+          height: `${size}px`,
+          borderRadius: `${Math.round(size * 0.28)}px`,
+          objectFit: 'cover',
+          flexShrink: 0,
+          border: '1px solid var(--sx-border)',
+          backgroundColor: 'var(--sx-surface-elevated)',
+        }}
+      />
+    );
+  }
+
+  return (
+    <div
+      aria-hidden="true"
+      style={{
+        width: `${size}px`,
+        height: `${size}px`,
+        borderRadius: `${Math.round(size * 0.28)}px`,
+        backgroundColor: 'var(--sx-brand)',
+        color: '#FFFFFF',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontSize: `${Math.round(size * 0.36)}px`,
+        fontWeight: 800,
+        flexShrink: 0,
+      }}
+    >
+      {initials || 'SX'}
+    </div>
+  );
+}
+
 export interface ListingInteractiveActionsProps {
   readonly listingId: string;
   readonly publicCode: string;
@@ -60,6 +131,9 @@ export interface ListingInteractiveActionsProps {
   readonly sellerId: string;
   readonly sellerDisplayName: string;
   readonly initialFairPriceBand?: FairPriceBand | null;
+  readonly status?: string;
+  readonly publicPoint?: { readonly lat: number; readonly lng: number };
+  readonly section?: 'all' | 'primary' | 'secondary';
 }
 
 function defaultPartnerTypeForMode(modeKey: ModeKey): PartnerType {
@@ -112,6 +186,70 @@ function tomorrowIsoDateInput(): string {
   return dt.toISOString().slice(0, 10);
 }
 
+function formatSpotTypeLabel(spotType: SafeMeetSpotDto['spotType']): string {
+  switch (spotType) {
+    case 'TECHPARK_GATE':
+      return 'Tech Park Gate';
+    case 'POLICE_AID':
+      return 'Police Aid Post';
+    case 'MALL':
+      return 'Shopping Mall';
+    case 'FUEL_STATION':
+      return 'Fuel Station';
+    case 'METRO':
+      return 'Metro Station';
+    case 'PUBLIC_LANDMARK':
+    default:
+      return 'Public Landmark';
+  }
+}
+
+function SimilarListingThumb({
+  item,
+}: {
+  readonly item: ListingCardDto;
+}) {
+  const [failed, setFailed] = useState<boolean>(false);
+  const src =
+    item.thumbnail?.variants?.card720 ??
+    item.thumbnail?.variants?.thumb320 ??
+    null;
+
+  if (!src || failed) {
+    return (
+      <div
+        style={{
+          width: '100%',
+          aspectRatio: '16 / 10',
+          backgroundColor: 'var(--sx-surface-elevated)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          color: 'var(--sx-ink-muted)',
+          fontSize: '26px',
+        }}
+      >
+        📷
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={item.title}
+      onError={() => setFailed(true)}
+      style={{
+        width: '100%',
+        aspectRatio: '16 / 10',
+        objectFit: 'cover',
+        display: 'block',
+        backgroundColor: 'var(--sx-surface-elevated)',
+      }}
+    />
+  );
+}
+
 export function ListingInteractiveActions({
   listingId,
   publicCode,
@@ -124,8 +262,14 @@ export function ListingInteractiveActions({
   sellerId,
   sellerDisplayName,
   initialFairPriceBand = null,
+  status = 'ACTIVE',
+  publicPoint,
+  section = 'all',
 }: ListingInteractiveActionsProps) {
   const theme = MODE_THEMES[modeKey] ?? MODE_THEMES.all;
+  const showPrimary = section === 'all' || section === 'primary';
+  const showSecondary = section === 'all' || section === 'secondary';
+  const isSold = status === 'SOLD';
 
   // Session & Compare state
   const [session, setSession] = useState<WebAuthSession | null>(null);
@@ -135,6 +279,9 @@ export function ListingInteractiveActions({
   const [isWatched, setIsWatched] = useState<boolean>(false);
   const [watchBusy, setWatchBusy] = useState<boolean>(false);
   const [watchMessage, setWatchMessage] = useState<string | null>(null);
+
+  // Share toast state
+  const [shareToast, setShareToast] = useState<string | null>(null);
 
   // Chat / Make Offer state
   const [initialMessage, setInitialMessage] = useState<string>('');
@@ -156,6 +303,19 @@ export function ListingInteractiveActions({
   // Live Fair-Price IQR Insight state
   const [priceInsight, setPriceInsight] = useState<PriceInsightDto | null>(null);
   const [insightLoading, setInsightLoading] = useState<boolean>(false);
+
+  // Price History Timeline state
+  const [priceHistoryOpen, setPriceHistoryOpen] = useState<boolean>(false);
+  const [priceHistory, setPriceHistory] = useState<readonly PriceHistoryPoint[]>([]);
+  const [priceHistoryLoading, setPriceHistoryLoading] = useState<boolean>(false);
+
+  // Nearby Verified SafeMeetSpots state
+  const [safeSpots, setSafeSpots] = useState<readonly SafeMeetSpotDto[]>([]);
+  const [safeSpotsLoading, setSafeSpotsLoading] = useState<boolean>(false);
+
+  // Similar Listings rail state
+  const [similarListings, setSimilarListings] = useState<readonly ListingCardDto[]>([]);
+  const [similarLoading, setSimilarLoading] = useState<boolean>(false);
 
   // Public Q&A state
   const [questions, setQuestions] = useState<readonly ListingQuestionDto[]>([]);
@@ -205,8 +365,20 @@ export function ListingInteractiveActions({
     };
   }, []);
 
-  // Load viewer watch context (if signed in), Fair-Price IQR insight, and Public Q&A
+  // Fire-and-forget view tracking (primary or all)
   useEffect(() => {
+    if (!showPrimary) return;
+    void apiFetch(`/v1/listings/${encodeURIComponent(listingId)}/view`, {
+      method: 'POST',
+      auth: false,
+    }).catch(() => {
+      // Non-blocking telemetry
+    });
+  }, [listingId, showPrimary]);
+
+  // Load secondary data: Fair-Price IQR, Price History, SafeMeetSpots, Similar Listings, Public Q&A
+  useEffect(() => {
+    if (!showSecondary) return;
     let cancelled = false;
 
     const loadInsight = async () => {
@@ -224,6 +396,88 @@ export function ListingInteractiveActions({
       } finally {
         if (!cancelled) {
           setInsightLoading(false);
+        }
+      }
+    };
+
+    const loadPriceHistory = async () => {
+      setPriceHistoryLoading(true);
+      try {
+        const res = await apiFetch<PriceHistoryPoint[]>(
+          `/v1/listings/${encodeURIComponent(listingId)}/price-history`,
+          { auth: false },
+        );
+        if (!cancelled && Array.isArray(res)) {
+          setPriceHistory(res);
+        }
+      } catch {
+        // Offline or no history
+      } finally {
+        if (!cancelled) {
+          setPriceHistoryLoading(false);
+        }
+      }
+    };
+
+    const loadSafeMeetSpots = async () => {
+      if (!publicPoint) return;
+      setSafeSpotsLoading(true);
+      try {
+        const res = await apiFetch<SafeMeetSpotsResponse | SafeMeetSpotDto[]>(
+          '/v1/safe-meet-spots',
+          {
+            auth: false,
+            query: {
+              lat: publicPoint.lat,
+              lng: publicPoint.lng,
+              limit: 6,
+            },
+          },
+        );
+        const items = Array.isArray(res) ? res : res?.items ?? [];
+        if (!cancelled) {
+          setSafeSpots(items);
+        }
+      } catch {
+        // Offline or none nearby
+      } finally {
+        if (!cancelled) {
+          setSafeSpotsLoading(false);
+        }
+      }
+    };
+
+    const loadSimilar = async () => {
+      setSimilarLoading(true);
+      try {
+        const res = await apiFetch<SimilarListingsResponse | ListingCardDto[]>(
+          `/v1/listings/${encodeURIComponent(listingId)}/similar`,
+          { auth: false, query: { limit: 6 } },
+        );
+        if (!cancelled) {
+          if (Array.isArray(res)) {
+            setSimilarListings(res.slice(0, 6));
+          } else {
+            const seen = new Set<string>([listingId]);
+            const merged: ListingCardDto[] = [];
+            for (const item of [
+              ...(res?.similar ?? []),
+              ...(res?.cheaperNearby ?? []),
+            ]) {
+              if (!seen.has(item.id)) {
+                seen.add(item.id);
+                merged.push(item);
+              }
+              if (merged.length >= 6) break;
+            }
+            setSimilarListings(merged);
+          }
+        }
+      } catch {
+        // Offline or empty
+      } finally {
+        if (!cancelled) {
+          setSimilarLoading(false);
         }
       }
     };
@@ -249,14 +503,18 @@ export function ListingInteractiveActions({
     };
 
     void loadInsight();
+    void loadPriceHistory();
+    void loadSafeMeetSpots();
+    void loadSimilar();
     void loadQuestions();
 
     return () => {
       cancelled = true;
     };
-  }, [listingId]);
+  }, [listingId, publicPoint, showSecondary]);
 
   useEffect(() => {
+    if (!showPrimary) return;
     let cancelled = false;
     if (!session) {
       setIsWatched(false);
@@ -282,7 +540,7 @@ export function ListingInteractiveActions({
     return () => {
       cancelled = true;
     };
-  }, [listingId, session]);
+  }, [listingId, session, showPrimary]);
 
   const handleToggleWatch = async () => {
     setWatchMessage(null);
@@ -319,6 +577,46 @@ export function ListingInteractiveActions({
       );
     } finally {
       setWatchBusy(false);
+    }
+  };
+
+  const handleShareListing = async () => {
+    const shareUrl =
+      typeof window !== 'undefined'
+        ? window.location.href
+        : `https://onwaymarket.in/listing/${encodeURIComponent(listingId)}`;
+    const shareText = `${title} — ${formatInr(askingPriceInr)} in ${localityName}, ${district} on Sell-Ox`;
+
+    const showToast = (msg: string) => {
+      setShareToast(msg);
+      window.setTimeout(() => setShareToast(null), 3000);
+    };
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title,
+          text: shareText,
+          url: shareUrl,
+        });
+        showToast('Shared listing!');
+        return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return;
+        }
+      }
+    }
+
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast('Link copied to clipboard!');
+      } else {
+        showToast(`Copy link: ${shareUrl}`);
+      }
+    } catch {
+      showToast('Could not copy link automatically.');
     }
   };
 
@@ -384,6 +682,7 @@ export function ListingInteractiveActions({
   };
 
   const handleStartConversation = async () => {
+    if (isSold) return;
     setChatError(null);
     const currentSession = readWebSession();
     if (!currentSession) {
@@ -601,1392 +900,2221 @@ export function ListingInteractiveActions({
 
   return (
     <div
-      data-testid="listing-interactive-actions"
-      style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}
+      data-testid={
+        section === 'secondary'
+          ? 'listing-interactive-secondary'
+          : 'listing-interactive-actions'
+      }
+      style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}
     >
-      {/* 1. Primary Action Bar: Watchlist, Compare, Chat / Make Offer, Seller Link */}
-      <section
-        aria-label="Interactive Listing Actions"
-        style={{
-          backgroundColor: '#FFFFFF',
-          border: `1px solid ${theme.border}`,
-          borderRadius: '16px',
-          padding: '20px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '14px',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '10px',
-          }}
-        >
-          <span
-            style={{
-              fontSize: '12px',
-              fontWeight: 800,
-              padding: '4px 10px',
-              borderRadius: '999px',
-              backgroundColor: theme.softBg,
-              color: theme.accent,
-              border: `1px solid ${theme.border}`,
-            }}
-          >
-            {theme.label} · {publicCode}
-          </span>
-
-          <Link
-            href={`/seller/${encodeURIComponent(sellerId)}`}
-            style={{
-              fontSize: '13px',
-              fontWeight: 700,
-              color: '#5B3FC0',
-              textDecoration: 'underline',
-            }}
-          >
-            Seller: {sellerDisplayName} →
-          </Link>
-        </div>
-
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
-          <button
-            type="button"
-            onClick={() => void handleToggleWatch()}
-            disabled={watchBusy}
-            aria-pressed={isWatched}
-            style={{
-              flex: '1 1 150px',
-              padding: '10px 14px',
-              borderRadius: '10px',
-              border: `1px solid ${isWatched ? '#DC2626' : '#CBD5E1'}`,
-              backgroundColor: isWatched ? '#FEF2F2' : '#F8FAFC',
-              color: isWatched ? '#B91C1C' : '#0F172A',
-              fontSize: '13.5px',
-              fontWeight: 700,
-              cursor: watchBusy ? 'wait' : 'pointer',
-            }}
-          >
-            {watchBusy
-              ? 'Updating…'
-              : isWatched
-                ? '♥ Saved in Watchlist'
-                : '♡ Save to Watchlist'}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleToggleCompare}
-            aria-pressed={inCompare}
-            style={{
-              flex: '1 1 140px',
-              padding: '10px 14px',
-              borderRadius: '10px',
-              border: `1px solid ${inCompare ? '#4338CA' : '#CBD5E1'}`,
-              backgroundColor: inCompare ? '#EEF2FF' : '#F8FAFC',
-              color: inCompare ? '#4338CA' : '#0F172A',
-              fontSize: '13.5px',
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
-          >
-            {inCompare ? '✓ In Compare' : '+ Compare'}
-          </button>
-
-          {compareIds.length >= 2 ? (
-            <Link
-              href={`/compare?ids=${encodeURIComponent(compareIds.join(','))}`}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '10px 14px',
-                borderRadius: '10px',
-                backgroundColor: '#4338CA',
-                color: '#FFFFFF',
-                textDecoration: 'none',
-                fontSize: '13px',
-                fontWeight: 700,
-              }}
-            >
-              Compare Now ({compareIds.length})
-            </Link>
-          ) : null}
-        </div>
-
-        {watchMessage ? (
-          <div
-            role="status"
-            style={{ fontSize: '12.5px', color: '#047857', fontWeight: 600 }}
-          >
-            {watchMessage}
-          </div>
-        ) : null}
-
-        {/* Listing-Scoped Ask AI Quick Chips */}
-        <div
-          data-testid="ask-ai-listing-strip"
-          style={{
-            padding: '12px 14px',
-            borderRadius: '12px',
-            backgroundColor: '#F5F3FF',
-            border: '1px solid #DDD6FE',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '8px',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: '6px',
-            }}
-          >
-            <span
-              style={{
-                fontSize: '12.5px',
-                fontWeight: 800,
-                color: '#4C1D95',
-              }}
-            >
-              ✨ Ask AI about this listing
-            </span>
-            <Link
-              href={`/assistant?listingId=${encodeURIComponent(listingId)}&listingTitle=${encodeURIComponent(title)}`}
-              style={{
-                fontSize: '12px',
-                fontWeight: 700,
-                color: '#5B3FC0',
-                textDecoration: 'underline',
-              }}
-            >
-              Open AI Assistant →
-            </Link>
-          </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px' }}>
-            {askAiChips.map((prompt) => (
-              <Link
-                key={prompt}
-                href={`/assistant?listingId=${encodeURIComponent(listingId)}&listingTitle=${encodeURIComponent(title)}&q=${encodeURIComponent(prompt)}`}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  padding: '6px 11px',
-                  borderRadius: '999px',
-                  backgroundColor: '#FFFFFF',
-                  border: '1px solid #C4B5FD',
-                  color: '#4C1D95',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  textDecoration: 'none',
-                }}
-              >
-                {prompt}
-              </Link>
-            ))}
-          </div>
-        </div>
-
-        {/* Chat / Make Offer Launcher */}
-        {isOwner ? (
-          <div
-            style={{
-              padding: '12px',
-              borderRadius: '10px',
-              backgroundColor: '#F1F5F9',
-              fontSize: '13px',
-              color: '#334155',
-            }}
-          >
-            You own <strong>{title}</strong>. Manage offers in{' '}
-            <Link href="/deals" style={{ color: '#5B3FC0', fontWeight: 700 }}>
-              Deals &amp; Chat
-            </Link>{' '}
-            or edit in{' '}
-            <Link href="/me" style={{ color: '#5B3FC0', fontWeight: 700 }}>
-              My Account
-            </Link>
-            .
-          </div>
-        ) : (
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '8px',
-              paddingTop: '8px',
-              borderTop: '1px solid #E2E8F0',
-            }}
-          >
-            <label
-              htmlFor={`chat-msg-${listingId}`}
-              style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155' }}
-            >
-              Start Encrypted Chat or Send an Offer
-            </label>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              <input
-                id={`chat-msg-${listingId}`}
-                type="text"
-                value={initialMessage}
-                onChange={(e) => setInitialMessage(e.target.value)}
-                placeholder={`Hi ${sellerDisplayName}, is this still available?`}
-                maxLength={500}
-                style={{
-                  flex: '1 1 200px',
-                  padding: '10px 12px',
-                  borderRadius: '10px',
-                  border: '1px solid #CBD5E1',
-                  fontSize: '13.5px',
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => void handleStartConversation()}
-                disabled={chatBusy}
-                style={{
-                  padding: '10px 18px',
-                  borderRadius: '10px',
-                  border: 'none',
-                  backgroundColor: '#7459D9',
-                  color: '#FFFFFF',
-                  fontSize: '14px',
-                  fontWeight: 800,
-                  cursor: chatBusy ? 'wait' : 'pointer',
-                }}
-              >
-                {chatBusy
-                  ? 'Opening Chat…'
-                  : session
-                    ? 'Chat / Make Offer'
-                    : 'Sign In to Chat / Make Offer'}
-              </button>
-            </div>
-            {chatError ? (
-              <div
-                role="alert"
-                style={{ fontSize: '12.5px', color: '#B91C1C', fontWeight: 600 }}
-              >
-                {chatError}
-              </div>
-            ) : null}
-
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: '10px',
-                paddingTop: '8px',
-                borderTop: '1px dashed #E2E8F0',
-                flexWrap: 'wrap',
-              }}
-            >
-              <span style={{ fontSize: '12px', color: '#64748B' }}>
-                See something suspicious or prohibited?
-              </span>
-              <button
-                type="button"
-                data-testid="report-ad-button"
-                onClick={handleOpenReportModal}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '6px 12px',
-                  borderRadius: '8px',
-                  border: reportResult
-                    ? '1px solid #FCA5A5'
-                    : '1px solid #E2E8F0',
-                  backgroundColor: reportResult ? '#FEF2F2' : '#FFFFFF',
-                  color: reportResult ? '#991B1B' : '#475569',
-                  fontSize: '12.5px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
-              >
-                {reportResult ? '✓ Ad Reported' : '🚩 Report Ad'}
-              </button>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* Compact Report Ad Modal */}
-      {reportModalOpen && !isOwner ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="report-ad-modal-title"
-          data-testid="report-ad-modal"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              setReportModalOpen(false);
+      {/* Responsive style for Sticky Mobile Bottom CTA (<768px) */}
+      {showPrimary ? (
+        <style>{`
+          .sx-mobile-sticky-cta {
+            display: none;
+          }
+          @media (max-width: 767px) {
+            .sx-mobile-sticky-cta {
+              display: flex;
+              position: fixed;
+              left: 0;
+              right: 0;
+              bottom: 0;
+              z-index: 55;
+              align-items: center;
+              gap: 10px;
+              padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+              background-color: var(--sx-surface);
+              border-top: 1px solid var(--sx-border);
+              box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.14);
             }
-          }}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 60,
-            backgroundColor: 'rgba(15, 23, 42, 0.55)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '16px',
-          }}
-        >
-          <div
+          }
+        `}</style>
+      ) : null}
+
+      {/* 1. Primary Action Bar: Chat/Offer, Watchlist, Share, Compare, Ask AI, Report */}
+      {showPrimary ? (
+        <>
+          <section
+            aria-label="Interactive Listing Actions"
             style={{
-              width: '100%',
-              maxWidth: '460px',
-              maxHeight: '90vh',
-              overflowY: 'auto',
-              backgroundColor: '#FFFFFF',
+              backgroundColor: 'var(--sx-surface)',
+              border: '1px solid var(--sx-border)',
               borderRadius: '16px',
-              border: '1px solid #CBD5E1',
-              padding: '20px 22px',
-              boxShadow: '0 20px 45px rgba(15, 23, 42, 0.25)',
+              padding: '18px',
               display: 'flex',
               flexDirection: 'column',
               gap: '14px',
             }}
           >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: '10px',
-              }}
-            >
-              <h3
-                id="report-ad-modal-title"
-                style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: '#0F172A' }}
-              >
-                🚩 Report Ad
-              </h3>
-              <button
-                type="button"
-                aria-label="Close report modal"
-                onClick={() => setReportModalOpen(false)}
-                style={{
-                  padding: '5px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid #CBD5E1',
-                  backgroundColor: '#F8FAFC',
-                  color: '#334155',
-                  fontSize: '12.5px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
-              >
-                Close
-              </button>
-            </div>
-
-            {!session ? (
+            {/* Chat / Make Offer Launcher */}
+            {isOwner ? (
               <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '12px',
-                  padding: '14px',
-                  borderRadius: '12px',
-                  backgroundColor: '#F8FAFC',
-                  border: '1px solid #E2E8F0',
-                }}
-              >
-                <p style={{ margin: 0, fontSize: '13.5px', color: '#334155', lineHeight: 1.5 }}>
-                  Please sign in to report <strong>{title}</strong> so our Trust &amp; Safety team can
-                  review it and hide it from your feed.
-                </p>
-                <Link
-                  href={`/login?from=/listing/${encodeURIComponent(listingId)}`}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: '10px 16px',
-                    borderRadius: '10px',
-                    backgroundColor: '#7459D9',
-                    color: '#FFFFFF',
-                    fontSize: '13.5px',
-                    fontWeight: 800,
-                    textDecoration: 'none',
-                  }}
-                >
-                  Sign In to Report Ad →
-                </Link>
-              </div>
-            ) : reportResult ? (
-              <div
-                data-testid="report-ad-confirmation"
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '12px',
-                }}
-              >
-                <div
-                  role="status"
-                  style={{
-                    padding: '14px',
-                    borderRadius: '12px',
-                    backgroundColor: '#ECFDF5',
-                    border: '1px solid #6EE7B7',
-                    color: '#065F46',
-                    fontSize: '13.5px',
-                    lineHeight: 1.5,
-                  }}
-                >
-                  <strong>Report received — this listing has been hidden from your feed.</strong>
-                  {reportResult.quarantined ? (
-                    <div style={{ marginTop: '6px', fontWeight: 700, color: '#92400E' }}>
-                      This ad has been temporarily suspended for safety review.
-                    </div>
-                  ) : null}
-                </div>
-
-                {sellerId ? (
-                  <div
-                    style={{
-                      padding: '12px 14px',
-                      borderRadius: '12px',
-                      backgroundColor: '#F8FAFC',
-                      border: '1px solid #E2E8F0',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: '10px',
-                      flexWrap: 'wrap',
-                    }}
-                  >
-                    <div style={{ fontSize: '12.5px', color: '#334155' }}>
-                      Want to stop seeing ads or messages from{' '}
-                      <strong>{sellerDisplayName}</strong>?
-                    </div>
-                    {sellerBlocked ? (
-                      <span
-                        role="status"
-                        style={{
-                          padding: '6px 12px',
-                          borderRadius: '8px',
-                          backgroundColor: '#FEF2F2',
-                          border: '1px solid #FCA5A5',
-                          color: '#991B1B',
-                          fontSize: '12.5px',
-                          fontWeight: 800,
-                        }}
-                      >
-                        ✓ Seller Blocked
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        data-testid="block-seller-button"
-                        disabled={blockBusy}
-                        onClick={() => void handleBlockSeller()}
-                        style={{
-                          padding: '7px 14px',
-                          borderRadius: '8px',
-                          border: '1px solid #DC2626',
-                          backgroundColor: '#DC2626',
-                          color: '#FFFFFF',
-                          fontSize: '12.5px',
-                          fontWeight: 800,
-                          cursor: blockBusy ? 'wait' : 'pointer',
-                        }}
-                      >
-                        {blockBusy ? 'Blocking…' : 'Block Seller'}
-                      </button>
-                    )}
-                  </div>
-                ) : null}
-
-                {blockError ? (
-                  <div
-                    role="alert"
-                    style={{ fontSize: '12.5px', color: '#B91C1C', fontWeight: 600 }}
-                  >
-                    {blockError}
-                  </div>
-                ) : null}
-
-                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                  <button
-                    type="button"
-                    onClick={() => setReportModalOpen(false)}
-                    style={{
-                      padding: '8px 16px',
-                      borderRadius: '9px',
-                      border: 'none',
-                      backgroundColor: '#0F172A',
-                      color: '#FFFFFF',
-                      fontSize: '13px',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Done
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <form
-                onSubmit={(e) => void handleSubmitReport(e)}
-                style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
-              >
-                <div style={{ fontSize: '12.5px', color: '#475569' }}>
-                  Select the reason for reporting <strong>{title}</strong> ({publicCode}):
-                </div>
-
-                <div
-                  role="radiogroup"
-                  aria-label="Report reason"
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
-                    gap: '8px',
-                  }}
-                >
-                  {REPORT_REASON_OPTIONS.map((opt) => {
-                    const selected = reportReason === opt.value;
-                    return (
-                      <label
-                        key={opt.value}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '8px',
-                          padding: '9px 11px',
-                          borderRadius: '10px',
-                          border: selected ? '1.5px solid #DC2626' : '1px solid #CBD5E1',
-                          backgroundColor: selected ? '#FEF2F2' : '#FFFFFF',
-                          color: selected ? '#991B1B' : '#0F172A',
-                          fontSize: '12.5px',
-                          fontWeight: selected ? 800 : 600,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <input
-                          type="radio"
-                          name="reportReason"
-                          value={opt.value}
-                          checked={selected}
-                          onChange={() => setReportReason(opt.value)}
-                        />
-                        <span>{opt.label}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                  <label
-                    htmlFor={`report-details-${listingId}`}
-                    style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155' }}
-                  >
-                    Additional details (optional)
-                  </label>
-                  <textarea
-                    id={`report-details-${listingId}`}
-                    rows={3}
-                    maxLength={1000}
-                    value={reportDetails}
-                    onChange={(e) => setReportDetails(e.target.value)}
-                    placeholder="Share any context that helps our Trust & Safety team review faster…"
-                    style={{
-                      padding: '9px 11px',
-                      borderRadius: '10px',
-                      border: '1px solid #CBD5E1',
-                      fontSize: '13px',
-                      resize: 'vertical',
-                    }}
-                  />
-                </div>
-
-                {reportError ? (
-                  <div
-                    role="alert"
-                    style={{ fontSize: '12.5px', color: '#B91C1C', fontWeight: 600 }}
-                  >
-                    {reportError}
-                  </div>
-                ) : null}
-
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'flex-end',
-                    gap: '8px',
-                    paddingTop: '4px',
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setReportModalOpen(false)}
-                    style={{
-                      padding: '9px 14px',
-                      borderRadius: '9px',
-                      border: '1px solid #CBD5E1',
-                      backgroundColor: '#F8FAFC',
-                      color: '#334155',
-                      fontSize: '13px',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={reportBusy}
-                    style={{
-                      padding: '9px 16px',
-                      borderRadius: '9px',
-                      border: 'none',
-                      backgroundColor: '#DC2626',
-                      color: '#FFFFFF',
-                      fontSize: '13px',
-                      fontWeight: 800,
-                      cursor: reportBusy ? 'wait' : 'pointer',
-                    }}
-                  >
-                    {reportBusy ? 'Submitting…' : 'Submit Report'}
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
-      ) : null}
-
-      {/* 2. Live Fair-Price IQR Gauge */}
-      <section
-        aria-labelledby="live-fair-price-iqr-heading"
-        style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
-          borderRadius: '16px',
-          padding: '20px',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '8px',
-          }}
-        >
-          <h2
-            id="live-fair-price-iqr-heading"
-            style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}
-          >
-            Live Fair-Price IQR Market Gauge
-          </h2>
-          {insightLoading ? (
-            <span style={{ fontSize: '12px', color: '#64748B' }}>
-              Refreshing local comps…
-            </span>
-          ) : gaugeData ? (
-            <span
-              style={{
-                fontSize: '11.5px',
-                fontWeight: 700,
-                padding: '3px 9px',
-                borderRadius: '999px',
-                backgroundColor: '#EFF6FF',
-                color: '#1E40AF',
-              }}
-            >
-              {gaugeData.sampleCount} comps · {gaugeData.radiusKm}km ·{' '}
-              {gaugeData.windowDays}d
-            </span>
-          ) : null}
-        </div>
-
-        {gaugeData ? (
-          <div style={{ marginTop: '14px' }}>
-            <div
-              style={{
-                position: 'relative',
-                height: '18px',
-                borderRadius: '999px',
-                backgroundColor: '#E2E8F0',
-                overflow: 'visible',
-              }}
-              aria-label={`Asking ${formatInr(askingPriceInr)} vs IQR P25 ${formatInr(gaugeData.p25)} to P75 ${formatInr(gaugeData.p75)}`}
-            >
-              {/* P25..P75 Interquartile Band */}
-              <div
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  bottom: 0,
-                  left: `${gaugeData.bandLeftPct}%`,
-                  width: `${gaugeData.bandWidthPct}%`,
-                  backgroundColor: '#6EE7B7',
-                  borderRadius: '999px',
-                  border: '1px solid #059669',
-                }}
-              />
-              {/* Median Tick */}
-              {gaugeData.medianPct !== null ? (
-                <div
-                  title={`Local Median: ${formatInr(gaugeData.median)}`}
-                  style={{
-                    position: 'absolute',
-                    top: '-3px',
-                    bottom: '-3px',
-                    left: `${gaugeData.medianPct}%`,
-                    width: '3px',
-                    backgroundColor: '#065F46',
-                  }}
-                />
-              ) : null}
-              {/* Asking Price Marker */}
-              <div
-                title={`This Listing: ${formatInr(askingPriceInr)}`}
-                style={{
-                  position: 'absolute',
-                  top: '-4px',
-                  left: `calc(${gaugeData.askingPct}% - 8px)`,
-                  width: '16px',
-                  height: '26px',
-                  borderRadius: '6px',
-                  backgroundColor: '#7459D9',
-                  border: '2px solid #FFFFFF',
-                  boxShadow: '0 1px 4px rgba(15,23,42,0.35)',
-                }}
-              />
-            </div>
-
-            <div
-              style={{
-                marginTop: '10px',
-                display: 'flex',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '8px',
-                fontSize: '12.5px',
-                color: '#334155',
-              }}
-            >
-              <span>
-                P25: <strong>{formatCompactInr(gaugeData.p25)}</strong>
-              </span>
-              {gaugeData.median !== null ? (
-                <span>
-                  Median: <strong>{formatCompactInr(gaugeData.median)}</strong>
-                </span>
-              ) : null}
-              <span>
-                P75: <strong>{formatCompactInr(gaugeData.p75)}</strong>
-              </span>
-              <span style={{ color: '#5B3FC0', fontWeight: 700 }}>
-                Asking: {formatCompactInr(askingPriceInr)}
-                {gaugeData.deltaPct !== null
-                  ? ` (${gaugeData.deltaPct > 0 ? '+' : ''}${gaugeData.deltaPct.toFixed(1)}%)`
-                  : ''}
-              </span>
-            </div>
-
-            <p
-              style={{
-                margin: '10px 0 0',
-                fontSize: '13px',
-                color: '#475569',
-              }}
-            >
-              {gaugeData.summary}
-            </p>
-          </div>
-        ) : (
-          <p style={{ margin: '10px 0 0', fontSize: '13px', color: '#475569' }}>
-            {priceInsight?.summaryText ??
-              'Community giveaway or insufficient nearby comparable listings to plot an IQR band.'}
-          </p>
-        )}
-      </section>
-
-      {/* 3. Partner Quote Estimator (MOVERS / VEHICLE_INSPECTION / PROPERTY_LEGAL_CHECK) */}
-      <section
-        aria-labelledby="partner-quote-estimator-heading"
-        style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
-          borderRadius: '16px',
-          padding: '20px',
-        }}
-      >
-        <h2
-          id="partner-quote-estimator-heading"
-          style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}
-        >
-          Partner Quote Estimator ({district})
-        </h2>
-        <p style={{ margin: '4px 0 12px', fontSize: '13px', color: '#475569' }}>
-          Instant SLA-backed quotes for local Movers, 140-point Vehicle
-          Inspection, or Property Legal Title Verification.
-        </p>
-
-        <div
-          role="tablist"
-          aria-label="Partner Service Type"
-          style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '12px' }}
-        >
-          {(
-            [
-              { key: 'MOVERS', label: 'Movers & Transport' },
-              { key: 'VEHICLE_INSPECTION', label: 'Vehicle Inspection' },
-              { key: 'PROPERTY_LEGAL_CHECK', label: 'Property Legal Check' },
-            ] as const
-          ).map((tab) => {
-            const active = partnerType === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => {
-                  setPartnerType(tab.key);
-                  setQuotes([]);
-                  setQuoteError(null);
-                }}
-                style={{
-                  padding: '7px 11px',
-                  borderRadius: '8px',
-                  fontSize: '12.5px',
-                  fontWeight: 700,
-                  border: `1px solid ${active ? '#7459D9' : '#CBD5E1'}`,
-                  backgroundColor: active ? '#7459D9' : '#F8FAFC',
-                  color: active ? '#FFFFFF' : '#0F172A',
-                  cursor: 'pointer',
-                }}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <form
-          onSubmit={(e) => void handleRequestPartnerQuotes(e)}
-          style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}
-        >
-          {partnerType === 'MOVERS' ? (
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-                gap: '8px',
-              }}
-            >
-              <div>
-                <label
-                  htmlFor={`pickup-loc-${listingId}`}
-                  style={{ display: 'block', fontSize: '12px', fontWeight: 600 }}
-                >
-                  Pickup Locality
-                </label>
-                <input
-                  id={`pickup-loc-${listingId}`}
-                  type="text"
-                  value={pickupLocality}
-                  onChange={(e) => setPickupLocality(e.target.value)}
-                  required
-                  style={{
-                    width: '100%',
-                    boxSizing: 'border-box',
-                    marginTop: '3px',
-                    padding: '8px 10px',
-                    borderRadius: '8px',
-                    border: '1px solid #CBD5E1',
-                    fontSize: '13px',
-                  }}
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor={`pickup-dist-${listingId}`}
-                  style={{ display: 'block', fontSize: '12px', fontWeight: 600 }}
-                >
-                  Pickup District
-                </label>
-                <input
-                  id={`pickup-dist-${listingId}`}
-                  type="text"
-                  value={pickupDistrict}
-                  onChange={(e) => setPickupDistrict(e.target.value)}
-                  required
-                  style={{
-                    width: '100%',
-                    boxSizing: 'border-box',
-                    marginTop: '3px',
-                    padding: '8px 10px',
-                    borderRadius: '8px',
-                    border: '1px solid #CBD5E1',
-                    fontSize: '13px',
-                  }}
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor={`drop-loc-${listingId}`}
-                  style={{ display: 'block', fontSize: '12px', fontWeight: 600 }}
-                >
-                  Dropoff Locality
-                </label>
-                <input
-                  id={`drop-loc-${listingId}`}
-                  type="text"
-                  value={dropoffLocality}
-                  onChange={(e) => setDropoffLocality(e.target.value)}
-                  required
-                  style={{
-                    width: '100%',
-                    boxSizing: 'border-box',
-                    marginTop: '3px',
-                    padding: '8px 10px',
-                    borderRadius: '8px',
-                    border: '1px solid #CBD5E1',
-                    fontSize: '13px',
-                  }}
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor={`drop-dist-${listingId}`}
-                  style={{ display: 'block', fontSize: '12px', fontWeight: 600 }}
-                >
-                  Dropoff District
-                </label>
-                <input
-                  id={`drop-dist-${listingId}`}
-                  type="text"
-                  value={dropoffDistrict}
-                  onChange={(e) => setDropoffDistrict(e.target.value)}
-                  required
-                  style={{
-                    width: '100%',
-                    boxSizing: 'border-box',
-                    marginTop: '3px',
-                    padding: '8px 10px',
-                    borderRadius: '8px',
-                    border: '1px solid #CBD5E1',
-                    fontSize: '13px',
-                  }}
-                />
-              </div>
-            </div>
-          ) : (
-            <div
-              style={{
-                padding: '9px 12px',
-                borderRadius: '8px',
-                backgroundColor: '#F8FAFC',
-                border: '1px solid #E2E8F0',
-                fontSize: '12.5px',
-                color: '#334155',
-              }}
-            >
-              Service Area: <strong>{localityName}</strong>, {district}, {state}
-            </div>
-          )}
-
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
-            <div style={{ flex: '1 1 140px' }}>
-              <label
-                htmlFor={`partner-date-${listingId}`}
-                style={{ display: 'block', fontSize: '12px', fontWeight: 600 }}
-              >
-                Preferred Date
-              </label>
-              <input
-                id={`partner-date-${listingId}`}
-                type="date"
-                value={preferredDate}
-                onChange={(e) => setPreferredDate(e.target.value)}
-                required
-                style={{
-                  width: '100%',
-                  boxSizing: 'border-box',
-                  marginTop: '3px',
-                  padding: '8px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid #CBD5E1',
-                  fontSize: '13px',
-                }}
-              />
-            </div>
-            <div style={{ flex: '2 1 180px' }}>
-              <label
-                htmlFor={`partner-notes-${listingId}`}
-                style={{ display: 'block', fontSize: '12px', fontWeight: 600 }}
-              >
-                Notes (optional)
-              </label>
-              <input
-                id={`partner-notes-${listingId}`}
-                type="text"
-                value={quoteNotes}
-                onChange={(e) => setQuoteNotes(e.target.value)}
-                placeholder="Floor, lift access, or preferred time"
-                maxLength={300}
-                style={{
-                  width: '100%',
-                  boxSizing: 'border-box',
-                  marginTop: '3px',
-                  padding: '8px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid #CBD5E1',
-                  fontSize: '13px',
-                }}
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={quoteBusy}
-              style={{
-                padding: '9px 16px',
-                borderRadius: '8px',
-                border: 'none',
-                backgroundColor: '#7459D9',
-                color: '#FFFFFF',
-                fontSize: '13px',
-                fontWeight: 700,
-                cursor: quoteBusy ? 'wait' : 'pointer',
-              }}
-            >
-              {quoteBusy
-                ? 'Estimating…'
-                : session
-                  ? 'Get Partner Quotes'
-                  : 'Sign In for Quotes'}
-            </button>
-          </div>
-        </form>
-
-        {quoteError ? (
-          <div
-            role="alert"
-            style={{ marginTop: '10px', fontSize: '12.5px', color: '#B91C1C', fontWeight: 600 }}
-          >
-            {quoteError}
-          </div>
-        ) : null}
-
-        {quotes.length > 0 ? (
-          <ul
-            style={{
-              listStyle: 'none',
-              margin: '12px 0 0',
-              padding: 0,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '8px',
-            }}
-          >
-            {quotes.map((qt) => (
-              <li
-                key={qt.quoteId}
                 style={{
                   padding: '12px',
                   borderRadius: '10px',
-                  backgroundColor: '#F8FAFC',
-                  border: '1px solid #CBD5E1',
+                  backgroundColor: 'var(--sx-surface-elevated)',
+                  fontSize: '13px',
+                  color: 'var(--sx-ink-secondary)',
+                }}
+              >
+                You own <strong>{title}</strong>. Manage offers in{' '}
+                <Link
+                  href="/deals"
+                  style={{ color: 'var(--sx-brand)', fontWeight: 700 }}
+                >
+                  Deals &amp; Chat
+                </Link>{' '}
+                or edit in{' '}
+                <Link
+                  href="/me"
+                  style={{ color: 'var(--sx-brand)', fontWeight: 700 }}
+                >
+                  My Account
+                </Link>
+                .
+              </div>
+            ) : (
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                }}
+              >
+                <label
+                  htmlFor={`chat-msg-${listingId}`}
+                  style={{
+                    fontSize: '12.5px',
+                    fontWeight: 700,
+                    color: 'var(--sx-ink-secondary)',
+                  }}
+                >
+                  {isSold
+                    ? 'This listing has been marked as Sold'
+                    : 'Start Encrypted Chat or Send an Offer'}
+                </label>
+                <input
+                  id={`chat-msg-${listingId}`}
+                  type="text"
+                  disabled={isSold}
+                  value={initialMessage}
+                  onChange={(e) => setInitialMessage(e.target.value)}
+                  placeholder={`Hi ${sellerDisplayName}, is this still available?`}
+                  maxLength={500}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: '10px',
+                    border: '1px solid var(--sx-border)',
+                    backgroundColor: 'var(--sx-surface-subtle)',
+                    color: 'var(--sx-ink)',
+                    fontSize: '13.5px',
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => void handleStartConversation()}
+                  disabled={chatBusy || isSold}
+                  style={{
+                    width: '100%',
+                    padding: '12px 18px',
+                    borderRadius: '10px',
+                    border: 'none',
+                    backgroundColor: isSold
+                      ? 'var(--sx-surface-elevated)'
+                      : 'var(--sx-brand)',
+                    color: isSold ? 'var(--sx-ink-muted)' : '#FFFFFF',
+                    fontSize: '14.5px',
+                    fontWeight: 800,
+                    cursor: isSold
+                      ? 'not-allowed'
+                      : chatBusy
+                        ? 'wait'
+                        : 'pointer',
+                  }}
+                >
+                  {isSold
+                    ? 'Sold Out'
+                    : chatBusy
+                      ? 'Opening Chat…'
+                      : session
+                        ? '💬 Chat / Make Offer'
+                        : '💬 Sign In to Chat / Make Offer'}
+                </button>
+                {chatError ? (
+                  <div
+                    role="alert"
+                    style={{
+                      fontSize: '12.5px',
+                      color: 'var(--sx-danger)',
+                      fontWeight: 600,
+                    }}
+                  >
+                    {chatError}
+                  </div>
+                ) : null}
+              </div>
+            )}
+
+            {/* Secondary Action Pills: Save, Share, Compare */}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+              <button
+                type="button"
+                onClick={() => void handleToggleWatch()}
+                disabled={watchBusy}
+                aria-pressed={isWatched}
+                style={{
+                  flex: '1 1 130px',
+                  padding: '9px 12px',
+                  borderRadius: '10px',
+                  border: `1px solid ${isWatched ? 'var(--sx-danger)' : 'var(--sx-border)'}`,
+                  backgroundColor: isWatched
+                    ? 'var(--sx-danger-soft)'
+                    : 'var(--sx-surface-subtle)',
+                  color: isWatched ? 'var(--sx-danger)' : 'var(--sx-ink)',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: watchBusy ? 'wait' : 'pointer',
+                }}
+              >
+                {watchBusy
+                  ? 'Updating…'
+                  : isWatched
+                    ? '♥ Saved in Watchlist'
+                    : '♡ Save to Watchlist'}
+              </button>
+
+              <button
+                type="button"
+                data-testid="share-listing-button"
+                onClick={() => void handleShareListing()}
+                style={{
+                  flex: '0 1 auto',
+                  padding: '9px 12px',
+                  borderRadius: '10px',
+                  border: '1px solid var(--sx-border)',
+                  backgroundColor: 'var(--sx-surface-subtle)',
+                  color: 'var(--sx-ink)',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                ↗ Share
+              </button>
+
+              <button
+                type="button"
+                onClick={handleToggleCompare}
+                aria-pressed={inCompare}
+                style={{
+                  flex: '0 1 auto',
+                  padding: '9px 12px',
+                  borderRadius: '10px',
+                  border: `1px solid ${inCompare ? 'var(--sx-brand)' : 'var(--sx-border)'}`,
+                  backgroundColor: inCompare
+                    ? 'var(--sx-brand-soft)'
+                    : 'var(--sx-surface-subtle)',
+                  color: inCompare ? 'var(--sx-brand)' : 'var(--sx-ink)',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {inCompare ? '✓ In Compare' : '+ Compare'}
+              </button>
+
+              {compareIds.length >= 2 ? (
+                <Link
+                  href={`/compare?ids=${encodeURIComponent(compareIds.join(','))}`}
+                  style={{
+                    flex: '1 1 100%',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '9px 14px',
+                    borderRadius: '10px',
+                    backgroundColor: 'var(--sx-brand)',
+                    color: '#FFFFFF',
+                    textDecoration: 'none',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                  }}
+                >
+                  Compare Now ({compareIds.length})
+                </Link>
+              ) : null}
+            </div>
+
+            {watchMessage ? (
+              <div
+                role="status"
+                style={{
+                  fontSize: '12.5px',
+                  color: 'var(--sx-success)',
+                  fontWeight: 600,
+                }}
+              >
+                {watchMessage}
+              </div>
+            ) : null}
+
+            {shareToast ? (
+              <div
+                role="status"
+                data-testid="share-toast"
+                style={{
+                  padding: '8px 12px',
+                  borderRadius: '8px',
+                  backgroundColor: 'var(--sx-brand-soft)',
+                  border: '1px solid var(--sx-brand-border)',
+                  color: 'var(--sx-ink)',
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                }}
+              >
+                ✓ {shareToast}
+              </div>
+            ) : null}
+
+            {/* Listing-Scoped Ask AI Quick Chips */}
+            <div
+              data-testid="ask-ai-listing-strip"
+              style={{
+                padding: '12px 14px',
+                borderRadius: '12px',
+                backgroundColor: 'var(--sx-brand-soft)',
+                border: '1px solid var(--sx-brand-border)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+              }}
+            >
+              <div
+                style={{
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   flexWrap: 'wrap',
-                  gap: '10px',
-                }}
-              >
-                <div>
-                  <div style={{ fontWeight: 800, fontSize: '14px', color: '#0F172A' }}>
-                    {qt.partnerName}
-                  </div>
-                  <div style={{ fontSize: '12px', color: '#475569' }}>
-                    Base {formatInr(qt.baseAmountInr)} + Tax {formatInr(qt.taxAmountInr)}
-                    {qt.estimatedDistanceKm != null
-                      ? ` · ~${qt.estimatedDistanceKm.toFixed(1)} km`
-                      : ''}{' '}
-                    · SLA response ≤ {qt.sla.promisedResponseMinutes}m
-                  </div>
-                </div>
-                <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: '17px', fontWeight: 800, color: '#047857' }}>
-                    {formatInr(qt.totalAmountInr)}
-                  </div>
-                  <div style={{ fontSize: '11px', color: '#64748B' }}>
-                    Valid until {new Date(qt.validUntil).toLocaleDateString('en-IN')}
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </section>
-
-      {/* 4. Public Q&A Section */}
-      <section
-        aria-labelledby="public-listing-qa-heading"
-        style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
-          borderRadius: '16px',
-          padding: '20px',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '8px',
-            marginBottom: '12px',
-          }}
-        >
-          <h2
-            id="public-listing-qa-heading"
-            style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}
-          >
-            Public Questions &amp; Answers ({questionsTotal})
-          </h2>
-          {questionsLoading ? (
-            <span style={{ fontSize: '12px', color: '#64748B' }}>Loading Q&amp;A…</span>
-          ) : null}
-        </div>
-
-        {/* Buyer Ask a Question Form */}
-        {!isOwner ? (
-          <form
-            onSubmit={(e) => void handleAskQuestion(e)}
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '8px',
-              marginBottom: '16px',
-              padding: '12px',
-              borderRadius: '10px',
-              backgroundColor: '#F8FAFC',
-              border: '1px solid #E2E8F0',
-            }}
-          >
-            <label
-              htmlFor={`ask-q-${listingId}`}
-              style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A' }}
-            >
-              Ask a Public Question (Zero phone/email allowed)
-            </label>
-            <textarea
-              id={`ask-q-${listingId}`}
-              rows={2}
-              value={newQuestionBody}
-              onChange={(e) => setNewQuestionBody(e.target.value)}
-              placeholder="Ask about service history, warranty, dimensions, or inspection availability…"
-              maxLength={500}
-              style={{
-                width: '100%',
-                boxSizing: 'border-box',
-                padding: '9px 11px',
-                borderRadius: '8px',
-                border: '1px solid #CBD5E1',
-                fontSize: '13px',
-                fontFamily: 'inherit',
-              }}
-            />
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: '8px',
-              }}
-            >
-              <label
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
                   gap: '6px',
-                  fontSize: '12.5px',
-                  color: '#475569',
                 }}
               >
-                <input
-                  type="checkbox"
-                  checked={askAnonymous}
-                  onChange={(e) => setAskAnonymous(e.target.checked)}
-                />
-                Ask anonymously
-              </label>
+                <span
+                  style={{
+                    fontSize: '12.5px',
+                    fontWeight: 800,
+                    color: 'var(--sx-ink)',
+                  }}
+                >
+                  ✨ Ask AI about this listing
+                </span>
+                <Link
+                  href={`/assistant?listingId=${encodeURIComponent(listingId)}&listingTitle=${encodeURIComponent(title)}`}
+                  style={{
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    color: 'var(--sx-brand)',
+                    textDecoration: 'underline',
+                  }}
+                >
+                  Open AI Assistant →
+                </Link>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                {askAiChips.map((prompt) => (
+                  <Link
+                    key={prompt}
+                    href={`/assistant?listingId=${encodeURIComponent(listingId)}&listingTitle=${encodeURIComponent(title)}&q=${encodeURIComponent(prompt)}`}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      padding: '5px 10px',
+                      borderRadius: '999px',
+                      backgroundColor: 'var(--sx-surface)',
+                      border: '1px solid var(--sx-brand-border)',
+                      color: 'var(--sx-ink)',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    {prompt}
+                  </Link>
+                ))}
+              </div>
+            </div>
 
-              <button
-                type="submit"
-                disabled={askBusy}
+            {/* Report Ad Footer */}
+            {!isOwner ? (
+              <div
                 style={{
-                  padding: '8px 14px',
-                  borderRadius: '8px',
-                  border: 'none',
-                  backgroundColor: '#7459D9',
-                  color: '#FFFFFF',
-                  fontSize: '13px',
-                  fontWeight: 700,
-                  cursor: askBusy ? 'wait' : 'pointer',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '10px',
+                  paddingTop: '8px',
+                  borderTop: '1px dashed var(--sx-border-subtle)',
+                  flexWrap: 'wrap',
                 }}
               >
-                {askBusy
-                  ? 'Posting…'
-                  : session
-                    ? 'Ask a Question'
-                    : 'Sign In to Ask'}
+                <span
+                  style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}
+                >
+                  See something suspicious?
+                </span>
+                <button
+                  type="button"
+                  data-testid="report-ad-button"
+                  onClick={handleOpenReportModal}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '6px 12px',
+                    borderRadius: '8px',
+                    border: reportResult
+                      ? '1px solid var(--sx-danger)'
+                      : '1px solid var(--sx-border)',
+                    backgroundColor: reportResult
+                      ? 'var(--sx-danger-soft)'
+                      : 'var(--sx-surface)',
+                    color: reportResult
+                      ? 'var(--sx-danger)'
+                      : 'var(--sx-ink-secondary)',
+                    fontSize: '12.5px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {reportResult ? '✓ Ad Reported' : '🚩 Report Ad'}
+                </button>
+              </div>
+            ) : null}
+          </section>
+
+          {/* Sticky Mobile Bottom CTA Bar (<768px) */}
+          {!isOwner ? (
+            <div
+              className="sx-mobile-sticky-cta"
+              data-testid="mobile-sticky-cta"
+              role="region"
+              aria-label="Quick listing actions"
+            >
+              <button
+                type="button"
+                onClick={() => void handleToggleWatch()}
+                disabled={watchBusy}
+                aria-pressed={isWatched}
+                style={{
+                  padding: '11px 16px',
+                  borderRadius: '10px',
+                  border: `1px solid ${isWatched ? 'var(--sx-danger)' : 'var(--sx-border)'}`,
+                  backgroundColor: isWatched
+                    ? 'var(--sx-danger-soft)'
+                    : 'var(--sx-surface-elevated)',
+                  color: isWatched ? 'var(--sx-danger)' : 'var(--sx-ink)',
+                  fontSize: '13.5px',
+                  fontWeight: 800,
+                  cursor: watchBusy ? 'wait' : 'pointer',
+                  flexShrink: 0,
+                }}
+              >
+                {isWatched ? '♥ Saved' : '♡ Save'}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleStartConversation()}
+                disabled={chatBusy || isSold}
+                style={{
+                  flex: 1,
+                  padding: '11px 16px',
+                  borderRadius: '10px',
+                  border: 'none',
+                  backgroundColor: isSold
+                    ? 'var(--sx-surface-elevated)'
+                    : 'var(--sx-brand)',
+                  color: isSold ? 'var(--sx-ink-muted)' : '#FFFFFF',
+                  fontSize: '14px',
+                  fontWeight: 800,
+                  cursor: isSold
+                    ? 'not-allowed'
+                    : chatBusy
+                      ? 'wait'
+                      : 'pointer',
+                }}
+              >
+                {isSold
+                  ? 'Sold Out'
+                  : chatBusy
+                    ? 'Opening Chat…'
+                    : '💬 Chat / Make Offer'}
               </button>
             </div>
-          </form>
-        ) : null}
+          ) : null}
 
-        {qaError ? (
-          <div
-            role="alert"
-            style={{
-              marginBottom: '10px',
-              fontSize: '12.5px',
-              color: '#B91C1C',
-              fontWeight: 600,
-            }}
-          >
-            {qaError}
-          </div>
-        ) : null}
-
-        {questions.length === 0 ? (
-          <p style={{ margin: 0, fontSize: '13px', color: '#64748B' }}>
-            No public questions yet. Ask the first question to help the community!
-          </p>
-        ) : (
-          <ul
-            style={{
-              listStyle: 'none',
-              margin: 0,
-              padding: 0,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '10px',
-            }}
-          >
-            {questions.map((q) => (
-              <li
-                key={q.id}
+          {/* Compact Report Ad Modal */}
+          {reportModalOpen && !isOwner ? (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="report-ad-modal-title"
+              data-testid="report-ad-modal"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) {
+                  setReportModalOpen(false);
+                }
+              }}
+              style={{
+                position: 'fixed',
+                inset: 0,
+                zIndex: 80,
+                backgroundColor: 'rgba(15, 23, 42, 0.6)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '16px',
+              }}
+            >
+              <div
                 style={{
-                  padding: '12px',
-                  borderRadius: '10px',
-                  border: '1px solid #E2E8F0',
-                  backgroundColor: '#FFFFFF',
+                  width: '100%',
+                  maxWidth: '460px',
+                  maxHeight: '90vh',
+                  overflowY: 'auto',
+                  backgroundColor: 'var(--sx-surface)',
+                  borderRadius: '16px',
+                  border: '1px solid var(--sx-border)',
+                  padding: '20px 22px',
+                  boxShadow: 'var(--sx-shadow-lg)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '14px',
                 }}
               >
                 <div
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
-                    fontSize: '12px',
-                    color: '#64748B',
-                    marginBottom: '4px',
+                    alignItems: 'center',
+                    gap: '10px',
+                  }}
+                >
+                  <h3
+                    id="report-ad-modal-title"
+                    style={{
+                      margin: 0,
+                      fontSize: '17px',
+                      fontWeight: 800,
+                      color: 'var(--sx-ink)',
+                    }}
+                  >
+                    🚩 Report Ad
+                  </h3>
+                  <button
+                    type="button"
+                    aria-label="Close report modal"
+                    onClick={() => setReportModalOpen(false)}
+                    style={{
+                      padding: '5px 10px',
+                      borderRadius: '8px',
+                      border: '1px solid var(--sx-border)',
+                      backgroundColor: 'var(--sx-surface-elevated)',
+                      color: 'var(--sx-ink-secondary)',
+                      fontSize: '12.5px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Close
+                  </button>
+                </div>
+
+                {!session ? (
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '12px',
+                      padding: '14px',
+                      borderRadius: '12px',
+                      backgroundColor: 'var(--sx-surface-subtle)',
+                      border: '1px solid var(--sx-border-subtle)',
+                    }}
+                  >
+                    <p
+                      style={{
+                        margin: 0,
+                        fontSize: '13.5px',
+                        color: 'var(--sx-ink-secondary)',
+                        lineHeight: 1.5,
+                      }}
+                    >
+                      Please sign in to report <strong>{title}</strong> so our
+                      Trust &amp; Safety team can review it and hide it from your
+                      feed.
+                    </p>
+                    <Link
+                      href={`/login?from=/listing/${encodeURIComponent(listingId)}`}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: '10px 16px',
+                        borderRadius: '10px',
+                        backgroundColor: 'var(--sx-brand)',
+                        color: '#FFFFFF',
+                        fontSize: '13.5px',
+                        fontWeight: 800,
+                        textDecoration: 'none',
+                      }}
+                    >
+                      Sign In to Report Ad →
+                    </Link>
+                  </div>
+                ) : reportResult ? (
+                  <div
+                    data-testid="report-ad-confirmation"
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '12px',
+                    }}
+                  >
+                    <div
+                      role="status"
+                      style={{
+                        padding: '14px',
+                        borderRadius: '12px',
+                        backgroundColor: 'var(--sx-surface-subtle)',
+                        border: '1px solid var(--sx-success)',
+                        color: 'var(--sx-ink)',
+                        fontSize: '13.5px',
+                        lineHeight: 1.5,
+                      }}
+                    >
+                      <strong>
+                        Report received — this listing has been hidden from your
+                        feed.
+                      </strong>
+                      {reportResult.quarantined ? (
+                        <div
+                          style={{
+                            marginTop: '6px',
+                            fontWeight: 700,
+                            color: 'var(--sx-warning)',
+                          }}
+                        >
+                          This ad has been temporarily suspended for safety
+                          review.
+                        </div>
+                      ) : null}
+                    </div>
+
+                    {sellerId ? (
+                      <div
+                        style={{
+                          padding: '12px 14px',
+                          borderRadius: '12px',
+                          backgroundColor: 'var(--sx-surface-subtle)',
+                          border: '1px solid var(--sx-border-subtle)',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: '10px',
+                          flexWrap: 'wrap',
+                        }}
+                      >
+                        <div
+                          style={{
+                            fontSize: '12.5px',
+                            color: 'var(--sx-ink-secondary)',
+                          }}
+                        >
+                          Want to stop seeing ads or messages from{' '}
+                          <strong>{sellerDisplayName}</strong>?
+                        </div>
+                        {sellerBlocked ? (
+                          <span
+                            role="status"
+                            style={{
+                              padding: '6px 12px',
+                              borderRadius: '8px',
+                              backgroundColor: 'var(--sx-danger-soft)',
+                              border: '1px solid var(--sx-danger)',
+                              color: 'var(--sx-danger)',
+                              fontSize: '12.5px',
+                              fontWeight: 800,
+                            }}
+                          >
+                            ✓ Seller Blocked
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            data-testid="block-seller-button"
+                            disabled={blockBusy}
+                            onClick={() => void handleBlockSeller()}
+                            style={{
+                              padding: '7px 14px',
+                              borderRadius: '8px',
+                              border: '1px solid #DC2626',
+                              backgroundColor: '#DC2626',
+                              color: '#FFFFFF',
+                              fontSize: '12.5px',
+                              fontWeight: 800,
+                              cursor: blockBusy ? 'wait' : 'pointer',
+                            }}
+                          >
+                            {blockBusy ? 'Blocking…' : 'Block Seller'}
+                          </button>
+                        )}
+                      </div>
+                    ) : null}
+
+                    {blockError ? (
+                      <div
+                        role="alert"
+                        style={{
+                          fontSize: '12.5px',
+                          color: 'var(--sx-danger)',
+                          fontWeight: 600,
+                        }}
+                      >
+                        {blockError}
+                      </div>
+                    ) : null}
+
+                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                      <button
+                        type="button"
+                        onClick={() => setReportModalOpen(false)}
+                        style={{
+                          padding: '8px 16px',
+                          borderRadius: '9px',
+                          border: 'none',
+                          backgroundColor: 'var(--sx-brand)',
+                          color: '#FFFFFF',
+                          fontSize: '13px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Done
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <form
+                    onSubmit={(e) => void handleSubmitReport(e)}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '12px',
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontSize: '12.5px',
+                        color: 'var(--sx-ink-secondary)',
+                      }}
+                    >
+                      Select the reason for reporting <strong>{title}</strong> (
+                      {publicCode}):
+                    </div>
+
+                    <div
+                      role="radiogroup"
+                      aria-label="Report reason"
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns:
+                          'repeat(auto-fit, minmax(190px, 1fr))',
+                        gap: '8px',
+                      }}
+                    >
+                      {REPORT_REASON_OPTIONS.map((opt) => {
+                        const selected = reportReason === opt.value;
+                        return (
+                          <label
+                            key={opt.value}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '8px',
+                              padding: '9px 11px',
+                              borderRadius: '10px',
+                              border: selected
+                                ? '1.5px solid var(--sx-danger)'
+                                : '1px solid var(--sx-border)',
+                              backgroundColor: selected
+                                ? 'var(--sx-danger-soft)'
+                                : 'var(--sx-surface-subtle)',
+                              color: selected
+                                ? 'var(--sx-danger)'
+                                : 'var(--sx-ink)',
+                              fontSize: '12.5px',
+                              fontWeight: selected ? 800 : 600,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <input
+                              type="radio"
+                              name="reportReason"
+                              value={opt.value}
+                              checked={selected}
+                              onChange={() => setReportReason(opt.value)}
+                            />
+                            <span>{opt.label}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '5px',
+                      }}
+                    >
+                      <label
+                        htmlFor={`report-details-${listingId}`}
+                        style={{
+                          fontSize: '12.5px',
+                          fontWeight: 700,
+                          color: 'var(--sx-ink-secondary)',
+                        }}
+                      >
+                        Additional details (optional)
+                      </label>
+                      <textarea
+                        id={`report-details-${listingId}`}
+                        rows={3}
+                        maxLength={1000}
+                        value={reportDetails}
+                        onChange={(e) => setReportDetails(e.target.value)}
+                        placeholder="Share any context that helps our Trust & Safety team review faster…"
+                        style={{
+                          padding: '9px 11px',
+                          borderRadius: '10px',
+                          border: '1px solid var(--sx-border)',
+                          backgroundColor: 'var(--sx-surface-subtle)',
+                          color: 'var(--sx-ink)',
+                          fontSize: '13px',
+                          resize: 'vertical',
+                        }}
+                      />
+                    </div>
+
+                    {reportError ? (
+                      <div
+                        role="alert"
+                        style={{
+                          fontSize: '12.5px',
+                          color: 'var(--sx-danger)',
+                          fontWeight: 600,
+                        }}
+                      >
+                        {reportError}
+                      </div>
+                    ) : null}
+
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'flex-end',
+                        gap: '8px',
+                        paddingTop: '4px',
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setReportModalOpen(false)}
+                        style={{
+                          padding: '9px 14px',
+                          borderRadius: '9px',
+                          border: '1px solid var(--sx-border)',
+                          backgroundColor: 'var(--sx-surface-elevated)',
+                          color: 'var(--sx-ink-secondary)',
+                          fontSize: '13px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={reportBusy}
+                        style={{
+                          padding: '9px 16px',
+                          borderRadius: '9px',
+                          border: 'none',
+                          backgroundColor: '#DC2626',
+                          color: '#FFFFFF',
+                          fontSize: '13px',
+                          fontWeight: 800,
+                          cursor: reportBusy ? 'wait' : 'pointer',
+                        }}
+                      >
+                        {reportBusy ? 'Submitting…' : 'Submit Report'}
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+            </div>
+          ) : null}
+        </>
+      ) : null}
+
+      {/* ==================================================================== */}
+      {/* SECONDARY SECTIONS: IQR Gauge, Price History, SafeMeetSpots,         */}
+      {/* Partner Quotes, Public Q&A, Similar Listings Rail                    */}
+      {/* ==================================================================== */}
+      {showSecondary ? (
+        <>
+          {/* 2. Live Fair-Price IQR Gauge */}
+          <section
+            aria-labelledby="live-fair-price-iqr-heading"
+            style={{
+              backgroundColor: 'var(--sx-surface)',
+              border: '1px solid var(--sx-border)',
+              borderRadius: '16px',
+              padding: '20px',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '8px',
+              }}
+            >
+              <h2
+                id="live-fair-price-iqr-heading"
+                style={{
+                  margin: 0,
+                  fontSize: '16px',
+                  fontWeight: 800,
+                  color: 'var(--sx-ink)',
+                }}
+              >
+                Live Fair-Price IQR Market Gauge
+              </h2>
+              {insightLoading ? (
+                <span
+                  style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}
+                >
+                  Refreshing local comps…
+                </span>
+              ) : gaugeData ? (
+                <span
+                  style={{
+                    fontSize: '11.5px',
+                    fontWeight: 700,
+                    padding: '3px 9px',
+                    borderRadius: '999px',
+                    backgroundColor: 'var(--sx-brand-soft)',
+                    color: 'var(--sx-ink)',
+                  }}
+                >
+                  {gaugeData.sampleCount} comps · {gaugeData.radiusKm}km ·{' '}
+                  {gaugeData.windowDays}d
+                </span>
+              ) : null}
+            </div>
+
+            {gaugeData ? (
+              <div style={{ marginTop: '14px' }}>
+                <div
+                  style={{
+                    position: 'relative',
+                    height: '18px',
+                    borderRadius: '999px',
+                    backgroundColor: 'var(--sx-surface-elevated)',
+                    overflow: 'visible',
+                  }}
+                  aria-label={`Asking ${formatInr(askingPriceInr)} vs IQR P25 ${formatInr(gaugeData.p25)} to P75 ${formatInr(gaugeData.p75)}`}
+                >
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      bottom: 0,
+                      left: `${gaugeData.bandLeftPct}%`,
+                      width: `${gaugeData.bandWidthPct}%`,
+                      backgroundColor: '#6EE7B7',
+                      borderRadius: '999px',
+                      border: '1px solid #059669',
+                    }}
+                  />
+                  {gaugeData.medianPct !== null ? (
+                    <div
+                      title={`Local Median: ${formatInr(gaugeData.median)}`}
+                      style={{
+                        position: 'absolute',
+                        top: '-3px',
+                        bottom: '-3px',
+                        left: `${gaugeData.medianPct}%`,
+                        width: '3px',
+                        backgroundColor: '#065F46',
+                      }}
+                    />
+                  ) : null}
+                  <div
+                    title={`This Listing: ${formatInr(askingPriceInr)}`}
+                    style={{
+                      position: 'absolute',
+                      top: '-4px',
+                      left: `calc(${gaugeData.askingPct}% - 8px)`,
+                      width: '16px',
+                      height: '26px',
+                      borderRadius: '6px',
+                      backgroundColor: '#7459D9',
+                      border: '2px solid #FFFFFF',
+                      boxShadow: '0 1px 4px rgba(15,23,42,0.35)',
+                    }}
+                  />
+                </div>
+
+                <div
+                  style={{
+                    marginTop: '10px',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '8px',
+                    fontSize: '12.5px',
+                    color: 'var(--sx-ink-secondary)',
                   }}
                 >
                   <span>
-                    <strong>{q.asker?.displayName ?? 'Anonymous Buyer'}</strong>
-                    {q.isPinned ? ' · 📌 Pinned' : ''}
+                    P25: <strong>{formatCompactInr(gaugeData.p25)}</strong>
                   </span>
+                  {gaugeData.median !== null ? (
+                    <span>
+                      Median:{' '}
+                      <strong>{formatCompactInr(gaugeData.median)}</strong>
+                    </span>
+                  ) : null}
                   <span>
-                    {new Date(q.createdAt).toLocaleDateString('en-IN')}
+                    P75: <strong>{formatCompactInr(gaugeData.p75)}</strong>
                   </span>
-                </div>
-                <div style={{ fontSize: '14px', fontWeight: 600, color: '#0F172A' }}>
-                  Q: {q.body}
+                  <span style={{ color: 'var(--sx-brand)', fontWeight: 700 }}>
+                    Asking: {formatCompactInr(askingPriceInr)}
+                    {gaugeData.deltaPct !== null
+                      ? ` (${gaugeData.deltaPct > 0 ? '+' : ''}${gaugeData.deltaPct.toFixed(1)}%)`
+                      : ''}
+                  </span>
                 </div>
 
-                {q.answer ? (
-                  <div
+                <p
+                  style={{
+                    margin: '10px 0 0',
+                    fontSize: '13px',
+                    color: 'var(--sx-ink-muted)',
+                  }}
+                >
+                  {gaugeData.summary}
+                </p>
+              </div>
+            ) : (
+              <p
+                style={{
+                  margin: '10px 0 0',
+                  fontSize: '13px',
+                  color: 'var(--sx-ink-muted)',
+                }}
+              >
+                {priceInsight?.summaryText ??
+                  'Community giveaway or insufficient nearby comparable listings to plot an IQR band.'}
+              </p>
+            )}
+          </section>
+
+          {/* 2b. Collapsible Price History Timeline */}
+          <section
+            data-testid="price-history-section"
+            aria-labelledby="price-history-heading"
+            style={{
+              backgroundColor: 'var(--sx-surface)',
+              border: '1px solid var(--sx-border)',
+              borderRadius: '16px',
+              padding: '16px 20px',
+            }}
+          >
+            <button
+              type="button"
+              aria-expanded={priceHistoryOpen}
+              onClick={() => setPriceHistoryOpen((prev) => !prev)}
+              style={{
+                width: '100%',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '10px',
+                background: 'transparent',
+                border: 'none',
+                padding: 0,
+                cursor: 'pointer',
+                color: 'var(--sx-ink)',
+                textAlign: 'left',
+              }}
+            >
+              <span
+                id="price-history-heading"
+                style={{ fontSize: '15.5px', fontWeight: 800 }}
+              >
+                📉 Price History Timeline ({priceHistory.length})
+              </span>
+              <span
+                style={{
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  color: 'var(--sx-brand)',
+                }}
+              >
+                {priceHistoryOpen ? 'Hide ▲' : 'Show ▼'}
+              </span>
+            </button>
+
+            {priceHistoryOpen ? (
+              <div style={{ marginTop: '12px' }}>
+                {priceHistoryLoading ? (
+                  <p
                     style={{
-                      marginTop: '8px',
-                      padding: '8px 10px',
-                      borderRadius: '8px',
-                      backgroundColor: '#ECFDF5',
-                      border: '1px solid #A7F3D0',
-                      fontSize: '13.5px',
-                      color: '#065F46',
+                      margin: 0,
+                      fontSize: '13px',
+                      color: 'var(--sx-ink-muted)',
                     }}
                   >
-                    <strong>Seller Answer:</strong> {q.answer}
-                  </div>
-                ) : isOwner ? (
-                  <div
+                    Loading price history…
+                  </p>
+                ) : priceHistory.length === 0 ? (
+                  <p
                     style={{
-                      marginTop: '8px',
+                      margin: 0,
+                      fontSize: '13px',
+                      color: 'var(--sx-ink-muted)',
+                    }}
+                  >
+                    No price changes recorded since this listing was published.
+                  </p>
+                ) : (
+                  <ol
+                    style={{
+                      listStyle: 'none',
+                      margin: 0,
+                      padding: 0,
                       display: 'flex',
+                      flexDirection: 'column',
                       gap: '8px',
-                      flexWrap: 'wrap',
                     }}
                   >
-                    <input
-                      type="text"
-                      value={answerDrafts[q.id] ?? ''}
-                      onChange={(e) =>
-                        setAnswerDrafts((prev) => ({
-                          ...prev,
-                          [q.id]: e.target.value,
-                        }))
-                      }
-                      placeholder="Write a public answer for buyers…"
-                      maxLength={1000}
+                    {priceHistory.map((pt) => {
+                      const delta = pt.newPriceInr - pt.oldPriceInr;
+                      const pct =
+                        pt.oldPriceInr > 0
+                          ? (delta / pt.oldPriceInr) * 100
+                          : 0;
+                      const isDrop = delta < 0;
+                      return (
+                        <li
+                          key={pt.id}
+                          style={{
+                            padding: '10px 12px',
+                            borderRadius: '10px',
+                            backgroundColor: 'var(--sx-surface-subtle)',
+                            border: '1px solid var(--sx-border-subtle)',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            flexWrap: 'wrap',
+                            gap: '8px',
+                          }}
+                        >
+                          <div>
+                            <div
+                              style={{
+                                fontSize: '13.5px',
+                                fontWeight: 700,
+                                color: 'var(--sx-ink)',
+                              }}
+                            >
+                              {formatInr(pt.oldPriceInr)} →{' '}
+                              {formatInr(pt.newPriceInr)}
+                            </div>
+                            <div
+                              style={{
+                                fontSize: '12px',
+                                color: 'var(--sx-ink-muted)',
+                              }}
+                            >
+                              {new Date(pt.changedAt).toLocaleDateString(
+                                'en-IN',
+                                {
+                                  day: 'numeric',
+                                  month: 'short',
+                                  year: 'numeric',
+                                },
+                              )}
+                            </div>
+                          </div>
+                          <span
+                            style={{
+                              padding: '3px 9px',
+                              borderRadius: '999px',
+                              fontSize: '12px',
+                              fontWeight: 800,
+                              backgroundColor: isDrop
+                                ? 'rgba(5, 150, 105, 0.14)'
+                                : 'rgba(217, 119, 6, 0.14)',
+                              color: isDrop
+                                ? 'var(--sx-success)'
+                                : 'var(--sx-warning)',
+                            }}
+                          >
+                            {isDrop ? '▼' : '▲'}{' '}
+                            {formatCompactInr(Math.abs(delta))} (
+                            {delta > 0 ? '+' : ''}
+                            {pct.toFixed(1)}%)
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
+              </div>
+            ) : null}
+          </section>
+
+          {/* 2c. Nearby Verified SafeMeetSpots Strip */}
+          {publicPoint ? (
+            <section
+              data-testid="safe-meet-spots-strip"
+              aria-labelledby="safe-meet-spots-heading"
+              style={{
+                backgroundColor: 'var(--sx-surface)',
+                border: '1px solid var(--sx-border)',
+                borderRadius: '16px',
+                padding: '18px 20px',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '8px',
+                  marginBottom: '12px',
+                }}
+              >
+                <h2
+                  id="safe-meet-spots-heading"
+                  style={{
+                    margin: 0,
+                    fontSize: '16px',
+                    fontWeight: 800,
+                    color: 'var(--sx-ink)',
+                  }}
+                >
+                  🛡️ Nearby Verified SafeMeetSpots
+                </h2>
+                {safeSpotsLoading ? (
+                  <span
+                    style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}
+                  >
+                    Finding safe handover spots…
+                  </span>
+                ) : null}
+              </div>
+
+              {safeSpots.length === 0 ? (
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: '13px',
+                    color: 'var(--sx-ink-muted)',
+                  }}
+                >
+                  Meet in a well-lit public landmark, metro station, or police
+                  aid post near {localityName}.
+                </p>
+              ) : (
+                <div
+                  style={{
+                    display: 'flex',
+                    gap: '10px',
+                    overflowX: 'auto',
+                    paddingBottom: '4px',
+                  }}
+                >
+                  {safeSpots.map((spot) => (
+                    <div
+                      key={spot.id}
                       style={{
-                        flex: '1 1 200px',
-                        padding: '7px 10px',
+                        minWidth: '220px',
+                        maxWidth: '260px',
+                        flexShrink: 0,
+                        padding: '12px',
+                        borderRadius: '12px',
+                        backgroundColor: 'var(--sx-surface-subtle)',
+                        border: '1px solid var(--sx-border-subtle)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                      }}
+                    >
+                      <div>
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: '6px',
+                            marginBottom: '4px',
+                          }}
+                        >
+                          <span
+                            style={{
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              padding: '2px 8px',
+                              borderRadius: '999px',
+                              backgroundColor: 'var(--sx-brand-soft)',
+                              color: 'var(--sx-ink)',
+                            }}
+                          >
+                            {formatSpotTypeLabel(spot.spotType)}
+                          </span>
+                          {spot.distanceMeters != null ? (
+                            <span
+                              style={{
+                                fontSize: '11.5px',
+                                fontWeight: 700,
+                                color: 'var(--sx-ink-muted)',
+                              }}
+                            >
+                              {spot.distanceMeters >= 1000
+                                ? `${(spot.distanceMeters / 1000).toFixed(1)} km`
+                                : `${spot.distanceMeters} m`}
+                            </span>
+                          ) : null}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: '13.5px',
+                            fontWeight: 800,
+                            color: 'var(--sx-ink)',
+                          }}
+                        >
+                          {spot.name}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: '12px',
+                            color: 'var(--sx-ink-muted)',
+                            marginTop: '2px',
+                          }}
+                        >
+                          {spot.address}
+                        </div>
+                      </div>
+
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: '6px',
+                          flexWrap: 'wrap',
+                        }}
+                      >
+                        <div style={{ display: 'flex', gap: '4px' }}>
+                          {spot.hasCctv ? (
+                            <span
+                              style={{
+                                fontSize: '10.5px',
+                                fontWeight: 700,
+                                padding: '2px 6px',
+                                borderRadius: '6px',
+                                backgroundColor: 'rgba(5, 150, 105, 0.14)',
+                                color: 'var(--sx-success)',
+                              }}
+                            >
+                              CCTV
+                            </span>
+                          ) : null}
+                          {spot.is24Hours ? (
+                            <span
+                              style={{
+                                fontSize: '10.5px',
+                                fontWeight: 700,
+                                padding: '2px 6px',
+                                borderRadius: '6px',
+                                backgroundColor: 'var(--sx-brand-soft)',
+                                color: 'var(--sx-ink)',
+                              }}
+                            >
+                              24×7
+                            </span>
+                          ) : null}
+                        </div>
+                        <a
+                          href={`https://www.openstreetmap.org/?mlat=${spot.point.lat}&mlon=${spot.point.lng}#map=16/${spot.point.lat}/${spot.point.lng}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{
+                            fontSize: '11.5px',
+                            fontWeight: 700,
+                            color: 'var(--sx-brand)',
+                            textDecoration: 'underline',
+                          }}
+                        >
+                          Directions ↗
+                        </a>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          ) : null}
+
+          {/* 3. Partner Quote Estimator */}
+          <section
+            aria-labelledby="partner-quote-estimator-heading"
+            style={{
+              backgroundColor: 'var(--sx-surface)',
+              border: '1px solid var(--sx-border)',
+              borderRadius: '16px',
+              padding: '20px',
+            }}
+          >
+            <h2
+              id="partner-quote-estimator-heading"
+              style={{
+                margin: 0,
+                fontSize: '16px',
+                fontWeight: 800,
+                color: 'var(--sx-ink)',
+              }}
+            >
+              Partner Quote Estimator ({district})
+            </h2>
+            <p
+              style={{
+                margin: '4px 0 12px',
+                fontSize: '13px',
+                color: 'var(--sx-ink-muted)',
+              }}
+            >
+              Instant SLA-backed quotes for local Movers, 140-point Vehicle
+              Inspection, or Property Legal Title Verification.
+            </p>
+
+            <div
+              role="tablist"
+              aria-label="Partner Service Type"
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '6px',
+                marginBottom: '12px',
+              }}
+            >
+              {(
+                [
+                  { key: 'MOVERS', label: 'Movers & Transport' },
+                  { key: 'VEHICLE_INSPECTION', label: 'Vehicle Inspection' },
+                  { key: 'PROPERTY_LEGAL_CHECK', label: 'Property Legal Check' },
+                ] as const
+              ).map((tab) => {
+                const active = partnerType === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => {
+                      setPartnerType(tab.key);
+                      setQuotes([]);
+                      setQuoteError(null);
+                    }}
+                    style={{
+                      padding: '7px 11px',
+                      borderRadius: '8px',
+                      fontSize: '12.5px',
+                      fontWeight: 700,
+                      border: `1px solid ${active ? 'var(--sx-brand)' : 'var(--sx-border)'}`,
+                      backgroundColor: active
+                        ? 'var(--sx-brand)'
+                        : 'var(--sx-surface-subtle)',
+                      color: active ? '#FFFFFF' : 'var(--sx-ink)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <form
+              onSubmit={(e) => void handleRequestPartnerQuotes(e)}
+              style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}
+            >
+              {partnerType === 'MOVERS' ? (
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns:
+                      'repeat(auto-fit, minmax(160px, 1fr))',
+                    gap: '8px',
+                  }}
+                >
+                  <div>
+                    <label
+                      htmlFor={`pickup-loc-${listingId}`}
+                      style={{
+                        display: 'block',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        color: 'var(--sx-ink-secondary)',
+                      }}
+                    >
+                      Pickup Locality
+                    </label>
+                    <input
+                      id={`pickup-loc-${listingId}`}
+                      type="text"
+                      value={pickupLocality}
+                      onChange={(e) => setPickupLocality(e.target.value)}
+                      required
+                      style={{
+                        width: '100%',
+                        marginTop: '3px',
+                        padding: '8px 10px',
                         borderRadius: '8px',
-                        border: '1px solid #CBD5E1',
+                        border: '1px solid var(--sx-border)',
+                        backgroundColor: 'var(--sx-surface-subtle)',
+                        color: 'var(--sx-ink)',
                         fontSize: '13px',
                       }}
                     />
-                    <button
-                      type="button"
-                      disabled={answeringId === q.id}
-                      onClick={() => void handleAnswerQuestion(q.id)}
+                  </div>
+                  <div>
+                    <label
+                      htmlFor={`pickup-dist-${listingId}`}
                       style={{
-                        padding: '7px 13px',
-                        borderRadius: '8px',
-                        border: 'none',
-                        backgroundColor: '#7459D9',
-                        color: '#FFFFFF',
-                        fontSize: '12.5px',
-                        fontWeight: 700,
-                        cursor: answeringId === q.id ? 'wait' : 'pointer',
+                        display: 'block',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        color: 'var(--sx-ink-secondary)',
                       }}
                     >
-                      {answeringId === q.id ? 'Saving…' : 'Answer'}
-                    </button>
+                      Pickup District
+                    </label>
+                    <input
+                      id={`pickup-dist-${listingId}`}
+                      type="text"
+                      value={pickupDistrict}
+                      onChange={(e) => setPickupDistrict(e.target.value)}
+                      required
+                      style={{
+                        width: '100%',
+                        marginTop: '3px',
+                        padding: '8px 10px',
+                        borderRadius: '8px',
+                        border: '1px solid var(--sx-border)',
+                        backgroundColor: 'var(--sx-surface-subtle)',
+                        color: 'var(--sx-ink)',
+                        fontSize: '13px',
+                      }}
+                    />
                   </div>
-                ) : (
-                  <div style={{ marginTop: '6px', fontSize: '12px', color: '#94A3B8' }}>
-                    Awaiting seller response
+                  <div>
+                    <label
+                      htmlFor={`drop-loc-${listingId}`}
+                      style={{
+                        display: 'block',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        color: 'var(--sx-ink-secondary)',
+                      }}
+                    >
+                      Dropoff Locality
+                    </label>
+                    <input
+                      id={`drop-loc-${listingId}`}
+                      type="text"
+                      value={dropoffLocality}
+                      onChange={(e) => setDropoffLocality(e.target.value)}
+                      required
+                      style={{
+                        width: '100%',
+                        marginTop: '3px',
+                        padding: '8px 10px',
+                        borderRadius: '8px',
+                        border: '1px solid var(--sx-border)',
+                        backgroundColor: 'var(--sx-surface-subtle)',
+                        color: 'var(--sx-ink)',
+                        fontSize: '13px',
+                      }}
+                    />
                   </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                  <div>
+                    <label
+                      htmlFor={`drop-dist-${listingId}`}
+                      style={{
+                        display: 'block',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        color: 'var(--sx-ink-secondary)',
+                      }}
+                    >
+                      Dropoff District
+                    </label>
+                    <input
+                      id={`drop-dist-${listingId}`}
+                      type="text"
+                      value={dropoffDistrict}
+                      onChange={(e) => setDropoffDistrict(e.target.value)}
+                      required
+                      style={{
+                        width: '100%',
+                        marginTop: '3px',
+                        padding: '8px 10px',
+                        borderRadius: '8px',
+                        border: '1px solid var(--sx-border)',
+                        backgroundColor: 'var(--sx-surface-subtle)',
+                        color: 'var(--sx-ink)',
+                        fontSize: '13px',
+                      }}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div
+                  style={{
+                    padding: '9px 12px',
+                    borderRadius: '8px',
+                    backgroundColor: 'var(--sx-surface-subtle)',
+                    border: '1px solid var(--sx-border-subtle)',
+                    fontSize: '12.5px',
+                    color: 'var(--sx-ink-secondary)',
+                  }}
+                >
+                  Service Area: <strong>{localityName}</strong>, {district},{' '}
+                  {state}
+                </div>
+              )}
+
+              <div
+                style={{
+                  display: 'flex',
+                  gap: '8px',
+                  flexWrap: 'wrap',
+                  alignItems: 'flex-end',
+                }}
+              >
+                <div style={{ flex: '1 1 140px' }}>
+                  <label
+                    htmlFor={`partner-date-${listingId}`}
+                    style={{
+                      display: 'block',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      color: 'var(--sx-ink-secondary)',
+                    }}
+                  >
+                    Preferred Date
+                  </label>
+                  <input
+                    id={`partner-date-${listingId}`}
+                    type="date"
+                    value={preferredDate}
+                    onChange={(e) => setPreferredDate(e.target.value)}
+                    required
+                    style={{
+                      width: '100%',
+                      marginTop: '3px',
+                      padding: '8px 10px',
+                      borderRadius: '8px',
+                      border: '1px solid var(--sx-border)',
+                      backgroundColor: 'var(--sx-surface-subtle)',
+                      color: 'var(--sx-ink)',
+                      fontSize: '13px',
+                    }}
+                  />
+                </div>
+                <div style={{ flex: '2 1 180px' }}>
+                  <label
+                    htmlFor={`partner-notes-${listingId}`}
+                    style={{
+                      display: 'block',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      color: 'var(--sx-ink-secondary)',
+                    }}
+                  >
+                    Notes (optional)
+                  </label>
+                  <input
+                    id={`partner-notes-${listingId}`}
+                    type="text"
+                    value={quoteNotes}
+                    onChange={(e) => setQuoteNotes(e.target.value)}
+                    placeholder="Floor, lift access, or preferred time"
+                    maxLength={300}
+                    style={{
+                      width: '100%',
+                      marginTop: '3px',
+                      padding: '8px 10px',
+                      borderRadius: '8px',
+                      border: '1px solid var(--sx-border)',
+                      backgroundColor: 'var(--sx-surface-subtle)',
+                      color: 'var(--sx-ink)',
+                      fontSize: '13px',
+                    }}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={quoteBusy}
+                  style={{
+                    padding: '9px 16px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    backgroundColor: 'var(--sx-brand)',
+                    color: '#FFFFFF',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    cursor: quoteBusy ? 'wait' : 'pointer',
+                  }}
+                >
+                  {quoteBusy
+                    ? 'Estimating…'
+                    : session
+                      ? 'Get Partner Quotes'
+                      : 'Sign In for Quotes'}
+                </button>
+              </div>
+            </form>
+
+            {quoteError ? (
+              <div
+                role="alert"
+                style={{
+                  marginTop: '10px',
+                  fontSize: '12.5px',
+                  color: 'var(--sx-danger)',
+                  fontWeight: 600,
+                }}
+              >
+                {quoteError}
+              </div>
+            ) : null}
+
+            {quotes.length > 0 ? (
+              <ul
+                style={{
+                  listStyle: 'none',
+                  margin: '12px 0 0',
+                  padding: 0,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                }}
+              >
+                {quotes.map((qt) => (
+                  <li
+                    key={qt.quoteId}
+                    style={{
+                      padding: '12px',
+                      borderRadius: '10px',
+                      backgroundColor: 'var(--sx-surface-subtle)',
+                      border: '1px solid var(--sx-border)',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: '10px',
+                    }}
+                  >
+                    <div>
+                      <div
+                        style={{
+                          fontWeight: 800,
+                          fontSize: '14px',
+                          color: 'var(--sx-ink)',
+                        }}
+                      >
+                        {qt.partnerName}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: '12px',
+                          color: 'var(--sx-ink-muted)',
+                        }}
+                      >
+                        Base {formatInr(qt.baseAmountInr)} + Tax{' '}
+                        {formatInr(qt.taxAmountInr)}
+                        {qt.estimatedDistanceKm != null
+                          ? ` · ~${qt.estimatedDistanceKm.toFixed(1)} km`
+                          : ''}{' '}
+                        · SLA response ≤ {qt.sla.promisedResponseMinutes}m
+                      </div>
+                    </div>
+                    <div style={{ textAlign: 'right' }}>
+                      <div
+                        style={{
+                          fontSize: '17px',
+                          fontWeight: 800,
+                          color: 'var(--sx-success)',
+                        }}
+                      >
+                        {formatInr(qt.totalAmountInr)}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: '11px',
+                          color: 'var(--sx-ink-muted)',
+                        }}
+                      >
+                        Valid until{' '}
+                        {new Date(qt.validUntil).toLocaleDateString('en-IN')}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </section>
+
+          {/* 4. Public Q&A Section */}
+          <section
+            aria-labelledby="public-listing-qa-heading"
+            style={{
+              backgroundColor: 'var(--sx-surface)',
+              border: '1px solid var(--sx-border)',
+              borderRadius: '16px',
+              padding: '20px',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '8px',
+                marginBottom: '12px',
+              }}
+            >
+              <h2
+                id="public-listing-qa-heading"
+                style={{
+                  margin: 0,
+                  fontSize: '16px',
+                  fontWeight: 800,
+                  color: 'var(--sx-ink)',
+                }}
+              >
+                Public Questions &amp; Answers ({questionsTotal})
+              </h2>
+              {questionsLoading ? (
+                <span
+                  style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}
+                >
+                  Loading Q&amp;A…
+                </span>
+              ) : null}
+            </div>
+
+            {!isOwner ? (
+              <form
+                onSubmit={(e) => void handleAskQuestion(e)}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                  marginBottom: '16px',
+                  padding: '12px',
+                  borderRadius: '10px',
+                  backgroundColor: 'var(--sx-surface-subtle)',
+                  border: '1px solid var(--sx-border-subtle)',
+                }}
+              >
+                <label
+                  htmlFor={`ask-q-${listingId}`}
+                  style={{
+                    fontSize: '12.5px',
+                    fontWeight: 700,
+                    color: 'var(--sx-ink)',
+                  }}
+                >
+                  Ask a Public Question (Zero phone/email allowed)
+                </label>
+                <textarea
+                  id={`ask-q-${listingId}`}
+                  rows={2}
+                  value={newQuestionBody}
+                  onChange={(e) => setNewQuestionBody(e.target.value)}
+                  placeholder="Ask about service history, warranty, dimensions, or inspection availability…"
+                  maxLength={500}
+                  style={{
+                    width: '100%',
+                    padding: '9px 11px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--sx-border)',
+                    backgroundColor: 'var(--sx-surface)',
+                    color: 'var(--sx-ink)',
+                    fontSize: '13px',
+                    fontFamily: 'inherit',
+                  }}
+                />
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '8px',
+                  }}
+                >
+                  <label
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      fontSize: '12.5px',
+                      color: 'var(--sx-ink-secondary)',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={askAnonymous}
+                      onChange={(e) => setAskAnonymous(e.target.checked)}
+                    />
+                    Ask anonymously
+                  </label>
+
+                  <button
+                    type="submit"
+                    disabled={askBusy}
+                    style={{
+                      padding: '8px 14px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      backgroundColor: 'var(--sx-brand)',
+                      color: '#FFFFFF',
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      cursor: askBusy ? 'wait' : 'pointer',
+                    }}
+                  >
+                    {askBusy
+                      ? 'Posting…'
+                      : session
+                        ? 'Ask a Question'
+                        : 'Sign In to Ask'}
+                  </button>
+                </div>
+              </form>
+            ) : null}
+
+            {qaError ? (
+              <div
+                role="alert"
+                style={{
+                  marginBottom: '10px',
+                  fontSize: '12.5px',
+                  color: 'var(--sx-danger)',
+                  fontWeight: 600,
+                }}
+              >
+                {qaError}
+              </div>
+            ) : null}
+
+            {questions.length === 0 ? (
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: '13px',
+                  color: 'var(--sx-ink-muted)',
+                }}
+              >
+                No public questions yet. Ask the first question to help the
+                community!
+              </p>
+            ) : (
+              <ul
+                style={{
+                  listStyle: 'none',
+                  margin: 0,
+                  padding: 0,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px',
+                }}
+              >
+                {questions.map((q) => (
+                  <li
+                    key={q.id}
+                    style={{
+                      padding: '12px',
+                      borderRadius: '10px',
+                      border: '1px solid var(--sx-border-subtle)',
+                      backgroundColor: 'var(--sx-surface-subtle)',
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        fontSize: '12px',
+                        color: 'var(--sx-ink-muted)',
+                        marginBottom: '4px',
+                      }}
+                    >
+                      <span>
+                        <strong>
+                          {q.asker?.displayName ?? 'Anonymous Buyer'}
+                        </strong>
+                        {q.isPinned ? ' · 📌 Pinned' : ''}
+                      </span>
+                      <span>
+                        {new Date(q.createdAt).toLocaleDateString('en-IN')}
+                      </span>
+                    </div>
+                    <div
+                      style={{
+                        fontSize: '14px',
+                        fontWeight: 600,
+                        color: 'var(--sx-ink)',
+                      }}
+                    >
+                      Q: {q.body}
+                    </div>
+
+                    {q.answer ? (
+                      <div
+                        style={{
+                          marginTop: '8px',
+                          padding: '8px 10px',
+                          borderRadius: '8px',
+                          backgroundColor: 'rgba(5, 150, 105, 0.12)',
+                          border: '1px solid rgba(5, 150, 105, 0.35)',
+                          fontSize: '13.5px',
+                          color: 'var(--sx-ink)',
+                        }}
+                      >
+                        <strong>Seller Answer:</strong> {q.answer}
+                      </div>
+                    ) : isOwner ? (
+                      <div
+                        style={{
+                          marginTop: '8px',
+                          display: 'flex',
+                          gap: '8px',
+                          flexWrap: 'wrap',
+                        }}
+                      >
+                        <input
+                          type="text"
+                          value={answerDrafts[q.id] ?? ''}
+                          onChange={(e) =>
+                            setAnswerDrafts((prev) => ({
+                              ...prev,
+                              [q.id]: e.target.value,
+                            }))
+                          }
+                          placeholder="Write a public answer for buyers…"
+                          maxLength={1000}
+                          style={{
+                            flex: '1 1 200px',
+                            padding: '7px 10px',
+                            borderRadius: '8px',
+                            border: '1px solid var(--sx-border)',
+                            backgroundColor: 'var(--sx-surface)',
+                            color: 'var(--sx-ink)',
+                            fontSize: '13px',
+                          }}
+                        />
+                        <button
+                          type="button"
+                          disabled={answeringId === q.id}
+                          onClick={() => void handleAnswerQuestion(q.id)}
+                          style={{
+                            padding: '7px 13px',
+                            borderRadius: '8px',
+                            border: 'none',
+                            backgroundColor: 'var(--sx-brand)',
+                            color: '#FFFFFF',
+                            fontSize: '12.5px',
+                            fontWeight: 700,
+                            cursor: answeringId === q.id ? 'wait' : 'pointer',
+                          }}
+                        >
+                          {answeringId === q.id ? 'Saving…' : 'Answer'}
+                        </button>
+                      </div>
+                    ) : (
+                      <div
+                        style={{
+                          marginTop: '6px',
+                          fontSize: '12px',
+                          color: 'var(--sx-ink-muted)',
+                        }}
+                      >
+                        Awaiting seller response
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {/* 5. Similar Listings Rail */}
+          <section
+            data-testid="similar-listings-rail"
+            aria-labelledby="similar-listings-heading"
+            style={{
+              backgroundColor: 'var(--sx-surface)',
+              border: '1px solid var(--sx-border)',
+              borderRadius: '16px',
+              padding: '20px',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '8px',
+                marginBottom: '12px',
+              }}
+            >
+              <h2
+                id="similar-listings-heading"
+                style={{
+                  margin: 0,
+                  fontSize: '16px',
+                  fontWeight: 800,
+                  color: 'var(--sx-ink)',
+                }}
+              >
+                Similar Listings Nearby
+              </h2>
+              {similarLoading ? (
+                <span
+                  style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}
+                >
+                  Loading…
+                </span>
+              ) : null}
+            </div>
+
+            {similarListings.length === 0 ? (
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: '13px',
+                  color: 'var(--sx-ink-muted)',
+                }}
+              >
+                Explore more{' '}
+                <Link
+                  href={`/?mode=${modeKey}`}
+                  style={{ color: 'var(--sx-brand)', fontWeight: 700 }}
+                >
+                  {theme.label} listings in {district} →
+                </Link>
+              </p>
+            ) : (
+              <div
+                style={{
+                  display: 'flex',
+                  gap: '12px',
+                  overflowX: 'auto',
+                  paddingBottom: '6px',
+                }}
+              >
+                {similarListings.map((sim) => (
+                  <Link
+                    key={sim.id}
+                    href={`/listing/${encodeURIComponent(sim.id)}`}
+                    style={{
+                      minWidth: '210px',
+                      maxWidth: '230px',
+                      flexShrink: 0,
+                      borderRadius: '12px',
+                      overflow: 'hidden',
+                      border: '1px solid var(--sx-border)',
+                      backgroundColor: 'var(--sx-surface-subtle)',
+                      textDecoration: 'none',
+                      color: 'var(--sx-ink)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                    }}
+                  >
+                    <SimilarListingThumb item={sim} />
+                    <div
+                      style={{
+                        padding: '10px 12px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '4px',
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontSize: '16px',
+                          fontWeight: 800,
+                          color: 'var(--sx-ink)',
+                        }}
+                      >
+                        {sim.price.formatted}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: '13px',
+                          fontWeight: 700,
+                          color: 'var(--sx-ink)',
+                          display: '-webkit-box',
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        {sim.title}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: '11.5px',
+                          color: 'var(--sx-ink-muted)',
+                        }}
+                      >
+                        {sim.localityName}, {sim.district}
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </section>
+        </>
+      ) : null}
     </div>
   );
 }

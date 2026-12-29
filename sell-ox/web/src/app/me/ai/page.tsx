@@ -65,6 +65,42 @@ const ACTION_KINDS: readonly AgentActionKind[] = [
 
 type SnippetHost = 'claude_desktop' | 'gemini_cli' | 'cursor' | 'vscode';
 
+const STARTER_PROMPTS: readonly {
+  readonly id: string;
+  readonly tag: string;
+  readonly title: string;
+  readonly prompt: string;
+}[] = [
+  {
+    id: 'fair-price-flats',
+    tag: 'Real Estate',
+    title: 'Find fair-priced 2BHK flats',
+    prompt:
+      'Search Sell-Ox for 2BHK apartments under ₹65L near Kakkanad, Kochi with a GOOD or FAIR price verdict and list the top 5.',
+  },
+  {
+    id: 'compare-cars',
+    tag: 'Motors',
+    title: 'Compare used Swift cars nearby',
+    prompt:
+      'Find 2020 or newer Maruti Swift automatic listings within 25 km of Bengaluru and compare their price, odometer, and seller ratings.',
+  },
+  {
+    id: 'watchlist-drops',
+    tag: 'Watchlist',
+    title: 'Check my watchlist price drops',
+    prompt:
+      'Inspect my Sell-Ox watchlist and summarize every listing that has dropped in price since I saved it.',
+  },
+  {
+    id: 'seller-inventory',
+    tag: 'Seller Ops',
+    title: 'Audit my active listings',
+    prompt:
+      'Review my active Sell-Ox listings, highlight any with low views or expiring soon, and suggest price adjustments based on local medians.',
+  },
+];
+
 export default function ConnectYourAiPage() {
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -88,6 +124,7 @@ export default function ConnectYourAiPage() {
   ]);
   const [patExpiryDays, setPatExpiryDays] = useState<number>(90);
   const [mintingPat, setMintingPat] = useState(false);
+  const [revokingAllPats, setRevokingAllPats] = useState(false);
   const [ephemeralPatPlaintext, setEphemeralPatPlaintext] = useState<string | null>(null);
 
   // Mint Public REST API Developer Key + ephemeral RAM-only plaintext secret
@@ -257,6 +294,39 @@ export default function ConnectYourAiPage() {
       setErrorMsg(
         err instanceof ConsumerApiError ? err.message : 'Failed to revoke PAT.',
       );
+    }
+  };
+
+  const handleEmergencyRevokeAllPats = async () => {
+    if (
+      typeof window !== 'undefined' &&
+      !window.confirm(
+        'EMERGENCY REVOKE ALL: Immediately revoke ALL Personal Access Tokens and disconnect every MCP client? Active AI agents will stop working immediately.',
+      )
+    ) {
+      return;
+    }
+    setRevokingAllPats(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      await apiFetch('/v1/me/api-tokens/revoke-all', { method: 'POST' });
+      setPatTokens([]);
+      setOauthClients([]);
+      setEphemeralPatPlaintext(null);
+      setInjectMintedPatInSnippets(false);
+      setSuccessMsg(
+        'Emergency revoke complete: all Personal Access Tokens and connected MCP clients have been revoked.',
+      );
+      await loadAllAiConnectData(auditToolFilter);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ConsumerApiError
+          ? err.message
+          : 'Failed to revoke all PATs right now.',
+      );
+    } finally {
+      setRevokingAllPats(false);
     }
   };
 
@@ -553,8 +623,8 @@ export default function ConnectYourAiPage() {
       <section
         aria-labelledby="mcp-snippets-heading"
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '16px',
           padding: '22px 24px',
         }}
@@ -570,10 +640,10 @@ export default function ConnectYourAiPage() {
           }}
         >
           <div>
-            <h2 id="mcp-snippets-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800 }}>
+            <h2 id="mcp-snippets-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
               Ready-to-Copy MCP Client Configurations
             </h2>
-            <p style={{ margin: '2px 0 0', fontSize: '13px', color: '#64748B' }}>
+            <p style={{ margin: '2px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
               Dynamically configured for <code>{originMcpUrl}</code> with strict zero-PII redaction.
             </p>
           </div>
@@ -586,7 +656,7 @@ export default function ConnectYourAiPage() {
                 gap: '6px',
                 fontSize: '12.5px',
                 fontWeight: 700,
-                color: '#047857',
+                color: 'var(--sx-success)',
                 cursor: 'pointer',
               }}
             >
@@ -611,9 +681,9 @@ export default function ConnectYourAiPage() {
                 style={{
                   padding: '8px 14px',
                   borderRadius: '8px',
-                  border: active ? '1px solid #7459D9' : '1px solid #CBD5E1',
-                  backgroundColor: active ? '#7459D9' : '#F8FAFC',
-                  color: active ? '#FFFFFF' : '#0F172A',
+                  border: active ? '1px solid var(--sx-brand)' : '1px solid var(--sx-border)',
+                  backgroundColor: active ? 'var(--sx-brand)' : 'var(--sx-surface-subtle)',
+                  color: active ? '#FFFFFF' : 'var(--sx-ink)',
                   fontSize: '13px',
                   fontWeight: 700,
                   cursor: 'pointer',
@@ -682,22 +752,121 @@ export default function ConnectYourAiPage() {
         </div>
       </section>
 
+      {/* Starter "Try asking" Prompt Cards */}
+      <section
+        aria-labelledby="try-asking-heading"
+        style={{
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
+          borderRadius: '16px',
+          padding: '22px 24px',
+        }}
+      >
+        <div style={{ marginBottom: '14px' }}>
+          <h2 id="try-asking-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
+            Try Asking Your Connected AI
+          </h2>
+          <p style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
+            Copy any starter prompt into Claude, Gemini CLI, Cursor, or launch it directly in the Sell-Ox AI Assistant.
+          </p>
+        </div>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+            gap: '12px',
+          }}
+        >
+          {STARTER_PROMPTS.map((card) => (
+            <article
+              key={card.id}
+              style={{
+                backgroundColor: 'var(--sx-surface-subtle)',
+                border: '1px solid var(--sx-border-subtle)',
+                borderRadius: '12px',
+                padding: '14px 16px',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                gap: '10px',
+              }}
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <span
+                  style={{
+                    alignSelf: 'flex-start',
+                    padding: '2px 8px',
+                    borderRadius: '999px',
+                    backgroundColor: 'var(--sx-brand-soft)',
+                    color: 'var(--sx-brand)',
+                    fontSize: '11px',
+                    fontWeight: 800,
+                  }}
+                >
+                  {card.tag}
+                </span>
+                <strong style={{ fontSize: '14.5px', color: 'var(--sx-ink)' }}>
+                  {card.title}
+                </strong>
+                <p style={{ margin: 0, fontSize: '12.5px', color: 'var(--sx-ink-secondary)', lineHeight: 1.45 }}>
+                  &ldquo;{card.prompt}&rdquo;
+                </p>
+              </div>
+
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => void copyToClipboard(card.prompt, `prompt-${card.id}`)}
+                  style={{
+                    padding: '6px 11px',
+                    borderRadius: '7px',
+                    border: '1px solid var(--sx-border)',
+                    backgroundColor: 'var(--sx-surface)',
+                    color: 'var(--sx-ink)',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {copiedTag === `prompt-${card.id}` ? '✓ Copied!' : 'Copy Prompt'}
+                </button>
+                <Link
+                  href={`/assistant?prompt=${encodeURIComponent(card.prompt)}`}
+                  style={{
+                    padding: '6px 11px',
+                    borderRadius: '7px',
+                    backgroundColor: 'var(--sx-brand)',
+                    color: '#FFFFFF',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    textDecoration: 'none',
+                  }}
+                >
+                  Try in Assistant →
+                </Link>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
       {!hydrated ? (
-        <div style={{ padding: '28px', color: '#475569' }}>Loading authentication state…</div>
+        <div style={{ padding: '28px', color: 'var(--sx-ink-secondary)' }}>Loading authentication state…</div>
       ) : !session ? (
         <section
           style={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #CBD5E1',
+            backgroundColor: 'var(--sx-surface)',
+            border: '1px solid var(--sx-border)',
             borderRadius: '16px',
             padding: '32px',
             textAlign: 'center',
           }}
         >
-          <h2 style={{ margin: '0 0 8px', fontSize: '21px', fontWeight: 800 }}>
+          <h2 style={{ margin: '0 0 8px', fontSize: '21px', fontWeight: 800, color: 'var(--sx-ink)' }}>
             Sign in to mint PATs, manage OAuth AI clients &amp; issue Public API keys
           </h2>
-          <p style={{ margin: '0 0 18px', color: '#475569', fontSize: '14px' }}>
+          <p style={{ margin: '0 0 18px', color: 'var(--sx-ink-secondary)', fontSize: '14px' }}>
             Anonymous MCP discovery supports 30 calls/hour. Sign in to unlock 600 Free / 10,000 Pro daily MCP calls.
           </p>
           <Link
@@ -706,7 +875,7 @@ export default function ConnectYourAiPage() {
               display: 'inline-flex',
               padding: '10px 20px',
               borderRadius: '10px',
-              backgroundColor: '#7459D9',
+              backgroundColor: 'var(--sx-brand)',
               color: '#FFFFFF',
               fontWeight: 700,
               textDecoration: 'none',
@@ -721,9 +890,9 @@ export default function ConnectYourAiPage() {
             <div
               role="alert"
               style={{
-                backgroundColor: '#FEF2F2',
-                border: '1px solid #FCA5A5',
-                color: '#991B1B',
+                backgroundColor: 'var(--sx-danger-soft)',
+                border: '1px solid var(--sx-danger)',
+                color: 'var(--sx-danger)',
                 borderRadius: '12px',
                 padding: '12px 16px',
                 fontSize: '14px',
@@ -738,9 +907,9 @@ export default function ConnectYourAiPage() {
             <div
               role="status"
               style={{
-                backgroundColor: '#ECFDF5',
-                border: '1px solid #6EE7B7',
-                color: '#065F46',
+                backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                border: '1px solid var(--sx-success)',
+                color: 'var(--sx-success)',
                 borderRadius: '12px',
                 padding: '12px 16px',
                 fontSize: '14px',
@@ -755,8 +924,8 @@ export default function ConnectYourAiPage() {
           <section
             aria-labelledby="mcp-status-heading"
             style={{
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #CBD5E1',
+              backgroundColor: 'var(--sx-surface)',
+              border: '1px solid var(--sx-border)',
               borderRadius: '16px',
               padding: '22px 24px',
             }}
@@ -808,8 +977,9 @@ export default function ConnectYourAiPage() {
                 style={{
                   padding: '7px 13px',
                   borderRadius: '8px',
-                  border: '1px solid #CBD5E1',
-                  backgroundColor: '#F8FAFC',
+                  border: '1px solid var(--sx-border)',
+                  backgroundColor: 'var(--sx-surface-subtle)',
+                  color: 'var(--sx-ink)',
                   fontSize: '13px',
                   fontWeight: 600,
                   cursor: loading ? 'not-allowed' : 'pointer',
@@ -831,14 +1001,14 @@ export default function ConnectYourAiPage() {
                   style={{
                     padding: '14px',
                     borderRadius: '12px',
-                    backgroundColor: '#F8FAFC',
-                    border: '1px solid #E2E8F0',
+                    backgroundColor: 'var(--sx-surface-subtle)',
+                    border: '1px solid var(--sx-border-subtle)',
                   }}
                 >
-                  <div style={{ fontSize: '12px', color: '#64748B', fontWeight: 600 }}>
+                  <div style={{ fontSize: '12px', color: 'var(--sx-ink-muted)', fontWeight: 600 }}>
                     Daily Tool Calls ({mcpStatus.quota.tier})
                   </div>
-                  <div style={{ fontSize: '20px', fontWeight: 800, margin: '4px 0 8px' }}>
+                  <div style={{ fontSize: '20px', fontWeight: 800, margin: '4px 0 8px', color: 'var(--sx-ink)' }}>
                     {mcpStatus.quota.dailyUsed.toLocaleString('en-IN')} /{' '}
                     {mcpStatus.quota.dailyLimit.toLocaleString('en-IN')}
                   </div>
@@ -846,7 +1016,7 @@ export default function ConnectYourAiPage() {
                     style={{
                       height: '8px',
                       borderRadius: '999px',
-                      backgroundColor: '#E2E8F0',
+                      backgroundColor: 'var(--sx-surface-elevated)',
                       overflow: 'hidden',
                     }}
                   >
@@ -854,7 +1024,7 @@ export default function ConnectYourAiPage() {
                       style={{
                         width: `${quotaPct}%`,
                         height: '100%',
-                        backgroundColor: quotaPct > 85 ? '#DC2626' : '#7459D9',
+                        backgroundColor: quotaPct > 85 ? 'var(--sx-danger)' : 'var(--sx-brand)',
                       }}
                     />
                   </div>
@@ -864,18 +1034,18 @@ export default function ConnectYourAiPage() {
                   style={{
                     padding: '14px',
                     borderRadius: '12px',
-                    backgroundColor: '#F8FAFC',
-                    border: '1px solid #E2E8F0',
+                    backgroundColor: 'var(--sx-surface-subtle)',
+                    border: '1px solid var(--sx-border-subtle)',
                   }}
                 >
-                  <div style={{ fontSize: '12px', color: '#64748B', fontWeight: 600 }}>
+                  <div style={{ fontSize: '12px', color: 'var(--sx-ink-muted)', fontWeight: 600 }}>
                     Daily Export Rows
                   </div>
-                  <div style={{ fontSize: '20px', fontWeight: 800, margin: '4px 0' }}>
+                  <div style={{ fontSize: '20px', fontWeight: 800, margin: '4px 0', color: 'var(--sx-ink)' }}>
                     {mcpStatus.quota.exportsUsedRows.toLocaleString('en-IN')} /{' '}
                     {mcpStatus.quota.exportsDailyLimitRows.toLocaleString('en-IN')}
                   </div>
-                  <div style={{ fontSize: '11.5px', color: '#64748B' }}>
+                  <div style={{ fontSize: '11.5px', color: 'var(--sx-ink-muted)' }}>
                     Resets {new Date(mcpStatus.quota.resetAt).toLocaleString('en-IN')}
                   </div>
                 </div>
@@ -884,25 +1054,25 @@ export default function ConnectYourAiPage() {
                   style={{
                     padding: '14px',
                     borderRadius: '12px',
-                    backgroundColor: '#F8FAFC',
-                    border: '1px solid #E2E8F0',
+                    backgroundColor: 'var(--sx-surface-subtle)',
+                    border: '1px solid var(--sx-border-subtle)',
                   }}
                 >
-                  <div style={{ fontSize: '12px', color: '#64748B', fontWeight: 600 }}>
+                  <div style={{ fontSize: '12px', color: 'var(--sx-ink-muted)', fontWeight: 600 }}>
                     Active Credentials
                   </div>
-                  <div style={{ fontSize: '16px', fontWeight: 800, margin: '4px 0' }}>
+                  <div style={{ fontSize: '16px', fontWeight: 800, margin: '4px 0', color: 'var(--sx-ink)' }}>
                     {mcpStatus.activePatCount} / {mcpStatus.maxActivePatLimit ?? 10} PATs ·{' '}
                     {mcpStatus.connectedOauthClientsCount} OAuth Clients
                   </div>
-                  <div style={{ fontSize: '12px', color: '#475569' }}>
+                  <div style={{ fontSize: '12px', color: 'var(--sx-ink-secondary)' }}>
                     OAuth 2.1: <strong>{mcpStatus.oauthEnabled ? 'Enabled' : 'Disabled'}</strong> ·
                     HITL Writes: <strong>{mcpStatus.writesEnabled ? 'Enabled' : 'Read-Only'}</strong>
                   </div>
                 </div>
               </div>
             ) : (
-              <div style={{ color: '#64748B', fontSize: '13.5px' }}>Loading MCP quota summary…</div>
+              <div style={{ color: 'var(--sx-ink-muted)', fontSize: '13.5px' }}>Loading MCP quota summary…</div>
             )}
           </section>
 
@@ -910,8 +1080,8 @@ export default function ConnectYourAiPage() {
           <section
             aria-labelledby="pat-section-heading"
             style={{
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #CBD5E1',
+              backgroundColor: 'var(--sx-surface)',
+              border: '1px solid var(--sx-border)',
               borderRadius: '16px',
               padding: '22px 24px',
               display: 'flex',
@@ -919,13 +1089,45 @@ export default function ConnectYourAiPage() {
               gap: '18px',
             }}
           >
-            <div>
-              <h2 id="pat-section-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800 }}>
-                Personal Access Tokens (<code>sx_pat_*</code>)
-              </h2>
-              <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#64748B' }}>
-                Read-only bearer tokens hashed with SHA-256 at rest. Plaintext is returned once in browser RAM only.
-              </p>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-start',
+                flexWrap: 'wrap',
+                gap: '12px',
+              }}
+            >
+              <div>
+                <h2 id="pat-section-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
+                  Personal Access Tokens (<code>sx_pat_*</code>)
+                </h2>
+                <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
+                  Read-only bearer tokens hashed with SHA-256 at rest. Plaintext is returned once in browser RAM only.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                disabled={revokingAllPats || (patTokens.length === 0 && oauthClients.length === 0)}
+                onClick={() => void handleEmergencyRevokeAllPats()}
+                style={{
+                  padding: '8px 14px',
+                  borderRadius: '9px',
+                  border: '1px solid var(--sx-danger)',
+                  backgroundColor: 'var(--sx-danger-soft)',
+                  color: 'var(--sx-danger)',
+                  fontSize: '12.5px',
+                  fontWeight: 800,
+                  cursor:
+                    revokingAllPats || (patTokens.length === 0 && oauthClients.length === 0)
+                      ? 'not-allowed'
+                      : 'pointer',
+                  opacity: patTokens.length === 0 && oauthClients.length === 0 ? 0.55 : 1,
+                }}
+              >
+                {revokingAllPats ? 'Revoking All…' : 'Emergency Revoke All PATs'}
+              </button>
             </div>
 
             {ephemeralPatPlaintext && (
@@ -992,8 +1194,9 @@ export default function ConnectYourAiPage() {
                     style={{
                       padding: '9px 12px',
                       borderRadius: '8px',
-                      border: '1px solid #CBD5E1',
-                      backgroundColor: '#FFFFFF',
+                      border: '1px solid var(--sx-border)',
+                      backgroundColor: 'var(--sx-surface)',
+                      color: 'var(--sx-ink)',
                       fontSize: '12.5px',
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -1009,8 +1212,8 @@ export default function ConnectYourAiPage() {
             <form
               onSubmit={(e) => void handleMintPat(e)}
               style={{
-                backgroundColor: '#F8FAFC',
-                border: '1px solid #E2E8F0',
+                backgroundColor: 'var(--sx-surface-subtle)',
+                border: '1px solid var(--sx-border-subtle)',
                 borderRadius: '12px',
                 padding: '16px',
                 display: 'flex',
@@ -1025,7 +1228,7 @@ export default function ConnectYourAiPage() {
                   gap: '12px',
                 }}
               >
-                <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700 }}>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
                   Token Name
                   <input
                     type="text"
@@ -1038,14 +1241,15 @@ export default function ConnectYourAiPage() {
                     style={{
                       padding: '8px 11px',
                       borderRadius: '8px',
-                      border: '1px solid #CBD5E1',
+                      border: '1px solid var(--sx-border)',
                       fontSize: '13.5px',
-                      backgroundColor: '#FFFFFF',
+                      backgroundColor: 'var(--sx-surface)',
+                      color: 'var(--sx-ink)',
                     }}
                   />
                 </label>
 
-                <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700 }}>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
                   Expiry Window
                   <select
                     value={patExpiryDays}
@@ -1053,9 +1257,10 @@ export default function ConnectYourAiPage() {
                     style={{
                       padding: '8px 11px',
                       borderRadius: '8px',
-                      border: '1px solid #CBD5E1',
+                      border: '1px solid var(--sx-border)',
                       fontSize: '13.5px',
-                      backgroundColor: '#FFFFFF',
+                      backgroundColor: 'var(--sx-surface)',
+                      color: 'var(--sx-ink)',
                     }}
                   >
                     <option value={30}>30 days</option>
@@ -1076,7 +1281,7 @@ export default function ConnectYourAiPage() {
                   gap: '6px',
                 }}
               >
-                <legend style={{ fontSize: '13px', fontWeight: 700, marginBottom: '4px' }}>
+                <legend style={{ fontSize: '13px', fontWeight: 700, marginBottom: '4px', color: 'var(--sx-ink)' }}>
                   Read-Only Scopes (at least 1 required)
                 </legend>
                 {PAT_READ_SCOPES.map((item) => (
@@ -1087,7 +1292,7 @@ export default function ConnectYourAiPage() {
                       alignItems: 'center',
                       gap: '8px',
                       fontSize: '13px',
-                      color: '#1E293B',
+                      color: 'var(--sx-ink-secondary)',
                       cursor: 'pointer',
                     }}
                   >
@@ -1109,7 +1314,7 @@ export default function ConnectYourAiPage() {
                     padding: '9px 18px',
                     borderRadius: '9px',
                     border: 'none',
-                    backgroundColor: '#7459D9',
+                    backgroundColor: 'var(--sx-brand)',
                     color: '#FFFFFF',
                     fontSize: '13.5px',
                     fontWeight: 800,
@@ -1123,7 +1328,7 @@ export default function ConnectYourAiPage() {
 
             {/* Active PAT List */}
             {patTokens.length === 0 ? (
-              <div style={{ fontSize: '13.5px', color: '#64748B' }}>
+              <div style={{ fontSize: '13.5px', color: 'var(--sx-ink-muted)' }}>
                 No active Personal Access Tokens yet. Mint one above to connect Claude, Gemini CLI, Cursor, or VS Code.
               </div>
             ) : (
@@ -1132,7 +1337,7 @@ export default function ConnectYourAiPage() {
                   <div
                     key={t.id}
                     style={{
-                      border: '1px solid #CBD5E1',
+                      border: '1px solid var(--sx-border)',
                       borderRadius: '10px',
                       padding: '13px 15px',
                       display: 'flex',
@@ -1144,22 +1349,23 @@ export default function ConnectYourAiPage() {
                   >
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                        <strong style={{ fontSize: '14.5px' }}>{t.name}</strong>
+                        <strong style={{ fontSize: '14.5px', color: 'var(--sx-ink)' }}>{t.name}</strong>
                         <code
                           style={{
                             padding: '2px 7px',
                             borderRadius: '6px',
-                            backgroundColor: '#F1F5F9',
+                            backgroundColor: 'var(--sx-surface-elevated)',
+                            color: 'var(--sx-ink)',
                             fontSize: '12px',
                           }}
                         >
                           {t.tokenPrefix}…
                         </code>
-                        <span style={{ fontSize: '12px', color: '#475569' }}>
+                        <span style={{ fontSize: '12px', color: 'var(--sx-ink-secondary)' }}>
                           Scopes: {t.scopes.join(', ')}
                         </span>
                       </div>
-                      <div style={{ fontSize: '12px', color: '#64748B', marginTop: '3px' }}>
+                      <div style={{ fontSize: '12px', color: 'var(--sx-ink-muted)', marginTop: '3px' }}>
                         Created {new Date(t.createdAt).toLocaleDateString('en-IN')}
                         {t.expiresAt &&
                           ` · Expires ${new Date(t.expiresAt).toLocaleDateString('en-IN')}`}
@@ -1175,9 +1381,9 @@ export default function ConnectYourAiPage() {
                       style={{
                         padding: '7px 13px',
                         borderRadius: '8px',
-                        border: '1px solid #FCA5A5',
-                        backgroundColor: '#FEF2F2',
-                        color: '#B91C1C',
+                        border: '1px solid var(--sx-danger)',
+                        backgroundColor: 'var(--sx-danger-soft)',
+                        color: 'var(--sx-danger)',
                         fontSize: '12.5px',
                         fontWeight: 700,
                         cursor: 'pointer',
@@ -1195,8 +1401,8 @@ export default function ConnectYourAiPage() {
           <section
             aria-labelledby="oauth-clients-heading"
             style={{
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #CBD5E1',
+              backgroundColor: 'var(--sx-surface)',
+              border: '1px solid var(--sx-border)',
               borderRadius: '16px',
               padding: '22px 24px',
               display: 'flex',
@@ -1205,10 +1411,10 @@ export default function ConnectYourAiPage() {
             }}
           >
             <div>
-              <h2 id="oauth-clients-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800 }}>
+              <h2 id="oauth-clients-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
                 Connected OAuth 2.1 Clients &amp; Per-Client Approval Policies
               </h2>
-              <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#64748B' }}>
+              <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
                 Control whether OAuth-connected AI agents must always ask in your HITL Inbox (<code>ALWAYS_ASK</code>),
                 auto-allow low-risk proposals (<code>ALLOW_LOW_RISK</code>), or block writes (<code>NEVER_ALLOW</code>).
               </p>
@@ -1219,9 +1425,9 @@ export default function ConnectYourAiPage() {
                 style={{
                   padding: '16px',
                   borderRadius: '10px',
-                  backgroundColor: '#F8FAFC',
+                  backgroundColor: 'var(--sx-surface-subtle)',
                   fontSize: '13.5px',
-                  color: '#475569',
+                  color: 'var(--sx-ink-secondary)',
                 }}
               >
                 No OAuth 2.1 MCP clients currently connected. You can also pre-configure a policy by Client ID below.
@@ -1236,7 +1442,7 @@ export default function ConnectYourAiPage() {
                     <div
                       key={client.id}
                       style={{
-                        border: '1px solid #CBD5E1',
+                        border: '1px solid var(--sx-border)',
                         borderRadius: '12px',
                         padding: '14px 16px',
                         display: 'flex',
@@ -1247,9 +1453,9 @@ export default function ConnectYourAiPage() {
                       }}
                     >
                       <div>
-                        <strong style={{ fontSize: '15px' }}>{client.clientName}</strong>{' '}
-                        <code style={{ fontSize: '12px', color: '#64748B' }}>({client.clientId})</code>
-                        <div style={{ fontSize: '12.5px', color: '#475569', marginTop: '3px' }}>
+                        <strong style={{ fontSize: '15px', color: 'var(--sx-ink)' }}>{client.clientName}</strong>{' '}
+                        <code style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>({client.clientId})</code>
+                        <div style={{ fontSize: '12.5px', color: 'var(--sx-ink-secondary)', marginTop: '3px' }}>
                           Scopes: {client.scopes.join(', ')}
                           {client.lastUsedAt &&
                             ` · Last active ${new Date(client.lastUsedAt).toLocaleString('en-IN')}`}
@@ -1271,10 +1477,11 @@ export default function ConnectYourAiPage() {
                           style={{
                             padding: '7px 10px',
                             borderRadius: '8px',
-                            border: '1px solid #CBD5E1',
+                            border: '1px solid var(--sx-border)',
                             fontSize: '12.5px',
                             fontWeight: 700,
-                            backgroundColor: '#FFFFFF',
+                            backgroundColor: 'var(--sx-surface)',
+                            color: 'var(--sx-ink)',
                           }}
                         >
                           {APPROVAL_RULES.map((rule) => (
@@ -1290,9 +1497,9 @@ export default function ConnectYourAiPage() {
                           style={{
                             padding: '7px 12px',
                             borderRadius: '8px',
-                            border: '1px solid #FCA5A5',
-                            backgroundColor: '#FEF2F2',
-                            color: '#B91C1C',
+                            border: '1px solid var(--sx-danger)',
+                            backgroundColor: 'var(--sx-danger-soft)',
+                            color: 'var(--sx-danger)',
                             fontSize: '12.5px',
                             fontWeight: 700,
                             cursor: 'pointer',
@@ -1312,7 +1519,7 @@ export default function ConnectYourAiPage() {
                     <div
                       key={p.clientId}
                       style={{
-                        border: '1px solid #CBD5E1',
+                        border: '1px solid var(--sx-border)',
                         borderRadius: '12px',
                         padding: '14px 16px',
                         display: 'flex',
@@ -1323,9 +1530,9 @@ export default function ConnectYourAiPage() {
                       }}
                     >
                       <div>
-                        <strong>{p.clientName}</strong>{' '}
-                        <code style={{ fontSize: '12px', color: '#64748B' }}>({p.clientId})</code>
-                        <div style={{ fontSize: '12px', color: '#64748B' }}>
+                        <strong style={{ color: 'var(--sx-ink)' }}>{p.clientName}</strong>{' '}
+                        <code style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>({p.clientId})</code>
+                        <div style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
                           Default Rule: <strong>{p.defaultRule}</strong> · Overrides:{' '}
                           {Object.keys(p.kindOverrides).length > 0
                             ? JSON.stringify(p.kindOverrides)
@@ -1345,10 +1552,11 @@ export default function ConnectYourAiPage() {
                         style={{
                           padding: '7px 10px',
                           borderRadius: '8px',
-                          border: '1px solid #CBD5E1',
+                          border: '1px solid var(--sx-border)',
                           fontSize: '12.5px',
                           fontWeight: 700,
-                          backgroundColor: '#FFFFFF',
+                          backgroundColor: 'var(--sx-surface)',
+                          color: 'var(--sx-ink)',
                         }}
                       >
                         {APPROVAL_RULES.map((rule) => (
@@ -1377,8 +1585,8 @@ export default function ConnectYourAiPage() {
                 );
               }}
               style={{
-                backgroundColor: '#F8FAFC',
-                border: '1px solid #E2E8F0',
+                backgroundColor: 'var(--sx-surface-subtle)',
+                border: '1px solid var(--sx-border-subtle)',
                 borderRadius: '12px',
                 padding: '14px 16px',
                 display: 'flex',
@@ -1387,7 +1595,7 @@ export default function ConnectYourAiPage() {
                 alignItems: 'end',
               }}
             >
-              <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12.5px', fontWeight: 700 }}>
+              <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12.5px', fontWeight: 700, color: 'var(--sx-ink)' }}>
                 OAuth Client ID
                 <input
                   type="text"
@@ -1399,14 +1607,15 @@ export default function ConnectYourAiPage() {
                   style={{
                     padding: '7px 10px',
                     borderRadius: '8px',
-                    border: '1px solid #CBD5E1',
+                    border: '1px solid var(--sx-border)',
                     fontSize: '13px',
-                    backgroundColor: '#FFFFFF',
+                    backgroundColor: 'var(--sx-surface)',
+                    color: 'var(--sx-ink)',
                   }}
                 />
               </label>
 
-              <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12.5px', fontWeight: 700 }}>
+              <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12.5px', fontWeight: 700, color: 'var(--sx-ink)' }}>
                 Default Approval Rule
                 <select
                   value={policyDefaultRuleInput}
@@ -1416,9 +1625,10 @@ export default function ConnectYourAiPage() {
                   style={{
                     padding: '7px 10px',
                     borderRadius: '8px',
-                    border: '1px solid #CBD5E1',
+                    border: '1px solid var(--sx-border)',
                     fontSize: '13px',
-                    backgroundColor: '#FFFFFF',
+                    backgroundColor: 'var(--sx-surface)',
+                    color: 'var(--sx-ink)',
                   }}
                 >
                   {APPROVAL_RULES.map((r) => (
@@ -1436,6 +1646,7 @@ export default function ConnectYourAiPage() {
                   gap: '6px',
                   fontSize: '12.5px',
                   fontWeight: 700,
+                  color: 'var(--sx-ink)',
                   paddingBottom: '8px',
                 }}
               >
@@ -1455,9 +1666,10 @@ export default function ConnectYourAiPage() {
                     style={{
                       padding: '7px 10px',
                       borderRadius: '8px',
-                      border: '1px solid #CBD5E1',
+                      border: '1px solid var(--sx-border)',
                       fontSize: '12.5px',
-                      backgroundColor: '#FFFFFF',
+                      backgroundColor: 'var(--sx-surface)',
+                      color: 'var(--sx-ink)',
                     }}
                   >
                     {ACTION_KINDS.map((k) => (
@@ -1474,9 +1686,10 @@ export default function ConnectYourAiPage() {
                     style={{
                       padding: '7px 10px',
                       borderRadius: '8px',
-                      border: '1px solid #CBD5E1',
+                      border: '1px solid var(--sx-border)',
                       fontSize: '12.5px',
-                      backgroundColor: '#FFFFFF',
+                      backgroundColor: 'var(--sx-surface)',
+                      color: 'var(--sx-ink)',
                     }}
                   >
                     {APPROVAL_RULES.map((r) => (
@@ -1495,7 +1708,7 @@ export default function ConnectYourAiPage() {
                   padding: '8px 14px',
                   borderRadius: '8px',
                   border: 'none',
-                  backgroundColor: '#7459D9',
+                  backgroundColor: 'var(--sx-brand)',
                   color: '#FFFFFF',
                   fontSize: '13px',
                   fontWeight: 700,
@@ -1511,8 +1724,8 @@ export default function ConnectYourAiPage() {
           <section
             aria-labelledby="public-api-keys-heading"
             style={{
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #CBD5E1',
+              backgroundColor: 'var(--sx-surface)',
+              border: '1px solid var(--sx-border)',
               borderRadius: '16px',
               padding: '22px 24px',
               display: 'flex',
@@ -1521,10 +1734,10 @@ export default function ConnectYourAiPage() {
             }}
           >
             <div>
-              <h2 id="public-api-keys-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800 }}>
+              <h2 id="public-api-keys-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
                 Public REST API Developer Keys (<code>/public/v1/*</code>)
               </h2>
-              <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#64748B' }}>
+              <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
                 Issue tiered <code>sx_pub_test_*</code> (Sandbox) or <code>sx_pub_live_*</code> (Starter / Partner)
                 keys for third-party REST integrations and partner webhooks.
               </p>
@@ -1534,8 +1747,8 @@ export default function ConnectYourAiPage() {
               <div
                 role="alert"
                 style={{
-                  backgroundColor: '#EFF6FF',
-                  border: '2px solid #2563EB',
+                  backgroundColor: 'var(--sx-brand-soft)',
+                  border: '2px solid var(--sx-brand)',
                   borderRadius: '12px',
                   padding: '16px',
                   display: 'flex',
@@ -1543,7 +1756,7 @@ export default function ConnectYourAiPage() {
                   gap: '10px',
                 }}
               >
-                <div style={{ fontWeight: 800, color: '#5B3FC0', fontSize: '14px' }}>
+                <div style={{ fontWeight: 800, color: 'var(--sx-brand)', fontSize: '14px' }}>
                   Copy your Public REST API Key now — plaintext is displayed once in RAM only!
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
@@ -1571,7 +1784,7 @@ export default function ConnectYourAiPage() {
                       padding: '9px 16px',
                       borderRadius: '8px',
                       border: 'none',
-                      backgroundColor: '#7459D9',
+                      backgroundColor: 'var(--sx-brand)',
                       color: '#FFFFFF',
                       fontSize: '13px',
                       fontWeight: 800,
@@ -1586,8 +1799,9 @@ export default function ConnectYourAiPage() {
                     style={{
                       padding: '9px 12px',
                       borderRadius: '8px',
-                      border: '1px solid #CBD5E1',
-                      backgroundColor: '#FFFFFF',
+                      border: '1px solid var(--sx-border)',
+                      backgroundColor: 'var(--sx-surface)',
+                      color: 'var(--sx-ink)',
                       fontSize: '12.5px',
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -1602,8 +1816,8 @@ export default function ConnectYourAiPage() {
             <form
               onSubmit={(e) => void handleMintPublicKey(e)}
               style={{
-                backgroundColor: '#F8FAFC',
-                border: '1px solid #E2E8F0',
+                backgroundColor: 'var(--sx-surface-subtle)',
+                border: '1px solid var(--sx-border-subtle)',
                 borderRadius: '12px',
                 padding: '16px',
                 display: 'flex',
@@ -1618,7 +1832,7 @@ export default function ConnectYourAiPage() {
                   gap: '12px',
                 }}
               >
-                <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700 }}>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
                   Application / Integration Name
                   <input
                     type="text"
@@ -1631,14 +1845,15 @@ export default function ConnectYourAiPage() {
                     style={{
                       padding: '8px 11px',
                       borderRadius: '8px',
-                      border: '1px solid #CBD5E1',
+                      border: '1px solid var(--sx-border)',
                       fontSize: '13.5px',
-                      backgroundColor: '#FFFFFF',
+                      backgroundColor: 'var(--sx-surface)',
+                      color: 'var(--sx-ink)',
                     }}
                   />
                 </label>
 
-                <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700 }}>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
                   Quota Tier
                   <select
                     value={pubKeyTier}
@@ -1646,9 +1861,10 @@ export default function ConnectYourAiPage() {
                     style={{
                       padding: '8px 11px',
                       borderRadius: '8px',
-                      border: '1px solid #CBD5E1',
+                      border: '1px solid var(--sx-border)',
                       fontSize: '13.5px',
-                      backgroundColor: '#FFFFFF',
+                      backgroundColor: 'var(--sx-surface)',
+                      color: 'var(--sx-ink)',
                     }}
                   >
                     <option value="SANDBOX">SANDBOX (sx_pub_test_* · 30 RPM / 1k RPD)</option>
@@ -1657,7 +1873,7 @@ export default function ConnectYourAiPage() {
                   </select>
                 </label>
 
-                <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700 }}>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
                   Expiry (Days)
                   <select
                     value={pubKeyExpiryDays}
@@ -1665,9 +1881,10 @@ export default function ConnectYourAiPage() {
                     style={{
                       padding: '8px 11px',
                       borderRadius: '8px',
-                      border: '1px solid #CBD5E1',
+                      border: '1px solid var(--sx-border)',
                       fontSize: '13.5px',
-                      backgroundColor: '#FFFFFF',
+                      backgroundColor: 'var(--sx-surface)',
+                      color: 'var(--sx-ink)',
                     }}
                   >
                     <option value={30}>30 days</option>
@@ -1687,6 +1904,7 @@ export default function ConnectYourAiPage() {
                       gap: '6px',
                       fontSize: '12.5px',
                       fontWeight: 600,
+                      color: 'var(--sx-ink-secondary)',
                       cursor: 'pointer',
                     }}
                   >
@@ -1708,7 +1926,7 @@ export default function ConnectYourAiPage() {
                     padding: '9px 18px',
                     borderRadius: '9px',
                     border: 'none',
-                    backgroundColor: '#7459D9',
+                    backgroundColor: 'var(--sx-brand)',
                     color: '#FFFFFF',
                     fontSize: '13.5px',
                     fontWeight: 800,
@@ -1726,7 +1944,7 @@ export default function ConnectYourAiPage() {
                   <div
                     key={k.id}
                     style={{
-                      border: '1px solid #CBD5E1',
+                      border: '1px solid var(--sx-border)',
                       borderRadius: '10px',
                       padding: '13px 15px',
                       display: 'flex',
@@ -1738,12 +1956,13 @@ export default function ConnectYourAiPage() {
                   >
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                        <strong>{k.name}</strong>
+                        <strong style={{ color: 'var(--sx-ink)' }}>{k.name}</strong>
                         <code
                           style={{
                             padding: '2px 7px',
                             borderRadius: '6px',
-                            backgroundColor: '#F1F5F9',
+                            backgroundColor: 'var(--sx-surface-elevated)',
+                            color: 'var(--sx-ink)',
                             fontSize: '12px',
                           }}
                         >
@@ -1755,14 +1974,20 @@ export default function ConnectYourAiPage() {
                             borderRadius: '999px',
                             fontSize: '11px',
                             fontWeight: 800,
-                            backgroundColor: k.status === 'ACTIVE' ? '#ECFDF5' : '#F1F5F9',
-                            color: k.status === 'ACTIVE' ? '#047857' : '#64748B',
+                            backgroundColor:
+                              k.status === 'ACTIVE'
+                                ? 'rgba(16, 185, 129, 0.14)'
+                                : 'var(--sx-surface-elevated)',
+                            color:
+                              k.status === 'ACTIVE'
+                                ? 'var(--sx-success)'
+                                : 'var(--sx-ink-muted)',
                           }}
                         >
                           {k.tier} · {k.status}
                         </span>
                       </div>
-                      <div style={{ fontSize: '12px', color: '#64748B', marginTop: '3px' }}>
+                      <div style={{ fontSize: '12px', color: 'var(--sx-ink-muted)', marginTop: '3px' }}>
                         {k.rateLimitRpm} RPM / {k.dailyQuota.toLocaleString('en-IN')} RPD · Scopes:{' '}
                         {k.scopes.join(', ')}
                       </div>
@@ -1775,9 +2000,9 @@ export default function ConnectYourAiPage() {
                         style={{
                           padding: '7px 13px',
                           borderRadius: '8px',
-                          border: '1px solid #FCA5A5',
-                          backgroundColor: '#FEF2F2',
-                          color: '#B91C1C',
+                          border: '1px solid var(--sx-danger)',
+                          backgroundColor: 'var(--sx-danger-soft)',
+                          color: 'var(--sx-danger)',
                           fontSize: '12.5px',
                           fontWeight: 700,
                           cursor: 'pointer',
@@ -1796,8 +2021,8 @@ export default function ConnectYourAiPage() {
           <section
             aria-labelledby="mcp-audit-heading"
             style={{
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #CBD5E1',
+              backgroundColor: 'var(--sx-surface)',
+              border: '1px solid var(--sx-border)',
               borderRadius: '16px',
               padding: '22px 24px',
             }}
@@ -1812,7 +2037,7 @@ export default function ConnectYourAiPage() {
                 marginBottom: '14px',
               }}
             >
-              <h2 id="mcp-audit-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800 }}>
+              <h2 id="mcp-audit-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
                 Live MCP Tool Invocation Audit Trail
               </h2>
 
@@ -1831,7 +2056,9 @@ export default function ConnectYourAiPage() {
                   style={{
                     padding: '7px 11px',
                     borderRadius: '8px',
-                    border: '1px solid #CBD5E1',
+                    border: '1px solid var(--sx-border)',
+                    backgroundColor: 'var(--sx-surface-subtle)',
+                    color: 'var(--sx-ink)',
                     fontSize: '13px',
                   }}
                 />
@@ -1840,8 +2067,9 @@ export default function ConnectYourAiPage() {
                   style={{
                     padding: '7px 13px',
                     borderRadius: '8px',
-                    border: '1px solid #CBD5E1',
-                    backgroundColor: '#F8FAFC',
+                    border: '1px solid var(--sx-border)',
+                    backgroundColor: 'var(--sx-surface-subtle)',
+                    color: 'var(--sx-ink)',
                     fontSize: '13px',
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -1857,9 +2085,9 @@ export default function ConnectYourAiPage() {
                 style={{
                   padding: '24px',
                   textAlign: 'center',
-                  backgroundColor: '#F8FAFC',
+                  backgroundColor: 'var(--sx-surface-subtle)',
                   borderRadius: '12px',
-                  color: '#64748B',
+                  color: 'var(--sx-ink-muted)',
                   fontSize: '13.5px',
                 }}
               >
@@ -1873,10 +2101,11 @@ export default function ConnectYourAiPage() {
                     borderCollapse: 'collapse',
                     fontSize: '13px',
                     textAlign: 'left',
+                    color: 'var(--sx-ink)',
                   }}
                 >
                   <thead>
-                    <tr style={{ borderBottom: '2px solid #E2E8F0', color: '#475569' }}>
+                    <tr style={{ borderBottom: '2px solid var(--sx-border)', color: 'var(--sx-ink-secondary)' }}>
                       <th style={{ padding: '10px 8px' }}>Time</th>
                       <th style={{ padding: '10px 8px' }}>Tool</th>
                       <th style={{ padding: '10px 8px' }}>Client / Auth</th>
@@ -1887,8 +2116,8 @@ export default function ConnectYourAiPage() {
                   </thead>
                   <tbody>
                     {auditEntries.map((entry) => (
-                      <tr key={entry.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
-                        <td style={{ padding: '10px 8px', color: '#64748B', whiteSpace: 'nowrap' }}>
+                      <tr key={entry.id} style={{ borderBottom: '1px solid var(--sx-border-subtle)' }}>
+                        <td style={{ padding: '10px 8px', color: 'var(--sx-ink-muted)', whiteSpace: 'nowrap' }}>
                           {new Date(entry.createdAt).toLocaleString('en-IN')}
                         </td>
                         <td style={{ padding: '10px 8px', fontWeight: 700 }}>
@@ -1897,7 +2126,7 @@ export default function ConnectYourAiPage() {
                         <td style={{ padding: '10px 8px' }}>
                           {entry.clientName ?? 'PAT Client'}{' '}
                           {entry.tokenKind && (
-                            <span style={{ fontSize: '11.5px', color: '#64748B' }}>
+                            <span style={{ fontSize: '11.5px', color: 'var(--sx-ink-muted)' }}>
                               ({entry.tokenKind})
                             </span>
                           )}
@@ -1911,25 +2140,25 @@ export default function ConnectYourAiPage() {
                               fontWeight: 800,
                               backgroundColor:
                                 entry.status === 'OK'
-                                  ? '#ECFDF5'
+                                  ? 'rgba(16, 185, 129, 0.14)'
                                   : entry.status === 'APPROVAL_REQUIRED'
-                                    ? '#FFFBEB'
-                                    : '#FEF2F2',
+                                    ? 'rgba(217, 119, 6, 0.16)'
+                                    : 'var(--sx-danger-soft)',
                               color:
                                 entry.status === 'OK'
-                                  ? '#047857'
+                                  ? 'var(--sx-success)'
                                   : entry.status === 'APPROVAL_REQUIRED'
-                                    ? '#B45309'
-                                    : '#B91C1C',
+                                    ? 'var(--sx-warning)'
+                                    : 'var(--sx-danger)',
                             }}
                           >
                             {entry.status}
                           </span>
                         </td>
-                        <td style={{ padding: '10px 8px', color: '#334155' }}>
+                        <td style={{ padding: '10px 8px', color: 'var(--sx-ink-secondary)' }}>
                           {entry.durationMs} ms
                         </td>
-                        <td style={{ padding: '10px 8px', color: '#334155' }}>
+                        <td style={{ padding: '10px 8px', color: 'var(--sx-ink-secondary)' }}>
                           {entry.resultCount ?? '—'}
                         </td>
                       </tr>

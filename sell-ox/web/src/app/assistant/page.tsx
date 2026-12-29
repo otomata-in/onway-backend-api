@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
   type FormEvent,
+  type ReactNode,
   Suspense,
   useCallback,
   useEffect,
@@ -37,6 +38,12 @@ interface CityContextOption {
   readonly lng: number;
 }
 
+interface GpsAnchor {
+  readonly lat: number;
+  readonly lng: number;
+  readonly label: string;
+}
+
 const CITY_CONTEXTS: readonly CityContextOption[] = [
   { key: 'tvm', label: 'Thiruvananthapuram (Kazhakkoottam)', lat: 8.5581, lng: 76.8816 },
   { key: 'kochi', label: 'Kochi / Ernakulam (Kakkanad)', lat: 10.0099, lng: 76.3616 },
@@ -45,9 +52,9 @@ const CITY_CONTEXTS: readonly CityContextOption[] = [
   { key: 'coimbatore', label: 'Coimbatore (RS Puram)', lat: 11.0168, lng: 76.9558 },
   { key: 'bengaluru', label: 'Bengaluru (Indiranagar)', lat: 12.9784, lng: 77.6408 },
   { key: 'chennai', label: 'Chennai (Adyar / OMR)', lat: 13.0827, lng: 80.2707 },
-  { key: 'hyderabad', label: 'Hyderabad (HITEC City)', lat: 17.3850, lng: 78.4867 },
-  { key: 'mumbai', label: 'Mumbai (Bandra)', lat: 19.0760, lng: 72.8777 },
-  { key: 'delhi', label: 'Delhi NCR', lat: 28.6139, lng: 77.2090 },
+  { key: 'hyderabad', label: 'Hyderabad (HITEC City)', lat: 17.385, lng: 78.4867 },
+  { key: 'mumbai', label: 'Mumbai (Bandra)', lat: 19.076, lng: 72.8777 },
+  { key: 'delhi', label: 'Delhi NCR', lat: 28.6139, lng: 77.209 },
   { key: 'kolkata', label: 'Kolkata (Salt Lake)', lat: 22.5726, lng: 88.3639 },
 ];
 
@@ -87,11 +94,41 @@ const PROMPT_CHIPS: readonly {
   },
 ];
 
-const LISTING_PROMPT_CHIPS: readonly string[] = [
+const MODE_LISTING_PROMPT_CHIPS: Readonly<Partial<Record<ModeKey, readonly string[]>>> = {
+  real_estate: [
+    'Is this price fair per cent / sq ft for the area?',
+    'What RERA, patta & encumbrance documents should I verify?',
+    'Draft a polite counter-offer message',
+    'Compare nearby plots & homes in this locality',
+  ],
+  motors: [
+    'Is this price fair for the model year & odometer?',
+    'What RC, insurance & service history checks should I do?',
+    'Draft a polite counter-offer message',
+    'Compare similar vehicles nearby',
+  ],
+  gadgets: [
+    'Is this price fair for this condition & storage?',
+    'What IMEI, battery health & bill checks should I verify?',
+    'Draft a polite counter-offer message',
+    'Compare similar gadgets nearby',
+  ],
+  free: [
+    'Draft a polite pickup request message',
+    'What condition questions should I ask before pickup?',
+    'Find similar free giveaways nearby',
+  ],
+};
+
+const DEFAULT_LISTING_PROMPT_CHIPS: readonly string[] = [
   'Is this price fair for the area?',
   'Draft a polite counter-offer message',
   'What red flags or documents should I verify?',
 ];
+
+function getListingPromptChips(modeKey: ModeKey): readonly string[] {
+  return MODE_LISTING_PROMPT_CHIPS[modeKey] ?? DEFAULT_LISTING_PROMPT_CHIPS;
+}
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -169,10 +206,404 @@ interface StoredSessionIndexEntry {
   readonly scopeKind: SessionScopeKind;
   readonly scopedListingId?: string;
   readonly scopedListingTitle?: string;
+  readonly lastMessagePreview?: string;
   readonly pinned: boolean;
   readonly updatedAt: string;
   readonly turnCount: number;
   readonly hasMemory: boolean;
+}
+
+// ============================================================================
+// Zero-Dependency Safe Markdown Renderer (No dangerouslySetInnerHTML)
+// ============================================================================
+
+function renderInlineMarkdown(text: string, keyPrefix: string): ReactNode[] {
+  const nodes: ReactNode[] = [];
+  const tokenRegex = /(`[^`\n]+`|\*\*[^*\n]+?\*\*|\*[^*\n]+?\*)/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let tokenIdx = 0;
+
+  while ((match = tokenRegex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(text.slice(lastIndex, match.index));
+    }
+
+    const token = match[0];
+    const key = `${keyPrefix}-${tokenIdx++}`;
+
+    if (token.startsWith('`') && token.endsWith('`')) {
+      nodes.push(
+        <code
+          key={key}
+          style={{
+            padding: '1px 5px',
+            borderRadius: '5px',
+            backgroundColor: 'var(--sx-surface-elevated)',
+            border: '1px solid var(--sx-border)',
+            color: 'var(--sx-ink)',
+            fontFamily:
+              'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+            fontSize: '0.88em',
+          }}
+        >
+          {token.slice(1, -1)}
+        </code>,
+      );
+    } else if (token.startsWith('**') && token.endsWith('**')) {
+      nodes.push(
+        <strong key={key} style={{ fontWeight: 800 }}>
+          {token.slice(2, -2)}
+        </strong>,
+      );
+    } else if (token.startsWith('*') && token.endsWith('*')) {
+      nodes.push(<em key={key}>{token.slice(1, -1)}</em>);
+    } else {
+      nodes.push(token);
+    }
+
+    lastIndex = match.index + token.length;
+  }
+
+  if (lastIndex < text.length) {
+    nodes.push(text.slice(lastIndex));
+  }
+
+  return nodes;
+}
+
+function FormattedAssistantText({ text }: { readonly text: string }) {
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const blocks: ReactNode[] = [];
+  let i = 0;
+  let blockIdx = 0;
+
+  while (i < lines.length) {
+    const rawLine = lines[i] ?? '';
+    const trimmed = rawLine.trim();
+
+    if (!trimmed) {
+      i++;
+      continue;
+    }
+
+    // Headings (# / ## / ### / ####)
+    const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
+    if (headingMatch) {
+      const level = headingMatch[1]!.length;
+      const content = headingMatch[2]!.trim();
+      const fontSize =
+        level === 1 ? '17px' : level === 2 ? '15.5px' : level === 3 ? '14.5px' : '14px';
+      blocks.push(
+        <div
+          key={`h-${blockIdx++}`}
+          style={{
+            fontSize,
+            fontWeight: 800,
+            color: 'var(--sx-ink)',
+            lineHeight: 1.35,
+            marginTop: blocks.length === 0 ? 0 : '6px',
+          }}
+        >
+          {renderInlineMarkdown(content, `h-${blockIdx}`)}
+        </div>,
+      );
+      i++;
+      continue;
+    }
+
+    // Unordered bullet list (- or * or •)
+    if (/^[-*•]\s+/.test(trimmed)) {
+      const items: string[] = [];
+      while (i < lines.length && /^[-*•]\s+/.test((lines[i] ?? '').trim())) {
+        items.push((lines[i] ?? '').trim().replace(/^[-*•]\s+/, ''));
+        i++;
+      }
+      const listKey = `ul-${blockIdx++}`;
+      blocks.push(
+        <ul
+          key={listKey}
+          style={{
+            margin: 0,
+            paddingLeft: '20px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '4px',
+          }}
+        >
+          {items.map((item, idx) => (
+            <li key={`${listKey}-${idx}`} style={{ lineHeight: 1.5 }}>
+              {renderInlineMarkdown(item, `${listKey}-${idx}`)}
+            </li>
+          ))}
+        </ul>,
+      );
+      continue;
+    }
+
+    // Ordered numbered list (1. 2. ...)
+    if (/^\d+\.\s+/.test(trimmed)) {
+      const items: string[] = [];
+      while (i < lines.length && /^\d+\.\s+/.test((lines[i] ?? '').trim())) {
+        items.push((lines[i] ?? '').trim().replace(/^\d+\.\s+/, ''));
+        i++;
+      }
+      const listKey = `ol-${blockIdx++}`;
+      blocks.push(
+        <ol
+          key={listKey}
+          style={{
+            margin: 0,
+            paddingLeft: '22px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '4px',
+          }}
+        >
+          {items.map((item, idx) => (
+            <li key={`${listKey}-${idx}`} style={{ lineHeight: 1.5 }}>
+              {renderInlineMarkdown(item, `${listKey}-${idx}`)}
+            </li>
+          ))}
+        </ol>,
+      );
+      continue;
+    }
+
+    // Regular paragraph (group contiguous non-list, non-heading lines)
+    const paraLines: string[] = [];
+    while (i < lines.length) {
+      const cur = (lines[i] ?? '').trim();
+      if (
+        !cur ||
+        /^#{1,4}\s+/.test(cur) ||
+        /^[-*•]\s+/.test(cur) ||
+        /^\d+\.\s+/.test(cur)
+      ) {
+        break;
+      }
+      paraLines.push(cur);
+      i++;
+    }
+    const pKey = `p-${blockIdx++}`;
+    blocks.push(
+      <p key={pKey} style={{ margin: 0, lineHeight: 1.55 }}>
+        {paraLines.map((pl, idx) => (
+          <span key={`${pKey}-${idx}`}>
+            {idx > 0 && <br />}
+            {renderInlineMarkdown(pl, `${pKey}-${idx}`)}
+          </span>
+        ))}
+      </p>,
+    );
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+      {blocks}
+    </div>
+  );
+}
+
+// ============================================================================
+// Inline Listing Card (Thumbnail with graceful fallback + Fair-Price Delta %)
+// ============================================================================
+
+function extractListingDeltaPct(card: ListingCardDto): number | null {
+  const extended = card as ListingCardDto & {
+    readonly fairPriceDeltaPct?: number | null;
+    readonly deltaPct?: number | null;
+    readonly fairPriceBand?: { readonly deltaPct?: number | null } | null;
+  };
+  const candidate =
+    extended.fairPriceDeltaPct ??
+    extended.fairPriceBand?.deltaPct ??
+    extended.deltaPct;
+  return typeof candidate === 'number' && Number.isFinite(candidate)
+    ? candidate
+    : null;
+}
+
+function formatDeltaPctLabel(deltaPct: number): string {
+  const rounded = Math.round(deltaPct);
+  if (rounded < 0) {
+    return `${rounded}% below market`;
+  }
+  if (rounded > 0) {
+    return `+${rounded}% above market`;
+  }
+  return 'At market median';
+}
+
+function InlineListingCard({ card }: { readonly card: ListingCardDto }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const theme = MODE_THEMES[card.modeKey] ?? MODE_THEMES.all;
+  const thumbUrl =
+    card.thumbnail?.variants?.thumb320 ??
+    card.thumbnail?.variants?.card720 ??
+    card.thumbnail?.variants?.full1440 ??
+    card.thumbnail?.variants?.poster720 ??
+    null;
+  const deltaPct = extractListingDeltaPct(card);
+
+  return (
+    <Link
+      href={`/listing/${card.id}`}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        borderRadius: '12px',
+        border: '1px solid var(--sx-border)',
+        backgroundColor: 'var(--sx-surface)',
+        textDecoration: 'none',
+        color: 'var(--sx-ink)',
+        overflow: 'hidden',
+        boxShadow: 'var(--sx-shadow-sm)',
+      }}
+    >
+      {/* Thumbnail with graceful onError fallback */}
+      <div
+        style={{
+          width: '100%',
+          height: '116px',
+          backgroundColor: 'var(--sx-surface-elevated)',
+          borderBottom: '1px solid var(--sx-border-subtle)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          overflow: 'hidden',
+          position: 'relative',
+        }}
+      >
+        {thumbUrl && !imgFailed ? (
+          <img
+            src={thumbUrl}
+            alt={card.title}
+            loading="lazy"
+            onError={() => setImgFailed(true)}
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              display: 'block',
+            }}
+          />
+        ) : (
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '4px',
+              color: 'var(--sx-ink-muted)',
+              fontSize: '12px',
+              fontWeight: 700,
+              padding: '8px',
+              textAlign: 'center',
+            }}
+          >
+            <span style={{ fontSize: '18px' }}>🏷️</span>
+            <span>{theme.label}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Card Body */}
+      <div
+        style={{
+          padding: '11px 12px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '6px',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '6px',
+          }}
+        >
+          <span
+            style={{
+              padding: '2px 7px',
+              borderRadius: '999px',
+              fontSize: '10.5px',
+              fontWeight: 700,
+              backgroundColor: 'var(--sx-brand-soft)',
+              color: 'var(--sx-ink)',
+              border: '1px solid var(--sx-brand-border)',
+            }}
+          >
+            {theme.label}
+          </span>
+          {card.fairPriceVerdict !== 'UNKNOWN' && (
+            <span
+              style={{
+                fontSize: '10.5px',
+                fontWeight: 800,
+                color:
+                  card.fairPriceVerdict === 'GOOD'
+                    ? 'var(--sx-success)'
+                    : card.fairPriceVerdict === 'HIGH'
+                      ? 'var(--sx-warning)'
+                      : 'var(--sx-brand)',
+              }}
+            >
+              {card.fairPriceVerdict} PRICE
+            </span>
+          )}
+        </div>
+
+        <strong style={{ fontSize: '13.5px', lineHeight: 1.35, color: 'var(--sx-ink)' }}>
+          {card.title}
+        </strong>
+
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'baseline',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '6px',
+          }}
+        >
+          <div
+            style={{
+              fontSize: '15px',
+              fontWeight: 800,
+              color: 'var(--sx-brand)',
+            }}
+          >
+            {card.price.formatted}
+          </div>
+          {deltaPct !== null && (
+            <span
+              style={{
+                padding: '2px 7px',
+                borderRadius: '999px',
+                fontSize: '10.5px',
+                fontWeight: 800,
+                backgroundColor:
+                  deltaPct <= 0
+                    ? 'rgba(5, 150, 105, 0.14)'
+                    : 'rgba(217, 119, 6, 0.14)',
+                color: deltaPct <= 0 ? 'var(--sx-success)' : 'var(--sx-warning)',
+              }}
+            >
+              {formatDeltaPctLabel(deltaPct)}
+            </span>
+          )}
+        </div>
+
+        <div style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
+          {card.localityName}, {card.district}
+        </div>
+      </div>
+    </Link>
+  );
 }
 
 // ============================================================================
@@ -192,6 +623,18 @@ function createLocalSessionId(): string {
     return crypto.randomUUID();
   }
   return `chat-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function extractLastMessagePreview(turns: readonly ChatTurnBubble[]): string {
+  for (let i = turns.length - 1; i >= 0; i--) {
+    const t = turns[i];
+    if (!t) continue;
+    const raw = (t.text || t.errorText || '').replace(/\s+/g, ' ').trim();
+    if (raw.length > 0) {
+      return raw.slice(0, 96);
+    }
+  }
+  return '';
 }
 
 function sortIndexEntries(
@@ -353,12 +796,15 @@ function saveStoredSession(
     }
   }
 
+  const lastMessagePreview = extractLastMessagePreview(record.turns);
+
   const indexEntry: StoredSessionIndexEntry = {
     id: record.id,
     title: record.title,
     scopeKind: record.scopeKind,
     ...(record.scopedListingId ? { scopedListingId: record.scopedListingId } : {}),
     ...(record.scopedListingTitle ? { scopedListingTitle: record.scopedListingTitle } : {}),
+    ...(lastMessagePreview ? { lastMessagePreview } : {}),
     pinned: record.pinned,
     updatedAt: record.updatedAt,
     turnCount: record.turns.length,
@@ -610,6 +1056,21 @@ function buildThreeTierHistory(session: StoredChatSession): AiChatHistoryMessage
   return [...prefixMessages, ...selectedRecent];
 }
 
+function isSameCalendarDay(iso: string, refDate: Date): boolean {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return false;
+  return (
+    d.getFullYear() === refDate.getFullYear() &&
+    d.getMonth() === refDate.getMonth() &&
+    d.getDate() === refDate.getDate()
+  );
+}
+
+function isProposalExpired(expiresAt: string): boolean {
+  const ts = Date.parse(expiresAt);
+  return Number.isFinite(ts) && ts <= Date.now();
+}
+
 function formatRelativeTime(iso: string): string {
   const diffMs = Date.now() - new Date(iso).getTime();
   if (Number.isNaN(diffMs) || diffMs < 60_000) return 'just now';
@@ -650,12 +1111,19 @@ function InAppAssistantContent() {
   const [confirmClearAll, setConfirmClearAll] = useState(false);
   const [showMemoryDetails, setShowMemoryDetails] = useState(false);
 
+  const [gpsAnchor, setGpsAnchor] = useState<GpsAnchor | null>(null);
+  const [gpsLocating, setGpsLocating] = useState(false);
+  const [gpsError, setGpsError] = useState<string | null>(null);
+
   const [inputText, setInputText] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
   const [decidingActionId, setDecidingActionId] = useState<string | null>(null);
 
   const activeSessionRef = useRef<StoredChatSession>(activeSession);
   activeSessionRef.current = activeSession;
+
+  const gpsAnchorRef = useRef<GpsAnchor | null>(gpsAnchor);
+  gpsAnchorRef.current = gpsAnchor;
 
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -742,6 +1210,37 @@ function InAppAssistantContent() {
     },
     [userId],
   );
+
+  const handleUseMyGps = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setGpsError('Browser geolocation is not supported on this device.');
+      return;
+    }
+    setGpsLocating(true);
+    setGpsError(null);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const lat = Number(position.coords.latitude.toFixed(6));
+        const lng = Number(position.coords.longitude.toFixed(6));
+        setGpsAnchor({
+          lat,
+          lng,
+          label: `GPS (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
+        });
+        setGpsLocating(false);
+        setGpsError(null);
+      },
+      (err) => {
+        setGpsLocating(false);
+        setGpsError(
+          err.code === err.PERMISSION_DENIED
+            ? 'Location permission denied. Using selected city.'
+            : 'Could not determine GPS position. Using selected city.',
+        );
+      },
+      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 120_000 },
+    );
+  };
 
   const handleSelectSession = (sessionId: string) => {
     if (isStreaming) {
@@ -864,6 +1363,10 @@ function InAppAssistantContent() {
 
       const city =
         CITY_CONTEXTS.find((c) => c.key === activeCityKey) ?? CITY_CONTEXTS[0]!;
+      const activeGps = !overrideCity ? gpsAnchorRef.current : null;
+      const resolvedPoint = activeGps
+        ? { lat: activeGps.lat, lng: activeGps.lng }
+        : { lat: city.lat, lng: city.lng };
 
       // Apply Tier 2 rolling compaction before constructing Tier 3 history
       const compactedBeforeSend = compactSessionMemory(
@@ -984,7 +1487,7 @@ function InAppAssistantContent() {
             history,
             locale: activeLocale,
             modeKey: activeMode,
-            point: { lat: city.lat, lng: city.lng },
+            point: resolvedPoint,
             ...(validListingId ? { listingId: validListingId } : {}),
           }),
         });
@@ -1230,6 +1733,7 @@ function InAppAssistantContent() {
     proposal: HitlConfirmProposal,
     decision: 'approve' | 'reject',
   ) => {
+    if (isProposalExpired(proposal.expiresAt)) return;
     setDecidingActionId(proposal.agentActionId);
     try {
       const res = await apiFetch<AgentActionDecisionResponse>(
@@ -1309,22 +1813,39 @@ function InAppAssistantContent() {
     return sessionIndex.filter(
       (s) =>
         s.title.toLowerCase().includes(q) ||
+        (s.lastMessagePreview?.toLowerCase().includes(q) ?? false) ||
         (s.scopedListingTitle?.toLowerCase().includes(q) ?? false) ||
         s.scopeKind.includes(q),
     );
   }, [sessionIndex, searchFilter]);
 
-  const pinnedSessions = useMemo(
-    () => filteredSessions.filter((s) => s.pinned),
-    [filteredSessions],
-  );
-  const recentSessions = useMemo(
-    () => filteredSessions.filter((s) => !s.pinned),
-    [filteredSessions],
-  );
+  const { pinnedSessions, todaySessions, earlierSessions } = useMemo(() => {
+    const now = new Date();
+    const pinned: StoredSessionIndexEntry[] = [];
+    const today: StoredSessionIndexEntry[] = [];
+    const earlier: StoredSessionIndexEntry[] = [];
+    for (const s of filteredSessions) {
+      if (s.pinned) {
+        pinned.push(s);
+      } else if (isSameCalendarDay(s.updatedAt, now)) {
+        today.push(s);
+      } else {
+        earlier.push(s);
+      }
+    }
+    return {
+      pinnedSessions: pinned,
+      todaySessions: today,
+      earlierSessions: earlier,
+    };
+  }, [filteredSessions]);
 
   const memoryActive = activeSession.rollingSummary.trim().length > 0;
   const entityLedgerCount = activeSession.referencedListings.length;
+  const listingPromptChips = useMemo(
+    () => getListingPromptChips(activeSession.modeKey),
+    [activeSession.modeKey],
+  );
 
   const renderSessionRow = (entry: StoredSessionIndexEntry) => {
     const isActive = entry.id === activeSession.id;
@@ -1337,8 +1858,10 @@ function InAppAssistantContent() {
         style={{
           padding: '10px 11px',
           borderRadius: '10px',
-          border: isActive ? '1.5px solid #7459D9' : '1px solid #E2E8F0',
-          backgroundColor: isActive ? '#F3EFFF' : '#FFFFFF',
+          border: isActive
+            ? '1.5px solid var(--sx-brand)'
+            : '1px solid var(--sx-border-subtle)',
+          backgroundColor: isActive ? 'var(--sx-brand-soft)' : 'var(--sx-surface)',
           display: 'flex',
           flexDirection: 'column',
           gap: '6px',
@@ -1363,7 +1886,9 @@ function InAppAssistantContent() {
                 flex: 1,
                 padding: '4px 7px',
                 borderRadius: '6px',
-                border: '1px solid #7459D9',
+                border: '1px solid var(--sx-brand)',
+                backgroundColor: 'var(--sx-surface-elevated)',
+                color: 'var(--sx-ink)',
                 fontSize: '12.5px',
               }}
             />
@@ -1381,19 +1906,34 @@ function InAppAssistantContent() {
               display: 'flex',
               flexDirection: 'column',
               gap: '4px',
+              minWidth: 0,
             }}
           >
             <div
               style={{
                 fontSize: '13px',
                 fontWeight: isActive ? 800 : 700,
-                color: '#0F172A',
+                color: 'var(--sx-ink)',
                 lineHeight: 1.3,
                 wordBreak: 'break-word',
               }}
             >
               {entry.title}
             </div>
+            {entry.lastMessagePreview && (
+              <div
+                style={{
+                  fontSize: '11.5px',
+                  color: 'var(--sx-ink-muted)',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                  maxWidth: '100%',
+                }}
+              >
+                {entry.lastMessagePreview}
+              </div>
+            )}
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
               <span
                 style={{
@@ -1401,25 +1941,36 @@ function InAppAssistantContent() {
                   borderRadius: '999px',
                   fontSize: '10px',
                   fontWeight: 800,
-                  backgroundColor: isListingScope ? '#ECFDF5' : '#F1F5F9',
-                  color: isListingScope ? '#047857' : '#475569',
-                  border: `1px solid ${isListingScope ? '#A7F3D0' : '#CBD5E1'}`,
+                  backgroundColor: isListingScope
+                    ? 'rgba(5, 150, 105, 0.14)'
+                    : 'var(--sx-surface-elevated)',
+                  color: isListingScope ? 'var(--sx-success)' : 'var(--sx-ink-secondary)',
+                  border: `1px solid ${isListingScope ? 'rgba(5, 150, 105, 0.35)' : 'var(--sx-border)'}`,
                 }}
               >
                 {isListingScope ? 'Listing' : 'General'}
+              </span>
+              <span
+                style={{
+                  fontSize: '10px',
+                  fontWeight: 700,
+                  color: 'var(--sx-ink-muted)',
+                }}
+              >
+                {entry.turnCount} {entry.turnCount === 1 ? 'msg' : 'msgs'}
               </span>
               {entry.hasMemory && (
                 <span
                   style={{
                     fontSize: '10px',
                     fontWeight: 700,
-                    color: '#5B3FC0',
+                    color: 'var(--sx-brand)',
                   }}
                 >
                   ● Memory
                 </span>
               )}
-              <span style={{ fontSize: '10.5px', color: '#64748B', marginLeft: 'auto' }}>
+              <span style={{ fontSize: '10.5px', color: 'var(--sx-ink-muted)', marginLeft: 'auto' }}>
                 {formatRelativeTime(entry.updatedAt)}
               </span>
             </div>
@@ -1435,9 +1986,11 @@ function InAppAssistantContent() {
             style={{
               padding: '2px 7px',
               borderRadius: '6px',
-              border: '1px solid #E2E8F0',
-              backgroundColor: entry.pinned ? '#FEF3C7' : '#F8FAFC',
-              color: entry.pinned ? '#92400E' : '#475569',
+              border: '1px solid var(--sx-border)',
+              backgroundColor: entry.pinned
+                ? 'rgba(217, 119, 6, 0.16)'
+                : 'var(--sx-surface-subtle)',
+              color: entry.pinned ? 'var(--sx-warning)' : 'var(--sx-ink-secondary)',
               fontSize: '11px',
               fontWeight: 700,
               cursor: 'pointer',
@@ -1452,9 +2005,9 @@ function InAppAssistantContent() {
             style={{
               padding: '2px 7px',
               borderRadius: '6px',
-              border: '1px solid #E2E8F0',
-              backgroundColor: '#F8FAFC',
-              color: '#475569',
+              border: '1px solid var(--sx-border)',
+              backgroundColor: 'var(--sx-surface-subtle)',
+              color: 'var(--sx-ink-secondary)',
               fontSize: '11px',
               fontWeight: 700,
               cursor: 'pointer',
@@ -1469,9 +2022,9 @@ function InAppAssistantContent() {
             style={{
               padding: '2px 7px',
               borderRadius: '6px',
-              border: '1px solid #FECACA',
-              backgroundColor: '#FEF2F2',
-              color: '#B91C1C',
+              border: '1px solid rgba(220, 38, 38, 0.35)',
+              backgroundColor: 'var(--sx-danger-soft)',
+              color: 'var(--sx-danger)',
               fontSize: '11px',
               fontWeight: 700,
               cursor: 'pointer',
@@ -1489,8 +2042,8 @@ function InAppAssistantContent() {
       {/* Header & Context Bar */}
       <section
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '16px',
           padding: '18px 22px',
           display: 'flex',
@@ -1509,7 +2062,7 @@ function InAppAssistantContent() {
         >
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <h1 style={{ margin: 0, fontSize: '23px', fontWeight: 800 }}>
+              <h1 style={{ margin: 0, fontSize: '23px', fontWeight: 800, color: 'var(--sx-ink)' }}>
                 Sell-Ox In-App AI Shopping &amp; Selling Assistant
               </h1>
               {memoryActive && (
@@ -1520,9 +2073,9 @@ function InAppAssistantContent() {
                   style={{
                     padding: '3px 10px',
                     borderRadius: '999px',
-                    border: '1px solid #C4B5FD',
-                    backgroundColor: '#F3EFFF',
-                    color: '#5B3FC0',
+                    border: '1px solid var(--sx-brand-border)',
+                    backgroundColor: 'var(--sx-brand-soft)',
+                    color: 'var(--sx-ink)',
                     fontSize: '11.5px',
                     fontWeight: 800,
                     cursor: 'pointer',
@@ -1536,9 +2089,9 @@ function InAppAssistantContent() {
                   style={{
                     padding: '3px 9px',
                     borderRadius: '999px',
-                    border: '1px solid #BAE6FD',
-                    backgroundColor: '#F0F9FF',
-                    color: '#0369A1',
+                    border: '1px solid var(--sx-border)',
+                    backgroundColor: 'var(--sx-surface-elevated)',
+                    color: 'var(--sx-ink-secondary)',
                     fontSize: '11px',
                     fontWeight: 700,
                   }}
@@ -1547,7 +2100,7 @@ function InAppAssistantContent() {
                 </span>
               )}
             </div>
-            <p style={{ margin: '4px 0 0', fontSize: '13.5px', color: '#475569' }}>
+            <p style={{ margin: '4px 0 0', fontSize: '13.5px', color: 'var(--sx-ink-secondary)' }}>
               Persistent multi-thread SSE assistant with 3-tier memory, fair-price intelligence, and Human-in-the-Loop write safety.
             </p>
           </div>
@@ -1559,9 +2112,11 @@ function InAppAssistantContent() {
               style={{
                 padding: '8px 13px',
                 borderRadius: '8px',
-                border: '1px solid #CBD5E1',
-                backgroundColor: sidebarOpen ? '#F3EFFF' : '#F8FAFC',
-                color: sidebarOpen ? '#5B3FC0' : '#0F172A',
+                border: sidebarOpen
+                  ? '1px solid var(--sx-brand-border)'
+                  : '1px solid var(--sx-border)',
+                backgroundColor: sidebarOpen ? 'var(--sx-brand-soft)' : 'var(--sx-surface-subtle)',
+                color: 'var(--sx-ink)',
                 fontSize: '13px',
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -1574,9 +2129,9 @@ function InAppAssistantContent() {
               style={{
                 padding: '8px 13px',
                 borderRadius: '8px',
-                border: '1px solid #CBD5E1',
-                backgroundColor: '#F8FAFC',
-                color: '#0F172A',
+                border: '1px solid var(--sx-border)',
+                backgroundColor: 'var(--sx-surface-subtle)',
+                color: 'var(--sx-ink)',
                 fontSize: '13px',
                 fontWeight: 700,
                 textDecoration: 'none',
@@ -1589,9 +2144,9 @@ function InAppAssistantContent() {
               style={{
                 padding: '8px 13px',
                 borderRadius: '8px',
-                border: '1px solid #FDBA74',
-                backgroundColor: '#FFF7ED',
-                color: '#7C2D12',
+                border: '1px solid rgba(217, 119, 6, 0.45)',
+                backgroundColor: 'rgba(217, 119, 6, 0.12)',
+                color: 'var(--sx-warning)',
                 fontSize: '13px',
                 fontWeight: 700,
                 textDecoration: 'none',
@@ -1613,8 +2168,8 @@ function InAppAssistantContent() {
               gap: '10px',
               padding: '10px 14px',
               borderRadius: '12px',
-              backgroundColor: '#ECFDF5',
-              border: '1px solid #6EE7B7',
+              backgroundColor: 'rgba(5, 150, 105, 0.12)',
+              border: '1px solid rgba(5, 150, 105, 0.4)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
@@ -1622,7 +2177,7 @@ function InAppAssistantContent() {
                 style={{
                   padding: '2px 8px',
                   borderRadius: '999px',
-                  backgroundColor: '#047857',
+                  backgroundColor: 'var(--sx-success)',
                   color: '#FFFFFF',
                   fontSize: '11px',
                   fontWeight: 800,
@@ -1630,7 +2185,7 @@ function InAppAssistantContent() {
               >
                 LISTING SCOPE
               </span>
-              <strong style={{ fontSize: '13.5px', color: '#064E3B' }}>
+              <strong style={{ fontSize: '13.5px', color: 'var(--sx-ink)' }}>
                 {activeSession.scopedListingTitle ?? `Listing ${activeSession.scopedListingId.slice(0, 8)}…`}
               </strong>
               <Link
@@ -1638,7 +2193,7 @@ function InAppAssistantContent() {
                 style={{
                   fontSize: '12px',
                   fontWeight: 700,
-                  color: '#047857',
+                  color: 'var(--sx-success)',
                   textDecoration: 'underline',
                 }}
               >
@@ -1651,9 +2206,9 @@ function InAppAssistantContent() {
               style={{
                 padding: '5px 10px',
                 borderRadius: '8px',
-                border: '1px solid #A7F3D0',
-                backgroundColor: '#FFFFFF',
-                color: '#065F46',
+                border: '1px solid rgba(5, 150, 105, 0.4)',
+                backgroundColor: 'var(--sx-surface)',
+                color: 'var(--sx-ink)',
                 fontSize: '12px',
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -1670,10 +2225,10 @@ function InAppAssistantContent() {
             style={{
               padding: '12px 14px',
               borderRadius: '12px',
-              backgroundColor: '#F5F3FF',
-              border: '1px solid #DDD6FE',
+              backgroundColor: 'var(--sx-brand-soft)',
+              border: '1px solid var(--sx-brand-border)',
               fontSize: '12.5px',
-              color: '#3B0764',
+              color: 'var(--sx-ink)',
               display: 'flex',
               flexDirection: 'column',
               gap: '6px',
@@ -1689,7 +2244,7 @@ function InAppAssistantContent() {
                 whiteSpace: 'pre-wrap',
                 fontFamily: 'inherit',
                 fontSize: '12px',
-                color: '#4C1D95',
+                color: 'var(--sx-ink-secondary)',
               }}
             >
               {activeSession.rollingSummary}
@@ -1697,16 +2252,16 @@ function InAppAssistantContent() {
           </div>
         )}
 
-        {/* Mode, City & Language Context Selectors */}
+        {/* Mode, City + GPS Anchor & Language Context Selectors */}
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
             gap: '12px',
-            backgroundColor: '#F8FAFC',
+            backgroundColor: 'var(--sx-surface-subtle)',
             padding: '12px 14px',
             borderRadius: '12px',
-            border: '1px solid #E2E8F0',
+            border: '1px solid var(--sx-border-subtle)',
           }}
         >
           <label
@@ -1716,6 +2271,7 @@ function InAppAssistantContent() {
               gap: '4px',
               fontSize: '12.5px',
               fontWeight: 700,
+              color: 'var(--sx-ink-secondary)',
             }}
           >
             Mode Context
@@ -1730,8 +2286,9 @@ function InAppAssistantContent() {
               style={{
                 padding: '8px 10px',
                 borderRadius: '8px',
-                border: '1px solid #CBD5E1',
-                backgroundColor: '#FFFFFF',
+                border: '1px solid var(--sx-border)',
+                backgroundColor: 'var(--sx-surface)',
+                color: 'var(--sx-ink)',
                 fontSize: '13.5px',
               }}
             >
@@ -1743,39 +2300,101 @@ function InAppAssistantContent() {
             </select>
           </label>
 
-          <label
+          <div
             style={{
               display: 'flex',
               flexDirection: 'column',
               gap: '4px',
               fontSize: '12.5px',
               fontWeight: 700,
+              color: 'var(--sx-ink-secondary)',
             }}
           >
-            City / Corridor Anchor
-            <select
-              value={activeSession.cityKey}
-              onChange={(e) =>
-                setActiveSession((prev) => ({
-                  ...prev,
-                  cityKey: e.target.value,
-                }))
-              }
-              style={{
-                padding: '8px 10px',
-                borderRadius: '8px',
-                border: '1px solid #CBD5E1',
-                backgroundColor: '#FFFFFF',
-                fontSize: '13.5px',
-              }}
-            >
-              {CITY_CONTEXTS.map((c) => (
-                <option key={c.key} value={c.key}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </label>
+            <span>City / Corridor Anchor</span>
+            <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+              <select
+                aria-label="City / Corridor Anchor"
+                value={activeSession.cityKey}
+                onChange={(e) => {
+                  setGpsAnchor(null);
+                  setGpsError(null);
+                  setActiveSession((prev) => ({
+                    ...prev,
+                    cityKey: e.target.value,
+                  }));
+                }}
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  padding: '8px 10px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--sx-border)',
+                  backgroundColor: 'var(--sx-surface)',
+                  color: 'var(--sx-ink)',
+                  fontSize: '13.5px',
+                }}
+              >
+                {CITY_CONTEXTS.map((c) => (
+                  <option key={c.key} value={c.key}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={handleUseMyGps}
+                disabled={gpsLocating}
+                title="Use browser GPS coordinates for hyperlocal AI search"
+                style={{
+                  padding: '8px 11px',
+                  borderRadius: '8px',
+                  border: gpsAnchor
+                    ? '1px solid var(--sx-success)'
+                    : '1px solid var(--sx-brand-border)',
+                  backgroundColor: gpsAnchor
+                    ? 'rgba(5, 150, 105, 0.14)'
+                    : 'var(--sx-brand-soft)',
+                  color: gpsAnchor ? 'var(--sx-success)' : 'var(--sx-ink)',
+                  fontSize: '12px',
+                  fontWeight: 800,
+                  whiteSpace: 'nowrap',
+                  cursor: gpsLocating ? 'wait' : 'pointer',
+                }}
+              >
+                {gpsLocating ? 'Locating…' : gpsAnchor ? '📍 GPS Active' : '📍 Use My GPS'}
+              </button>
+              {gpsAnchor && (
+                <button
+                  type="button"
+                  onClick={() => setGpsAnchor(null)}
+                  title="Clear GPS anchor and use selected city"
+                  aria-label="Clear GPS anchor"
+                  style={{
+                    padding: '8px 9px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--sx-border)',
+                    backgroundColor: 'var(--sx-surface)',
+                    color: 'var(--sx-ink-muted)',
+                    fontSize: '12px',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                  }}
+                >
+                  ×
+                </button>
+              )}
+            </div>
+            {gpsAnchor && (
+              <span style={{ fontSize: '11px', color: 'var(--sx-success)', fontWeight: 700 }}>
+                Anchored to {gpsAnchor.label}
+              </span>
+            )}
+            {gpsError && (
+              <span style={{ fontSize: '11px', color: 'var(--sx-danger)', fontWeight: 700 }}>
+                {gpsError}
+              </span>
+            )}
+          </div>
 
           <label
             style={{
@@ -1784,6 +2403,7 @@ function InAppAssistantContent() {
               gap: '4px',
               fontSize: '12.5px',
               fontWeight: 700,
+              color: 'var(--sx-ink-secondary)',
             }}
           >
             Response Language
@@ -1798,8 +2418,9 @@ function InAppAssistantContent() {
               style={{
                 padding: '8px 10px',
                 borderRadius: '8px',
-                border: '1px solid #CBD5E1',
-                backgroundColor: '#FFFFFF',
+                border: '1px solid var(--sx-border)',
+                backgroundColor: 'var(--sx-surface)',
+                color: 'var(--sx-ink)',
                 fontSize: '13.5px',
               }}
             >
@@ -1811,11 +2432,11 @@ function InAppAssistantContent() {
 
         {/* Prompt Chips */}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
-          <span style={{ fontSize: '12.5px', fontWeight: 700, color: '#64748B' }}>
+          <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--sx-ink-muted)' }}>
             Try a prompt:
           </span>
           {activeSession.scopeKind === 'listing'
-            ? LISTING_PROMPT_CHIPS.map((prompt) => (
+            ? listingPromptChips.map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
@@ -1824,9 +2445,9 @@ function InAppAssistantContent() {
                   style={{
                     padding: '7px 13px',
                     borderRadius: '999px',
-                    border: '1px solid #6EE7B7',
-                    backgroundColor: '#ECFDF5',
-                    color: '#047857',
+                    border: '1px solid rgba(5, 150, 105, 0.4)',
+                    backgroundColor: 'rgba(5, 150, 105, 0.12)',
+                    color: 'var(--sx-success)',
                     fontSize: '12.5px',
                     fontWeight: 700,
                     cursor: isStreaming || !authSession ? 'not-allowed' : 'pointer',
@@ -1844,9 +2465,9 @@ function InAppAssistantContent() {
                   style={{
                     padding: '7px 13px',
                     borderRadius: '999px',
-                    border: '1px solid #C4B5FD',
-                    backgroundColor: '#F3EFFF',
-                    color: '#5B3FC0',
+                    border: '1px solid var(--sx-brand-border)',
+                    backgroundColor: 'var(--sx-brand-soft)',
+                    color: 'var(--sx-ink)',
                     fontSize: '12.5px',
                     fontWeight: 700,
                     cursor: isStreaming || !authSession ? 'not-allowed' : 'pointer',
@@ -1859,21 +2480,21 @@ function InAppAssistantContent() {
       </section>
 
       {!hydrated ? (
-        <div style={{ padding: '28px', color: '#475569' }}>Loading assistant…</div>
+        <div style={{ padding: '28px', color: 'var(--sx-ink-secondary)' }}>Loading assistant…</div>
       ) : !authSession ? (
         <section
           style={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #CBD5E1',
+            backgroundColor: 'var(--sx-surface)',
+            border: '1px solid var(--sx-border)',
             borderRadius: '16px',
             padding: '32px',
             textAlign: 'center',
           }}
         >
-          <h2 style={{ margin: '0 0 8px', fontSize: '21px', fontWeight: 800 }}>
+          <h2 style={{ margin: '0 0 8px', fontSize: '21px', fontWeight: 800, color: 'var(--sx-ink)' }}>
             Sign in to chat with the Sell-Ox AI Assistant
           </h2>
-          <p style={{ margin: '0 0 18px', color: '#475569', fontSize: '14px' }}>
+          <p style={{ margin: '0 0 18px', color: 'var(--sx-ink-secondary)', fontSize: '14px' }}>
             Stream live search recommendations, fair-price checks, and HITL-protected listing &amp; offer drafts.
           </p>
           <Link
@@ -1882,7 +2503,7 @@ function InAppAssistantContent() {
               display: 'inline-flex',
               padding: '10px 20px',
               borderRadius: '10px',
-              backgroundColor: '#7459D9',
+              backgroundColor: 'var(--sx-brand)',
               color: '#FFFFFF',
               fontWeight: 700,
               textDecoration: 'none',
@@ -1905,16 +2526,16 @@ function InAppAssistantContent() {
             <aside
               aria-label="Chat Sessions History"
               style={{
-                width: '280px',
-                flex: '0 0 280px',
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #CBD5E1',
+                width: '290px',
+                flex: '0 0 290px',
+                backgroundColor: 'var(--sx-surface)',
+                border: '1px solid var(--sx-border)',
                 borderRadius: '16px',
                 padding: '14px',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '10px',
-                maxHeight: '660px',
+                maxHeight: '680px',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -1926,7 +2547,7 @@ function InAppAssistantContent() {
                     padding: '9px 12px',
                     borderRadius: '10px',
                     border: 'none',
-                    backgroundColor: '#7459D9',
+                    backgroundColor: 'var(--sx-brand)',
                     color: '#FFFFFF',
                     fontSize: '13px',
                     fontWeight: 800,
@@ -1941,14 +2562,15 @@ function InAppAssistantContent() {
                 type="search"
                 value={searchFilter}
                 onChange={(e) => setSearchFilter(e.target.value)}
-                placeholder="Search chats…"
+                placeholder="Search titles & messages…"
                 aria-label="Search chat sessions"
                 style={{
                   padding: '8px 10px',
                   borderRadius: '8px',
-                  border: '1px solid #CBD5E1',
+                  border: '1px solid var(--sx-border)',
                   fontSize: '13px',
-                  backgroundColor: '#F8FAFC',
+                  backgroundColor: 'var(--sx-surface-subtle)',
+                  color: 'var(--sx-ink)',
                 }}
               />
 
@@ -1958,7 +2580,7 @@ function InAppAssistantContent() {
                   overflowY: 'auto',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: '10px',
+                  gap: '12px',
                   paddingRight: '2px',
                 }}
               >
@@ -1968,7 +2590,7 @@ function InAppAssistantContent() {
                       style={{
                         fontSize: '11px',
                         fontWeight: 800,
-                        color: '#64748B',
+                        color: 'var(--sx-ink-muted)',
                         letterSpacing: '0.05em',
                         textTransform: 'uppercase',
                       }}
@@ -1979,24 +2601,48 @@ function InAppAssistantContent() {
                   </div>
                 )}
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                  <div
-                    style={{
-                      fontSize: '11px',
-                      fontWeight: 800,
-                      color: '#64748B',
-                      letterSpacing: '0.05em',
-                      textTransform: 'uppercase',
-                    }}
-                  >
-                    Recent ({recentSessions.length})
+                {todaySessions.length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <div
+                      style={{
+                        fontSize: '11px',
+                        fontWeight: 800,
+                        color: 'var(--sx-ink-muted)',
+                        letterSpacing: '0.05em',
+                        textTransform: 'uppercase',
+                      }}
+                    >
+                      Today ({todaySessions.length})
+                    </div>
+                    {todaySessions.map(renderSessionRow)}
                   </div>
-                  {recentSessions.length === 0 ? (
+                )}
+
+                {earlierSessions.length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <div
+                      style={{
+                        fontSize: '11px',
+                        fontWeight: 800,
+                        color: 'var(--sx-ink-muted)',
+                        letterSpacing: '0.05em',
+                        textTransform: 'uppercase',
+                      }}
+                    >
+                      Earlier ({earlierSessions.length})
+                    </div>
+                    {earlierSessions.map(renderSessionRow)}
+                  </div>
+                )}
+
+                {pinnedSessions.length === 0 &&
+                  todaySessions.length === 0 &&
+                  earlierSessions.length === 0 && (
                     <div
                       style={{
                         fontSize: '12.5px',
-                        color: '#64748B',
-                        padding: '12px 8px',
+                        color: 'var(--sx-ink-muted)',
+                        padding: '16px 8px',
                         textAlign: 'center',
                       }}
                     >
@@ -2004,17 +2650,14 @@ function InAppAssistantContent() {
                         ? 'No matching sessions.'
                         : 'Your conversations will appear here.'}
                     </div>
-                  ) : (
-                    recentSessions.map(renderSessionRow)
                   )}
-                </div>
               </div>
 
               {/* Footer: Session Count + Clear All */}
               {sessionIndex.length > 0 && (
                 <div
                   style={{
-                    borderTop: '1px solid #E2E8F0',
+                    borderTop: '1px solid var(--sx-border-subtle)',
                     paddingTop: '10px',
                     display: 'flex',
                     alignItems: 'center',
@@ -2022,7 +2665,7 @@ function InAppAssistantContent() {
                     gap: '8px',
                   }}
                 >
-                  <span style={{ fontSize: '11.5px', color: '#64748B', fontWeight: 600 }}>
+                  <span style={{ fontSize: '11.5px', color: 'var(--sx-ink-muted)', fontWeight: 600 }}>
                     {sessionIndex.length} / {MAX_STORED_SESSIONS} saved
                   </span>
                   {confirmClearAll ? (
@@ -2034,7 +2677,7 @@ function InAppAssistantContent() {
                           padding: '4px 8px',
                           borderRadius: '6px',
                           border: 'none',
-                          backgroundColor: '#B91C1C',
+                          backgroundColor: 'var(--sx-danger)',
                           color: '#FFFFFF',
                           fontSize: '11px',
                           fontWeight: 800,
@@ -2049,8 +2692,9 @@ function InAppAssistantContent() {
                         style={{
                           padding: '4px 8px',
                           borderRadius: '6px',
-                          border: '1px solid #CBD5E1',
-                          backgroundColor: '#FFFFFF',
+                          border: '1px solid var(--sx-border)',
+                          backgroundColor: 'var(--sx-surface)',
+                          color: 'var(--sx-ink)',
                           fontSize: '11px',
                           fontWeight: 700,
                           cursor: 'pointer',
@@ -2066,9 +2710,9 @@ function InAppAssistantContent() {
                       style={{
                         padding: '4px 9px',
                         borderRadius: '6px',
-                        border: '1px solid #FECACA',
-                        backgroundColor: '#FEF2F2',
-                        color: '#B91C1C',
+                        border: '1px solid rgba(220, 38, 38, 0.35)',
+                        backgroundColor: 'var(--sx-danger-soft)',
+                        color: 'var(--sx-danger)',
                         fontSize: '11.5px',
                         fontWeight: 700,
                         cursor: 'pointer',
@@ -2088,12 +2732,12 @@ function InAppAssistantContent() {
             style={{
               flex: '1 1 480px',
               minWidth: '300px',
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #CBD5E1',
+              backgroundColor: 'var(--sx-surface)',
+              border: '1px solid var(--sx-border)',
               borderRadius: '16px',
               display: 'flex',
               flexDirection: 'column',
-              minHeight: '500px',
+              minHeight: '520px',
               overflow: 'hidden',
             }}
           >
@@ -2101,8 +2745,8 @@ function InAppAssistantContent() {
             <div
               style={{
                 padding: '11px 18px',
-                borderBottom: '1px solid #E2E8F0',
-                backgroundColor: '#F8FAFC',
+                borderBottom: '1px solid var(--sx-border-subtle)',
+                backgroundColor: 'var(--sx-surface-subtle)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
@@ -2111,7 +2755,7 @@ function InAppAssistantContent() {
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <strong style={{ fontSize: '14px', color: '#0F172A' }}>
+                <strong style={{ fontSize: '14px', color: 'var(--sx-ink)' }}>
                   {activeSession.title}
                 </strong>
                 <span
@@ -2121,15 +2765,33 @@ function InAppAssistantContent() {
                     fontSize: '10.5px',
                     fontWeight: 800,
                     backgroundColor:
-                      activeSession.scopeKind === 'listing' ? '#ECFDF5' : '#EEF2FF',
+                      activeSession.scopeKind === 'listing'
+                        ? 'rgba(5, 150, 105, 0.14)'
+                        : 'var(--sx-brand-soft)',
                     color:
-                      activeSession.scopeKind === 'listing' ? '#047857' : '#4338CA',
+                      activeSession.scopeKind === 'listing'
+                        ? 'var(--sx-success)'
+                        : 'var(--sx-ink)',
                   }}
                 >
                   {activeSession.scopeKind === 'listing' ? 'Listing' : 'General'}
                 </span>
+                {gpsAnchor && (
+                  <span
+                    style={{
+                      padding: '2px 8px',
+                      borderRadius: '999px',
+                      fontSize: '10.5px',
+                      fontWeight: 700,
+                      backgroundColor: 'rgba(5, 150, 105, 0.12)',
+                      color: 'var(--sx-success)',
+                    }}
+                  >
+                    📍 {gpsAnchor.label}
+                  </span>
+                )}
               </div>
-              <div style={{ fontSize: '11.5px', color: '#64748B', fontWeight: 600 }}>
+              <div style={{ fontSize: '11.5px', color: 'var(--sx-ink-muted)', fontWeight: 600 }}>
                 {activeSession.turns.length} turn{activeSession.turns.length === 1 ? '' : 's'}
                 {memoryActive ? ' · Rolling memory active' : ''}
               </div>
@@ -2153,7 +2815,7 @@ function InAppAssistantContent() {
                     margin: 'auto',
                     textAlign: 'center',
                     maxWidth: '520px',
-                    color: '#475569',
+                    color: 'var(--sx-ink-secondary)',
                     padding: '28px 12px',
                   }}
                 >
@@ -2161,7 +2823,7 @@ function InAppAssistantContent() {
                     style={{
                       fontSize: '17px',
                       fontWeight: 800,
-                      color: '#0F172A',
+                      color: 'var(--sx-ink)',
                       marginBottom: '6px',
                     }}
                   >
@@ -2193,26 +2855,31 @@ function InAppAssistantContent() {
                         style={{
                           padding: '13px 16px',
                           borderRadius: '14px',
-                          backgroundColor: isUser ? '#7459D9' : '#F8FAFC',
-                          color: isUser ? '#FFFFFF' : '#0F172A',
-                          border: isUser ? 'none' : '1px solid #E2E8F0',
+                          backgroundColor: isUser
+                            ? 'var(--sx-brand)'
+                            : 'var(--sx-surface-subtle)',
+                          color: isUser ? '#FFFFFF' : 'var(--sx-ink)',
+                          border: isUser ? 'none' : '1px solid var(--sx-border-subtle)',
                           fontSize: '14.5px',
-                          whiteSpace: 'pre-wrap',
+                          whiteSpace: isUser ? 'pre-wrap' : 'normal',
                         }}
                       >
-                        {turn.text ||
-                          (turn.streaming
-                            ? 'Thinking…'
-                            : turn.errorText
-                              ? ''
-                              : '(No text reply)')}
+                        {isUser ? (
+                          turn.text
+                        ) : turn.text ? (
+                          <FormattedAssistantText text={turn.text} />
+                        ) : turn.streaming ? (
+                          <span style={{ color: 'var(--sx-ink-muted)' }}>Thinking…</span>
+                        ) : turn.errorText ? null : (
+                          <span style={{ color: 'var(--sx-ink-muted)' }}>(No text reply)</span>
+                        )}
                         {turn.streaming && (
                           <span
                             aria-hidden="true"
                             style={{
                               display: 'inline-block',
                               marginLeft: '6px',
-                              color: '#2563EB',
+                              color: 'var(--sx-brand)',
                               fontWeight: 800,
                             }}
                           >
@@ -2223,9 +2890,10 @@ function InAppAssistantContent() {
                           <div
                             role="alert"
                             style={{
-                              color: '#B91C1C',
+                              color: 'var(--sx-danger)',
                               fontWeight: 700,
                               fontSize: '13.5px',
+                              marginTop: turn.text ? '8px' : 0,
                             }}
                           >
                             {turn.errorText}
@@ -2246,17 +2914,17 @@ function InAppAssistantContent() {
                                 fontWeight: 700,
                                 backgroundColor:
                                   tc.status === 'SUCCEEDED'
-                                    ? '#ECFDF5'
+                                    ? 'rgba(5, 150, 105, 0.14)'
                                     : tc.status === 'FAILED'
-                                      ? '#FEF2F2'
-                                      : '#F3EFFF',
+                                      ? 'var(--sx-danger-soft)'
+                                      : 'var(--sx-brand-soft)',
                                 color:
                                   tc.status === 'SUCCEEDED'
-                                    ? '#047857'
+                                    ? 'var(--sx-success)'
                                     : tc.status === 'FAILED'
-                                      ? '#B91C1C'
-                                      : '#5B3FC0',
-                                border: '1px solid #CBD5E1',
+                                      ? 'var(--sx-danger)'
+                                      : 'var(--sx-ink)',
+                                border: '1px solid var(--sx-border)',
                               }}
                             >
                               ⚙ {tc.tool} ({tc.status})
@@ -2266,11 +2934,11 @@ function InAppAssistantContent() {
                         </div>
                       )}
 
-                      {/* Inline Clickable Listing Cards */}
+                      {/* Inline Clickable Listing Cards with Thumbnails & Fair-Price Delta % */}
                       {turn.listings.length > 0 && (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                           {turn.querySummary && (
-                            <div style={{ fontSize: '12px', fontWeight: 700, color: '#64748B' }}>
+                            <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--sx-ink-muted)' }}>
                               Matched listings for “{turn.querySummary}”:
                             </div>
                           )}
@@ -2281,91 +2949,29 @@ function InAppAssistantContent() {
                               gap: '10px',
                             }}
                           >
-                            {turn.listings.map((card) => {
-                              const theme = MODE_THEMES[card.modeKey] ?? MODE_THEMES.all;
-                              return (
-                                <Link
-                                  key={card.id}
-                                  href={`/listing/${card.id}`}
-                                  style={{
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    gap: '6px',
-                                    padding: '12px',
-                                    borderRadius: '12px',
-                                    border: '1px solid #CBD5E1',
-                                    backgroundColor: '#FFFFFF',
-                                    textDecoration: 'none',
-                                    color: '#0F172A',
-                                  }}
-                                >
-                                  <div
-                                    style={{
-                                      display: 'flex',
-                                      justifyContent: 'space-between',
-                                      gap: '6px',
-                                    }}
-                                  >
-                                    <span
-                                      style={{
-                                        padding: '2px 7px',
-                                        borderRadius: '999px',
-                                        fontSize: '10.5px',
-                                        fontWeight: 700,
-                                        backgroundColor: theme.softBg,
-                                        color: theme.accent,
-                                      }}
-                                    >
-                                      {theme.label}
-                                    </span>
-                                    {card.fairPriceVerdict !== 'UNKNOWN' && (
-                                      <span
-                                        style={{
-                                          fontSize: '10.5px',
-                                          fontWeight: 800,
-                                          color:
-                                            card.fairPriceVerdict === 'GOOD'
-                                              ? '#047857'
-                                              : card.fairPriceVerdict === 'HIGH'
-                                                ? '#B45309'
-                                                : '#1E40AF',
-                                        }}
-                                      >
-                                        {card.fairPriceVerdict} PRICE
-                                      </span>
-                                    )}
-                                  </div>
-                                  <strong style={{ fontSize: '14px', lineHeight: 1.3 }}>
-                                    {card.title}
-                                  </strong>
-                                  <div
-                                    style={{
-                                      fontSize: '15px',
-                                      fontWeight: 800,
-                                      color: '#5B3FC0',
-                                    }}
-                                  >
-                                    {card.price.formatted}
-                                  </div>
-                                  <div style={{ fontSize: '12px', color: '#64748B' }}>
-                                    {card.localityName}, {card.district}
-                                  </div>
-                                </Link>
-                              );
-                            })}
+                            {turn.listings.map((card) => (
+                              <InlineListingCard key={card.id} card={card} />
+                            ))}
                           </div>
                         </div>
                       )}
 
-                      {/* Inline HITL Confirm Cards */}
+                      {/* Inline HITL Confirm Cards with Expired Badge */}
                       {turn.hitlProposals.map((proposal) => {
                         const isDeciding = decidingActionId === proposal.agentActionId;
+                        const isExpired =
+                          proposal.decisionStatus === 'PENDING' &&
+                          isProposalExpired(proposal.expiresAt);
                         return (
                           <div
                             key={proposal.agentActionId}
                             style={{
-                              border: '2px solid #F59E0B',
-                              backgroundColor: '#FFFBEB',
+                              border: isExpired
+                                ? '2px solid var(--sx-border)'
+                                : '2px solid var(--sx-warning)',
+                              backgroundColor: isExpired
+                                ? 'var(--sx-surface-elevated)'
+                                : 'rgba(217, 119, 6, 0.1)',
                               borderRadius: '12px',
                               padding: '14px 16px',
                               display: 'flex',
@@ -2377,91 +2983,127 @@ function InAppAssistantContent() {
                               style={{
                                 display: 'flex',
                                 justifyContent: 'space-between',
+                                alignItems: 'center',
                                 flexWrap: 'wrap',
                                 gap: '8px',
                               }}
                             >
-                              <span
-                                style={{
-                                  padding: '2px 9px',
-                                  borderRadius: '999px',
-                                  backgroundColor: '#FEF3C7',
-                                  color: '#92400E',
-                                  fontSize: '11.5px',
-                                  fontWeight: 800,
-                                }}
-                              >
-                                HITL APPROVAL REQUIRED · {proposal.kind}
-                              </span>
-                              <span style={{ fontSize: '11.5px', color: '#78350F' }}>
-                                Expires {new Date(proposal.expiresAt).toLocaleString('en-IN')}
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                <span
+                                  style={{
+                                    padding: '2px 9px',
+                                    borderRadius: '999px',
+                                    backgroundColor: 'rgba(217, 119, 6, 0.2)',
+                                    color: 'var(--sx-warning)',
+                                    fontSize: '11.5px',
+                                    fontWeight: 800,
+                                  }}
+                                >
+                                  HITL APPROVAL REQUIRED · {proposal.kind}
+                                </span>
+                                {isExpired && (
+                                  <span
+                                    style={{
+                                      padding: '2px 9px',
+                                      borderRadius: '999px',
+                                      backgroundColor: 'var(--sx-danger-soft)',
+                                      color: 'var(--sx-danger)',
+                                      border: '1px solid rgba(220, 38, 38, 0.35)',
+                                      fontSize: '11.5px',
+                                      fontWeight: 800,
+                                    }}
+                                  >
+                                    Expired
+                                  </span>
+                                )}
+                              </div>
+                              <span style={{ fontSize: '11.5px', color: 'var(--sx-ink-muted)' }}>
+                                {isExpired ? 'Expired ' : 'Expires '}
+                                {new Date(proposal.expiresAt).toLocaleString('en-IN')}
                               </span>
                             </div>
 
-                            <div style={{ fontSize: '14px', fontWeight: 700, color: '#0F172A' }}>
+                            <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--sx-ink)' }}>
                               {proposal.summary}
                             </div>
 
-                            <div style={{ fontSize: '11.5px', color: '#64748B' }}>
+                            <div style={{ fontSize: '11.5px', color: 'var(--sx-ink-muted)' }}>
                               SHA-256 Digest:{' '}
                               <code>{proposal.payloadDigest.slice(0, 20)}…</code>
                             </div>
 
                             {proposal.decisionStatus === 'PENDING' ? (
-                              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                                <button
-                                  type="button"
-                                  disabled={isDeciding}
-                                  onClick={() =>
-                                    void handleHitlDecision(turn.id, proposal, 'approve')
-                                  }
-                                  style={{
-                                    padding: '8px 14px',
-                                    borderRadius: '8px',
-                                    border: 'none',
-                                    backgroundColor: '#047857',
-                                    color: '#FFFFFF',
-                                    fontSize: '13px',
-                                    fontWeight: 800,
-                                    cursor: isDeciding ? 'not-allowed' : 'pointer',
-                                  }}
-                                >
-                                  {isDeciding ? 'Submitting…' : 'Approve & Execute'}
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={isDeciding}
-                                  onClick={() =>
-                                    void handleHitlDecision(turn.id, proposal, 'reject')
-                                  }
-                                  style={{
-                                    padding: '8px 14px',
-                                    borderRadius: '8px',
-                                    border: '1px solid #FCA5A5',
-                                    backgroundColor: '#FEF2F2',
-                                    color: '#B91C1C',
-                                    fontSize: '13px',
-                                    fontWeight: 700,
-                                    cursor: isDeciding ? 'not-allowed' : 'pointer',
-                                  }}
-                                >
-                                  Reject
-                                </button>
-                                <Link
-                                  href="/inbox/agent-actions"
-                                  style={{
-                                    padding: '8px 12px',
-                                    borderRadius: '8px',
-                                    border: '1px solid #CBD5E1',
-                                    backgroundColor: '#FFFFFF',
-                                    color: '#0F172A',
-                                    fontSize: '12.5px',
-                                    fontWeight: 700,
-                                    textDecoration: 'none',
-                                  }}
-                                >
-                                  Edit Price / Override in Inbox →
-                                </Link>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                {isExpired && (
+                                  <div
+                                    style={{
+                                      fontSize: '12px',
+                                      fontWeight: 700,
+                                      color: 'var(--sx-danger)',
+                                    }}
+                                  >
+                                    This proposal has expired. Ask the assistant to generate a fresh proposal.
+                                  </div>
+                                )}
+                                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                                  <button
+                                    type="button"
+                                    disabled={isDeciding || isExpired}
+                                    onClick={() =>
+                                      void handleHitlDecision(turn.id, proposal, 'approve')
+                                    }
+                                    style={{
+                                      padding: '8px 14px',
+                                      borderRadius: '8px',
+                                      border: 'none',
+                                      backgroundColor: isExpired
+                                        ? 'var(--sx-border)'
+                                        : 'var(--sx-success)',
+                                      color: '#FFFFFF',
+                                      fontSize: '13px',
+                                      fontWeight: 800,
+                                      opacity: isExpired ? 0.6 : 1,
+                                      cursor: isDeciding || isExpired ? 'not-allowed' : 'pointer',
+                                    }}
+                                  >
+                                    {isDeciding ? 'Submitting…' : 'Approve & Execute'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isDeciding || isExpired}
+                                    onClick={() =>
+                                      void handleHitlDecision(turn.id, proposal, 'reject')
+                                    }
+                                    style={{
+                                      padding: '8px 14px',
+                                      borderRadius: '8px',
+                                      border: '1px solid rgba(220, 38, 38, 0.35)',
+                                      backgroundColor: 'var(--sx-danger-soft)',
+                                      color: 'var(--sx-danger)',
+                                      fontSize: '13px',
+                                      fontWeight: 700,
+                                      opacity: isExpired ? 0.6 : 1,
+                                      cursor: isDeciding || isExpired ? 'not-allowed' : 'pointer',
+                                    }}
+                                  >
+                                    Reject
+                                  </button>
+                                  <Link
+                                    href="/inbox/agent-actions"
+                                    style={{
+                                      padding: '8px 12px',
+                                      borderRadius: '8px',
+                                      border: '1px solid var(--sx-border)',
+                                      backgroundColor: 'var(--sx-surface)',
+                                      color: 'var(--sx-ink)',
+                                      fontSize: '12.5px',
+                                      fontWeight: 700,
+                                      textDecoration: 'none',
+                                    }}
+                                  >
+                                    Edit Price / Override in Inbox →
+                                  </Link>
+                                </div>
                               </div>
                             ) : (
                               <div
@@ -2470,8 +3112,8 @@ function InAppAssistantContent() {
                                   fontWeight: 700,
                                   color:
                                     proposal.decisionStatus === 'EXECUTED'
-                                      ? '#047857'
-                                      : '#B91C1C',
+                                      ? 'var(--sx-success)'
+                                      : 'var(--sx-danger)',
                                 }}
                               >
                                 {proposal.decisionNote ?? proposal.decisionStatus}
@@ -2487,13 +3129,75 @@ function InAppAssistantContent() {
               <div ref={bottomRef} />
             </div>
 
+            {/* Pinned Follow-Up Prompt Strip (always accessible above composer) */}
+            <div
+              aria-label="Quick follow-up prompts"
+              style={{
+                borderTop: '1px solid var(--sx-border-subtle)',
+                backgroundColor: 'var(--sx-surface-subtle)',
+                padding: '8px 18px 0',
+                display: 'flex',
+                gap: '6px',
+                overflowX: 'auto',
+                flexWrap: 'nowrap',
+                alignItems: 'center',
+              }}
+            >
+              {activeSession.scopeKind === 'listing'
+                ? listingPromptChips.map((prompt) => (
+                    <button
+                      key={`pinned-${prompt}`}
+                      type="button"
+                      disabled={isStreaming}
+                      onClick={() => void sendChatMessage(prompt)}
+                      style={{
+                        padding: '5px 11px',
+                        borderRadius: '999px',
+                        border: '1px solid rgba(5, 150, 105, 0.35)',
+                        backgroundColor: 'rgba(5, 150, 105, 0.1)',
+                        color: 'var(--sx-success)',
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0,
+                        cursor: isStreaming ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      {prompt}
+                    </button>
+                  ))
+                : PROMPT_CHIPS.map((chip) => (
+                    <button
+                      key={`pinned-${chip.label}`}
+                      type="button"
+                      disabled={isStreaming}
+                      onClick={() =>
+                        void sendChatMessage(chip.label, chip.modeKey, chip.cityKey)
+                      }
+                      style={{
+                        padding: '5px 11px',
+                        borderRadius: '999px',
+                        border: '1px solid var(--sx-brand-border)',
+                        backgroundColor: 'var(--sx-brand-soft)',
+                        color: 'var(--sx-ink)',
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0,
+                        cursor: isStreaming ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+            </div>
+
             {/* Chat Composer */}
             <form
               onSubmit={handleSubmit}
               style={{
-                borderTop: '1px solid #E2E8F0',
-                backgroundColor: '#F8FAFC',
-                padding: '14px 18px',
+                backgroundColor: 'var(--sx-surface-subtle)',
+                padding: '10px 18px 14px',
                 display: 'flex',
                 gap: '10px',
                 alignItems: 'center',
@@ -2514,8 +3218,9 @@ function InAppAssistantContent() {
                   flex: 1,
                   padding: '11px 14px',
                   borderRadius: '10px',
-                  border: '1px solid #CBD5E1',
-                  backgroundColor: '#FFFFFF',
+                  border: '1px solid var(--sx-border)',
+                  backgroundColor: 'var(--sx-surface)',
+                  color: 'var(--sx-ink)',
                   fontSize: '14.5px',
                 }}
               />
@@ -2527,9 +3232,9 @@ function InAppAssistantContent() {
                   style={{
                     padding: '11px 16px',
                     borderRadius: '10px',
-                    border: '1px solid #FCA5A5',
-                    backgroundColor: '#FEF2F2',
-                    color: '#B91C1C',
+                    border: '1px solid rgba(220, 38, 38, 0.35)',
+                    backgroundColor: 'var(--sx-danger-soft)',
+                    color: 'var(--sx-danger)',
                     fontSize: '13.5px',
                     fontWeight: 800,
                     cursor: 'pointer',
@@ -2545,7 +3250,9 @@ function InAppAssistantContent() {
                     padding: '11px 20px',
                     borderRadius: '10px',
                     border: 'none',
-                    backgroundColor: inputText.trim() ? '#7459D9' : '#94A3B8',
+                    backgroundColor: inputText.trim()
+                      ? 'var(--sx-brand)'
+                      : 'var(--sx-ink-muted)',
                     color: '#FFFFFF',
                     fontSize: '14px',
                     fontWeight: 800,
@@ -2567,7 +3274,7 @@ export default function InAppAssistantPage() {
   return (
     <Suspense
       fallback={
-        <div style={{ padding: '32px', color: '#475569', fontSize: '14.5px' }}>
+        <div style={{ padding: '32px', color: 'var(--sx-ink-secondary)', fontSize: '14.5px' }}>
           Loading Sell-Ox AI Assistant…
         </div>
       }

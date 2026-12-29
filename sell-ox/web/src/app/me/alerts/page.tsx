@@ -1,6 +1,11 @@
 'use client';
 
-import type { AlertFrequency, ModeKey, SavedSearchDto } from '@sellox/contracts';
+import type {
+  AlertFrequency,
+  ModeKey,
+  SavedSearchDto,
+  UserMeDto,
+} from '@sellox/contracts';
 import Link from 'next/link';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import {
@@ -47,12 +52,13 @@ const MODE_KEYS: readonly ModeKey[] = [
   'free',
 ];
 
-const FREQUENCIES: readonly AlertFrequency[] = ['INSTANT', 'DAILY', 'OFF'];
+const FREQUENCIES: readonly AlertFrequency[] = ['INSTANT', 'DAILY', 'WEEKLY', 'OFF'];
 
 export default function SavedSearchesAlertsPage() {
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [alerts, setAlerts] = useState<SavedSearchDto[]>([]);
+  const [savedSearchLimit, setSavedSearchLimit] = useState<number>(25);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -67,6 +73,10 @@ export default function SavedSearchesAlertsPage() {
   const [creating, setCreating] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  // Inline rename state
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState<string>('');
+
   useEffect(() => {
     setSession(readWebSession());
     setHydrated(true);
@@ -79,8 +89,14 @@ export default function SavedSearchesAlertsPage() {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const data = await apiFetch<SavedSearchDto[]>('/v1/saved-searches');
+      const [data, meRes] = await Promise.all([
+        apiFetch<SavedSearchDto[]>('/v1/saved-searches'),
+        apiFetch<UserMeDto>('/v1/me').catch(() => null),
+      ]);
       setAlerts(Array.isArray(data) ? data : []);
+      if (meRes?.quotas?.savedSearchesLimit) {
+        setSavedSearchLimit(meRes.quotas.savedSearchesLimit);
+      }
     } catch (err) {
       setErrorMsg(
         err instanceof ConsumerApiError
@@ -152,7 +168,6 @@ export default function SavedSearchesAlertsPage() {
         method: 'PATCH',
         body: {
           alertFrequency: nextFreq,
-          isPaused: nextFreq === 'OFF',
         },
       });
       setAlerts((prev) => prev.map((a) => (a.id === item.id ? updated : a)));
@@ -162,6 +177,61 @@ export default function SavedSearchesAlertsPage() {
         err instanceof ConsumerApiError
           ? err.message
           : 'Could not update alert frequency.',
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleTogglePause = async (item: SavedSearchDto) => {
+    const nextPaused = !item.isPaused;
+    setBusyId(item.id);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      const updated = await apiFetch<SavedSearchDto>(`/v1/saved-searches/${item.id}`, {
+        method: 'PATCH',
+        body: {
+          isPaused: nextPaused,
+        },
+      });
+      setAlerts((prev) => prev.map((a) => (a.id === item.id ? updated : a)));
+      setSuccessMsg(
+        nextPaused
+          ? `Paused alert "${updated.name}".`
+          : `Resumed alert "${updated.name}".`,
+      );
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ConsumerApiError
+          ? err.message
+          : 'Could not update pause state.',
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleSaveRename = async (item: SavedSearchDto) => {
+    const trimmed = renameDraft.trim().slice(0, 80);
+    if (!trimmed || trimmed === item.name) {
+      setRenamingId(null);
+      return;
+    }
+    setBusyId(item.id);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      const updated = await apiFetch<SavedSearchDto>(`/v1/saved-searches/${item.id}`, {
+        method: 'PATCH',
+        body: { name: trimmed },
+      });
+      setAlerts((prev) => prev.map((a) => (a.id === item.id ? updated : a)));
+      setRenamingId(null);
+      setSuccessMsg(`Renamed alert to "${updated.name}".`);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ConsumerApiError ? err.message : 'Could not rename saved search.',
       );
     } finally {
       setBusyId(null);
@@ -187,7 +257,7 @@ export default function SavedSearchesAlertsPage() {
 
   if (!hydrated) {
     return (
-      <div style={{ padding: '32px', color: '#475569', fontSize: '15px' }}>
+      <div style={{ padding: '32px', color: 'var(--sx-ink-secondary)', fontSize: '15px' }}>
         Loading saved searches…
       </div>
     );
@@ -197,18 +267,18 @@ export default function SavedSearchesAlertsPage() {
     return (
       <section
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '16px',
           padding: '32px',
           textAlign: 'center',
         }}
       >
-        <h1 style={{ margin: '0 0 8px', fontSize: '24px', fontWeight: 800 }}>
+        <h1 style={{ margin: '0 0 8px', fontSize: '24px', fontWeight: 800, color: 'var(--sx-ink)' }}>
           Sign in to manage Saved Searches &amp; Alerts
         </h1>
-        <p style={{ margin: '0 0 20px', color: '#475569', fontSize: '14.5px' }}>
-          Receive instant or daily digest notifications whenever new matching listings appear within your radius.
+        <p style={{ margin: '0 0 20px', color: 'var(--sx-ink-secondary)', fontSize: '14.5px' }}>
+          Receive instant, daily, or weekly digest notifications whenever new matching listings appear within your radius.
         </p>
         <Link
           href="/login"
@@ -216,7 +286,7 @@ export default function SavedSearchesAlertsPage() {
             display: 'inline-flex',
             padding: '10px 20px',
             borderRadius: '10px',
-            backgroundColor: '#7459D9',
+            backgroundColor: 'var(--sx-brand)',
             color: '#FFFFFF',
             fontWeight: 700,
             textDecoration: 'none',
@@ -228,59 +298,120 @@ export default function SavedSearchesAlertsPage() {
     );
   }
 
+  const quotaPct = Math.min(
+    100,
+    Math.round((alerts.length / Math.max(1, savedSearchLimit)) * 100),
+  );
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
       <header
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '16px',
           padding: '22px 24px',
           display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
+          flexDirection: 'column',
           gap: '14px',
         }}
       >
-        <div>
-          <div style={{ fontSize: '13px', marginBottom: '4px' }}>
-            <Link href="/me" style={{ color: '#5B3FC0', textDecoration: 'none', fontWeight: 600 }}>
-              ← Account &amp; Seller Dashboard
-            </Link>
-          </div>
-          <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 800 }}>
-            Saved Searches &amp; Alerts ({alerts.length})
-          </h1>
-          <p style={{ margin: '4px 0 0', color: '#475569', fontSize: '14px' }}>
-            Geo-fenced alerts across India — Bengaluru, Mumbai, Delhi NCR, Hyderabad, Chennai, Kochi &amp; more (25 Free / 100 Pro).
-          </p>
-        </div>
-
-        <Link
-          href="/me/saved"
+        <div
           style={{
-            padding: '9px 14px',
-            borderRadius: '8px',
-            border: '1px solid #CBD5E1',
-            backgroundColor: '#F8FAFC',
-            color: '#0F172A',
-            fontSize: '13.5px',
-            fontWeight: 700,
-            textDecoration: 'none',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '14px',
           }}
         >
-          View Watchlist →
-        </Link>
+          <div>
+            <div style={{ fontSize: '13px', marginBottom: '4px' }}>
+              <Link href="/me" style={{ color: 'var(--sx-brand)', textDecoration: 'none', fontWeight: 700 }}>
+                ← Account &amp; Seller Dashboard
+              </Link>
+            </div>
+            <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 800, color: 'var(--sx-ink)' }}>
+              Saved Searches &amp; Alerts ({alerts.length})
+            </h1>
+            <p style={{ margin: '4px 0 0', color: 'var(--sx-ink-secondary)', fontSize: '14px' }}>
+              Geo-fenced alerts across India — Bengaluru, Mumbai, Delhi NCR, Hyderabad, Chennai, Kochi &amp; more.
+            </p>
+          </div>
+
+          <Link
+            href="/me/saved"
+            style={{
+              padding: '9px 14px',
+              borderRadius: '8px',
+              border: '1px solid var(--sx-border)',
+              backgroundColor: 'var(--sx-surface-subtle)',
+              color: 'var(--sx-ink)',
+              fontSize: '13.5px',
+              fontWeight: 700,
+              textDecoration: 'none',
+            }}
+          >
+            View Watchlist →
+          </Link>
+        </div>
+
+        {/* Quota Progress Bar */}
+        <div
+          style={{
+            padding: '12px 14px',
+            borderRadius: '12px',
+            backgroundColor: 'var(--sx-surface-subtle)',
+            border: '1px solid var(--sx-border-subtle)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '6px',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              fontSize: '12.5px',
+              fontWeight: 700,
+              color: 'var(--sx-ink-secondary)',
+            }}
+          >
+            <span>Saved Search Quota</span>
+            <span>
+              {alerts.length} / {savedSearchLimit} alerts used ({quotaPct}%)
+            </span>
+          </div>
+          <div
+            style={{
+              height: '8px',
+              borderRadius: '999px',
+              backgroundColor: 'var(--sx-surface-elevated)',
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                width: `${quotaPct}%`,
+                height: '100%',
+                borderRadius: '999px',
+                backgroundColor:
+                  quotaPct >= 90 ? 'var(--sx-danger)' : 'var(--sx-brand)',
+                transition: 'width 0.25s ease',
+              }}
+            />
+          </div>
+        </div>
       </header>
 
       {errorMsg && (
         <div
           role="alert"
           style={{
-            backgroundColor: '#FEF2F2',
-            border: '1px solid #FCA5A5',
-            color: '#991B1B',
+            backgroundColor: 'var(--sx-danger-soft)',
+            border: '1px solid var(--sx-danger)',
+            color: 'var(--sx-danger)',
             borderRadius: '12px',
             padding: '12px 16px',
             fontSize: '14px',
@@ -295,9 +426,9 @@ export default function SavedSearchesAlertsPage() {
         <div
           role="status"
           style={{
-            backgroundColor: '#ECFDF5',
-            border: '1px solid #6EE7B7',
-            color: '#065F46',
+            backgroundColor: 'rgba(16, 185, 129, 0.12)',
+            border: '1px solid var(--sx-success)',
+            color: 'var(--sx-success)',
             borderRadius: '12px',
             padding: '12px 16px',
             fontSize: '14px',
@@ -312,15 +443,15 @@ export default function SavedSearchesAlertsPage() {
       <section
         aria-labelledby="create-alert-heading"
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '16px',
           padding: '22px 24px',
         }}
       >
         <h2
           id="create-alert-heading"
-          style={{ margin: '0 0 14px', fontSize: '18px', fontWeight: 800 }}
+          style={{ margin: '0 0 14px', fontSize: '18px', fontWeight: 800, color: 'var(--sx-ink)' }}
         >
           Create New Search Alert
         </h2>
@@ -333,7 +464,7 @@ export default function SavedSearchesAlertsPage() {
             alignItems: 'end',
           }}
         >
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700 }}>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
             Alert Label (optional)
             <input
               type="text"
@@ -344,13 +475,15 @@ export default function SavedSearchesAlertsPage() {
               style={{
                 padding: '9px 11px',
                 borderRadius: '8px',
-                border: '1px solid #CBD5E1',
+                border: '1px solid var(--sx-border)',
+                backgroundColor: 'var(--sx-surface-subtle)',
+                color: 'var(--sx-ink)',
                 fontSize: '14px',
               }}
             />
           </label>
 
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700 }}>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
             Marketplace Mode
             <select
               value={modeKey}
@@ -358,9 +491,10 @@ export default function SavedSearchesAlertsPage() {
               style={{
                 padding: '9px 11px',
                 borderRadius: '8px',
-                border: '1px solid #CBD5E1',
+                border: '1px solid var(--sx-border)',
                 fontSize: '14px',
-                backgroundColor: '#FFFFFF',
+                backgroundColor: 'var(--sx-surface-subtle)',
+                color: 'var(--sx-ink)',
               }}
             >
               {MODE_KEYS.map((key) => (
@@ -371,7 +505,7 @@ export default function SavedSearchesAlertsPage() {
             </select>
           </label>
 
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700 }}>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
             Keywords / Query
             <input
               type="text"
@@ -382,13 +516,15 @@ export default function SavedSearchesAlertsPage() {
               style={{
                 padding: '9px 11px',
                 borderRadius: '8px',
-                border: '1px solid #CBD5E1',
+                border: '1px solid var(--sx-border)',
+                backgroundColor: 'var(--sx-surface-subtle)',
+                color: 'var(--sx-ink)',
                 fontSize: '14px',
               }}
             />
           </label>
 
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700 }}>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
             City / Locality Center
             <select
               value={cityKey}
@@ -396,9 +532,10 @@ export default function SavedSearchesAlertsPage() {
               style={{
                 padding: '9px 11px',
                 borderRadius: '8px',
-                border: '1px solid #CBD5E1',
+                border: '1px solid var(--sx-border)',
                 fontSize: '14px',
-                backgroundColor: '#FFFFFF',
+                backgroundColor: 'var(--sx-surface-subtle)',
+                color: 'var(--sx-ink)',
               }}
             >
               {CORRIDOR_CITIES.map((city) => (
@@ -409,7 +546,7 @@ export default function SavedSearchesAlertsPage() {
             </select>
           </label>
 
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700 }}>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
             Radius ({radiusKm} km)
             <input
               type="number"
@@ -422,13 +559,15 @@ export default function SavedSearchesAlertsPage() {
               style={{
                 padding: '9px 11px',
                 borderRadius: '8px',
-                border: '1px solid #CBD5E1',
+                border: '1px solid var(--sx-border)',
+                backgroundColor: 'var(--sx-surface-subtle)',
+                color: 'var(--sx-ink)',
                 fontSize: '14px',
               }}
             />
           </label>
 
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700 }}>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
             Alert Frequency
             <select
               value={alertFrequency}
@@ -436,13 +575,15 @@ export default function SavedSearchesAlertsPage() {
               style={{
                 padding: '9px 11px',
                 borderRadius: '8px',
-                border: '1px solid #CBD5E1',
+                border: '1px solid var(--sx-border)',
                 fontSize: '14px',
-                backgroundColor: '#FFFFFF',
+                backgroundColor: 'var(--sx-surface-subtle)',
+                color: 'var(--sx-ink)',
               }}
             >
               <option value="INSTANT">INSTANT (Real-time push)</option>
               <option value="DAILY">DAILY (Morning digest)</option>
+              <option value="WEEKLY">WEEKLY (Sunday roundup)</option>
               <option value="OFF">OFF (Saved filter only)</option>
             </select>
           </label>
@@ -454,7 +595,7 @@ export default function SavedSearchesAlertsPage() {
               padding: '10px 18px',
               borderRadius: '9px',
               border: 'none',
-              backgroundColor: '#7459D9',
+              backgroundColor: 'var(--sx-brand)',
               color: '#FFFFFF',
               fontSize: '14px',
               fontWeight: 800,
@@ -470,8 +611,8 @@ export default function SavedSearchesAlertsPage() {
       <section
         aria-labelledby="saved-alerts-list-heading"
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '16px',
           padding: '22px 24px',
         }}
@@ -487,7 +628,7 @@ export default function SavedSearchesAlertsPage() {
         >
           <h2
             id="saved-alerts-list-heading"
-            style={{ margin: 0, fontSize: '18px', fontWeight: 800 }}
+            style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--sx-ink)' }}
           >
             Active &amp; Saved Alerts
           </h2>
@@ -498,8 +639,9 @@ export default function SavedSearchesAlertsPage() {
             style={{
               padding: '7px 12px',
               borderRadius: '8px',
-              border: '1px solid #CBD5E1',
-              backgroundColor: '#F8FAFC',
+              border: '1px solid var(--sx-border)',
+              backgroundColor: 'var(--sx-surface-subtle)',
+              color: 'var(--sx-ink)',
               fontSize: '13px',
               fontWeight: 600,
               cursor: loading ? 'not-allowed' : 'pointer',
@@ -510,7 +652,7 @@ export default function SavedSearchesAlertsPage() {
         </div>
 
         {loading && alerts.length === 0 ? (
-          <div style={{ padding: '24px', textAlign: 'center', color: '#475569' }}>
+          <div style={{ padding: '24px', textAlign: 'center', color: 'var(--sx-ink-secondary)' }}>
             Loading saved searches…
           </div>
         ) : alerts.length === 0 ? (
@@ -518,9 +660,9 @@ export default function SavedSearchesAlertsPage() {
             style={{
               padding: '28px',
               textAlign: 'center',
-              backgroundColor: '#F8FAFC',
+              backgroundColor: 'var(--sx-surface-subtle)',
               borderRadius: '12px',
-              color: '#475569',
+              color: 'var(--sx-ink-secondary)',
               fontSize: '14px',
             }}
           >
@@ -531,11 +673,29 @@ export default function SavedSearchesAlertsPage() {
             {alerts.map((item) => {
               const theme = MODE_THEMES[item.modeKey] ?? MODE_THEMES.all;
               const isBusy = busyId === item.id;
+              const isRenaming = renamingId === item.id;
+
+              const baseQuery = new URLSearchParams();
+              baseQuery.set('mode', item.modeKey);
+              if (item.queryText) baseQuery.set('q', item.queryText);
+              const browseHref = `/explore?${baseQuery.toString()}`;
+
+              const mapQuery = new URLSearchParams(baseQuery);
+              mapQuery.set('view', 'map');
+              if (item.center) {
+                mapQuery.set('lat', String(item.center.lat));
+                mapQuery.set('lng', String(item.center.lng));
+              }
+              if (item.radiusKm !== null) {
+                mapQuery.set('radiusKm', String(item.radiusKm));
+              }
+              const mapHref = `/explore?${mapQuery.toString()}`;
+
               return (
                 <article
                   key={item.id}
                   style={{
-                    border: '1px solid #CBD5E1',
+                    border: '1px solid var(--sx-border)',
                     borderRadius: '12px',
                     padding: '16px',
                     display: 'flex',
@@ -543,7 +703,11 @@ export default function SavedSearchesAlertsPage() {
                     alignItems: 'center',
                     flexWrap: 'wrap',
                     gap: '14px',
-                    backgroundColor: item.alertFrequency === 'OFF' ? '#F8FAFC' : '#FFFFFF',
+                    backgroundColor:
+                      item.isPaused || item.alertFrequency === 'OFF'
+                        ? 'var(--sx-surface-subtle)'
+                        : 'var(--sx-surface)',
+                    opacity: item.isPaused ? 0.8 : 1,
                   }}
                 >
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', minWidth: '240px', flex: 1 }}>
@@ -561,16 +725,114 @@ export default function SavedSearchesAlertsPage() {
                       >
                         {theme.label}
                       </span>
-                      <strong style={{ fontSize: '16px', color: '#0F172A' }}>
-                        {item.name}
-                      </strong>
+
+                      {isRenaming ? (
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            void handleSaveRename(item);
+                          }}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}
+                        >
+                          <input
+                            type="text"
+                            maxLength={80}
+                            autoFocus
+                            value={renameDraft}
+                            onChange={(e) => setRenameDraft(e.target.value)}
+                            style={{
+                              padding: '4px 9px',
+                              borderRadius: '7px',
+                              border: '1px solid var(--sx-brand)',
+                              backgroundColor: 'var(--sx-surface)',
+                              color: 'var(--sx-ink)',
+                              fontSize: '14px',
+                              fontWeight: 700,
+                            }}
+                          />
+                          <button
+                            type="submit"
+                            disabled={isBusy}
+                            style={{
+                              padding: '4px 10px',
+                              borderRadius: '7px',
+                              border: 'none',
+                              backgroundColor: 'var(--sx-brand)',
+                              color: '#FFFFFF',
+                              fontSize: '12px',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            Save
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setRenamingId(null)}
+                            style={{
+                              padding: '4px 9px',
+                              borderRadius: '7px',
+                              border: '1px solid var(--sx-border)',
+                              backgroundColor: 'var(--sx-surface)',
+                              color: 'var(--sx-ink-secondary)',
+                              fontSize: '12px',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            Cancel
+                          </button>
+                        </form>
+                      ) : (
+                        <>
+                          <strong style={{ fontSize: '16px', color: 'var(--sx-ink)' }}>
+                            {item.name}
+                          </strong>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => {
+                              setRenamingId(item.id);
+                              setRenameDraft(item.name);
+                            }}
+                            style={{
+                              padding: '2px 7px',
+                              borderRadius: '6px',
+                              border: '1px solid var(--sx-border)',
+                              backgroundColor: 'var(--sx-surface-elevated)',
+                              color: 'var(--sx-ink-secondary)',
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            Rename
+                          </button>
+                        </>
+                      )}
+
+                      {item.isPaused && (
+                        <span
+                          style={{
+                            padding: '2px 8px',
+                            borderRadius: '999px',
+                            backgroundColor: 'rgba(217, 119, 6, 0.16)',
+                            color: 'var(--sx-warning)',
+                            fontSize: '11px',
+                            fontWeight: 800,
+                          }}
+                        >
+                          PAUSED
+                        </span>
+                      )}
+
                       {item.unreadMatchesCount > 0 && (
                         <span
                           style={{
                             padding: '2px 8px',
                             borderRadius: '999px',
-                            backgroundColor: '#EDE7FF',
-                            color: '#5B3FC0',
+                            backgroundColor: 'var(--sx-brand-soft)',
+                            color: 'var(--sx-brand)',
                             fontSize: '11.5px',
                             fontWeight: 800,
                           }}
@@ -580,15 +842,19 @@ export default function SavedSearchesAlertsPage() {
                       )}
                     </div>
 
-                    <div style={{ fontSize: '13px', color: '#475569' }}>
+                    <div style={{ fontSize: '13px', color: 'var(--sx-ink-secondary)' }}>
                       Query:{' '}
-                      <strong>{item.queryText && item.queryText.length > 0 ? `"${item.queryText}"` : 'Any listing in mode'}</strong>
+                      <strong>
+                        {item.queryText && item.queryText.length > 0
+                          ? `"${item.queryText}"`
+                          : 'Any listing in mode'}
+                      </strong>
                       {item.radiusKm !== null && ` · Radius: ${item.radiusKm} km`}
                       {item.center &&
                         ` · Center (${item.center.lat.toFixed(3)}, ${item.center.lng.toFixed(3)})`}
                     </div>
 
-                    <div style={{ fontSize: '12px', color: '#64748B' }}>
+                    <div style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
                       Created {new Date(item.createdAt).toLocaleDateString('en-IN')}
                       {item.lastMatchedAt &&
                         ` · Last matched ${new Date(item.lastMatchedAt).toLocaleString('en-IN')}`}
@@ -596,13 +862,14 @@ export default function SavedSearchesAlertsPage() {
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    {/* Frequency Segmented Control (INSTANT | DAILY | WEEKLY | OFF) */}
                     <div
                       role="group"
                       aria-label={`Alert frequency for ${item.name}`}
                       style={{
                         display: 'inline-flex',
                         borderRadius: '8px',
-                        border: '1px solid #CBD5E1',
+                        border: '1px solid var(--sx-border)',
                         overflow: 'hidden',
                       }}
                     >
@@ -615,18 +882,18 @@ export default function SavedSearchesAlertsPage() {
                             disabled={isBusy}
                             onClick={() => void handleChangeFrequency(item, freq)}
                             style={{
-                              padding: '7px 11px',
+                              padding: '7px 10px',
                               border: 'none',
-                              borderRight: freq !== 'OFF' ? '1px solid #CBD5E1' : 'none',
-                              fontSize: '12px',
+                              borderRight: freq !== 'OFF' ? '1px solid var(--sx-border)' : 'none',
+                              fontSize: '11.5px',
                               fontWeight: 700,
                               cursor: isBusy ? 'not-allowed' : 'pointer',
                               backgroundColor: active
                                 ? freq === 'OFF'
                                   ? '#475569'
-                                  : '#7459D9'
-                                : '#FFFFFF',
-                              color: active ? '#FFFFFF' : '#334155',
+                                  : 'var(--sx-brand)'
+                                : 'var(--sx-surface)',
+                              color: active ? '#FFFFFF' : 'var(--sx-ink-secondary)',
                             }}
                           >
                             {freq}
@@ -635,22 +902,60 @@ export default function SavedSearchesAlertsPage() {
                       })}
                     </div>
 
-                    <Link
-                      href={`/explore?mode=${encodeURIComponent(item.modeKey)}${
-                        item.queryText ? `&q=${encodeURIComponent(item.queryText)}` : ''
-                      }`}
+                    {/* Independent Pause / Resume Toggle */}
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => void handleTogglePause(item)}
                       style={{
                         padding: '7px 12px',
                         borderRadius: '8px',
-                        border: '1px solid #C4B5FD',
-                        backgroundColor: '#F3EFFF',
-                        color: '#5B3FC0',
+                        border: '1px solid var(--sx-border)',
+                        backgroundColor: item.isPaused
+                          ? 'rgba(16, 185, 129, 0.14)'
+                          : 'var(--sx-surface-subtle)',
+                        color: item.isPaused
+                          ? 'var(--sx-success)'
+                          : 'var(--sx-ink-secondary)',
+                        fontSize: '12.5px',
+                        fontWeight: 700,
+                        cursor: isBusy ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      {item.isPaused ? 'Resume' : 'Pause'}
+                    </button>
+
+                    {/* Split Browse Matches & Show on Map Links */}
+                    <Link
+                      href={browseHref}
+                      style={{
+                        padding: '7px 12px',
+                        borderRadius: '8px',
+                        border: '1px solid var(--sx-brand-border)',
+                        backgroundColor: 'var(--sx-brand-soft)',
+                        color: 'var(--sx-brand)',
                         fontSize: '12.5px',
                         fontWeight: 700,
                         textDecoration: 'none',
                       }}
                     >
-                      Run Search
+                      Browse Matches
+                    </Link>
+
+                    <Link
+                      href={mapHref}
+                      style={{
+                        padding: '7px 12px',
+                        borderRadius: '8px',
+                        border: '1px solid var(--sx-border)',
+                        backgroundColor: 'var(--sx-surface-elevated)',
+                        color: 'var(--sx-ink)',
+                        fontSize: '12.5px',
+                        fontWeight: 700,
+                        textDecoration: 'none',
+                      }}
+                    >
+                      Show on Map
                     </Link>
 
                     <button
@@ -660,9 +965,9 @@ export default function SavedSearchesAlertsPage() {
                       style={{
                         padding: '7px 12px',
                         borderRadius: '8px',
-                        border: '1px solid #FCA5A5',
-                        backgroundColor: '#FEF2F2',
-                        color: '#B91C1C',
+                        border: '1px solid var(--sx-danger)',
+                        backgroundColor: 'var(--sx-danger-soft)',
+                        color: 'var(--sx-danger)',
                         fontSize: '12.5px',
                         fontWeight: 700,
                         cursor: isBusy ? 'not-allowed' : 'pointer',

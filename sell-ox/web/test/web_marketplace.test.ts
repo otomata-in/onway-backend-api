@@ -680,7 +680,7 @@ describe('@sellox/web — Anonymous Consumer /v1/* Fallback, Slippy Map, Compare
       }),
     );
     expect(sellerHtml).toContain('Arjun Nair');
-    expect(sellerHtml).toContain('PHONE Verified');
+    expect(sellerHtml).toContain('Phone Verified');
     expect(sellerHtml).toContain('Smooth handover at Technopark SafeMeetSpot!');
     expect(sellerHtml).not.toContain('+91');
 

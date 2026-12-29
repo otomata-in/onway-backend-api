@@ -1,4 +1,6 @@
 import type {
+  ItemCondition,
+  ListingType,
   ModeKey,
   ModeSummaryDto,
   PublicListingDto,
@@ -6,7 +8,9 @@ import type {
 } from '@sellox/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { HomeSearchBar } from '../components/HomeSearchBar';
 import { LanguageSelectDropdown } from '../components/LanguageSelectDropdown';
+import { ListingCard } from '../components/ListingCard';
 import { MODE_THEMES } from '../lib/consumerApi';
 import {
   buildLocaleSwitcherModel,
@@ -51,6 +55,9 @@ export interface MarketplaceHomeViewProps {
   readonly sort?: SortOrder;
   readonly minPriceInr?: number;
   readonly maxPriceInr?: number;
+  readonly listingType?: ListingType | 'ALL';
+  readonly condition?: ItemCondition | 'ALL';
+  readonly inspectedOnly?: boolean;
   readonly listings?: readonly PublicListingDto[];
   readonly modes?: readonly ModeSummaryDto[];
   readonly dataSource?: 'live_api' | 'ssr_fallback';
@@ -74,6 +81,9 @@ function buildDiscoveryHref(params: {
   readonly sort?: SortOrder;
   readonly minPriceInr?: number;
   readonly maxPriceInr?: number;
+  readonly listingType?: ListingType | 'ALL';
+  readonly condition?: ItemCondition | 'ALL';
+  readonly inspectedOnly?: boolean;
 }): string {
   const sp = new URLSearchParams();
   if (params.lang !== 'en') {
@@ -99,6 +109,15 @@ function buildDiscoveryHref(params: {
   }
   if (params.maxPriceInr !== undefined && params.maxPriceInr > 0) {
     sp.set('maxPrice', String(params.maxPriceInr));
+  }
+  if (params.listingType && params.listingType !== 'ALL') {
+    sp.set('listingType', params.listingType);
+  }
+  if (params.condition && params.condition !== 'ALL') {
+    sp.set('condition', params.condition);
+  }
+  if (params.inspectedOnly) {
+    sp.set('inspectedOnly', 'true');
   }
   const qs = sp.toString();
   return qs ? `/?${qs}` : '/';
@@ -135,44 +154,6 @@ function buildExploreMapHref(params: {
   return qs ? `/explore?${qs}` : '/explore';
 }
 
-function formatVerdictBadge(verdict: PublicListingDto['fairPriceVerdict']): {
-  readonly label: string;
-  readonly bg: string;
-  readonly fg: string;
-  readonly border: string;
-} {
-  switch (verdict) {
-    case 'GOOD':
-      return {
-        label: 'Great Price',
-        bg: '#ECFDF5',
-        fg: '#065F46',
-        border: '#6EE7B7',
-      };
-    case 'FAIR':
-      return {
-        label: 'Fair Market Price',
-        bg: '#EFF6FF',
-        fg: '#1E40AF',
-        border: '#93C5FD',
-      };
-    case 'HIGH':
-      return {
-        label: 'Above Median',
-        bg: '#FFFBEB',
-        fg: '#92400E',
-        border: '#FCD34D',
-      };
-    default:
-      return {
-        label: 'Community Listing',
-        bg: '#F1F5F9',
-        fg: '#334155',
-        border: '#CBD5E1',
-      };
-  }
-}
-
 export function MarketplaceHomeView({
   locale = 'en',
   activeMode = 'all',
@@ -182,6 +163,9 @@ export function MarketplaceHomeView({
   sort = 'newest',
   minPriceInr,
   maxPriceInr,
+  listingType = 'ALL',
+  condition = 'ALL',
+  inspectedOnly = false,
   listings = FALLBACK_PUBLIC_LISTINGS,
   modes = FALLBACK_PUBLIC_MODES,
   dataSource = 'ssr_fallback',
@@ -198,6 +182,9 @@ export function MarketplaceHomeView({
       ...(sort !== 'newest' ? { sort } : {}),
       ...(minPriceInr !== undefined ? { minPrice: String(minPriceInr) } : {}),
       ...(maxPriceInr !== undefined ? { maxPrice: String(maxPriceInr) } : {}),
+      ...(listingType !== 'ALL' ? { listingType } : {}),
+      ...(condition !== 'ALL' ? { condition } : {}),
+      ...(inspectedOnly ? { inspectedOnly: 'true' } : {}),
     },
   });
   const { catalog } = switcher;
@@ -225,8 +212,8 @@ export function MarketplaceHomeView({
       <section
         aria-labelledby="marketplace-hero-heading"
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface, #FFFFFF)',
+          border: '1px solid var(--sx-border, #CBD5E1)',
           borderRadius: '16px',
           padding: '24px',
         }}
@@ -247,7 +234,7 @@ export function MarketplaceHomeView({
                 margin: 0,
                 fontSize: '26px',
                 fontWeight: 800,
-                color: '#0F172A',
+                color: 'var(--sx-ink, #0F172A)',
                 letterSpacing: '-0.02em',
               }}
             >
@@ -257,7 +244,7 @@ export function MarketplaceHomeView({
               style={{
                 margin: '6px 0 0',
                 fontSize: '15px',
-                color: '#334155',
+                color: 'var(--sx-ink-secondary, #334155)',
                 maxWidth: '680px',
               }}
             >
@@ -298,9 +285,15 @@ export function MarketplaceHomeView({
                       fontSize: '13px',
                       fontWeight: 700,
                       textDecoration: 'none',
-                      backgroundColor: opt.active ? '#7459D9' : '#F1F5F9',
-                      color: opt.active ? '#FFFFFF' : '#0F172A',
-                      border: `1px solid ${opt.active ? '#7459D9' : '#CBD5E1'}`,
+                      backgroundColor: opt.active
+                        ? 'var(--sx-brand, #7459D9)'
+                        : 'var(--sx-surface-elevated, #F1F5F9)',
+                      color: opt.active ? '#FFFFFF' : 'var(--sx-ink, #0F172A)',
+                      border: `1px solid ${
+                        opt.active
+                          ? 'var(--sx-brand, #7459D9)'
+                          : 'var(--sx-border, #CBD5E1)'
+                      }`,
                     }}
                   >
                     {opt.nativeName}
@@ -319,7 +312,7 @@ export function MarketplaceHomeView({
                 style={{
                   fontSize: '11px',
                   fontWeight: 600,
-                  color: '#475569',
+                  color: 'var(--sx-ink-muted, #64748B)',
                 }}
               >
                 {switcher.activeMetadata.nativeName} ({switcher.activeMetadata.englishName})
@@ -329,144 +322,41 @@ export function MarketplaceHomeView({
           </nav>
         </div>
 
-        {/* Search & Map/Grid Toggle Row */}
+        {/* Enhanced Search Bar + Filter Pills + Map/Grid Toggle */}
         <div
           style={{
             marginTop: '18px',
             display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '12px',
+            flexDirection: 'column',
+            gap: '14px',
           }}
         >
-          <form
-            action="/"
-            method="get"
-            role="search"
-            aria-label="Search Marketplace Listings"
+          <HomeSearchBar
+            locale={locale}
+            activeMode={activeMode}
+            activeCity={activeCity}
+            viewMode={viewMode}
+            initialQuery={searchQuery}
+            initialSort={sort}
+            {...(minPriceInr !== undefined ? { initialMinPriceInr: minPriceInr } : {})}
+            {...(maxPriceInr !== undefined ? { initialMaxPriceInr: maxPriceInr } : {})}
+            initialListingType={listingType}
+            initialCondition={condition}
+            initialInspectedOnly={inspectedOnly}
+            searchPlaceholder={catalog['chrome.searchPlaceholder']}
+            submitLabel={catalog['nav.browse']}
+            accentColor={activeModeTheme.accent}
+          />
+
+          <nav
+            aria-label="Discovery View Toggle"
             style={{
               display: 'flex',
-              flex: '1 1 360px',
-              gap: '8px',
-              flexWrap: 'wrap',
+              justifyContent: 'flex-end',
+              paddingTop: '10px',
+              borderTop: '1px solid var(--sx-border-subtle, #E2E8F0)',
             }}
           >
-            {locale !== 'en' ? (
-              <input type="hidden" name="lang" value={locale} />
-            ) : null}
-            {activeMode !== 'all' ? (
-              <input type="hidden" name="mode" value={activeMode} />
-            ) : null}
-            {activeCity !== 'all' ? (
-              <input type="hidden" name="city" value={activeCity} />
-            ) : null}
-            {viewMode !== 'grid' ? (
-              <input type="hidden" name="view" value={viewMode} />
-            ) : null}
-            <label
-              htmlFor="marketplace-q"
-              style={{
-                position: 'absolute',
-                width: '1px',
-                height: '1px',
-                overflow: 'hidden',
-                clip: 'rect(0 0 0 0)',
-              }}
-            >
-              {catalog['chrome.searchPlaceholder']}
-            </label>
-            <input
-              id="marketplace-q"
-              name="q"
-              type="search"
-              defaultValue={searchQuery}
-              placeholder={catalog['chrome.searchPlaceholder']}
-              style={{
-                flex: '1 1 220px',
-                minWidth: '200px',
-                padding: '10px 14px',
-                borderRadius: '10px',
-                border: '1px solid #94A3B8',
-                fontSize: '14px',
-                color: '#0F172A',
-                backgroundColor: '#FFFFFF',
-              }}
-            />
-            <input
-              name="minPrice"
-              type="number"
-              min={0}
-              step={100}
-              defaultValue={minPriceInr ?? ''}
-              placeholder="Min ₹"
-              aria-label="Minimum Price in INR"
-              style={{
-                width: '104px',
-                padding: '10px 10px',
-                borderRadius: '10px',
-                border: '1px solid #94A3B8',
-                fontSize: '13px',
-                color: '#0F172A',
-                backgroundColor: '#FFFFFF',
-              }}
-            />
-            <input
-              name="maxPrice"
-              type="number"
-              min={0}
-              step={100}
-              defaultValue={maxPriceInr ?? ''}
-              placeholder="Max ₹"
-              aria-label="Maximum Price in INR"
-              style={{
-                width: '104px',
-                padding: '10px 10px',
-                borderRadius: '10px',
-                border: '1px solid #94A3B8',
-                fontSize: '13px',
-                color: '#0F172A',
-                backgroundColor: '#FFFFFF',
-              }}
-            />
-            <select
-              name="sort"
-              defaultValue={sort}
-              aria-label="Sort Listings"
-              style={{
-                padding: '10px 12px',
-                borderRadius: '10px',
-                border: '1px solid #94A3B8',
-                fontSize: '13px',
-                fontWeight: 600,
-                color: '#0F172A',
-                backgroundColor: '#FFFFFF',
-              }}
-            >
-              {DISCOVERY_SORT_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-            <button
-              type="submit"
-              style={{
-                padding: '10px 18px',
-                borderRadius: '10px',
-                border: 'none',
-                backgroundColor: activeModeTheme.accent,
-                color: '#FFFFFF',
-                fontSize: '14px',
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              {catalog['nav.browse']}
-            </button>
-          </form>
-
-          <nav aria-label="Discovery View Toggle">
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <Link
                 href={buildDiscoveryHref({
@@ -478,17 +368,24 @@ export function MarketplaceHomeView({
                   sort,
                   minPriceInr,
                   maxPriceInr,
+                  listingType,
+                  condition,
+                  inspectedOnly,
                 })}
                 aria-current={viewMode === 'grid' ? 'page' : undefined}
                 style={{
-                  padding: '9px 14px',
+                  padding: '8px 14px',
                   borderRadius: '10px',
                   fontSize: '13px',
                   fontWeight: 700,
                   textDecoration: 'none',
-                  backgroundColor: viewMode === 'grid' ? '#7459D9' : '#F1F5F9',
-                  color: viewMode === 'grid' ? '#FFFFFF' : '#0F172A',
-                  border: '1px solid #CBD5E1',
+                  backgroundColor:
+                    viewMode === 'grid'
+                      ? 'var(--sx-brand, #7459D9)'
+                      : 'var(--sx-surface-elevated, #F1F5F9)',
+                  color:
+                    viewMode === 'grid' ? '#FFFFFF' : 'var(--sx-ink, #0F172A)',
+                  border: '1px solid var(--sx-border, #CBD5E1)',
                 }}
               >
                 Grid View
@@ -503,17 +400,24 @@ export function MarketplaceHomeView({
                   sort,
                   minPriceInr,
                   maxPriceInr,
+                  listingType,
+                  condition,
+                  inspectedOnly,
                 })}
                 aria-current={viewMode === 'map' ? 'page' : undefined}
                 style={{
-                  padding: '9px 14px',
+                  padding: '8px 14px',
                   borderRadius: '10px',
                   fontSize: '13px',
                   fontWeight: 700,
                   textDecoration: 'none',
-                  backgroundColor: viewMode === 'map' ? '#7459D9' : '#F1F5F9',
-                  color: viewMode === 'map' ? '#FFFFFF' : '#0F172A',
-                  border: '1px solid #CBD5E1',
+                  backgroundColor:
+                    viewMode === 'map'
+                      ? 'var(--sx-brand, #7459D9)'
+                      : 'var(--sx-surface-elevated, #F1F5F9)',
+                  color:
+                    viewMode === 'map' ? '#FFFFFF' : 'var(--sx-ink, #0F172A)',
+                  border: '1px solid var(--sx-border, #CBD5E1)',
                 }}
               >
                 Map Preview
@@ -521,14 +425,14 @@ export function MarketplaceHomeView({
               <Link
                 href={exploreHref}
                 style={{
-                  padding: '9px 15px',
+                  padding: '8px 15px',
                   borderRadius: '10px',
                   fontSize: '13px',
                   fontWeight: 800,
                   textDecoration: 'none',
-                  backgroundColor: '#7459D9',
+                  backgroundColor: 'var(--sx-brand, #7459D9)',
                   color: '#FFFFFF',
-                  border: '1px solid #7459D9',
+                  border: '1px solid var(--sx-brand, #7459D9)',
                 }}
               >
                 Interactive Slippy Map →
@@ -542,8 +446,8 @@ export function MarketplaceHomeView({
       <nav
         aria-label="Kerala and South India Locality Selector"
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface, #FFFFFF)',
+          border: '1px solid var(--sx-border, #CBD5E1)',
           borderRadius: '14px',
           padding: '16px 20px',
         }}
@@ -554,7 +458,7 @@ export function MarketplaceHomeView({
             fontWeight: 700,
             textTransform: 'uppercase',
             letterSpacing: '0.04em',
-            color: '#475569',
+            color: 'var(--sx-ink-muted, #64748B)',
             marginBottom: '10px',
           }}
         >
@@ -578,6 +482,9 @@ export function MarketplaceHomeView({
                 city: 'all',
                 view: viewMode,
                 q: searchQuery,
+                listingType,
+                condition,
+                inspectedOnly,
               })}
               aria-current={activeCity === 'all' ? 'page' : undefined}
               style={{
@@ -587,9 +494,17 @@ export function MarketplaceHomeView({
                 fontSize: '13px',
                 fontWeight: 600,
                 textDecoration: 'none',
-                backgroundColor: activeCity === 'all' ? '#7459D9' : '#F8FAFC',
-                color: activeCity === 'all' ? '#FFFFFF' : '#0F172A',
-                border: `1px solid ${activeCity === 'all' ? '#7459D9' : '#CBD5E1'}`,
+                backgroundColor:
+                  activeCity === 'all'
+                    ? 'var(--sx-brand, #7459D9)'
+                    : 'var(--sx-surface-subtle, #F8FAFC)',
+                color:
+                  activeCity === 'all' ? '#FFFFFF' : 'var(--sx-ink, #0F172A)',
+                border: `1px solid ${
+                  activeCity === 'all'
+                    ? 'var(--sx-brand, #7459D9)'
+                    : 'var(--sx-border, #CBD5E1)'
+                }`,
               }}
             >
               All 6 Hubs
@@ -606,6 +521,9 @@ export function MarketplaceHomeView({
                     city: hub.key,
                     view: viewMode,
                     q: searchQuery,
+                    listingType,
+                    condition,
+                    inspectedOnly,
                   })}
                   aria-current={isSelected ? 'page' : undefined}
                   style={{
@@ -615,9 +533,15 @@ export function MarketplaceHomeView({
                     fontSize: '13px',
                     fontWeight: 600,
                     textDecoration: 'none',
-                    backgroundColor: isSelected ? '#7459D9' : '#F8FAFC',
-                    color: isSelected ? '#FFFFFF' : '#0F172A',
-                    border: `1px solid ${isSelected ? '#7459D9' : '#CBD5E1'}`,
+                    backgroundColor: isSelected
+                      ? 'var(--sx-brand, #7459D9)'
+                      : 'var(--sx-surface-subtle, #F8FAFC)',
+                    color: isSelected ? '#FFFFFF' : 'var(--sx-ink, #0F172A)',
+                    border: `1px solid ${
+                      isSelected
+                        ? 'var(--sx-brand, #7459D9)'
+                        : 'var(--sx-border, #CBD5E1)'
+                    }`,
                   }}
                 >
                   {hub.label} ({hub.state})
@@ -632,8 +556,8 @@ export function MarketplaceHomeView({
       <nav
         aria-label="Marketplace 11-Mode Switcher"
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface, #FFFFFF)',
+          border: '1px solid var(--sx-border, #CBD5E1)',
           borderRadius: '14px',
           padding: '16px 20px',
         }}
@@ -664,6 +588,9 @@ export function MarketplaceHomeView({
                     sort,
                     minPriceInr,
                     maxPriceInr,
+                    listingType,
+                    condition,
+                    inspectedOnly,
                   })}
                   aria-current={selected ? 'page' : undefined}
                   style={{
@@ -701,11 +628,11 @@ export function MarketplaceHomeView({
       <section
         aria-labelledby="neighbourhood-map-preview-heading"
         style={{
-          backgroundColor: '#0F172A',
-          color: '#F8FAFC',
+          backgroundColor: 'var(--sx-surface-subtle, #0F172A)',
+          color: 'var(--sx-ink, #0F172A)',
           borderRadius: '16px',
           padding: viewMode === 'map' ? '24px' : '16px 20px',
-          border: '1px solid #1E293B',
+          border: '1px solid var(--sx-border, #CBD5E1)',
         }}
       >
         <div
@@ -720,14 +647,25 @@ export function MarketplaceHomeView({
           <div>
             <h2
               id="neighbourhood-map-preview-heading"
-              style={{ margin: 0, fontSize: '17px', fontWeight: 700 }}
+              style={{
+                margin: 0,
+                fontSize: '17px',
+                fontWeight: 700,
+                color: 'var(--sx-ink, #0F172A)',
+              }}
             >
               Hyperlocal Fuzzed-Pin Map Preview ·{' '}
               {activeHub
                 ? `${activeHub.locality.name}, ${activeHub.district}`
                 : 'Kerala & South India Corridor'}
             </h2>
-            <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#CBD5E1' }}>
+            <p
+              style={{
+                margin: '4px 0 0',
+                fontSize: '13px',
+                color: 'var(--sx-ink-muted, #64748B)',
+              }}
+            >
               Every pin uses a deterministic 250–600m privacy annulus around the
               neighbourhood center — exact house locations are never transmitted.
             </p>
@@ -736,8 +674,9 @@ export function MarketplaceHomeView({
             style={{
               padding: '5px 12px',
               borderRadius: '999px',
-              backgroundColor: '#065F46',
-              color: '#ECFDF5',
+              backgroundColor: 'rgba(5, 150, 105, 0.14)',
+              color: 'var(--sx-success, #059669)',
+              border: '1px solid rgba(5, 150, 105, 0.35)',
               fontSize: '12px',
               fontWeight: 700,
             }}
@@ -751,7 +690,7 @@ export function MarketplaceHomeView({
             style={{
               marginTop: '18px',
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
               gap: '12px',
             }}
           >
@@ -761,14 +700,14 @@ export function MarketplaceHomeView({
                 style={{
                   padding: '14px',
                   borderRadius: '12px',
-                  backgroundColor: '#1E293B',
-                  border: '1px solid #334155',
+                  backgroundColor: 'var(--sx-surface, #FFFFFF)',
+                  border: '1px solid var(--sx-border, #CBD5E1)',
                 }}
               >
                 <div
                   style={{
                     fontSize: '12px',
-                    color: '#93C5FD',
+                    color: 'var(--sx-brand, #7459D9)',
                     fontWeight: 700,
                   }}
                 >
@@ -780,6 +719,7 @@ export function MarketplaceHomeView({
                     fontSize: '15px',
                     fontWeight: 700,
                     marginTop: '4px',
+                    color: 'var(--sx-ink, #0F172A)',
                   }}
                 >
                   {item.categoryKey === 'real_estate.land' && item.price.pricePerUnit
@@ -791,13 +731,16 @@ export function MarketplaceHomeView({
                   style={{
                     marginTop: '8px',
                     fontSize: '12px',
-                    color: '#CBD5E1',
+                    color: 'var(--sx-ink-muted, #64748B)',
                   }}
                 >
                   {item.district}, {item.state} ·{' '}
                   <Link
                     href={`/listing/${encodeURIComponent(item.id)}${locale !== 'en' ? `?lang=${locale}` : ''}`}
-                    style={{ color: '#93C5FD', fontWeight: 700 }}
+                    style={{
+                      color: 'var(--sx-brand, #7459D9)',
+                      fontWeight: 700,
+                    }}
                   >
                     Inspect Listing
                   </Link>
@@ -815,12 +758,19 @@ export function MarketplaceHomeView({
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '10px',
             marginBottom: '14px',
           }}
         >
           <h2
             id="active-listings-heading"
-            style={{ margin: 0, fontSize: '20px', fontWeight: 800 }}
+            style={{
+              margin: 0,
+              fontSize: '20px',
+              fontWeight: 800,
+              color: 'var(--sx-ink, #0F172A)',
+            }}
           >
             {getLocalizedModeLabel(activeMode, locale)} ({listings.length})
           </h2>
@@ -831,9 +781,19 @@ export function MarketplaceHomeView({
                 fontWeight: 700,
                 padding: '4px 10px',
                 borderRadius: '999px',
-                backgroundColor: dataSource === 'live_api' ? '#ECFDF5' : '#F1F5F9',
-                color: dataSource === 'live_api' ? '#065F46' : '#475569',
-                border: `1px solid ${dataSource === 'live_api' ? '#6EE7B7' : '#CBD5E1'}`,
+                backgroundColor:
+                  dataSource === 'live_api'
+                    ? 'rgba(5, 150, 105, 0.14)'
+                    : 'var(--sx-surface-elevated, #F1F5F9)',
+                color:
+                  dataSource === 'live_api'
+                    ? 'var(--sx-success, #059669)'
+                    : 'var(--sx-ink-muted, #64748B)',
+                border: `1px solid ${
+                  dataSource === 'live_api'
+                    ? 'rgba(5, 150, 105, 0.35)'
+                    : 'var(--sx-border, #CBD5E1)'
+                }`,
               }}
             >
               {dataSource === 'live_api' ? '● Live /v1 Feed' : '○ Listings unavailable'}
@@ -843,7 +803,7 @@ export function MarketplaceHomeView({
               style={{
                 fontSize: '13px',
                 fontWeight: 700,
-                color: '#5B3FC0',
+                color: 'var(--sx-brand, #7459D9)',
                 textDecoration: 'underline',
               }}
             >
@@ -857,286 +817,49 @@ export function MarketplaceHomeView({
             style={{
               padding: '32px',
               borderRadius: '14px',
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #CBD5E1',
+              backgroundColor: 'var(--sx-surface, #FFFFFF)',
+              border: '1px solid var(--sx-border, #CBD5E1)',
               textAlign: 'center',
             }}
           >
-            <p style={{ margin: 0, fontSize: '15px', color: '#334155' }}>
+            <p
+              style={{
+                margin: 0,
+                fontSize: '15px',
+                color: 'var(--sx-ink-secondary, #334155)',
+              }}
+            >
               {dataSource === 'live_api'
                 ? 'No active listings matched this filter combination.'
                 : 'We could not load listings right now. Please try again shortly.'}{' '}
-              <Link href="/" style={{ color: '#5B3FC0', fontWeight: 700 }}>
+              <Link
+                href="/"
+                style={{ color: 'var(--sx-brand, #7459D9)', fontWeight: 700 }}
+              >
                 Reset filters
               </Link>
             </p>
           </div>
         ) : (
           <div
+            className="sx-home-grid"
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
-              gap: '18px',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))',
+              gap: '16px',
             }}
           >
-            {listings.map((item) => {
-              const verdictBadge = formatVerdictBadge(item.fairPriceVerdict);
-              const itemTheme = MODE_THEMES[item.modeKey] ?? MODE_THEMES.all;
-              const detailHref = `/listing/${encodeURIComponent(item.id)}${
-                locale !== 'en' ? `?lang=${locale}` : ''
-              }`;
-
-              return (
-                <article
-                  key={item.id}
-                  style={{
-                    backgroundColor: '#FFFFFF',
-                    border: `1px solid ${itemTheme.border}`,
-                    borderRadius: '16px',
-                    padding: '20px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    gap: '14px',
-                  }}
-                >
-                  <div>
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        flexWrap: 'wrap',
-                        gap: '8px',
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontSize: '12px',
-                          fontWeight: 700,
-                          color: itemTheme.accent,
-                          backgroundColor: itemTheme.softBg,
-                          border: `1px solid ${itemTheme.border}`,
-                          padding: '3px 9px',
-                          borderRadius: '999px',
-                        }}
-                      >
-                        {getLocalizedModeLabel(item.modeKey, locale)} ·{' '}
-                        {item.publicCode}
-                      </span>
-
-                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                        {item.isInspected ? (
-                          <span
-                            style={{
-                              fontSize: '11px',
-                              fontWeight: 700,
-                              padding: '3px 9px',
-                              borderRadius: '999px',
-                              backgroundColor: '#ECFDF5',
-                              color: '#065F46',
-                              border: '1px solid #6EE7B7',
-                            }}
-                          >
-                            ✓ {catalog['chrome.inspectedBadge']}
-                          </span>
-                        ) : null}
-                        <span
-                          style={{
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            padding: '3px 9px',
-                            borderRadius: '999px',
-                            backgroundColor: verdictBadge.bg,
-                            color: verdictBadge.fg,
-                            border: `1px solid ${verdictBadge.border}`,
-                          }}
-                        >
-                          {verdictBadge.label}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div style={{ marginTop: '12px' }}>
-                      {item.categoryKey === 'real_estate.land' &&
-                      item.price.pricePerUnit ? (
-                        <div
-                          data-testid="card-land-unit-price"
-                          style={{
-                            display: 'flex',
-                            flexWrap: 'wrap',
-                            alignItems: 'baseline',
-                            gap: '8px',
-                          }}
-                        >
-                          <span
-                            style={{
-                              fontSize: '24px',
-                              fontWeight: 800,
-                              color: '#047857',
-                            }}
-                          >
-                            {item.price.pricePerUnit.formatted}
-                          </span>
-                          <span
-                            style={{
-                              fontSize: '13.5px',
-                              fontWeight: 700,
-                              color: '#0F172A',
-                              padding: '2px 9px',
-                              borderRadius: '999px',
-                              backgroundColor: '#F1F5F9',
-                              border: '1px solid #CBD5E1',
-                            }}
-                          >
-                            Total: {item.price.formatted}
-                          </span>
-                          {item.price.negotiable ? (
-                            <span
-                              style={{
-                                fontSize: '12px',
-                                fontWeight: 600,
-                                color: '#475569',
-                              }}
-                            >
-                              Negotiable
-                            </span>
-                          ) : null}
-                        </div>
-                      ) : (
-                        <div
-                          style={{
-                            fontSize: '24px',
-                            fontWeight: 800,
-                            color: '#0F172A',
-                            display: 'flex',
-                            flexWrap: 'wrap',
-                            alignItems: 'baseline',
-                            gap: '8px',
-                          }}
-                        >
-                          <span>{item.price.formatted}</span>
-                          {item.price.pricePerUnit ? (
-                            <span
-                              style={{
-                                fontSize: '13px',
-                                fontWeight: 700,
-                                color: '#475569',
-                              }}
-                            >
-                              ({item.price.pricePerUnit.formatted})
-                            </span>
-                          ) : null}
-                          {item.price.negotiable ? (
-                            <span
-                              style={{
-                                fontSize: '12px',
-                                fontWeight: 600,
-                                color: '#475569',
-                              }}
-                            >
-                              Negotiable
-                            </span>
-                          ) : null}
-                        </div>
-                      )}
-                    </div>
-
-                    <h3
-                      style={{
-                        margin: '6px 0 0',
-                        fontSize: '16px',
-                        fontWeight: 700,
-                        lineHeight: 1.4,
-                      }}
-                    >
-                      <Link
-                        href={detailHref}
-                        style={{ color: '#0F172A', textDecoration: 'none' }}
-                      >
-                        {item.title}
-                      </Link>
-                    </h3>
-
-                    {item.cardSpecs.length > 0 ? (
-                      <ul
-                        aria-label="Key Listing Specifications"
-                        style={{
-                          listStyle: 'none',
-                          margin: '12px 0 0',
-                          padding: 0,
-                          display: 'flex',
-                          flexWrap: 'wrap',
-                          gap: '6px',
-                        }}
-                      >
-                        {item.cardSpecs.map((spec) => (
-                          <li
-                            key={spec.key}
-                            style={{
-                              fontSize: '12px',
-                              padding: '4px 8px',
-                              borderRadius: '6px',
-                              backgroundColor: '#F8FAFC',
-                              border: '1px solid #E2E8F0',
-                              color: '#334155',
-                              fontWeight: 600,
-                            }}
-                          >
-                            {spec.label}: {spec.valueText}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
-                  </div>
-
-                  <div
-                    style={{
-                      paddingTop: '12px',
-                      borderTop: '1px solid #E2E8F0',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: '10px',
-                    }}
-                  >
-                    <div style={{ fontSize: '13px', color: '#334155' }}>
-                      <div>
-                        <strong>{item.localityName}</strong>, {item.district}
-                      </div>
-                      <Link
-                        href={`/seller/${encodeURIComponent(item.seller.id)}`}
-                        style={{
-                          fontSize: '12px',
-                          color: '#5B3FC0',
-                          textDecoration: 'none',
-                          fontWeight: 600,
-                        }}
-                      >
-                        By {item.seller.displayName}
-                        {item.seller.ratingAvg !== null
-                          ? ` ★ ${item.seller.ratingAvg.toFixed(1)}`
-                          : ''}
-                      </Link>
-                    </div>
-                    <Link
-                      href={detailHref}
-                      style={{
-                        padding: '7px 13px',
-                        borderRadius: '8px',
-                        backgroundColor: itemTheme.accent,
-                        color: '#FFFFFF',
-                        textDecoration: 'none',
-                        fontSize: '13px',
-                        fontWeight: 700,
-                      }}
-                    >
-                      View Details
-                    </Link>
-                  </div>
-                </article>
-              );
-            })}
+            {listings.map((item) => (
+              <ListingCard
+                key={item.id}
+                listing={item}
+                variant="grid"
+                locale={locale}
+                showModeBadge={activeMode === 'all'}
+                modeLabel={getLocalizedModeLabel(item.modeKey, locale)}
+                inspectedLabel={catalog['chrome.inspectedBadge']}
+              />
+            ))}
           </div>
         )}
       </section>
@@ -1145,15 +868,22 @@ export function MarketplaceHomeView({
       <aside
         aria-label="Marketplace Safety and Compliance Notice"
         style={{
-          backgroundColor: '#FFFBEB',
-          border: '1px solid #F59E0B',
+          backgroundColor: 'var(--sx-surface-elevated, #F1F5F9)',
+          border: '1px solid var(--sx-warning, #D97706)',
           borderRadius: '14px',
           padding: '18px 20px',
-          color: '#78350F',
+          color: 'var(--sx-ink-secondary, #334155)',
           fontSize: '13px',
         }}
       >
-        <strong style={{ display: 'block', fontSize: '14px', marginBottom: '6px' }}>
+        <strong
+          style={{
+            display: 'block',
+            fontSize: '14px',
+            marginBottom: '6px',
+            color: 'var(--sx-ink, #0F172A)',
+          }}
+        >
           Trust &amp; Safe Handover Guidelines
         </strong>
         <ul style={{ margin: 0, paddingLeft: '18px' }}>
@@ -1219,6 +949,27 @@ export default async function MarketplaceHomePage({
       ? Math.floor(rawMaxPrice)
       : undefined;
 
+  const rawListingType = firstParam(sp['listingType'])?.trim().toUpperCase();
+  const validListingTypes: readonly ListingType[] = ['SALE', 'RENT', 'GIVEAWAY'];
+  const listingType: ListingType | 'ALL' =
+    rawListingType && (validListingTypes as readonly string[]).includes(rawListingType)
+      ? (rawListingType as ListingType)
+      : 'ALL';
+
+  const rawCondition = firstParam(sp['condition'])?.trim().toUpperCase();
+  const validConditions: readonly ItemCondition[] = [
+    'NEW',
+    'LIKE_NEW',
+    'GOOD',
+    'FAIR',
+  ];
+  const condition: ItemCondition | 'ALL' =
+    rawCondition && (validConditions as readonly string[]).includes(rawCondition)
+      ? (rawCondition as ItemCondition)
+      : 'ALL';
+
+  const inspectedOnly = firstParam(sp['inspectedOnly']) === 'true';
+
   const client = createWebApiClient();
   const discovery = await client.loadMarketplaceDiscovery({
     mode: activeMode,
@@ -1228,6 +979,19 @@ export default async function MarketplaceHomePage({
     ...(minPriceInr !== undefined ? { minPriceInr } : {}),
     ...(maxPriceInr !== undefined ? { maxPriceInr } : {}),
     acceptLanguage: locale,
+  });
+
+  const filteredListings = discovery.listings.filter((item) => {
+    if (listingType !== 'ALL' && item.listingType !== listingType) {
+      return false;
+    }
+    if (condition !== 'ALL' && item.condition !== condition) {
+      return false;
+    }
+    if (inspectedOnly && !item.isInspected) {
+      return false;
+    }
+    return true;
   });
 
   const homeUrl = (code: string): string =>
@@ -1245,20 +1009,22 @@ export default async function MarketplaceHomePage({
         />
       ))}
       <link rel="alternate" hrefLang="x-default" href={homeUrl('en')} />
-    <MarketplaceHomeView
-      locale={locale}
-      activeMode={activeMode}
-      activeCity={activeCity}
-      viewMode={viewMode}
-      searchQuery={searchQuery}
-      sort={sort}
-      {...(minPriceInr !== undefined ? { minPriceInr } : {})}
-      {...(maxPriceInr !== undefined ? { maxPriceInr } : {})}
-      listings={discovery.listings}
-      modes={discovery.modes}
-      dataSource={discovery.source}
-    />
+      <MarketplaceHomeView
+        locale={locale}
+        activeMode={activeMode}
+        activeCity={activeCity}
+        viewMode={viewMode}
+        searchQuery={searchQuery}
+        sort={sort}
+        {...(minPriceInr !== undefined ? { minPriceInr } : {})}
+        {...(maxPriceInr !== undefined ? { maxPriceInr } : {})}
+        listingType={listingType}
+        condition={condition}
+        inspectedOnly={inspectedOnly}
+        listings={filteredListings}
+        modes={discovery.modes}
+        dataSource={discovery.source}
+      />
     </>
   );
 }
-

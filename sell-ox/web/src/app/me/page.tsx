@@ -19,6 +19,8 @@ import type {
   ReferralMilestoneDto,
   SellerAnalyticsWindow,
   SellerFunnelAnalyticsDto,
+  SellerStatsSummaryDto,
+  SoldChannel,
   UserMeDto,
   VerificationRecordDto,
   VerificationStatus,
@@ -96,10 +98,11 @@ function resolveSafeKycReturnUrl(): string {
   return 'https://onwaymarket.in/me?kyc=callback';
 }
 
-type InventoryTab = 'ACTIVE' | 'DRAFT' | 'PAUSED' | 'SOLD' | 'EXPIRED';
+type InventoryTab = 'ACTIVE' | 'RESERVED' | 'DRAFT' | 'PAUSED' | 'SOLD' | 'EXPIRED';
 
 const INVENTORY_TABS: readonly InventoryTab[] = [
   'ACTIVE',
+  'RESERVED',
   'DRAFT',
   'PAUSED',
   'SOLD',
@@ -108,11 +111,99 @@ const INVENTORY_TABS: readonly InventoryTab[] = [
 
 const ANALYTICS_WINDOWS: readonly SellerAnalyticsWindow[] = ['7d', '30d', '90d'];
 
+function resolveListingThumbnailUrl(item: MeListingItem): string | null {
+  return (
+    item.thumbnail?.variants?.thumb320 ??
+    item.thumbnail?.variants?.card720 ??
+    item.thumbnail?.variants?.full1440 ??
+    null
+  );
+}
+
+function getUserInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'U';
+  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+  return `${parts[0]![0] ?? ''}${parts[parts.length - 1]![0] ?? ''}`.toUpperCase();
+}
+
+function daysUntilExpiry(expiresAt: string | null | undefined): number | null {
+  if (!expiresAt) return null;
+  const ms = new Date(expiresAt).getTime() - Date.now();
+  if (Number.isNaN(ms)) return null;
+  return Math.ceil(ms / (1000 * 60 * 60 * 24));
+}
+
+function InventoryListingThumbnail({
+  item,
+  modeLabel,
+}: {
+  readonly item: MeListingItem;
+  readonly modeLabel: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  const url = resolveListingThumbnailUrl(item);
+
+  if (!url || failed) {
+    return (
+      <div
+        aria-hidden="true"
+        style={{
+          width: '88px',
+          height: '72px',
+          minWidth: '88px',
+          borderRadius: '10px',
+          backgroundColor: 'var(--sx-surface-elevated)',
+          border: '1px solid var(--sx-border-subtle)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          color: 'var(--sx-ink-muted)',
+          fontSize: '11px',
+          fontWeight: 700,
+          textAlign: 'center',
+          padding: '4px',
+        }}
+      >
+        {modeLabel}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      style={{
+        width: '88px',
+        height: '72px',
+        minWidth: '88px',
+        borderRadius: '10px',
+        overflow: 'hidden',
+        backgroundColor: 'var(--sx-surface-elevated)',
+        border: '1px solid var(--sx-border-subtle)',
+      }}
+    >
+      <img
+        src={url}
+        alt={item.title}
+        onError={() => setFailed(true)}
+        style={{
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          display: 'block',
+        }}
+      />
+    </div>
+  );
+}
+
 export default function AccountDashboardPage() {
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
   const [profile, setProfile] = useState<ExtendedUserMe | null>(null);
+  const [sellerStats, setSellerStats] = useState<SellerStatsSummaryDto | null>(null);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const [displayNameInput, setDisplayNameInput] = useState('');
   const [languageInput, setLanguageInput] = useState<Language>('en');
   const [savingProfile, setSavingProfile] = useState(false);
@@ -125,6 +216,12 @@ export default function AccountDashboardPage() {
   const [listings, setListings] = useState<MeListingItem[]>([]);
   const [loadingListings, setLoadingListings] = useState(false);
   const [busyListingId, setBusyListingId] = useState<string | null>(null);
+
+  // Mark Sold modal state
+  const [markSoldTarget, setMarkSoldTarget] = useState<MeListingItem | null>(null);
+  const [markSoldChannel, setMarkSoldChannel] = useState<SoldChannel>('SELLOX_CHAT');
+  const [markSoldPriceInput, setMarkSoldPriceInput] = useState('');
+  const [submittingMarkSold, setSubmittingMarkSold] = useState(false);
 
   const [boostPlans, setBoostPlans] = useState<BoostPlanDto[]>([]);
   const [boostTargetListing, setBoostTargetListing] = useState<MeListingItem | null>(null);
@@ -140,6 +237,7 @@ export default function AccountDashboardPage() {
   const [claimReferralInput, setClaimReferralInput] = useState('');
   const [claimingReferral, setClaimingReferral] = useState(false);
   const [copiedInviteNotice, setCopiedInviteNotice] = useState(false);
+  const [copiedCodeNotice, setCopiedCodeNotice] = useState(false);
 
   const [verifications, setVerifications] = useState<VerificationRecordDto[]>([]);
 
@@ -196,7 +294,7 @@ export default function AccountDashboardPage() {
 
   const loadProfileAndVerifications = useCallback(async () => {
     try {
-      const [meData, verifData, referralsRes, plansRes, govtIdRes, dealerRes] =
+      const [meData, verifData, referralsRes, plansRes, govtIdRes, dealerRes, statsRes] =
         await Promise.all([
           apiFetch<ExtendedUserMe>('/v1/me'),
           apiFetch<VerificationRecordDto[]>('/v1/me/verifications'),
@@ -210,8 +308,13 @@ export default function AccountDashboardPage() {
           apiFetch<DealerVerificationStatusDto>('/v1/verification/dealer/status').catch(
             () => null,
           ),
+          apiFetch<SellerStatsSummaryDto>('/v1/me/stats').catch(() => null),
         ]);
       setProfile(meData);
+      setAvatarFailed(false);
+      if (statsRes) {
+        setSellerStats(statsRes);
+      }
       setDisplayNameInput(meData.displayName);
       setLanguageInput(meData.language);
       if (meData.email) {
@@ -404,6 +507,118 @@ export default function AccountDashboardPage() {
     } finally {
       setBusyListingId(null);
     }
+  };
+
+  const handleConfirmMarkSold = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!markSoldTarget) return;
+    setSubmittingMarkSold(true);
+    setBusyListingId(markSoldTarget.id);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      const rawPrice = markSoldPriceInput.trim();
+      const parsedPrice = rawPrice.length > 0 ? Number(rawPrice) : undefined;
+      if (parsedPrice !== undefined && (!Number.isFinite(parsedPrice) || parsedPrice < 0)) {
+        setErrorMsg('Please enter a valid final sold price in ₹.');
+        return;
+      }
+      await apiFetch(`/v1/listings/${markSoldTarget.id}/mark-sold`, {
+        method: 'POST',
+        body: {
+          channel: markSoldChannel,
+          ...(parsedPrice !== undefined ? { soldPriceInr: Math.round(parsedPrice) } : {}),
+        },
+      });
+      setSuccessMsg(`Listing "${markSoldTarget.title}" marked as SOLD.`);
+      setMarkSoldTarget(null);
+      setMarkSoldPriceInput('');
+      await Promise.all([
+        loadInventory(inventoryTab),
+        loadProfileAndVerifications(),
+        loadAnalytics(analyticsWindow),
+      ]);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ConsumerApiError
+          ? err.message
+          : 'Could not mark listing as sold.',
+      );
+    } finally {
+      setSubmittingMarkSold(false);
+      setBusyListingId(null);
+    }
+  };
+
+  const handleReserveOrRelease = async (item: MeListingItem) => {
+    const isReserved = item.status === 'RESERVED';
+    const nextStatus = isReserved ? 'ACTIVE' : 'RESERVED';
+    setBusyListingId(item.id);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      await apiFetch(`/v1/listings/${item.id}`, {
+        method: 'PATCH',
+        body: { status: nextStatus },
+      });
+      setSuccessMsg(
+        isReserved
+          ? `Released reservation on "${item.title}". Listing is now ACTIVE.`
+          : `Reserved "${item.title}" for buyer hold.`,
+      );
+      await Promise.all([
+        loadInventory(inventoryTab),
+        loadProfileAndVerifications(),
+      ]);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ConsumerApiError
+          ? err.message
+          : `Could not ${isReserved ? 'release' : 'reserve'} listing.`,
+      );
+    } finally {
+      setBusyListingId(null);
+    }
+  };
+
+  const handleDeleteListing = async (item: MeListingItem) => {
+    if (
+      typeof window !== 'undefined' &&
+      !window.confirm(`Permanently delete "${item.title}"? This action cannot be undone.`)
+    ) {
+      return;
+    }
+    setBusyListingId(item.id);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      await apiFetch(`/v1/listings/${item.id}`, { method: 'DELETE' });
+      setListings((prev) => prev.filter((l) => l.id !== item.id));
+      setSuccessMsg(`Deleted listing "${item.title}".`);
+      await loadProfileAndVerifications();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ConsumerApiError
+          ? err.message
+          : 'Could not delete listing.',
+      );
+    } finally {
+      setBusyListingId(null);
+    }
+  };
+
+  const handleCopyReferralCode = async (codeToCopy: string) => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(codeToCopy);
+        setCopiedCodeNotice(true);
+        window.setTimeout(() => setCopiedCodeNotice(false), 2400);
+        return;
+      } catch {
+        // Fallback below
+      }
+    }
+    setSuccessMsg(`Referral code ready to copy: ${codeToCopy}`);
   };
 
   const handleBoostCheckout = async (e: FormEvent) => {
@@ -835,7 +1050,7 @@ export default function AccountDashboardPage() {
 
   if (!hydrated) {
     return (
-      <div style={{ padding: '32px', color: '#475569', fontSize: '15px' }}>
+      <div style={{ padding: '32px', color: 'var(--sx-ink-secondary)', fontSize: '15px' }}>
         Loading account dashboard…
       </div>
     );
@@ -845,17 +1060,17 @@ export default function AccountDashboardPage() {
     return (
       <section
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '16px',
           padding: '32px',
           textAlign: 'center',
         }}
       >
-        <h1 style={{ margin: '0 0 8px', fontSize: '24px', fontWeight: 800 }}>
+        <h1 style={{ margin: '0 0 8px', fontSize: '24px', fontWeight: 800, color: 'var(--sx-ink)' }}>
           Sign in to your Sell-Ox Account &amp; Seller Console
         </h1>
-        <p style={{ margin: '0 0 20px', color: '#475569', fontSize: '14.5px' }}>
+        <p style={{ margin: '0 0 20px', color: 'var(--sx-ink-secondary)', fontSize: '14.5px' }}>
           Manage your active listings, track views-to-deals conversion analytics, verify trust badges, and connect MCP AI agents.
         </p>
         <Link
@@ -864,7 +1079,7 @@ export default function AccountDashboardPage() {
             display: 'inline-flex',
             padding: '10px 20px',
             borderRadius: '10px',
-            backgroundColor: '#7459D9',
+            backgroundColor: 'var(--sx-brand)',
             color: '#FFFFFF',
             fontWeight: 700,
             textDecoration: 'none',
@@ -1031,9 +1246,33 @@ export default function AccountDashboardPage() {
       ? referrals.milestones
       : defaultMilestones;
 
+  const displayName = profile?.displayName ?? session.user.displayName ?? 'My Account';
+  const publicSellerId = profile?.id ?? session.user.id;
+  const trustScore = Math.min(
+    100,
+    20 +
+      (isPhoneVerified ? 25 : 0) +
+      (isEmailVerified ? 15 : 0) +
+      (resolvedGovtIdStatus === 'VERIFIED' ? 20 : 0) +
+      (resolvedDealerStatus === 'VERIFIED' ? 15 : 0) +
+      ((sellerStats?.ratingAvg ?? 0) >= 4 ? 5 : 0),
+  );
+  const trustLabel =
+    trustScore >= 85
+      ? 'High Trust Seller'
+      : trustScore >= 60
+        ? 'Verified Member'
+        : 'Build Your Trust';
+  const avgReplyLabel =
+    sellerStats?.avgResponseTimeMinutes != null
+      ? sellerStats.avgResponseTimeMinutes < 60
+        ? `${sellerStats.avgResponseTimeMinutes}m`
+        : `${Math.round(sellerStats.avgResponseTimeMinutes / 60)}h`
+      : '—';
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      {/* Hero & Quick Links */}
+      {/* Hero & Profile Header */}
       <section
         style={{
           backgroundColor: '#0F172A',
@@ -1054,55 +1293,223 @@ export default function AccountDashboardPage() {
             gap: '16px',
           }}
         >
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
-              <span
-                style={{
-                  padding: '3px 10px',
-                  borderRadius: '999px',
-                  backgroundColor: profile?.isProSeller ? '#047857' : '#7459D9',
-                  color: '#FFFFFF',
-                  fontSize: '11.5px',
-                  fontWeight: 800,
-                }}
-              >
-                {profile?.quotaTier ?? 'FREE'} TIER
-              </span>
-              <span style={{ fontSize: '12.5px', color: '#94A3B8' }}>
-                Role: {profile?.role ?? session.user.role}
-              </span>
-              {profile?.phoneMasked && (
-                <span style={{ fontSize: '12.5px', color: '#CBD5E1' }}>
-                  · {profile.phoneMasked}
-                </span>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '16px', flex: 1, minWidth: '260px' }}>
+            {/* User Avatar (avatarUrl or initials) */}
+            <div
+              style={{
+                width: '62px',
+                height: '62px',
+                minWidth: '62px',
+                borderRadius: '999px',
+                backgroundColor: '#312E81',
+                border: '2px solid rgba(196, 181, 253, 0.55)',
+                color: '#F8FAFC',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '22px',
+                fontWeight: 900,
+                overflow: 'hidden',
+              }}
+            >
+              {profile?.avatarUrl && !avatarFailed ? (
+                <img
+                  src={profile.avatarUrl}
+                  alt={displayName}
+                  onError={() => setAvatarFailed(true)}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                />
+              ) : (
+                getUserInitials(displayName)
               )}
             </div>
-            <h1 style={{ margin: 0, fontSize: '26px', fontWeight: 800 }}>
-              {profile?.displayName ?? session.user.displayName ?? 'My Account'}
-            </h1>
-            <p style={{ margin: '4px 0 0', fontSize: '13.5px', color: '#CBD5E1' }}>
-              Monthly Ad Quota: <strong>{monthlyAdsUsed}</strong> / {monthlyAdsLimit} ads/month ·{' '}
-              5-Day Boost Credits: <strong>{boostCreditsAvailable}</strong> available · Saved Searches:{' '}
-              <strong>{profile?.quotas.savedSearchesUsed ?? 0}</strong> /{' '}
-              {profile?.quotas.savedSearchesLimit ?? 25} · MCP Daily Cap:{' '}
-              <strong>{(profile?.quotas.mcpDailyCallsLimit ?? 600).toLocaleString('en-IN')}</strong> calls/day
-            </p>
+
+            <div style={{ flex: 1 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
+                <span
+                  style={{
+                    padding: '3px 10px',
+                    borderRadius: '999px',
+                    backgroundColor: profile?.isProSeller ? '#047857' : '#7459D9',
+                    color: '#FFFFFF',
+                    fontSize: '11.5px',
+                    fontWeight: 800,
+                  }}
+                >
+                  {profile?.quotaTier ?? 'FREE'} TIER
+                </span>
+                <span style={{ fontSize: '12.5px', color: '#94A3B8' }}>
+                  Role: {profile?.role ?? session.user.role}
+                </span>
+                {profile?.phoneMasked && (
+                  <span style={{ fontSize: '12.5px', color: '#CBD5E1' }}>
+                    · {profile.phoneMasked}
+                  </span>
+                )}
+              </div>
+              <h1 style={{ margin: 0, fontSize: '26px', fontWeight: 800 }}>
+                {displayName}
+              </h1>
+              <p style={{ margin: '4px 0 0', fontSize: '13.5px', color: '#CBD5E1' }}>
+                Monthly Ad Quota: <strong>{monthlyAdsUsed}</strong> / {monthlyAdsLimit} ads/month ·{' '}
+                5-Day Boost Credits: <strong>{boostCreditsAvailable}</strong> available · Saved Searches:{' '}
+                <strong>{profile?.quotas.savedSearchesUsed ?? 0}</strong> /{' '}
+                {profile?.quotas.savedSearchesLimit ?? 25} · MCP Daily Cap:{' '}
+                <strong>{(profile?.quotas.mcpDailyCallsLimit ?? 600).toLocaleString('en-IN')}</strong> calls/day
+              </p>
+
+              {/* Trust Score 0-100 Progress Bar */}
+              <div style={{ marginTop: '12px', maxWidth: '420px' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    color: '#CBD5E1',
+                    marginBottom: '5px',
+                  }}
+                >
+                  <span>Trust Score · {trustLabel}</span>
+                  <span style={{ color: trustScore >= 80 ? '#6EE7B7' : '#FDE68A' }}>
+                    {trustScore} / 100
+                  </span>
+                </div>
+                <div
+                  role="progressbar"
+                  aria-label="Seller Trust Score"
+                  aria-valuenow={trustScore}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  style={{
+                    height: '8px',
+                    borderRadius: '999px',
+                    backgroundColor: '#1E293B',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: `${trustScore}%`,
+                      height: '100%',
+                      borderRadius: '999px',
+                      background:
+                        trustScore >= 80
+                          ? 'linear-gradient(90deg, #10B981, #34D399)'
+                          : trustScore >= 50
+                            ? 'linear-gradient(90deg, #7459D9, #A78BFA)'
+                            : 'linear-gradient(90deg, #D97706, #FBBF24)',
+                      transition: 'width 0.3s ease',
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
           </div>
 
-          <Link
-            href="/sell"
-            style={{
-              padding: '10px 18px',
-              borderRadius: '10px',
-              backgroundColor: '#7459D9',
-              color: '#FFFFFF',
-              fontSize: '14px',
-              fontWeight: 800,
-              textDecoration: 'none',
-            }}
-          >
-            + Post New Listing
-          </Link>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <Link
+              href={`/seller/${encodeURIComponent(publicSellerId)}`}
+              style={{
+                padding: '9px 14px',
+                borderRadius: '10px',
+                border: '1px solid #475569',
+                backgroundColor: '#1E293B',
+                color: '#F8FAFC',
+                fontSize: '13px',
+                fontWeight: 700,
+                textDecoration: 'none',
+              }}
+            >
+              View Public Profile
+            </Link>
+            <Link
+              href="/me/settings"
+              style={{
+                padding: '9px 14px',
+                borderRadius: '10px',
+                border: '1px solid #475569',
+                backgroundColor: '#1E293B',
+                color: '#F8FAFC',
+                fontSize: '13px',
+                fontWeight: 700,
+                textDecoration: 'none',
+              }}
+            >
+              Settings
+            </Link>
+            <Link
+              href="/sell"
+              style={{
+                padding: '10px 18px',
+                borderRadius: '10px',
+                backgroundColor: '#7459D9',
+                color: '#FFFFFF',
+                fontSize: '14px',
+                fontWeight: 800,
+                textDecoration: 'none',
+              }}
+            >
+              + Post New Listing
+            </Link>
+          </div>
+        </div>
+
+        {/* 4-Stat Strip */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+            gap: '10px',
+          }}
+        >
+          {[
+            {
+              label: 'Active',
+              value: String(sellerStats?.activeCount ?? profile?.quotas.activeListingsUsed ?? 0),
+              sub: 'Live listings',
+            },
+            {
+              label: 'Sold',
+              value: String(sellerStats?.soldCount ?? 0),
+              sub: 'Completed deals',
+            },
+            {
+              label: 'Rating ★',
+              value:
+                sellerStats?.ratingAvg != null
+                  ? `${sellerStats.ratingAvg.toFixed(1)} ★`
+                  : 'New',
+              sub:
+                sellerStats?.ratingCount
+                  ? `${sellerStats.ratingCount} review${sellerStats.ratingCount === 1 ? '' : 's'}`
+                  : 'No reviews yet',
+            },
+            {
+              label: 'Avg Reply',
+              value: avgReplyLabel,
+              sub: 'Typical response',
+            },
+          ].map((stat) => (
+            <div
+              key={stat.label}
+              style={{
+                padding: '11px 14px',
+                borderRadius: '12px',
+                backgroundColor: '#1E293B',
+                border: '1px solid #334155',
+              }}
+            >
+              <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase' }}>
+                {stat.label}
+              </div>
+              <div style={{ fontSize: '20px', fontWeight: 900, color: '#F8FAFC', marginTop: '2px' }}>
+                {stat.value}
+              </div>
+              <div style={{ fontSize: '11.5px', color: '#CBD5E1' }}>{stat.sub}</div>
+            </div>
+          ))}
         </div>
 
         {/* Quick Links Bar */}
@@ -1111,6 +1518,7 @@ export default function AccountDashboardPage() {
             {[
               { href: '/me/saved', label: 'Saved Watchlist', bg: '#1E293B', border: '#334155' },
               { href: '/me/alerts', label: 'Saved Searches & Alerts', bg: '#1E293B', border: '#334155' },
+              { href: '/me/settings', label: 'Settings & Privacy', bg: '#1E293B', border: '#334155' },
               { href: '/me/ai', label: 'Connect Your AI (MCP & Keys)', bg: '#7459D9', border: '#C4B5FD' },
               { href: '/inbox/agent-actions', label: 'HITL Agent Action Inbox', bg: '#7C2D12', border: '#F97316' },
               { href: '/assistant', label: 'In-App AI Assistant', bg: '#312E81', border: '#6366F1' },
@@ -1140,9 +1548,9 @@ export default function AccountDashboardPage() {
         <div
           role="alert"
           style={{
-            backgroundColor: '#FEF2F2',
-            border: '1px solid #FCA5A5',
-            color: '#991B1B',
+            backgroundColor: 'var(--sx-danger-soft)',
+            border: '1px solid var(--sx-danger)',
+            color: 'var(--sx-danger)',
             borderRadius: '12px',
             padding: '12px 16px',
             fontSize: '14px',
@@ -1157,9 +1565,9 @@ export default function AccountDashboardPage() {
         <div
           role="status"
           style={{
-            backgroundColor: '#ECFDF5',
-            border: '1px solid #6EE7B7',
-            color: '#065F46',
+            backgroundColor: 'rgba(16, 185, 129, 0.12)',
+            border: '1px solid var(--sx-success)',
+            color: 'var(--sx-success)',
             borderRadius: '12px',
             padding: '12px 16px',
             fontSize: '14px',
@@ -1298,6 +1706,37 @@ export default function AccountDashboardPage() {
               >
                 {referralCode}
               </code>
+              <button
+                type="button"
+                onClick={() => void handleCopyReferralCode(referralCode)}
+                style={{
+                  padding: '3px 9px',
+                  borderRadius: '6px',
+                  border: '1px solid rgba(147, 197, 253, 0.55)',
+                  backgroundColor: 'rgba(30, 41, 59, 0.85)',
+                  color: '#E0F2FE',
+                  fontSize: '11.5px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                }}
+              >
+                {copiedCodeNotice ? '✓ Code Copied' : 'Copy Code'}
+              </button>
+              {referrals?.referredByCode && (
+                <span
+                  style={{
+                    padding: '2px 8px',
+                    borderRadius: '999px',
+                    backgroundColor: 'rgba(167, 243, 208, 0.16)',
+                    border: '1px solid rgba(110, 231, 183, 0.45)',
+                    color: '#A7F3D0',
+                    fontSize: '11px',
+                    fontWeight: 800,
+                  }}
+                >
+                  Invited by {referrals.referredByCode}
+                </span>
+              )}
               {referrals && (
                 <span style={{ fontSize: '12px', color: '#A7F3D0', fontWeight: 700 }}>
                   · {referrals.qualifiedReferralsCount} verified
@@ -1388,15 +1827,15 @@ export default function AccountDashboardPage() {
               <div
                 key={m.key}
                 style={{
-                  backgroundColor: '#FFFFFF',
-                  color: '#0F172A',
+                  backgroundColor: 'var(--sx-surface)',
+                  color: 'var(--sx-ink)',
                   borderRadius: '12px',
                   padding: '15px 16px',
                   border: isUnlocked
                     ? '2px solid #10B981'
                     : isInProgress
                       ? '2px solid #F59E0B'
-                      : '1px solid #CBD5E1',
+                      : '1px solid var(--sx-border)',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '6px',
@@ -1423,22 +1862,81 @@ export default function AccountDashboardPage() {
                   >
                     {statusLabel}
                   </span>
-                  <span style={{ fontSize: '12px', fontWeight: 800, color: '#475569' }}>
+                  <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--sx-ink-secondary)' }}>
                     {Math.min(m.currentProgress, m.requiredReferrals)} / {m.requiredReferrals}{' '}
                     {m.requiredReferrals === 1 ? 'Friend' : 'Friends'}
                   </span>
                 </div>
 
-                <strong style={{ fontSize: '15px', fontWeight: 900, color: '#0F172A' }}>
+                <strong style={{ fontSize: '15px', fontWeight: 900, color: 'var(--sx-ink)' }}>
                   {m.title.en}
                 </strong>
-                <span style={{ fontSize: '12.5px', color: '#475569', lineHeight: 1.45 }}>
+                <span style={{ fontSize: '12.5px', color: 'var(--sx-ink-secondary)', lineHeight: 1.45 }}>
                   {m.description.en}
                 </span>
               </div>
             );
           })}
         </div>
+
+        {/* Recent Referrals List */}
+        {referrals?.recentReferrals && referrals.recentReferrals.length > 0 && (
+          <div
+            style={{
+              backgroundColor: 'rgba(15, 23, 42, 0.5)',
+              border: '1px solid rgba(148, 163, 184, 0.3)',
+              borderRadius: '12px',
+              padding: '12px 14px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '8px',
+            }}
+          >
+            <div style={{ fontSize: '12px', fontWeight: 800, color: '#CBD5E1', textTransform: 'uppercase' }}>
+              Recent Referrals ({referrals.recentReferrals.length})
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              {referrals.recentReferrals.map((refItem) => (
+                <div
+                  key={refItem.id}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '8px',
+                    padding: '7px 10px',
+                    borderRadius: '8px',
+                    backgroundColor: 'rgba(30, 41, 59, 0.72)',
+                    fontSize: '12.5px',
+                  }}
+                >
+                  <strong style={{ color: '#F8FAFC' }}>{refItem.inviteeDisplayNameMasked}</strong>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span
+                      style={{
+                        padding: '2px 7px',
+                        borderRadius: '999px',
+                        fontSize: '10.5px',
+                        fontWeight: 800,
+                        backgroundColor:
+                          refItem.status === 'QUALIFIED'
+                            ? 'rgba(16, 185, 129, 0.25)'
+                            : 'rgba(245, 158, 11, 0.22)',
+                        color: refItem.status === 'QUALIFIED' ? '#6EE7B7' : '#FDE68A',
+                      }}
+                    >
+                      {refItem.status}
+                    </span>
+                    <span style={{ fontSize: '11.5px', color: '#94A3B8' }}>
+                      {new Date(refItem.qualifiedAt ?? refItem.createdAt).toLocaleDateString('en-IN')}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Optional Claim Code Bar when canClaimCode === true */}
         {referrals?.canClaimCode && referrals.referredByCode === null && (
@@ -1522,15 +2020,15 @@ export default function AccountDashboardPage() {
         <section
           aria-labelledby="profile-edit-heading"
           style={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #CBD5E1',
+            backgroundColor: 'var(--sx-surface)',
+            border: '1px solid var(--sx-border)',
             borderRadius: '16px',
             padding: '22px',
           }}
         >
           <h2
             id="profile-edit-heading"
-            style={{ margin: '0 0 14px', fontSize: '18px', fontWeight: 800 }}
+            style={{ margin: '0 0 14px', fontSize: '18px', fontWeight: 800, color: 'var(--sx-ink)' }}
           >
             Profile Summary &amp; Preferences
           </h2>
@@ -1538,7 +2036,7 @@ export default function AccountDashboardPage() {
             onSubmit={(e) => void handleSaveProfile(e)}
             style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
           >
-            <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700 }}>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
               Display Name
               <input
                 type="text"
@@ -1550,13 +2048,15 @@ export default function AccountDashboardPage() {
                 style={{
                   padding: '9px 11px',
                   borderRadius: '8px',
-                  border: '1px solid #CBD5E1',
+                  border: '1px solid var(--sx-border)',
+                  backgroundColor: 'var(--sx-surface-subtle)',
+                  color: 'var(--sx-ink)',
                   fontSize: '14px',
                 }}
               />
             </label>
 
-            <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700 }}>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
               Preferred Language
               <select
                 value={languageInput}
@@ -1564,9 +2064,10 @@ export default function AccountDashboardPage() {
                 style={{
                   padding: '9px 11px',
                   borderRadius: '8px',
-                  border: '1px solid #CBD5E1',
+                  border: '1px solid var(--sx-border)',
                   fontSize: '14px',
-                  backgroundColor: '#FFFFFF',
+                  backgroundColor: 'var(--sx-surface-subtle)',
+                  color: 'var(--sx-ink)',
                 }}
               >
                 <option value="en">English (en)</option>
@@ -1574,7 +2075,7 @@ export default function AccountDashboardPage() {
               </select>
             </label>
 
-            <div style={{ fontSize: '12.5px', color: '#64748B' }}>
+            <div style={{ fontSize: '12.5px', color: 'var(--sx-ink-muted)' }}>
               Default Privacy Precision:{' '}
               <strong>{profile?.preferences.defaultLocationPrecision ?? 'APPROXIMATE'}</strong> (250–600m fuzzed neighbourhood pin)
             </div>
@@ -1587,7 +2088,7 @@ export default function AccountDashboardPage() {
                   padding: '9px 16px',
                   borderRadius: '8px',
                   border: 'none',
-                  backgroundColor: '#7459D9',
+                  backgroundColor: 'var(--sx-brand)',
                   color: '#FFFFFF',
                   fontSize: '13.5px',
                   fontWeight: 700,
@@ -1604,9 +2105,9 @@ export default function AccountDashboardPage() {
                 style={{
                   padding: '9px 14px',
                   borderRadius: '8px',
-                  border: '1px solid #CBD5E1',
-                  backgroundColor: '#F8FAFC',
-                  color: '#0F172A',
+                  border: '1px solid var(--sx-border)',
+                  backgroundColor: 'var(--sx-surface-subtle)',
+                  color: 'var(--sx-ink)',
                   fontSize: '13.5px',
                   fontWeight: 700,
                   cursor: exportingData ? 'not-allowed' : 'pointer',
@@ -1622,8 +2123,8 @@ export default function AccountDashboardPage() {
         <section
           aria-labelledby="verification-centre-heading"
           style={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #CBD5E1',
+            backgroundColor: 'var(--sx-surface)',
+            border: '1px solid var(--sx-border)',
             borderRadius: '16px',
             padding: '22px',
             display: 'flex',
@@ -1642,11 +2143,11 @@ export default function AccountDashboardPage() {
           >
             <h2
               id="verification-centre-heading"
-              style={{ margin: 0, fontSize: '18px', fontWeight: 800 }}
+              style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--sx-ink)' }}
             >
               Verification Centre
             </h2>
-            <span style={{ fontSize: '12px', fontWeight: 700, color: '#64748B' }}>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--sx-ink-muted)' }}>
               {[
                 isPhoneVerified,
                 isEmailVerified,
@@ -1744,7 +2245,7 @@ export default function AccountDashboardPage() {
                   {item.sub && (
                     <span
                       style={{
-                        color: '#64748B',
+                        color: 'var(--sx-ink-muted)',
                         fontSize: '11px',
                         display: 'block',
                         overflow: 'hidden',
@@ -1807,7 +2308,9 @@ export default function AccountDashboardPage() {
                     minWidth: '170px',
                     padding: '8px 11px',
                     borderRadius: '8px',
-                    border: '1px solid #CBD5E1',
+                    border: '1px solid var(--sx-border)',
+                    backgroundColor: 'var(--sx-surface)',
+                    color: 'var(--sx-ink)',
                     fontSize: '13.5px',
                   }}
                 />
@@ -1878,8 +2381,9 @@ export default function AccountDashboardPage() {
                     style={{
                       padding: '8px 11px',
                       borderRadius: '8px',
-                      border: '1px solid #CBD5E1',
-                      backgroundColor: '#FFFFFF',
+                      border: '1px solid var(--sx-border)',
+                      backgroundColor: 'var(--sx-surface)',
+                      color: 'var(--sx-ink)',
                       fontSize: '12.5px',
                       fontWeight: 600,
                       cursor: 'pointer',
@@ -1901,13 +2405,13 @@ export default function AccountDashboardPage() {
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '10px',
-                  backgroundColor: '#F8FAFC',
+                  backgroundColor: 'var(--sx-surface-subtle)',
                   padding: '13px 14px',
                   borderRadius: '12px',
-                  border: '1px solid #E2E8F0',
+                  border: '1px solid var(--sx-border-subtle)',
                 }}
               >
-                <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#0F172A' }}>
+                <div style={{ fontSize: '13.5px', fontWeight: 800, color: 'var(--sx-ink)' }}>
                   2. Verify Email via 6-Digit OTP
                 </div>
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
@@ -1922,7 +2426,9 @@ export default function AccountDashboardPage() {
                       minWidth: '180px',
                       padding: '8px 11px',
                       borderRadius: '8px',
-                      border: '1px solid #CBD5E1',
+                      border: '1px solid var(--sx-border)',
+                      backgroundColor: 'var(--sx-surface)',
+                      color: 'var(--sx-ink)',
                       fontSize: '13.5px',
                     }}
                   />
@@ -2002,8 +2508,9 @@ export default function AccountDashboardPage() {
                     style={{
                       padding: '8px 11px',
                       borderRadius: '8px',
-                      border: '1px solid #CBD5E1',
-                      backgroundColor: '#FFFFFF',
+                      border: '1px solid var(--sx-border)',
+                      backgroundColor: 'var(--sx-surface)',
+                      color: 'var(--sx-ink)',
                       fontSize: '12.5px',
                       fontWeight: 600,
                       cursor: 'pointer',
@@ -2058,7 +2565,7 @@ export default function AccountDashboardPage() {
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <strong style={{ fontSize: '13.5px', color: '#0F172A' }}>
+              <strong style={{ fontSize: '13.5px', color: 'var(--sx-ink)' }}>
                 3. Govt ID / DigiLocker KYC
               </strong>
               <span
@@ -2126,8 +2633,9 @@ export default function AccountDashboardPage() {
                     style={{
                       padding: '8px 10px',
                       borderRadius: '8px',
-                      border: '1px solid #CBD5E1',
-                      backgroundColor: '#FFFFFF',
+                      border: '1px solid var(--sx-border)',
+                      backgroundColor: 'var(--sx-surface)',
+                      color: 'var(--sx-ink)',
                       fontSize: '12.5px',
                       fontWeight: 600,
                     }}
@@ -2190,7 +2698,7 @@ export default function AccountDashboardPage() {
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <strong style={{ fontSize: '13.5px', color: '#0F172A' }}>
+              <strong style={{ fontSize: '13.5px', color: 'var(--sx-ink)' }}>
                 4. Dealer GST / RERA Verification
               </strong>
               <span
@@ -2312,7 +2820,9 @@ export default function AccountDashboardPage() {
                       style={{
                         padding: '8px 11px',
                         borderRadius: '8px',
-                        border: '1px solid #CBD5E1',
+                        border: '1px solid var(--sx-border)',
+                        backgroundColor: 'var(--sx-surface)',
+                        color: 'var(--sx-ink)',
                         fontSize: '13px',
                       }}
                     />
@@ -2332,7 +2842,9 @@ export default function AccountDashboardPage() {
                         style={{
                           padding: '8px 11px',
                           borderRadius: '8px',
-                          border: '1px solid #CBD5E1',
+                          border: '1px solid var(--sx-border)',
+                          backgroundColor: 'var(--sx-surface)',
+                          color: 'var(--sx-ink)',
                           fontSize: '13px',
                         }}
                       />
@@ -2345,7 +2857,9 @@ export default function AccountDashboardPage() {
                         style={{
                           padding: '8px 11px',
                           borderRadius: '8px',
-                          border: '1px solid #CBD5E1',
+                          border: '1px solid var(--sx-border)',
+                          backgroundColor: 'var(--sx-surface)',
+                          color: 'var(--sx-ink)',
                           fontSize: '13px',
                         }}
                       />
@@ -2380,8 +2894,9 @@ export default function AccountDashboardPage() {
                           style={{
                             padding: '8px 11px',
                             borderRadius: '8px',
-                            border: '1px solid #CBD5E1',
-                            backgroundColor: '#FFFFFF',
+                            border: '1px solid var(--sx-border)',
+                            backgroundColor: 'var(--sx-surface)',
+                            color: 'var(--sx-ink)',
                             fontSize: '12px',
                             fontWeight: 600,
                             cursor: 'pointer',
@@ -2494,8 +3009,8 @@ export default function AccountDashboardPage() {
       <section
         aria-labelledby="funnel-analytics-heading"
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '16px',
           padding: '22px 24px',
         }}
@@ -2513,11 +3028,11 @@ export default function AccountDashboardPage() {
           <div>
             <h2
               id="funnel-analytics-heading"
-              style={{ margin: 0, fontSize: '19px', fontWeight: 800 }}
+              style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}
             >
               Seller Conversion Funnel Analytics
             </h2>
-            <p style={{ margin: '2px 0 0', fontSize: '13px', color: '#64748B' }}>
+            <p style={{ margin: '2px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
               Views → Saves → Chats → Offers → Completed Deals over the selected window.
             </p>
           </div>
@@ -2528,7 +3043,7 @@ export default function AccountDashboardPage() {
             style={{
               display: 'inline-flex',
               borderRadius: '8px',
-              border: '1px solid #CBD5E1',
+              border: '1px solid var(--sx-border)',
               overflow: 'hidden',
             }}
           >
@@ -2543,9 +3058,9 @@ export default function AccountDashboardPage() {
                   style={{
                     padding: '7px 14px',
                     border: 'none',
-                    borderRight: win !== '90d' ? '1px solid #CBD5E1' : 'none',
-                    backgroundColor: active ? '#7459D9' : '#FFFFFF',
-                    color: active ? '#FFFFFF' : '#334155',
+                    borderRight: win !== '90d' ? '1px solid var(--sx-border)' : 'none',
+                    backgroundColor: active ? 'var(--sx-brand)' : 'var(--sx-surface)',
+                    color: active ? '#FFFFFF' : 'var(--sx-ink-secondary)',
                     fontSize: '13px',
                     fontWeight: 700,
                     cursor: loadingAnalytics ? 'not-allowed' : 'pointer',
@@ -2575,16 +3090,16 @@ export default function AccountDashboardPage() {
                 }}
               >
                 <div>
-                  <strong style={{ fontSize: '14px', color: '#0F172A', display: 'block' }}>
+                  <strong style={{ fontSize: '14px', color: 'var(--sx-ink)', display: 'block' }}>
                     {stage.label}
                   </strong>
-                  <span style={{ fontSize: '11.5px', color: '#64748B' }}>{stage.sub}</span>
+                  <span style={{ fontSize: '11.5px', color: 'var(--sx-ink-muted)' }}>{stage.sub}</span>
                 </div>
 
                 <div
                   style={{
                     height: '22px',
-                    backgroundColor: '#F1F5F9',
+                    backgroundColor: 'var(--sx-surface-elevated)',
                     borderRadius: '999px',
                     overflow: 'hidden',
                   }}
@@ -2600,7 +3115,7 @@ export default function AccountDashboardPage() {
                   />
                 </div>
 
-                <div style={{ textAlign: 'right', fontWeight: 800, fontSize: '16px', color: '#0F172A' }}>
+                <div style={{ textAlign: 'right', fontWeight: 800, fontSize: '16px', color: 'var(--sx-ink)' }}>
                   {stage.count.toLocaleString('en-IN')}
                 </div>
               </div>
@@ -2652,8 +3167,9 @@ export default function AccountDashboardPage() {
               style={{
                 padding: '6px 12px',
                 borderRadius: '8px',
-                border: paidBoostsEnabled ? '1px solid #FCD34D' : '1px solid #6EE7B7',
-                backgroundColor: '#FFFFFF',
+                border: paidBoostsEnabled ? '1px solid var(--sx-warning)' : '1px solid var(--sx-success)',
+                backgroundColor: 'var(--sx-surface)',
+                color: 'var(--sx-ink)',
                 fontSize: '12.5px',
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -2722,7 +3238,7 @@ export default function AccountDashboardPage() {
                           padding: '14px',
                           borderRadius: '12px',
                           border: selected ? '2px solid #B45309' : '1px solid #FCD34D',
-                          backgroundColor: '#FFFFFF',
+                          backgroundColor: 'var(--sx-surface)',
                           cursor: 'pointer',
                         }}
                       >
@@ -2733,7 +3249,7 @@ export default function AccountDashboardPage() {
                             alignItems: 'center',
                           }}
                         >
-                          <span style={{ fontWeight: 800, fontSize: '14.5px', color: '#0F172A' }}>
+                          <span style={{ fontWeight: 800, fontSize: '14.5px', color: 'var(--sx-ink)' }}>
                             <input
                               type="radio"
                               name="boostPlan"
@@ -2748,7 +3264,7 @@ export default function AccountDashboardPage() {
                             {formatInr(p.priceInr)}
                           </strong>
                         </div>
-                        <div style={{ fontSize: '12.5px', color: '#475569' }}>
+                        <div style={{ fontSize: '12.5px', color: 'var(--sx-ink-secondary)' }}>
                           {p.description.en} ({p.durationDays} days)
                         </div>
                       </label>
@@ -2766,8 +3282,9 @@ export default function AccountDashboardPage() {
                         marginLeft: '6px',
                         padding: '7px 10px',
                         borderRadius: '8px',
-                        border: '1px solid #CBD5E1',
-                        backgroundColor: '#FFFFFF',
+                        border: '1px solid var(--sx-border)',
+                        backgroundColor: 'var(--sx-surface)',
+                        color: 'var(--sx-ink)',
                         fontSize: '13px',
                       }}
                     >
@@ -2831,8 +3348,8 @@ export default function AccountDashboardPage() {
           ) : boostCreditsAvailable > 0 ? (
             <div
               style={{
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #6EE7B7',
+                backgroundColor: 'var(--sx-surface)',
+                border: '1px solid var(--sx-success)',
                 borderRadius: '14px',
                 padding: '18px 20px',
                 display: 'flex',
@@ -2850,7 +3367,7 @@ export default function AccountDashboardPage() {
                 }}
               >
                 <div>
-                  <strong style={{ fontSize: '16px', fontWeight: 900, color: '#0F172A' }}>
+                  <strong style={{ fontSize: '16px', fontWeight: 900, color: 'var(--sx-ink)' }}>
                     {boostDurationDays}-Day Neighbourhood &amp; Map Spotlight Boost
                   </strong>
                   <div style={{ fontSize: '13px', color: '#047857', fontWeight: 700, marginTop: '3px' }}>
@@ -2918,8 +3435,8 @@ export default function AccountDashboardPage() {
           ) : (
             <div
               style={{
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #6EE7B7',
+                backgroundColor: 'var(--sx-surface)',
+                border: '1px solid var(--sx-success)',
                 borderRadius: '14px',
                 padding: '18px 20px',
                 display: 'flex',
@@ -2928,10 +3445,10 @@ export default function AccountDashboardPage() {
               }}
             >
               <div>
-                <strong style={{ fontSize: '16px', fontWeight: 900, color: '#0F172A', display: 'block' }}>
+                <strong style={{ fontSize: '16px', fontWeight: 900, color: 'var(--sx-ink)', display: 'block' }}>
                   Every 3rd friend unlocks 3 Free 5-Day Ad Boosts!
                 </strong>
-                <p style={{ margin: '6px 0 0', fontSize: '13.5px', color: '#334155', lineHeight: 1.5 }}>
+                <p style={{ margin: '6px 0 0', fontSize: '13.5px', color: 'var(--sx-ink-secondary)', lineHeight: 1.5 }}>
                   Paid boosting is currently <strong>100% free via community referrals</strong> (₹0
                   fees). Share your personal invite link below — with every 3rd friend who verifies their phone on
                   Sell-Ox, 3 free 5-day spotlight boosts unlock automatically on your account!
@@ -2947,11 +3464,11 @@ export default function AccountDashboardPage() {
                   gap: '10px',
                   padding: '10px 12px',
                   borderRadius: '10px',
-                  backgroundColor: '#F8FAFC',
-                  border: '1px solid #CBD5E1',
+                  backgroundColor: 'var(--sx-surface-subtle)',
+                  border: '1px solid var(--sx-border)',
                 }}
               >
-                <div style={{ fontSize: '13px', color: '#0F172A', wordBreak: 'break-all' }}>
+                <div style={{ fontSize: '13px', color: 'var(--sx-ink)', wordBreak: 'break-all' }}>
                   <strong>{referralCode}</strong> · {referralShareUrl}
                 </div>
 
@@ -3002,8 +3519,8 @@ export default function AccountDashboardPage() {
       <section
         aria-labelledby="inventory-heading"
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '16px',
           padding: '22px 24px',
         }}
@@ -3018,7 +3535,7 @@ export default function AccountDashboardPage() {
             marginBottom: '16px',
           }}
         >
-          <h2 id="inventory-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800 }}>
+          <h2 id="inventory-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
             My Listings Inventory
           </h2>
 
@@ -3033,9 +3550,9 @@ export default function AccountDashboardPage() {
                   style={{
                     padding: '7px 13px',
                     borderRadius: '8px',
-                    border: active ? '1px solid #7459D9' : '1px solid #CBD5E1',
-                    backgroundColor: active ? '#7459D9' : '#F8FAFC',
-                    color: active ? '#FFFFFF' : '#334155',
+                    border: active ? '1px solid var(--sx-brand)' : '1px solid var(--sx-border)',
+                    backgroundColor: active ? 'var(--sx-brand)' : 'var(--sx-surface-subtle)',
+                    color: active ? '#FFFFFF' : 'var(--sx-ink-secondary)',
                     fontSize: '12.5px',
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -3049,7 +3566,7 @@ export default function AccountDashboardPage() {
         </div>
 
         {loadingListings ? (
-          <div style={{ padding: '28px', textAlign: 'center', color: '#475569' }}>
+          <div style={{ padding: '28px', textAlign: 'center', color: 'var(--sx-ink-secondary)' }}>
             Loading {inventoryTab.toLowerCase()} listings…
           </div>
         ) : listings.length === 0 ? (
@@ -3057,9 +3574,9 @@ export default function AccountDashboardPage() {
             style={{
               padding: '28px',
               textAlign: 'center',
-              backgroundColor: '#F8FAFC',
+              backgroundColor: 'var(--sx-surface-subtle)',
               borderRadius: '12px',
-              color: '#475569',
+              color: 'var(--sx-ink-secondary)',
               fontSize: '14px',
             }}
           >
@@ -3070,11 +3587,19 @@ export default function AccountDashboardPage() {
             {listings.map((item) => {
               const theme = MODE_THEMES[item.modeKey] ?? MODE_THEMES.all;
               const isBusy = busyListingId === item.id;
+              const expiryDays = daysUntilExpiry(item.expiresAt);
+              const showExpiryWarning =
+                (item.status === 'ACTIVE' || item.status === 'RESERVED') &&
+                expiryDays !== null &&
+                expiryDays >= 0 &&
+                expiryDays <= 7;
+
               return (
                 <article
                   key={item.id}
                   style={{
-                    border: '1px solid #CBD5E1',
+                    border: '1px solid var(--sx-border)',
+                    backgroundColor: 'var(--sx-surface)',
                     borderRadius: '12px',
                     padding: '16px',
                     display: 'flex',
@@ -3084,67 +3609,108 @@ export default function AccountDashboardPage() {
                     gap: '14px',
                   }}
                 >
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', flex: 1, minWidth: '250px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <span
-                        style={{
-                          padding: '2px 9px',
-                          borderRadius: '999px',
-                          fontSize: '11.5px',
-                          fontWeight: 700,
-                          backgroundColor: theme.softBg,
-                          color: theme.accent,
-                          border: `1px solid ${theme.border}`,
-                        }}
-                      >
-                        {theme.label}
-                      </span>
-                      <code style={{ fontSize: '12px', color: '#475569' }}>{item.publicCode}</code>
-                      {item.isPromoted && (
-                        <span
-                          style={{
-                            padding: '2px 8px',
-                            borderRadius: '999px',
-                            backgroundColor: '#FEF3C7',
-                            color: '#92400E',
-                            fontSize: '11px',
-                            fontWeight: 800,
-                          }}
-                        >
-                          BOOSTED ({item.boostPlan ?? 'ACTIVE'})
-                        </span>
-                      )}
-                    </div>
-
-                    <Link
-                      href={`/listing/${item.id}`}
-                      style={{
-                        fontSize: '16px',
-                        fontWeight: 800,
-                        color: '#0F172A',
-                        textDecoration: 'none',
-                      }}
-                    >
-                      {item.title}
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '14px', flex: 1, minWidth: '270px' }}>
+                    <Link href={`/listing/${item.id}`} style={{ textDecoration: 'none', flexShrink: 0 }}>
+                      <InventoryListingThumbnail item={item} modeLabel={theme.label} />
                     </Link>
 
-                    <div style={{ fontSize: '13.5px', color: '#334155' }}>
-                      <strong>{item.price.formatted}</strong> · {item.localityName}, {item.district}
-                    </div>
-
-                    {item.sellerStats && (
-                      <div style={{ fontSize: '12px', color: '#64748B' }}>
-                        Views: <strong>{item.sellerStats.views}</strong> · Saves:{' '}
-                        <strong>{item.sellerStats.saves}</strong> · Chats:{' '}
-                        <strong>{item.sellerStats.chats}</strong> · Pending Offers:{' '}
-                        <strong>{item.sellerStats.pendingOffers}</strong>
-                        {item.sellerStats.priceHint && ` · ${item.sellerStats.priceHint}`}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', flex: 1, minWidth: '180px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <span
+                          style={{
+                            padding: '2px 9px',
+                            borderRadius: '999px',
+                            fontSize: '11.5px',
+                            fontWeight: 700,
+                            backgroundColor: theme.softBg,
+                            color: theme.accent,
+                            border: `1px solid ${theme.border}`,
+                          }}
+                        >
+                          {theme.label}
+                        </span>
+                        <code style={{ fontSize: '12px', color: 'var(--sx-ink-secondary)' }}>
+                          {item.publicCode}
+                        </code>
+                        {item.isPromoted && (
+                          <span
+                            style={{
+                              padding: '2px 8px',
+                              borderRadius: '999px',
+                              backgroundColor: 'rgba(245, 158, 11, 0.16)',
+                              color: 'var(--sx-warning)',
+                              fontSize: '11px',
+                              fontWeight: 800,
+                            }}
+                          >
+                            BOOSTED ({item.boostPlan ?? 'ACTIVE'})
+                          </span>
+                        )}
+                        {showExpiryWarning && (
+                          <span
+                            style={{
+                              padding: '2px 8px',
+                              borderRadius: '999px',
+                              backgroundColor: 'rgba(217, 119, 6, 0.16)',
+                              border: '1px solid var(--sx-warning)',
+                              color: 'var(--sx-warning)',
+                              fontSize: '11px',
+                              fontWeight: 800,
+                            }}
+                          >
+                            Expires in {expiryDays} {expiryDays === 1 ? 'day' : 'days'}
+                          </span>
+                        )}
                       </div>
-                    )}
+
+                      <Link
+                        href={`/listing/${item.id}`}
+                        style={{
+                          fontSize: '16px',
+                          fontWeight: 800,
+                          color: 'var(--sx-ink)',
+                          textDecoration: 'none',
+                        }}
+                      >
+                        {item.title}
+                      </Link>
+
+                      <div style={{ fontSize: '13.5px', color: 'var(--sx-ink-secondary)' }}>
+                        <strong>{item.price.formatted}</strong> · {item.localityName}, {item.district}
+                      </div>
+
+                      {item.sellerStats && (
+                        <div style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
+                          Views: <strong>{item.sellerStats.views}</strong> · Saves:{' '}
+                          <strong>{item.sellerStats.saves}</strong> · Chats:{' '}
+                          <strong>{item.sellerStats.chats}</strong> · Pending Offers:{' '}
+                          <strong>{item.sellerStats.pendingOffers}</strong>
+                          {item.sellerStats.priceHint && ` · ${item.sellerStats.priceHint}`}
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   {/* 1-Click Lifecycle & Boost Actions */}
                   <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    {item.status !== 'SOLD' && (
+                      <Link
+                        href={`/sell?edit=${encodeURIComponent(item.id)}`}
+                        style={{
+                          padding: '8px 13px',
+                          borderRadius: '8px',
+                          border: '1px solid var(--sx-border)',
+                          backgroundColor: 'var(--sx-surface-subtle)',
+                          color: 'var(--sx-ink)',
+                          fontSize: '12.5px',
+                          fontWeight: 700,
+                          textDecoration: 'none',
+                        }}
+                      >
+                        Edit
+                      </Link>
+                    )}
+
                     {item.status === 'DRAFT' && (
                       <button
                         type="button"
@@ -3154,7 +3720,7 @@ export default function AccountDashboardPage() {
                           padding: '8px 13px',
                           borderRadius: '8px',
                           border: 'none',
-                          backgroundColor: '#7459D9',
+                          backgroundColor: 'var(--sx-brand)',
                           color: '#FFFFFF',
                           fontSize: '12.5px',
                           fontWeight: 700,
@@ -3179,10 +3745,12 @@ export default function AccountDashboardPage() {
                             padding: '8px 13px',
                             borderRadius: '8px',
                             border: paidBoostsEnabled
-                              ? '1px solid #F59E0B'
-                              : '1px solid #10B981',
-                            backgroundColor: paidBoostsEnabled ? '#FFFBEB' : '#ECFDF5',
-                            color: paidBoostsEnabled ? '#92400E' : '#065F46',
+                              ? '1px solid var(--sx-warning)'
+                              : '1px solid var(--sx-success)',
+                            backgroundColor: paidBoostsEnabled
+                              ? 'rgba(245, 158, 11, 0.14)'
+                              : 'rgba(16, 185, 129, 0.14)',
+                            color: paidBoostsEnabled ? 'var(--sx-warning)' : 'var(--sx-success)',
                             fontSize: '12.5px',
                             fontWeight: 800,
                             cursor: isBusy ? 'not-allowed' : 'pointer',
@@ -3193,13 +3761,30 @@ export default function AccountDashboardPage() {
                         <button
                           type="button"
                           disabled={isBusy}
+                          onClick={() => void handleReserveOrRelease(item)}
+                          style={{
+                            padding: '8px 13px',
+                            borderRadius: '8px',
+                            border: '1px solid var(--sx-warning)',
+                            backgroundColor: 'rgba(245, 158, 11, 0.12)',
+                            color: 'var(--sx-warning)',
+                            fontSize: '12.5px',
+                            fontWeight: 700,
+                            cursor: isBusy ? 'not-allowed' : 'pointer',
+                          }}
+                        >
+                          Reserve
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
                           onClick={() => void handleListingLifecycle(item, 'pause')}
                           style={{
                             padding: '8px 13px',
                             borderRadius: '8px',
-                            border: '1px solid #CBD5E1',
-                            backgroundColor: '#F8FAFC',
-                            color: '#334155',
+                            border: '1px solid var(--sx-border)',
+                            backgroundColor: 'var(--sx-surface-subtle)',
+                            color: 'var(--sx-ink-secondary)',
                             fontSize: '12.5px',
                             fontWeight: 700,
                             cursor: isBusy ? 'not-allowed' : 'pointer',
@@ -3214,9 +3799,9 @@ export default function AccountDashboardPage() {
                           style={{
                             padding: '8px 13px',
                             borderRadius: '8px',
-                            border: '1px solid #C4B5FD',
-                            backgroundColor: '#F3EFFF',
-                            color: '#5B3FC0',
+                            border: '1px solid var(--sx-brand-border)',
+                            backgroundColor: 'var(--sx-brand-soft)',
+                            color: 'var(--sx-brand)',
                             fontSize: '12.5px',
                             fontWeight: 700,
                             cursor: isBusy ? 'not-allowed' : 'pointer',
@@ -3225,6 +3810,26 @@ export default function AccountDashboardPage() {
                           Renew
                         </button>
                       </>
+                    )}
+
+                    {item.status === 'RESERVED' && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void handleReserveOrRelease(item)}
+                        style={{
+                          padding: '8px 13px',
+                          borderRadius: '8px',
+                          border: '1px solid var(--sx-brand-border)',
+                          backgroundColor: 'var(--sx-brand-soft)',
+                          color: 'var(--sx-brand)',
+                          fontSize: '12.5px',
+                          fontWeight: 700,
+                          cursor: isBusy ? 'not-allowed' : 'pointer',
+                        }}
+                      >
+                        Release Hold
+                      </button>
                     )}
 
                     {(item.status === 'PAUSED' || item.status === 'EXPIRED') && (
@@ -3236,7 +3841,7 @@ export default function AccountDashboardPage() {
                           padding: '8px 13px',
                           borderRadius: '8px',
                           border: 'none',
-                          backgroundColor: '#7459D9',
+                          backgroundColor: 'var(--sx-brand)',
                           color: '#FFFFFF',
                           fontSize: '12.5px',
                           fontWeight: 700,
@@ -3247,17 +3852,25 @@ export default function AccountDashboardPage() {
                       </button>
                     )}
 
-                    {(item.status === 'ACTIVE' || item.status === 'PAUSED') && (
+                    {(item.status === 'ACTIVE' ||
+                      item.status === 'RESERVED' ||
+                      item.status === 'PAUSED') && (
                       <button
                         type="button"
                         disabled={isBusy}
-                        onClick={() => void handleListingLifecycle(item, 'mark-sold')}
+                        onClick={() => {
+                          setMarkSoldTarget(item);
+                          setMarkSoldChannel('SELLOX_CHAT');
+                          setMarkSoldPriceInput(
+                            item.price.amountInr > 0 ? String(item.price.amountInr) : '',
+                          );
+                        }}
                         style={{
                           padding: '8px 13px',
                           borderRadius: '8px',
-                          border: '1px solid #10B981',
-                          backgroundColor: '#ECFDF5',
-                          color: '#065F46',
+                          border: '1px solid var(--sx-success)',
+                          backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                          color: 'var(--sx-success)',
                           fontSize: '12.5px',
                           fontWeight: 700,
                           cursor: isBusy ? 'not-allowed' : 'pointer',
@@ -3266,6 +3879,42 @@ export default function AccountDashboardPage() {
                         Mark Sold
                       </button>
                     )}
+
+                    <Link
+                      href={`/sell?duplicate=${encodeURIComponent(item.id)}`}
+                      style={{
+                        padding: '8px 13px',
+                        borderRadius: '8px',
+                        border: '1px solid var(--sx-border)',
+                        backgroundColor: 'var(--sx-surface-elevated)',
+                        color: 'var(--sx-ink-secondary)',
+                        fontSize: '12.5px',
+                        fontWeight: 700,
+                        textDecoration: 'none',
+                      }}
+                    >
+                      {item.status === 'SOLD' || item.status === 'EXPIRED'
+                        ? 'Relist'
+                        : 'Duplicate'}
+                    </Link>
+
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => void handleDeleteListing(item)}
+                      style={{
+                        padding: '8px 13px',
+                        borderRadius: '8px',
+                        border: '1px solid var(--sx-danger)',
+                        backgroundColor: 'var(--sx-danger-soft)',
+                        color: 'var(--sx-danger)',
+                        fontSize: '12.5px',
+                        fontWeight: 700,
+                        cursor: isBusy ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      Delete
+                    </button>
                   </div>
                 </article>
               );
@@ -3274,13 +3923,142 @@ export default function AccountDashboardPage() {
         )}
       </section>
 
+      {/* Mark Sold Modal */}
+      {markSoldTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="mark-sold-modal-heading"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 140,
+            backgroundColor: 'rgba(15, 23, 42, 0.65)',
+            backdropFilter: 'blur(3px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+          }}
+        >
+          <div
+            style={{
+              width: 'min(480px, 100%)',
+              backgroundColor: 'var(--sx-surface)',
+              border: '1px solid var(--sx-border)',
+              borderRadius: '16px',
+              padding: '22px 24px',
+              boxShadow: 'var(--sx-shadow-lg)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '16px',
+            }}
+          >
+            <div>
+              <h2
+                id="mark-sold-modal-heading"
+                style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}
+              >
+                Mark Listing as Sold
+              </h2>
+              <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--sx-ink-secondary)' }}>
+                {markSoldTarget.title} ({markSoldTarget.publicCode})
+              </p>
+            </div>
+
+            <form
+              onSubmit={(e) => void handleConfirmMarkSold(e)}
+              style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
+            >
+              <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
+                Where was this deal closed?
+                <select
+                  value={markSoldChannel}
+                  onChange={(e) => setMarkSoldChannel(e.target.value as SoldChannel)}
+                  style={{
+                    padding: '9px 11px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--sx-border)',
+                    backgroundColor: 'var(--sx-surface-subtle)',
+                    color: 'var(--sx-ink)',
+                    fontSize: '14px',
+                  }}
+                >
+                  <option value="SELLOX_CHAT">Sell-Ox Chat / Offer</option>
+                  <option value="EXTERNAL">External / Offline Buyer</option>
+                </select>
+              </label>
+
+              <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
+                Final Sold Price in ₹ (optional)
+                <input
+                  type="number"
+                  min={0}
+                  step={1}
+                  value={markSoldPriceInput}
+                  onChange={(e) => setMarkSoldPriceInput(e.target.value)}
+                  placeholder="e.g. 450000"
+                  style={{
+                    padding: '9px 11px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--sx-border)',
+                    backgroundColor: 'var(--sx-surface-subtle)',
+                    color: 'var(--sx-ink)',
+                    fontSize: '14px',
+                  }}
+                />
+                <span style={{ fontSize: '11.5px', fontWeight: 500, color: 'var(--sx-ink-muted)' }}>
+                  Helps improve neighbourhood fair-price estimates (kept private).
+                </span>
+              </label>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '4px' }}>
+                <button
+                  type="button"
+                  disabled={submittingMarkSold}
+                  onClick={() => setMarkSoldTarget(null)}
+                  style={{
+                    padding: '9px 15px',
+                    borderRadius: '9px',
+                    border: '1px solid var(--sx-border)',
+                    backgroundColor: 'var(--sx-surface-subtle)',
+                    color: 'var(--sx-ink)',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingMarkSold}
+                  style={{
+                    padding: '9px 16px',
+                    borderRadius: '9px',
+                    border: 'none',
+                    backgroundColor: 'var(--sx-success)',
+                    color: '#FFFFFF',
+                    fontSize: '13px',
+                    fontWeight: 800,
+                    cursor: submittingMarkSold ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  {submittingMarkSold ? 'Saving…' : 'Confirm Sold'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Moderation & Appeals */}
       <section
         aria-labelledby="moderation-appeals-heading"
         data-testid="moderation-appeals-card"
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '16px',
           padding: '22px 24px',
           display: 'flex',
@@ -3300,11 +4078,11 @@ export default function AccountDashboardPage() {
           <div>
             <h2
               id="moderation-appeals-heading"
-              style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: '#0F172A' }}
+              style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}
             >
               Moderation &amp; Appeals
             </h2>
-            <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#475569' }}>
+            <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--sx-ink-secondary)' }}>
               Track listings under safety review or removed, and follow the status of your submitted appeals.
             </p>
           </div>
@@ -3313,7 +4091,7 @@ export default function AccountDashboardPage() {
             style={{
               fontSize: '12.5px',
               fontWeight: 700,
-              color: '#5B3FC0',
+              color: 'var(--sx-brand)',
               textDecoration: 'underline',
             }}
           >
@@ -3327,12 +4105,18 @@ export default function AccountDashboardPage() {
             style={{
               padding: '11px 14px',
               borderRadius: '10px',
-              backgroundColor: appealFeedback.type === 'error' ? '#FEF2F2' : '#ECFDF5',
+              backgroundColor:
+                appealFeedback.type === 'error'
+                  ? 'var(--sx-danger-soft)'
+                  : 'rgba(16, 185, 129, 0.12)',
               border:
                 appealFeedback.type === 'error'
-                  ? '1px solid #FCA5A5'
-                  : '1px solid #6EE7B7',
-              color: appealFeedback.type === 'error' ? '#991B1B' : '#065F46',
+                  ? '1px solid var(--sx-danger)'
+                  : '1px solid var(--sx-success)',
+              color:
+                appealFeedback.type === 'error'
+                  ? 'var(--sx-danger)'
+                  : 'var(--sx-success)',
               fontSize: '13px',
               fontWeight: 700,
             }}
@@ -3342,7 +4126,7 @@ export default function AccountDashboardPage() {
         ) : null}
 
         {loadingAppeals ? (
-          <div style={{ padding: '18px', textAlign: 'center', color: '#475569', fontSize: '13.5px' }}>
+          <div style={{ padding: '18px', textAlign: 'center', color: 'var(--sx-ink-secondary)', fontSize: '13.5px' }}>
             Loading moderation notices and appeals…
           </div>
         ) : flaggedListings.length === 0 && appeals.length === 0 ? (
@@ -3350,10 +4134,10 @@ export default function AccountDashboardPage() {
             style={{
               padding: '20px',
               textAlign: 'center',
-              backgroundColor: '#F8FAFC',
+              backgroundColor: 'var(--sx-surface-subtle)',
               borderRadius: '12px',
-              border: '1px solid #E2E8F0',
-              color: '#475569',
+              border: '1px solid var(--sx-border-subtle)',
+              color: 'var(--sx-ink-secondary)',
               fontSize: '13.5px',
             }}
           >
@@ -3364,29 +4148,30 @@ export default function AccountDashboardPage() {
             {/* Flagged Listings (PENDING_REVIEW / REMOVED / REJECTED) */}
             {flaggedListings.length > 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <h3 style={{ margin: 0, fontSize: '14.5px', fontWeight: 800, color: '#334155' }}>
+                <h3 style={{ margin: 0, fontSize: '14.5px', fontWeight: 800, color: 'var(--sx-ink-secondary)' }}>
                   Listings Under Review or Removed ({flaggedListings.length})
                 </h3>
                 {flaggedListings.map((item) => {
                   const isPending = item.status === 'PENDING_REVIEW';
-                  const badgeBg = isPending ? '#FFFBEB' : '#FEF2F2';
-                  const badgeBorder = isPending ? '#FCD34D' : '#FCA5A5';
-                  const badgeColor = isPending ? '#92400E' : '#991B1B';
+                  const badgeBg = isPending ? 'rgba(245, 158, 11, 0.16)' : 'var(--sx-danger-soft)';
+                  const badgeBorder = isPending ? 'var(--sx-warning)' : 'var(--sx-danger)';
+                  const badgeColor = isPending ? 'var(--sx-warning)' : 'var(--sx-danger)';
                   const isFormOpen = openAppealListingId === item.id;
                   const existingAppeal = appeals.find((a) => a.targetId === item.id);
                   const isSubmitting = submittingAppealId === item.id;
+                  const flaggedTheme = MODE_THEMES[item.modeKey] ?? MODE_THEMES.all;
 
                   return (
                     <article
                       key={item.id}
                       style={{
-                        border: '1px solid #CBD5E1',
+                        border: '1px solid var(--sx-border)',
                         borderRadius: '12px',
                         padding: '14px 16px',
                         display: 'flex',
                         flexDirection: 'column',
                         gap: '10px',
-                        backgroundColor: '#FFFFFF',
+                        backgroundColor: 'var(--sx-surface)',
                       }}
                     >
                       <div
@@ -3398,31 +4183,34 @@ export default function AccountDashboardPage() {
                           gap: '10px',
                         }}
                       >
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                            <span
-                              style={{
-                                padding: '2px 9px',
-                                borderRadius: '999px',
-                                fontSize: '11.5px',
-                                fontWeight: 800,
-                                backgroundColor: badgeBg,
-                                color: badgeColor,
-                                border: `1px solid ${badgeBorder}`,
-                              }}
-                            >
-                              {item.status.replace('_', ' ')}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: '240px' }}>
+                          <InventoryListingThumbnail item={item} modeLabel={flaggedTheme.label} />
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                              <span
+                                style={{
+                                  padding: '2px 9px',
+                                  borderRadius: '999px',
+                                  fontSize: '11.5px',
+                                  fontWeight: 800,
+                                  backgroundColor: badgeBg,
+                                  color: badgeColor,
+                                  border: `1px solid ${badgeBorder}`,
+                                }}
+                              >
+                                {item.status.replace('_', ' ')}
+                              </span>
+                              <code style={{ fontSize: '12px', color: 'var(--sx-ink-secondary)' }}>
+                                {item.publicCode}
+                              </code>
+                            </div>
+                            <strong style={{ fontSize: '15px', color: 'var(--sx-ink)' }}>
+                              {item.title}
+                            </strong>
+                            <span style={{ fontSize: '12.5px', color: 'var(--sx-ink-muted)' }}>
+                              {item.price.formatted} · {item.localityName}, {item.district}
                             </span>
-                            <code style={{ fontSize: '12px', color: '#475569' }}>
-                              {item.publicCode}
-                            </code>
                           </div>
-                          <strong style={{ fontSize: '15px', color: '#0F172A' }}>
-                            {item.title}
-                          </strong>
-                          <span style={{ fontSize: '12.5px', color: '#64748B' }}>
-                            {item.price.formatted} · {item.localityName}, {item.district}
-                          </span>
                         </div>
 
                         {existingAppeal ? (
@@ -3430,9 +4218,9 @@ export default function AccountDashboardPage() {
                             style={{
                               padding: '5px 10px',
                               borderRadius: '8px',
-                              backgroundColor: '#EEF2FF',
-                              border: '1px solid #A5B4FC',
-                              color: '#3730A3',
+                              backgroundColor: 'var(--sx-brand-soft)',
+                              border: '1px solid var(--sx-brand-border)',
+                              color: 'var(--sx-brand)',
                               fontSize: '12px',
                               fontWeight: 700,
                             }}
@@ -3450,9 +4238,9 @@ export default function AccountDashboardPage() {
                               style={{
                                 padding: '7px 13px',
                                 borderRadius: '8px',
-                                border: '1px solid #7459D9',
-                                backgroundColor: isFormOpen ? '#F3EFFF' : '#7459D9',
-                                color: isFormOpen ? '#5B3FC0' : '#FFFFFF',
+                                border: '1px solid var(--sx-brand)',
+                                backgroundColor: isFormOpen ? 'var(--sx-brand-soft)' : 'var(--sx-brand)',
+                                color: isFormOpen ? 'var(--sx-brand)' : '#FFFFFF',
                                 fontSize: '12.5px',
                                 fontWeight: 700,
                                 cursor: 'pointer',
@@ -3470,8 +4258,8 @@ export default function AccountDashboardPage() {
                           style={{
                             padding: '12px 14px',
                             borderRadius: '10px',
-                            backgroundColor: '#F8FAFC',
-                            border: '1px solid #E2E8F0',
+                            backgroundColor: 'var(--sx-surface-subtle)',
+                            border: '1px solid var(--sx-border-subtle)',
                             display: 'flex',
                             flexDirection: 'column',
                             gap: '10px',
@@ -3481,7 +4269,7 @@ export default function AccountDashboardPage() {
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                               <label
                                 htmlFor={`appeal-action-id-${item.id}`}
-                                style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155' }}
+                                style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--sx-ink-secondary)' }}
                               >
                                 Moderation Action ID (from your moderation notice)
                               </label>
@@ -3499,16 +4287,17 @@ export default function AccountDashboardPage() {
                                 style={{
                                   padding: '8px 10px',
                                   borderRadius: '8px',
-                                  border: '1px solid #CBD5E1',
+                                  border: '1px solid var(--sx-border)',
                                   fontSize: '13px',
-                                  backgroundColor: '#FFFFFF',
+                                  backgroundColor: 'var(--sx-surface)',
+                                  color: 'var(--sx-ink)',
                                 }}
                               />
-                              <div style={{ fontSize: '12px', color: '#64748B' }}>
+                              <div style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
                                 Don&apos;t have a Moderation Action ID?{' '}
                                 <a
                                   href={`mailto:grievance@onwaymarket.in?subject=${encodeURIComponent(`Moderation Appeal for Listing ${item.publicCode}`)}`}
-                                  style={{ color: '#5B3FC0', fontWeight: 700, textDecoration: 'underline' }}
+                                  style={{ color: 'var(--sx-brand)', fontWeight: 700, textDecoration: 'underline' }}
                                 >
                                   Contact Grievance Support →
                                 </a>
@@ -3519,7 +4308,7 @@ export default function AccountDashboardPage() {
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
                             <label
                               htmlFor={`appeal-reason-${item.id}`}
-                              style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155' }}
+                              style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--sx-ink-secondary)' }}
                             >
                               Why should this decision be overturned?
                             </label>
@@ -3539,9 +4328,10 @@ export default function AccountDashboardPage() {
                               style={{
                                 padding: '8px 10px',
                                 borderRadius: '8px',
-                                border: '1px solid #CBD5E1',
+                                border: '1px solid var(--sx-border)',
                                 fontSize: '13px',
-                                backgroundColor: '#FFFFFF',
+                                backgroundColor: 'var(--sx-surface)',
+                                color: 'var(--sx-ink)',
                                 resize: 'vertical',
                               }}
                             />
@@ -3555,7 +4345,7 @@ export default function AccountDashboardPage() {
                                 padding: '8px 15px',
                                 borderRadius: '8px',
                                 border: 'none',
-                                backgroundColor: '#7459D9',
+                                backgroundColor: 'var(--sx-brand)',
                                 color: '#FFFFFF',
                                 fontSize: '12.5px',
                                 fontWeight: 800,
@@ -3576,7 +4366,7 @@ export default function AccountDashboardPage() {
             {/* Submitted Appeals History */}
             {appeals.length > 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <h3 style={{ margin: 0, fontSize: '14.5px', fontWeight: 800, color: '#334155' }}>
+                <h3 style={{ margin: 0, fontSize: '14.5px', fontWeight: 800, color: 'var(--sx-ink-secondary)' }}>
                   Submitted Appeals ({appeals.length})
                 </h3>
                 {appeals.map((appeal) => {
@@ -3584,23 +4374,23 @@ export default function AccountDashboardPage() {
                     ModerationAppealDto['status'],
                     { bg: string; border: string; color: string }
                   > = {
-                    SUBMITTED: { bg: '#EEF2FF', border: '#A5B4FC', color: '#3730A3' },
-                    IN_REVIEW: { bg: '#FFFBEB', border: '#FCD34D', color: '#92400E' },
-                    UPHELD: { bg: '#FEF2F2', border: '#FCA5A5', color: '#991B1B' },
-                    OVERTURNED: { bg: '#ECFDF5', border: '#6EE7B7', color: '#065F46' },
+                    SUBMITTED: { bg: 'var(--sx-brand-soft)', border: 'var(--sx-brand-border)', color: 'var(--sx-brand)' },
+                    IN_REVIEW: { bg: 'rgba(245, 158, 11, 0.16)', border: 'var(--sx-warning)', color: 'var(--sx-warning)' },
+                    UPHELD: { bg: 'var(--sx-danger-soft)', border: 'var(--sx-danger)', color: 'var(--sx-danger)' },
+                    OVERTURNED: { bg: 'rgba(16, 185, 129, 0.14)', border: 'var(--sx-success)', color: 'var(--sx-success)' },
                   };
                   const st = statusStyles[appeal.status] ?? statusStyles.SUBMITTED;
                   return (
                     <article
                       key={appeal.id}
                       style={{
-                        border: '1px solid #CBD5E1',
+                        border: '1px solid var(--sx-border)',
                         borderRadius: '12px',
                         padding: '14px 16px',
                         display: 'flex',
                         flexDirection: 'column',
                         gap: '8px',
-                        backgroundColor: '#FFFFFF',
+                        backgroundColor: 'var(--sx-surface)',
                       }}
                     >
                       <div
@@ -3627,18 +4417,18 @@ export default function AccountDashboardPage() {
                             {appeal.status.replace('_', ' ')}
                           </span>
                           {appeal.actionType ? (
-                            <span style={{ fontSize: '12px', fontWeight: 700, color: '#475569' }}>
+                            <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--sx-ink-secondary)' }}>
                               {appeal.actionType.replace('_', ' ')}
                             </span>
                           ) : null}
                           {appeal.targetType ? (
-                            <code style={{ fontSize: '11.5px', color: '#64748B' }}>
+                            <code style={{ fontSize: '11.5px', color: 'var(--sx-ink-muted)' }}>
                               {appeal.targetType}
                             </code>
                           ) : null}
                         </div>
 
-                        <span style={{ fontSize: '12px', color: '#64748B' }}>
+                        <span style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
                           Submitted {new Date(appeal.createdAt).toLocaleDateString('en-IN')}
                           {appeal.decidedAt
                             ? ` · Decided ${new Date(appeal.decidedAt).toLocaleDateString('en-IN')}`
@@ -3646,7 +4436,7 @@ export default function AccountDashboardPage() {
                         </span>
                       </div>
 
-                      <div style={{ fontSize: '13.5px', color: '#0F172A', lineHeight: 1.5 }}>
+                      <div style={{ fontSize: '13.5px', color: 'var(--sx-ink)', lineHeight: 1.5 }}>
                         <strong>Reason:</strong> {appeal.reasonText}
                       </div>
 
@@ -3655,10 +4445,10 @@ export default function AccountDashboardPage() {
                           style={{
                             padding: '9px 12px',
                             borderRadius: '8px',
-                            backgroundColor: '#F8FAFC',
-                            border: '1px solid #E2E8F0',
+                            backgroundColor: 'var(--sx-surface-subtle)',
+                            border: '1px solid var(--sx-border-subtle)',
                             fontSize: '13px',
-                            color: '#334155',
+                            color: 'var(--sx-ink-secondary)',
                           }}
                         >
                           <strong>Reviewer Note:</strong> {appeal.decisionNote}

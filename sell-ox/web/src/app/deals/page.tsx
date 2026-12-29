@@ -1,20 +1,35 @@
 'use client';
 
-import type {
-  ConversationDetailDto,
-  ConversationRoleFilter,
-  DealReviewDto,
-  DealReviewTag,
-  DealStage,
-  ListingDetailDto,
-  MarkConversationReadResponse,
-  MessageDto,
-  OfferActionResponse,
-  OfferSummaryDto,
-  ReviewRatingStars,
-  SafeMeetSpotDto,
-  SafeMeetSpotsResponse,
-  VisitDto,
+import {
+  RT_CLIENT_EVENTS,
+  RT_NAMESPACE,
+  RT_SERVER_EVENTS,
+  type ArchiveConversationResponse,
+  type BlockActionResponse,
+  type CompleteUploadResponse,
+  type ConversationDetailDto,
+  type ConversationRoleFilter,
+  type DealReviewDto,
+  type DealReviewTag,
+  type DealStage,
+  type ListingDetailDto,
+  type ListingStatusChangeResponse,
+  type MarkConversationReadResponse,
+  type MessageDto,
+  type OfferActionResponse,
+  type OfferSummaryDto,
+  type PresignUploadResponse,
+  type ReportReason,
+  type ReviewRatingStars,
+  type RtConversationUpdatedPayload,
+  type RtMessageNewPayload,
+  type RtMessageReadPayload,
+  type RtOfferUpdatedPayload,
+  type RtTypingPayload,
+  type RtVisitUpdatedPayload,
+  type SafeMeetSpotDto,
+  type SafeMeetSpotsResponse,
+  type VisitDto,
 } from '@sellox/contracts';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -25,14 +40,17 @@ import {
   useMemo,
   useRef,
   useState,
+  type ChangeEvent,
   type FormEvent,
 } from 'react';
+import { io, type Socket } from 'socket.io-client';
 import {
   ConsumerApiError,
   MODE_THEMES,
   apiFetch,
   formatInr,
   readWebSession,
+  resolveConsumerApiBaseUrl,
   subscribeWebSession,
   type WebAuthSession,
 } from '../../lib/consumerApi';
@@ -62,6 +80,32 @@ const REVIEW_TAG_OPTIONS: ReadonlyArray<{
   { tag: 'POLITE', label: '🙏 Polite' },
 ];
 
+const BUYER_QUICK_REPLIES: readonly string[] = [
+  'Is this still available?',
+  "What's your best price?",
+  'Can I visit today?',
+  'Share more photos',
+];
+
+const SELLER_QUICK_REPLIES: readonly string[] = [
+  'Yes, available!',
+  'Open to reasonable offers',
+  'Available for visit today',
+  'Sharing details',
+];
+
+const REPORT_REASON_OPTIONS: ReadonlyArray<{
+  readonly value: ReportReason;
+  readonly label: string;
+}> = [
+  { value: 'SCAM', label: 'Scam or advance payment fraud' },
+  { value: 'OFFENSIVE', label: 'Harassment or abusive language' },
+  { value: 'MISLEADING', label: 'Misleading / fake details' },
+  { value: 'PROHIBITED_ITEM', label: 'Prohibited item' },
+  { value: 'ALREADY_SOLD', label: 'Item already sold / ghosting' },
+  { value: 'OTHER', label: 'Other safety concern' },
+];
+
 function formatStageLabel(stage: DealStage): string {
   switch (stage) {
     case 'ENQUIRY':
@@ -86,17 +130,41 @@ function getStageBadgeColors(stage: DealStage): {
 } {
   switch (stage) {
     case 'ENQUIRY':
-      return { bg: '#EFF6FF', fg: '#1E40AF', border: '#93C5FD' };
+      return {
+        bg: 'rgba(59, 130, 246, 0.14)',
+        fg: '#2563EB',
+        border: 'rgba(59, 130, 246, 0.45)',
+      };
     case 'NEGOTIATING':
-      return { bg: '#EEF2FF', fg: '#4338CA', border: '#A5B4FC' };
+      return {
+        bg: 'var(--sx-brand-soft)',
+        fg: 'var(--sx-brand)',
+        border: 'var(--sx-brand-border)',
+      };
     case 'VISIT_SCHEDULED':
-      return { bg: '#FFFBEB', fg: '#92400E', border: '#FCD34D' };
+      return {
+        bg: 'rgba(217, 119, 6, 0.15)',
+        fg: 'var(--sx-warning)',
+        border: 'rgba(217, 119, 6, 0.45)',
+      };
     case 'AGREED':
-      return { bg: '#ECFDF5', fg: '#065F46', border: '#6EE7B7' };
+      return {
+        bg: 'rgba(5, 150, 105, 0.15)',
+        fg: 'var(--sx-success)',
+        border: 'rgba(5, 150, 105, 0.45)',
+      };
     case 'COMPLETED':
-      return { bg: '#DCFCE7', fg: '#166534', border: '#4ADE80' };
+      return {
+        bg: 'rgba(22, 163, 74, 0.18)',
+        fg: 'var(--sx-success)',
+        border: 'rgba(22, 163, 74, 0.5)',
+      };
     case 'CANCELLED':
-      return { bg: '#FEF2F2', fg: '#991B1B', border: '#FCA5A5' };
+      return {
+        bg: 'var(--sx-danger-soft)',
+        fg: 'var(--sx-danger)',
+        border: 'rgba(220, 38, 38, 0.45)',
+      };
   }
 }
 
@@ -111,7 +179,130 @@ function defaultFutureDatetimeLocal(minutesAhead = 120): string {
   return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
 }
 
+function escapeIcsText(value: string): string {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/\r?\n/g, '\\n')
+    .replace(/,/g, '\\,')
+    .replace(/;/g, '\\;');
+}
+
+function formatIcsUtc(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return (
+    `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}` +
+    `T${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}${pad(date.getUTCSeconds())}Z`
+  );
+}
+
+function downloadVisitIcsFile(visit: VisitDto, conv: ConversationDetailDto): void {
+  const start = new Date(visit.scheduledAt);
+  const end = new Date(start.getTime() + 45 * 60 * 1000);
+  const spotLabel = visit.safeMeetSpot
+    ? `${visit.safeMeetSpot.name}, ${visit.safeMeetSpot.address}`
+    : visit.customLocation?.label ?? 'Public SafeMeetSpot';
+
+  const descriptionLines = [
+    `Sell-Ox Verified Inspection Visit`,
+    `Listing: ${conv.listing.title} (${conv.listing.price.formatted || formatInr(conv.listing.price.amountInr)})`,
+    `Counterpart: ${conv.counterpart.displayName}`,
+    `Meetup Spot: ${spotLabel}`,
+    visit.notes ? `Notes: ${visit.notes}` : '',
+    `Safety Reminder: Inspect in person at a public SafeMeetSpot. Never pay advance UPI transfers or scan QR codes to receive money.`,
+  ].filter(Boolean);
+
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Sell-Ox//Deals & SafeMeet//EN',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:sellox-visit-${visit.id}@sellox.in`,
+    `DTSTAMP:${formatIcsUtc(new Date())}`,
+    `DTSTART:${formatIcsUtc(start)}`,
+    `DTEND:${formatIcsUtc(end)}`,
+    `SUMMARY:${escapeIcsText(`Sell-Ox Visit: ${conv.listing.title}`)}`,
+    `LOCATION:${escapeIcsText(spotLabel)}`,
+    `DESCRIPTION:${escapeIcsText(descriptionLines.join('\n'))}`,
+    'STATUS:CONFIRMED',
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n');
+
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `sellox-visit-${visit.id.slice(0, 8)}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function buildSafetyTripSummary(visit: VisitDto, conv: ConversationDetailDto): string {
+  const spotLabel = visit.safeMeetSpot
+    ? `${visit.safeMeetSpot.name} (${visit.safeMeetSpot.address})`
+    : visit.customLocation?.label ?? 'Public Meetup Spot';
+  const when = new Date(visit.scheduledAt).toLocaleString();
+  const priceText = conv.listing.price.formatted || formatInr(conv.listing.price.amountInr);
+  return [
+    `🛡️ Sell-Ox Safety Trip Summary`,
+    `Item: ${conv.listing.title} (${priceText})`,
+    `Meeting With: ${conv.counterpart.displayName}`,
+    `When: ${when}`,
+    `Location: ${spotLabel}`,
+    visit.status === 'CONFIRMED' && visit.exactLocationRevealed && visit.revealedPoint
+      ? `Coordinates: ${visit.revealedPoint.lat.toFixed(5)}, ${visit.revealedPoint.lng.toFixed(5)}`
+      : '',
+    `Shared via Sell-Ox SafeMeet`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+function extractMessageImageUrls(msg: MessageDto): {
+  readonly thumb: string | null;
+  readonly full: string | null;
+} {
+  const media = msg.media as
+    | {
+        readonly variants?: {
+          readonly thumb320?: string | null;
+          readonly card720?: string | null;
+          readonly full1440?: string | null;
+        };
+        readonly urlThumb?: string | null;
+        readonly urlCard?: string | null;
+        readonly urlFull?: string | null;
+        readonly url?: string | null;
+      }
+    | null
+    | undefined;
+  if (!media) return { thumb: null, full: null };
+  const thumb =
+    media.variants?.card720 ??
+    media.variants?.thumb320 ??
+    media.variants?.full1440 ??
+    media.urlCard ??
+    media.urlThumb ??
+    media.urlFull ??
+    media.url ??
+    null;
+  const full =
+    media.variants?.full1440 ??
+    media.variants?.card720 ??
+    media.urlFull ??
+    media.urlCard ??
+    media.url ??
+    thumb;
+  return { thumb, full };
+}
+
 type ActiveSubPanel = 'CHAT' | 'OFFERS' | 'VISITS' | 'REVIEW';
+type SocketConnState = 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
+type InboxArchiveTab = 'OPEN' | 'ARCHIVED';
 
 function DealsContent() {
   const router = useRouter();
@@ -121,11 +312,31 @@ function DealsContent() {
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [sessionChecked, setSessionChecked] = useState<boolean>(false);
 
-  // Left pane: Inbox list
+  // Responsive mobile viewport detection (<= 820px)
+  const [isMobileView, setIsMobileView] = useState<boolean>(false);
+
+  // Left pane: Inbox list & filters
   const [roleTab, setRoleTab] = useState<ConversationRoleFilter>('all');
+  const [archiveTab, setArchiveTab] = useState<InboxArchiveTab>('OPEN');
+  const [localArchivedIds, setLocalArchivedIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   const [conversations, setConversations] = useState<readonly ConversationDetailDto[]>([]);
   const [inboxLoading, setInboxLoading] = useState<boolean>(false);
   const [selectedId, setSelectedId] = useState<string | null>(activeConversationParam);
+
+  // Real-time Socket.IO state
+  const socketRef = useRef<Socket | null>(null);
+  const joinedRoomRef = useRef<string | null>(null);
+  const [socketState, setSocketState] = useState<SocketConnState>('disconnected');
+  const [counterpartTyping, setCounterpartTyping] = useState<boolean>(false);
+  const counterpartTypingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastTypingEmitMsRef = useRef<number>(0);
+  const localTypingStopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [counterpartLastReadAt, setCounterpartLastReadAt] = useState<string | null>(null);
+  const [counterpartLastReadMsgId, setCounterpartLastReadMsgId] = useState<string | null>(
+    null,
+  );
 
   // Right pane: Active conversation workspace
   const [activeConversation, setActiveConversation] =
@@ -144,10 +355,22 @@ function DealsContent() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
-  // Message composer
+  // Message composer & photo upload
   const [messageDraft, setMessageDraft] = useState<string>('');
   const [sendingMessage, setSendingMessage] = useState<boolean>(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState<boolean>(false);
+  const [lightboxImageUrl, setLightboxImageUrl] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const chatScrollRef = useRef<HTMLDivElement | null>(null);
   const lastMarkedReadIdRef = useRef<string | null>(null);
+
+  // Chat header overflow controls & Report / Block modal state
+  const [controlsMenuOpen, setControlsMenuOpen] = useState<boolean>(false);
+  const [controlsBusy, setControlsBusy] = useState<boolean>(false);
+  const [reportModalOpen, setReportModalOpen] = useState<boolean>(false);
+  const [reportReason, setReportReason] = useState<ReportReason>('SCAM');
+  const [reportDetails, setReportDetails] = useState<string>('');
+  const [blockConfirmOpen, setBlockConfirmOpen] = useState<boolean>(false);
 
   // Structured Offer form & inline counter-offer state
   const [offerAmountInput, setOfferAmountInput] = useState<string>('');
@@ -181,6 +404,12 @@ function DealsContent() {
   const [submittedReview, setSubmittedReview] = useState<DealReviewDto | null>(null);
   const [reviewBusy, setReviewBusy] = useState<boolean>(false);
 
+  // Keep refs to latest selectedId & session for socket handlers
+  const selectedIdRef = useRef<string | null>(selectedId);
+  selectedIdRef.current = selectedId;
+  const sessionRef = useRef<WebAuthSession | null>(session);
+  sessionRef.current = session;
+
   useEffect(() => {
     setSession(readWebSession());
     setSessionChecked(true);
@@ -188,6 +417,26 @@ function DealsContent() {
       setSession(readWebSession());
     });
   }, []);
+
+  // Track <= 820px mobile breakpoint
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 820px)');
+    const update = () => setIsMobileView(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+
+  // Close lightbox on Escape key
+  useEffect(() => {
+    if (!lightboxImageUrl) return;
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') setLightboxImageUrl(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [lightboxImageUrl]);
 
   // Sync URL ?c=<conversationId> into state
   useEffect(() => {
@@ -197,13 +446,21 @@ function DealsContent() {
   }, [activeConversationParam, selectedId]);
 
   const selectConversation = useCallback(
-    (id: string) => {
+    (id: string | null) => {
       setSelectedId(id);
       setErrorMessage(null);
       setActionNotice(null);
       setSubmittedReview(null);
       setCounteringOfferId(null);
-      router.replace(`/deals?c=${encodeURIComponent(id)}`, { scroll: false });
+      setCounterpartTyping(false);
+      setControlsMenuOpen(false);
+      setReportModalOpen(false);
+      setBlockConfirmOpen(false);
+      if (id) {
+        router.replace(`/deals?c=${encodeURIComponent(id)}`, { scroll: false });
+      } else {
+        router.replace('/deals', { scroll: false });
+      }
     },
     [router],
   );
@@ -215,10 +472,14 @@ function DealsContent() {
       if (!silent) setInboxLoading(true);
       try {
         const list = await apiFetch<ConversationDetailDto[]>('/v1/conversations', {
-          query: { role: roleTab, limit: 30 },
+          query: {
+            role: roleTab,
+            status: archiveTab,
+            limit: 30,
+          },
         });
         setConversations(list);
-        if (!selectedId && list.length > 0) {
+        if (!selectedIdRef.current && list.length > 0 && !isMobileView) {
           const first = list[0];
           if (first) {
             setSelectedId(first.id);
@@ -232,14 +493,14 @@ function DealsContent() {
         if (!silent) setInboxLoading(false);
       }
     },
-    [session, roleTab, selectedId],
+    [session, roleTab, archiveTab, isMobileView],
   );
 
   useEffect(() => {
     void loadInbox(false);
   }, [loadInbox]);
 
-  // Mark latest message read when viewing a conversation
+  // Mark latest message read when viewing a conversation (REST + Socket fast-path)
   const markLatestMessageRead = useCallback(
     async (convId: string, msgs: readonly MessageDto[], viewerId: string) => {
       if (msgs.length === 0) return;
@@ -255,6 +516,14 @@ function DealsContent() {
       if (!hasIncoming) return;
 
       lastMarkedReadIdRef.current = `${convId}:${newest.id}`;
+
+      if (socketRef.current?.connected) {
+        socketRef.current.emit(RT_CLIENT_EVENTS.READ_ACK, {
+          conversationId: convId,
+          lastReadMessageId: newest.id,
+        });
+      }
+
       try {
         await apiFetch<MarkConversationReadResponse>(
           `/v1/conversations/${convId}/read`,
@@ -296,6 +565,9 @@ function DealsContent() {
         setMessages(chronological);
         setOffers(offerList);
         setVisits(visitList);
+        if (convDetail.counterpartLastReadAt) {
+          setCounterpartLastReadAt(convDetail.counterpartLastReadAt);
+        }
 
         if (convDetail.unreadCount > 0 || !silent) {
           void markLatestMessageRead(convId, chronological, session.user.id);
@@ -311,7 +583,229 @@ function DealsContent() {
     [session, markLatestMessageRead],
   );
 
-  // Initial load + 5-second live auto-refresh while a conversation is open
+  // Scroll chat stream smoothly when messages change
+  useEffect(() => {
+    if (activePanel !== 'CHAT') return;
+    const el = chatScrollRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [messages.length, counterpartTyping, activePanel]);
+
+  // ============================================================================
+  // Real-Time Socket.IO `/rt` Gateway Lifecycle
+  // ============================================================================
+  const accessToken = session?.accessToken ?? null;
+  const currentUserId = session?.user.id ?? null;
+
+  useEffect(() => {
+    if (!accessToken || !currentUserId) {
+      socketRef.current?.disconnect();
+      socketRef.current = null;
+      joinedRoomRef.current = null;
+      setSocketState('disconnected');
+      return;
+    }
+
+    // If socket already exists for this user, rotate token via auth:refresh
+    if (socketRef.current) {
+      socketRef.current.auth = { token: accessToken };
+      if (socketRef.current.connected) {
+        socketRef.current.emit(RT_CLIENT_EVENTS.AUTH_REFRESH, {
+          token: accessToken,
+        });
+      }
+      return;
+    }
+
+    const baseUrl = resolveConsumerApiBaseUrl();
+    const namespaceUrl = baseUrl ? `${baseUrl}${RT_NAMESPACE}` : RT_NAMESPACE;
+
+    setSocketState('connecting');
+    const socket = io(namespaceUrl, {
+      auth: { token: accessToken },
+      transports: ['websocket', 'polling'],
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1200,
+      reconnectionDelayMax: 8000,
+    });
+    socketRef.current = socket;
+
+    const joinActiveRoom = () => {
+      const convId = selectedIdRef.current;
+      if (!convId) return;
+      socket.emit(RT_CLIENT_EVENTS.CONVERSATION_JOIN, { conversationId: convId });
+      joinedRoomRef.current = convId;
+    };
+
+    socket.on('connect', () => {
+      setSocketState('connected');
+      joinActiveRoom();
+    });
+
+    socket.on('disconnect', () => {
+      setSocketState('reconnecting');
+      setCounterpartTyping(false);
+    });
+
+    socket.on('connect_error', () => {
+      setSocketState('reconnecting');
+    });
+
+    socket.io.on('reconnect_attempt', () => {
+      const latest = readWebSession();
+      if (latest?.accessToken) {
+        socket.auth = { token: latest.accessToken };
+      }
+      setSocketState('reconnecting');
+    });
+
+    socket.io.on('reconnect', () => {
+      setSocketState('connected');
+      joinActiveRoom();
+      if (selectedIdRef.current) {
+        void loadActiveWorkspace(selectedIdRef.current, true);
+      }
+      void loadInbox(true);
+    });
+
+    // Server -> Client: message:new
+    socket.on(RT_SERVER_EVENTS.MESSAGE_NEW, (payload: RtMessageNewPayload) => {
+      if (!payload?.message) return;
+      const incoming = payload.message as unknown as MessageDto;
+      if (payload.conversationId === selectedIdRef.current) {
+        setMessages((prev) => {
+          if (
+            prev.some(
+              (m) =>
+                m.id === incoming.id ||
+                (incoming.clientTempId && m.clientTempId === incoming.clientTempId),
+            )
+          ) {
+            return prev;
+          }
+          return [...prev, incoming];
+        });
+        setCounterpartTyping(false);
+
+        const viewer = sessionRef.current?.user.id;
+        if (viewer && incoming.senderId && incoming.senderId !== viewer) {
+          void markLatestMessageRead(payload.conversationId, [incoming], viewer);
+        }
+      }
+      void loadInbox(true);
+    });
+
+    // Server -> Client: typing
+    socket.on(RT_SERVER_EVENTS.TYPING, (payload: RtTypingPayload) => {
+      if (
+        payload.conversationId === selectedIdRef.current &&
+        payload.userId !== sessionRef.current?.user.id
+      ) {
+        setCounterpartTyping(Boolean(payload.isTyping));
+        if (counterpartTypingTimerRef.current) {
+          clearTimeout(counterpartTypingTimerRef.current);
+          counterpartTypingTimerRef.current = null;
+        }
+        if (payload.isTyping) {
+          counterpartTypingTimerRef.current = setTimeout(() => {
+            setCounterpartTyping(false);
+          }, 6000);
+        }
+      }
+    });
+
+    // Server -> Client: message:read
+    socket.on(RT_SERVER_EVENTS.MESSAGE_READ, (payload: RtMessageReadPayload) => {
+      if (
+        payload.conversationId === selectedIdRef.current &&
+        payload.userId !== sessionRef.current?.user.id
+      ) {
+        setCounterpartLastReadMsgId(payload.lastReadMessageId);
+        setCounterpartLastReadAt(payload.readAt ?? new Date().toISOString());
+      }
+    });
+
+    // Server -> Client: offer:updated / visit:updated / conversation:updated / listing:status_changed
+    socket.on(RT_SERVER_EVENTS.OFFER_UPDATED, (payload: RtOfferUpdatedPayload) => {
+      if (payload.conversationId === selectedIdRef.current) {
+        void loadActiveWorkspace(payload.conversationId, true);
+      }
+      void loadInbox(true);
+    });
+
+    socket.on(RT_SERVER_EVENTS.VISIT_UPDATED, (payload: RtVisitUpdatedPayload) => {
+      if (payload.conversationId === selectedIdRef.current) {
+        void loadActiveWorkspace(payload.conversationId, true);
+      }
+      void loadInbox(true);
+    });
+
+    socket.on(
+      RT_SERVER_EVENTS.CONVERSATION_UPDATED,
+      (payload: RtConversationUpdatedPayload) => {
+        if (payload.conversation?.id === selectedIdRef.current) {
+          void loadActiveWorkspace(payload.conversation.id, true);
+        }
+        void loadInbox(true);
+      },
+    );
+
+    socket.on(RT_SERVER_EVENTS.LISTING_STATUS_CHANGED, () => {
+      if (selectedIdRef.current) {
+        void loadActiveWorkspace(selectedIdRef.current, true);
+      }
+      void loadInbox(true);
+    });
+
+    // Presence heartbeat every 45s while connected
+    const presenceInterval = window.setInterval(() => {
+      if (socket.connected) {
+        socket.emit(RT_CLIENT_EVENTS.PRESENCE_PING, {
+          clientTimestampIso: new Date().toISOString(),
+        });
+      }
+    }, 45_000);
+
+    return () => {
+      window.clearInterval(presenceInterval);
+      if (counterpartTypingTimerRef.current) {
+        clearTimeout(counterpartTypingTimerRef.current);
+      }
+      socket.disconnect();
+      socketRef.current = null;
+      joinedRoomRef.current = null;
+    };
+  }, [currentUserId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Handle token rotation on existing socket
+  useEffect(() => {
+    if (!accessToken || !socketRef.current) return;
+    socketRef.current.auth = { token: accessToken };
+    if (socketRef.current.connected) {
+      socketRef.current.emit(RT_CLIENT_EVENTS.AUTH_REFRESH, { token: accessToken });
+    }
+  }, [accessToken]);
+
+  // Join/Leave conversation room whenever selectedId changes
+  useEffect(() => {
+    const socket = socketRef.current;
+    const prevRoom = joinedRoomRef.current;
+    if (prevRoom && prevRoom !== selectedId && socket?.connected) {
+      socket.emit(RT_CLIENT_EVENTS.CONVERSATION_LEAVE, { conversationId: prevRoom });
+      joinedRoomRef.current = null;
+    }
+    if (selectedId && socket?.connected) {
+      socket.emit(RT_CLIENT_EVENTS.CONVERSATION_JOIN, { conversationId: selectedId });
+      joinedRoomRef.current = selectedId;
+    }
+    setCounterpartTyping(false);
+    setCounterpartLastReadMsgId(null);
+    setCounterpartLastReadAt(null);
+  }, [selectedId]);
+
+  // Load workspace on selection + gentle 20s fallback poll ONLY when socket is disconnected
   useEffect(() => {
     if (!session || !selectedId) {
       setActiveConversation(null);
@@ -322,14 +816,20 @@ function DealsContent() {
     }
 
     void loadActiveWorkspace(selectedId, false);
+  }, [session, selectedId, loadActiveWorkspace]);
 
+  useEffect(() => {
+    if (!session || socketState === 'connected') {
+      return;
+    }
     const interval = window.setInterval(() => {
-      void loadActiveWorkspace(selectedId, true);
+      if (selectedIdRef.current) {
+        void loadActiveWorkspace(selectedIdRef.current, true);
+      }
       void loadInbox(true);
-    }, 5000);
-
+    }, 20_000);
     return () => window.clearInterval(interval);
-  }, [session, selectedId, loadActiveWorkspace, loadInbox]);
+  }, [session, socketState, loadActiveWorkspace, loadInbox]);
 
   // Load nearby SafeMeetSpots around the listing's publicPoint when conversation changes
   const activeListingId = activeConversation?.listing.id ?? null;
@@ -382,39 +882,159 @@ function DealsContent() {
     };
   }, [activeListingId]);
 
-  const handleSendMessage = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!selectedId || !messageDraft.trim()) return;
+  const emitTypingIndicator = useCallback((isTyping: boolean) => {
+    const convId = selectedIdRef.current;
+    const socket = socketRef.current;
+    if (!convId || !socket?.connected) return;
 
-    const bodyText = messageDraft.trim();
-    setSendingMessage(true);
-    setErrorMessage(null);
+    if (isTyping) {
+      const now = Date.now();
+      if (now - lastTypingEmitMsRef.current >= 1800) {
+        lastTypingEmitMsRef.current = now;
+        socket.emit(RT_CLIENT_EVENTS.TYPING, { conversationId: convId, isTyping: true });
+      }
+      if (localTypingStopTimerRef.current) {
+        clearTimeout(localTypingStopTimerRef.current);
+      }
+      localTypingStopTimerRef.current = setTimeout(() => {
+        if (socketRef.current?.connected && selectedIdRef.current === convId) {
+          socketRef.current.emit(RT_CLIENT_EVENTS.TYPING, {
+            conversationId: convId,
+            isTyping: false,
+          });
+        }
+      }, 3000);
+    } else {
+      if (localTypingStopTimerRef.current) {
+        clearTimeout(localTypingStopTimerRef.current);
+        localTypingStopTimerRef.current = null;
+      }
+      socket.emit(RT_CLIENT_EVENTS.TYPING, { conversationId: convId, isTyping: false });
+    }
+  }, []);
 
-    try {
-      const sent = await apiFetch<MessageDto>(
-        `/v1/conversations/${selectedId}/messages`,
-        {
+  const sendTextMessage = useCallback(
+    async (rawText: string) => {
+      const convId = selectedIdRef.current;
+      const bodyText = rawText.trim();
+      if (!convId || !bodyText) return;
+
+      setSendingMessage(true);
+      setErrorMessage(null);
+      emitTypingIndicator(false);
+
+      const clientTempId = `web-${Date.now()}`;
+      try {
+        const sent = await apiFetch<MessageDto>(`/v1/conversations/${convId}/messages`, {
           method: 'POST',
           body: {
             type: 'TEXT',
             body: bodyText,
-            clientTempId: `web-${Date.now()}`,
+            clientTempId,
           },
+        });
+        setMessageDraft('');
+        setMessages((prev) =>
+          prev.some((m) => m.id === sent.id) ? prev : [...prev, sent],
+        );
+        void loadInbox(true);
+      } catch (err) {
+        if (err instanceof ConsumerApiError) {
+          setErrorMessage(`Could not send message: ${err.message} (${err.code})`);
+        } else {
+          setErrorMessage('Failed to send message.');
+        }
+      } finally {
+        setSendingMessage(false);
+      }
+    },
+    [emitTypingIndicator, loadInbox],
+  );
+
+  const handleSendMessage = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    await sendTextMessage(messageDraft);
+  };
+
+  // Chat Photo Attachment Upload -> Send IMAGE message
+  const handlePhotoFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !selectedId) return;
+
+    if (!file.type.startsWith('image/')) {
+      setErrorMessage('Please choose an image file (JPG, PNG, WebP, or HEIC).');
+      return;
+    }
+    if (file.size > 15 * 1024 * 1024) {
+      setErrorMessage('Photo must be 15 MB or smaller.');
+      return;
+    }
+
+    setUploadingPhoto(true);
+    setErrorMessage(null);
+    setActionNotice(null);
+
+    try {
+      const presigned = await apiFetch<PresignUploadResponse>('/v1/media/upload-url', {
+        method: 'POST',
+        body: {
+          purpose: 'CHAT',
+          type: 'IMAGE',
+          mimeType: file.type || 'image/jpeg',
+          sizeBytes: file.size,
+        },
+      });
+
+      const putHeaders: Record<string, string> = {
+        ...(presigned.requiredHeaders ?? {}),
+      };
+      if (!putHeaders['Content-Type'] && !putHeaders['content-type']) {
+        putHeaders['Content-Type'] = file.type || 'image/jpeg';
+      }
+      const putRes = await fetch(presigned.uploadUrl, {
+        method: presigned.method ?? 'PUT',
+        headers: putHeaders,
+        body: file,
+      });
+      if (!putRes.ok) {
+        throw new Error(`Photo upload failed (HTTP ${putRes.status})`);
+      }
+
+      const etagHeader = putRes.headers.get('etag') ?? undefined;
+      const completed = await apiFetch<CompleteUploadResponse>(
+        `/v1/media/${presigned.mediaId}/complete`,
+        {
+          method: 'POST',
+          body: etagHeader ? { etag: etagHeader } : {},
         },
       );
+
+      const sent = await apiFetch<MessageDto>(`/v1/conversations/${selectedId}/messages`, {
+        method: 'POST',
+        body: {
+          type: 'IMAGE',
+          mediaId: completed.id,
+          ...(messageDraft.trim() ? { body: messageDraft.trim() } : {}),
+          clientTempId: `web-img-${Date.now()}`,
+        },
+      });
       setMessageDraft('');
       setMessages((prev) =>
         prev.some((m) => m.id === sent.id) ? prev : [...prev, sent],
       );
+      setActionNotice('Photo sent in chat.');
       void loadInbox(true);
     } catch (err) {
       if (err instanceof ConsumerApiError) {
-        setErrorMessage(`Could not send message: ${err.message} (${err.code})`);
+        setErrorMessage(`Photo send failed: ${err.message} (${err.code})`);
+      } else if (err instanceof Error) {
+        setErrorMessage(`Photo send failed: ${err.message}`);
       } else {
-        setErrorMessage('Failed to send message.');
+        setErrorMessage('Could not upload photo.');
       }
     } finally {
-      setSendingMessage(false);
+      setUploadingPhoto(false);
     }
   };
 
@@ -432,19 +1052,16 @@ function DealsContent() {
     setActionNotice(null);
 
     try {
-      await apiFetch<OfferActionResponse>(
-        `/v1/conversations/${selectedId}/offers`,
-        {
-          method: 'POST',
-          body: {
-            amountInr,
-            ...(offerNoteInput.trim() ? { note: offerNoteInput.trim() } : {}),
-            ...(offerExchangeInput.trim()
-              ? { exchangeText: offerExchangeInput.trim() }
-              : {}),
-          },
+      await apiFetch<OfferActionResponse>(`/v1/conversations/${selectedId}/offers`, {
+        method: 'POST',
+        body: {
+          amountInr,
+          ...(offerNoteInput.trim() ? { note: offerNoteInput.trim() } : {}),
+          ...(offerExchangeInput.trim()
+            ? { exchangeText: offerExchangeInput.trim() }
+            : {}),
         },
-      );
+      });
       setOfferAmountInput('');
       setOfferNoteInput('');
       setOfferExchangeInput('');
@@ -554,7 +1171,9 @@ function DealsContent() {
       });
       setVisitNotesInput('');
       setCustomVisitLabel('');
-      setActionNotice('Inspection visit proposed! Exact listing location remains private until confirmed.');
+      setActionNotice(
+        'Inspection visit proposed! Exact listing location remains private until confirmed.',
+      );
       await loadActiveWorkspace(selectedId, true);
     } catch (err) {
       if (err instanceof ConsumerApiError) {
@@ -590,7 +1209,7 @@ function DealsContent() {
       });
       setActionNotice(
         action === 'confirm'
-          ? 'Visit CONFIRMED.'
+          ? 'Visit CONFIRMED! You can now export the .ics invite or share your Safety Trip summary.'
           : action === 'complete'
             ? 'Visit marked COMPLETED! You can now leave a verified post-deal review.'
             : 'Visit cancelled and any exact-location reveal revoked.',
@@ -605,6 +1224,178 @@ function DealsContent() {
       }
     } finally {
       setVisitBusy(false);
+    }
+  };
+
+  const handleShareSafetyTrip = async (visit: VisitDto) => {
+    if (!activeConversation) return;
+    const summary = buildSafetyTripSummary(visit, activeConversation);
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        await navigator.share({
+          title: `Sell-Ox Safety Trip — ${activeConversation.listing.title}`,
+          text: summary,
+        });
+        setActionNotice('Safety Trip summary shared.');
+        return;
+      }
+    } catch {
+      // Fall back to clipboard if share sheet is dismissed/unsupported
+    }
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(summary);
+        setActionNotice('Safety Trip summary copied to clipboard! Share it with a trusted contact.');
+        return;
+      }
+    } catch {
+      // Fallback notice below
+    }
+    setActionNotice(summary);
+  };
+
+  const handleExportVisitIcs = (visit: VisitDto) => {
+    if (!activeConversation) return;
+    downloadVisitIcsFile(visit, activeConversation);
+    setActionNotice('Downloaded .ics calendar invite for your confirmed visit.');
+  };
+
+  // Conversation Controls: Archive / Unarchive, Mark Listing Sold, Report User, Block User
+  const handleToggleArchive = async () => {
+    if (!activeConversation) return;
+    const currentlyArchived =
+      Boolean(activeConversation.isArchived) ||
+      activeConversation.status === 'ARCHIVED' ||
+      localArchivedIds.has(activeConversation.id);
+    const nextArchived = !currentlyArchived;
+
+    setControlsBusy(true);
+    setControlsMenuOpen(false);
+    setErrorMessage(null);
+    try {
+      await apiFetch<ArchiveConversationResponse>(
+        `/v1/conversations/${activeConversation.id}/archive`,
+        {
+          method: 'POST',
+          body: { archived: nextArchived },
+        },
+      );
+      setLocalArchivedIds((prev) => {
+        const copy = new Set(prev);
+        if (nextArchived) copy.add(activeConversation.id);
+        else copy.delete(activeConversation.id);
+        return copy;
+      });
+      setActionNotice(
+        nextArchived ? 'Conversation moved to Archived.' : 'Conversation restored to Open inbox.',
+      );
+      await loadInbox(true);
+      await loadActiveWorkspace(activeConversation.id, true);
+    } catch (err) {
+      // Graceful local fallback if archive endpoint rejects
+      setLocalArchivedIds((prev) => {
+        const copy = new Set(prev);
+        if (nextArchived) copy.add(activeConversation.id);
+        else copy.delete(activeConversation.id);
+        return copy;
+      });
+      if (err instanceof ConsumerApiError) {
+        setActionNotice(
+          nextArchived
+            ? 'Archived locally in this session.'
+            : 'Restored locally in this session.',
+        );
+      }
+    } finally {
+      setControlsBusy(false);
+    }
+  };
+
+  const handleMarkListingSold = async () => {
+    if (!activeConversation) return;
+    setControlsBusy(true);
+    setControlsMenuOpen(false);
+    setErrorMessage(null);
+    try {
+      await apiFetch<ListingStatusChangeResponse>(
+        `/v1/listings/${activeConversation.listing.id}/mark-sold`,
+        {
+          method: 'POST',
+          body: { channel: 'SELLOX_CHAT' },
+        },
+      );
+      setActionNotice('Listing marked as SOLD! Verified post-deal reviews are now unlocked.');
+      await loadActiveWorkspace(activeConversation.id, true);
+      void loadInbox(true);
+    } catch (err) {
+      if (err instanceof ConsumerApiError) {
+        setErrorMessage(`Could not mark listing sold: ${err.message} (${err.code})`);
+      } else {
+        setErrorMessage('Failed to mark listing sold.');
+      }
+    } finally {
+      setControlsBusy(false);
+    }
+  };
+
+  const handleReportCounterpart = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!activeConversation) return;
+    setControlsBusy(true);
+    setErrorMessage(null);
+    try {
+      await apiFetch('/v1/reports', {
+        method: 'POST',
+        body: {
+          targetType: 'USER',
+          targetId: activeConversation.counterpart.id,
+          reason: reportReason,
+          ...(reportDetails.trim() ? { details: reportDetails.trim() } : {}),
+        },
+      });
+      setReportModalOpen(false);
+      setReportDetails('');
+      setActionNotice(
+        `Safety report submitted for ${activeConversation.counterpart.displayName}. Our Trust & Safety team will review it.`,
+      );
+    } catch (err) {
+      if (err instanceof ConsumerApiError) {
+        setErrorMessage(`Report failed: ${err.message} (${err.code})`);
+      } else {
+        setErrorMessage('Could not submit report.');
+      }
+    } finally {
+      setControlsBusy(false);
+    }
+  };
+
+  const handleBlockCounterpart = async () => {
+    if (!activeConversation) return;
+    setControlsBusy(true);
+    setErrorMessage(null);
+    try {
+      await apiFetch<BlockActionResponse>(
+        `/v1/users/${activeConversation.counterpart.id}/block`,
+        {
+          method: 'POST',
+          body: {},
+        },
+      );
+      setBlockConfirmOpen(false);
+      setControlsMenuOpen(false);
+      setActionNotice(
+        `Blocked ${activeConversation.counterpart.displayName}. Shared conversations are now closed.`,
+      );
+      await loadActiveWorkspace(activeConversation.id, true);
+      void loadInbox(true);
+    } catch (err) {
+      if (err instanceof ConsumerApiError) {
+        setErrorMessage(`Block failed: ${err.message} (${err.code})`);
+      } else {
+        setErrorMessage('Unable to block user.');
+      }
+    } finally {
+      setControlsBusy(false);
     }
   };
 
@@ -640,6 +1431,42 @@ function DealsContent() {
     }
   };
 
+  // Derived Inbox list respecting Open/Archived toggle + local fallback
+  const filteredConversations = useMemo(() => {
+    return conversations.filter((c) => {
+      const isArch =
+        Boolean(c.isArchived) || c.status === 'ARCHIVED' || localArchivedIds.has(c.id);
+      return archiveTab === 'ARCHIVED' ? isArch : !isArch;
+    });
+  }, [conversations, archiveTab, localArchivedIds]);
+
+  // Pinned latest active Offer & Visit for the top of Chat stream
+  const pinnedOffer = useMemo(() => {
+    const pending = offers.find((o) => o.status === 'PENDING');
+    if (pending) return pending;
+    return offers.find((o) => o.status === 'ACCEPTED') ?? null;
+  }, [offers]);
+
+  const pinnedVisit = useMemo(() => {
+    const confirmed = visits.find((v) => v.status === 'CONFIRMED');
+    if (confirmed) return confirmed;
+    return (
+      visits.find((v) => v.status === 'PROPOSED' || v.status === 'RESCHEDULED') ?? null
+    );
+  }, [visits]);
+
+  // Compute read cutoff timestamp for sent/read double-tick status
+  const readCutoffMs = useMemo(() => {
+    let cutoff = counterpartLastReadAt ? Date.parse(counterpartLastReadAt) : 0;
+    if (counterpartLastReadMsgId) {
+      const matched = messages.find((m) => m.id === counterpartLastReadMsgId);
+      if (matched) {
+        cutoff = Math.max(cutoff, Date.parse(matched.createdAt));
+      }
+    }
+    return cutoff;
+  }, [counterpartLastReadAt, counterpartLastReadMsgId, messages]);
+
   const isDealCompletedForReview = useMemo(() => {
     if (!activeConversation) return false;
     return (
@@ -651,7 +1478,7 @@ function DealsContent() {
 
   if (!sessionChecked) {
     return (
-      <div style={{ padding: '32px', color: '#475569', fontSize: '14px' }}>
+      <div style={{ padding: '32px', color: 'var(--sx-ink-muted)', fontSize: '14px' }}>
         Loading Deals &amp; Chat hub…
       </div>
     );
@@ -668,14 +1495,14 @@ function DealsContent() {
           margin: '28px auto',
           padding: '32px',
           borderRadius: '18px',
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
         }}
       >
-        <h1 style={{ margin: '0 0 8px', fontSize: '24px', color: '#0F172A' }}>
+        <h1 style={{ margin: '0 0 8px', fontSize: '24px', color: 'var(--sx-ink)' }}>
           Sign in to view your Deals, Offers &amp; Visits
         </h1>
-        <p style={{ margin: '0 0 20px', fontSize: '14.5px', color: '#475569' }}>
+        <p style={{ margin: '0 0 20px', fontSize: '14.5px', color: 'var(--sx-ink-secondary)' }}>
           Negotiate structured INR offers, schedule CCTV-monitored SafeMeetSpot inspection
           visits, and chat safely with built-in Scam Shield warnings.
         </p>
@@ -686,7 +1513,7 @@ function DealsContent() {
             alignItems: 'center',
             padding: '12px 20px',
             borderRadius: '10px',
-            backgroundColor: '#7459D9',
+            backgroundColor: 'var(--sx-brand)',
             color: '#FFFFFF',
             textDecoration: 'none',
             fontSize: '14.5px',
@@ -702,9 +1529,27 @@ function DealsContent() {
   const currentStageIndex = activeConversation
     ? resolveTimelineIndex(activeConversation.dealStage)
     : 0;
+  const isViewerBuyer = activeConversation
+    ? activeConversation.buyerId === session.user.id
+    : true;
+  const isViewerSeller = activeConversation
+    ? activeConversation.sellerId === session.user.id
+    : false;
+  const isActiveArchived = activeConversation
+    ? Boolean(activeConversation.isArchived) ||
+      activeConversation.status === 'ARCHIVED' ||
+      localArchivedIds.has(activeConversation.id)
+    : false;
+  const quickReplies = isViewerBuyer ? BUYER_QUICK_REPLIES : SELLER_QUICK_REPLIES;
+
+  // On mobile (<= 820px), show Inbox full-screen when no conversation selected,
+  // and full-screen Chat Thread when a conversation is selected.
+  const showInboxPane = !isMobileView || !selectedId;
+  const showWorkspacePane = !isMobileView || Boolean(selectedId);
 
   return (
-    <div style={{ marginBottom: '28px' }}>
+    <div style={{ marginBottom: '28px', maxWidth: '100%', overflowX: 'hidden' }}>
+      {/* Header Row + Live Socket.IO Connection Status Pill */}
       <div
         style={{
           display: 'flex',
@@ -712,19 +1557,105 @@ function DealsContent() {
           alignItems: 'center',
           flexWrap: 'wrap',
           gap: '12px',
-          marginBottom: '16px',
+          marginBottom: '14px',
         }}
       >
         <div>
-          <h1 style={{ margin: 0, fontSize: '24px', color: '#0F172A' }}>
-            Deals Hub · Live Chat, Structured Offers &amp; Visits
+          <h1 style={{ margin: 0, fontSize: '23px', color: 'var(--sx-ink)' }}>
+            Deals Hub · Live Chat, Offers &amp; Visits
           </h1>
-          <div style={{ fontSize: '13px', color: '#475569' }}>
-            Auto-syncing every 5s · Scam Shield active · Exact address hidden until visit is
+          <div style={{ fontSize: '13px', color: 'var(--sx-ink-muted)', marginTop: '2px' }}>
+            Real-time Socket.IO · Scam Shield active · Exact address hidden until visit is
             CONFIRMED
           </div>
         </div>
+
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '7px',
+            padding: '6px 12px',
+            borderRadius: '999px',
+            fontSize: '12px',
+            fontWeight: 700,
+            border:
+              socketState === 'connected'
+                ? '1px solid rgba(5, 150, 105, 0.45)'
+                : '1px solid rgba(217, 119, 6, 0.5)',
+            backgroundColor:
+              socketState === 'connected'
+                ? 'rgba(5, 150, 105, 0.14)'
+                : 'rgba(217, 119, 6, 0.14)',
+            color:
+              socketState === 'connected' ? 'var(--sx-success)' : 'var(--sx-warning)',
+          }}
+        >
+          <span
+            aria-hidden="true"
+            style={{
+              width: '8px',
+              height: '8px',
+              borderRadius: '50%',
+              backgroundColor:
+                socketState === 'connected' ? 'var(--sx-success)' : 'var(--sx-warning)',
+            }}
+          />
+          {socketState === 'connected'
+            ? 'Live Connected'
+            : socketState === 'connecting'
+              ? 'Connecting to Live Chat…'
+              : 'Reconnecting… (20s fallback sync)'}
+        </div>
       </div>
+
+      {/* Reconnecting Banner when Socket is Disconnected */}
+      {(socketState === 'reconnecting' || socketState === 'disconnected') && (
+        <div
+          role="status"
+          style={{
+            padding: '10px 14px',
+            borderRadius: '10px',
+            backgroundColor: 'rgba(217, 119, 6, 0.14)',
+            border: '1px solid rgba(217, 119, 6, 0.45)',
+            color: 'var(--sx-warning)',
+            fontSize: '13px',
+            fontWeight: 600,
+            marginBottom: '12px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '10px',
+            flexWrap: 'wrap',
+          }}
+        >
+          <span>
+            ⚡ Live connection interrupted — automatically reconnecting (fallback sync every 20s).
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              socketRef.current?.connect();
+              if (selectedId) void loadActiveWorkspace(selectedId, true);
+              void loadInbox(true);
+            }}
+            style={{
+              padding: '5px 11px',
+              borderRadius: '7px',
+              border: '1px solid rgba(217, 119, 6, 0.5)',
+              backgroundColor: 'var(--sx-surface)',
+              color: 'var(--sx-ink)',
+              fontSize: '12px',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            Retry Now
+          </button>
+        </div>
+      )}
 
       {errorMessage && (
         <div
@@ -732,15 +1663,34 @@ function DealsContent() {
           style={{
             padding: '12px 14px',
             borderRadius: '10px',
-            backgroundColor: '#FEF2F2',
-            border: '1px solid #FCA5A5',
-            color: '#991B1B',
+            backgroundColor: 'var(--sx-danger-soft)',
+            border: '1px solid rgba(220, 38, 38, 0.45)',
+            color: 'var(--sx-danger)',
             fontSize: '13.5px',
             fontWeight: 600,
             marginBottom: '14px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '10px',
           }}
         >
-          {errorMessage}
+          <span>{errorMessage}</span>
+          <button
+            type="button"
+            onClick={() => setErrorMessage(null)}
+            aria-label="Dismiss error"
+            style={{
+              border: 'none',
+              background: 'transparent',
+              color: 'var(--sx-danger)',
+              fontWeight: 800,
+              cursor: 'pointer',
+              fontSize: '15px',
+            }}
+          >
+            ✕
+          </button>
         </div>
       )}
 
@@ -750,23 +1700,45 @@ function DealsContent() {
           style={{
             padding: '11px 14px',
             borderRadius: '10px',
-            backgroundColor: '#ECFDF5',
-            border: '1px solid #6EE7B7',
-            color: '#065F46',
+            backgroundColor: 'rgba(5, 150, 105, 0.14)',
+            border: '1px solid rgba(5, 150, 105, 0.45)',
+            color: 'var(--sx-success)',
             fontSize: '13.5px',
             fontWeight: 600,
             marginBottom: '14px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '10px',
           }}
         >
-          {actionNotice}
+          <span>{actionNotice}</span>
+          <button
+            type="button"
+            onClick={() => setActionNotice(null)}
+            aria-label="Dismiss notice"
+            style={{
+              border: 'none',
+              background: 'transparent',
+              color: 'var(--sx-success)',
+              fontWeight: 800,
+              cursor: 'pointer',
+              fontSize: '15px',
+            }}
+          >
+            ✕
+          </button>
         </div>
       )}
 
-      {/* Split-Pane Grid */}
+      {/* Split-Pane Grid (100% responsive <= 820px) */}
       <div
+        className="sx-deals-grid"
         style={{
           display: 'grid',
-          gridTemplateColumns: 'minmax(290px, 360px) minmax(0, 1fr)',
+          gridTemplateColumns: isMobileView
+            ? 'minmax(0, 1fr)'
+            : 'minmax(290px, 355px) minmax(0, 1fr)',
           gap: '16px',
           alignItems: 'start',
         }}
@@ -774,811 +1746,941 @@ function DealsContent() {
         {/* ================================================================ */}
         {/* LEFT PANE: CONVERSATIONS INBOX                                   */}
         {/* ================================================================ */}
-        <aside
-          aria-label="Conversations Inbox"
-          style={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #CBD5E1',
-            borderRadius: '16px',
-            overflow: 'hidden',
-          }}
-        >
-          {/* All / Buying / Selling Tabs */}
-          <div
-            role="tablist"
-            aria-label="Filter conversations by role"
+        {showInboxPane && (
+          <aside
+            aria-label="Conversations Inbox"
             style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr 1fr',
-              padding: '10px',
-              gap: '6px',
-              backgroundColor: '#F8FAFC',
-              borderBottom: '1px solid #E2E8F0',
+              backgroundColor: 'var(--sx-surface)',
+              border: '1px solid var(--sx-border)',
+              borderRadius: '16px',
+              overflow: 'hidden',
+              minWidth: 0,
             }}
           >
-            {(
-              [
-                { key: 'all' as const, label: 'All' },
-                { key: 'buyer' as const, label: 'Buying' },
-                { key: 'seller' as const, label: 'Selling' },
-              ] as const
-            ).map((tab) => {
-              const active = roleTab === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setRoleTab(tab.key)}
-                  style={{
-                    padding: '8px 10px',
-                    borderRadius: '8px',
-                    border: active ? '1px solid #7459D9' : '1px solid #CBD5E1',
-                    backgroundColor: active ? '#7459D9' : '#FFFFFF',
-                    color: active ? '#FFFFFF' : '#334155',
-                    fontSize: '13px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div style={{ maxHeight: '680px', overflowY: 'auto' }}>
-            {inboxLoading && conversations.length === 0 ? (
-              <div style={{ padding: '24px', color: '#64748B', fontSize: '13.5px' }}>
-                Loading conversations…
+            {/* Open / Archived Toggle */}
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '10px 12px 8px',
+                backgroundColor: 'var(--sx-surface-subtle)',
+                borderBottom: '1px solid var(--sx-border-subtle)',
+                gap: '8px',
+              }}
+            >
+              <span
+                style={{
+                  fontSize: '12px',
+                  fontWeight: 800,
+                  color: 'var(--sx-ink-muted)',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.04em',
+                }}
+              >
+                Inbox
+              </span>
+              <div
+                role="tablist"
+                aria-label="Inbox archive filter"
+                style={{
+                  display: 'inline-flex',
+                  padding: '2px',
+                  borderRadius: '8px',
+                  backgroundColor: 'var(--sx-surface-elevated)',
+                  border: '1px solid var(--sx-border)',
+                }}
+              >
+                {(
+                  [
+                    { key: 'OPEN' as const, label: 'Open' },
+                    { key: 'ARCHIVED' as const, label: 'Archived' },
+                  ] as const
+                ).map((item) => {
+                  const active = archiveTab === item.key;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setArchiveTab(item.key)}
+                      style={{
+                        padding: '4px 10px',
+                        borderRadius: '6px',
+                        border: 'none',
+                        backgroundColor: active ? 'var(--sx-brand)' : 'transparent',
+                        color: active ? '#FFFFFF' : 'var(--sx-ink-secondary)',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
               </div>
-            ) : conversations.length === 0 ? (
-              <div style={{ padding: '24px', color: '#64748B', fontSize: '13.5px' }}>
-                <div style={{ fontWeight: 700, color: '#0F172A', marginBottom: '6px' }}>
-                  No conversations in this tab yet
-                </div>
-                Open any listing and click <strong>Chat / Make Offer</strong> to start a
-                protected deal thread.
-              </div>
-            ) : (
-              conversations.map((conv) => {
-                const isSelected = conv.id === selectedId;
-                const thumbUrl =
-                  conv.listing.thumbnail?.variants.thumb320 ??
-                  conv.listing.thumbnail?.variants.card720 ??
-                  null;
-                const stageColors = getStageBadgeColors(conv.dealStage);
-                const modeTheme = MODE_THEMES[conv.listing.modeKey] ?? MODE_THEMES.all;
-                const isBuyer = conv.buyerId === session.user.id;
+            </div>
 
+            {/* All / Buying / Selling Tabs */}
+            <div
+              role="tablist"
+              aria-label="Filter conversations by role"
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr 1fr',
+                padding: '10px',
+                gap: '6px',
+                backgroundColor: 'var(--sx-surface-subtle)',
+                borderBottom: '1px solid var(--sx-border-subtle)',
+              }}
+            >
+              {(
+                [
+                  { key: 'all' as const, label: 'All' },
+                  { key: 'buyer' as const, label: 'Buying' },
+                  { key: 'seller' as const, label: 'Selling' },
+                ] as const
+              ).map((tab) => {
+                const active = roleTab === tab.key;
                 return (
                   <button
-                    key={conv.id}
+                    key={tab.key}
                     type="button"
-                    onClick={() => selectConversation(conv.id)}
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setRoleTab(tab.key)}
                     style={{
-                      display: 'flex',
-                      gap: '12px',
-                      width: '100%',
-                      padding: '13px 14px',
-                      textAlign: 'left',
-                      border: 'none',
-                      borderBottom: '1px solid #F1F5F9',
-                      borderLeft: isSelected
-                        ? '4px solid #7459D9'
-                        : '4px solid transparent',
-                      backgroundColor: isSelected ? '#EFF6FF' : '#FFFFFF',
+                      padding: '8px 10px',
+                      borderRadius: '8px',
+                      border: active
+                        ? '1px solid var(--sx-brand)'
+                        : '1px solid var(--sx-border)',
+                      backgroundColor: active ? 'var(--sx-brand)' : 'var(--sx-surface)',
+                      color: active ? '#FFFFFF' : 'var(--sx-ink-secondary)',
+                      fontSize: '13px',
+                      fontWeight: 700,
                       cursor: 'pointer',
                     }}
                   >
-                    {/* Listing Thumbnail */}
-                    <div
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div style={{ maxHeight: isMobileView ? 'none' : '680px', overflowY: 'auto' }}>
+              {inboxLoading && filteredConversations.length === 0 ? (
+                <div style={{ padding: '24px', color: 'var(--sx-ink-muted)', fontSize: '13.5px' }}>
+                  Loading conversations…
+                </div>
+              ) : filteredConversations.length === 0 ? (
+                <div style={{ padding: '24px', color: 'var(--sx-ink-muted)', fontSize: '13.5px' }}>
+                  <div
+                    style={{
+                      fontWeight: 700,
+                      color: 'var(--sx-ink)',
+                      marginBottom: '6px',
+                    }}
+                  >
+                    {archiveTab === 'ARCHIVED'
+                      ? 'No archived conversations'
+                      : 'No conversations in this tab yet'}
+                  </div>
+                  {archiveTab === 'ARCHIVED'
+                    ? 'Conversations you archive from the chat header menu appear here.'
+                    : 'Open any listing and click Chat / Make Offer to start a protected deal thread.'}
+                </div>
+              ) : (
+                filteredConversations.map((conv) => {
+                  const isSelected = conv.id === selectedId;
+                  const thumbUrl =
+                    conv.listing.thumbnail?.variants.thumb320 ??
+                    conv.listing.thumbnail?.variants.card720 ??
+                    null;
+                  const stageColors = getStageBadgeColors(conv.dealStage);
+                  const modeTheme = MODE_THEMES[conv.listing.modeKey] ?? MODE_THEMES.all;
+                  const isBuyer = conv.buyerId === session.user.id;
+
+                  return (
+                    <button
+                      key={conv.id}
+                      type="button"
+                      onClick={() => selectConversation(conv.id)}
                       style={{
-                        width: '56px',
-                        height: '56px',
-                        borderRadius: '10px',
-                        overflow: 'hidden',
-                        flexShrink: 0,
-                        backgroundColor: modeTheme.softBg,
-                        border: `1px solid ${modeTheme.border}`,
                         display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '11px',
-                        fontWeight: 800,
-                        color: modeTheme.accent,
+                        gap: '12px',
+                        width: '100%',
+                        padding: '13px 14px',
+                        textAlign: 'left',
+                        border: 'none',
+                        borderBottom: '1px solid var(--sx-border-subtle)',
+                        borderLeft: isSelected
+                          ? '4px solid var(--sx-brand)'
+                          : '4px solid transparent',
+                        backgroundColor: isSelected
+                          ? 'var(--sx-brand-soft)'
+                          : 'var(--sx-surface)',
+                        cursor: 'pointer',
                       }}
                     >
-                      {thumbUrl ? (
-                        <img
-                          src={thumbUrl}
-                          alt={conv.listing.title}
-                          style={{
-                            width: '100%',
-                            height: '100%',
-                            objectFit: 'cover',
-                          }}
-                        />
-                      ) : (
-                        modeTheme.label.slice(0, 4).toUpperCase()
-                      )}
-                    </div>
-
-                    <div style={{ flex: 1, minWidth: 0 }}>
+                      {/* Listing Thumbnail */}
                       <div
                         style={{
+                          width: '56px',
+                          height: '56px',
+                          borderRadius: '10px',
+                          overflow: 'hidden',
+                          flexShrink: 0,
+                          backgroundColor: 'var(--sx-surface-elevated)',
+                          border: `1px solid ${modeTheme.border}`,
                           display: 'flex',
-                          justifyContent: 'space-between',
                           alignItems: 'center',
-                          gap: '6px',
+                          justifyContent: 'center',
+                          fontSize: '11px',
+                          fontWeight: 800,
+                          color: modeTheme.accent,
                         }}
                       >
-                        <span
-                          style={{
-                            fontSize: '13.5px',
-                            fontWeight: 800,
-                            color: '#0F172A',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {conv.counterpart.displayName}
-                        </span>
-                        {conv.unreadCount > 0 && (
-                          <span
-                            aria-label={`${conv.unreadCount} unread messages`}
+                        {thumbUrl ? (
+                          <img
+                            src={thumbUrl}
+                            alt={conv.listing.title}
                             style={{
-                              padding: '2px 7px',
-                              borderRadius: '999px',
-                              backgroundColor: '#7459D9',
-                              color: '#FFFFFF',
-                              fontSize: '11px',
-                              fontWeight: 800,
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'cover',
                             }}
-                          >
-                            {conv.unreadCount}
-                          </span>
+                          />
+                        ) : (
+                          modeTheme.label.slice(0, 4).toUpperCase()
                         )}
                       </div>
 
-                      <div
-                        style={{
-                          fontSize: '12.5px',
-                          color: '#334155',
-                          fontWeight: 600,
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                          marginTop: '2px',
-                        }}
-                      >
-                        {conv.listing.title} ·{' '}
-                        <strong style={{ color: '#0F172A' }}>
-                          {conv.listing.price.formatted ||
-                            formatInr(conv.listing.price.amountInr)}
-                        </strong>
-                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: '6px',
+                          }}
+                        >
+                          <span
+                            style={{
+                              fontSize: '13.5px',
+                              fontWeight: 800,
+                              color: 'var(--sx-ink)',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {conv.counterpart.displayName}
+                          </span>
+                          {conv.unreadCount > 0 && (
+                            <span
+                              aria-label={`${conv.unreadCount} unread messages`}
+                              style={{
+                                padding: '2px 7px',
+                                borderRadius: '999px',
+                                backgroundColor: 'var(--sx-brand)',
+                                color: '#FFFFFF',
+                                fontSize: '11px',
+                                fontWeight: 800,
+                              }}
+                            >
+                              {conv.unreadCount}
+                            </span>
+                          )}
+                        </div>
 
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          flexWrap: 'wrap',
-                          marginTop: '6px',
-                        }}
-                      >
-                        <span
+                        <div
                           style={{
-                            padding: '2px 7px',
-                            borderRadius: '999px',
-                            backgroundColor: stageColors.bg,
-                            border: `1px solid ${stageColors.border}`,
-                            color: stageColors.fg,
-                            fontSize: '10.5px',
-                            fontWeight: 800,
-                          }}
-                        >
-                          {formatStageLabel(conv.dealStage)}
-                        </span>
-                        <span
-                          style={{
-                            fontSize: '11px',
-                            color: '#64748B',
+                            fontSize: '12.5px',
+                            color: 'var(--sx-ink-secondary)',
                             fontWeight: 600,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                            marginTop: '2px',
                           }}
                         >
-                          {isBuyer ? 'Buying' : 'Selling'}
-                        </span>
+                          {conv.listing.title} ·{' '}
+                          <strong style={{ color: 'var(--sx-ink)' }}>
+                            {conv.listing.price.formatted ||
+                              formatInr(conv.listing.price.amountInr)}
+                          </strong>
+                        </div>
+
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            flexWrap: 'wrap',
+                            marginTop: '6px',
+                          }}
+                        >
+                          <span
+                            style={{
+                              padding: '2px 7px',
+                              borderRadius: '999px',
+                              backgroundColor: stageColors.bg,
+                              border: `1px solid ${stageColors.border}`,
+                              color: stageColors.fg,
+                              fontSize: '10.5px',
+                              fontWeight: 800,
+                            }}
+                          >
+                            {formatStageLabel(conv.dealStage)}
+                          </span>
+                          <span
+                            style={{
+                              fontSize: '11px',
+                              color: 'var(--sx-ink-muted)',
+                              fontWeight: 600,
+                            }}
+                          >
+                            {isBuyer ? 'Buying' : 'Selling'}
+                          </span>
+                          {conv.listing.status === 'SOLD' && (
+                            <span
+                              style={{
+                                fontSize: '10.5px',
+                                fontWeight: 800,
+                                color: 'var(--sx-success)',
+                              }}
+                            >
+                              · SOLD
+                            </span>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </aside>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </aside>
+        )}
 
         {/* ================================================================ */}
         {/* RIGHT PANE: ACTIVE CONVERSATION, TIMELINE, OFFERS, VISITS        */}
         {/* ================================================================ */}
-        <section
-          aria-label="Active Deal Workspace"
-          style={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #CBD5E1',
-            borderRadius: '16px',
-            overflow: 'hidden',
-          }}
-        >
-          {!selectedId || (!activeConversation && !workspaceLoading) ? (
-            <div style={{ padding: '48px 28px', textAlign: 'center', color: '#475569' }}>
-              <div style={{ fontSize: '17px', fontWeight: 700, color: '#0F172A' }}>
-                Select a conversation to view chat, structured offers, and scheduled visits
-              </div>
-              <p style={{ margin: '8px 0 0', fontSize: '13.5px' }}>
-                Choose a thread on the left or start one from any marketplace listing page.
-              </p>
-            </div>
-          ) : workspaceLoading && !activeConversation ? (
-            <div style={{ padding: '40px 28px', color: '#64748B', fontSize: '14px' }}>
-              Loading deal workspace…
-            </div>
-          ) : activeConversation ? (
-            <div>
-              {/* Header: Listing + Counterpart + 5-Stage DealStage Timeline */}
+        {showWorkspacePane && (
+          <section
+            aria-label="Active Deal Workspace"
+            style={{
+              backgroundColor: 'var(--sx-surface)',
+              border: '1px solid var(--sx-border)',
+              borderRadius: '16px',
+              overflow: 'hidden',
+              minWidth: 0,
+            }}
+          >
+            {!selectedId || (!activeConversation && !workspaceLoading) ? (
               <div
                 style={{
-                  padding: '16px 20px',
-                  backgroundColor: '#F8FAFC',
-                  borderBottom: '1px solid #E2E8F0',
+                  padding: '48px 28px',
+                  textAlign: 'center',
+                  color: 'var(--sx-ink-secondary)',
                 }}
               >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: '12px',
-                    marginBottom: '14px',
-                  }}
-                >
-                  <div>
-                    <div style={{ fontSize: '12px', color: '#64748B', fontWeight: 600 }}>
-                      With <strong>{activeConversation.counterpart.displayName}</strong>
-                      {activeConversation.counterpart.verifications.includes('PHONE') &&
-                        ' · ✓ Phone Verified'}
-                    </div>
-                    <Link
-                      href={`/listing/${activeConversation.listing.id}`}
-                      style={{
-                        fontSize: '16.5px',
-                        fontWeight: 800,
-                        color: '#0F172A',
-                        textDecoration: 'none',
-                      }}
-                    >
-                      {activeConversation.listing.title} —{' '}
-                      <span style={{ color: '#047857' }}>
-                        {activeConversation.listing.price.formatted ||
-                          formatInr(activeConversation.listing.price.amountInr)}
-                      </span>
-                    </Link>
-                  </div>
-
-                  {activeConversation.dealStage === 'CANCELLED' && (
-                    <span
-                      style={{
-                        padding: '4px 10px',
-                        borderRadius: '999px',
-                        backgroundColor: '#FEF2F2',
-                        border: '1px solid #FCA5A5',
-                        color: '#991B1B',
-                        fontSize: '12px',
-                        fontWeight: 800,
-                      }}
-                    >
-                      DEAL CANCELLED
-                    </span>
-                  )}
+                <div style={{ fontSize: '17px', fontWeight: 700, color: 'var(--sx-ink)' }}>
+                  Select a conversation to view chat, structured offers, and scheduled visits
                 </div>
-
-                {/* 5-Stage DealStage Timeline Header: INQUIRY -> NEGOTIATING -> VISIT_SCHEDULED -> AGREED -> COMPLETED */}
-                <ol
-                  aria-label="5-stage DealStage progression"
-                  style={{
-                    listStyle: 'none',
-                    margin: 0,
-                    padding: 0,
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
-                    gap: '6px',
-                  }}
-                >
-                  {DEAL_TIMELINE_STEPS.map((st, idx) => {
-                    const isCancelled = activeConversation.dealStage === 'CANCELLED';
-                    const isReached = !isCancelled && idx <= currentStageIndex;
-                    const isActive = !isCancelled && idx === currentStageIndex;
-                    return (
-                      <li
-                        key={st.key}
-                        style={{
-                          padding: '7px 8px',
-                          borderRadius: '8px',
-                          textAlign: 'center',
-                          fontSize: '11.5px',
-                          fontWeight: 700,
-                          backgroundColor: isActive
-                            ? '#7459D9'
-                            : isReached
-                              ? '#EDE7FF'
-                              : '#FFFFFF',
-                          color: isActive
-                            ? '#FFFFFF'
-                            : isReached
-                              ? '#5B3FC0'
-                              : '#64748B',
-                          border: isActive
-                            ? '1px solid #7459D9'
-                            : isReached
-                              ? '1px solid #C4B5FD'
-                              : '1px solid #CBD5E1',
-                        }}
-                      >
-                        {st.label}
-                      </li>
-                    );
-                  })}
-                </ol>
-
-                {/* Sub-panel Switcher: Chat / Structured Offers / Visit Scheduling / Review */}
+                <p style={{ margin: '8px 0 0', fontSize: '13.5px', color: 'var(--sx-ink-muted)' }}>
+                  Choose a thread on the left or start one from any marketplace listing page.
+                </p>
+              </div>
+            ) : workspaceLoading && !activeConversation ? (
+              <div style={{ padding: '40px 28px', color: 'var(--sx-ink-muted)', fontSize: '14px' }}>
+                Loading deal workspace…
+              </div>
+            ) : activeConversation ? (
+              <div>
+                {/* Header: Back (mobile) + Listing + Counterpart + Controls Menu + 5-Stage Timeline */}
                 <div
                   style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    gap: '8px',
-                    marginTop: '14px',
+                    padding: '14px 18px',
+                    backgroundColor: 'var(--sx-surface-subtle)',
+                    borderBottom: '1px solid var(--sx-border-subtle)',
                   }}
                 >
-                  {(
-                    [
-                      { key: 'CHAT' as const, label: `💬 Live Chat (${messages.length})` },
-                      {
-                        key: 'OFFERS' as const,
-                        label: `💰 Structured Offers (${offers.length})`,
-                      },
-                      {
-                        key: 'VISITS' as const,
-                        label: `📍 Visits & Safe Meet (${visits.length})`,
-                      },
-                      ...(isDealCompletedForReview
-                        ? [{ key: 'REVIEW' as const, label: '⭐ Leave 1–5★ Review' }]
-                        : []),
-                    ] as const
-                  ).map((btn) => {
-                    const active = activePanel === btn.key;
-                    return (
+                  {isMobileView && (
+                    <div style={{ marginBottom: '10px' }}>
                       <button
-                        key={btn.key}
                         type="button"
-                        onClick={() => setActivePanel(btn.key)}
+                        onClick={() => selectConversation(null)}
                         style={{
-                          padding: '8px 13px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '6px 12px',
                           borderRadius: '8px',
-                          border: active ? '1.5px solid #7459D9' : '1px solid #CBD5E1',
-                          backgroundColor: active ? '#7459D9' : '#FFFFFF',
-                          color: active ? '#FFFFFF' : '#0F172A',
-                          fontSize: '12.5px',
+                          border: '1px solid var(--sx-border)',
+                          backgroundColor: 'var(--sx-surface)',
+                          color: 'var(--sx-ink)',
+                          fontSize: '13px',
                           fontWeight: 700,
                           cursor: 'pointer',
                         }}
                       >
-                        {btn.label}
+                        ← Back to Deals
                       </button>
-                    );
-                  })}
-                </div>
-              </div>
+                    </div>
+                  )}
 
-              {/* ============================================================ */}
-              {/* PANEL A: LIVE CHAT + SCAM SHIELD + MESSAGE COMPOSER          */}
-              {/* ============================================================ */}
-              {activePanel === 'CHAT' && (
-                <div>
                   <div
                     style={{
-                      padding: '18px 20px',
-                      maxHeight: '440px',
-                      overflowY: 'auto',
                       display: 'flex',
-                      flexDirection: 'column',
-                      gap: '12px',
-                      backgroundColor: '#FFFFFF',
-                    }}
-                  >
-                    {messages.length === 0 ? (
-                      <div style={{ color: '#64748B', fontSize: '13.5px', textAlign: 'center', padding: '24px' }}>
-                        No messages yet. Say hello, ask a question, or send a structured INR
-                        offer!
-                      </div>
-                    ) : (
-                      messages.map((msg) => {
-                        const isMine = msg.senderId === session.user.id;
-                        const isSystem = msg.type === 'SYSTEM';
-                        const hasScamWarnings =
-                          Array.isArray(msg.riskWarnings) && msg.riskWarnings.length > 0;
-
-                        if (isSystem) {
-                          return (
-                            <div
-                              key={msg.id}
-                              role="alert"
-                              style={{
-                                padding: '13px 16px',
-                                borderRadius: '12px',
-                                backgroundColor: '#FEF2F2',
-                                border: '2px solid #DC2626',
-                                color: '#7F1D1D',
-                              }}
-                            >
-                              <div
-                                style={{
-                                  fontSize: '12px',
-                                  fontWeight: 800,
-                                  textTransform: 'uppercase',
-                                  letterSpacing: '0.04em',
-                                  color: '#B91C1C',
-                                  marginBottom: '4px',
-                                }}
-                              >
-                                🛡️ Sell-Ox Scam Shield &amp; System Safety Alert
-                              </div>
-                              <div style={{ fontSize: '13.5px', fontWeight: 700 }}>
-                                {msg.body ?? 'Never pay advance deposits, scan UPI QR codes to receive money, or share OTPs.'}
-                              </div>
-                            </div>
-                          );
-                        }
-
-                        return (
-                          <div
-                            key={msg.id}
-                            style={{
-                              alignSelf: isMine ? 'flex-end' : 'flex-start',
-                              maxWidth: '80%',
-                            }}
-                          >
-                            {hasScamWarnings && (
-                              <div
-                                role="alert"
-                                style={{
-                                  padding: '10px 12px',
-                                  borderRadius: '10px',
-                                  backgroundColor: '#FFFBEB',
-                                  border: '2px solid #D97706',
-                                  color: '#78350F',
-                                  fontSize: '12.5px',
-                                  fontWeight: 700,
-                                  marginBottom: '6px',
-                                }}
-                              >
-                                ⚠️ Scam Shield Warning:{' '}
-                                {msg.riskWarnings.map((w) => w.bannerText).join(' · ')}
-                              </div>
-                            )}
-
-                            <div
-                              style={{
-                                padding: '10px 14px',
-                                borderRadius: '14px',
-                                backgroundColor: isMine ? '#7459D9' : '#F1F5F9',
-                                color: isMine ? '#FFFFFF' : '#0F172A',
-                                border: isMine ? 'none' : '1px solid #CBD5E1',
-                              }}
-                            >
-                              {msg.type === 'OFFER' && msg.offer && (
-                                <div
-                                  style={{
-                                    padding: '8px 10px',
-                                    borderRadius: '8px',
-                                    backgroundColor: isMine
-                                      ? 'rgba(255,255,255,0.14)'
-                                      : '#FFFFFF',
-                                    marginBottom: msg.body ? '6px' : 0,
-                                    fontSize: '13px',
-                                    fontWeight: 700,
-                                  }}
-                                >
-                                  💰 Offer: {formatInr(msg.offer.amountInr)} ({msg.offer.status})
-                                  {msg.offer.exchangeText && (
-                                    <div style={{ fontSize: '12px', fontWeight: 500 }}>
-                                      Swap note: {msg.offer.exchangeText}
-                                    </div>
-                                  )}
-                                </div>
-                              )}
-
-                              {msg.type === 'VISIT' && msg.visit && (
-                                <div
-                                  style={{
-                                    padding: '8px 10px',
-                                    borderRadius: '8px',
-                                    backgroundColor: isMine
-                                      ? 'rgba(255,255,255,0.14)'
-                                      : '#FFFFFF',
-                                    marginBottom: msg.body ? '6px' : 0,
-                                    fontSize: '13px',
-                                    fontWeight: 700,
-                                  }}
-                                >
-                                  📍 Visit ({msg.visit.status}):{' '}
-                                  {new Date(msg.visit.scheduledAt).toLocaleString()}
-                                </div>
-                              )}
-
-                              {msg.body && (
-                                <div style={{ fontSize: '14px', whiteSpace: 'pre-wrap' }}>
-                                  {msg.body}
-                                </div>
-                              )}
-                            </div>
-
-                            <div
-                              style={{
-                                fontSize: '11px',
-                                color: '#64748B',
-                                marginTop: '3px',
-                                textAlign: isMine ? 'right' : 'left',
-                              }}
-                            >
-                              {new Date(msg.createdAt).toLocaleTimeString([], {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}
-                            </div>
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
-
-                  {/* Message Composer */}
-                  <form
-                    onSubmit={(e) => void handleSendMessage(e)}
-                    style={{
-                      padding: '14px 20px',
-                      borderTop: '1px solid #E2E8F0',
-                      backgroundColor: '#F8FAFC',
-                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'flex-start',
+                      flexWrap: 'wrap',
                       gap: '10px',
+                      marginBottom: '12px',
                     }}
                   >
-                    <input
-                      type="text"
-                      maxLength={2000}
-                      aria-label="Write a message"
-                      placeholder="Write a message (never share OTPs or pay advance UPI transfers)…"
-                      value={messageDraft}
-                      onChange={(e) => setMessageDraft(e.target.value)}
-                      disabled={sendingMessage || activeConversation.canSendMessages === false}
-                      style={{
-                        flex: 1,
-                        padding: '11px 14px',
-                        borderRadius: '10px',
-                        border: '1px solid #94A3B8',
-                        backgroundColor: '#FFFFFF',
-                        fontSize: '14px',
-                        color: '#0F172A',
-                      }}
-                    />
-                    <button
-                      type="submit"
-                      disabled={
-                        sendingMessage ||
-                        !messageDraft.trim() ||
-                        activeConversation.canSendMessages === false
-                      }
-                      style={{
-                        padding: '11px 20px',
-                        borderRadius: '10px',
-                        border: 'none',
-                        backgroundColor:
-                          sendingMessage || !messageDraft.trim() ? '#94A3B8' : '#7459D9',
-                        color: '#FFFFFF',
-                        fontSize: '14px',
-                        fontWeight: 700,
-                        cursor:
-                          sendingMessage || !messageDraft.trim() ? 'not-allowed' : 'pointer',
-                      }}
-                    >
-                      {sendingMessage ? 'Sending…' : 'Send'}
-                    </button>
-                  </form>
-                </div>
-              )}
-
-              {/* ============================================================ */}
-              {/* PANEL B: STRUCTURED OFFERS DRAWER                            */}
-              {/* ============================================================ */}
-              {activePanel === 'OFFERS' && (
-                <div style={{ padding: '20px' }}>
-                  <h2 style={{ margin: '0 0 6px', fontSize: '17px', color: '#0F172A' }}>
-                    Structured INR Offers &amp; Turn-Taking Negotiation
-                  </h2>
-                  <p style={{ margin: '0 0 16px', fontSize: '13px', color: '#475569' }}>
-                    Asking price:{' '}
-                    <strong>
-                      {activeConversation.listing.price.formatted ||
-                        formatInr(activeConversation.listing.price.amountInr)}
-                    </strong>
-                    . Accepting an offer moves the deal stage to <code>AGREED</code>.
-                  </p>
-
-                  {/* Send Offer Form */}
-                  <form
-                    onSubmit={(e) => void handleCreateOffer(e)}
-                    style={{
-                      padding: '16px',
-                      borderRadius: '12px',
-                      backgroundColor: '#F8FAFC',
-                      border: '1px solid #CBD5E1',
-                      marginBottom: '18px',
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontSize: '13.5px',
-                        fontWeight: 700,
-                        color: '#0F172A',
-                        marginBottom: '8px',
-                      }}
-                    >
-                      Send New Structured Offer
-                    </div>
-
-                    {activeConversation.listing.price.amountInr > 0 && (
+                    <div style={{ minWidth: 0, flex: 1 }}>
                       <div
                         style={{
+                          fontSize: '12px',
+                          color: 'var(--sx-ink-muted)',
+                          fontWeight: 600,
                           display: 'flex',
+                          alignItems: 'center',
                           gap: '6px',
                           flexWrap: 'wrap',
-                          marginBottom: '10px',
                         }}
                       >
-                        {[
-                          { label: 'Asking Price', pct: 1 },
-                          { label: '-5%', pct: 0.95 },
-                          { label: '-10%', pct: 0.9 },
-                          { label: '-15%', pct: 0.85 },
-                        ].map((preset) => {
-                          const val = Math.max(
-                            1,
-                            Math.round(activeConversation.listing.price.amountInr * preset.pct),
-                          );
-                          return (
+                        <span>
+                          With{' '}
+                          <strong style={{ color: 'var(--sx-ink)' }}>
+                            {activeConversation.counterpart.displayName}
+                          </strong>
+                        </span>
+                        {activeConversation.counterpart.verifications.includes('PHONE') && (
+                          <span style={{ color: 'var(--sx-success)' }}>· ✓ Phone Verified</span>
+                        )}
+                        {counterpartTyping && (
+                          <span
+                            aria-live="polite"
+                            style={{
+                              color: 'var(--sx-brand)',
+                              fontWeight: 800,
+                            }}
+                          >
+                            · typing…
+                          </span>
+                        )}
+                      </div>
+                      <Link
+                        href={`/listing/${activeConversation.listing.id}`}
+                        style={{
+                          fontSize: '16px',
+                          fontWeight: 800,
+                          color: 'var(--sx-ink)',
+                          textDecoration: 'none',
+                          display: 'inline-block',
+                          marginTop: '2px',
+                        }}
+                      >
+                        {activeConversation.listing.title} —{' '}
+                        <span style={{ color: 'var(--sx-success)' }}>
+                          {activeConversation.listing.price.formatted ||
+                            formatInr(activeConversation.listing.price.amountInr)}
+                        </span>
+                      </Link>
+                    </div>
+
+                    {/* Header Status + Conversation Controls Menu */}
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        position: 'relative',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {activeConversation.listing.status === 'SOLD' && (
+                        <span
+                          style={{
+                            padding: '4px 9px',
+                            borderRadius: '999px',
+                            backgroundColor: 'rgba(5, 150, 105, 0.16)',
+                            border: '1px solid rgba(5, 150, 105, 0.45)',
+                            color: 'var(--sx-success)',
+                            fontSize: '11.5px',
+                            fontWeight: 800,
+                          }}
+                        >
+                          SOLD
+                        </span>
+                      )}
+
+                      {activeConversation.dealStage === 'CANCELLED' && (
+                        <span
+                          style={{
+                            padding: '4px 9px',
+                            borderRadius: '999px',
+                            backgroundColor: 'var(--sx-danger-soft)',
+                            border: '1px solid rgba(220, 38, 38, 0.45)',
+                            color: 'var(--sx-danger)',
+                            fontSize: '11.5px',
+                            fontWeight: 800,
+                          }}
+                        >
+                          CANCELLED
+                        </span>
+                      )}
+
+                      {isViewerSeller && activeConversation.listing.status !== 'SOLD' && (
+                        <button
+                          type="button"
+                          disabled={controlsBusy}
+                          onClick={() => void handleMarkListingSold()}
+                          style={{
+                            padding: '6px 11px',
+                            borderRadius: '8px',
+                            border: '1px solid rgba(5, 150, 105, 0.5)',
+                            backgroundColor: 'rgba(5, 150, 105, 0.14)',
+                            color: 'var(--sx-success)',
+                            fontSize: '12px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          ✓ Mark Sold
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        aria-label="Conversation actions menu"
+                        aria-expanded={controlsMenuOpen}
+                        onClick={() => setControlsMenuOpen((prev) => !prev)}
+                        style={{
+                          padding: '6px 11px',
+                          borderRadius: '8px',
+                          border: '1px solid var(--sx-border)',
+                          backgroundColor: 'var(--sx-surface)',
+                          color: 'var(--sx-ink)',
+                          fontSize: '13px',
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        ⋯ Controls
+                      </button>
+
+                      {controlsMenuOpen && (
+                        <div
+                          role="menu"
+                          style={{
+                            position: 'absolute',
+                            top: 'calc(100% + 6px)',
+                            right: 0,
+                            minWidth: '210px',
+                            backgroundColor: 'var(--sx-surface)',
+                            border: '1px solid var(--sx-border)',
+                            borderRadius: '12px',
+                            boxShadow: 'var(--sx-shadow-lg)',
+                            padding: '6px',
+                            zIndex: 40,
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '4px',
+                          }}
+                        >
+                          <button
+                            type="button"
+                            role="menuitem"
+                            disabled={controlsBusy}
+                            onClick={() => void handleToggleArchive()}
+                            style={{
+                              width: '100%',
+                              textAlign: 'left',
+                              padding: '8px 10px',
+                              borderRadius: '8px',
+                              border: 'none',
+                              backgroundColor: 'transparent',
+                              color: 'var(--sx-ink)',
+                              fontSize: '13px',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {isActiveArchived
+                              ? '📂 Unarchive Conversation'
+                              : '🗄️ Archive Conversation'}
+                          </button>
+
+                          {isViewerSeller && activeConversation.listing.status !== 'SOLD' && (
                             <button
-                              key={preset.label}
                               type="button"
-                              onClick={() => setOfferAmountInput(String(val))}
+                              role="menuitem"
+                              disabled={controlsBusy}
+                              onClick={() => void handleMarkListingSold()}
                               style={{
-                                padding: '5px 10px',
-                                borderRadius: '999px',
-                                border: '1px solid #C4B5FD',
-                                backgroundColor: '#F3EFFF',
-                                color: '#5B3FC0',
-                                fontSize: '12px',
+                                width: '100%',
+                                textAlign: 'left',
+                                padding: '8px 10px',
+                                borderRadius: '8px',
+                                border: 'none',
+                                backgroundColor: 'transparent',
+                                color: 'var(--sx-success)',
+                                fontSize: '13px',
                                 fontWeight: 700,
                                 cursor: 'pointer',
                               }}
                             >
-                              {preset.label} ({formatInr(val)})
+                              🏷️ Mark Listing Sold
                             </button>
-                          );
-                        })}
-                      </div>
-                    )}
+                          )}
 
-                    <div
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setControlsMenuOpen(false);
+                              setReportModalOpen(true);
+                            }}
+                            style={{
+                              width: '100%',
+                              textAlign: 'left',
+                              padding: '8px 10px',
+                              borderRadius: '8px',
+                              border: 'none',
+                              backgroundColor: 'transparent',
+                              color: 'var(--sx-warning)',
+                              fontSize: '13px',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            🚩 Report User
+                          </button>
+
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setControlsMenuOpen(false);
+                              setBlockConfirmOpen(true);
+                            }}
+                            style={{
+                              width: '100%',
+                              textAlign: 'left',
+                              padding: '8px 10px',
+                              borderRadius: '8px',
+                              border: 'none',
+                              backgroundColor: 'transparent',
+                              color: 'var(--sx-danger)',
+                              fontSize: '13px',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            🚫 Block User
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Inline Report User Drawer */}
+                  {reportModalOpen && (
+                    <form
+                      onSubmit={(e) => void handleReportCounterpart(e)}
                       style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                        gap: '10px',
-                        marginBottom: '10px',
+                        marginBottom: '12px',
+                        padding: '12px 14px',
+                        borderRadius: '10px',
+                        backgroundColor: 'var(--sx-surface)',
+                        border: '1px solid rgba(217, 119, 6, 0.5)',
                       }}
                     >
-                      <input
-                        type="number"
-                        min={1}
-                        step={1}
-                        required
-                        placeholder="Offer amount in ₹ INR"
-                        value={offerAmountInput}
-                        onChange={(e) => setOfferAmountInput(e.target.value)}
+                      <div
                         style={{
-                          padding: '10px 12px',
-                          borderRadius: '8px',
-                          border: '1px solid #94A3B8',
-                          fontSize: '14px',
-                          fontWeight: 700,
-                        }}
-                      />
-                      <input
-                        type="text"
-                        maxLength={500}
-                        placeholder="Optional exchange / swap proposal note"
-                        value={offerExchangeInput}
-                        onChange={(e) => setOfferExchangeInput(e.target.value)}
-                        style={{
-                          padding: '10px 12px',
-                          borderRadius: '8px',
-                          border: '1px solid #94A3B8',
-                          fontSize: '13.5px',
-                        }}
-                      />
-                    </div>
-
-                    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                      <input
-                        type="text"
-                        maxLength={500}
-                        placeholder="Optional note (e.g. Ready for immediate pickup after inspection)"
-                        value={offerNoteInput}
-                        onChange={(e) => setOfferNoteInput(e.target.value)}
-                        style={{
-                          flex: 1,
-                          minWidth: '220px',
-                          padding: '10px 12px',
-                          borderRadius: '8px',
-                          border: '1px solid #94A3B8',
-                          fontSize: '13.5px',
-                        }}
-                      />
-                      <button
-                        type="submit"
-                        disabled={offerBusy || !offerAmountInput.trim()}
-                        style={{
-                          padding: '10px 18px',
-                          borderRadius: '8px',
-                          border: 'none',
-                          backgroundColor:
-                            offerBusy || !offerAmountInput.trim() ? '#94A3B8' : '#7459D9',
-                          color: '#FFFFFF',
-                          fontSize: '13.5px',
-                          fontWeight: 700,
-                          cursor:
-                            offerBusy || !offerAmountInput.trim()
-                              ? 'not-allowed'
-                              : 'pointer',
+                          fontSize: '13px',
+                          fontWeight: 800,
+                          color: 'var(--sx-ink)',
+                          marginBottom: '8px',
                         }}
                       >
-                        Send Offer
-                      </button>
-                    </div>
-                  </form>
-
-                  {/* Offers History + Inline Accept / Decline / Counter / Withdraw */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    {offers.length === 0 ? (
-                      <div style={{ color: '#64748B', fontSize: '13.5px' }}>
-                        No structured offers in this conversation yet.
+                        🚩 Report {activeConversation.counterpart.displayName}
                       </div>
-                    ) : (
-                      offers.map((offer) => {
-                        const isSender = offer.senderId === session.user.id;
-                        const isPending = offer.status === 'PENDING';
-                        return (
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          gap: '8px',
+                          alignItems: 'center',
+                        }}
+                      >
+                        <select
+                          aria-label="Report reason"
+                          value={reportReason}
+                          onChange={(e) => setReportReason(e.target.value as ReportReason)}
+                          style={{
+                            padding: '8px 10px',
+                            borderRadius: '8px',
+                            border: '1px solid var(--sx-border)',
+                            backgroundColor: 'var(--sx-surface-subtle)',
+                            color: 'var(--sx-ink)',
+                            fontSize: '12.5px',
+                          }}
+                        >
+                          {REPORT_REASON_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          type="text"
+                          maxLength={500}
+                          placeholder="Optional details for Trust & Safety…"
+                          value={reportDetails}
+                          onChange={(e) => setReportDetails(e.target.value)}
+                          style={{
+                            flex: 1,
+                            minWidth: '180px',
+                            padding: '8px 10px',
+                            borderRadius: '8px',
+                            border: '1px solid var(--sx-border)',
+                            backgroundColor: 'var(--sx-surface-subtle)',
+                            color: 'var(--sx-ink)',
+                            fontSize: '12.5px',
+                          }}
+                        />
+                        <button
+                          type="submit"
+                          disabled={controlsBusy}
+                          style={{
+                            padding: '8px 14px',
+                            borderRadius: '8px',
+                            border: 'none',
+                            backgroundColor: 'var(--sx-warning)',
+                            color: '#FFFFFF',
+                            fontSize: '12.5px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Submit Report
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setReportModalOpen(false)}
+                          style={{
+                            padding: '8px 12px',
+                            borderRadius: '8px',
+                            border: '1px solid var(--sx-border)',
+                            backgroundColor: 'var(--sx-surface)',
+                            color: 'var(--sx-ink-secondary)',
+                            fontSize: '12.5px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
+                  )}
+
+                  {/* Inline Block User Confirmation */}
+                  {blockConfirmOpen && (
+                    <div
+                      role="alertdialog"
+                      aria-label="Confirm block user"
+                      style={{
+                        marginBottom: '12px',
+                        padding: '12px 14px',
+                        borderRadius: '10px',
+                        backgroundColor: 'var(--sx-danger-soft)',
+                        border: '1px solid rgba(220, 38, 38, 0.45)',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: '10px',
+                      }}
+                    >
+                      <div style={{ fontSize: '13px', color: 'var(--sx-danger)', fontWeight: 700 }}>
+                        Block {activeConversation.counterpart.displayName}? They will no longer be
+                        able to message you or make offers on your listings.
+                      </div>
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <button
+                          type="button"
+                          disabled={controlsBusy}
+                          onClick={() => void handleBlockCounterpart()}
+                          style={{
+                            padding: '7px 14px',
+                            borderRadius: '8px',
+                            border: 'none',
+                            backgroundColor: 'var(--sx-danger)',
+                            color: '#FFFFFF',
+                            fontSize: '12.5px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Confirm Block
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setBlockConfirmOpen(false)}
+                          style={{
+                            padding: '7px 12px',
+                            borderRadius: '8px',
+                            border: '1px solid var(--sx-border)',
+                            backgroundColor: 'var(--sx-surface)',
+                            color: 'var(--sx-ink)',
+                            fontSize: '12.5px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 5-Stage DealStage Timeline Header */}
+                  <ol
+                    aria-label="5-stage DealStage progression"
+                    style={{
+                      listStyle: 'none',
+                      margin: 0,
+                      padding: 0,
+                      display: 'grid',
+                      gridTemplateColumns: isMobileView
+                        ? 'repeat(auto-fit, minmax(92px, 1fr))'
+                        : 'repeat(5, minmax(0, 1fr))',
+                      gap: '6px',
+                    }}
+                  >
+                    {DEAL_TIMELINE_STEPS.map((st, idx) => {
+                      const isCancelled = activeConversation.dealStage === 'CANCELLED';
+                      const isReached = !isCancelled && idx <= currentStageIndex;
+                      const isActive = !isCancelled && idx === currentStageIndex;
+                      return (
+                        <li
+                          key={st.key}
+                          style={{
+                            padding: '6px 6px',
+                            borderRadius: '8px',
+                            textAlign: 'center',
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            backgroundColor: isActive
+                              ? 'var(--sx-brand)'
+                              : isReached
+                                ? 'var(--sx-brand-soft)'
+                                : 'var(--sx-surface)',
+                            color: isActive
+                              ? '#FFFFFF'
+                              : isReached
+                                ? 'var(--sx-brand)'
+                                : 'var(--sx-ink-muted)',
+                            border: isActive
+                              ? '1px solid var(--sx-brand)'
+                              : isReached
+                                ? '1px solid var(--sx-brand-border)'
+                                : '1px solid var(--sx-border)',
+                          }}
+                        >
+                          {st.label}
+                        </li>
+                      );
+                    })}
+                  </ol>
+
+                  {/* Sub-panel Switcher */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      gap: '8px',
+                      marginTop: '12px',
+                    }}
+                  >
+                    {(
+                      [
+                        { key: 'CHAT' as const, label: `💬 Live Chat (${messages.length})` },
+                        {
+                          key: 'OFFERS' as const,
+                          label: `💰 Offers (${offers.length})`,
+                        },
+                        {
+                          key: 'VISITS' as const,
+                          label: `📍 Visits (${visits.length})`,
+                        },
+                        ...(isDealCompletedForReview
+                          ? [{ key: 'REVIEW' as const, label: '⭐ Review' }]
+                          : []),
+                      ] as const
+                    ).map((btn) => {
+                      const active = activePanel === btn.key;
+                      return (
+                        <button
+                          key={btn.key}
+                          type="button"
+                          onClick={() => setActivePanel(btn.key)}
+                          style={{
+                            padding: '7px 12px',
+                            borderRadius: '8px',
+                            border: active
+                              ? '1.5px solid var(--sx-brand)'
+                              : '1px solid var(--sx-border)',
+                            backgroundColor: active
+                              ? 'var(--sx-brand)'
+                              : 'var(--sx-surface)',
+                            color: active ? '#FFFFFF' : 'var(--sx-ink)',
+                            fontSize: '12.5px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {btn.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* ============================================================ */}
+                {/* PANEL A: LIVE CHAT + PINNED OFFER/VISIT CARDS + COMPOSER     */}
+                {/* ============================================================ */}
+                {activePanel === 'CHAT' && (
+                  <div>
+                    {/* Pinned Inline Offer & Visit Action Cards */}
+                    {(pinnedOffer || pinnedVisit) && (
+                      <div
+                        aria-label="Pinned active offer and visit summary"
+                        style={{
+                          padding: '10px 16px',
+                          backgroundColor: 'var(--sx-surface-elevated)',
+                          borderBottom: '1px solid var(--sx-border-subtle)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '8px',
+                        }}
+                      >
+                        {pinnedOffer && (
                           <div
-                            key={offer.id}
                             style={{
-                              padding: '14px',
-                              borderRadius: '12px',
-                              border: isPending
-                                ? '1.5px solid #4338CA'
-                                : '1px solid #CBD5E1',
-                              backgroundColor: isPending ? '#EEF2FF' : '#FFFFFF',
+                              padding: '10px 12px',
+                              borderRadius: '10px',
+                              backgroundColor: 'var(--sx-surface)',
+                              border: '1px solid var(--sx-brand-border)',
                             }}
                           >
                             <div
@@ -1590,162 +2692,141 @@ function DealsContent() {
                                 gap: '8px',
                               }}
                             >
-                              <div>
+                              <div style={{ fontSize: '13px', color: 'var(--sx-ink)' }}>
+                                <strong>💰 {pinnedOffer.status} Offer:</strong>{' '}
                                 <span
                                   style={{
-                                    fontSize: '17px',
+                                    fontSize: '14.5px',
                                     fontWeight: 800,
-                                    color: '#0F172A',
+                                    color: 'var(--sx-brand)',
                                   }}
                                 >
-                                  {formatInr(offer.amountInr)}
-                                </span>
-                                <span
-                                  style={{
-                                    marginLeft: '8px',
-                                    fontSize: '12px',
-                                    color: '#475569',
-                                    fontWeight: 600,
-                                  }}
-                                >
-                                  by {isSender ? 'You' : activeConversation.counterpart.displayName}
+                                  {formatInr(pinnedOffer.amountInr)}
+                                </span>{' '}
+                                <span style={{ color: 'var(--sx-ink-muted)', fontSize: '12px' }}>
+                                  by{' '}
+                                  {pinnedOffer.senderId === session.user.id
+                                    ? 'You'
+                                    : activeConversation.counterpart.displayName}
                                 </span>
                               </div>
-                              <span
-                                style={{
-                                  padding: '3px 9px',
-                                  borderRadius: '999px',
-                                  backgroundColor: '#FFFFFF',
-                                  border: '1px solid #94A3B8',
-                                  fontSize: '11.5px',
-                                  fontWeight: 800,
-                                  color: '#0F172A',
-                                }}
-                              >
-                                {offer.status}
-                              </span>
+
+                              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                                {pinnedOffer.status === 'PENDING' &&
+                                  pinnedOffer.senderId !== session.user.id && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        disabled={offerBusy}
+                                        onClick={() =>
+                                          void handleOfferDecision(pinnedOffer.id, 'accept')
+                                        }
+                                        style={{
+                                          padding: '5px 10px',
+                                          borderRadius: '7px',
+                                          border: 'none',
+                                          backgroundColor: 'var(--sx-success)',
+                                          color: '#FFFFFF',
+                                          fontSize: '12px',
+                                          fontWeight: 700,
+                                          cursor: 'pointer',
+                                        }}
+                                      >
+                                        ✓ Accept
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={offerBusy}
+                                        onClick={() => {
+                                          setCounteringOfferId(
+                                            counteringOfferId === pinnedOffer.id
+                                              ? null
+                                              : pinnedOffer.id,
+                                          );
+                                          setCounterAmountInput(String(pinnedOffer.amountInr));
+                                        }}
+                                        style={{
+                                          padding: '5px 10px',
+                                          borderRadius: '7px',
+                                          border: '1px solid var(--sx-brand)',
+                                          backgroundColor: 'var(--sx-surface)',
+                                          color: 'var(--sx-brand)',
+                                          fontSize: '12px',
+                                          fontWeight: 700,
+                                          cursor: 'pointer',
+                                        }}
+                                      >
+                                        ⇄ Counter
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={offerBusy}
+                                        onClick={() =>
+                                          void handleOfferDecision(pinnedOffer.id, 'decline')
+                                        }
+                                        style={{
+                                          padding: '5px 10px',
+                                          borderRadius: '7px',
+                                          border: '1px solid rgba(220, 38, 38, 0.45)',
+                                          backgroundColor: 'var(--sx-danger-soft)',
+                                          color: 'var(--sx-danger)',
+                                          fontSize: '12px',
+                                          fontWeight: 700,
+                                          cursor: 'pointer',
+                                        }}
+                                      >
+                                        ✕ Decline
+                                      </button>
+                                    </>
+                                  )}
+                                {pinnedOffer.status === 'PENDING' &&
+                                  pinnedOffer.senderId === session.user.id && (
+                                    <button
+                                      type="button"
+                                      disabled={offerBusy}
+                                      onClick={() =>
+                                        void handleOfferDecision(pinnedOffer.id, 'withdraw')
+                                      }
+                                      style={{
+                                        padding: '5px 10px',
+                                        borderRadius: '7px',
+                                        border: '1px solid var(--sx-border)',
+                                        backgroundColor: 'var(--sx-surface-subtle)',
+                                        color: 'var(--sx-ink-secondary)',
+                                        fontSize: '12px',
+                                        fontWeight: 700,
+                                        cursor: 'pointer',
+                                      }}
+                                    >
+                                      Withdraw
+                                    </button>
+                                  )}
+                                <button
+                                  type="button"
+                                  onClick={() => setActivePanel('OFFERS')}
+                                  style={{
+                                    padding: '5px 9px',
+                                    borderRadius: '7px',
+                                    border: '1px solid var(--sx-border)',
+                                    backgroundColor: 'transparent',
+                                    color: 'var(--sx-ink-secondary)',
+                                    fontSize: '11.5px',
+                                    fontWeight: 700,
+                                    cursor: 'pointer',
+                                  }}
+                                >
+                                  Details
+                                </button>
+                              </div>
                             </div>
 
-                            {offer.exchangeText && (
+                            {counteringOfferId === pinnedOffer.id && (
                               <div
                                 style={{
-                                  marginTop: '6px',
-                                  fontSize: '12.5px',
-                                  color: '#4338CA',
-                                  fontWeight: 600,
-                                }}
-                              >
-                                🔄 Exchange Note: {offer.exchangeText}
-                              </div>
-                            )}
-                            {offer.note && (
-                              <div style={{ marginTop: '4px', fontSize: '12.5px', color: '#334155' }}>
-                                Note: {offer.note}
-                              </div>
-                            )}
-
-                            {/* Inline Action Buttons */}
-                            {isPending && (
-                              <div
-                                style={{
-                                  marginTop: '10px',
+                                  marginTop: '8px',
                                   display: 'flex',
                                   flexWrap: 'wrap',
-                                  gap: '8px',
-                                }}
-                              >
-                                {!isSender ? (
-                                  <>
-                                    <button
-                                      type="button"
-                                      disabled={offerBusy}
-                                      onClick={() => void handleOfferDecision(offer.id, 'accept')}
-                                      style={{
-                                        padding: '7px 14px',
-                                        borderRadius: '8px',
-                                        border: 'none',
-                                        backgroundColor: '#047857',
-                                        color: '#FFFFFF',
-                                        fontSize: '12.5px',
-                                        fontWeight: 700,
-                                        cursor: 'pointer',
-                                      }}
-                                    >
-                                      ✓ Accept
-                                    </button>
-                                    <button
-                                      type="button"
-                                      disabled={offerBusy}
-                                      onClick={() => {
-                                        setCounteringOfferId(
-                                          counteringOfferId === offer.id ? null : offer.id,
-                                        );
-                                        setCounterAmountInput(String(offer.amountInr));
-                                      }}
-                                      style={{
-                                        padding: '7px 14px',
-                                        borderRadius: '8px',
-                                        border: '1px solid #4338CA',
-                                        backgroundColor: '#FFFFFF',
-                                        color: '#4338CA',
-                                        fontSize: '12.5px',
-                                        fontWeight: 700,
-                                        cursor: 'pointer',
-                                      }}
-                                    >
-                                      ⇄ Counter
-                                    </button>
-                                    <button
-                                      type="button"
-                                      disabled={offerBusy}
-                                      onClick={() => void handleOfferDecision(offer.id, 'decline')}
-                                      style={{
-                                        padding: '7px 14px',
-                                        borderRadius: '8px',
-                                        border: '1px solid #FCA5A5',
-                                        backgroundColor: '#FEF2F2',
-                                        color: '#991B1B',
-                                        fontSize: '12.5px',
-                                        fontWeight: 700,
-                                        cursor: 'pointer',
-                                      }}
-                                    >
-                                      ✕ Decline
-                                    </button>
-                                  </>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    disabled={offerBusy}
-                                    onClick={() => void handleOfferDecision(offer.id, 'withdraw')}
-                                    style={{
-                                      padding: '7px 14px',
-                                      borderRadius: '8px',
-                                      border: '1px solid #CBD5E1',
-                                      backgroundColor: '#FFFFFF',
-                                      color: '#334155',
-                                      fontSize: '12.5px',
-                                      fontWeight: 700,
-                                      cursor: 'pointer',
-                                    }}
-                                  >
-                                    Withdraw Offer
-                                  </button>
-                                )}
-                              </div>
-                            )}
-
-                            {counteringOfferId === offer.id && (
-                              <div
-                                style={{
-                                  marginTop: '10px',
-                                  padding: '10px',
-                                  borderRadius: '8px',
-                                  backgroundColor: '#FFFFFF',
-                                  border: '1px solid #A5B4FC',
-                                  display: 'flex',
-                                  flexWrap: 'wrap',
-                                  gap: '8px',
+                                  gap: '6px',
                                 }}
                               >
                                 <input
@@ -1756,310 +2837,49 @@ function DealsContent() {
                                   value={counterAmountInput}
                                   onChange={(e) => setCounterAmountInput(e.target.value)}
                                   style={{
-                                    width: '150px',
-                                    padding: '7px 10px',
-                                    borderRadius: '6px',
-                                    border: '1px solid #94A3B8',
-                                    fontSize: '13px',
-                                  }}
-                                />
-                                <input
-                                  type="text"
-                                  maxLength={500}
-                                  placeholder="Optional exchange / counter note"
-                                  value={counterExchangeInput}
-                                  onChange={(e) => setCounterExchangeInput(e.target.value)}
-                                  style={{
-                                    flex: 1,
-                                    minWidth: '180px',
-                                    padding: '7px 10px',
-                                    borderRadius: '6px',
-                                    border: '1px solid #94A3B8',
-                                    fontSize: '13px',
+                                    width: '130px',
+                                    padding: '6px 9px',
+                                    borderRadius: '7px',
+                                    border: '1px solid var(--sx-border)',
+                                    backgroundColor: 'var(--sx-surface-subtle)',
+                                    color: 'var(--sx-ink)',
+                                    fontSize: '12.5px',
                                   }}
                                 />
                                 <button
                                   type="button"
                                   disabled={offerBusy}
-                                  onClick={() => void handleOfferDecision(offer.id, 'counter')}
+                                  onClick={() =>
+                                    void handleOfferDecision(pinnedOffer.id, 'counter')
+                                  }
                                   style={{
-                                    padding: '7px 14px',
-                                    borderRadius: '6px',
+                                    padding: '6px 12px',
+                                    borderRadius: '7px',
                                     border: 'none',
-                                    backgroundColor: '#4338CA',
+                                    backgroundColor: 'var(--sx-brand)',
                                     color: '#FFFFFF',
-                                    fontSize: '12.5px',
+                                    fontSize: '12px',
                                     fontWeight: 700,
                                     cursor: 'pointer',
                                   }}
                                 >
-                                  Submit Counter
+                                  Send Counter
                                 </button>
                               </div>
                             )}
                           </div>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-              )}
+                        )}
 
-              {/* ============================================================ */}
-              {/* PANEL C: VISIT SCHEDULING & SAFEMEETSPOT PICKER              */}
-              {/* ============================================================ */}
-              {activePanel === 'VISITS' && (
-                <div style={{ padding: '20px' }}>
-                  <h2 style={{ margin: '0 0 6px', fontSize: '17px', color: '#0F172A' }}>
-                    Inspection Visit Scheduling &amp; Public SafeMeetSpots
-                  </h2>
-                  <p style={{ margin: '0 0 16px', fontSize: '13px', color: '#475569' }}>
-                    Meet at curated CCTV-covered public landmarks, metro stations, malls, or
-                    police aid posts. Exact seller location is strictly suppressed until a visit
-                    is <strong>CONFIRMED</strong>.
-                  </p>
-
-                  {/* Propose Visit Form */}
-                  <form
-                    onSubmit={(e) => void handleProposeVisit(e)}
-                    style={{
-                      padding: '16px',
-                      borderRadius: '12px',
-                      backgroundColor: '#F8FAFC',
-                      border: '1px solid #CBD5E1',
-                      marginBottom: '18px',
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontSize: '13.5px',
-                        fontWeight: 700,
-                        color: '#0F172A',
-                        marginBottom: '10px',
-                      }}
-                    >
-                      Propose Inspection Visit
-                    </div>
-
-                    <div
-                      style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                        gap: '12px',
-                        marginBottom: '12px',
-                      }}
-                    >
-                      <div>
-                        <label
-                          htmlFor="visit-datetime"
-                          style={{
-                            display: 'block',
-                            fontSize: '12px',
-                            fontWeight: 700,
-                            marginBottom: '4px',
-                          }}
-                        >
-                          Date &amp; Time (&ge; 15 min ahead)
-                        </label>
-                        <input
-                          id="visit-datetime"
-                          type="datetime-local"
-                          required
-                          value={visitScheduledLocal}
-                          onChange={(e) => setVisitScheduledLocal(e.target.value)}
-                          style={{
-                            width: '100%',
-                            boxSizing: 'border-box',
-                            padding: '9px 10px',
-                            borderRadius: '8px',
-                            border: '1px solid #94A3B8',
-                            fontSize: '13.5px',
-                          }}
-                        />
-                      </div>
-
-                      <div>
-                        <div
-                          style={{
-                            fontSize: '12px',
-                            fontWeight: 700,
-                            marginBottom: '4px',
-                          }}
-                        >
-                          Meetup Spot Type
-                        </div>
-                        <div style={{ display: 'flex', gap: '8px' }}>
-                          <button
-                            type="button"
-                            onClick={() => setVisitLocationMode('SAFE_SPOT')}
-                            style={{
-                              flex: 1,
-                              padding: '9px 10px',
-                              borderRadius: '8px',
-                              border:
-                                visitLocationMode === 'SAFE_SPOT'
-                                  ? '2px solid #047857'
-                                  : '1px solid #CBD5E1',
-                              backgroundColor:
-                                visitLocationMode === 'SAFE_SPOT' ? '#ECFDF5' : '#FFFFFF',
-                              color: '#0F172A',
-                              fontSize: '12.5px',
-                              fontWeight: 700,
-                              cursor: 'pointer',
-                            }}
-                          >
-                            🛡️ SafeMeetSpot ({safeMeetSpots.length})
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setVisitLocationMode('CUSTOM')}
-                            style={{
-                              flex: 1,
-                              padding: '9px 10px',
-                              borderRadius: '8px',
-                              border:
-                                visitLocationMode === 'CUSTOM'
-                                  ? '2px solid #7459D9'
-                                  : '1px solid #CBD5E1',
-                              backgroundColor:
-                                visitLocationMode === 'CUSTOM' ? '#EFF6FF' : '#FFFFFF',
-                              color: '#0F172A',
-                              fontSize: '12.5px',
-                              fontWeight: 700,
-                              cursor: 'pointer',
-                            }}
-                          >
-                            📌 Custom Landmark
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-
-                    {visitLocationMode === 'SAFE_SPOT' && safeMeetSpots.length > 0 ? (
-                      <div style={{ marginBottom: '12px' }}>
-                        <label
-                          htmlFor="safe-meet-spot-select"
-                          style={{
-                            display: 'block',
-                            fontSize: '12px',
-                            fontWeight: 700,
-                            marginBottom: '4px',
-                          }}
-                        >
-                          Curated Public SafeMeetSpot
-                        </label>
-                        <select
-                          id="safe-meet-spot-select"
-                          value={selectedSafeSpotId}
-                          onChange={(e) => setSelectedSafeSpotId(e.target.value)}
-                          style={{
-                            width: '100%',
-                            padding: '10px 12px',
-                            borderRadius: '8px',
-                            border: '1px solid #94A3B8',
-                            backgroundColor: '#FFFFFF',
-                            fontSize: '13.5px',
-                          }}
-                        >
-                          {safeMeetSpots.map((spot) => (
-                            <option key={spot.id} value={spot.id}>
-                              {spot.name} [{spot.spotType}] — {spot.address}
-                              {spot.hasCctv ? ' (CCTV)' : ''}
-                              {spot.is24Hours ? ' (24x7)' : ''}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    ) : (
-                      <div style={{ marginBottom: '12px' }}>
-                        <input
-                          type="text"
-                          maxLength={160}
-                          placeholder="Enter public landmark (e.g. Metro Station, Mall, or Police Aid Post)"
-                          value={customVisitLabel}
-                          onChange={(e) => setCustomVisitLabel(e.target.value)}
-                          style={{
-                            width: '100%',
-                            boxSizing: 'border-box',
-                            padding: '10px 12px',
-                            borderRadius: '8px',
-                            border: '1px solid #94A3B8',
-                            fontSize: '13.5px',
-                          }}
-                        />
-                      </div>
-                    )}
-
-                    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                      <input
-                        type="text"
-                        maxLength={500}
-                        placeholder="Optional visit notes (e.g. Bringing mechanic for test drive)"
-                        value={visitNotesInput}
-                        onChange={(e) => setVisitNotesInput(e.target.value)}
-                        style={{
-                          flex: 1,
-                          minWidth: '220px',
-                          padding: '10px 12px',
-                          borderRadius: '8px',
-                          border: '1px solid #94A3B8',
-                          fontSize: '13.5px',
-                        }}
-                      />
-                      <button
-                        type="submit"
-                        disabled={visitBusy}
-                        style={{
-                          padding: '10px 18px',
-                          borderRadius: '8px',
-                          border: 'none',
-                          backgroundColor: visitBusy ? '#94A3B8' : '#7459D9',
-                          color: '#FFFFFF',
-                          fontSize: '13.5px',
-                          fontWeight: 700,
-                          cursor: visitBusy ? 'not-allowed' : 'pointer',
-                        }}
-                      >
-                        Propose Visit
-                      </button>
-                    </div>
-                  </form>
-
-                  {/* Visits List + Confirm / Cancel / Complete + CONFIRMED-only exactLocationRevealed invariant */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    {visits.length === 0 ? (
-                      <div style={{ color: '#64748B', fontSize: '13.5px' }}>
-                        No visits scheduled for this deal yet.
-                      </div>
-                    ) : (
-                      visits.map((visit) => {
-                        const isProposer = visit.proposedById === session.user.id;
-                        const canConfirm =
-                          !isProposer &&
-                          (visit.status === 'PROPOSED' || visit.status === 'RESCHEDULED');
-                        const canCancel =
-                          visit.status === 'PROPOSED' ||
-                          visit.status === 'RESCHEDULED' ||
-                          visit.status === 'CONFIRMED';
-                        const canComplete = visit.status === 'CONFIRMED';
-
-                        // STRICT PRIVACY INVARIANT: exactLocationRevealed notice ONLY when CONFIRMED
-                        const showExactRevealed =
-                          visit.status === 'CONFIRMED' &&
-                          visit.exactLocationRevealed === true;
-
-                        return (
+                        {pinnedVisit && (
                           <div
-                            key={visit.id}
                             style={{
-                              padding: '14px',
-                              borderRadius: '12px',
+                              padding: '10px 12px',
+                              borderRadius: '10px',
+                              backgroundColor: 'var(--sx-surface)',
                               border:
-                                visit.status === 'CONFIRMED'
-                                  ? '1.5px solid #047857'
-                                  : '1px solid #CBD5E1',
-                              backgroundColor:
-                                visit.status === 'CONFIRMED' ? '#ECFDF5' : '#FFFFFF',
+                                pinnedVisit.status === 'CONFIRMED'
+                                  ? '1px solid rgba(5, 150, 105, 0.5)'
+                                  : '1px solid rgba(217, 119, 6, 0.45)',
                             }}
                           >
                             <div
@@ -2071,338 +2891,1737 @@ function DealsContent() {
                                 gap: '8px',
                               }}
                             >
-                              <div style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>
-                                🗓️ {new Date(visit.scheduledAt).toLocaleString()}
+                              <div style={{ fontSize: '12.5px', color: 'var(--sx-ink)' }}>
+                                <strong>📍 Visit ({pinnedVisit.status}):</strong>{' '}
+                                {new Date(pinnedVisit.scheduledAt).toLocaleString()} ·{' '}
+                                <span style={{ color: 'var(--sx-ink-secondary)' }}>
+                                  {pinnedVisit.safeMeetSpot?.name ??
+                                    pinnedVisit.customLocation?.label ??
+                                    'Meetup Spot'}
+                                </span>
                               </div>
-                              <span
+
+                              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                                {(pinnedVisit.status === 'PROPOSED' ||
+                                  pinnedVisit.status === 'RESCHEDULED') &&
+                                  pinnedVisit.proposedById !== session.user.id && (
+                                    <button
+                                      type="button"
+                                      disabled={visitBusy}
+                                      onClick={() =>
+                                        void handleVisitAction(pinnedVisit.id, 'confirm')
+                                      }
+                                      style={{
+                                        padding: '5px 10px',
+                                        borderRadius: '7px',
+                                        border: 'none',
+                                        backgroundColor: 'var(--sx-success)',
+                                        color: '#FFFFFF',
+                                        fontSize: '12px',
+                                        fontWeight: 700,
+                                        cursor: 'pointer',
+                                      }}
+                                    >
+                                      ✓ Confirm
+                                    </button>
+                                  )}
+
+                                {pinnedVisit.status === 'CONFIRMED' && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleExportVisitIcs(pinnedVisit)}
+                                      style={{
+                                        padding: '5px 10px',
+                                        borderRadius: '7px',
+                                        border: '1px solid var(--sx-brand-border)',
+                                        backgroundColor: 'var(--sx-brand-soft)',
+                                        color: 'var(--sx-brand)',
+                                        fontSize: '12px',
+                                        fontWeight: 700,
+                                        cursor: 'pointer',
+                                      }}
+                                    >
+                                      📅 .ics Invite
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => void handleShareSafetyTrip(pinnedVisit)}
+                                      style={{
+                                        padding: '5px 10px',
+                                        borderRadius: '7px',
+                                        border: '1px solid rgba(5, 150, 105, 0.45)',
+                                        backgroundColor: 'rgba(5, 150, 105, 0.14)',
+                                        color: 'var(--sx-success)',
+                                        fontSize: '12px',
+                                        fontWeight: 700,
+                                        cursor: 'pointer',
+                                      }}
+                                    >
+                                      🛡️ Safety Trip
+                                    </button>
+                                  </>
+                                )}
+
+                                {(pinnedVisit.status === 'PROPOSED' ||
+                                  pinnedVisit.status === 'RESCHEDULED' ||
+                                  pinnedVisit.status === 'CONFIRMED') && (
+                                  <button
+                                    type="button"
+                                    disabled={visitBusy}
+                                    onClick={() =>
+                                      void handleVisitAction(pinnedVisit.id, 'cancel')
+                                    }
+                                    style={{
+                                      padding: '5px 9px',
+                                      borderRadius: '7px',
+                                      border: '1px solid rgba(220, 38, 38, 0.4)',
+                                      backgroundColor: 'var(--sx-danger-soft)',
+                                      color: 'var(--sx-danger)',
+                                      fontSize: '12px',
+                                      fontWeight: 700,
+                                      cursor: 'pointer',
+                                    }}
+                                  >
+                                    Cancel
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Messages Stream */}
+                    <div
+                      ref={chatScrollRef}
+                      style={{
+                        padding: '18px 18px',
+                        maxHeight: '440px',
+                        minHeight: '260px',
+                        overflowY: 'auto',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '12px',
+                        backgroundColor: 'var(--sx-surface)',
+                      }}
+                    >
+                      {messages.length === 0 ? (
+                        <div
+                          style={{
+                            color: 'var(--sx-ink-muted)',
+                            fontSize: '13.5px',
+                            textAlign: 'center',
+                            padding: '24px',
+                          }}
+                        >
+                          No messages yet. Tap a quick-reply chip below or send a structured INR
+                          offer!
+                        </div>
+                      ) : (
+                        messages.map((msg) => {
+                          const isMine = msg.senderId === session.user.id;
+                          const isSystem = msg.type === 'SYSTEM';
+                          const hasScamWarnings =
+                            Array.isArray(msg.riskWarnings) && msg.riskWarnings.length > 0;
+                          const imgUrls =
+                            msg.type === 'IMAGE'
+                              ? extractMessageImageUrls(msg)
+                              : { thumb: null, full: null };
+                          const isReadByCounterpart =
+                            isMine && readCutoffMs > 0 && Date.parse(msg.createdAt) <= readCutoffMs;
+
+                          if (isSystem) {
+                            return (
+                              <div
+                                key={msg.id}
+                                role="alert"
                                 style={{
-                                  padding: '3px 9px',
-                                  borderRadius: '999px',
-                                  backgroundColor: '#FFFFFF',
-                                  border: '1px solid #94A3B8',
-                                  fontSize: '11.5px',
-                                  fontWeight: 800,
+                                  padding: '13px 16px',
+                                  borderRadius: '12px',
+                                  backgroundColor: 'var(--sx-danger-soft)',
+                                  border: '1.5px solid var(--sx-danger)',
+                                  color: 'var(--sx-danger)',
                                 }}
                               >
-                                {visit.status}
-                              </span>
-                            </div>
-
-                            <div style={{ marginTop: '6px', fontSize: '13px', color: '#334155' }}>
-                              {visit.safeMeetSpot ? (
-                                <>
-                                  <strong>🛡️ SafeMeetSpot:</strong> {visit.safeMeetSpot.name} —{' '}
-                                  {visit.safeMeetSpot.address}
-                                </>
-                              ) : visit.customLocation ? (
-                                <>
-                                  <strong>📌 Meetup Spot:</strong> {visit.customLocation.label}
-                                </>
-                              ) : (
-                                'Meetup location pending'
-                              )}
-                            </div>
-
-                            {visit.notes && (
-                              <div style={{ marginTop: '4px', fontSize: '12.5px', color: '#475569' }}>
-                                Notes: {visit.notes}
+                                <div
+                                  style={{
+                                    fontSize: '11.5px',
+                                    fontWeight: 800,
+                                    textTransform: 'uppercase',
+                                    letterSpacing: '0.04em',
+                                    marginBottom: '4px',
+                                  }}
+                                >
+                                  🛡️ Sell-Ox Scam Shield &amp; System Safety Alert
+                                </div>
+                                <div style={{ fontSize: '13.5px', fontWeight: 700 }}>
+                                  {msg.body ??
+                                    'Never pay advance deposits, scan UPI QR codes to receive money, or share OTPs.'}
+                                </div>
                               </div>
-                            )}
+                            );
+                          }
 
-                            {/* STRICT CONFIRMED-ONLY exactLocationRevealed notice */}
-                            {showExactRevealed ? (
+                          return (
+                            <div
+                              key={msg.id}
+                              style={{
+                                alignSelf: isMine ? 'flex-end' : 'flex-start',
+                                maxWidth: '84%',
+                              }}
+                            >
+                              {hasScamWarnings && (
+                                <div
+                                  role="alert"
+                                  style={{
+                                    padding: '10px 12px',
+                                    borderRadius: '10px',
+                                    backgroundColor: 'rgba(217, 119, 6, 0.16)',
+                                    border: '1.5px solid var(--sx-warning)',
+                                    color: 'var(--sx-warning)',
+                                    fontSize: '12.5px',
+                                    fontWeight: 700,
+                                    marginBottom: '6px',
+                                  }}
+                                >
+                                  ⚠️ Scam Shield Warning:{' '}
+                                  {msg.riskWarnings.map((w) => w.bannerText).join(' · ')}
+                                </div>
+                              )}
+
                               <div
                                 style={{
-                                  marginTop: '10px',
-                                  padding: '10px 12px',
-                                  borderRadius: '8px',
-                                  backgroundColor: '#DCFCE7',
-                                  border: '1px solid #16A34A',
-                                  color: '#14532D',
-                                  fontSize: '12.5px',
-                                  fontWeight: 700,
+                                  padding: msg.type === 'IMAGE' ? '8px' : '10px 14px',
+                                  borderRadius: '14px',
+                                  backgroundColor: isMine
+                                    ? 'var(--sx-brand)'
+                                    : 'var(--sx-surface-elevated)',
+                                  color: isMine ? '#FFFFFF' : 'var(--sx-ink)',
+                                  border: isMine ? 'none' : '1px solid var(--sx-border)',
                                 }}
                               >
-                                📍 Exact Listing Location Revealed (Visit CONFIRMED)
-                                {visit.revealedPoint && (
-                                  <span>
-                                    :{' '}
-                                    <code>
-                                      {visit.revealedPoint.lat.toFixed(6)},{' '}
-                                      {visit.revealedPoint.lng.toFixed(6)}
-                                    </code>
+                                {msg.type === 'IMAGE' && (
+                                  <div style={{ marginBottom: msg.body ? '6px' : 0 }}>
+                                    {imgUrls.thumb ? (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setLightboxImageUrl(imgUrls.full ?? imgUrls.thumb)
+                                        }
+                                        aria-label="Open full-size chat photo"
+                                        style={{
+                                          display: 'block',
+                                          padding: 0,
+                                          border: 'none',
+                                          background: 'transparent',
+                                          cursor: 'zoom-in',
+                                          borderRadius: '10px',
+                                          overflow: 'hidden',
+                                        }}
+                                      >
+                                        <img
+                                          src={imgUrls.thumb}
+                                          alt={msg.body || 'Chat attachment'}
+                                          style={{
+                                            display: 'block',
+                                            maxWidth: '260px',
+                                            maxHeight: '240px',
+                                            width: '100%',
+                                            objectFit: 'cover',
+                                            borderRadius: '10px',
+                                          }}
+                                        />
+                                      </button>
+                                    ) : (
+                                      <div
+                                        style={{
+                                          padding: '10px 12px',
+                                          borderRadius: '8px',
+                                          backgroundColor: isMine
+                                            ? 'rgba(255,255,255,0.16)'
+                                            : 'var(--sx-surface)',
+                                          fontSize: '12.5px',
+                                          fontWeight: 600,
+                                        }}
+                                      >
+                                        📷 Photo attachment (processing…)
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+
+                                {msg.type === 'OFFER' && msg.offer && (
+                                  <div
+                                    style={{
+                                      padding: '8px 10px',
+                                      borderRadius: '8px',
+                                      backgroundColor: isMine
+                                        ? 'rgba(255,255,255,0.16)'
+                                        : 'var(--sx-surface)',
+                                      marginBottom: msg.body ? '6px' : 0,
+                                      fontSize: '13px',
+                                      fontWeight: 700,
+                                    }}
+                                  >
+                                    💰 Offer: {formatInr(msg.offer.amountInr)} (
+                                    {msg.offer.status})
+                                    {msg.offer.exchangeText && (
+                                      <div style={{ fontSize: '12px', fontWeight: 500 }}>
+                                        Swap note: {msg.offer.exchangeText}
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+
+                                {msg.type === 'VISIT' && msg.visit && (
+                                  <div
+                                    style={{
+                                      padding: '8px 10px',
+                                      borderRadius: '8px',
+                                      backgroundColor: isMine
+                                        ? 'rgba(255,255,255,0.16)'
+                                        : 'var(--sx-surface)',
+                                      marginBottom: msg.body ? '6px' : 0,
+                                      fontSize: '13px',
+                                      fontWeight: 700,
+                                    }}
+                                  >
+                                    📍 Visit ({msg.visit.status}):{' '}
+                                    {new Date(msg.visit.scheduledAt).toLocaleString()}
+                                  </div>
+                                )}
+
+                                {msg.body && (
+                                  <div
+                                    style={{
+                                      fontSize: '14px',
+                                      whiteSpace: 'pre-wrap',
+                                      wordBreak: 'break-word',
+                                      padding: msg.type === 'IMAGE' ? '4px 6px 2px' : 0,
+                                    }}
+                                  >
+                                    {msg.body}
+                                  </div>
+                                )}
+                              </div>
+
+                              <div
+                                style={{
+                                  fontSize: '11px',
+                                  color: 'var(--sx-ink-muted)',
+                                  marginTop: '3px',
+                                  display: 'flex',
+                                  justifyContent: isMine ? 'flex-end' : 'flex-start',
+                                  alignItems: 'center',
+                                  gap: '5px',
+                                }}
+                              >
+                                <span>
+                                  {new Date(msg.createdAt).toLocaleTimeString([], {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  })}
+                                </span>
+                                {isMine && (
+                                  <span
+                                    title={isReadByCounterpart ? 'Read' : 'Sent'}
+                                    aria-label={isReadByCounterpart ? 'Read' : 'Sent'}
+                                    style={{
+                                      fontWeight: 800,
+                                      letterSpacing: '-0.08em',
+                                      color: isReadByCounterpart
+                                        ? 'var(--sx-brand)'
+                                        : 'var(--sx-ink-muted)',
+                                    }}
+                                  >
+                                    {isReadByCounterpart ? '✓✓' : '✓'}
                                   </span>
                                 )}
                               </div>
-                            ) : (
-                              <div
+                            </div>
+                          );
+                        })
+                      )}
+
+                      {/* Live Typing Indicator Bubble */}
+                      {counterpartTyping && (
+                        <div
+                          aria-live="polite"
+                          style={{
+                            alignSelf: 'flex-start',
+                            padding: '8px 12px',
+                            borderRadius: '12px',
+                            backgroundColor: 'var(--sx-surface-elevated)',
+                            border: '1px solid var(--sx-border)',
+                            color: 'var(--sx-ink-muted)',
+                            fontSize: '12.5px',
+                            fontWeight: 700,
+                          }}
+                        >
+                          {activeConversation.counterpart.displayName} is typing…
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Quick-Reply Chip Strip (Buyer vs Seller) */}
+                    {activeConversation.canSendMessages !== false && (
+                      <div
+                        aria-label="Quick reply suggestions"
+                        style={{
+                          padding: '8px 16px',
+                          borderTop: '1px solid var(--sx-border-subtle)',
+                          backgroundColor: 'var(--sx-surface-subtle)',
+                          display: 'flex',
+                          gap: '7px',
+                          overflowX: 'auto',
+                          WebkitOverflowScrolling: 'touch',
+                        }}
+                      >
+                        {quickReplies.map((chip) => (
+                          <button
+                            key={chip}
+                            type="button"
+                            disabled={sendingMessage || uploadingPhoto}
+                            onClick={() => void sendTextMessage(chip)}
+                            style={{
+                              flexShrink: 0,
+                              padding: '5px 11px',
+                              borderRadius: '999px',
+                              border: '1px solid var(--sx-brand-border)',
+                              backgroundColor: 'var(--sx-brand-soft)',
+                              color: 'var(--sx-brand)',
+                              fontSize: '12px',
+                              fontWeight: 700,
+                              cursor: sendingMessage ? 'not-allowed' : 'pointer',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {chip}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Message Composer with Photo Attach */}
+                    <form
+                      onSubmit={(e) => void handleSendMessage(e)}
+                      style={{
+                        padding: '12px 16px',
+                        borderTop: '1px solid var(--sx-border-subtle)',
+                        backgroundColor: 'var(--sx-surface-subtle)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                      }}
+                    >
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => void handlePhotoFileChange(e)}
+                        style={{ display: 'none' }}
+                      />
+                      <button
+                        type="button"
+                        aria-label="Attach photo"
+                        title="Attach photo"
+                        disabled={
+                          uploadingPhoto ||
+                          sendingMessage ||
+                          activeConversation.canSendMessages === false
+                        }
+                        onClick={() => fileInputRef.current?.click()}
+                        style={{
+                          padding: '10px 12px',
+                          borderRadius: '10px',
+                          border: '1px solid var(--sx-border)',
+                          backgroundColor: 'var(--sx-surface)',
+                          color: 'var(--sx-ink)',
+                          fontSize: '15px',
+                          cursor: uploadingPhoto ? 'wait' : 'pointer',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {uploadingPhoto ? '⏳' : '📷'}
+                      </button>
+
+                      <input
+                        type="text"
+                        maxLength={2000}
+                        aria-label="Write a message"
+                        placeholder={
+                          uploadingPhoto
+                            ? 'Uploading photo…'
+                            : 'Write a message (never share OTPs or pay advance UPI)…'
+                        }
+                        value={messageDraft}
+                        onChange={(e) => {
+                          setMessageDraft(e.target.value);
+                          emitTypingIndicator(e.target.value.trim().length > 0);
+                        }}
+                        disabled={
+                          sendingMessage ||
+                          uploadingPhoto ||
+                          activeConversation.canSendMessages === false
+                        }
+                        style={{
+                          flex: 1,
+                          minWidth: 0,
+                          padding: '11px 14px',
+                          borderRadius: '10px',
+                          border: '1px solid var(--sx-border)',
+                          backgroundColor: 'var(--sx-surface)',
+                          fontSize: '14px',
+                          color: 'var(--sx-ink)',
+                        }}
+                      />
+                      <button
+                        type="submit"
+                        disabled={
+                          sendingMessage ||
+                          uploadingPhoto ||
+                          !messageDraft.trim() ||
+                          activeConversation.canSendMessages === false
+                        }
+                        style={{
+                          padding: '11px 18px',
+                          borderRadius: '10px',
+                          border: 'none',
+                          backgroundColor:
+                            sendingMessage || !messageDraft.trim()
+                              ? 'var(--sx-ink-muted)'
+                              : 'var(--sx-brand)',
+                          color: '#FFFFFF',
+                          fontSize: '14px',
+                          fontWeight: 700,
+                          cursor:
+                            sendingMessage || !messageDraft.trim()
+                              ? 'not-allowed'
+                              : 'pointer',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {sendingMessage ? 'Sending…' : 'Send'}
+                      </button>
+                    </form>
+                  </div>
+                )}
+
+                {/* ============================================================ */}
+                {/* PANEL B: STRUCTURED OFFERS DRAWER                            */}
+                {/* ============================================================ */}
+                {activePanel === 'OFFERS' && (
+                  <div style={{ padding: '20px' }}>
+                    <h2 style={{ margin: '0 0 6px', fontSize: '17px', color: 'var(--sx-ink)' }}>
+                      Structured INR Offers &amp; Turn-Taking Negotiation
+                    </h2>
+                    <p
+                      style={{
+                        margin: '0 0 16px',
+                        fontSize: '13px',
+                        color: 'var(--sx-ink-secondary)',
+                      }}
+                    >
+                      Asking price:{' '}
+                      <strong style={{ color: 'var(--sx-ink)' }}>
+                        {activeConversation.listing.price.formatted ||
+                          formatInr(activeConversation.listing.price.amountInr)}
+                      </strong>
+                      . Accepting an offer moves the deal stage to <code>AGREED</code>.
+                    </p>
+
+                    {/* Send Offer Form */}
+                    <form
+                      onSubmit={(e) => void handleCreateOffer(e)}
+                      style={{
+                        padding: '16px',
+                        borderRadius: '12px',
+                        backgroundColor: 'var(--sx-surface-subtle)',
+                        border: '1px solid var(--sx-border)',
+                        marginBottom: '18px',
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontSize: '13.5px',
+                          fontWeight: 700,
+                          color: 'var(--sx-ink)',
+                          marginBottom: '8px',
+                        }}
+                      >
+                        Send New Structured Offer
+                      </div>
+
+                      {activeConversation.listing.price.amountInr > 0 && (
+                        <div
+                          style={{
+                            display: 'flex',
+                            gap: '6px',
+                            flexWrap: 'wrap',
+                            marginBottom: '10px',
+                          }}
+                        >
+                          {[
+                            { label: 'Asking Price', pct: 1 },
+                            { label: '-5%', pct: 0.95 },
+                            { label: '-10%', pct: 0.9 },
+                            { label: '-15%', pct: 0.85 },
+                          ].map((preset) => {
+                            const val = Math.max(
+                              1,
+                              Math.round(
+                                activeConversation.listing.price.amountInr * preset.pct,
+                              ),
+                            );
+                            return (
+                              <button
+                                key={preset.label}
+                                type="button"
+                                onClick={() => setOfferAmountInput(String(val))}
                                 style={{
-                                  marginTop: '8px',
+                                  padding: '5px 10px',
+                                  borderRadius: '999px',
+                                  border: '1px solid var(--sx-brand-border)',
+                                  backgroundColor: 'var(--sx-brand-soft)',
+                                  color: 'var(--sx-brand)',
                                   fontSize: '12px',
-                                  color: '#64748B',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
                                 }}
                               >
-                                🔒 Exact listing pin remains hidden until visit status is{' '}
-                                <code>CONFIRMED</code>.
-                              </div>
-                            )}
+                                {preset.label} ({formatInr(val)})
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
 
-                            {(canConfirm || canCancel || canComplete) && (
+                      <div
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+                          gap: '10px',
+                          marginBottom: '10px',
+                        }}
+                      >
+                        <input
+                          type="number"
+                          min={1}
+                          step={1}
+                          required
+                          placeholder="Offer amount in ₹ INR"
+                          value={offerAmountInput}
+                          onChange={(e) => setOfferAmountInput(e.target.value)}
+                          style={{
+                            padding: '10px 12px',
+                            borderRadius: '8px',
+                            border: '1px solid var(--sx-border)',
+                            backgroundColor: 'var(--sx-surface)',
+                            color: 'var(--sx-ink)',
+                            fontSize: '14px',
+                            fontWeight: 700,
+                          }}
+                        />
+                        <input
+                          type="text"
+                          maxLength={500}
+                          placeholder="Optional exchange / swap proposal note"
+                          value={offerExchangeInput}
+                          onChange={(e) => setOfferExchangeInput(e.target.value)}
+                          style={{
+                            padding: '10px 12px',
+                            borderRadius: '8px',
+                            border: '1px solid var(--sx-border)',
+                            backgroundColor: 'var(--sx-surface)',
+                            color: 'var(--sx-ink)',
+                            fontSize: '13.5px',
+                          }}
+                        />
+                      </div>
+
+                      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                        <input
+                          type="text"
+                          maxLength={500}
+                          placeholder="Optional note (e.g. Ready for immediate pickup after inspection)"
+                          value={offerNoteInput}
+                          onChange={(e) => setOfferNoteInput(e.target.value)}
+                          style={{
+                            flex: 1,
+                            minWidth: '200px',
+                            padding: '10px 12px',
+                            borderRadius: '8px',
+                            border: '1px solid var(--sx-border)',
+                            backgroundColor: 'var(--sx-surface)',
+                            color: 'var(--sx-ink)',
+                            fontSize: '13.5px',
+                          }}
+                        />
+                        <button
+                          type="submit"
+                          disabled={offerBusy || !offerAmountInput.trim()}
+                          style={{
+                            padding: '10px 18px',
+                            borderRadius: '8px',
+                            border: 'none',
+                            backgroundColor:
+                              offerBusy || !offerAmountInput.trim()
+                                ? 'var(--sx-ink-muted)'
+                                : 'var(--sx-brand)',
+                            color: '#FFFFFF',
+                            fontSize: '13.5px',
+                            fontWeight: 700,
+                            cursor:
+                              offerBusy || !offerAmountInput.trim()
+                                ? 'not-allowed'
+                                : 'pointer',
+                          }}
+                        >
+                          Send Offer
+                        </button>
+                      </div>
+                    </form>
+
+                    {/* Offers History */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      {offers.length === 0 ? (
+                        <div style={{ color: 'var(--sx-ink-muted)', fontSize: '13.5px' }}>
+                          No structured offers in this conversation yet.
+                        </div>
+                      ) : (
+                        offers.map((offer) => {
+                          const isSender = offer.senderId === session.user.id;
+                          const isPending = offer.status === 'PENDING';
+                          return (
+                            <div
+                              key={offer.id}
+                              style={{
+                                padding: '14px',
+                                borderRadius: '12px',
+                                border: isPending
+                                  ? '1.5px solid var(--sx-brand)'
+                                  : '1px solid var(--sx-border)',
+                                backgroundColor: isPending
+                                  ? 'var(--sx-brand-soft)'
+                                  : 'var(--sx-surface)',
+                              }}
+                            >
                               <div
                                 style={{
-                                  marginTop: '10px',
                                   display: 'flex',
+                                  justifyContent: 'space-between',
                                   alignItems: 'center',
                                   flexWrap: 'wrap',
                                   gap: '8px',
                                 }}
                               >
-                                {canConfirm && (
-                                  <>
-                                    <label
-                                      style={{
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        gap: '5px',
-                                        fontSize: '12px',
-                                        color: '#0F172A',
-                                        marginRight: '6px',
-                                      }}
-                                    >
-                                      <input
-                                        type="checkbox"
-                                        checked={revealExactOnConfirm}
-                                        onChange={(e) =>
-                                          setRevealExactOnConfirm(e.target.checked)
+                                <div>
+                                  <span
+                                    style={{
+                                      fontSize: '17px',
+                                      fontWeight: 800,
+                                      color: 'var(--sx-ink)',
+                                    }}
+                                  >
+                                    {formatInr(offer.amountInr)}
+                                  </span>
+                                  <span
+                                    style={{
+                                      marginLeft: '8px',
+                                      fontSize: '12px',
+                                      color: 'var(--sx-ink-secondary)',
+                                      fontWeight: 600,
+                                    }}
+                                  >
+                                    by{' '}
+                                    {isSender
+                                      ? 'You'
+                                      : activeConversation.counterpart.displayName}
+                                  </span>
+                                </div>
+                                <span
+                                  style={{
+                                    padding: '3px 9px',
+                                    borderRadius: '999px',
+                                    backgroundColor: 'var(--sx-surface)',
+                                    border: '1px solid var(--sx-border)',
+                                    fontSize: '11.5px',
+                                    fontWeight: 800,
+                                    color: 'var(--sx-ink)',
+                                  }}
+                                >
+                                  {offer.status}
+                                </span>
+                              </div>
+
+                              {offer.exchangeText && (
+                                <div
+                                  style={{
+                                    marginTop: '6px',
+                                    fontSize: '12.5px',
+                                    color: 'var(--sx-brand)',
+                                    fontWeight: 600,
+                                  }}
+                                >
+                                  🔄 Exchange Note: {offer.exchangeText}
+                                </div>
+                              )}
+                              {offer.note && (
+                                <div
+                                  style={{
+                                    marginTop: '4px',
+                                    fontSize: '12.5px',
+                                    color: 'var(--sx-ink-secondary)',
+                                  }}
+                                >
+                                  Note: {offer.note}
+                                </div>
+                              )}
+
+                              {isPending && (
+                                <div
+                                  style={{
+                                    marginTop: '10px',
+                                    display: 'flex',
+                                    flexWrap: 'wrap',
+                                    gap: '8px',
+                                  }}
+                                >
+                                  {!isSender ? (
+                                    <>
+                                      <button
+                                        type="button"
+                                        disabled={offerBusy}
+                                        onClick={() =>
+                                          void handleOfferDecision(offer.id, 'accept')
                                         }
-                                      />
-                                      Reveal exact pin on confirm
-                                    </label>
+                                        style={{
+                                          padding: '7px 14px',
+                                          borderRadius: '8px',
+                                          border: 'none',
+                                          backgroundColor: 'var(--sx-success)',
+                                          color: '#FFFFFF',
+                                          fontSize: '12.5px',
+                                          fontWeight: 700,
+                                          cursor: 'pointer',
+                                        }}
+                                      >
+                                        ✓ Accept
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={offerBusy}
+                                        onClick={() => {
+                                          setCounteringOfferId(
+                                            counteringOfferId === offer.id
+                                              ? null
+                                              : offer.id,
+                                          );
+                                          setCounterAmountInput(String(offer.amountInr));
+                                        }}
+                                        style={{
+                                          padding: '7px 14px',
+                                          borderRadius: '8px',
+                                          border: '1px solid var(--sx-brand)',
+                                          backgroundColor: 'var(--sx-surface)',
+                                          color: 'var(--sx-brand)',
+                                          fontSize: '12.5px',
+                                          fontWeight: 700,
+                                          cursor: 'pointer',
+                                        }}
+                                      >
+                                        ⇄ Counter
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={offerBusy}
+                                        onClick={() =>
+                                          void handleOfferDecision(offer.id, 'decline')
+                                        }
+                                        style={{
+                                          padding: '7px 14px',
+                                          borderRadius: '8px',
+                                          border: '1px solid rgba(220, 38, 38, 0.45)',
+                                          backgroundColor: 'var(--sx-danger-soft)',
+                                          color: 'var(--sx-danger)',
+                                          fontSize: '12.5px',
+                                          fontWeight: 700,
+                                          cursor: 'pointer',
+                                        }}
+                                      >
+                                        ✕ Decline
+                                      </button>
+                                    </>
+                                  ) : (
                                     <button
                                       type="button"
-                                      disabled={visitBusy}
+                                      disabled={offerBusy}
                                       onClick={() =>
-                                        void handleVisitAction(visit.id, 'confirm')
+                                        void handleOfferDecision(offer.id, 'withdraw')
                                       }
                                       style={{
                                         padding: '7px 14px',
                                         borderRadius: '8px',
-                                        border: 'none',
-                                        backgroundColor: '#047857',
-                                        color: '#FFFFFF',
+                                        border: '1px solid var(--sx-border)',
+                                        backgroundColor: 'var(--sx-surface)',
+                                        color: 'var(--sx-ink-secondary)',
                                         fontSize: '12.5px',
                                         fontWeight: 700,
                                         cursor: 'pointer',
                                       }}
                                     >
-                                      ✓ Confirm Visit
+                                      Withdraw Offer
                                     </button>
-                                  </>
-                                )}
+                                  )}
+                                </div>
+                              )}
 
-                                {canComplete && (
+                              {counteringOfferId === offer.id && (
+                                <div
+                                  style={{
+                                    marginTop: '10px',
+                                    padding: '10px',
+                                    borderRadius: '8px',
+                                    backgroundColor: 'var(--sx-surface)',
+                                    border: '1px solid var(--sx-brand-border)',
+                                    display: 'flex',
+                                    flexWrap: 'wrap',
+                                    gap: '8px',
+                                  }}
+                                >
+                                  <input
+                                    type="number"
+                                    min={1}
+                                    step={1}
+                                    placeholder="Counter ₹ INR"
+                                    value={counterAmountInput}
+                                    onChange={(e) => setCounterAmountInput(e.target.value)}
+                                    style={{
+                                      width: '140px',
+                                      padding: '7px 10px',
+                                      borderRadius: '6px',
+                                      border: '1px solid var(--sx-border)',
+                                      backgroundColor: 'var(--sx-surface-subtle)',
+                                      color: 'var(--sx-ink)',
+                                      fontSize: '13px',
+                                    }}
+                                  />
+                                  <input
+                                    type="text"
+                                    maxLength={500}
+                                    placeholder="Optional exchange / counter note"
+                                    value={counterExchangeInput}
+                                    onChange={(e) => setCounterExchangeInput(e.target.value)}
+                                    style={{
+                                      flex: 1,
+                                      minWidth: '170px',
+                                      padding: '7px 10px',
+                                      borderRadius: '6px',
+                                      border: '1px solid var(--sx-border)',
+                                      backgroundColor: 'var(--sx-surface-subtle)',
+                                      color: 'var(--sx-ink)',
+                                      fontSize: '13px',
+                                    }}
+                                  />
                                   <button
                                     type="button"
-                                    disabled={visitBusy}
+                                    disabled={offerBusy}
                                     onClick={() =>
-                                      void handleVisitAction(visit.id, 'complete')
+                                      void handleOfferDecision(offer.id, 'counter')
                                     }
                                     style={{
                                       padding: '7px 14px',
-                                      borderRadius: '8px',
+                                      borderRadius: '6px',
                                       border: 'none',
-                                      backgroundColor: '#7459D9',
+                                      backgroundColor: 'var(--sx-brand)',
                                       color: '#FFFFFF',
                                       fontSize: '12.5px',
                                       fontWeight: 700,
                                       cursor: 'pointer',
                                     }}
                                   >
-                                    🏁 Complete Visit
+                                    Submit Counter
                                   </button>
-                                )}
-
-                                {canCancel && (
-                                  <button
-                                    type="button"
-                                    disabled={visitBusy}
-                                    onClick={() =>
-                                      void handleVisitAction(visit.id, 'cancel')
-                                    }
-                                    style={{
-                                      padding: '7px 14px',
-                                      borderRadius: '8px',
-                                      border: '1px solid #FCA5A5',
-                                      backgroundColor: '#FEF2F2',
-                                      color: '#991B1B',
-                                      fontSize: '12.5px',
-                                      fontWeight: 700,
-                                      cursor: 'pointer',
-                                    }}
-                                  >
-                                    Cancel Visit
-                                  </button>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })
-                    )}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* ============================================================ */}
-              {/* PANEL D: POST-DEAL 1–5★ VERIFIED REVIEW FORM                 */}
-              {/* ============================================================ */}
-              {(activePanel === 'REVIEW' ||
-                (isDealCompletedForReview && activePanel === 'CHAT')) && (
-                <div
-                  style={{
-                    padding: '20px',
-                    borderTop: '1px solid #E2E8F0',
-                    backgroundColor: '#FFFBEB',
-                  }}
-                >
-                  <h2 style={{ margin: '0 0 6px', fontSize: '17px', color: '#78350F' }}>
-                    ⭐ Verified Post-Deal Review for {activeConversation.counterpart.displayName}
-                  </h2>
-                  <p style={{ margin: '0 0 14px', fontSize: '12.5px', color: '#92400E' }}>
-                    Available within 14 days of deal completion (editable once within 48 hours).
-                  </p>
-
-                  {submittedReview ? (
-                    <div
+                {/* ============================================================ */}
+                {/* PANEL C: VISIT SCHEDULING & SAFEMEETSPOT PICKER              */}
+                {/* ============================================================ */}
+                {activePanel === 'VISITS' && (
+                  <div style={{ padding: '20px' }}>
+                    <h2 style={{ margin: '0 0 6px', fontSize: '17px', color: 'var(--sx-ink)' }}>
+                      Inspection Visit Scheduling &amp; Public SafeMeetSpots
+                    </h2>
+                    <p
                       style={{
-                        padding: '14px',
-                        borderRadius: '12px',
-                        backgroundColor: '#ECFDF5',
-                        border: '1px solid #6EE7B7',
-                        color: '#065F46',
-                        fontSize: '13.5px',
+                        margin: '0 0 16px',
+                        fontSize: '13px',
+                        color: 'var(--sx-ink-secondary)',
                       }}
                     >
-                      <strong>
-                        ✓ Submitted {submittedReview.rating}★ Review!
-                      </strong>{' '}
-                      {submittedReview.comment ? `“${submittedReview.comment}”` : ''}
-                    </div>
-                  ) : (
-                    <form onSubmit={(e) => void handleSubmitReview(e)}>
+                      Meet at curated CCTV-covered public landmarks, metro stations, malls, or
+                      police aid posts. Exact seller location is strictly suppressed until a visit
+                      is <strong>CONFIRMED</strong>.
+                    </p>
+
+                    {/* Propose Visit Form */}
+                    <form
+                      onSubmit={(e) => void handleProposeVisit(e)}
+                      style={{
+                        padding: '16px',
+                        borderRadius: '12px',
+                        backgroundColor: 'var(--sx-surface-subtle)',
+                        border: '1px solid var(--sx-border)',
+                        marginBottom: '18px',
+                      }}
+                    >
                       <div
-                        role="radiogroup"
-                        aria-label="Star rating 1 to 5"
-                        style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}
+                        style={{
+                          fontSize: '13.5px',
+                          fontWeight: 700,
+                          color: 'var(--sx-ink)',
+                          marginBottom: '10px',
+                        }}
                       >
-                        {([1, 2, 3, 4, 5] as const).map((star) => {
-                          const active = star <= reviewRating;
-                          return (
-                            <button
-                              key={star}
-                              type="button"
-                              onClick={() => setReviewRating(star)}
-                              style={{
-                                padding: '8px 14px',
-                                borderRadius: '8px',
-                                border: active
-                                  ? '2px solid #D97706'
-                                  : '1px solid #CBD5E1',
-                                backgroundColor: active ? '#FEF3C7' : '#FFFFFF',
-                                color: '#78350F',
-                                fontSize: '15px',
-                                fontWeight: 800,
-                                cursor: 'pointer',
-                              }}
-                            >
-                              {star}★
-                            </button>
-                          );
-                        })}
+                        Propose Inspection Visit
                       </div>
 
                       <div
                         style={{
-                          display: 'flex',
-                          flexWrap: 'wrap',
-                          gap: '6px',
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                          gap: '12px',
                           marginBottom: '12px',
                         }}
                       >
-                        {REVIEW_TAG_OPTIONS.map((item) => {
-                          const selected = reviewTags.includes(item.tag);
-                          return (
+                        <div>
+                          <label
+                            htmlFor="visit-datetime"
+                            style={{
+                              display: 'block',
+                              fontSize: '12px',
+                              fontWeight: 700,
+                              color: 'var(--sx-ink)',
+                              marginBottom: '4px',
+                            }}
+                          >
+                            Date &amp; Time (&ge; 15 min ahead)
+                          </label>
+                          <input
+                            id="visit-datetime"
+                            type="datetime-local"
+                            required
+                            value={visitScheduledLocal}
+                            onChange={(e) => setVisitScheduledLocal(e.target.value)}
+                            style={{
+                              width: '100%',
+                              boxSizing: 'border-box',
+                              padding: '9px 10px',
+                              borderRadius: '8px',
+                              border: '1px solid var(--sx-border)',
+                              backgroundColor: 'var(--sx-surface)',
+                              color: 'var(--sx-ink)',
+                              fontSize: '13.5px',
+                            }}
+                          />
+                        </div>
+
+                        <div>
+                          <div
+                            style={{
+                              fontSize: '12px',
+                              fontWeight: 700,
+                              color: 'var(--sx-ink)',
+                              marginBottom: '4px',
+                            }}
+                          >
+                            Meetup Spot Type
+                          </div>
+                          <div style={{ display: 'flex', gap: '8px' }}>
                             <button
-                              key={item.tag}
                               type="button"
-                              onClick={() =>
-                                setReviewTags((prev) =>
-                                  selected
-                                    ? prev.filter((t) => t !== item.tag)
-                                    : [...prev, item.tag],
-                                )
-                              }
+                              onClick={() => setVisitLocationMode('SAFE_SPOT')}
                               style={{
-                                padding: '6px 11px',
-                                borderRadius: '999px',
-                                border: selected
-                                  ? '2px solid #B45309'
-                                  : '1px solid #CBD5E1',
-                                backgroundColor: selected ? '#FEF3C7' : '#FFFFFF',
-                                color: '#78350F',
-                                fontSize: '12px',
+                                flex: 1,
+                                padding: '9px 10px',
+                                borderRadius: '8px',
+                                border:
+                                  visitLocationMode === 'SAFE_SPOT'
+                                    ? '2px solid var(--sx-success)'
+                                    : '1px solid var(--sx-border)',
+                                backgroundColor:
+                                  visitLocationMode === 'SAFE_SPOT'
+                                    ? 'rgba(5, 150, 105, 0.14)'
+                                    : 'var(--sx-surface)',
+                                color: 'var(--sx-ink)',
+                                fontSize: '12.5px',
                                 fontWeight: 700,
                                 cursor: 'pointer',
                               }}
                             >
-                              {item.label}
+                              🛡️ SafeMeetSpot ({safeMeetSpots.length})
                             </button>
-                          );
-                        })}
+                            <button
+                              type="button"
+                              onClick={() => setVisitLocationMode('CUSTOM')}
+                              style={{
+                                flex: 1,
+                                padding: '9px 10px',
+                                borderRadius: '8px',
+                                border:
+                                  visitLocationMode === 'CUSTOM'
+                                    ? '2px solid var(--sx-brand)'
+                                    : '1px solid var(--sx-border)',
+                                backgroundColor:
+                                  visitLocationMode === 'CUSTOM'
+                                    ? 'var(--sx-brand-soft)'
+                                    : 'var(--sx-surface)',
+                                color: 'var(--sx-ink)',
+                                fontSize: '12.5px',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              📌 Custom Landmark
+                            </button>
+                          </div>
+                        </div>
                       </div>
+
+                      {visitLocationMode === 'SAFE_SPOT' && safeMeetSpots.length > 0 ? (
+                        <div style={{ marginBottom: '12px' }}>
+                          <label
+                            htmlFor="safe-meet-spot-select"
+                            style={{
+                              display: 'block',
+                              fontSize: '12px',
+                              fontWeight: 700,
+                              color: 'var(--sx-ink)',
+                              marginBottom: '4px',
+                            }}
+                          >
+                            Curated Public SafeMeetSpot
+                          </label>
+                          <select
+                            id="safe-meet-spot-select"
+                            value={selectedSafeSpotId}
+                            onChange={(e) => setSelectedSafeSpotId(e.target.value)}
+                            style={{
+                              width: '100%',
+                              padding: '10px 12px',
+                              borderRadius: '8px',
+                              border: '1px solid var(--sx-border)',
+                              backgroundColor: 'var(--sx-surface)',
+                              color: 'var(--sx-ink)',
+                              fontSize: '13.5px',
+                            }}
+                          >
+                            {safeMeetSpots.map((spot) => (
+                              <option key={spot.id} value={spot.id}>
+                                {spot.name} [{spot.spotType}] — {spot.address}
+                                {spot.hasCctv ? ' (CCTV)' : ''}
+                                {spot.is24Hours ? ' (24x7)' : ''}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      ) : (
+                        <div style={{ marginBottom: '12px' }}>
+                          <input
+                            type="text"
+                            maxLength={160}
+                            placeholder="Enter public landmark (e.g. Metro Station, Mall, or Police Aid Post)"
+                            value={customVisitLabel}
+                            onChange={(e) => setCustomVisitLabel(e.target.value)}
+                            style={{
+                              width: '100%',
+                              boxSizing: 'border-box',
+                              padding: '10px 12px',
+                              borderRadius: '8px',
+                              border: '1px solid var(--sx-border)',
+                              backgroundColor: 'var(--sx-surface)',
+                              color: 'var(--sx-ink)',
+                              fontSize: '13.5px',
+                            }}
+                          />
+                        </div>
+                      )}
 
                       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                         <input
                           type="text"
-                          maxLength={600}
-                          placeholder="Share how the handover went (optional, up to 600 chars)…"
-                          value={reviewComment}
-                          onChange={(e) => setReviewComment(e.target.value)}
+                          maxLength={500}
+                          placeholder="Optional visit notes (e.g. Bringing mechanic for test drive)"
+                          value={visitNotesInput}
+                          onChange={(e) => setVisitNotesInput(e.target.value)}
                           style={{
                             flex: 1,
-                            minWidth: '220px',
+                            minWidth: '200px',
                             padding: '10px 12px',
                             borderRadius: '8px',
-                            border: '1px solid #F59E0B',
-                            backgroundColor: '#FFFFFF',
+                            border: '1px solid var(--sx-border)',
+                            backgroundColor: 'var(--sx-surface)',
+                            color: 'var(--sx-ink)',
                             fontSize: '13.5px',
                           }}
                         />
                         <button
                           type="submit"
-                          disabled={reviewBusy}
+                          disabled={visitBusy}
                           style={{
                             padding: '10px 18px',
                             borderRadius: '8px',
                             border: 'none',
-                            backgroundColor: reviewBusy ? '#94A3B8' : '#B45309',
+                            backgroundColor: visitBusy
+                              ? 'var(--sx-ink-muted)'
+                              : 'var(--sx-brand)',
                             color: '#FFFFFF',
                             fontSize: '13.5px',
                             fontWeight: 700,
-                            cursor: reviewBusy ? 'not-allowed' : 'pointer',
+                            cursor: visitBusy ? 'not-allowed' : 'pointer',
                           }}
                         >
-                          {reviewBusy ? 'Submitting…' : 'Submit Verified Review'}
+                          Propose Visit
                         </button>
                       </div>
                     </form>
-                  )}
-                </div>
-              )}
-            </div>
-          ) : null}
-        </section>
+
+                    {/* Visits List + Confirm / Cancel / Complete + .ics & Safety Trip */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      {visits.length === 0 ? (
+                        <div style={{ color: 'var(--sx-ink-muted)', fontSize: '13.5px' }}>
+                          No visits scheduled for this deal yet.
+                        </div>
+                      ) : (
+                        visits.map((visit) => {
+                          const isProposer = visit.proposedById === session.user.id;
+                          const canConfirm =
+                            !isProposer &&
+                            (visit.status === 'PROPOSED' ||
+                              visit.status === 'RESCHEDULED');
+                          const canCancel =
+                            visit.status === 'PROPOSED' ||
+                            visit.status === 'RESCHEDULED' ||
+                            visit.status === 'CONFIRMED';
+                          const canComplete = visit.status === 'CONFIRMED';
+                          const showExactRevealed =
+                            visit.status === 'CONFIRMED' &&
+                            visit.exactLocationRevealed === true;
+
+                          return (
+                            <div
+                              key={visit.id}
+                              style={{
+                                padding: '14px',
+                                borderRadius: '12px',
+                                border:
+                                  visit.status === 'CONFIRMED'
+                                    ? '1.5px solid var(--sx-success)'
+                                    : '1px solid var(--sx-border)',
+                                backgroundColor:
+                                  visit.status === 'CONFIRMED'
+                                    ? 'rgba(5, 150, 105, 0.1)'
+                                    : 'var(--sx-surface)',
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'center',
+                                  flexWrap: 'wrap',
+                                  gap: '8px',
+                                }}
+                              >
+                                <div
+                                  style={{
+                                    fontSize: '15px',
+                                    fontWeight: 800,
+                                    color: 'var(--sx-ink)',
+                                  }}
+                                >
+                                  🗓️ {new Date(visit.scheduledAt).toLocaleString()}
+                                </div>
+                                <span
+                                  style={{
+                                    padding: '3px 9px',
+                                    borderRadius: '999px',
+                                    backgroundColor: 'var(--sx-surface)',
+                                    border: '1px solid var(--sx-border)',
+                                    color: 'var(--sx-ink)',
+                                    fontSize: '11.5px',
+                                    fontWeight: 800,
+                                  }}
+                                >
+                                  {visit.status}
+                                </span>
+                              </div>
+
+                              <div
+                                style={{
+                                  marginTop: '6px',
+                                  fontSize: '13px',
+                                  color: 'var(--sx-ink-secondary)',
+                                }}
+                              >
+                                {visit.safeMeetSpot ? (
+                                  <>
+                                    <strong style={{ color: 'var(--sx-ink)' }}>
+                                      🛡️ SafeMeetSpot:
+                                    </strong>{' '}
+                                    {visit.safeMeetSpot.name} — {visit.safeMeetSpot.address}
+                                  </>
+                                ) : visit.customLocation ? (
+                                  <>
+                                    <strong style={{ color: 'var(--sx-ink)' }}>
+                                      📌 Meetup Spot:
+                                    </strong>{' '}
+                                    {visit.customLocation.label}
+                                  </>
+                                ) : (
+                                  'Meetup location pending'
+                                )}
+                              </div>
+
+                              {visit.notes && (
+                                <div
+                                  style={{
+                                    marginTop: '4px',
+                                    fontSize: '12.5px',
+                                    color: 'var(--sx-ink-muted)',
+                                  }}
+                                >
+                                  Notes: {visit.notes}
+                                </div>
+                              )}
+
+                              {showExactRevealed ? (
+                                <div
+                                  style={{
+                                    marginTop: '10px',
+                                    padding: '10px 12px',
+                                    borderRadius: '8px',
+                                    backgroundColor: 'rgba(5, 150, 105, 0.16)',
+                                    border: '1px solid var(--sx-success)',
+                                    color: 'var(--sx-success)',
+                                    fontSize: '12.5px',
+                                    fontWeight: 700,
+                                  }}
+                                >
+                                  📍 Exact Listing Location Revealed (Visit CONFIRMED)
+                                  {visit.revealedPoint && (
+                                    <span>
+                                      :{' '}
+                                      <code>
+                                        {visit.revealedPoint.lat.toFixed(6)},{' '}
+                                        {visit.revealedPoint.lng.toFixed(6)}
+                                      </code>
+                                    </span>
+                                  )}
+                                </div>
+                              ) : (
+                                <div
+                                  style={{
+                                    marginTop: '8px',
+                                    fontSize: '12px',
+                                    color: 'var(--sx-ink-muted)',
+                                  }}
+                                >
+                                  🔒 Exact listing pin remains hidden until visit status is{' '}
+                                  <code>CONFIRMED</code>.
+                                </div>
+                              )}
+
+                              {(canConfirm || canCancel || canComplete) && (
+                                <div
+                                  style={{
+                                    marginTop: '10px',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    flexWrap: 'wrap',
+                                    gap: '8px',
+                                  }}
+                                >
+                                  {canConfirm && (
+                                    <>
+                                      <label
+                                        style={{
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          gap: '5px',
+                                          fontSize: '12px',
+                                          color: 'var(--sx-ink)',
+                                          marginRight: '6px',
+                                        }}
+                                      >
+                                        <input
+                                          type="checkbox"
+                                          checked={revealExactOnConfirm}
+                                          onChange={(e) =>
+                                            setRevealExactOnConfirm(e.target.checked)
+                                          }
+                                        />
+                                        Reveal exact pin on confirm
+                                      </label>
+                                      <button
+                                        type="button"
+                                        disabled={visitBusy}
+                                        onClick={() =>
+                                          void handleVisitAction(visit.id, 'confirm')
+                                        }
+                                        style={{
+                                          padding: '7px 14px',
+                                          borderRadius: '8px',
+                                          border: 'none',
+                                          backgroundColor: 'var(--sx-success)',
+                                          color: '#FFFFFF',
+                                          fontSize: '12.5px',
+                                          fontWeight: 700,
+                                          cursor: 'pointer',
+                                        }}
+                                      >
+                                        ✓ Confirm Visit
+                                      </button>
+                                    </>
+                                  )}
+
+                                  {visit.status === 'CONFIRMED' && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleExportVisitIcs(visit)}
+                                        style={{
+                                          padding: '7px 13px',
+                                          borderRadius: '8px',
+                                          border: '1px solid var(--sx-brand-border)',
+                                          backgroundColor: 'var(--sx-brand-soft)',
+                                          color: 'var(--sx-brand)',
+                                          fontSize: '12.5px',
+                                          fontWeight: 700,
+                                          cursor: 'pointer',
+                                        }}
+                                      >
+                                        📅 Export .ics Calendar Invite
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => void handleShareSafetyTrip(visit)}
+                                        style={{
+                                          padding: '7px 13px',
+                                          borderRadius: '8px',
+                                          border: '1px solid rgba(5, 150, 105, 0.5)',
+                                          backgroundColor: 'rgba(5, 150, 105, 0.14)',
+                                          color: 'var(--sx-success)',
+                                          fontSize: '12.5px',
+                                          fontWeight: 700,
+                                          cursor: 'pointer',
+                                        }}
+                                      >
+                                        🛡️ Share Safety Trip Summary
+                                      </button>
+                                    </>
+                                  )}
+
+                                  {canComplete && (
+                                    <button
+                                      type="button"
+                                      disabled={visitBusy}
+                                      onClick={() =>
+                                        void handleVisitAction(visit.id, 'complete')
+                                      }
+                                      style={{
+                                        padding: '7px 14px',
+                                        borderRadius: '8px',
+                                        border: 'none',
+                                        backgroundColor: 'var(--sx-brand)',
+                                        color: '#FFFFFF',
+                                        fontSize: '12.5px',
+                                        fontWeight: 700,
+                                        cursor: 'pointer',
+                                      }}
+                                    >
+                                      🏁 Complete Visit
+                                    </button>
+                                  )}
+
+                                  {canCancel && (
+                                    <button
+                                      type="button"
+                                      disabled={visitBusy}
+                                      onClick={() =>
+                                        void handleVisitAction(visit.id, 'cancel')
+                                      }
+                                      style={{
+                                        padding: '7px 14px',
+                                        borderRadius: '8px',
+                                        border: '1px solid rgba(220, 38, 38, 0.45)',
+                                        backgroundColor: 'var(--sx-danger-soft)',
+                                        color: 'var(--sx-danger)',
+                                        fontSize: '12.5px',
+                                        fontWeight: 700,
+                                        cursor: 'pointer',
+                                      }}
+                                    >
+                                      Cancel Visit
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* ============================================================ */}
+                {/* PANEL D: POST-DEAL 1–5★ VERIFIED REVIEW FORM                 */}
+                {/* ============================================================ */}
+                {(activePanel === 'REVIEW' ||
+                  (isDealCompletedForReview && activePanel === 'CHAT')) && (
+                  <div
+                    style={{
+                      padding: '20px',
+                      borderTop: '1px solid var(--sx-border-subtle)',
+                      backgroundColor: 'rgba(217, 119, 6, 0.1)',
+                    }}
+                  >
+                    <h2
+                      style={{
+                        margin: '0 0 6px',
+                        fontSize: '17px',
+                        color: 'var(--sx-warning)',
+                      }}
+                    >
+                      ⭐ Verified Post-Deal Review for{' '}
+                      {activeConversation.counterpart.displayName}
+                    </h2>
+                    <p
+                      style={{
+                        margin: '0 0 14px',
+                        fontSize: '12.5px',
+                        color: 'var(--sx-ink-secondary)',
+                      }}
+                    >
+                      Available within 14 days of deal completion (editable once within 48
+                      hours).
+                    </p>
+
+                    {submittedReview ? (
+                      <div
+                        style={{
+                          padding: '14px',
+                          borderRadius: '12px',
+                          backgroundColor: 'rgba(5, 150, 105, 0.14)',
+                          border: '1px solid rgba(5, 150, 105, 0.45)',
+                          color: 'var(--sx-success)',
+                          fontSize: '13.5px',
+                        }}
+                      >
+                        <strong>✓ Submitted {submittedReview.rating}★ Review!</strong>{' '}
+                        {submittedReview.comment ? `“${submittedReview.comment}”` : ''}
+                      </div>
+                    ) : (
+                      <form onSubmit={(e) => void handleSubmitReview(e)}>
+                        <div
+                          role="radiogroup"
+                          aria-label="Star rating 1 to 5"
+                          style={{
+                            display: 'flex',
+                            gap: '8px',
+                            marginBottom: '12px',
+                            flexWrap: 'wrap',
+                          }}
+                        >
+                          {([1, 2, 3, 4, 5] as const).map((star) => {
+                            const active = star <= reviewRating;
+                            return (
+                              <button
+                                key={star}
+                                type="button"
+                                onClick={() => setReviewRating(star)}
+                                style={{
+                                  padding: '8px 14px',
+                                  borderRadius: '8px',
+                                  border: active
+                                    ? '2px solid var(--sx-warning)'
+                                    : '1px solid var(--sx-border)',
+                                  backgroundColor: active
+                                    ? 'rgba(217, 119, 6, 0.18)'
+                                    : 'var(--sx-surface)',
+                                  color: active ? 'var(--sx-warning)' : 'var(--sx-ink)',
+                                  fontSize: '15px',
+                                  fontWeight: 800,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                {star}★
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            gap: '6px',
+                            marginBottom: '12px',
+                          }}
+                        >
+                          {REVIEW_TAG_OPTIONS.map((item) => {
+                            const selected = reviewTags.includes(item.tag);
+                            return (
+                              <button
+                                key={item.tag}
+                                type="button"
+                                onClick={() =>
+                                  setReviewTags((prev) =>
+                                    selected
+                                      ? prev.filter((t) => t !== item.tag)
+                                      : [...prev, item.tag],
+                                  )
+                                }
+                                style={{
+                                  padding: '6px 11px',
+                                  borderRadius: '999px',
+                                  border: selected
+                                    ? '2px solid var(--sx-warning)'
+                                    : '1px solid var(--sx-border)',
+                                  backgroundColor: selected
+                                    ? 'rgba(217, 119, 6, 0.18)'
+                                    : 'var(--sx-surface)',
+                                  color: 'var(--sx-ink)',
+                                  fontSize: '12px',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                {item.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                          <input
+                            type="text"
+                            maxLength={600}
+                            placeholder="Share how the handover went (optional, up to 600 chars)…"
+                            value={reviewComment}
+                            onChange={(e) => setReviewComment(e.target.value)}
+                            style={{
+                              flex: 1,
+                              minWidth: '200px',
+                              padding: '10px 12px',
+                              borderRadius: '8px',
+                              border: '1px solid var(--sx-warning)',
+                              backgroundColor: 'var(--sx-surface)',
+                              color: 'var(--sx-ink)',
+                              fontSize: '13.5px',
+                            }}
+                          />
+                          <button
+                            type="submit"
+                            disabled={reviewBusy}
+                            style={{
+                              padding: '10px 18px',
+                              borderRadius: '8px',
+                              border: 'none',
+                              backgroundColor: reviewBusy
+                                ? 'var(--sx-ink-muted)'
+                                : 'var(--sx-warning)',
+                              color: '#FFFFFF',
+                              fontSize: '13.5px',
+                              fontWeight: 700,
+                              cursor: reviewBusy ? 'not-allowed' : 'pointer',
+                            }}
+                          >
+                            {reviewBusy ? 'Submitting…' : 'Submit Verified Review'}
+                          </button>
+                        </div>
+                      </form>
+                    )}
+                  </div>
+                )}
+              </div>
+            ) : null}
+          </section>
+        )}
       </div>
+
+      {/* Full-Size Photo Lightbox Modal */}
+      {lightboxImageUrl && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Full-size chat photo preview"
+          onClick={() => setLightboxImageUrl(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 200,
+            backgroundColor: 'rgba(15, 23, 42, 0.86)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px',
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              position: 'relative',
+              maxWidth: '92vw',
+              maxHeight: '90vh',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'flex-end',
+              gap: '10px',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setLightboxImageUrl(null)}
+              aria-label="Close photo preview"
+              style={{
+                padding: '8px 14px',
+                borderRadius: '999px',
+                border: '1px solid rgba(255,255,255,0.3)',
+                backgroundColor: 'rgba(15, 23, 42, 0.85)',
+                color: '#FFFFFF',
+                fontSize: '13px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              ✕ Close
+            </button>
+            <img
+              src={lightboxImageUrl}
+              alt="Full-size chat attachment"
+              style={{
+                maxWidth: '92vw',
+                maxHeight: '82vh',
+                borderRadius: '12px',
+                objectFit: 'contain',
+                boxShadow: 'var(--sx-shadow-lg)',
+              }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -2415,9 +4634,9 @@ export default function DealsPage() {
           style={{
             padding: '32px',
             borderRadius: '16px',
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #CBD5E1',
-            color: '#475569',
+            backgroundColor: 'var(--sx-surface)',
+            border: '1px solid var(--sx-border)',
+            color: 'var(--sx-ink-muted)',
             fontSize: '14px',
           }}
         >

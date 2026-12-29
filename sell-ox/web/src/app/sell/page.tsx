@@ -27,6 +27,7 @@ import {
   type GeoPositionTuple,
   type ItemCondition,
   type ListingDetailDto,
+  type ListingStatus,
   type ListingStatusChangeResponse,
   type ListingType,
   type LocalityDto,
@@ -44,6 +45,7 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type DragEvent,
   type MouseEvent,
 } from 'react';
 import {
@@ -202,6 +204,94 @@ const HYPERLOCAL_PRESETS: readonly CityLocalityPreset[] = [
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_PHOTOS = 15;
 const OSM_TILE_SIZE = 256;
+const LOCAL_DRAFT_BACKUP_KEY = 'sellox_sell_draft_backup_v1';
+
+interface SpeechRecognitionAlternativeLike {
+  readonly transcript: string;
+}
+
+interface SpeechRecognitionResultLike {
+  readonly isFinal: boolean;
+  readonly length: number;
+  readonly [index: number]: SpeechRecognitionAlternativeLike | undefined;
+}
+
+interface SpeechRecognitionEventLike {
+  readonly resultIndex: number;
+  readonly results: {
+    readonly length: number;
+    readonly [index: number]: SpeechRecognitionResultLike | undefined;
+  };
+}
+
+interface SpeechRecognitionErrorEventLike {
+  readonly error?: string;
+}
+
+interface SpeechRecognitionInstanceLike {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+type SpeechRecognitionCtorLike = new () => SpeechRecognitionInstanceLike;
+
+function getSpeechRecognitionCtor(): SpeechRecognitionCtorLike | null {
+  if (typeof window === 'undefined') return null;
+  const win = window as unknown as {
+    SpeechRecognition?: SpeechRecognitionCtorLike;
+    webkitSpeechRecognition?: SpeechRecognitionCtorLike;
+  };
+  return win.SpeechRecognition ?? win.webkitSpeechRecognition ?? null;
+}
+
+interface LocalDraftBackup {
+  readonly version: 1;
+  readonly savedAt: string;
+  readonly draftListingId: string | null;
+  readonly draftPublicCode: string | null;
+  readonly selectedMode: ConcreteModeKey;
+  readonly selectedCategoryKey: string;
+  readonly listingType: ListingType;
+  readonly title: string;
+  readonly description: string;
+  readonly priceInrInput: string;
+  readonly pricingBasis: SellPricingBasis;
+  readonly perUnitRateInput: string;
+  readonly negotiable: boolean;
+  readonly openToExchange: boolean;
+  readonly condition: ItemCondition | null;
+  readonly attributes: Readonly<Record<string, unknown>>;
+  readonly externalVideoUrl: string;
+  readonly pinPoint: GeoPoint;
+  readonly anchorLocation: GeoPoint;
+  readonly privacyRadiusM: number;
+  readonly locationPrecision: LocationPrecision;
+  readonly boundaryVertices: readonly GeoPoint[];
+  readonly selectedLocalityLabel: string;
+}
+
+interface PublishedCelebrationState {
+  readonly id: string;
+  readonly publicCode: string | null;
+  readonly status: ListingStatus;
+  readonly wasEdit: boolean;
+}
+
+interface AiSuggestionChipItem {
+  readonly id: string;
+  readonly label: string;
+  readonly preview: string;
+  readonly confidencePct: number;
+  readonly kind: 'title' | 'description' | 'priceInr' | 'condition' | 'attr';
+  readonly attrKey?: string;
+  readonly value: unknown;
+}
 
 type ExternalVideoPlatform = 'youtube' | 'instagram' | 'facebook';
 
@@ -420,6 +510,8 @@ interface UploadedPhotoItem {
   readonly mediaId: string | null;
   readonly status: 'UPLOADING' | 'PROCESSING' | 'READY' | 'FAILED';
   readonly errorText?: string;
+  readonly file?: File;
+  readonly progressPct?: number;
 }
 
 /**
@@ -500,7 +592,7 @@ function estimatePlotAreaSqFt(vertices: readonly GeoPoint[]): {
   };
 }
 
-type WizardStep = 1 | 2 | 3 | 4;
+type WizardStep = 1 | 2 | 3 | 4 | 5;
 
 export type SellPricingBasis = 'PER_UNIT' | 'TOTAL';
 
@@ -866,13 +958,24 @@ export default function SellWizardPage() {
   const [categoriesLoading, setCategoriesLoading] = useState<boolean>(false);
   const [selectedCategoryKey, setSelectedCategoryKey] = useState<string>('');
 
-  // Draft listing tracking (created lazily on Step 2 upload or Step 4 publish)
+  // Draft listing tracking (created lazily on Step 2 upload or Step 4/5 save/publish)
   const [draftListingId, setDraftListingId] = useState<string | null>(null);
   const [draftPublicCode, setDraftPublicCode] = useState<string | null>(null);
+  const [editingOriginalStatus, setEditingOriginalStatus] =
+    useState<ListingStatus | null>(null);
+  const [hydratingDraft, setHydratingDraft] = useState<boolean>(false);
+  const [savingDraft, setSavingDraft] = useState<boolean>(false);
+  const [draftSaveNotice, setDraftSaveNotice] = useState<string | null>(null);
+  const [localBackupPreview, setLocalBackupPreview] =
+    useState<LocalDraftBackup | null>(null);
   const draftPromiseRef = useRef<Promise<string> | null>(null);
+  const hydrationLockRef = useRef<boolean>(false);
+  const hydratedFromUrlRef = useRef<boolean>(false);
 
   // Step 2: Photos, External Video Link & AI Draft Auto-Fill
   const [photos, setPhotos] = useState<readonly UploadedPhotoItem[]>([]);
+  const [draggedPhotoId, setDraggedPhotoId] = useState<string | null>(null);
+  const [dragOverPhotoId, setDragOverPhotoId] = useState<string | null>(null);
   const [externalVideoUrl, setExternalVideoUrl] = useState<string>('');
   const [aiJob, setAiJob] = useState<AiDraftJobDto | null>(null);
   const [aiPolling, setAiPolling] = useState<boolean>(false);
@@ -882,6 +985,22 @@ export default function SellWizardPage() {
   );
   const [pendingAiModeConflict, setPendingAiModeConflict] =
     useState<PendingAiModeConflict | null>(null);
+
+  // Voice description dictation (Web Speech API)
+  const [voiceSupported, setVoiceSupported] = useState<boolean>(false);
+  const [voiceListening, setVoiceListening] = useState<boolean>(false);
+  const [voiceLang, setVoiceLang] = useState<'en-IN' | 'ml-IN'>('en-IN');
+  const [voiceStatusText, setVoiceStatusText] = useState<string | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionInstanceLike | null>(null);
+
+  // Boundary drawn-area sync badge
+  const [appliedDrawnAreaCents, setAppliedDrawnAreaCents] = useState<number | null>(
+    null,
+  );
+
+  // Publish celebration state
+  const [publishedResult, setPublishedResult] =
+    useState<PublishedCelebrationState | null>(null);
 
   // Step 3: Category Schema & Dynamic Attributes
   const [categorySchema, setCategorySchema] = useState<CategorySchemaDto | null>(null);
@@ -935,13 +1054,24 @@ export default function SellWizardPage() {
   const isRealEstate =
     selectedMode === 'real_estate' || selectedCategoryKey.startsWith('real_estate.');
   const isFreeMode = selectedMode === 'free';
+  const isCategoryLocked =
+    editingOriginalStatus === 'ACTIVE' || editingOriginalStatus === 'RESERVED';
 
   useEffect(() => {
     setSession(readWebSession());
     setSessionChecked(true);
-    if (typeof navigator !== 'undefined' && navigator.geolocation) {
+    setVoiceSupported(getSpeechRecognitionCtor() !== null);
+
+    // Only auto-read GPS when not opening an existing edit/draft URL
+    const hasEditParam =
+      typeof window !== 'undefined' &&
+      (new URLSearchParams(window.location.search).has('edit') ||
+        new URLSearchParams(window.location.search).has('draftId'));
+
+    if (!hasEditParam && typeof navigator !== 'undefined' && navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
+          if (hydratedFromUrlRef.current) return;
           const pt = {
             lat: Number(pos.coords.latitude.toFixed(6)),
             lng: Number(pos.coords.longitude.toFixed(6)),
@@ -964,6 +1094,290 @@ export default function SellWizardPage() {
       setSession(readWebSession());
     });
   }, []);
+
+  // Stop speech recognition cleanly on unmount
+  useEffect(() => {
+    return () => {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // Ignore stop errors on unmount
+      }
+    };
+  }, []);
+
+  // Hydrate existing listing / draft from `?edit=<id>` or `?draftId=<id>`, or detect local backup
+  useEffect(() => {
+    if (!sessionChecked || !session || typeof window === 'undefined') {
+      return;
+    }
+    if (hydratedFromUrlRef.current) {
+      return;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const editOrDraftId = params.get('edit')?.trim() || params.get('draftId')?.trim();
+
+    if (!editOrDraftId) {
+      try {
+        const raw = window.localStorage.getItem(LOCAL_DRAFT_BACKUP_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as Partial<LocalDraftBackup>;
+          if (
+            parsed &&
+            parsed.version === 1 &&
+            (Boolean(parsed.title?.trim()) ||
+              Boolean(parsed.description?.trim()) ||
+              Boolean(parsed.selectedCategoryKey))
+          ) {
+            setLocalBackupPreview(parsed as LocalDraftBackup);
+          }
+        }
+      } catch {
+        // Ignore malformed localStorage backup
+      }
+      return;
+    }
+
+    hydratedFromUrlRef.current = true;
+    hydrationLockRef.current = true;
+    let cancelled = false;
+
+    const hydrateListing = async () => {
+      setHydratingDraft(true);
+      setErrorMessage(null);
+      try {
+        const detail = await apiFetch<ListingDetailDto>(
+          `/v1/listings/${encodeURIComponent(editOrDraftId)}`,
+        );
+        if (cancelled) return;
+
+        setDraftListingId(detail.id);
+        setDraftPublicCode(detail.publicCode);
+        setEditingOriginalStatus(detail.status);
+
+        const resolvedMode: ConcreteModeKey =
+          detail.modeKey !== 'all' &&
+          CONCRETE_MODES_ORDER.includes(detail.modeKey as ConcreteModeKey)
+            ? (detail.modeKey as ConcreteModeKey)
+            : 'real_estate';
+        setSelectedMode(resolvedMode);
+        setSelectedCategoryKey(detail.categoryKey);
+        setListingType(detail.listingType);
+        setTitle(detail.title ?? '');
+        setDescription(detail.description ?? '');
+        setPriceInrInput(
+          detail.listingType === 'GIVEAWAY'
+            ? '0'
+            : detail.price?.amountInr > 0
+              ? String(detail.price.amountInr)
+              : '',
+        );
+        setNegotiable(Boolean(detail.price?.negotiable));
+        setOpenToExchange(Boolean(detail.openToExchange));
+        setCondition(detail.condition ?? null);
+
+        const attrs =
+          detail.attributes && typeof detail.attributes === 'object'
+            ? { ...detail.attributes }
+            : {};
+        setAttributes(attrs);
+
+        if (typeof attrs.external_video_url === 'string') {
+          setExternalVideoUrl(attrs.external_video_url);
+        }
+        if (
+          attrs.pricing_basis === 'PER_UNIT' ||
+          attrs.pricing_basis === 'TOTAL'
+        ) {
+          setPricingBasis(attrs.pricing_basis);
+        }
+        if (
+          typeof attrs.price_per_unit_inr === 'number' &&
+          Number.isFinite(attrs.price_per_unit_inr) &&
+          attrs.price_per_unit_inr > 0
+        ) {
+          setPerUnitRateInput(String(attrs.price_per_unit_inr));
+        }
+
+        if (Array.isArray(detail.media) && detail.media.length > 0) {
+          const sorted = [...detail.media].sort((a, b) => a.sortOrder - b.sortOrder);
+          const mappedPhotos: UploadedPhotoItem[] = sorted.map((m, idx) => ({
+            localId: `hydrated-${m.id}`,
+            filename: `Photo ${idx + 1}`,
+            sizeBytes: 0,
+            previewUrl:
+              m.variants.card720 ??
+              m.variants.thumb320 ??
+              m.variants.full1440 ??
+              '',
+            mediaId: m.id,
+            status:
+              m.status === 'READY'
+                ? 'READY'
+                : m.status === 'PROCESSING'
+                  ? 'PROCESSING'
+                  : m.status === 'FAILED' || m.status === 'REJECTED'
+                    ? 'FAILED'
+                    : 'READY',
+          }));
+          setPhotos(mappedPhotos);
+        }
+
+        if (detail.publicPoint) {
+          setPinPoint(detail.publicPoint);
+          setAnchorLocation(detail.publicPoint);
+          setMapCenter(detail.publicPoint);
+          setSelectedPresetId('');
+        }
+        if (detail.localityName || detail.district) {
+          setSelectedLocalityLabel(
+            [detail.localityName, detail.district].filter(Boolean).join(', '),
+          );
+        }
+        setLocationPrecision(detail.locationPrecision ?? 'APPROXIMATE');
+        if (detail.modeKey !== 'real_estate') {
+          const approx = detail.approxRadiusMeters ?? 1000;
+          setPrivacyRadiusM(
+            detail.locationPrecision === 'EXACT'
+              ? 0
+              : approx >= 2000
+                ? 3000
+                : 1000,
+          );
+        }
+
+        const ring = detail.boundary?.coordinates?.[0];
+        if (Array.isArray(ring) && ring.length >= 4) {
+          const pts: GeoPoint[] = [];
+          const lastIdx = ring.length - 1;
+          for (let i = 0; i < ring.length; i += 1) {
+            const tuple = ring[i];
+            if (!tuple) continue;
+            if (
+              i === lastIdx &&
+              ring[0] &&
+              tuple[0] === ring[0][0] &&
+              tuple[1] === ring[0][1]
+            ) {
+              continue;
+            }
+            pts.push({ lat: tuple[1], lng: tuple[0] });
+          }
+          setBoundaryVertices(pts);
+        }
+
+        setDraftSaveNotice(
+          detail.status === 'ACTIVE'
+            ? `Editing live listing ${detail.publicCode} (category locked).`
+            : `Resumed draft ${detail.publicCode}.`,
+        );
+      } catch (err) {
+        if (!cancelled) {
+          setErrorMessage(
+            err instanceof ConsumerApiError
+              ? `Could not load listing ${editOrDraftId}: ${err.message}`
+              : `Could not load listing ${editOrDraftId}.`,
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setHydratingDraft(false);
+          window.setTimeout(() => {
+            hydrationLockRef.current = false;
+          }, 350);
+        }
+      }
+    };
+
+    void hydrateListing();
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionChecked, session]);
+
+  // Auto-save form backup to localStorage (debounced)
+  useEffect(() => {
+    if (
+      !session ||
+      hydratingDraft ||
+      publishedResult ||
+      typeof window === 'undefined'
+    ) {
+      return;
+    }
+    const hasMeaningfulInput =
+      title.trim().length > 0 ||
+      description.trim().length > 0 ||
+      priceInrInput.trim().length > 0 ||
+      Object.keys(attributes).length > 0 ||
+      boundaryVertices.length > 0 ||
+      Boolean(draftListingId);
+    if (!hasMeaningfulInput) return;
+
+    const timer = window.setTimeout(() => {
+      try {
+        const snapshot: LocalDraftBackup = {
+          version: 1,
+          savedAt: new Date().toISOString(),
+          draftListingId,
+          draftPublicCode,
+          selectedMode,
+          selectedCategoryKey,
+          listingType,
+          title,
+          description,
+          priceInrInput,
+          pricingBasis,
+          perUnitRateInput,
+          negotiable,
+          openToExchange,
+          condition,
+          attributes,
+          externalVideoUrl,
+          pinPoint,
+          anchorLocation,
+          privacyRadiusM,
+          locationPrecision,
+          boundaryVertices,
+          selectedLocalityLabel,
+        };
+        window.localStorage.setItem(
+          LOCAL_DRAFT_BACKUP_KEY,
+          JSON.stringify(snapshot),
+        );
+      } catch {
+        // Ignore storage quota errors
+      }
+    }, 600);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    session,
+    hydratingDraft,
+    publishedResult,
+    draftListingId,
+    draftPublicCode,
+    selectedMode,
+    selectedCategoryKey,
+    listingType,
+    title,
+    description,
+    priceInrInput,
+    pricingBasis,
+    perUnitRateInput,
+    negotiable,
+    openToExchange,
+    condition,
+    attributes,
+    externalVideoUrl,
+    pinPoint,
+    anchorLocation,
+    privacyRadiusM,
+    locationPrecision,
+    boundaryVertices,
+    selectedLocalityLabel,
+  ]);
 
   // Load enabled concrete modes
   useEffect(() => {
@@ -1062,12 +1476,17 @@ export default function SellWizardPage() {
     }
     if (!isRealEstate) {
       setCanvasTool('PIN');
-      setBoundaryVertices([]);
+      if (!hydrationLockRef.current) {
+        setBoundaryVertices([]);
+      }
       setMapZoom(privacyRadiusM >= 3000 ? 12 : privacyRadiusM >= 1000 ? 14 : 16);
     } else {
       setMapZoom(17);
       setPinClampNotice(null);
-      if (geoDistanceMeters(anchorLocation, pinPoint) > MAX_REAL_ESTATE_OFFSET_METERS) {
+      if (
+        !hydrationLockRef.current &&
+        geoDistanceMeters(anchorLocation, pinPoint) > MAX_REAL_ESTATE_OFFSET_METERS
+      ) {
         setPinPoint(anchorLocation);
       }
     }
@@ -1232,6 +1651,212 @@ export default function SellWizardPage() {
     selectedLocalityId,
   ]);
 
+  const persistPhotoOrder = useCallback(
+    async (nextPhotos: readonly UploadedPhotoItem[]) => {
+      if (!draftListingId) return;
+      const orderedIds = nextPhotos
+        .map((p) => p.mediaId)
+        .filter((id): id is string => typeof id === 'string' && id.length > 0);
+      if (orderedIds.length < 2) return;
+      try {
+        await apiFetch(`/v1/listings/${draftListingId}/media/order`, {
+          method: 'PATCH',
+          body: { mediaIds: orderedIds },
+        });
+      } catch {
+        // Non-fatal; order will also be synced on save/publish
+      }
+    },
+    [draftListingId],
+  );
+
+  const handleMovePhoto = (index: number, delta: -1 | 1) => {
+    const targetIndex = index + delta;
+    if (targetIndex < 0 || targetIndex >= photos.length) return;
+    const next = [...photos];
+    const [moved] = next.splice(index, 1);
+    if (!moved) return;
+    next.splice(targetIndex, 0, moved);
+    setPhotos(next);
+    void persistPhotoOrder(next);
+  };
+
+  const handleSetAsCover = (index: number) => {
+    if (index <= 0 || index >= photos.length) return;
+    const next = [...photos];
+    const [moved] = next.splice(index, 1);
+    if (!moved) return;
+    next.unshift(moved);
+    setPhotos(next);
+    void persistPhotoOrder(next);
+  };
+
+  const handlePhotoDragStart = (localId: string) => {
+    setDraggedPhotoId(localId);
+  };
+
+  const handlePhotoDragOver = (e: DragEvent<HTMLDivElement>, localId: string) => {
+    e.preventDefault();
+    if (dragOverPhotoId !== localId) {
+      setDragOverPhotoId(localId);
+    }
+  };
+
+  const handlePhotoDrop = (targetLocalId: string) => {
+    if (!draggedPhotoId || draggedPhotoId === targetLocalId) {
+      setDraggedPhotoId(null);
+      setDragOverPhotoId(null);
+      return;
+    }
+    const fromIdx = photos.findIndex((p) => p.localId === draggedPhotoId);
+    const toIdx = photos.findIndex((p) => p.localId === targetLocalId);
+    if (fromIdx < 0 || toIdx < 0) {
+      setDraggedPhotoId(null);
+      setDragOverPhotoId(null);
+      return;
+    }
+    const next = [...photos];
+    const [moved] = next.splice(fromIdx, 1);
+    if (!moved) return;
+    next.splice(toIdx, 0, moved);
+    setPhotos(next);
+    setDraggedPhotoId(null);
+    setDragOverPhotoId(null);
+    void persistPhotoOrder(next);
+  };
+
+  const uploadSinglePhotoFile = useCallback(
+    async (file: File, targetListingId: string, existingLocalId?: string) => {
+      const localId =
+        existingLocalId ??
+        `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+      if (existingLocalId) {
+        setPhotos((prev) =>
+          prev.map((item) =>
+            item.localId === existingLocalId
+              ? {
+                  ...item,
+                  status: 'UPLOADING',
+                  progressPct: 15,
+                  errorText: undefined,
+                }
+              : item,
+          ),
+        );
+      } else {
+        const previewUrl = URL.createObjectURL(file);
+        const placeholder: UploadedPhotoItem = {
+          localId,
+          filename: file.name,
+          sizeBytes: file.size,
+          previewUrl,
+          mediaId: null,
+          status: 'UPLOADING',
+          file,
+          progressPct: 15,
+        };
+        setPhotos((prev) => [...prev, placeholder]);
+      }
+
+      try {
+        // 1. Request presigned S3/R2 PUT URL
+        const presigned = await apiFetch<PresignUploadResponse>(
+          '/v1/media/upload-url',
+          {
+            method: 'POST',
+            body: {
+              purpose: 'LISTING',
+              listingId: targetListingId,
+              type: 'IMAGE',
+              filename: file.name,
+              mimeType: file.type,
+              sizeBytes: file.size,
+            },
+          },
+        );
+
+        setPhotos((prev) =>
+          prev.map((item) =>
+            item.localId === localId ? { ...item, progressPct: 55 } : item,
+          ),
+        );
+
+        // 2. Direct binary PUT to presigned S3/MinIO URL
+        const putHeaders: Record<string, string> = {
+          ...(presigned.requiredHeaders ?? {}),
+        };
+        if (!putHeaders['Content-Type'] && !putHeaders['content-type']) {
+          putHeaders['Content-Type'] = file.type;
+        }
+        const putRes = await fetch(presigned.uploadUrl, {
+          method: presigned.method ?? 'PUT',
+          headers: putHeaders,
+          body: file,
+        });
+        if (!putRes.ok) {
+          throw new Error(`Direct storage PUT failed (${putRes.status})`);
+        }
+        const etagHeader = putRes.headers.get('etag') ?? undefined;
+
+        setPhotos((prev) =>
+          prev.map((item) =>
+            item.localId === localId ? { ...item, progressPct: 88 } : item,
+          ),
+        );
+
+        // 3. Complete upload & enqueue media.process
+        const completed = await apiFetch<CompleteUploadResponse>(
+          `/v1/media/${presigned.mediaId}/complete`,
+          {
+            method: 'POST',
+            body: etagHeader ? { etag: etagHeader } : {},
+          },
+        );
+
+        setPhotos((prev) =>
+          prev.map((item) =>
+            item.localId === localId
+              ? {
+                  ...item,
+                  mediaId: completed.id,
+                  progressPct: 100,
+                  errorText: undefined,
+                  status:
+                    completed.status === 'READY'
+                      ? 'READY'
+                      : completed.status === 'PROCESSING'
+                        ? 'PROCESSING'
+                        : 'READY',
+                }
+              : item,
+          ),
+        );
+      } catch (err) {
+        const msg =
+          err instanceof ConsumerApiError
+            ? `${err.message} (${err.code})`
+            : err instanceof Error
+              ? err.message
+              : 'Upload failed';
+        setPhotos((prev) =>
+          prev.map((item) =>
+            item.localId === localId
+              ? {
+                  ...item,
+                  status: 'FAILED',
+                  progressPct: undefined,
+                  errorText: msg,
+                }
+              : item,
+          ),
+        );
+        setErrorMessage(`Photo upload failed for "${file.name}": ${msg}`);
+      }
+    },
+    [],
+  );
+
   const handlePhotoFilesSelected = async (e: ChangeEvent<HTMLInputElement>) => {
     const fileList = e.target.files;
     if (!fileList || fileList.length === 0) {
@@ -1276,94 +1901,28 @@ export default function SellWizardPage() {
     }
 
     for (const file of toUpload) {
-      const localId = `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      const previewUrl = URL.createObjectURL(file);
-      const placeholder: UploadedPhotoItem = {
-        localId,
-        filename: file.name,
-        sizeBytes: file.size,
-        previewUrl,
-        mediaId: null,
-        status: 'UPLOADING',
-      };
-      setPhotos((prev) => [...prev, placeholder]);
-
-      try {
-        // 1. Request presigned S3/R2 PUT URL
-        const presigned = await apiFetch<PresignUploadResponse>(
-          '/v1/media/upload-url',
-          {
-            method: 'POST',
-            body: {
-              purpose: 'LISTING',
-              listingId: targetListingId,
-              type: 'IMAGE',
-              filename: file.name,
-              mimeType: file.type,
-              sizeBytes: file.size,
-            },
-          },
-        );
-
-        // 2. Direct binary PUT to presigned S3/MinIO URL
-        const putHeaders: Record<string, string> = {
-          ...(presigned.requiredHeaders ?? {}),
-        };
-        if (!putHeaders['Content-Type'] && !putHeaders['content-type']) {
-          putHeaders['Content-Type'] = file.type;
-        }
-        const putRes = await fetch(presigned.uploadUrl, {
-          method: presigned.method ?? 'PUT',
-          headers: putHeaders,
-          body: file,
-        });
-        if (!putRes.ok) {
-          throw new Error(`Direct storage PUT failed (${putRes.status})`);
-        }
-        const etagHeader = putRes.headers.get('etag') ?? undefined;
-
-        // 3. Complete upload & enqueue media.process
-        const completed = await apiFetch<CompleteUploadResponse>(
-          `/v1/media/${presigned.mediaId}/complete`,
-          {
-            method: 'POST',
-            body: etagHeader ? { etag: etagHeader } : {},
-          },
-        );
-
-        setPhotos((prev) =>
-          prev.map((item) =>
-            item.localId === localId
-              ? {
-                  ...item,
-                  mediaId: completed.id,
-                  status:
-                    completed.status === 'READY'
-                      ? 'READY'
-                      : completed.status === 'PROCESSING'
-                        ? 'PROCESSING'
-                        : 'READY',
-                }
-              : item,
-          ),
-        );
-      } catch (err) {
-        const msg =
-          err instanceof ConsumerApiError
-            ? `${err.message} (${err.code})`
-            : err instanceof Error
-              ? err.message
-              : 'Upload failed';
-        setPhotos((prev) =>
-          prev.map((item) =>
-            item.localId === localId
-              ? { ...item, status: 'FAILED', errorText: msg }
-              : item,
-          ),
-        );
-        setErrorMessage(`Photo upload failed for "${file.name}": ${msg}`);
-      }
+      await uploadSinglePhotoFile(file, targetListingId);
     }
+  };
+
+  const handleRetryPhoto = async (photo: UploadedPhotoItem) => {
+    if (!photo.file) {
+      setErrorMessage(
+        'Original file is no longer in memory. Please remove and re-select the photo.',
+      );
+      return;
+    }
+    setErrorMessage(null);
+    let targetListingId: string;
+    try {
+      targetListingId = await ensureDraftListing();
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Unable to initialize listing draft.',
+      );
+      return;
+    }
+    await uploadSinglePhotoFile(photo.file, targetListingId, photo.localId);
   };
 
   const handleRemovePhoto = async (photo: UploadedPhotoItem) => {
@@ -1374,7 +1933,9 @@ export default function SellWizardPage() {
         // Allow removing from local UI even if already deleted
       }
     }
-    URL.revokeObjectURL(photo.previewUrl);
+    if (photo.previewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(photo.previewUrl);
+    }
     setPhotos((prev) => prev.filter((p) => p.localId !== photo.localId));
   };
 
@@ -1626,6 +2187,269 @@ export default function SellWizardPage() {
     }
     setAiSuggestedFields(nextBadges);
     setPendingAiModeConflict(null);
+  };
+
+  // Interactive per-field AI Suggestion Chips
+  const aiSuggestionChips = useMemo((): readonly AiSuggestionChipItem[] => {
+    const sug = aiJob?.status === 'SUCCEEDED' ? aiJob.suggestion : null;
+    if (!sug) return [];
+
+    const conf = sug.confidenceMap ?? {};
+    const toPct = (key: string, fallback = 0.86): number => {
+      const raw = conf[key] ?? conf[`attributes.${key}`];
+      const val = typeof raw === 'number' && Number.isFinite(raw) ? raw : fallback;
+      return Math.max(1, Math.min(99, Math.round(val * 100)));
+    };
+
+    const items: AiSuggestionChipItem[] = [];
+    if (sug.title?.en) {
+      items.push({
+        id: 'title',
+        label: 'Title',
+        preview: sug.title.en.slice(0, 48) + (sug.title.en.length > 48 ? '…' : ''),
+        confidencePct: toPct('title', 0.9),
+        kind: 'title',
+        value: sug.title.en.slice(0, 120),
+      });
+    }
+    if (sug.description?.en) {
+      items.push({
+        id: 'description',
+        label: 'Description',
+        preview:
+          sug.description.en.slice(0, 48) +
+          (sug.description.en.length > 48 ? '…' : ''),
+        confidencePct: toPct('description', 0.86),
+        kind: 'description',
+        value: sug.description.en.slice(0, 4000),
+      });
+    }
+    if (!isFreeMode && sug.suggestedPriceInr !== null && sug.suggestedPriceInr > 0) {
+      items.push({
+        id: 'priceInr',
+        label: 'Suggested Price',
+        preview: formatInr(sug.suggestedPriceInr),
+        confidencePct: toPct('suggestedPriceInr', 0.82),
+        kind: 'priceInr',
+        value: sug.suggestedPriceInr,
+      });
+    }
+    if (!isRealEstate && sug.condition) {
+      items.push({
+        id: 'condition',
+        label: 'Condition',
+        preview: sug.condition.replace(/_/g, ' '),
+        confidencePct: toPct('condition', 0.84),
+        kind: 'condition',
+        value: sug.condition,
+      });
+    }
+    if (sug.attributes && typeof sug.attributes === 'object') {
+      for (const [k, v] of Object.entries(sug.attributes)) {
+        if (v === undefined || v === null || v === '') continue;
+        const prettyKey = k
+          .replace(/_/g, ' ')
+          .replace(/\b\w/g, (ch) => ch.toUpperCase());
+        const prettyVal = Array.isArray(v)
+          ? v.join(', ')
+          : typeof v === 'boolean'
+            ? v
+              ? 'Yes'
+              : 'No'
+            : String(v);
+        items.push({
+          id: `attr:${k}`,
+          label: prettyKey,
+          preview:
+            prettyVal.length > 34 ? `${prettyVal.slice(0, 34)}…` : prettyVal,
+          confidencePct: toPct(k, 0.83),
+          kind: 'attr',
+          attrKey: k,
+          value: v,
+        });
+      }
+    }
+    return items;
+  }, [aiJob, isFreeMode, isRealEstate]);
+
+  const handleToggleAiChip = (chip: AiSuggestionChipItem) => {
+    const isApplied = aiSuggestedFields.has(chip.id);
+    const nextBadges = new Set<string>(aiSuggestedFields);
+
+    if (isApplied) {
+      nextBadges.delete(chip.id);
+      if (chip.kind === 'title' && title === String(chip.value)) {
+        setTitle('');
+      } else if (chip.kind === 'description' && description === String(chip.value)) {
+        setDescription('');
+      } else if (chip.kind === 'priceInr' && priceInrInput === String(chip.value)) {
+        setPriceInrInput('');
+      } else if (chip.kind === 'condition' && condition === chip.value) {
+        setCondition(null);
+      } else if (chip.kind === 'attr' && chip.attrKey) {
+        setAttributeValue(chip.attrKey, undefined);
+      }
+    } else {
+      nextBadges.add(chip.id);
+      if (chip.kind === 'title') {
+        setTitle(String(chip.value));
+      } else if (chip.kind === 'description') {
+        setDescription(String(chip.value));
+      } else if (chip.kind === 'priceInr') {
+        if (
+          classifyCategoryPricingKind(selectedCategoryKey, effectiveListingType) ===
+          'PRIMARY_UNIT'
+        ) {
+          setPricingBasis('TOTAL');
+        }
+        setPriceInrInput(String(chip.value));
+      } else if (chip.kind === 'condition') {
+        setCondition(chip.value as ItemCondition);
+      } else if (chip.kind === 'attr' && chip.attrKey) {
+        setAttributeValue(chip.attrKey, chip.value);
+      }
+    }
+    setAiSuggestedFields(nextBadges);
+  };
+
+  const handleApplyAllAiChips = () => {
+    if (aiSuggestionChips.length === 0) return;
+    const nextBadges = new Set<string>(aiSuggestedFields);
+    const nextAttrs: Record<string, unknown> = { ...attributes };
+
+    for (const chip of aiSuggestionChips) {
+      nextBadges.add(chip.id);
+      if (chip.kind === 'title') {
+        setTitle(String(chip.value));
+      } else if (chip.kind === 'description') {
+        setDescription(String(chip.value));
+      } else if (chip.kind === 'priceInr') {
+        if (
+          classifyCategoryPricingKind(selectedCategoryKey, effectiveListingType) ===
+          'PRIMARY_UNIT'
+        ) {
+          setPricingBasis('TOTAL');
+        }
+        setPriceInrInput(String(chip.value));
+      } else if (chip.kind === 'condition') {
+        setCondition(chip.value as ItemCondition);
+      } else if (chip.kind === 'attr' && chip.attrKey) {
+        nextAttrs[chip.attrKey] = chip.value;
+      }
+    }
+    setAttributes(nextAttrs);
+    setAiSuggestedFields(nextBadges);
+  };
+
+  // Progressive Voice Description Dictation (en-IN / ml-IN)
+  const handleToggleVoiceDictation = () => {
+    if (voiceListening) {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // Ignore stop errors
+      }
+      setVoiceListening(false);
+      setVoiceStatusText(null);
+      return;
+    }
+
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor) {
+      setVoiceStatusText('Voice dictation is not supported in this browser.');
+      return;
+    }
+
+    try {
+      const recognition = new Ctor();
+      recognition.lang = voiceLang;
+      recognition.continuous = true;
+      recognition.interimResults = false;
+
+      recognition.onresult = (event) => {
+        let appended = '';
+        for (let i = event.resultIndex; i < event.results.length; i += 1) {
+          const res = event.results[i];
+          if (res?.isFinal && res[0]?.transcript) {
+            appended += `${res[0].transcript.trim()} `;
+          }
+        }
+        const cleaned = appended.trim();
+        if (cleaned) {
+          setDescription((prev) => {
+            const sep = prev.trim().length > 0 ? ' ' : '';
+            return `${prev.trim()}${sep}${cleaned}`.slice(0, 4000);
+          });
+        }
+      };
+
+      recognition.onerror = (event) => {
+        setVoiceListening(false);
+        setVoiceStatusText(
+          event.error === 'not-allowed'
+            ? 'Microphone permission denied. Allow mic access to dictate.'
+            : `Voice dictation stopped (${event.error ?? 'error'}).`,
+        );
+      };
+
+      recognition.onend = () => {
+        setVoiceListening(false);
+        setVoiceStatusText(null);
+      };
+
+      recognitionRef.current = recognition;
+      recognition.start();
+      setVoiceListening(true);
+      setVoiceStatusText(
+        `Listening (${voiceLang === 'en-IN' ? 'English · India' : 'Malayalam · India'})… speak now`,
+      );
+    } catch {
+      setVoiceListening(false);
+      setVoiceStatusText('Unable to start microphone dictation right now.');
+    }
+  };
+
+  const handleRestoreLocalBackup = () => {
+    if (!localBackupPreview) return;
+    hydrationLockRef.current = true;
+    setDraftListingId(localBackupPreview.draftListingId);
+    setDraftPublicCode(localBackupPreview.draftPublicCode);
+    setSelectedMode(localBackupPreview.selectedMode);
+    setSelectedCategoryKey(localBackupPreview.selectedCategoryKey);
+    setListingType(localBackupPreview.listingType);
+    setTitle(localBackupPreview.title);
+    setDescription(localBackupPreview.description);
+    setPriceInrInput(localBackupPreview.priceInrInput);
+    setPricingBasis(localBackupPreview.pricingBasis);
+    setPerUnitRateInput(localBackupPreview.perUnitRateInput);
+    setNegotiable(localBackupPreview.negotiable);
+    setOpenToExchange(localBackupPreview.openToExchange);
+    setCondition(localBackupPreview.condition);
+    setAttributes(localBackupPreview.attributes ?? {});
+    setExternalVideoUrl(localBackupPreview.externalVideoUrl ?? '');
+    setPinPoint(localBackupPreview.pinPoint);
+    setAnchorLocation(localBackupPreview.anchorLocation);
+    setMapCenter(localBackupPreview.pinPoint);
+    setPrivacyRadiusM(localBackupPreview.privacyRadiusM);
+    setLocationPrecision(localBackupPreview.locationPrecision);
+    setBoundaryVertices(localBackupPreview.boundaryVertices ?? []);
+    setSelectedLocalityLabel(localBackupPreview.selectedLocalityLabel);
+    setLocalBackupPreview(null);
+    setDraftSaveNotice('Restored your saved local draft.');
+    window.setTimeout(() => {
+      hydrationLockRef.current = false;
+    }, 350);
+  };
+
+  const handleDiscardLocalBackup = () => {
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.removeItem(LOCAL_DRAFT_BACKUP_KEY);
+      } catch {
+        // Ignore storage error
+      }
+    }
+    setLocalBackupPreview(null);
   };
 
   const setAttributeValue = (key: string, value: unknown) => {
@@ -2035,6 +2859,421 @@ export default function SellWizardPage() {
     );
   };
 
+  const handleApplyDrawnAreaToSpecs = () => {
+    if (!isRealEstate || plotAreaEstimate.cents <= 0) return;
+    const cents = plotAreaEstimate.cents;
+    setAttributes((prev) => ({
+      ...prev,
+      area_value: cents,
+      area_unit: 'cents',
+    }));
+    if (pricingKind === 'PRIMARY_UNIT' && pricingBasis === 'PER_UNIT') {
+      const rateNum = parsePositiveWizardNumber(perUnitRateInput);
+      if (rateNum !== null) {
+        setPriceInrInput(String(Math.max(1, Math.round(rateNum * cents))));
+      }
+    }
+    setAppliedDrawnAreaCents(cents);
+  };
+
+  const handleSaveDraft = async () => {
+    if (!selectedCategoryKey) {
+      setErrorMessage('Select a category in Step 1 before saving a draft.');
+      return;
+    }
+    setErrorMessage(null);
+    setValidationDetails([]);
+    setSavingDraft(true);
+
+    try {
+      const parsedVideo = parseExternalVideoLink(externalVideoUrl);
+      const nextAttrs: Record<string, unknown> = { ...attributes };
+      if (parsedVideo.valid && parsedVideo.normalized) {
+        nextAttrs.external_video_url = parsedVideo.normalized;
+      } else {
+        delete nextAttrs.external_video_url;
+      }
+
+      const finalPrivacyRadiusM = isRealEstate
+        ? locationPrecision === 'EXACT'
+          ? 0
+          : 400
+        : privacyRadiusM;
+      const finalAnchorLocation = isRealEstate ? pinPoint : anchorLocation;
+      const finalLocation = isRealEstate
+        ? pinPoint
+        : finalPrivacyRadiusM === 0
+          ? finalAnchorLocation
+          : clampPointWithinMeters(
+              finalAnchorLocation,
+              pinPoint,
+              Math.min(finalPrivacyRadiusM, MAX_PRIVACY_OFFSET_METERS),
+            ).point;
+      const finalLocationPrecision: LocationPrecision = isRealEstate
+        ? locationPrecision
+        : finalPrivacyRadiusM === 0
+          ? 'EXACT'
+          : 'APPROXIMATE';
+
+      const payload: Record<string, unknown> = {
+        ...(!isCategoryLocked ? { categoryKey: selectedCategoryKey } : {}),
+        listingType: effectiveListingType,
+        ...(title.trim().length >= 5 ? { title: title.trim() } : {}),
+        ...(description.trim().length > 0 ? { description: description.trim() } : {}),
+        ...(effectiveListingType === 'GIVEAWAY'
+          ? { priceInr: 0 }
+          : Number.isInteger(parsedPriceInr) && parsedPriceInr > 0
+            ? { priceInr: parsedPriceInr }
+            : {}),
+        negotiable: effectiveListingType === 'GIVEAWAY' ? false : negotiable,
+        openToExchange,
+        condition: isRealEstate ? null : condition,
+        attributes: nextAttrs,
+        location: finalLocation,
+        anchorLocation: finalAnchorLocation,
+        privacyRadiusM: finalPrivacyRadiusM,
+        locationPrecision: finalLocationPrecision,
+        ...(isRealEstate ? { boundary: closedPlotPolygon } : {}),
+        ...(selectedLocalityId ? { localityId: selectedLocalityId } : {}),
+      };
+
+      let savedId = draftListingId;
+      let savedCode = draftPublicCode;
+
+      if (!savedId) {
+        const created = await apiFetch<
+          ListingDetailDto | { id: string; publicCode: string }
+        >('/v1/listings', {
+          method: 'POST',
+          body: {
+            ...payload,
+            categoryKey: selectedCategoryKey,
+          },
+        });
+        savedId = created.id;
+        savedCode = created.publicCode;
+        setDraftListingId(created.id);
+        setDraftPublicCode(created.publicCode);
+      } else {
+        const updated = await apiFetch<ListingDetailDto>(`/v1/listings/${savedId}`, {
+          method: 'PATCH',
+          body: payload,
+        });
+        savedCode = updated.publicCode ?? savedCode;
+        if (updated.publicCode) {
+          setDraftPublicCode(updated.publicCode);
+        }
+      }
+
+      if (savedId && uploadedMediaIds.length > 1) {
+        try {
+          await apiFetch(`/v1/listings/${savedId}/media/order`, {
+            method: 'PATCH',
+            body: { mediaIds: uploadedMediaIds },
+          });
+        } catch {
+          // Non-fatal
+        }
+      }
+
+      // Also persist immediate localStorage backup
+      if (typeof window !== 'undefined') {
+        try {
+          const snapshot: LocalDraftBackup = {
+            version: 1,
+            savedAt: new Date().toISOString(),
+            draftListingId: savedId,
+            draftPublicCode: savedCode,
+            selectedMode,
+            selectedCategoryKey,
+            listingType: effectiveListingType,
+            title,
+            description,
+            priceInrInput,
+            pricingBasis,
+            perUnitRateInput,
+            negotiable,
+            openToExchange,
+            condition,
+            attributes: nextAttrs,
+            externalVideoUrl,
+            pinPoint,
+            anchorLocation,
+            privacyRadiusM,
+            locationPrecision,
+            boundaryVertices,
+            selectedLocalityLabel,
+          };
+          window.localStorage.setItem(
+            LOCAL_DRAFT_BACKUP_KEY,
+            JSON.stringify(snapshot),
+          );
+        } catch {
+          // Ignore storage error
+        }
+      }
+
+      const timeStr = new Date().toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      setDraftSaveNotice(
+        `Draft saved${savedCode ? ` (${savedCode})` : ''} at ${timeStr}`,
+      );
+    } catch (err) {
+      if (err instanceof ConsumerApiError) {
+        setErrorMessage(`Could not save draft: ${err.message} (${err.code})`);
+      } else {
+        setErrorMessage('Could not save draft to server right now. Local backup is preserved.');
+      }
+    } finally {
+      setSavingDraft(false);
+    }
+  };
+
+  // Step 5 Review Checklist & Pre-Publish Quality Hints
+  const reviewChecklist = useMemo(() => {
+    const failedCount = photos.filter((p) => p.status === 'FAILED').length;
+    const photosOk = uploadedMediaIds.length > 0 && failedCount === 0;
+    const categoryOk = selectedCategoryKey.trim().length > 0;
+    const titleOk =
+      title.trim().length >= 5 &&
+      title.trim().length <= 120 &&
+      !containsNonEnglishScript(title);
+    const priceOk =
+      effectiveListingType === 'GIVEAWAY' ||
+      (Number.isInteger(parsedPriceInr) && parsedPriceInr > 0);
+    const schemaCheck = categorySchema
+      ? validateListingAttributesAgainstSchema(
+          attributes,
+          categorySchema,
+          effectiveListingType,
+          {
+            priceInr: Number.isNaN(parsedPriceInr) ? undefined : parsedPriceInr,
+            condition: isRealEstate ? null : condition,
+          },
+        )
+      : { valid: true, errors: [] };
+    const specsOk =
+      schemaCheck.valid &&
+      (!(!isRealEstate && categorySchema?.requiresCondition && !condition));
+    const boundaryValid =
+      !isRealEstate ||
+      boundaryVertices.length === 0 ||
+      boundaryVertices.length >= 3;
+    const locationOk =
+      Number.isFinite(pinPoint.lat) &&
+      Number.isFinite(pinPoint.lng) &&
+      boundaryValid;
+
+    return [
+      {
+        id: 'photos',
+        label: 'Photos',
+        ok: photosOk,
+        stepTarget: 2 as WizardStep,
+        detail:
+          failedCount > 0
+            ? `${failedCount} failed upload(s) — retry or remove`
+            : uploadedMediaIds.length > 0
+              ? `${uploadedMediaIds.length} photo${uploadedMediaIds.length === 1 ? '' : 's'} uploaded (cover ready)`
+              : 'Upload at least 1 photo',
+      },
+      {
+        id: 'category',
+        label: 'Category',
+        ok: categoryOk,
+        stepTarget: 1 as WizardStep,
+        detail: categoryOk
+          ? `${activeTheme.label} · ${categorySchema?.name.en ?? selectedCategoryKey}`
+          : 'Select a category',
+      },
+      {
+        id: 'title',
+        label: 'Title',
+        ok: titleOk,
+        stepTarget: 3 as WizardStep,
+        detail: titleOk
+          ? title.trim()
+          : 'Enter an English title between 5 and 120 characters',
+      },
+      {
+        id: 'price',
+        label: 'Price',
+        ok: priceOk,
+        stepTarget: 3 as WizardStep,
+        detail:
+          effectiveListingType === 'GIVEAWAY'
+            ? 'Free (₹0 Giveaway)'
+            : priceOk
+              ? `${formatInr(parsedPriceInr)}${effectiveListingType === 'RENT' ? ' / mo' : ''}`
+              : 'Enter a valid positive INR price',
+      },
+      {
+        id: 'specs',
+        label: 'Area / Specs',
+        ok: specsOk,
+        stepTarget: 3 as WizardStep,
+        detail: specsOk
+          ? `${Object.keys(attributes).length} spec field(s) filled`
+          : schemaCheck.errors[0]
+            ? `${schemaCheck.errors[0].field}: ${schemaCheck.errors[0].message}`
+            : 'Complete required category specs',
+      },
+      {
+        id: 'location',
+        label: 'Location / Boundary',
+        ok: locationOk,
+        stepTarget: 4 as WizardStep,
+        detail: !boundaryValid
+          ? 'Plot boundary needs 3+ vertices (or clear it)'
+          : `${selectedLocalityLabel} · ${locationPrecision}${
+              isRealEstate && closedPlotPolygon
+                ? ` · ~${plotAreaEstimate.cents} cents polygon`
+                : !isRealEstate && privacyRadiusM > 0
+                  ? ` · ${privacyRadiusM / 1000} km privacy shift`
+                  : ''
+            }`,
+      },
+    ];
+  }, [
+    photos,
+    uploadedMediaIds.length,
+    selectedCategoryKey,
+    title,
+    effectiveListingType,
+    parsedPriceInr,
+    categorySchema,
+    attributes,
+    isRealEstate,
+    condition,
+    boundaryVertices.length,
+    pinPoint.lat,
+    pinPoint.lng,
+    activeTheme.label,
+    selectedLocalityLabel,
+    locationPrecision,
+    closedPlotPolygon,
+    plotAreaEstimate.cents,
+    privacyRadiusM,
+  ]);
+
+  const prePublishQualityHints = useMemo(() => {
+    const hints: Array<{
+      readonly id: string;
+      readonly severity: 'warning' | 'tip';
+      readonly title: string;
+      readonly message: string;
+      readonly stepTarget: WizardStep;
+    }> = [];
+
+    // Missing-zero / unusually low price check for Real Estate & Motors
+    if (
+      effectiveListingType === 'SALE' &&
+      Number.isInteger(parsedPriceInr) &&
+      parsedPriceInr > 0
+    ) {
+      if (isRealEstate && parsedPriceInr < 100_000) {
+        hints.push({
+          id: 'low-price-real-estate',
+          severity: 'warning',
+          title: 'Double-check your price — possible missing zero',
+          message: `You entered ${formatInr(parsedPriceInr)} for a Real Estate sale. Make sure you entered the full rupee amount (e.g. ₹45,00,000 instead of ₹45,000).`,
+          stepTarget: 3,
+        });
+      } else if (
+        selectedMode === 'motors' &&
+        ((selectedCategoryKey.includes('car') && parsedPriceInr < 25_000) ||
+          parsedPriceInr < 5_000)
+      ) {
+        hints.push({
+          id: 'low-price-motors',
+          severity: 'warning',
+          title: 'Double-check your vehicle price — possible missing zero',
+          message: `You entered ${formatInr(parsedPriceInr)} for a Motors listing. Verify that all zeros are included so buyers trust your listing.`,
+          stepTarget: 3,
+        });
+      }
+    }
+
+    if (uploadedMediaIds.length < 3) {
+      hints.push({
+        id: 'more-photos-tip',
+        severity: 'tip',
+        title: 'Add 3+ photos for 2× more buyer chats',
+        message: `You currently have ${uploadedMediaIds.length} photo${uploadedMediaIds.length === 1 ? '' : 's'}. Listings with at least 3 clear angles get significantly more inquiries.`,
+        stepTarget: 2,
+      });
+    }
+
+    if (description.trim().length < 40) {
+      hints.push({
+        id: 'short-description-tip',
+        severity: 'tip',
+        title: 'Add a richer description',
+        message:
+          'Mention ownership history, included accessories, or nearby landmarks to answer buyer questions upfront.',
+        stepTarget: 3,
+      });
+    }
+
+    if (isRealEstate && !closedPlotPolygon) {
+      hints.push({
+        id: 'plot-boundary-tip',
+        severity: 'tip',
+        title: 'Draw your plot boundary on the map',
+        message:
+          'Tracing 3+ corners on the OSM map highlights your exact plot footprint and computes area in cents automatically.',
+        stepTarget: 4,
+      });
+    }
+
+    return hints;
+  }, [
+    effectiveListingType,
+    parsedPriceInr,
+    isRealEstate,
+    selectedMode,
+    selectedCategoryKey,
+    uploadedMediaIds.length,
+    description,
+    closedPlotPolygon,
+  ]);
+
+  const handleResetForPostAnother = () => {
+    setPublishedResult(null);
+    setDraftListingId(null);
+    setDraftPublicCode(null);
+    setEditingOriginalStatus(null);
+    setDraftSaveNotice(null);
+    setStep(1);
+    setTitle('');
+    setDescription('');
+    setPriceInrInput('');
+    setPerUnitRateInput('');
+    setAttributes({});
+    setPhotos([]);
+    setExternalVideoUrl('');
+    setAiJob(null);
+    setAiUserNote('');
+    setAiSuggestedFields(new Set());
+    setPendingAiModeConflict(null);
+    setBoundaryVertices([]);
+    setAppliedDrawnAreaCents(null);
+    setErrorMessage(null);
+    setValidationDetails([]);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.removeItem(LOCAL_DRAFT_BACKUP_KEY);
+      } catch {
+        // Ignore
+      }
+      if (window.location.search) {
+        router.replace('/sell');
+      }
+    }
+  };
+
   const handleCreateAndPublish = async () => {
     setErrorMessage(null);
     setValidationDetails([]);
@@ -2060,6 +3299,7 @@ export default function SellWizardPage() {
       setErrorMessage(
         'A Real Estate plot boundary requires at least 3 distinct vertices (or clear the boundary).',
       );
+      setStep(4);
       return;
     }
 
@@ -2110,6 +3350,7 @@ export default function SellWizardPage() {
     setPublishing(true);
     try {
       let listingId = draftListingId;
+      let publicCode = draftPublicCode;
 
       if (!listingId) {
         const created = await apiFetch<
@@ -2135,13 +3376,14 @@ export default function SellWizardPage() {
           },
         });
         listingId = created.id;
+        publicCode = created.publicCode;
         setDraftListingId(created.id);
         setDraftPublicCode(created.publicCode);
       } else {
-        await apiFetch<ListingDetailDto>(`/v1/listings/${listingId}`, {
+        const updated = await apiFetch<ListingDetailDto>(`/v1/listings/${listingId}`, {
           method: 'PATCH',
           body: {
-            categoryKey: selectedCategoryKey,
+            ...(!isCategoryLocked ? { categoryKey: selectedCategoryKey } : {}),
             listingType: effectiveListingType,
             title: title.trim(),
             description: description.trim(),
@@ -2158,6 +3400,10 @@ export default function SellWizardPage() {
             ...(selectedLocalityId ? { localityId: selectedLocalityId } : {}),
           },
         });
+        if (updated.publicCode) {
+          publicCode = updated.publicCode;
+          setDraftPublicCode(updated.publicCode);
+        }
       }
 
       // Ensure media order is synced if 2+ uploaded photos exist
@@ -2172,27 +3418,48 @@ export default function SellWizardPage() {
         }
       }
 
-      // Wait briefly if media worker is finishing PROCESSING -> READY
-      for (let waitAttempt = 0; waitAttempt < 4; waitAttempt += 1) {
-        try {
-          const detail = await apiFetch<ListingDetailDto>(`/v1/listings/${listingId}`);
-          const hasReady = detail.media?.some((m) => m.status === 'READY');
-          if (hasReady) break;
-        } catch {
-          break;
+      let finalStatus: ListingStatus = editingOriginalStatus ?? 'ACTIVE';
+      const isEditingLive =
+        editingOriginalStatus === 'ACTIVE' || editingOriginalStatus === 'RESERVED';
+
+      if (!isEditingLive) {
+        // Wait briefly if media worker is finishing PROCESSING -> READY
+        for (let waitAttempt = 0; waitAttempt < 4; waitAttempt += 1) {
+          try {
+            const detail = await apiFetch<ListingDetailDto>(`/v1/listings/${listingId}`);
+            const hasReady = detail.media?.some((m) => m.status === 'READY');
+            if (hasReady) break;
+          } catch {
+            break;
+          }
+          await new Promise((resolve) => window.setTimeout(resolve, 900));
         }
-        await new Promise((resolve) => window.setTimeout(resolve, 900));
+
+        const publishRes = await apiFetch<ListingStatusChangeResponse>(
+          `/v1/listings/${listingId}/publish`,
+          {
+            method: 'POST',
+            body: { acceptWarnings: true },
+          },
+        );
+        finalStatus = publishRes.status;
       }
 
-      await apiFetch<ListingStatusChangeResponse>(
-        `/v1/listings/${listingId}/publish`,
-        {
-          method: 'POST',
-          body: { acceptWarnings: true },
-        },
-      );
+      // Clear local draft backup once published/updated
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.removeItem(LOCAL_DRAFT_BACKUP_KEY);
+        } catch {
+          // Ignore
+        }
+      }
 
-      router.push(`/listing/${listingId}`);
+      setPublishedResult({
+        id: listingId,
+        publicCode,
+        status: finalStatus,
+        wasEdit: isEditingLive,
+      });
     } catch (err) {
       if (err instanceof ConsumerApiError) {
         setErrorMessage(`${err.message} (${err.code})`);
@@ -2226,9 +3493,9 @@ export default function SellWizardPage() {
           marginLeft: '8px',
           padding: '2px 8px',
           borderRadius: '999px',
-          backgroundColor: '#EEF2FF',
-          border: '1px solid #A5B4FC',
-          color: '#4338CA',
+          backgroundColor: 'var(--sx-brand-soft)',
+          border: '1px solid var(--sx-brand-border)',
+          color: 'var(--sx-brand)',
           fontSize: '11px',
           fontWeight: 700,
         }}
@@ -2250,8 +3517,8 @@ export default function SellWizardPage() {
         style={{
           padding: '14px',
           borderRadius: '12px',
-          backgroundColor: '#F8FAFC',
-          border: '1px solid #E2E8F0',
+          backgroundColor: 'var(--sx-surface-subtle)',
+          border: '1px solid var(--sx-border-subtle)',
         }}
       >
         <label
@@ -2262,7 +3529,7 @@ export default function SellWizardPage() {
             flexWrap: 'wrap',
             fontSize: '13.5px',
             fontWeight: 700,
-            color: '#0F172A',
+            color: 'var(--sx-ink)',
             marginBottom: '8px',
           }}
         >
@@ -2271,7 +3538,7 @@ export default function SellWizardPage() {
             {unitLabel ? ` (${unitLabel})` : ''}
           </span>
           {isRequired && (
-            <span style={{ color: '#B91C1C', marginLeft: '4px' }} aria-label="required">
+            <span style={{ color: 'var(--sx-danger)', marginLeft: '4px' }} aria-label="required">
               *
             </span>
           )}
@@ -2295,9 +3562,9 @@ export default function SellWizardPage() {
                     borderRadius: '8px',
                     border: active
                       ? `2px solid ${activeTheme.accent}`
-                      : '1px solid #CBD5E1',
-                    backgroundColor: active ? activeTheme.softBg : '#FFFFFF',
-                    color: active ? activeTheme.accent : '#334155',
+                      : '1px solid var(--sx-border)',
+                    backgroundColor: active ? activeTheme.softBg : 'var(--sx-surface)',
+                    color: active ? activeTheme.accent : 'var(--sx-ink-secondary)',
                     fontSize: '13px',
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -2327,9 +3594,9 @@ export default function SellWizardPage() {
                       borderRadius: '999px',
                       border: active
                         ? `2px solid ${activeTheme.accent}`
-                        : '1px solid #CBD5E1',
-                      backgroundColor: active ? activeTheme.softBg : '#FFFFFF',
-                      color: active ? activeTheme.accent : '#0F172A',
+                        : '1px solid var(--sx-border)',
+                      backgroundColor: active ? activeTheme.softBg : 'var(--sx-surface)',
+                      color: active ? activeTheme.accent : 'var(--sx-ink)',
                       fontSize: '13px',
                       fontWeight: active ? 700 : 600,
                       cursor: 'pointer',
@@ -2349,10 +3616,10 @@ export default function SellWizardPage() {
                 width: '100%',
                 padding: '10px 12px',
                 borderRadius: '8px',
-                border: '1px solid #94A3B8',
-                backgroundColor: '#FFFFFF',
+                border: '1px solid var(--sx-border)',
+                backgroundColor: 'var(--sx-surface)',
                 fontSize: '14px',
-                color: '#0F172A',
+                color: 'var(--sx-ink)',
               }}
             >
               <option value="">Select {field.label.en}…</option>
@@ -2387,9 +3654,9 @@ export default function SellWizardPage() {
                     borderRadius: '999px',
                     border: selected
                       ? `2px solid ${activeTheme.accent}`
-                      : '1px solid #CBD5E1',
-                    backgroundColor: selected ? activeTheme.softBg : '#FFFFFF',
-                    color: selected ? activeTheme.accent : '#334155',
+                      : '1px solid var(--sx-border)',
+                    backgroundColor: selected ? activeTheme.softBg : 'var(--sx-surface)',
+                    color: selected ? activeTheme.accent : 'var(--sx-ink-secondary)',
                     fontSize: '12.5px',
                     fontWeight: selected ? 700 : 600,
                     cursor: 'pointer',
@@ -2431,10 +3698,10 @@ export default function SellWizardPage() {
                 flex: 1,
                 padding: '10px 12px',
                 borderRadius: '8px',
-                border: '1px solid #94A3B8',
-                backgroundColor: '#FFFFFF',
+                border: '1px solid var(--sx-border)',
+                backgroundColor: 'var(--sx-surface)',
                 fontSize: '14px',
-                color: '#0F172A',
+                color: 'var(--sx-ink)',
               }}
             />
             {unitLabel && (
@@ -2442,8 +3709,8 @@ export default function SellWizardPage() {
                 style={{
                   padding: '8px 10px',
                   borderRadius: '8px',
-                  backgroundColor: '#E2E8F0',
-                  color: '#334155',
+                  backgroundColor: 'var(--sx-surface-elevated)',
+                  color: 'var(--sx-ink-secondary)',
                   fontSize: '12.5px',
                   fontWeight: 700,
                 }}
@@ -2468,10 +3735,10 @@ export default function SellWizardPage() {
                 boxSizing: 'border-box',
                 padding: '10px 12px',
                 borderRadius: '8px',
-                border: '1px solid #94A3B8',
-                backgroundColor: '#FFFFFF',
+                border: '1px solid var(--sx-border)',
+                backgroundColor: 'var(--sx-surface)',
                 fontSize: '14px',
-                color: '#0F172A',
+                color: 'var(--sx-ink)',
                 fontFamily: 'inherit',
               }}
             />
@@ -2488,10 +3755,10 @@ export default function SellWizardPage() {
                 boxSizing: 'border-box',
                 padding: '10px 12px',
                 borderRadius: '8px',
-                border: '1px solid #94A3B8',
-                backgroundColor: '#FFFFFF',
+                border: '1px solid var(--sx-border)',
+                backgroundColor: 'var(--sx-surface)',
                 fontSize: '14px',
-                color: '#0F172A',
+                color: 'var(--sx-ink)',
               }}
             />
           )
@@ -2506,16 +3773,16 @@ export default function SellWizardPage() {
             style={{
               padding: '10px 12px',
               borderRadius: '8px',
-              border: '1px solid #94A3B8',
-              backgroundColor: '#FFFFFF',
+              border: '1px solid var(--sx-border)',
+              backgroundColor: 'var(--sx-surface)',
               fontSize: '14px',
-              color: '#0F172A',
+              color: 'var(--sx-ink)',
             }}
           />
         )}
 
         {(field.validation?.min !== undefined || field.validation?.max !== undefined) && (
-          <div style={{ marginTop: '4px', fontSize: '11.5px', color: '#64748B' }}>
+          <div style={{ marginTop: '4px', fontSize: '11.5px', color: 'var(--sx-ink-muted)' }}>
             {field.validation.min !== undefined ? `Min: ${field.validation.min}` : ''}
             {field.validation.min !== undefined && field.validation.max !== undefined
               ? ' · '
@@ -2529,7 +3796,7 @@ export default function SellWizardPage() {
 
   if (!sessionChecked) {
     return (
-      <div style={{ padding: '32px', color: '#475569', fontSize: '14px' }}>
+      <div style={{ padding: '32px', color: 'var(--sx-ink-secondary)', fontSize: '14px' }}>
         Checking seller session…
       </div>
     );
@@ -2544,9 +3811,9 @@ export default function SellWizardPage() {
           margin: '28px auto',
           padding: '32px',
           borderRadius: '18px',
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
-          boxShadow: '0 4px 18px rgba(15, 23, 42, 0.05)',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
+          boxShadow: 'var(--sx-shadow-sm)',
         }}
       >
         <div
@@ -2554,9 +3821,9 @@ export default function SellWizardPage() {
             display: 'inline-block',
             padding: '4px 11px',
             borderRadius: '999px',
-            backgroundColor: '#ECFDF5',
-            border: '1px solid #6EE7B7',
-            color: '#047857',
+            backgroundColor: 'var(--sx-brand-soft)',
+            border: '1px solid var(--sx-brand-border)',
+            color: 'var(--sx-brand)',
             fontSize: '12px',
             fontWeight: 700,
             marginBottom: '12px',
@@ -2564,10 +3831,10 @@ export default function SellWizardPage() {
         >
           ✨ AI-Assisted Schema-Driven Sell Wizard
         </div>
-        <h1 style={{ margin: '0 0 10px', fontSize: '26px', color: '#0F172A' }}>
+        <h1 style={{ margin: '0 0 10px', fontSize: '26px', color: 'var(--sx-ink)' }}>
           Sign in to list on Sell-Ox
         </h1>
-        <p style={{ margin: '0 0 22px', fontSize: '15px', color: '#475569' }}>
+        <p style={{ margin: '0 0 22px', fontSize: '15px', color: 'var(--sx-ink-secondary)' }}>
           Post across 10 specialized modes — Real Estate (with interactive OSM map plot
           polygon boundaries), Motors, Gadgets, Appliances, Furniture, Fashion, Hobbies,
           Pets, Commercial, and Free Giveaways — with 1-click AI photo auto-fill and up to
@@ -2581,7 +3848,7 @@ export default function SellWizardPage() {
               alignItems: 'center',
               padding: '12px 20px',
               borderRadius: '10px',
-              backgroundColor: '#7459D9',
+              backgroundColor: 'var(--sx-brand)',
               color: '#FFFFFF',
               textDecoration: 'none',
               fontSize: '15px',
@@ -2597,9 +3864,9 @@ export default function SellWizardPage() {
               alignItems: 'center',
               padding: '12px 18px',
               borderRadius: '10px',
-              backgroundColor: '#F1F5F9',
-              border: '1px solid #CBD5E1',
-              color: '#0F172A',
+              backgroundColor: 'var(--sx-surface-elevated)',
+              border: '1px solid var(--sx-border)',
+              color: 'var(--sx-ink)',
               textDecoration: 'none',
               fontSize: '14px',
               fontWeight: 600,
@@ -2607,6 +3874,133 @@ export default function SellWizardPage() {
           >
             Browse Listings
           </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // Publish Celebration View
+  if (publishedResult) {
+    const isPendingReview = publishedResult.status === 'PENDING_REVIEW';
+    return (
+      <div
+        data-testid="publish-celebration-view"
+        style={{
+          maxWidth: '680px',
+          margin: '28px auto 48px',
+          padding: '32px',
+          borderRadius: '18px',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1.5px solid var(--sx-border)',
+          boxShadow: 'var(--sx-shadow-lg)',
+          textAlign: 'center',
+        }}
+      >
+        <div style={{ fontSize: '44px', marginBottom: '10px' }}>
+          {isPendingReview ? '🛡️' : '🎉'}
+        </div>
+        <div
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '5px 14px',
+            borderRadius: '999px',
+            backgroundColor: isPendingReview
+              ? 'rgba(217, 119, 6, 0.14)'
+              : 'rgba(5, 150, 105, 0.14)',
+            border: `1px solid ${isPendingReview ? 'var(--sx-warning)' : 'var(--sx-success)'}`,
+            color: isPendingReview ? 'var(--sx-warning)' : 'var(--sx-success)',
+            fontSize: '12.5px',
+            fontWeight: 800,
+            marginBottom: '12px',
+          }}
+        >
+          Status: {publishedResult.status}
+        </div>
+        <h1 style={{ margin: '0 0 8px', fontSize: '26px', color: 'var(--sx-ink)' }}>
+          {publishedResult.wasEdit
+            ? 'Listing Updated Successfully!'
+            : isPendingReview
+              ? 'Listing Submitted for Quick Review'
+              : 'Your Listing is Live on Sell-Ox!'}
+        </h1>
+        <p
+          style={{
+            margin: '0 auto 22px',
+            maxWidth: '520px',
+            fontSize: '14.5px',
+            color: 'var(--sx-ink-secondary)',
+          }}
+        >
+          {publishedResult.publicCode ? (
+            <>
+              Reference <strong>{publishedResult.publicCode}</strong> ·{' '}
+            </>
+          ) : null}
+          <strong>{title.trim() || 'Your listing'}</strong>
+          {isPendingReview
+            ? ' is undergoing automated safety & quality checks and will go live shortly.'
+            : ' is now discoverable by nearby buyers across map and search.'}
+        </p>
+
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'center',
+            flexWrap: 'wrap',
+            gap: '10px',
+          }}
+        >
+          <Link
+            href={`/listing/${publishedResult.id}`}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              padding: '12px 20px',
+              borderRadius: '10px',
+              backgroundColor: 'var(--sx-brand)',
+              color: '#FFFFFF',
+              textDecoration: 'none',
+              fontSize: '14.5px',
+              fontWeight: 800,
+            }}
+          >
+            View Listing →
+          </Link>
+          <Link
+            href={`/me?boost=${encodeURIComponent(publishedResult.id)}`}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              padding: '12px 18px',
+              borderRadius: '10px',
+              backgroundColor: 'var(--sx-brand-soft)',
+              border: '1px solid var(--sx-brand-border)',
+              color: 'var(--sx-brand)',
+              textDecoration: 'none',
+              fontSize: '14.5px',
+              fontWeight: 700,
+            }}
+          >
+            ⚡ Boost Listing
+          </Link>
+          <button
+            type="button"
+            onClick={handleResetForPostAnother}
+            style={{
+              padding: '12px 18px',
+              borderRadius: '10px',
+              backgroundColor: 'var(--sx-surface-elevated)',
+              border: '1px solid var(--sx-border)',
+              color: 'var(--sx-ink)',
+              fontSize: '14.5px',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            + Post Another
+          </button>
         </div>
       </div>
     );
@@ -2649,8 +4043,9 @@ export default function SellWizardPage() {
         style={{
           padding: '22px 26px',
           borderRadius: '16px',
-          backgroundColor: activeTheme.softBg,
+          backgroundColor: 'var(--sx-surface)',
           border: `1.5px solid ${activeTheme.border}`,
+          boxShadow: 'var(--sx-shadow-sm)',
           marginBottom: '20px',
           display: 'flex',
           justifyContent: 'space-between',
@@ -2671,9 +4066,26 @@ export default function SellWizardPage() {
           >
             Sell-Ox Creator Studio · {activeTheme.label}
           </div>
-          <h1 style={{ margin: '4px 0 0', fontSize: '24px', color: '#0F172A' }}>
-            Create Hyperlocal Listing
+          <h1 style={{ margin: '4px 0 0', fontSize: '24px', color: 'var(--sx-ink)' }}>
+            {editingOriginalStatus === 'ACTIVE' || editingOriginalStatus === 'RESERVED'
+              ? `Edit Listing${draftPublicCode ? ` (${draftPublicCode})` : ''}`
+              : draftListingId
+                ? `Continue Draft${draftPublicCode ? ` (${draftPublicCode})` : ''}`
+                : 'Create Hyperlocal Listing'}
           </h1>
+          {draftSaveNotice && (
+            <div
+              role="status"
+              style={{
+                marginTop: '4px',
+                fontSize: '12px',
+                fontWeight: 700,
+                color: 'var(--sx-success)',
+              }}
+            >
+              ✓ {draftSaveNotice}
+            </div>
+          )}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
           {draftPublicCode && (
@@ -2681,28 +4093,127 @@ export default function SellWizardPage() {
               style={{
                 padding: '6px 12px',
                 borderRadius: '999px',
-                backgroundColor: '#FFFFFF',
+                backgroundColor: 'var(--sx-surface-elevated)',
                 border: `1px solid ${activeTheme.border}`,
-                color: '#0F172A',
+                color: 'var(--sx-ink)',
                 fontSize: '12.5px',
                 fontWeight: 700,
               }}
             >
-              Draft: {draftPublicCode}
+              {editingOriginalStatus === 'ACTIVE' ? 'Live' : 'Draft'}: {draftPublicCode}
             </span>
           )}
-          <span style={{ fontSize: '13px', color: '#334155', fontWeight: 600 }}>
+          <button
+            type="button"
+            data-testid="save-draft-header-btn"
+            disabled={savingDraft || !selectedCategoryKey}
+            onClick={() => void handleSaveDraft()}
+            style={{
+              padding: '8px 14px',
+              borderRadius: '10px',
+              border: '1px solid var(--sx-border)',
+              backgroundColor: 'var(--sx-surface-elevated)',
+              color: 'var(--sx-ink)',
+              fontSize: '13px',
+              fontWeight: 700,
+              cursor: savingDraft || !selectedCategoryKey ? 'not-allowed' : 'pointer',
+              opacity: savingDraft || !selectedCategoryKey ? 0.65 : 1,
+            }}
+          >
+            {savingDraft ? 'Saving…' : '💾 Save Draft'}
+          </button>
+          <span style={{ fontSize: '13px', color: 'var(--sx-ink-secondary)', fontWeight: 600 }}>
             Seller: {session.user.displayName}
           </span>
         </div>
       </div>
 
-      {/* 4-Step Stepper */}
+      {hydratingDraft && (
+        <div
+          style={{
+            padding: '12px 16px',
+            borderRadius: '12px',
+            backgroundColor: 'var(--sx-brand-soft)',
+            border: '1px solid var(--sx-brand-border)',
+            color: 'var(--sx-ink)',
+            fontSize: '13.5px',
+            fontWeight: 700,
+            marginBottom: '16px',
+          }}
+        >
+          Loading saved listing details…
+        </div>
+      )}
+
+      {localBackupPreview && (
+        <div
+          data-testid="local-draft-resume-banner"
+          style={{
+            padding: '14px 18px',
+            borderRadius: '12px',
+            backgroundColor: 'var(--sx-brand-soft)',
+            border: '1px solid var(--sx-brand-border)',
+            color: 'var(--sx-ink)',
+            marginBottom: '16px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '10px',
+          }}
+        >
+          <div style={{ fontSize: '13px' }}>
+            <strong>Resume your unsaved draft?</strong>{' '}
+            <span style={{ color: 'var(--sx-ink-secondary)' }}>
+              {localBackupPreview.title.trim()
+                ? `"${localBackupPreview.title.trim().slice(0, 60)}"`
+                : localBackupPreview.selectedCategoryKey}{' '}
+              · Saved {new Date(localBackupPreview.savedAt).toLocaleString()}
+            </span>
+          </div>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button
+              type="button"
+              onClick={handleRestoreLocalBackup}
+              style={{
+                padding: '7px 14px',
+                borderRadius: '8px',
+                border: 'none',
+                backgroundColor: 'var(--sx-brand)',
+                color: '#FFFFFF',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              Resume Draft
+            </button>
+            <button
+              type="button"
+              onClick={handleDiscardLocalBackup}
+              style={{
+                padding: '7px 12px',
+                borderRadius: '8px',
+                border: '1px solid var(--sx-border)',
+                backgroundColor: 'var(--sx-surface)',
+                color: 'var(--sx-ink-secondary)',
+                fontSize: '12.5px',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Discard
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 5-Step Stepper */}
       <nav
         aria-label="Sell Wizard Steps"
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
           gap: '10px',
           marginBottom: '20px',
         }}
@@ -2712,7 +4223,8 @@ export default function SellWizardPage() {
             { num: 1 as const, title: '1. Mode & Category' },
             { num: 2 as const, title: '2. Photos & AI Draft' },
             { num: 3 as const, title: '3. Dynamic Details' },
-            { num: 4 as const, title: '4. Location & Publish' },
+            { num: 4 as const, title: '4. Location & Map' },
+            { num: 5 as const, title: '5. Review & Publish' },
           ] as const
         ).map((item) => {
           const isCurrent = step === item.num;
@@ -2723,26 +4235,26 @@ export default function SellWizardPage() {
               type="button"
               onClick={() => {
                 if (item.num <= step || selectedCategoryKey) {
-                  if (item.num === 4 && step === 3 && !validateStep3BeforeAdvance()) {
+                  if (item.num >= 4 && step === 3 && !validateStep3BeforeAdvance()) {
                     return;
                   }
                   setStep(item.num);
                 }
               }}
               style={{
-                padding: '12px 14px',
+                padding: '11px 12px',
                 borderRadius: '12px',
                 textAlign: 'left',
                 border: isCurrent
                   ? `2px solid ${activeTheme.accent}`
-                  : '1px solid #CBD5E1',
+                  : '1px solid var(--sx-border)',
                 backgroundColor: isCurrent
                   ? activeTheme.accent
                   : isDone
-                    ? activeTheme.softBg
-                    : '#FFFFFF',
-                color: isCurrent ? '#FFFFFF' : '#0F172A',
-                fontSize: '13.5px',
+                    ? 'var(--sx-surface-elevated)'
+                    : 'var(--sx-surface)',
+                color: isCurrent ? '#FFFFFF' : 'var(--sx-ink)',
+                fontSize: '13px',
                 fontWeight: 700,
                 cursor: 'pointer',
               }}
@@ -2760,9 +4272,9 @@ export default function SellWizardPage() {
           style={{
             padding: '14px 16px',
             borderRadius: '12px',
-            backgroundColor: '#FEF2F2',
-            border: '1px solid #FCA5A5',
-            color: '#991B1B',
+            backgroundColor: 'var(--sx-danger-soft)',
+            border: '1px solid var(--sx-danger)',
+            color: 'var(--sx-danger)',
             fontSize: '13.5px',
             fontWeight: 600,
             marginBottom: '18px',
@@ -2785,21 +4297,41 @@ export default function SellWizardPage() {
       {step === 1 && (
         <section
           style={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #CBD5E1',
+            backgroundColor: 'var(--sx-surface)',
+            border: '1px solid var(--sx-border)',
             borderRadius: '16px',
             padding: '24px',
           }}
         >
-          <h2 style={{ margin: '0 0 6px', fontSize: '19px', color: '#0F172A' }}>
+          <h2 style={{ margin: '0 0 6px', fontSize: '19px', color: 'var(--sx-ink)' }}>
             Step 1 — Choose Marketplace Mode &amp; Category
           </h2>
-          <p style={{ margin: '0 0 18px', fontSize: '13.5px', color: '#475569' }}>
+          <p style={{ margin: '0 0 18px', fontSize: '13.5px', color: 'var(--sx-ink-secondary)' }}>
             Each mode unlocks tailored specs, price intelligence, and privacy defaults.
           </p>
 
+          {isCategoryLocked && (
+            <div
+              data-testid="category-locked-banner"
+              style={{
+                padding: '12px 14px',
+                borderRadius: '10px',
+                backgroundColor: 'var(--sx-surface-elevated)',
+                border: '1px solid var(--sx-border)',
+                color: 'var(--sx-ink)',
+                fontSize: '13px',
+                fontWeight: 600,
+                marginBottom: '16px',
+              }}
+            >
+              🔒 Category is locked to <code>{selectedCategoryKey}</code> because this listing
+              is already <strong>{editingOriginalStatus}</strong>. You can update photos,
+              title, price, specs, and location in the next steps.
+            </div>
+          )}
+
           {modesLoading && (
-            <div style={{ fontSize: '13px', color: '#64748B', marginBottom: '12px' }}>
+            <div style={{ fontSize: '13px', color: 'var(--sx-ink-muted)', marginBottom: '12px' }}>
               Loading marketplace modes…
             </div>
           )}
@@ -2819,7 +4351,9 @@ export default function SellWizardPage() {
                 <button
                   key={m.key}
                   type="button"
+                  disabled={isCategoryLocked && !active}
                   onClick={() => {
+                    if (isCategoryLocked) return;
                     setSelectedMode(m.key);
                     setErrorMessage(null);
                   }}
@@ -2829,9 +4363,10 @@ export default function SellWizardPage() {
                     textAlign: 'left',
                     border: active
                       ? `2px solid ${theme.accent}`
-                      : `1px solid ${theme.border}`,
-                    backgroundColor: active ? theme.softBg : '#FFFFFF',
-                    cursor: 'pointer',
+                      : '1px solid var(--sx-border)',
+                    backgroundColor: active ? 'var(--sx-surface-elevated)' : 'var(--sx-surface)',
+                    cursor: isCategoryLocked && !active ? 'not-allowed' : 'pointer',
+                    opacity: isCategoryLocked && !active ? 0.45 : 1,
                   }}
                 >
                   <div
@@ -2844,7 +4379,13 @@ export default function SellWizardPage() {
                     {m.label}
                   </div>
                   {m.mlName && (
-                    <div style={{ fontSize: '12px', color: '#475569', marginTop: '2px' }}>
+                    <div
+                      style={{
+                        fontSize: '12px',
+                        color: 'var(--sx-ink-secondary)',
+                        marginTop: '2px',
+                      }}
+                    >
                       {m.mlName}
                     </div>
                   )}
@@ -2853,16 +4394,16 @@ export default function SellWizardPage() {
             })}
           </div>
 
-          <h3 style={{ margin: '0 0 10px', fontSize: '15.5px', color: '#0F172A' }}>
+          <h3 style={{ margin: '0 0 10px', fontSize: '15.5px', color: 'var(--sx-ink)' }}>
             Select {activeTheme.label} Category
           </h3>
 
           {categoriesLoading ? (
-            <div style={{ padding: '16px', color: '#64748B', fontSize: '13.5px' }}>
+            <div style={{ padding: '16px', color: 'var(--sx-ink-muted)', fontSize: '13.5px' }}>
               Loading categories for {activeTheme.label}…
             </div>
           ) : currentModeCategories.length === 0 ? (
-            <div style={{ padding: '16px', color: '#64748B', fontSize: '13.5px' }}>
+            <div style={{ padding: '16px', color: 'var(--sx-ink-muted)', fontSize: '13.5px' }}>
               No active categories returned for {activeTheme.label}. Check API connectivity.
             </div>
           ) : (
@@ -2880,7 +4421,9 @@ export default function SellWizardPage() {
                   <button
                     key={cat.key}
                     type="button"
+                    disabled={isCategoryLocked && !isSelected}
                     onClick={() => {
+                      if (isCategoryLocked) return;
                       setSelectedCategoryKey(cat.key);
                       setAttributes({});
                       setPerUnitRateInput('');
@@ -2903,15 +4446,24 @@ export default function SellWizardPage() {
                       textAlign: 'left',
                       border: isSelected
                         ? `2px solid ${activeTheme.accent}`
-                        : '1px solid #CBD5E1',
-                      backgroundColor: isSelected ? activeTheme.softBg : '#F8FAFC',
-                      cursor: 'pointer',
+                        : '1px solid var(--sx-border)',
+                      backgroundColor: isSelected
+                        ? 'var(--sx-surface-elevated)'
+                        : 'var(--sx-surface-subtle)',
+                      cursor: isCategoryLocked && !isSelected ? 'not-allowed' : 'pointer',
+                      opacity: isCategoryLocked && !isSelected ? 0.45 : 1,
                     }}
                   >
-                    <div style={{ fontSize: '14px', fontWeight: 700, color: '#0F172A' }}>
+                    <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--sx-ink)' }}>
                       {cat.names?.en ?? cat.name}
                     </div>
-                    <div style={{ fontSize: '11.5px', color: '#64748B', marginTop: '2px' }}>
+                    <div
+                      style={{
+                        fontSize: '11.5px',
+                        color: 'var(--sx-ink-muted)',
+                        marginTop: '2px',
+                      }}
+                    >
                       {cat.names?.ml ? `${cat.names.ml} · ` : ''}
                       <code>{cat.key}</code>
                     </div>
@@ -2926,9 +4478,9 @@ export default function SellWizardPage() {
               style={{
                 padding: '12px 14px',
                 borderRadius: '10px',
-                backgroundColor: '#F0FDF4',
-                border: '1px solid #86EFAC',
-                color: '#166534',
+                backgroundColor: 'rgba(5, 150, 105, 0.12)',
+                border: '1px solid var(--sx-success)',
+                color: 'var(--sx-success)',
                 fontSize: '13px',
                 fontWeight: 600,
                 marginBottom: '18px',
@@ -2948,7 +4500,9 @@ export default function SellWizardPage() {
                 padding: '12px 22px',
                 borderRadius: '10px',
                 border: 'none',
-                backgroundColor: !selectedCategoryKey ? '#94A3B8' : activeTheme.accent,
+                backgroundColor: !selectedCategoryKey
+                  ? 'var(--sx-ink-muted)'
+                  : activeTheme.accent,
                 color: '#FFFFFF',
                 fontSize: '14.5px',
                 fontWeight: 700,
@@ -2967,19 +4521,18 @@ export default function SellWizardPage() {
       {step === 2 && (
         <section
           style={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #CBD5E1',
+            backgroundColor: 'var(--sx-surface)',
+            border: '1px solid var(--sx-border)',
             borderRadius: '16px',
             padding: '24px',
           }}
         >
-          <h2 style={{ margin: '0 0 6px', fontSize: '19px', color: '#0F172A' }}>
+          <h2 style={{ margin: '0 0 6px', fontSize: '19px', color: 'var(--sx-ink)' }}>
             Step 2 — Direct Presigned Photo Upload &amp; AI Auto-Fill
           </h2>
-          <p style={{ margin: '0 0 18px', fontSize: '13.5px', color: '#475569' }}>
-            Upload up to {MAX_PHOTOS} photos (JPEG, PNG, or WebP · max 15 MB each). Files
-            upload directly to object storage via presigned PUT URLs with automatic EXIF GPS
-            stripping.
+          <p style={{ margin: '0 0 18px', fontSize: '13.5px', color: 'var(--sx-ink-secondary)' }}>
+            Upload up to {MAX_PHOTOS} photos (JPEG, PNG, or WebP · max 15 MB each). Drag &amp;
+            drop or use the arrow/cover controls to reorder your gallery.
           </p>
 
           <div
@@ -2987,7 +4540,7 @@ export default function SellWizardPage() {
               padding: '22px',
               borderRadius: '14px',
               border: `2px dashed ${activeTheme.border}`,
-              backgroundColor: activeTheme.softBg,
+              backgroundColor: 'var(--sx-surface-subtle)',
               textAlign: 'center',
               marginBottom: '20px',
             }}
@@ -3018,106 +4571,276 @@ export default function SellWizardPage() {
               onChange={(e) => void handlePhotoFilesSelected(e)}
               style={{ display: 'none' }}
             />
-            <div style={{ marginTop: '8px', fontSize: '12px', color: '#475569' }}>
+            <div style={{ marginTop: '8px', fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
               First photo becomes the cover card thumbnail. SVG files are strictly blocked.
             </div>
           </div>
 
           {photos.length > 0 && (
             <div
+              data-testid="photo-gallery-grid"
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))',
                 gap: '12px',
                 marginBottom: '22px',
               }}
             >
-              {photos.map((photo, index) => (
-                <div
-                  key={photo.localId}
-                  style={{
-                    border: '1px solid #CBD5E1',
-                    borderRadius: '12px',
-                    overflow: 'hidden',
-                    backgroundColor: '#F8FAFC',
-                  }}
-                >
+              {photos.map((photo, index) => {
+                const isDragTarget = dragOverPhotoId === photo.localId;
+                return (
                   <div
+                    key={photo.localId}
+                    draggable
+                    onDragStart={() => handlePhotoDragStart(photo.localId)}
+                    onDragOver={(e) => handlePhotoDragOver(e, photo.localId)}
+                    onDrop={() => handlePhotoDrop(photo.localId)}
+                    onDragEnd={() => {
+                      setDraggedPhotoId(null);
+                      setDragOverPhotoId(null);
+                    }}
                     style={{
-                      position: 'relative',
-                      height: '120px',
-                      backgroundColor: '#E2E8F0',
+                      border: isDragTarget
+                        ? `2px dashed ${activeTheme.accent}`
+                        : index === 0
+                          ? `2px solid ${activeTheme.accent}`
+                          : '1px solid var(--sx-border)',
+                      borderRadius: '12px',
+                      overflow: 'hidden',
+                      backgroundColor: 'var(--sx-surface-subtle)',
+                      opacity: draggedPhotoId === photo.localId ? 0.55 : 1,
+                      cursor: 'grab',
                     }}
                   >
-                    <img
-                      src={photo.previewUrl}
-                      alt={photo.filename}
+                    <div
                       style={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'cover',
-                        display: 'block',
+                        position: 'relative',
+                        height: '120px',
+                        backgroundColor: 'var(--sx-surface-elevated)',
                       }}
-                    />
-                    {index === 0 && (
+                    >
+                      {photo.previewUrl ? (
+                        <img
+                          src={photo.previewUrl}
+                          alt={photo.filename}
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'cover',
+                            display: 'block',
+                          }}
+                        />
+                      ) : (
+                        <div
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            color: 'var(--sx-ink-muted)',
+                            fontSize: '12px',
+                          }}
+                        >
+                          Photo #{index + 1}
+                        </div>
+                      )}
+                      {index === 0 && (
+                        <span
+                          style={{
+                            position: 'absolute',
+                            top: '6px',
+                            left: '6px',
+                            padding: '2px 8px',
+                            borderRadius: '999px',
+                            backgroundColor: '#0F172A',
+                            color: '#FFFFFF',
+                            fontSize: '10.5px',
+                            fontWeight: 700,
+                          }}
+                        >
+                          ★ Cover
+                        </span>
+                      )}
                       <span
                         style={{
                           position: 'absolute',
                           top: '6px',
-                          left: '6px',
-                          padding: '2px 8px',
-                          borderRadius: '999px',
-                          backgroundColor: '#0F172A',
+                          right: '6px',
+                          padding: '2px 6px',
+                          borderRadius: '6px',
+                          backgroundColor: 'rgba(15, 23, 42, 0.72)',
                           color: '#FFFFFF',
-                          fontSize: '10.5px',
+                          fontSize: '10px',
                           fontWeight: 700,
                         }}
                       >
-                        Cover
+                        #{index + 1}
                       </span>
-                    )}
-                  </div>
-                  <div style={{ padding: '8px 10px' }}>
-                    <div
-                      style={{
-                        fontSize: '11.5px',
-                        fontWeight: 700,
-                        color:
-                          photo.status === 'FAILED'
-                            ? '#B91C1C'
-                            : photo.status === 'UPLOADING'
-                              ? '#5B3FC0'
-                              : '#047857',
-                      }}
-                    >
-                      {photo.status === 'UPLOADING'
-                        ? 'Uploading PUT…'
-                        : photo.status === 'PROCESSING'
-                          ? '✓ Uploaded (Processing)'
-                          : photo.status === 'READY'
-                            ? '✓ Ready'
-                            : '✕ Upload Failed'}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => void handleRemovePhoto(photo)}
-                      style={{
-                        marginTop: '6px',
-                        padding: '4px 8px',
-                        borderRadius: '6px',
-                        border: '1px solid #CBD5E1',
-                        backgroundColor: '#FFFFFF',
-                        color: '#475569',
-                        fontSize: '11.5px',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      Remove
-                    </button>
+
+                    <div style={{ padding: '8px 10px' }}>
+                      <div
+                        style={{
+                          fontSize: '11.5px',
+                          fontWeight: 700,
+                          color:
+                            photo.status === 'FAILED'
+                              ? 'var(--sx-danger)'
+                              : photo.status === 'UPLOADING'
+                                ? 'var(--sx-brand)'
+                                : 'var(--sx-success)',
+                        }}
+                      >
+                        {photo.status === 'UPLOADING'
+                          ? `Uploading ${photo.progressPct ?? 25}%…`
+                          : photo.status === 'PROCESSING'
+                            ? '✓ Uploaded (Processing)'
+                            : photo.status === 'READY'
+                              ? '✓ Ready'
+                              : '✕ Upload Failed'}
+                      </div>
+
+                      {photo.status === 'UPLOADING' && (
+                        <div
+                          aria-label="Upload progress"
+                          style={{
+                            marginTop: '6px',
+                            height: '5px',
+                            borderRadius: '999px',
+                            backgroundColor: 'var(--sx-surface-elevated)',
+                            overflow: 'hidden',
+                          }}
+                        >
+                          <div
+                            style={{
+                              width: `${photo.progressPct ?? 25}%`,
+                              height: '100%',
+                              backgroundColor: 'var(--sx-brand)',
+                              transition: 'width 180ms ease',
+                            }}
+                          />
+                        </div>
+                      )}
+
+                      {photo.status === 'FAILED' && photo.errorText && (
+                        <div
+                          style={{
+                            marginTop: '3px',
+                            fontSize: '10.5px',
+                            color: 'var(--sx-danger)',
+                            lineHeight: 1.3,
+                          }}
+                        >
+                          {photo.errorText.slice(0, 80)}
+                        </div>
+                      )}
+
+                      {/* Reorder / Set Cover / Retry / Remove controls */}
+                      <div
+                        style={{
+                          marginTop: '8px',
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          gap: '4px',
+                        }}
+                      >
+                        <button
+                          type="button"
+                          aria-label={`Move photo ${index + 1} left`}
+                          disabled={index === 0}
+                          onClick={() => handleMovePhoto(index, -1)}
+                          style={{
+                            padding: '4px 7px',
+                            borderRadius: '6px',
+                            border: '1px solid var(--sx-border)',
+                            backgroundColor: 'var(--sx-surface)',
+                            color: 'var(--sx-ink)',
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            cursor: index === 0 ? 'not-allowed' : 'pointer',
+                            opacity: index === 0 ? 0.4 : 1,
+                          }}
+                        >
+                          ←
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Move photo ${index + 1} right`}
+                          disabled={index === photos.length - 1}
+                          onClick={() => handleMovePhoto(index, 1)}
+                          style={{
+                            padding: '4px 7px',
+                            borderRadius: '6px',
+                            border: '1px solid var(--sx-border)',
+                            backgroundColor: 'var(--sx-surface)',
+                            color: 'var(--sx-ink)',
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            cursor: index === photos.length - 1 ? 'not-allowed' : 'pointer',
+                            opacity: index === photos.length - 1 ? 0.4 : 1,
+                          }}
+                        >
+                          →
+                        </button>
+                        {index > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => handleSetAsCover(index)}
+                            style={{
+                              padding: '4px 7px',
+                              borderRadius: '6px',
+                              border: '1px solid var(--sx-brand-border)',
+                              backgroundColor: 'var(--sx-brand-soft)',
+                              color: 'var(--sx-brand)',
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            ★ Cover
+                          </button>
+                        )}
+                        {photo.status === 'FAILED' && (
+                          <button
+                            type="button"
+                            data-testid="retry-photo-upload-btn"
+                            onClick={() => void handleRetryPhoto(photo)}
+                            style={{
+                              padding: '4px 8px',
+                              borderRadius: '6px',
+                              border: '1px solid var(--sx-danger)',
+                              backgroundColor: 'var(--sx-danger-soft)',
+                              color: 'var(--sx-danger)',
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            ↻ Retry
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => void handleRemovePhoto(photo)}
+                          style={{
+                            padding: '4px 7px',
+                            borderRadius: '6px',
+                            border: '1px solid var(--sx-border)',
+                            backgroundColor: 'var(--sx-surface)',
+                            color: 'var(--sx-ink-secondary)',
+                            fontSize: '11px',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
 
@@ -3127,8 +4850,8 @@ export default function SellWizardPage() {
             style={{
               padding: '16px 18px',
               borderRadius: '14px',
-              backgroundColor: '#F8FAFC',
-              border: '1px solid #CBD5E1',
+              backgroundColor: 'var(--sx-surface-subtle)',
+              border: '1px solid var(--sx-border)',
               marginBottom: '22px',
             }}
           >
@@ -3144,7 +4867,7 @@ export default function SellWizardPage() {
             >
               <label
                 htmlFor="sell-external-video-url"
-                style={{ fontSize: '14px', fontWeight: 800, color: '#0F172A' }}
+                style={{ fontSize: '14px', fontWeight: 800, color: 'var(--sx-ink)' }}
               >
                 🎬 Video Link (YouTube / Instagram Reels / Facebook Video) — Optional
               </label>
@@ -3157,9 +4880,9 @@ export default function SellWizardPage() {
                     gap: '5px',
                     padding: '3px 10px',
                     borderRadius: '999px',
-                    backgroundColor: '#ECFDF5',
-                    border: '1px solid #6EE7B7',
-                    color: '#065F46',
+                    backgroundColor: 'rgba(5, 150, 105, 0.14)',
+                    border: '1px solid var(--sx-success)',
+                    color: 'var(--sx-success)',
                     fontSize: '11.5px',
                     fontWeight: 700,
                   }}
@@ -3168,7 +4891,13 @@ export default function SellWizardPage() {
                 </span>
               )}
             </div>
-            <div style={{ fontSize: '12.5px', color: '#475569', marginBottom: '10px' }}>
+            <div
+              style={{
+                fontSize: '12.5px',
+                color: 'var(--sx-ink-secondary)',
+                marginBottom: '10px',
+              }}
+            >
               Paste a walkthrough or demo video URL of any length. Stored in{' '}
               <code>external_video_url</code> and shown as a 16:9 Video Card on your listing.
             </div>
@@ -3195,11 +4924,11 @@ export default function SellWizardPage() {
                   borderRadius: '10px',
                   border:
                     !parsedExternalVideo.valid && externalVideoUrl.trim().length > 0
-                      ? '1.5px solid #DC2626'
-                      : '1px solid #94A3B8',
-                  backgroundColor: '#FFFFFF',
+                      ? '1.5px solid var(--sx-danger)'
+                      : '1px solid var(--sx-border)',
+                  backgroundColor: 'var(--sx-surface)',
                   fontSize: '13.5px',
-                  color: '#0F172A',
+                  color: 'var(--sx-ink)',
                 }}
               />
               {externalVideoUrl.trim().length > 0 && (
@@ -3212,9 +4941,9 @@ export default function SellWizardPage() {
                   style={{
                     padding: '10px 14px',
                     borderRadius: '10px',
-                    border: '1px solid #CBD5E1',
-                    backgroundColor: '#FFFFFF',
-                    color: '#475569',
+                    border: '1px solid var(--sx-border)',
+                    backgroundColor: 'var(--sx-surface)',
+                    color: 'var(--sx-ink-secondary)',
                     fontSize: '13px',
                     fontWeight: 600,
                     cursor: 'pointer',
@@ -3231,7 +4960,7 @@ export default function SellWizardPage() {
                   marginTop: '6px',
                   fontSize: '12px',
                   fontWeight: 600,
-                  color: '#B91C1C',
+                  color: 'var(--sx-danger)',
                 }}
               >
                 {parsedExternalVideo.error}
@@ -3244,8 +4973,8 @@ export default function SellWizardPage() {
             style={{
               padding: '18px',
               borderRadius: '14px',
-              backgroundColor: '#EEF2FF',
-              border: '1px solid #A5B4FC',
+              backgroundColor: 'var(--sx-brand-soft)',
+              border: '1px solid var(--sx-brand-border)',
               marginBottom: '22px',
             }}
           >
@@ -3259,10 +4988,16 @@ export default function SellWizardPage() {
               }}
             >
               <div style={{ maxWidth: '540px' }}>
-                <div style={{ fontSize: '15px', fontWeight: 800, color: '#312E81' }}>
+                <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--sx-ink)' }}>
                   ✨ Auto-Fill Listing Details from Photos
                 </div>
-                <div style={{ fontSize: '12.5px', color: '#4338CA', marginTop: '3px' }}>
+                <div
+                  style={{
+                    fontSize: '12.5px',
+                    color: 'var(--sx-ink-secondary)',
+                    marginTop: '3px',
+                  }}
+                >
                   Analyzes your uploaded photos via <code>POST /v1/ai/listing-draft</code> to
                   pre-populate title, description, condition, and category schema specs.
                 </div>
@@ -3277,7 +5012,9 @@ export default function SellWizardPage() {
                   borderRadius: '10px',
                   border: 'none',
                   backgroundColor:
-                    aiPolling || uploadedMediaIds.length === 0 ? '#94A3B8' : '#4338CA',
+                    aiPolling || uploadedMediaIds.length === 0
+                      ? 'var(--sx-ink-muted)'
+                      : 'var(--sx-brand)',
                   color: '#FFFFFF',
                   fontSize: '14px',
                   fontWeight: 700,
@@ -3285,7 +5022,11 @@ export default function SellWizardPage() {
                     aiPolling || uploadedMediaIds.length === 0 ? 'not-allowed' : 'pointer',
                 }}
               >
-                {aiPolling ? '✨ Analyzing Photos…' : '✨ Auto-Fill with AI'}
+                {aiPolling
+                  ? '✨ Analyzing Photos…'
+                  : aiJob?.status === 'SUCCEEDED'
+                    ? '↻ Regenerate AI Draft'
+                    : '✨ Auto-Fill with AI'}
               </button>
             </div>
 
@@ -3301,10 +5042,10 @@ export default function SellWizardPage() {
                   boxSizing: 'border-box',
                   padding: '9px 12px',
                   borderRadius: '8px',
-                  border: '1px solid #A5B4FC',
-                  backgroundColor: '#FFFFFF',
+                  border: '1px solid var(--sx-brand-border)',
+                  backgroundColor: 'var(--sx-surface)',
                   fontSize: '13px',
-                  color: '#0F172A',
+                  color: 'var(--sx-ink)',
                 }}
               />
             </div>
@@ -3317,9 +5058,9 @@ export default function SellWizardPage() {
                   marginTop: '12px',
                   padding: '12px 14px',
                   borderRadius: '10px',
-                  backgroundColor: '#FFFBEB',
-                  border: '1.5px solid #F59E0B',
-                  color: '#78350F',
+                  backgroundColor: 'rgba(217, 119, 6, 0.14)',
+                  border: '1.5px solid var(--sx-warning)',
+                  color: 'var(--sx-ink)',
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
@@ -3339,16 +5080,18 @@ export default function SellWizardPage() {
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   <button
                     type="button"
+                    disabled={isCategoryLocked}
                     onClick={handleConfirmSwitchAiMode}
                     style={{
                       padding: '7px 14px',
                       borderRadius: '8px',
                       border: 'none',
-                      backgroundColor: '#B45309',
+                      backgroundColor: 'var(--sx-warning)',
                       color: '#FFFFFF',
                       fontSize: '12.5px',
                       fontWeight: 800,
-                      cursor: 'pointer',
+                      cursor: isCategoryLocked ? 'not-allowed' : 'pointer',
+                      opacity: isCategoryLocked ? 0.5 : 1,
                     }}
                   >
                     Switch Mode
@@ -3359,9 +5102,9 @@ export default function SellWizardPage() {
                     style={{
                       padding: '7px 14px',
                       borderRadius: '8px',
-                      border: '1px solid #D97706',
-                      backgroundColor: '#FFFFFF',
-                      color: '#78350F',
+                      border: '1px solid var(--sx-warning)',
+                      backgroundColor: 'var(--sx-surface)',
+                      color: 'var(--sx-ink)',
                       fontSize: '12.5px',
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -3377,25 +5120,141 @@ export default function SellWizardPage() {
               <div
                 style={{
                   marginTop: '12px',
-                  padding: '10px 12px',
-                  borderRadius: '8px',
-                  backgroundColor: '#FFFFFF',
-                  border: '1px solid #C7D2FE',
+                  padding: '12px 14px',
+                  borderRadius: '10px',
+                  backgroundColor: 'var(--sx-surface)',
+                  border: '1px solid var(--sx-brand-border)',
                   fontSize: '12.5px',
-                  color: '#1E1B4B',
+                  color: 'var(--sx-ink)',
                 }}
               >
-                <strong>AI Job Status:</strong> {aiJob.status}
-                {aiJob.suggestion && (
-                  <span>
-                    {' '}
-                    — Populated <strong>{aiSuggestedFields.size}</strong> field(s) with{' '}
-                    <em>&ldquo;✨ AI suggested&rdquo;</em> badges in Step 3!
-                  </span>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '8px',
+                  }}
+                >
+                  <div>
+                    <strong>AI Job Status:</strong> {aiJob.status}
+                    {aiJob.suggestion && (
+                      <span>
+                        {' '}
+                        — <strong>{aiSuggestedFields.size}</strong> of{' '}
+                        <strong>{aiSuggestionChips.length}</strong> suggested field(s) active
+                      </span>
+                    )}
+                  </div>
+                  {aiSuggestionChips.length > 0 && (
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        onClick={handleApplyAllAiChips}
+                        style={{
+                          padding: '5px 11px',
+                          borderRadius: '8px',
+                          border: 'none',
+                          backgroundColor: 'var(--sx-brand)',
+                          color: '#FFFFFF',
+                          fontSize: '11.5px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        ✓ Apply All
+                      </button>
+                      <button
+                        type="button"
+                        disabled={aiPolling}
+                        onClick={() => void handleAutoFillWithAi()}
+                        style={{
+                          padding: '5px 11px',
+                          borderRadius: '8px',
+                          border: '1px solid var(--sx-border)',
+                          backgroundColor: 'var(--sx-surface-elevated)',
+                          color: 'var(--sx-ink)',
+                          fontSize: '11.5px',
+                          fontWeight: 700,
+                          cursor: aiPolling ? 'not-allowed' : 'pointer',
+                        }}
+                      >
+                        ↻ Regenerate
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {aiSuggestionChips.length > 0 && (
+                  <div
+                    data-testid="ai-suggestion-chips"
+                    style={{
+                      marginTop: '10px',
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      gap: '7px',
+                    }}
+                  >
+                    {aiSuggestionChips.map((chip) => {
+                      const applied = aiSuggestedFields.has(chip.id);
+                      return (
+                        <button
+                          key={chip.id}
+                          type="button"
+                          aria-pressed={applied}
+                          onClick={() => handleToggleAiChip(chip)}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            padding: '6px 11px',
+                            borderRadius: '999px',
+                            border: applied
+                              ? '1.5px solid var(--sx-brand)'
+                              : '1px solid var(--sx-border)',
+                            backgroundColor: applied
+                              ? 'var(--sx-brand-soft)'
+                              : 'var(--sx-surface-subtle)',
+                            color: 'var(--sx-ink)',
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <span>{applied ? '✓' : '+'}</span>
+                          <strong>{chip.label}:</strong>
+                          <span style={{ color: 'var(--sx-ink-secondary)' }}>
+                            {chip.preview}
+                          </span>
+                          <span
+                            style={{
+                              padding: '1px 6px',
+                              borderRadius: '999px',
+                              backgroundColor: 'var(--sx-surface)',
+                              border: '1px solid var(--sx-border)',
+                              fontSize: '10.5px',
+                              fontWeight: 800,
+                              color: 'var(--sx-brand)',
+                            }}
+                          >
+                            {chip.confidencePct}%
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 )}
+
                 {aiJob.suggestion?.qualityWarnings &&
                   aiJob.suggestion.qualityWarnings.length > 0 && (
-                    <ul style={{ margin: '6px 0 0', paddingLeft: '18px', color: '#92400E' }}>
+                    <ul
+                      style={{
+                        margin: '8px 0 0',
+                        paddingLeft: '18px',
+                        color: 'var(--sx-warning)',
+                      }}
+                    >
                       {aiJob.suggestion.qualityWarnings.map((w) => (
                         <li key={`${w.code}-${w.message}`}>{w.message}</li>
                       ))}
@@ -3405,16 +5264,24 @@ export default function SellWizardPage() {
             )}
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '12px',
+            }}
+          >
             <button
               type="button"
               onClick={() => setStep(1)}
               style={{
                 padding: '11px 18px',
                 borderRadius: '10px',
-                border: '1px solid #CBD5E1',
-                backgroundColor: '#FFFFFF',
-                color: '#334155',
+                border: '1px solid var(--sx-border)',
+                backgroundColor: 'var(--sx-surface)',
+                color: 'var(--sx-ink-secondary)',
                 fontSize: '14px',
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -3422,31 +5289,50 @@ export default function SellWizardPage() {
             >
               ← Back to Category
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (!parsedExternalVideo.valid) {
-                  setErrorMessage(
-                    parsedExternalVideo.error ?? 'Enter a valid external video link or clear it.',
-                  );
-                  return;
-                }
-                setErrorMessage(null);
-                setStep(3);
-              }}
-              style={{
-                padding: '12px 22px',
-                borderRadius: '10px',
-                border: 'none',
-                backgroundColor: activeTheme.accent,
-                color: '#FFFFFF',
-                fontSize: '14.5px',
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              Next: Core Details &amp; Specs →
-            </button>
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                disabled={savingDraft}
+                onClick={() => void handleSaveDraft()}
+                style={{
+                  padding: '11px 16px',
+                  borderRadius: '10px',
+                  border: '1px solid var(--sx-border)',
+                  backgroundColor: 'var(--sx-surface-elevated)',
+                  color: 'var(--sx-ink)',
+                  fontSize: '13.5px',
+                  fontWeight: 700,
+                  cursor: savingDraft ? 'not-allowed' : 'pointer',
+                }}
+              >
+                {savingDraft ? 'Saving…' : '💾 Save Draft'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!parsedExternalVideo.valid) {
+                    setErrorMessage(
+                      parsedExternalVideo.error ?? 'Enter a valid external video link or clear it.',
+                    );
+                    return;
+                  }
+                  setErrorMessage(null);
+                  setStep(3);
+                }}
+                style={{
+                  padding: '12px 22px',
+                  borderRadius: '10px',
+                  border: 'none',
+                  backgroundColor: activeTheme.accent,
+                  color: '#FFFFFF',
+                  fontSize: '14.5px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                Next: Core Details &amp; Specs →
+              </button>
+            </div>
           </div>
         </section>
       )}

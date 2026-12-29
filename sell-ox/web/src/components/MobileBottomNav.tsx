@@ -1,0 +1,203 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  fetchUnreadNotificationCount,
+  readWebSession,
+  subscribeWebSession,
+  type WebAuthSession,
+} from '../lib/consumerApi';
+import { SxIcon } from './SxIcon';
+
+const NOTIF_SYNC_EVENT = 'sellox:notifications-updated';
+
+export function MobileBottomNav() {
+  const pathname = usePathname() ?? '/';
+  const [session, setSession] = useState<WebAuthSession | null>(null);
+  const [unreadDeals, setUnreadDeals] = useState<number>(0);
+
+  useEffect(() => {
+    setSession(readWebSession());
+    return subscribeWebSession(() => setSession(readWebSession()));
+  }, []);
+
+  const pollUnread = useCallback(async () => {
+    if (!readWebSession()) {
+      setUnreadDeals(0);
+      return;
+    }
+    try {
+      const data = await fetchUnreadNotificationCount();
+      setUnreadDeals(data.unreadMessages ?? 0);
+    } catch {
+      // Non-fatal background poll
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!session) {
+      setUnreadDeals(0);
+      return;
+    }
+
+    void pollUnread();
+    const interval = window.setInterval(() => {
+      void pollUnread();
+    }, 30_000);
+
+    const onSync = () => {
+      void pollUnread();
+    };
+    window.addEventListener('focus', onSync);
+    window.addEventListener(NOTIF_SYNC_EVENT, onSync);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', onSync);
+      window.removeEventListener(NOTIF_SYNC_EVENT, onSync);
+    };
+  }, [session, pollUnread]);
+
+  // Hide on desktop Broker Pro workspace
+  if (pathname === '/broker' || pathname.startsWith('/broker/')) {
+    return null;
+  }
+
+  const isExplore = pathname === '/explore' || pathname.startsWith('/explore/');
+  const isBrowse = pathname === '/';
+  const isSell = pathname === '/sell' || pathname.startsWith('/sell/');
+  const isDeals = pathname === '/deals' || pathname.startsWith('/deals/');
+  const isMe =
+    pathname === '/me' ||
+    pathname.startsWith('/me/') ||
+    pathname === '/inbox/agent-actions' ||
+    pathname === '/notifications';
+
+  const renderTab = (
+    href: string,
+    label: string,
+    iconName: string,
+    active: boolean,
+    badgeCount = 0,
+  ) => (
+    <Link
+      href={href}
+      aria-current={active ? 'page' : undefined}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: '3px',
+        flex: 1,
+        minWidth: 0,
+        textDecoration: 'none',
+        padding: '4px 2px',
+        color: active ? 'var(--sx-mode-primary, #4F46E5)' : 'var(--sx-ink-muted)',
+      }}
+    >
+      <span
+        style={{
+          position: 'relative',
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: '44px',
+          height: '28px',
+          borderRadius: '999px',
+          backgroundColor: active ? 'var(--sx-mode-soft, #EEF2FF)' : 'transparent',
+          transition: 'background-color 140ms ease',
+        }}
+      >
+        <SxIcon
+          name={iconName}
+          size={20}
+          color={active ? 'var(--sx-mode-primary, #4F46E5)' : 'currentColor'}
+        />
+        {badgeCount > 0 && (
+          <span
+            className="sx-tabular"
+            style={{
+              position: 'absolute',
+              top: '-4px',
+              right: '2px',
+              minWidth: '16px',
+              height: '16px',
+              padding: '0 4px',
+              borderRadius: '999px',
+              backgroundColor: '#DC2626',
+              color: '#FFFFFF',
+              fontSize: '10px',
+              fontWeight: 800,
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              lineHeight: 1,
+              border: '1.5px solid var(--sx-surface)',
+            }}
+          >
+            {badgeCount > 99 ? '99+' : badgeCount}
+          </span>
+        )}
+      </span>
+      <span
+        style={{
+          fontSize: '11px',
+          fontWeight: active ? 700 : 600,
+          lineHeight: 1.1,
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {label}
+      </span>
+    </Link>
+  );
+
+  return (
+    <nav
+      aria-label="Mobile Bottom Navigation"
+      className="sx-mobile-bottom-nav"
+    >
+      {renderTab('/explore', 'Explore', 'map', isExplore)}
+      {renderTab('/', 'Browse', 'view_agenda', isBrowse)}
+
+      <div
+        style={{
+          flex: 1.15,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Link
+          href="/sell"
+          aria-current={isSell ? 'page' : undefined}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '5px',
+            height: '42px',
+            padding: '0 14px',
+            borderRadius: '999px',
+            backgroundColor: 'var(--sx-mode-cta, #4F46E5)',
+            color: '#FFFFFF',
+            textDecoration: 'none',
+            fontSize: '13px',
+            fontWeight: 800,
+            letterSpacing: '-0.01em',
+            boxShadow: '0 6px 16px rgba(79, 70, 229, 0.28)',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          <SxIcon name="add" size={18} color="#FFFFFF" strokeWidth={2.4} />
+          <span>Sell</span>
+        </Link>
+      </div>
+
+      {renderTab('/deals', 'Deals', 'forum', isDeals, session ? unreadDeals : 0)}
+      {renderTab('/me', 'Me', 'person', isMe)}
+    </nav>
+  );
+}

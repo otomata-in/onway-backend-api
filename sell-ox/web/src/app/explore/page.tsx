@@ -15,6 +15,7 @@ import {
   type ModeKey,
   type NlSearchParseResponse,
   type ParsedSearchChip,
+  type PriceVerdict,
   type SafeMeetSpotDto,
   type SafeMeetSpotsResponse,
   type SearchAttributesMap,
@@ -23,6 +24,7 @@ import {
 } from '@sellox/contracts';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MapPricePin, ModePinIcon } from '../../components/MapPricePin';
 import {
   ConsumerApiError,
   MODE_THEMES,
@@ -30,6 +32,7 @@ import {
   formatCompactInr,
   formatInr,
   readCompareIds,
+  readWebSession,
   subscribeCompareIds,
   toggleCompareId,
 } from '../../lib/consumerApi';
@@ -326,6 +329,19 @@ export interface LaidOutMapPin {
   readonly displaced: boolean;
 }
 
+function verdictRank(verdict: PriceVerdict | undefined): number {
+  switch (verdict) {
+    case 'GOOD':
+      return 3;
+    case 'FAIR':
+      return 2;
+    case 'HIGH':
+      return 1;
+    default:
+      return 0;
+  }
+}
+
 export function layoutMapPinsForZoom(
   pins: readonly MapPinDto[],
   center: GeoPoint,
@@ -356,7 +372,7 @@ export function layoutMapPinsForZoom(
         item.anchorY <= heightPx + 60,
     );
 
-  // Place selected and promoted pins first so they stay closest to their exact anchor
+  // Place selected, promoted, and better-verdict pins first so they stay closest to their exact anchor
   projected.sort((a, b) => {
     const aSel = a.pin.listingId === selectedPinId ? 1 : 0;
     const bSel = b.pin.listingId === selectedPinId ? 1 : 0;
@@ -364,6 +380,9 @@ export function layoutMapPinsForZoom(
     const aProm = a.pin.isPromoted ? 1 : 0;
     const bProm = b.pin.isPromoted ? 1 : 0;
     if (aProm !== bProm) return bProm - aProm;
+    const aVerdict = verdictRank(a.pin.priceVerdict);
+    const bVerdict = verdictRank(b.pin.priceVerdict);
+    if (aVerdict !== bVerdict) return bVerdict - aVerdict;
     return a.idx - b.idx;
   });
 
@@ -393,8 +412,9 @@ export function layoutMapPinsForZoom(
     const labelText = `${item.pin.isPromoted ? '★ ' : ''}${
       item.pin.shortPrice || formatCompactInr(item.pin.priceInr)
     }`;
-    const width = Math.max(54, Math.min(132, labelText.length * 7.6 + 22)) * scale;
-    const height = 28 * scale;
+    const hasHintLine = zoom >= 13 && Boolean(item.pin.title);
+    const width = Math.max(66, Math.min(138, labelText.length * 7.6 + 38)) * scale;
+    const height = (hasHintLine ? 36 : 28) * scale;
 
     const naturalX = item.anchorX;
     const naturalY = item.anchorY - height / 2 - 5;
@@ -426,7 +446,6 @@ export function layoutMapPinsForZoom(
         }
       }
       if (!found) {
-        // Fallback deterministic spiral offset
         const angle = results.length * 0.9;
         const radius = 26 * scale;
         labelX = Math.max(
@@ -497,6 +516,87 @@ function serializeAttributeQueryParams(
   return out;
 }
 
+function resolveCardThumbUrl(
+  card: ListingCardDto | null | undefined,
+): string | null {
+  return (
+    card?.thumbnail?.variants?.card720 ??
+    card?.thumbnail?.variants?.thumb320 ??
+    null
+  );
+}
+
+function blurHashToGradient(
+  blurHash: string | null | undefined,
+  accent: string,
+): string {
+  if (!blurHash || blurHash.length < 4) {
+    return `linear-gradient(135deg, ${accent}22 0%, ${accent}44 100%)`;
+  }
+  let h1 = 0;
+  let h2 = 0;
+  for (let i = 0; i < blurHash.length; i += 1) {
+    const c = blurHash.charCodeAt(i);
+    h1 = (h1 * 31 + c) % 360;
+    h2 = (h2 * 17 + c * 7) % 360;
+  }
+  return `linear-gradient(135deg, hsl(${h1}, 32%, 82%) 0%, hsl(${h2}, 30%, 68%) 100%)`;
+}
+
+function formatRelativeTime(isoDate: string | null | undefined): string {
+  if (!isoDate) return '';
+  const ts = Date.parse(isoDate);
+  if (Number.isNaN(ts)) return '';
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 60) return 'Just now';
+  const mins = Math.floor(diffSec / 60);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return `${days}d ago`;
+  const weeks = Math.floor(days / 7);
+  if (weeks < 5) return `${weeks}w ago`;
+  return `${Math.floor(days / 30)}mo ago`;
+}
+
+function formatDistanceBadge(
+  distanceMeters: number | null | undefined,
+  fromPoint?: GeoPoint | null,
+  toPoint?: GeoPoint | null,
+): string {
+  let meters = distanceMeters ?? null;
+  if (meters === null && fromPoint && toPoint) {
+    meters = Math.round(haversineDistanceKm(fromPoint, toPoint) * 1000);
+  }
+  if (meters === null || meters < 0) return '';
+  if (meters < 1000) return `${Math.max(50, Math.round(meters / 50) * 50)} m`;
+  const km = meters / 1000;
+  return km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`;
+}
+
+function getVerdictChip(verdict: PriceVerdict): {
+  readonly label: string;
+  readonly color: string;
+  readonly bg: string;
+} | null {
+  switch (verdict) {
+    case 'GOOD':
+      return { label: 'Great Deal', color: '#15803D', bg: 'rgba(21, 128, 61, 0.14)' };
+    case 'FAIR':
+      return { label: 'Fair Price', color: '#0F766E', bg: 'rgba(15, 118, 110, 0.14)' };
+    case 'HIGH':
+      return { label: 'Above Avg', color: '#D97706', bg: 'rgba(217, 119, 6, 0.14)' };
+    default:
+      return null;
+  }
+}
+
+interface SpiderfyState {
+  readonly center: GeoPoint;
+  readonly pins: readonly MapPinDto[];
+}
+
 export default function ExploreMapPage() {
   const defaultHub = MULTI_CITY_HUBS[0]!;
 
@@ -511,11 +611,17 @@ export default function ExploreMapPage() {
   >({});
   const [loadingCategories, setLoadingCategories] = useState<boolean>(false);
 
+  // Mobile Ergonomics State (<= 900px)
+  const [mobileView, setMobileView] = useState<'map' | 'list'>('map');
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState<boolean>(false);
+
   // Opt-In Distance Filter State (default: 'viewport' = Off / Free map browsing)
   const [distanceScope, setDistanceScope] = useState<DistanceScope>('viewport');
   const [radiusKm, setRadiusKm] = useState<number>(10);
   const [userLocation, setUserLocation] = useState<GeoPoint | null>(null);
   const [distanceAnchor, setDistanceAnchor] = useState<GeoPoint | null>(null);
+  const [locatingGps, setLocatingGps] = useState<boolean>(false);
+  const [gpsStatusNotice, setGpsStatusNotice] = useState<string | null>(null);
 
   const [nlInput, setNlInput] = useState<string>('');
   const [keywordQuery, setKeywordQuery] = useState<string>('');
@@ -538,7 +644,7 @@ export default function ExploreMapPage() {
   const [viewportSize, setViewportSize] = useState<{
     readonly width: number;
     readonly height: number;
-  }>({ width: 820, height: 520 });
+  }>({ width: 820, height: 540 });
   const [committedViewport, setCommittedViewport] = useState<{
     readonly center: GeoPoint;
     readonly zoom: number;
@@ -548,16 +654,33 @@ export default function ExploreMapPage() {
     center: defaultHub.locality.center,
     zoom: 13,
     width: 820,
-    height: 520,
+    height: 540,
   });
   const [pendingIdleSearch, setPendingIdleSearch] = useState<boolean>(false);
   const [tooManyDismissed, setTooManyDismissed] = useState<boolean>(false);
   const [hoveredPolygonId, setHoveredPolygonId] = useState<string | null>(null);
+  const [spiderfyState, setSpiderfyState] = useState<SpiderfyState | null>(null);
+
+  // Watchlist & Broken Image Fallback State
+  const [watchedMap, setWatchedMap] = useState<Record<string, boolean>>({});
+  const [watchlistBusyId, setWatchlistBusyId] = useState<string | null>(null);
+  const [watchlistNotice, setWatchlistNotice] = useState<string | null>(null);
+  const [brokenImgMap, setBrokenImgMap] = useState<Record<string, true>>({});
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const peekCardRefs = useRef<Record<string, HTMLElement | null>>({});
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wheelAccumRef = useRef<number>(0);
   const latestViewportRef = useRef({ center, zoom, viewportSize });
   latestViewportRef.current = { center, zoom, viewportSize };
+
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(
+    new Map(),
+  );
+  const pinchRef = useRef<{ initialDist: number; active: boolean }>({
+    initialDist: 0,
+    active: false,
+  });
 
   const dragRef = useRef<{
     dragging: boolean;
@@ -579,6 +702,7 @@ export default function ExploreMapPage() {
     (overrideCenter?: GeoPoint, overrideZoom?: number) => {
       cancelIdleTimer();
       setTooManyDismissed(false);
+      setSpiderfyState(null);
       const latest = latestViewportRef.current;
       setCommittedViewport({
         center: overrideCenter ?? latest.center,
@@ -734,7 +858,44 @@ export default function ExploreMapPage() {
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [mobileView]);
+
+  // Mouse-wheel smooth zoom around center (non-passive listener)
+  useEffect(() => {
+    const el = mapContainerRef.current;
+    if (!el) return;
+
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      wheelAccumRef.current += e.deltaY;
+      if (Math.abs(wheelAccumRef.current) >= 45) {
+        const step = wheelAccumRef.current < 0 ? 1 : -1;
+        wheelAccumRef.current = 0;
+        cancelIdleTimer();
+        setSpiderfyState(null);
+        setZoom((z) => clampExploreZoom(z + step));
+        scheduleIdleSearch();
+      }
+    };
+
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+    };
+  }, [cancelIdleTimer, scheduleIdleSearch, mobileView]);
+
+  // Sync mobile Bottom Peek Carousel scroll when a pin is selected
+  useEffect(() => {
+    if (!selectedPinId) return;
+    const node = peekCardRefs.current[selectedPinId];
+    if (node && typeof node.scrollIntoView === 'function') {
+      node.scrollIntoView({
+        behavior: 'smooth',
+        inline: 'center',
+        block: 'nearest',
+      });
+    }
+  }, [selectedPinId]);
 
   const minPriceNum = useMemo(() => {
     const n = Number(minPriceStr);
@@ -883,6 +1044,15 @@ export default function ExploreMapPage() {
           setClusters(mapRes.clusters);
           setTotalInViewport(mapRes.totalInViewport);
           setListItems(searchRes);
+          setWatchedMap((prev) => {
+            const next = { ...prev };
+            for (const c of searchRes) {
+              if (typeof c.isWatched === 'boolean' && !(c.id in next)) {
+                next[c.id] = c.isWatched;
+              }
+            }
+            return next;
+          });
           setApiOfflineFallback(false);
         }
       } catch {
@@ -1000,6 +1170,65 @@ export default function ExploreMapPage() {
     };
   }, [activeMode, committedBboxParam, committedViewport.zoom, showHeatmap]);
 
+  const handleToggleWatchlist = useCallback(
+    async (listingId: string) => {
+      if (watchlistBusyId === listingId) return;
+      const session = readWebSession();
+      if (!session) {
+        setWatchlistNotice('Sign in to save listings to your Watchlist.');
+        setTimeout(() => setWatchlistNotice(null), 3200);
+        return;
+      }
+      const currentlyWatched = Boolean(watchedMap[listingId]);
+      const nextWatched = !currentlyWatched;
+      setWatchedMap((prev) => ({ ...prev, [listingId]: nextWatched }));
+      setWatchlistBusyId(listingId);
+      try {
+        await apiFetch(`/v1/watchlist/${encodeURIComponent(listingId)}`, {
+          method: nextWatched ? 'POST' : 'DELETE',
+          auth: true,
+        });
+      } catch {
+        setWatchedMap((prev) => ({ ...prev, [listingId]: currentlyWatched }));
+        setWatchlistNotice('Could not update watchlist right now.');
+        setTimeout(() => setWatchlistNotice(null), 3200);
+      } finally {
+        setWatchlistBusyId((curr) => (curr === listingId ? null : curr));
+      }
+    },
+    [watchedMap, watchlistBusyId],
+  );
+
+  const handleLocateMe = useCallback(() => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setGpsStatusNotice('Geolocation is not supported in this browser.');
+      setTimeout(() => setGpsStatusNotice(null), 3200);
+      return;
+    }
+    setLocatingGps(true);
+    setGpsStatusNotice(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const gpsPoint: GeoPoint = {
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6)),
+        };
+        const targetZoom = Math.max(latestViewportRef.current.zoom, 14);
+        setUserLocation(gpsPoint);
+        setCenter(gpsPoint);
+        setZoom(targetZoom);
+        commitViewportNow(gpsPoint, targetZoom);
+        setLocatingGps(false);
+      },
+      () => {
+        setLocatingGps(false);
+        setGpsStatusNotice('Location permission denied — using map center.');
+        setTimeout(() => setGpsStatusNotice(null), 3200);
+      },
+      { enableHighAccuracy: true, timeout: 8000 },
+    );
+  }, [commitViewportNow]);
+
   const handleSelectCityHub = (cityKey: WebCityKey) => {
     const hub = resolveCityHub(cityKey);
     setActiveCity(hub.key);
@@ -1008,11 +1237,13 @@ export default function ExploreMapPage() {
     setCenter(hub.locality.center);
     setZoom(13);
     setSelectedPinId(null);
+    setSpiderfyState(null);
     commitViewportNow(hub.locality.center, 13);
   };
 
   const handleDistanceSelection = (value: string) => {
     setSelectedPinId(null);
+    setSpiderfyState(null);
     if (value === 'viewport') {
       setDistanceScope('viewport');
       setDistanceAnchor(null);
@@ -1153,6 +1384,7 @@ export default function ExploreMapPage() {
   const handlePanByPixels = useCallback(
     (dxPx: number, dyPx: number) => {
       cancelIdleTimer();
+      setSpiderfyState(null);
       setCenter((prev) => {
         const curPx = lngLatToWorldPx(prev.lng, prev.lat, zoom);
         return worldPxToLngLat(curPx.x + dxPx, curPx.y + dyPx, zoom);
@@ -1165,6 +1397,7 @@ export default function ExploreMapPage() {
   const handleZoomStep = useCallback(
     (delta: number) => {
       cancelIdleTimer();
+      setSpiderfyState(null);
       setZoom((z) => clampExploreZoom(z + delta));
       scheduleIdleSearch();
     },
@@ -1172,14 +1405,33 @@ export default function ExploreMapPage() {
   );
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    // Do not initiate map drag when clicking interactive pins/buttons
     const target = e.target as HTMLElement;
     if (target.closest('button') || target.closest('a')) {
       return;
     }
-    // Cancel any pending 1.5s auto-search timer as soon as user starts dragging
     cancelIdleTimer();
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore capture errors on synthetic events
+    }
+
+    activePointersRef.current.set(e.pointerId, {
+      x: e.clientX,
+      y: e.clientY,
+    });
+
+    // Two-finger touch pinch-to-zoom initialization
+    if (activePointersRef.current.size === 2) {
+      const pts = Array.from(activePointersRef.current.values());
+      const dist = Math.hypot(pts[1]!.x - pts[0]!.x, pts[1]!.y - pts[0]!.y);
+      pinchRef.current = { initialDist: Math.max(10, dist), active: true };
+      if (dragRef.current) {
+        dragRef.current.dragging = false;
+      }
+      return;
+    }
+
     dragRef.current = {
       dragging: true,
       startX: e.clientX,
@@ -1190,6 +1442,30 @@ export default function ExploreMapPage() {
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (activePointersRef.current.has(e.pointerId)) {
+      activePointersRef.current.set(e.pointerId, {
+        x: e.clientX,
+        y: e.clientY,
+      });
+    }
+
+    // Handle active two-finger pinch gesture
+    if (pinchRef.current.active && activePointersRef.current.size >= 2) {
+      const pts = Array.from(activePointersRef.current.values());
+      const dist = Math.hypot(pts[1]!.x - pts[0]!.x, pts[1]!.y - pts[0]!.y);
+      const ratio = dist / Math.max(10, pinchRef.current.initialDist);
+      if (ratio >= 1.28) {
+        pinchRef.current.initialDist = dist;
+        setSpiderfyState(null);
+        setZoom((z) => clampExploreZoom(z + 1));
+      } else if (ratio <= 0.78) {
+        pinchRef.current.initialDist = dist;
+        setSpiderfyState(null);
+        setZoom((z) => clampExploreZoom(z - 1));
+      }
+      return;
+    }
+
     const st = dragRef.current;
     if (!st || !st.dragging) {
       return;
@@ -1198,6 +1474,7 @@ export default function ExploreMapPage() {
     const dy = e.clientY - st.startY;
     if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
       st.moved = true;
+      setSpiderfyState(null);
     }
     const startPx = lngLatToWorldPx(
       st.startCenter.lng,
@@ -1208,15 +1485,23 @@ export default function ExploreMapPage() {
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    activePointersRef.current.delete(e.pointerId);
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // Ignore capture release error
+    }
+
+    if (pinchRef.current.active && activePointersRef.current.size < 2) {
+      pinchRef.current = { initialDist: 0, active: false };
+      scheduleIdleSearch();
+      return;
+    }
+
     const st = dragRef.current;
     if (st) {
       const didMove = st.moved;
       st.dragging = false;
-      try {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-      } catch {
-        // Ignore capture release error
-      }
       if (didMove) {
         scheduleIdleSearch();
       }
@@ -1233,10 +1518,23 @@ export default function ExploreMapPage() {
     return pins;
   }, [distanceAnchor, distanceScope, pins, radiusKm]);
 
+  const spiderfyPinIds = useMemo(
+    () => new Set(spiderfyState?.pins.map((p) => p.listingId) ?? []),
+    [spiderfyState],
+  );
+
+  const nonSpiderfiedPins = useMemo(
+    () =>
+      spiderfyPinIds.size === 0
+        ? visiblePins
+        : visiblePins.filter((p) => !spiderfyPinIds.has(p.listingId)),
+    [spiderfyPinIds, visiblePins],
+  );
+
   const laidOutPins = useMemo(
     () =>
       layoutMapPinsForZoom(
-        visiblePins,
+        nonSpiderfiedPins,
         center,
         zoom,
         viewportSize.width,
@@ -1245,10 +1543,10 @@ export default function ExploreMapPage() {
       ),
     [
       center,
+      nonSpiderfiedPins,
       selectedPinId,
       viewportSize.height,
       viewportSize.width,
-      visiblePins,
       zoom,
     ],
   );
@@ -1263,6 +1561,14 @@ export default function ExploreMapPage() {
     [listItems, selectedPinId],
   );
 
+  const cardsById = useMemo(() => {
+    const map = new Map<string, ListingCardDto>();
+    for (const c of listItems) {
+      map.set(c.id, c);
+    }
+    return map;
+  }, [listItems]);
+
   const exactPolygonPins = useMemo(
     () =>
       zoom >= PLOT_BOUNDARY_MIN_ZOOM
@@ -1275,6 +1581,71 @@ export default function ExploreMapPage() {
           )
         : [],
     [visiblePins, zoom],
+  );
+
+  const handleClusterClick = useCallback(
+    (cluster: MapClusterDto) => {
+      // At zoom >= 13 (or max zoom / tight co-located cluster), fan out spiderfy if matching pins exist
+      if (zoom >= 13 || cluster.expandZoom <= zoom || zoom >= MAX_EXPLORE_ZOOM) {
+        const insideBounds = visiblePins.filter(
+          (p) =>
+            p.publicLocation.lat >= cluster.bounds.minLat - 0.002 &&
+            p.publicLocation.lat <= cluster.bounds.maxLat + 0.002 &&
+            p.publicLocation.lng >= cluster.bounds.minLng - 0.002 &&
+            p.publicLocation.lng <= cluster.bounds.maxLng + 0.002,
+        );
+        if (insideBounds.length >= 2) {
+          setSpiderfyState({
+            center: cluster.point,
+            pins: insideBounds.slice(0, 10),
+          });
+          setSelectedSafeSpot(null);
+          return;
+        }
+      }
+      const nextZoom = clampExploreZoom(Math.max(zoom + 1, cluster.expandZoom));
+      setCenter(cluster.point);
+      setZoom(nextZoom);
+      commitViewportNow(cluster.point, nextZoom);
+    },
+    [commitViewportNow, visiblePins, zoom],
+  );
+
+  const handlePinSelect = useCallback(
+    (pin: MapPinDto) => {
+      // At zoom >= 13, if >= 2 other pins are co-located within 16px, offer radial spiderfy
+      if (zoom >= 13 && !spiderfyPinIds.has(pin.listingId)) {
+        const clickedPx = projectGeoToViewport(
+          pin.publicLocation,
+          center,
+          zoom,
+          viewportSize.width,
+          viewportSize.height,
+        );
+        const colocated = visiblePins.filter((other) => {
+          const otherPx = projectGeoToViewport(
+            other.publicLocation,
+            center,
+            zoom,
+            viewportSize.width,
+            viewportSize.height,
+          );
+          return Math.hypot(otherPx.x - clickedPx.x, otherPx.y - clickedPx.y) <= 16;
+        });
+        if (colocated.length >= 2) {
+          setSpiderfyState({
+            center: pin.publicLocation,
+            pins: colocated.slice(0, 10),
+          });
+          setSelectedPinId(pin.listingId);
+          setSelectedSafeSpot(null);
+          return;
+        }
+      }
+      setSelectedPinId(pin.listingId);
+      setSelectedSafeSpot(null);
+    },
+    [center, spiderfyPinIds, viewportSize.height, viewportSize.width, visiblePins, zoom],
   );
 
   const showTooManyBanner =
@@ -1295,19 +1666,95 @@ export default function ExploreMapPage() {
         ? 'india'
         : String(radiusKm);
 
+  const activeFilterCount =
+    (activeMode !== 'all' ? 1 : 0) +
+    (selectedCategoryKey ? 1 : 0) +
+    (distanceScope !== 'viewport' ? 1 : 0) +
+    (minPriceStr ? 1 : 0) +
+    (maxPriceStr ? 1 : 0) +
+    (showSafeSpots ? 1 : 0) +
+    (showHeatmap ? 1 : 0);
+
+  const peekEntries = useMemo(() => {
+    if (listItems.length > 0) {
+      return listItems.slice(0, 20).map((card) => ({
+        id: card.id,
+        card,
+        pin: visiblePins.find((p) => p.listingId === card.id) ?? null,
+      }));
+    }
+    return visiblePins.slice(0, 20).map((pin) => ({
+      id: pin.listingId,
+      card: cardsById.get(pin.listingId) ?? null,
+      pin,
+    }));
+  }, [cardsById, listItems, visiblePins]);
+
+  const resultsCount = listItems.length > 0 ? listItems.length : visiblePins.length;
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-      {/* Header + Natural Language Search + City Switcher */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <style>{`
+        .sx-explore-mobile-bar {
+          display: none;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+        }
+        .sx-explore-filters-body {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+        .sx-explore-map-canvas {
+          height: 540px;
+        }
+        .sx-explore-desktop-preview {
+          display: block;
+        }
+        .sx-explore-mobile-peek {
+          display: none;
+        }
+        @media (max-width: 900px) {
+          .sx-explore-mobile-bar {
+            display: flex;
+          }
+          .sx-explore-filters-body[data-open="false"] {
+            display: none;
+          }
+          .sx-explore-grid {
+            grid-template-columns: 1fr !important;
+          }
+          .sx-explore-map-pane[data-mobile-hidden="true"] {
+            display: none !important;
+          }
+          .sx-explore-list-pane[data-mobile-hidden="true"] {
+            display: none !important;
+          }
+          .sx-explore-map-canvas {
+            height: min(68vh, 520px);
+          }
+          .sx-explore-desktop-preview {
+            display: none !important;
+          }
+          .sx-explore-mobile-peek {
+            display: flex;
+          }
+        }
+      `}</style>
+
+      {/* Header + Natural Language Search + Collapsible Mobile Filters */}
       <section
         aria-labelledby="explore-map-heading"
         style={{
-          backgroundColor: '#FFFFFF',
+          backgroundColor: 'var(--sx-surface)',
           border: `1px solid ${activeTheme.border}`,
           borderRadius: '16px',
-          padding: '20px',
+          padding: '16px 18px',
           display: 'flex',
           flexDirection: 'column',
-          gap: '14px',
+          gap: '12px',
+          boxShadow: 'var(--sx-shadow-sm)',
         }}
       >
         <div
@@ -1324,14 +1771,20 @@ export default function ExploreMapPage() {
               id="explore-map-heading"
               style={{
                 margin: 0,
-                fontSize: '23px',
+                fontSize: '21px',
                 fontWeight: 800,
-                color: '#0F172A',
+                color: 'var(--sx-ink)',
               }}
             >
               Interactive Hyperlocal Explore Map
             </h1>
-            <p style={{ margin: '3px 0 0', fontSize: '13.5px', color: '#475569' }}>
+            <p
+              style={{
+                margin: '3px 0 0',
+                fontSize: '13px',
+                color: 'var(--sx-ink-muted)',
+              }}
+            >
               Natural-language search, live OpenStreetMap viewport pins, EXACT
               real-estate plot boundaries, SafeMeetSpots &amp; k-anonymous fair-price
               heatmaps.
@@ -1344,7 +1797,7 @@ export default function ExploreMapPage() {
               style={{
                 padding: '8px 14px',
                 borderRadius: '10px',
-                backgroundColor: '#4338CA',
+                backgroundColor: 'var(--sx-brand)',
                 color: '#FFFFFF',
                 textDecoration: 'none',
                 fontSize: '13px',
@@ -1370,19 +1823,20 @@ export default function ExploreMapPage() {
             placeholder='Try: "automatic petrol SUV under 15 lakh in Bengaluru" or "3bhk flat Kochi"'
             aria-label="Natural language search query"
             style={{
-              flex: '1 1 320px',
-              padding: '11px 14px',
+              flex: '1 1 260px',
+              padding: '10px 14px',
               borderRadius: '10px',
               border: `1.5px solid ${activeTheme.border}`,
+              backgroundColor: 'var(--sx-surface-subtle)',
               fontSize: '14px',
-              color: '#0F172A',
+              color: 'var(--sx-ink)',
             }}
           />
           <button
             type="submit"
             disabled={parsingNl}
             style={{
-              padding: '11px 18px',
+              padding: '10px 16px',
               borderRadius: '10px',
               border: 'none',
               backgroundColor: activeTheme.accent,
@@ -1392,9 +1846,9 @@ export default function ExploreMapPage() {
               cursor: parsingNl ? 'wait' : 'pointer',
             }}
           >
-            {parsingNl ? 'Parsing Filters…' : '✨ AI Parse & Search'}
+            {parsingNl ? 'Parsing…' : '✨ AI Parse & Search'}
           </button>
-          {(nlInput || parsedChips.length > 0 || minPriceStr || maxPriceStr) ? (
+          {nlInput || parsedChips.length > 0 || minPriceStr || maxPriceStr ? (
             <button
               type="button"
               onClick={() => {
@@ -1408,11 +1862,11 @@ export default function ExploreMapPage() {
                 setParseError(null);
               }}
               style={{
-                padding: '11px 13px',
+                padding: '10px 13px',
                 borderRadius: '10px',
-                border: '1px solid #CBD5E1',
-                backgroundColor: '#F8FAFC',
-                color: '#334155',
+                border: '1px solid var(--sx-border)',
+                backgroundColor: 'var(--sx-surface-subtle)',
+                color: 'var(--sx-ink-secondary)',
                 fontSize: '13px',
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -1422,6 +1876,111 @@ export default function ExploreMapPage() {
             </button>
           ) : null}
         </form>
+
+        {/* Mobile Compact Bar (<= 900px): Map / List Toggle Pill + Collapsible Filters Button */}
+        <div className="sx-explore-mobile-bar" role="region" aria-label="Mobile Explore Controls">
+          <div
+            role="group"
+            aria-label="Map or List view toggle"
+            style={{
+              display: 'inline-flex',
+              padding: '3px',
+              borderRadius: '999px',
+              backgroundColor: 'var(--sx-surface-elevated)',
+              border: '1px solid var(--sx-border)',
+            }}
+          >
+            <button
+              type="button"
+              aria-pressed={mobileView === 'map'}
+              onClick={() => setMobileView('map')}
+              style={{
+                padding: '6px 14px',
+                borderRadius: '999px',
+                border: 'none',
+                backgroundColor:
+                  mobileView === 'map' ? activeTheme.accent : 'transparent',
+                color:
+                  mobileView === 'map' ? '#FFFFFF' : 'var(--sx-ink-secondary)',
+                fontSize: '12.5px',
+                fontWeight: 800,
+                cursor: 'pointer',
+              }}
+            >
+              🗺 Map
+            </button>
+            <button
+              type="button"
+              aria-pressed={mobileView === 'list'}
+              onClick={() => setMobileView('list')}
+              style={{
+                padding: '6px 14px',
+                borderRadius: '999px',
+                border: 'none',
+                backgroundColor:
+                  mobileView === 'list' ? activeTheme.accent : 'transparent',
+                color:
+                  mobileView === 'list' ? '#FFFFFF' : 'var(--sx-ink-secondary)',
+                fontSize: '12.5px',
+                fontWeight: 800,
+                cursor: 'pointer',
+              }}
+            >
+              ☰ List ({resultsCount})
+            </button>
+          </div>
+
+          <button
+            type="button"
+            aria-expanded={mobileFiltersOpen}
+            onClick={() => setMobileFiltersOpen((v) => !v)}
+            style={{
+              padding: '7px 13px',
+              borderRadius: '999px',
+              border: `1px solid ${
+                mobileFiltersOpen || activeFilterCount > 0
+                  ? activeTheme.accent
+                  : 'var(--sx-border)'
+              }`,
+              backgroundColor: mobileFiltersOpen
+                ? 'var(--sx-brand-soft)'
+                : 'var(--sx-surface-subtle)',
+              color: mobileFiltersOpen
+                ? activeTheme.accent
+                : 'var(--sx-ink)',
+              fontSize: '12.5px',
+              fontWeight: 800,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            <span>⚙ Filters</span>
+            {activeFilterCount > 0 ? (
+              <span
+                style={{
+                  minWidth: '18px',
+                  height: '18px',
+                  padding: '0 5px',
+                  borderRadius: '999px',
+                  backgroundColor: activeTheme.accent,
+                  color: '#FFFFFF',
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                {activeFilterCount}
+              </span>
+            ) : null}
+            <span style={{ fontSize: '10px' }}>
+              {mobileFiltersOpen ? '▲' : '▼'}
+            </span>
+          </button>
+        </div>
 
         {/* Parsed NL Filter Chips */}
         {parsedChips.length > 0 || parseMeta ? (
@@ -1434,7 +1993,7 @@ export default function ExploreMapPage() {
               gap: '8px',
               padding: '10px 12px',
               borderRadius: '10px',
-              backgroundColor: activeTheme.softBg,
+              backgroundColor: 'var(--sx-surface-elevated)',
               border: `1px solid ${activeTheme.border}`,
             }}
           >
@@ -1461,14 +2020,14 @@ export default function ExploreMapPage() {
                   gap: '6px',
                   padding: '4px 10px',
                   borderRadius: '999px',
-                  backgroundColor: '#FFFFFF',
+                  backgroundColor: 'var(--sx-surface)',
                   border: `1px solid ${activeTheme.border}`,
                   fontSize: '12.5px',
                   fontWeight: 700,
-                  color: '#0F172A',
+                  color: 'var(--sx-ink)',
                 }}
               >
-                <span style={{ color: '#64748B', fontSize: '11px' }}>
+                <span style={{ color: 'var(--sx-ink-muted)', fontSize: '11px' }}>
                   {chip.kind}:
                 </span>
                 <span>{chip.label}</span>
@@ -1480,7 +2039,7 @@ export default function ExploreMapPage() {
                     style={{
                       border: 'none',
                       background: 'transparent',
-                      color: '#64748B',
+                      color: 'var(--sx-ink-muted)',
                       fontWeight: 800,
                       cursor: 'pointer',
                       padding: 0,
@@ -1496,360 +2055,450 @@ export default function ExploreMapPage() {
         ) : null}
 
         {parseError ? (
-          <div style={{ fontSize: '12.5px', color: '#B45309', fontWeight: 600 }}>
+          <div style={{ fontSize: '12.5px', color: 'var(--sx-warning)', fontWeight: 600 }}>
             {parseError}
           </div>
         ) : null}
 
-        {/* 6-City Hub Switcher */}
+        {/* Collapsible Filter Drawer on Mobile / Always Visible on Desktop */}
         <div
-          role="group"
-          aria-label="City Hub Switcher"
-          style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}
+          className="sx-explore-filters-body"
+          data-open={mobileFiltersOpen ? 'true' : 'false'}
         >
-          <span
-            style={{
-              fontSize: '12px',
-              fontWeight: 700,
-              color: '#475569',
-              marginRight: '4px',
-            }}
-          >
-            City Hub:
-          </span>
-          {MULTI_CITY_HUBS.map((hub) => {
-            const active = activeCity === hub.key;
-            return (
-              <button
-                key={hub.key}
-                type="button"
-                aria-pressed={active}
-                onClick={() => handleSelectCityHub(hub.key)}
-                style={{
-                  padding: '6px 11px',
-                  borderRadius: '8px',
-                  fontSize: '12.5px',
-                  fontWeight: 700,
-                  border: `1px solid ${active ? '#7459D9' : '#CBD5E1'}`,
-                  backgroundColor: active ? '#7459D9' : '#F8FAFC',
-                  color: active ? '#FFFFFF' : '#0F172A',
-                  cursor: 'pointer',
-                }}
-              >
-                {hub.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* All 11 Mode Tabs with Dynamic MODE_THEMES Colors */}
-        <div
-          role="tablist"
-          aria-label="Explore 11-Mode Tabs"
-          style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}
-        >
-          {MODE_KEYS.map((modeKey) => {
-            const mTheme = MODE_THEMES[modeKey];
-            const selected = activeMode === modeKey;
-            return (
-              <button
-                key={modeKey}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => {
-                  setActiveMode(modeKey);
-                  setSelectedCategoryKey(null);
-                  setSelectedPinId(null);
-                }}
-                style={{
-                  padding: '7px 12px',
-                  borderRadius: '999px',
-                  fontSize: '12.5px',
-                  fontWeight: 700,
-                  border: `1px solid ${selected ? mTheme.accent : mTheme.border}`,
-                  backgroundColor: selected ? mTheme.accent : mTheme.softBg,
-                  color: selected ? '#FFFFFF' : mTheme.accent,
-                  cursor: 'pointer',
-                }}
-              >
-                {mTheme.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Dynamic Sub-Category Filter Rail (`GET /v1/categories?mode=...`) */}
-        {activeMode !== 'all' ? (
+          {/* 6-City Hub Switcher */}
           <div
             role="group"
-            aria-label="Sub-Category Filter Rail"
+            aria-label="City Hub Switcher"
             style={{
               display: 'flex',
+              flexWrap: 'wrap',
               alignItems: 'center',
               gap: '6px',
-              overflowX: 'auto',
-              paddingBottom: '2px',
             }}
           >
             <span
               style={{
-                fontSize: '11.5px',
-                fontWeight: 700,
-                color: '#64748B',
-                whiteSpace: 'nowrap',
-                marginRight: '2px',
-              }}
-            >
-              Sub-Category:
-            </span>
-            <button
-              type="button"
-              aria-pressed={selectedCategoryKey === null}
-              onClick={() => {
-                setSelectedCategoryKey(null);
-                setSelectedPinId(null);
-              }}
-              style={{
-                padding: '5px 11px',
-                borderRadius: '999px',
                 fontSize: '12px',
                 fontWeight: 700,
-                whiteSpace: 'nowrap',
-                border: `1px solid ${
-                  selectedCategoryKey === null ? activeTheme.accent : '#CBD5E1'
-                }`,
-                backgroundColor:
-                  selectedCategoryKey === null ? activeTheme.accent : '#F8FAFC',
-                color: selectedCategoryKey === null ? '#FFFFFF' : '#334155',
-                cursor: 'pointer',
+                color: 'var(--sx-ink-muted)',
+                marginRight: '4px',
               }}
             >
-              All {activeTheme.label}
-            </button>
-            {loadingCategories && activeModeCategories.length === 0 ? (
-              <span style={{ fontSize: '12px', color: '#64748B' }}>
-                Loading categories…
+              City Hub:
+            </span>
+            {MULTI_CITY_HUBS.map((hub) => {
+              const active = activeCity === hub.key;
+              return (
+                <button
+                  key={hub.key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => handleSelectCityHub(hub.key)}
+                  style={{
+                    padding: '6px 11px',
+                    borderRadius: '8px',
+                    fontSize: '12.5px',
+                    fontWeight: 700,
+                    border: `1px solid ${active ? 'var(--sx-brand)' : 'var(--sx-border)'}`,
+                    backgroundColor: active
+                      ? 'var(--sx-brand)'
+                      : 'var(--sx-surface-subtle)',
+                    color: active ? '#FFFFFF' : 'var(--sx-ink)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {hub.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* All 11 Mode Tabs with Dynamic MODE_THEMES Colors */}
+          <div
+            role="tablist"
+            aria-label="Explore 11-Mode Tabs"
+            style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}
+          >
+            {MODE_KEYS.map((modeKey) => {
+              const mTheme = MODE_THEMES[modeKey];
+              const selected = activeMode === modeKey;
+              return (
+                <button
+                  key={modeKey}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => {
+                    setActiveMode(modeKey);
+                    setSelectedCategoryKey(null);
+                    setSelectedPinId(null);
+                    setSpiderfyState(null);
+                  }}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: '999px',
+                    fontSize: '12.5px',
+                    fontWeight: 700,
+                    border: `1px solid ${selected ? mTheme.accent : mTheme.border}`,
+                    backgroundColor: selected
+                      ? mTheme.accent
+                      : 'var(--sx-surface-subtle)',
+                    color: selected ? '#FFFFFF' : mTheme.accent,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                  }}
+                >
+                  <ModePinIcon
+                    modeKey={modeKey}
+                    color={selected ? '#FFFFFF' : mTheme.accent}
+                    size={13}
+                  />
+                  <span>{mTheme.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Dynamic Sub-Category Filter Rail (`GET /v1/categories?mode=...`) */}
+          {activeMode !== 'all' ? (
+            <div
+              role="group"
+              aria-label="Sub-Category Filter Rail"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                overflowX: 'auto',
+                paddingBottom: '2px',
+              }}
+            >
+              <span
+                style={{
+                  fontSize: '11.5px',
+                  fontWeight: 700,
+                  color: 'var(--sx-ink-muted)',
+                  whiteSpace: 'nowrap',
+                  marginRight: '2px',
+                }}
+              >
+                Sub-Category:
               </span>
-            ) : (
-              activeModeCategories.map((cat) => {
-                const isSelected = selectedCategoryKey === cat.key;
-                return (
-                  <button
-                    key={cat.key}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => {
-                      setSelectedCategoryKey(isSelected ? null : cat.key);
-                      setSelectedPinId(null);
-                    }}
-                    style={{
-                      padding: '5px 11px',
-                      borderRadius: '999px',
-                      fontSize: '12px',
-                      fontWeight: 700,
-                      whiteSpace: 'nowrap',
-                      border: `1px solid ${
-                        isSelected ? activeTheme.accent : '#CBD5E1'
-                      }`,
-                      backgroundColor: isSelected
-                        ? activeTheme.softBg
-                        : '#FFFFFF',
-                      color: isSelected ? activeTheme.accent : '#334155',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {cat.name}
-                    {typeof cat.activeCountApprox === 'number' &&
-                    cat.activeCountApprox > 0
-                      ? ` (${cat.activeCountApprox})`
-                      : ''}
-                  </button>
-                );
-              })
-            )}
-          </div>
-        ) : null}
+              <button
+                type="button"
+                aria-pressed={selectedCategoryKey === null}
+                onClick={() => {
+                  setSelectedCategoryKey(null);
+                  setSelectedPinId(null);
+                }}
+                style={{
+                  padding: '5px 11px',
+                  borderRadius: '999px',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  whiteSpace: 'nowrap',
+                  border: `1px solid ${
+                    selectedCategoryKey === null
+                      ? activeTheme.accent
+                      : 'var(--sx-border)'
+                  }`,
+                  backgroundColor:
+                    selectedCategoryKey === null
+                      ? activeTheme.accent
+                      : 'var(--sx-surface-subtle)',
+                  color:
+                    selectedCategoryKey === null
+                      ? '#FFFFFF'
+                      : 'var(--sx-ink-secondary)',
+                  cursor: 'pointer',
+                }}
+              >
+                All {activeTheme.label}
+              </button>
+              {loadingCategories && activeModeCategories.length === 0 ? (
+                <span style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
+                  Loading categories…
+                </span>
+              ) : (
+                activeModeCategories.map((cat) => {
+                  const isSelected = selectedCategoryKey === cat.key;
+                  return (
+                    <button
+                      key={cat.key}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => {
+                        setSelectedCategoryKey(isSelected ? null : cat.key);
+                        setSelectedPinId(null);
+                      }}
+                      style={{
+                        padding: '5px 11px',
+                        borderRadius: '999px',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        whiteSpace: 'nowrap',
+                        border: `1px solid ${
+                          isSelected ? activeTheme.accent : 'var(--sx-border)'
+                        }`,
+                        backgroundColor: isSelected
+                          ? 'var(--sx-brand-soft)'
+                          : 'var(--sx-surface)',
+                        color: isSelected
+                          ? activeTheme.accent
+                          : 'var(--sx-ink-secondary)',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {cat.name}
+                      {typeof cat.activeCountApprox === 'number' &&
+                      cat.activeCountApprox > 0
+                        ? ` (${cat.activeCountApprox})`
+                        : ''}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          ) : null}
 
-        {/* Sort + Distance + Price Range + Map Overlay Toggles */}
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '10px',
-            paddingTop: '8px',
-            borderTop: '1px solid #E2E8F0',
-          }}
-        >
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
-            <label
-              htmlFor="explore-sort"
-              style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155' }}
-            >
-              Sort:
-            </label>
-            <select
-              id="explore-sort"
-              value={sort}
-              onChange={(e) => setSort(e.target.value as SortOrder)}
+          {/* Sort + Distance + Price Range + Map Overlay Toggles */}
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '10px',
+              paddingTop: '10px',
+              borderTop: '1px solid var(--sx-border-subtle)',
+            }}
+          >
+            <div
               style={{
-                padding: '7px 10px',
-                borderRadius: '8px',
-                border: '1px solid #CBD5E1',
-                fontSize: '12.5px',
-                fontWeight: 600,
-                backgroundColor: '#FFFFFF',
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                gap: '8px',
               }}
             >
-              {EXPLORE_SORT_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              <label
+                htmlFor="explore-sort"
+                style={{
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  color: 'var(--sx-ink-secondary)',
+                }}
+              >
+                Sort:
+              </label>
+              <select
+                id="explore-sort"
+                value={sort}
+                onChange={(e) => setSort(e.target.value as SortOrder)}
+                style={{
+                  padding: '7px 10px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--sx-border)',
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  backgroundColor: 'var(--sx-surface)',
+                  color: 'var(--sx-ink)',
+                }}
+              >
+                {EXPLORE_SORT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
 
-            <label
-              htmlFor="explore-distance"
-              style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155' }}
-            >
-              Distance:
-            </label>
-            <select
-              id="explore-distance"
-              value={distanceSelectValue}
-              onChange={(e) => handleDistanceSelection(e.target.value)}
-              style={{
-                padding: '7px 10px',
-                borderRadius: '8px',
-                border: `1px solid ${
-                  distanceScope !== 'viewport' ? '#7459D9' : '#CBD5E1'
-                }`,
-                fontSize: '12.5px',
-                fontWeight: 700,
-                backgroundColor:
-                  distanceScope !== 'viewport' ? '#F5F3FF' : '#FFFFFF',
-                color: distanceScope !== 'viewport' ? '#5B21B6' : '#0F172A',
-              }}
-            >
-              <option value="viewport">Off (Map area)</option>
-              {DISTANCE_RADIUS_STEPS.map((km) => (
-                <option key={km} value={String(km)}>
-                  {km} km
-                </option>
-              ))}
-              <option value="india">All India</option>
-            </select>
+              <label
+                htmlFor="explore-distance"
+                style={{
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  color: 'var(--sx-ink-secondary)',
+                }}
+              >
+                Distance:
+              </label>
+              <select
+                id="explore-distance"
+                value={distanceSelectValue}
+                onChange={(e) => handleDistanceSelection(e.target.value)}
+                style={{
+                  padding: '7px 10px',
+                  borderRadius: '8px',
+                  border: `1px solid ${
+                    distanceScope !== 'viewport'
+                      ? 'var(--sx-brand)'
+                      : 'var(--sx-border)'
+                  }`,
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  backgroundColor:
+                    distanceScope !== 'viewport'
+                      ? 'var(--sx-brand-soft)'
+                      : 'var(--sx-surface)',
+                  color:
+                    distanceScope !== 'viewport'
+                      ? 'var(--sx-brand)'
+                      : 'var(--sx-ink)',
+                }}
+              >
+                <option value="viewport">Off (Map area)</option>
+                {DISTANCE_RADIUS_STEPS.map((km) => (
+                  <option key={km} value={String(km)}>
+                    {km} km
+                  </option>
+                ))}
+                <option value="india">All India</option>
+              </select>
 
-            <input
-              type="number"
-              min={0}
-              step={500}
-              value={minPriceStr}
-              onChange={(e) => setMinPriceStr(e.target.value)}
-              placeholder="Min ₹"
-              aria-label="Minimum price INR"
-              style={{
-                width: '96px',
-                padding: '7px 9px',
-                borderRadius: '8px',
-                border: '1px solid #CBD5E1',
-                fontSize: '12.5px',
-              }}
-            />
-            <span style={{ color: '#64748B', fontSize: '12px' }}>–</span>
-            <input
-              type="number"
-              min={0}
-              step={500}
-              value={maxPriceStr}
-              onChange={(e) => setMaxPriceStr(e.target.value)}
-              placeholder="Max ₹"
-              aria-label="Maximum price INR"
-              style={{
-                width: '96px',
-                padding: '7px 9px',
-                borderRadius: '8px',
-                border: '1px solid #CBD5E1',
-                fontSize: '12.5px',
-              }}
-            />
-          </div>
+              <input
+                type="number"
+                min={0}
+                step={500}
+                value={minPriceStr}
+                onChange={(e) => setMinPriceStr(e.target.value)}
+                placeholder="Min ₹"
+                aria-label="Minimum price INR"
+                style={{
+                  width: '92px',
+                  padding: '7px 9px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--sx-border)',
+                  backgroundColor: 'var(--sx-surface)',
+                  color: 'var(--sx-ink)',
+                  fontSize: '12.5px',
+                }}
+              />
+              <span style={{ color: 'var(--sx-ink-muted)', fontSize: '12px' }}>
+                –
+              </span>
+              <input
+                type="number"
+                min={0}
+                step={500}
+                value={maxPriceStr}
+                onChange={(e) => setMaxPriceStr(e.target.value)}
+                placeholder="Max ₹"
+                aria-label="Maximum price INR"
+                style={{
+                  width: '92px',
+                  padding: '7px 9px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--sx-border)',
+                  backgroundColor: 'var(--sx-surface)',
+                  color: 'var(--sx-ink)',
+                  fontSize: '12.5px',
+                }}
+              />
+            </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-            <button
-              type="button"
-              aria-pressed={showSafeSpots}
-              onClick={() => setShowSafeSpots((v) => !v)}
-              style={{
-                padding: '7px 12px',
-                borderRadius: '8px',
-                fontSize: '12.5px',
-                fontWeight: 700,
-                border: `1px solid ${showSafeSpots ? '#047857' : '#CBD5E1'}`,
-                backgroundColor: showSafeSpots ? '#ECFDF5' : '#F8FAFC',
-                color: showSafeSpots ? '#065F46' : '#334155',
-                cursor: 'pointer',
-              }}
-            >
-              🛡 SafeMeetSpots {showSafeSpots ? `(${safeSpots.length})` : ''}
-            </button>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+              <button
+                type="button"
+                aria-pressed={showSafeSpots}
+                onClick={() => setShowSafeSpots((v) => !v)}
+                style={{
+                  padding: '7px 12px',
+                  borderRadius: '8px',
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  border: `1px solid ${showSafeSpots ? '#047857' : 'var(--sx-border)'}`,
+                  backgroundColor: showSafeSpots
+                    ? 'rgba(5, 150, 105, 0.14)'
+                    : 'var(--sx-surface-subtle)',
+                  color: showSafeSpots
+                    ? 'var(--sx-success)'
+                    : 'var(--sx-ink-secondary)',
+                  cursor: 'pointer',
+                }}
+              >
+                🛡 SafeMeetSpots {showSafeSpots ? `(${safeSpots.length})` : ''}
+              </button>
 
-            <button
-              type="button"
-              aria-pressed={showHeatmap}
-              onClick={() => setShowHeatmap((v) => !v)}
-              style={{
-                padding: '7px 12px',
-                borderRadius: '8px',
-                fontSize: '12.5px',
-                fontWeight: 700,
-                border: `1px solid ${showHeatmap ? '#B45309' : '#CBD5E1'}`,
-                backgroundColor: showHeatmap ? '#FFFBEB' : '#F8FAFC',
-                color: showHeatmap ? '#92400E' : '#334155',
-                cursor: 'pointer',
-              }}
-            >
-              🔥 Fair-Price Heatmap
-            </button>
+              <button
+                type="button"
+                aria-pressed={showHeatmap}
+                onClick={() => setShowHeatmap((v) => !v)}
+                style={{
+                  padding: '7px 12px',
+                  borderRadius: '8px',
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  border: `1px solid ${showHeatmap ? '#D97706' : 'var(--sx-border)'}`,
+                  backgroundColor: showHeatmap
+                    ? 'rgba(217, 119, 6, 0.14)'
+                    : 'var(--sx-surface-subtle)',
+                  color: showHeatmap
+                    ? 'var(--sx-warning)'
+                    : 'var(--sx-ink-secondary)',
+                  cursor: 'pointer',
+                }}
+              >
+                🔥 Fair-Price Heatmap
+              </button>
+            </div>
           </div>
         </div>
+
+        {watchlistNotice || gpsStatusNotice ? (
+          <div
+            role="status"
+            style={{
+              padding: '8px 12px',
+              borderRadius: '10px',
+              backgroundColor: 'var(--sx-brand-soft)',
+              border: '1px solid var(--sx-brand-border)',
+              color: 'var(--sx-ink)',
+              fontSize: '12.5px',
+              fontWeight: 600,
+            }}
+          >
+            {watchlistNotice ?? gpsStatusNotice}
+          </div>
+        ) : null}
       </section>
 
       {/* Split Layout: Interactive Slippy-Tile Map + Synchronized Viewport Results */}
-      <style>{`@media (max-width: 900px) { .sx-explore-grid { grid-template-columns: 1fr !important; } }`}</style>
       <div
         className="sx-explore-grid"
         style={{
           display: 'grid',
-          gridTemplateColumns: 'minmax(320px, 1.65fr) minmax(290px, 1fr)',
+          gridTemplateColumns: 'minmax(320px, 1.65fr) minmax(300px, 1fr)',
           gap: '18px',
           alignItems: 'start',
         }}
       >
         {/* Interactive OpenStreetMap Slippy-Tile Viewport Canvas */}
         <section
+          className="sx-explore-map-pane"
+          data-mobile-hidden={mobileView === 'list' ? 'true' : 'false'}
           aria-label="Interactive OpenStreetMap Viewport"
           style={{
-            backgroundColor: '#0F172A',
+            backgroundColor: 'var(--sx-surface-elevated)',
             borderRadius: '16px',
-            border: '1px solid #1E293B',
+            border: '1px solid var(--sx-border)',
             overflow: 'hidden',
             position: 'relative',
+            boxShadow: 'var(--sx-shadow-sm)',
           }}
         >
           <div
             ref={mapContainerRef}
+            className="sx-explore-map-canvas"
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
             style={{
               position: 'relative',
               width: '100%',
-              height: '520px',
               overflow: 'hidden',
-              backgroundColor: '#E2E8F0',
+              backgroundColor: 'var(--sx-surface-elevated)',
               cursor: 'grab',
               touchAction: 'none',
               userSelect: 'none',
@@ -1916,71 +2565,186 @@ export default function ExploreMapPage() {
                   })
               : null}
 
-            {/* 2.5. Opt-In Distance Radius Circle Overlay (Only when Distance filter is active) */}
-            {distanceScope === 'radius' && distanceAnchor ? (() => {
-              const anchorPx = projectGeoToViewport(
-                distanceAnchor,
-                center,
-                zoom,
-                viewportSize.width,
-                viewportSize.height,
-              );
-              const radiusPx = Math.max(
-                14,
-                (radiusKm * 1000) /
-                  metersPerPixelAtLat(distanceAnchor.lat, zoom),
-              );
-              return (
-                <svg
-                  aria-label={`${radiusKm} km distance radius overlay`}
-                  width={viewportSize.width}
-                  height={viewportSize.height}
-                  viewBox={`0 0 ${viewportSize.width} ${viewportSize.height}`}
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    pointerEvents: 'none',
-                    zIndex: 8,
-                  }}
-                >
-                  <circle
-                    cx={anchorPx.x}
-                    cy={anchorPx.y}
-                    r={radiusPx}
-                    fill="rgba(116, 89, 217, 0.09)"
-                    stroke="#7459D9"
-                    strokeWidth={2}
-                    strokeDasharray="6 4"
-                  />
-                  <circle
-                    cx={anchorPx.x}
-                    cy={anchorPx.y}
-                    r={5}
-                    fill="#7459D9"
-                    stroke="#FFFFFF"
-                    strokeWidth={2}
-                  />
-                  <rect
-                    x={anchorPx.x - 28}
-                    y={Math.max(8, anchorPx.y - radiusPx - 12)}
-                    width={56}
-                    height={20}
-                    rx={10}
-                    fill="#5B21B6"
-                  />
-                  <text
-                    x={anchorPx.x}
-                    y={Math.max(21, anchorPx.y - radiusPx + 2)}
-                    textAnchor="middle"
-                    fill="#FFFFFF"
-                    fontSize={10.5}
-                    fontWeight={800}
-                  >
-                    {radiusKm} km
-                  </text>
-                </svg>
-              );
-            })() : null}
+            {/* 2.5. Opt-In Distance Radius Circle Overlay */}
+            {distanceScope === 'radius' && distanceAnchor
+              ? (() => {
+                  const anchorPx = projectGeoToViewport(
+                    distanceAnchor,
+                    center,
+                    zoom,
+                    viewportSize.width,
+                    viewportSize.height,
+                  );
+                  const radiusPx = Math.max(
+                    14,
+                    (radiusKm * 1000) /
+                      metersPerPixelAtLat(distanceAnchor.lat, zoom),
+                  );
+                  return (
+                    <svg
+                      aria-label={`${radiusKm} km distance radius overlay`}
+                      width={viewportSize.width}
+                      height={viewportSize.height}
+                      viewBox={`0 0 ${viewportSize.width} ${viewportSize.height}`}
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        pointerEvents: 'none',
+                        zIndex: 8,
+                      }}
+                    >
+                      <circle
+                        cx={anchorPx.x}
+                        cy={anchorPx.y}
+                        r={radiusPx}
+                        fill="rgba(116, 89, 217, 0.09)"
+                        stroke="#7459D9"
+                        strokeWidth={2}
+                        strokeDasharray="6 4"
+                      />
+                      <circle
+                        cx={anchorPx.x}
+                        cy={anchorPx.y}
+                        r={5}
+                        fill="#7459D9"
+                        stroke="#FFFFFF"
+                        strokeWidth={2}
+                      />
+                      <rect
+                        x={anchorPx.x - 28}
+                        y={Math.max(8, anchorPx.y - radiusPx - 12)}
+                        width={56}
+                        height={20}
+                        rx={10}
+                        fill="#5B21B6"
+                      />
+                      <text
+                        x={anchorPx.x}
+                        y={Math.max(21, anchorPx.y - radiusPx + 2)}
+                        textAnchor="middle"
+                        fill="#FFFFFF"
+                        fontSize={10.5}
+                        fontWeight={800}
+                      >
+                        {radiusKm} km
+                      </text>
+                    </svg>
+                  );
+                })()
+              : null}
+
+            {/* 2.75. Amber ~400m Privacy Circle around Selected APPROXIMATE Pin */}
+            {selectedPin && selectedPin.locationPrecision === 'APPROXIMATE'
+              ? (() => {
+                  const pt = projectGeoToViewport(
+                    selectedPin.publicLocation,
+                    center,
+                    zoom,
+                    viewportSize.width,
+                    viewportSize.height,
+                  );
+                  const privacyRadiusPx = Math.max(
+                    22,
+                    400 / metersPerPixelAtLat(selectedPin.publicLocation.lat, zoom),
+                  );
+                  return (
+                    <svg
+                      aria-label="Approximate 400m privacy area"
+                      width={viewportSize.width}
+                      height={viewportSize.height}
+                      viewBox={`0 0 ${viewportSize.width} ${viewportSize.height}`}
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        pointerEvents: 'none',
+                        zIndex: 9,
+                      }}
+                    >
+                      <circle
+                        cx={pt.x}
+                        cy={pt.y}
+                        r={privacyRadiusPx}
+                        fill="rgba(217, 119, 6, 0.14)"
+                        stroke="#D97706"
+                        strokeWidth={2}
+                        strokeDasharray="6 4"
+                      />
+                      <rect
+                        x={pt.x - 42}
+                        y={pt.y + privacyRadiusPx - 10}
+                        width={84}
+                        height={18}
+                        rx={9}
+                        fill="rgba(180, 83, 9, 0.92)"
+                      />
+                      <text
+                        x={pt.x}
+                        y={pt.y + privacyRadiusPx + 2.5}
+                        textAnchor="middle"
+                        fill="#FFFFFF"
+                        fontSize={9.5}
+                        fontWeight={800}
+                      >
+                        ~400m area
+                      </text>
+                    </svg>
+                  );
+                })()
+              : null}
+
+            {/* 2.9. Blue GPS "My Location" Dot + Accuracy Halo */}
+            {userLocation
+              ? (() => {
+                  const gpsPx = projectGeoToViewport(
+                    userLocation,
+                    center,
+                    zoom,
+                    viewportSize.width,
+                    viewportSize.height,
+                  );
+                  if (
+                    gpsPx.x < -30 ||
+                    gpsPx.x > viewportSize.width + 30 ||
+                    gpsPx.y < -30 ||
+                    gpsPx.y > viewportSize.height + 30
+                  ) {
+                    return null;
+                  }
+                  return (
+                    <div
+                      aria-label="Your current GPS location"
+                      title="Your location"
+                      style={{
+                        position: 'absolute',
+                        left: `${gpsPx.x}px`,
+                        top: `${gpsPx.y}px`,
+                        transform: 'translate(-50%, -50%)',
+                        width: '36px',
+                        height: '36px',
+                        borderRadius: '999px',
+                        backgroundColor: 'rgba(37, 99, 235, 0.18)',
+                        border: '1px solid rgba(37, 99, 235, 0.35)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        pointerEvents: 'none',
+                        zIndex: 11,
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: '12px',
+                          height: '12px',
+                          borderRadius: '999px',
+                          backgroundColor: '#2563EB',
+                          border: '2.5px solid #FFFFFF',
+                          boxShadow: '0 1px 6px rgba(37, 99, 235, 0.6)',
+                        }}
+                      />
+                    </div>
+                  );
+                })()
+              : null}
 
             {/* 3. Real-Estate GeoJSON Plot Polygon Boundaries (Zoom-gated z >= 14 on EXACT Precision) */}
             {exactPolygonPins.length > 0 ? (
@@ -2024,7 +2788,9 @@ export default function ExploreMapPage() {
                         points={pts}
                         fill={pTheme.accent}
                         fillOpacity={isHovered || isSelected ? 0.38 : 0.2}
-                        stroke={isHovered || isSelected ? '#0F172A' : pTheme.accent}
+                        stroke={
+                          isHovered || isSelected ? '#0F172A' : pTheme.accent
+                        }
                         strokeWidth={isHovered || isSelected ? 3.5 : 2.25}
                         style={{ pointerEvents: 'auto', cursor: 'pointer' }}
                         onMouseEnter={() => setHoveredPolygonId(pin.listingId)}
@@ -2073,7 +2839,7 @@ export default function ExploreMapPage() {
               </svg>
             ) : null}
 
-            {/* 4. Cluster Count Bubbles (Click to Zoom In) */}
+            {/* 4. Cluster Count + minPrice Pills (Zoom In or Spiderfy Fan-Out at z >= 13) */}
             {clusters.map((cluster) => {
               const pos = projectGeoToViewport(
                 cluster.point,
@@ -2082,45 +2848,60 @@ export default function ExploreMapPage() {
                 viewportSize.width,
                 viewportSize.height,
               );
-              const sizePx = cluster.count >= 25 ? 48 : cluster.count >= 10 ? 42 : 36;
+              const hasMinPrice = cluster.minPriceInr !== null;
               return (
                 <button
                   key={cluster.clusterId}
                   type="button"
-                  onClick={() => {
-                    const nextZoom = clampExploreZoom(
-                      Math.max(zoom + 1, cluster.expandZoom),
-                    );
-                    setCenter(cluster.point);
-                    setZoom(nextZoom);
-                    commitViewportNow(cluster.point, nextZoom);
-                  }}
+                  onClick={() => handleClusterClick(cluster)}
                   title={`${cluster.count} listings${
-                    cluster.minPriceInr !== null
-                      ? ` · from ${formatCompactInr(cluster.minPriceInr)}`
+                    hasMinPrice
+                      ? ` · from ${formatCompactInr(cluster.minPriceInr!)}`
                       : ''
-                  } — Click to zoom in`}
+                  } — Click to ${zoom >= 13 ? 'fan out' : 'zoom in'}`}
                   style={{
                     position: 'absolute',
-                    left: `${pos.x - sizePx / 2}px`,
-                    top: `${pos.y - sizePx / 2}px`,
-                    width: `${sizePx}px`,
-                    height: `${sizePx}px`,
+                    left: `${pos.x}px`,
+                    top: `${pos.y}px`,
+                    transform: 'translate(-50%, -50%)',
+                    minWidth: hasMinPrice ? '64px' : '40px',
+                    padding: hasMinPrice ? '5px 10px' : '8px 10px',
                     borderRadius: '999px',
-                    backgroundColor: '#7459D9',
+                    backgroundColor: activeTheme.accent,
                     color: '#FFFFFF',
-                    border: '3px solid #FFFFFF',
-                    boxShadow: '0 3px 10px rgba(15,23,42,0.35)',
-                    fontSize: '13px',
-                    fontWeight: 800,
+                    border: '2.5px solid #FFFFFF',
+                    boxShadow: '0 4px 12px rgba(15,23,42,0.34)',
                     cursor: 'pointer',
                     display: 'flex',
+                    flexDirection: 'column',
                     alignItems: 'center',
                     justifyContent: 'center',
+                    lineHeight: 1.1,
                     zIndex: 12,
                   }}
                 >
-                  {cluster.count}
+                  <span
+                    style={{
+                      fontSize: '12.5px',
+                      fontWeight: 900,
+                      fontVariantNumeric: 'tabular-nums',
+                    }}
+                  >
+                    {cluster.count}
+                  </span>
+                  {hasMinPrice ? (
+                    <span
+                      style={{
+                        fontSize: '9.5px',
+                        fontWeight: 700,
+                        opacity: 0.94,
+                        whiteSpace: 'nowrap',
+                        fontVariantNumeric: 'tabular-nums',
+                      }}
+                    >
+                      from {formatCompactInr(cluster.minPriceInr!)}
+                    </span>
+                  ) : null}
                 </button>
               );
             })}
@@ -2182,50 +2963,150 @@ export default function ExploreMapPage() {
               </svg>
             ) : null}
 
-            {/* 5. Non-Overlapping Zoom-Scaled Mode-Colored Price Pins (`formatCompactInr`) */}
+            {/* 5. Non-Overlapping Zoom-Scaled MapPricePin Components */}
             {laidOutPins.map((lp) => {
               const { pin } = lp;
-              const pTheme = MODE_THEMES[pin.modeKey] ?? MODE_THEMES.all;
               const isSelected = selectedPinId === pin.listingId;
-              const effectiveScale = isSelected
-                ? Number((lp.scale * 1.1).toFixed(3))
-                : lp.scale;
               return (
-                <button
+                <MapPricePin
                   key={pin.listingId}
-                  type="button"
-                  onClick={() => {
-                    setSelectedPinId(pin.listingId);
-                    setSelectedSafeSpot(null);
+                  pin={pin}
+                  isSelected={isSelected}
+                  zoom={zoom}
+                  scale={lp.scale}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handlePinSelect(pin);
                   }}
-                  aria-label={`${pin.title ?? pin.publicCode} — ${
-                    pin.shortPrice || formatCompactInr(pin.priceInr)
-                  }`}
                   style={{
                     position: 'absolute',
                     left: `${lp.labelX}px`,
                     top: `${lp.labelY}px`,
-                    transform: `translate(-50%, -50%) scale(${effectiveScale})`,
-                    padding: '5px 9px',
-                    borderRadius: '999px',
-                    backgroundColor: isSelected ? '#0F172A' : pTheme.accent,
-                    color: '#FFFFFF',
-                    border: isSelected
-                      ? '2.5px solid #FACC15'
-                      : '2px solid #FFFFFF',
-                    boxShadow: '0 3px 8px rgba(15,23,42,0.32)',
-                    fontSize: '12px',
-                    fontWeight: 800,
-                    whiteSpace: 'nowrap',
-                    cursor: 'pointer',
-                    zIndex: isSelected ? 25 : 15,
+                    zIndex: isSelected ? 26 : 15,
                   }}
-                >
-                  {pin.isPromoted ? '★ ' : ''}
-                  {pin.shortPrice || formatCompactInr(pin.priceInr)}
-                </button>
+                />
               );
             })}
+
+            {/* 5.5. Radial Spiderfy Fan-Out Overlay (Tight / Co-located Clusters at z >= 13) */}
+            {spiderfyState && spiderfyState.pins.length > 0
+              ? (() => {
+                  const origin = projectGeoToViewport(
+                    spiderfyState.center,
+                    center,
+                    zoom,
+                    viewportSize.width,
+                    viewportSize.height,
+                  );
+                  const count = spiderfyState.pins.length;
+                  const radius = Math.min(115, 62 + count * 6);
+                  const spokes = spiderfyState.pins.map((pin, idx) => {
+                    const angle = (2 * Math.PI * idx) / count - Math.PI / 2;
+                    return {
+                      pin,
+                      x: origin.x + Math.cos(angle) * radius,
+                      y: origin.y + Math.sin(angle) * radius,
+                    };
+                  });
+                  return (
+                    <>
+                      <svg
+                        aria-hidden="true"
+                        width={viewportSize.width}
+                        height={viewportSize.height}
+                        viewBox={`0 0 ${viewportSize.width} ${viewportSize.height}`}
+                        style={{
+                          position: 'absolute',
+                          inset: 0,
+                          pointerEvents: 'none',
+                          zIndex: 27,
+                        }}
+                      >
+                        {spokes.map((sp) => (
+                          <g key={`spider-line-${sp.pin.listingId}`}>
+                            <line
+                              x1={origin.x}
+                              y1={origin.y}
+                              x2={sp.x}
+                              y2={sp.y}
+                              stroke="#FFFFFF"
+                              strokeWidth={4}
+                              strokeLinecap="round"
+                              strokeOpacity={0.92}
+                            />
+                            <line
+                              x1={origin.x}
+                              y1={origin.y}
+                              x2={sp.x}
+                              y2={sp.y}
+                              stroke={activeTheme.accent}
+                              strokeWidth={2}
+                              strokeLinecap="round"
+                              strokeDasharray="4 3"
+                            />
+                          </g>
+                        ))}
+                      </svg>
+
+                      {/* Center Spiderfy Close Button */}
+                      <button
+                        type="button"
+                        aria-label="Close expanded cluster"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSpiderfyState(null);
+                        }}
+                        style={{
+                          position: 'absolute',
+                          left: `${origin.x}px`,
+                          top: `${origin.y}px`,
+                          transform: 'translate(-50%, -50%)',
+                          width: '30px',
+                          height: '30px',
+                          borderRadius: '999px',
+                          backgroundColor: '#0F172A',
+                          color: '#FFFFFF',
+                          border: '2px solid #FFFFFF',
+                          boxShadow: '0 4px 12px rgba(15,23,42,0.4)',
+                          fontSize: '15px',
+                          fontWeight: 900,
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          zIndex: 29,
+                        }}
+                      >
+                        ×
+                      </button>
+
+                      {spokes.map((sp) => {
+                        const isSelected = selectedPinId === sp.pin.listingId;
+                        return (
+                          <MapPricePin
+                            key={`spider-pin-${sp.pin.listingId}`}
+                            pin={sp.pin}
+                            isSelected={isSelected}
+                            zoom={zoom}
+                            inSpiderfy
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedPinId(sp.pin.listingId);
+                              setSelectedSafeSpot(null);
+                            }}
+                            style={{
+                              position: 'absolute',
+                              left: `${sp.x}px`,
+                              top: `${sp.y}px`,
+                              zIndex: isSelected ? 30 : 28,
+                            }}
+                          />
+                        );
+                      })}
+                    </>
+                  );
+                })()
+              : null}
 
             {/* 6. Optional Curated SafeMeetSpot Pins */}
             {showSafeSpots
@@ -2310,12 +3191,12 @@ export default function ExploreMapPage() {
                   transform: 'translateX(-50%)',
                   padding: '7px 14px',
                   borderRadius: '999px',
-                  border: '1.5px solid #7459D9',
-                  backgroundColor: '#FFFFFF',
-                  color: '#5B21B6',
+                  border: '1.5px solid var(--sx-brand)',
+                  backgroundColor: 'var(--sx-surface)',
+                  color: 'var(--sx-brand)',
                   fontSize: '12.5px',
                   fontWeight: 800,
-                  boxShadow: '0 4px 12px rgba(15,23,42,0.22)',
+                  boxShadow: 'var(--sx-shadow-lg)',
                   cursor: 'pointer',
                   zIndex: 34,
                 }}
@@ -2397,7 +3278,7 @@ export default function ExploreMapPage() {
               </div>
             ) : null}
 
-            {/* Opt-In Empty Distance Card (Shown ONLY when Distance radius filter is active) */}
+            {/* Opt-In Empty Distance Card */}
             {showEmptyDistanceCard ? (
               <div
                 role="status"
@@ -2408,10 +3289,10 @@ export default function ExploreMapPage() {
                   bottom: '38px',
                   transform: 'translateX(-50%)',
                   maxWidth: '360px',
-                  backgroundColor: '#FFFFFF',
+                  backgroundColor: 'var(--sx-surface)',
                   borderRadius: '14px',
-                  border: '1px solid #CBD5E1',
-                  boxShadow: '0 8px 24px rgba(15,23,42,0.22)',
+                  border: '1px solid var(--sx-border)',
+                  boxShadow: 'var(--sx-shadow-lg)',
                   padding: '12px 16px',
                   display: 'flex',
                   flexDirection: 'column',
@@ -2419,10 +3300,16 @@ export default function ExploreMapPage() {
                   zIndex: 31,
                 }}
               >
-                <div style={{ fontSize: '13px', fontWeight: 800, color: '#0F172A' }}>
+                <div
+                  style={{
+                    fontSize: '13px',
+                    fontWeight: 800,
+                    color: 'var(--sx-ink)',
+                  }}
+                >
                   No listings in this {radiusKm} km radius
                 </div>
-                <div style={{ fontSize: '12px', color: '#475569' }}>
+                <div style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
                   Widen your distance filter or switch back to free map area
                   browsing.
                 </div>
@@ -2434,7 +3321,7 @@ export default function ExploreMapPage() {
                       padding: '6px 12px',
                       borderRadius: '8px',
                       border: 'none',
-                      backgroundColor: '#7459D9',
+                      backgroundColor: 'var(--sx-brand)',
                       color: '#FFFFFF',
                       fontSize: '12px',
                       fontWeight: 800,
@@ -2449,9 +3336,9 @@ export default function ExploreMapPage() {
                     style={{
                       padding: '6px 12px',
                       borderRadius: '8px',
-                      border: '1px solid #CBD5E1',
-                      backgroundColor: '#F8FAFC',
-                      color: '#334155',
+                      border: '1px solid var(--sx-border)',
+                      backgroundColor: 'var(--sx-surface-subtle)',
+                      color: 'var(--sx-ink-secondary)',
                       fontSize: '12px',
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -2463,7 +3350,7 @@ export default function ExploreMapPage() {
               </div>
             ) : null}
 
-            {/* Top-Right Zoom (`5..16`) & Pan Controls */}
+            {/* Top-Right Zoom (`5..16`), GPS "My Location" & Pan Controls */}
             <div
               aria-label="Map Zoom and Pan Controls"
               style={{
@@ -2472,7 +3359,8 @@ export default function ExploreMapPage() {
                 right: '12px',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '6px',
+                alignItems: 'flex-end',
+                gap: '8px',
                 zIndex: 30,
               }}
             >
@@ -2482,9 +3370,9 @@ export default function ExploreMapPage() {
                   flexDirection: 'column',
                   borderRadius: '10px',
                   overflow: 'hidden',
-                  border: '1px solid #CBD5E1',
-                  backgroundColor: '#FFFFFF',
-                  boxShadow: '0 2px 8px rgba(15,23,42,0.18)',
+                  border: '1px solid var(--sx-border)',
+                  backgroundColor: 'var(--sx-surface)',
+                  boxShadow: 'var(--sx-shadow-sm)',
                 }}
               >
                 <button
@@ -2496,8 +3384,9 @@ export default function ExploreMapPage() {
                     width: '36px',
                     height: '34px',
                     border: 'none',
-                    borderBottom: '1px solid #E2E8F0',
-                    backgroundColor: '#FFFFFF',
+                    borderBottom: '1px solid var(--sx-border-subtle)',
+                    backgroundColor: 'var(--sx-surface)',
+                    color: 'var(--sx-ink)',
                     fontSize: '18px',
                     fontWeight: 800,
                     cursor: zoom >= MAX_EXPLORE_ZOOM ? 'not-allowed' : 'pointer',
@@ -2514,7 +3403,8 @@ export default function ExploreMapPage() {
                     width: '36px',
                     height: '34px',
                     border: 'none',
-                    backgroundColor: '#FFFFFF',
+                    backgroundColor: 'var(--sx-surface)',
+                    color: 'var(--sx-ink)',
                     fontSize: '18px',
                     fontWeight: 800,
                     cursor: zoom <= MIN_EXPLORE_ZOOM ? 'not-allowed' : 'pointer',
@@ -2524,6 +3414,43 @@ export default function ExploreMapPage() {
                 </button>
               </div>
 
+              {/* Floating GPS "My Location" Button */}
+              <button
+                type="button"
+                aria-label="Center map on my GPS location"
+                title={locatingGps ? 'Locating…' : 'My Location'}
+                disabled={locatingGps}
+                onClick={handleLocateMe}
+                style={{
+                  width: '38px',
+                  height: '38px',
+                  borderRadius: '10px',
+                  border: `1px solid ${userLocation ? '#2563EB' : 'var(--sx-border)'}`,
+                  backgroundColor: 'var(--sx-surface)',
+                  color: userLocation ? '#2563EB' : 'var(--sx-ink)',
+                  boxShadow: 'var(--sx-shadow-sm)',
+                  cursor: locatingGps ? 'wait' : 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+                </svg>
+              </button>
+
               <div
                 style={{
                   display: 'grid',
@@ -2531,8 +3458,9 @@ export default function ExploreMapPage() {
                   gap: '2px',
                   padding: '4px',
                   borderRadius: '10px',
-                  backgroundColor: 'rgba(255,255,255,0.95)',
-                  border: '1px solid #CBD5E1',
+                  backgroundColor: 'var(--sx-surface)',
+                  border: '1px solid var(--sx-border)',
+                  boxShadow: 'var(--sx-shadow-sm)',
                 }}
               >
                 <span />
@@ -2587,216 +3515,383 @@ export default function ExploreMapPage() {
               </div>
             </div>
 
-            {/* Selected Listing Preview Card */}
-            {selectedPin ? (
-              <div
-                role="dialog"
-                aria-label="Selected Map Listing Preview"
-                style={{
-                  position: 'absolute',
-                  left: '14px',
-                  bottom: '34px',
-                  maxWidth: '360px',
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: '14px',
-                  border: '1px solid #CBD5E1',
-                  boxShadow: '0 8px 24px rgba(15,23,42,0.28)',
-                  padding: '14px 16px',
-                  zIndex: 32,
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: '8px',
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: '11.5px',
-                      fontWeight: 800,
-                      padding: '2px 8px',
-                      borderRadius: '999px',
-                      backgroundColor:
-                        (MODE_THEMES[selectedPin.modeKey] ?? MODE_THEMES.all)
-                          .softBg,
-                      color: (
-                        MODE_THEMES[selectedPin.modeKey] ?? MODE_THEMES.all
-                      ).accent,
-                    }}
-                  >
-                    {(MODE_THEMES[selectedPin.modeKey] ?? MODE_THEMES.all).label}{' '}
-                    · {selectedPin.publicCode}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label="Close preview"
-                    onClick={() => setSelectedPinId(null)}
-                    style={{
-                      border: 'none',
-                      background: 'transparent',
-                      fontSize: '16px',
-                      fontWeight: 800,
-                      color: '#64748B',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    ×
-                  </button>
-                </div>
+            {/* Selected Listing Preview Card (Desktop) */}
+            {selectedPin
+              ? (() => {
+                  const pTheme =
+                    MODE_THEMES[selectedPin.modeKey] ?? MODE_THEMES.all;
+                  const thumbUrl =
+                    resolveCardThumbUrl(selectedCardMatch) ??
+                    selectedPin.thumbnailUrl ??
+                    null;
+                  const isBroken = Boolean(brokenImgMap[selectedPin.listingId]);
+                  const isWatched = Boolean(watchedMap[selectedPin.listingId]);
+                  const verdictChip = getVerdictChip(selectedPin.priceVerdict);
+                  const distLabel = formatDistanceBadge(
+                    selectedCardMatch?.distanceMeters ?? selectedPin.distanceMeters,
+                    userLocation ?? center,
+                    selectedPin.publicLocation,
+                  );
+                  const relTime = formatRelativeTime(
+                    selectedCardMatch?.publishedAt,
+                  );
+                  const sellerVerified =
+                    (selectedCardMatch?.seller.verifications.length ?? 0) > 0;
+                  const specs = (selectedCardMatch?.cardSpecs ?? []).slice(0, 3);
 
-                <div
-                  style={{
-                    marginTop: '6px',
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    alignItems: 'baseline',
-                    gap: '6px',
-                  }}
-                >
-                  {selectedPin.categoryKey === 'real_estate.land' &&
-                  (selectedCardMatch?.price.pricePerUnit ||
-                    selectedPin.shortPrice.includes('/')) ? (
-                    <>
-                      <span
-                        style={{
-                          fontSize: '19px',
-                          fontWeight: 800,
-                          color: '#047857',
-                        }}
-                      >
-                        {selectedCardMatch?.price.pricePerUnit?.formatted ??
-                          selectedPin.shortPrice}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: '12.5px',
-                          fontWeight: 700,
-                          color: '#0F172A',
-                        }}
-                      >
-                        Total: {formatInr(selectedPin.priceInr)}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <span
-                        style={{
-                          fontSize: '19px',
-                          fontWeight: 800,
-                          color: '#0F172A',
-                        }}
-                      >
-                        {formatInr(selectedPin.priceInr)}
-                      </span>
-                      {selectedCardMatch?.price.pricePerUnit ? (
-                        <span
+                  return (
+                    <div
+                      className="sx-explore-desktop-preview"
+                      role="dialog"
+                      aria-label="Selected Map Listing Preview"
+                      style={{
+                        position: 'absolute',
+                        left: '14px',
+                        bottom: '34px',
+                        width: '360px',
+                        maxWidth: 'calc(100% - 28px)',
+                        backgroundColor: 'var(--sx-surface)',
+                        borderRadius: '14px',
+                        border: '1px solid var(--sx-border)',
+                        boxShadow: 'var(--sx-shadow-lg)',
+                        padding: '12px',
+                        zIndex: 32,
+                      }}
+                    >
+                      <div style={{ display: 'flex', gap: '12px' }}>
+                        {/* Thumbnail with blurHash gradient + graceful fallback + Watchlist Heart */}
+                        <div
                           style={{
-                            fontSize: '12.5px',
-                            fontWeight: 700,
-                            color: '#475569',
+                            position: 'relative',
+                            width: '92px',
+                            height: '92px',
+                            borderRadius: '10px',
+                            overflow: 'hidden',
+                            flexShrink: 0,
+                            background: blurHashToGradient(
+                              selectedCardMatch?.thumbnail?.blurHash,
+                              pTheme.accent,
+                            ),
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
                           }}
                         >
-                          ({selectedCardMatch.price.pricePerUnit.formatted})
+                          {thumbUrl && !isBroken ? (
+                            <img
+                              src={thumbUrl}
+                              alt={selectedPin.title ?? selectedPin.publicCode}
+                              onError={() =>
+                                setBrokenImgMap((prev) => ({
+                                  ...prev,
+                                  [selectedPin.listingId]: true,
+                                }))
+                              }
+                              style={{
+                                width: '100%',
+                                height: '100%',
+                                objectFit: 'cover',
+                                display: 'block',
+                              }}
+                            />
+                          ) : (
+                            <ModePinIcon
+                              modeKey={selectedPin.modeKey}
+                              color={pTheme.accent}
+                              size={28}
+                            />
+                          )}
+                          <button
+                            type="button"
+                            aria-label={
+                              isWatched
+                                ? 'Remove from watchlist'
+                                : 'Save to watchlist'
+                            }
+                            aria-pressed={isWatched}
+                            disabled={watchlistBusyId === selectedPin.listingId}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void handleToggleWatchlist(selectedPin.listingId);
+                            }}
+                            style={{
+                              position: 'absolute',
+                              top: '5px',
+                              right: '5px',
+                              width: '26px',
+                              height: '26px',
+                              borderRadius: '999px',
+                              border: 'none',
+                              backgroundColor: 'rgba(15, 23, 42, 0.68)',
+                              color: isWatched ? '#F43F5E' : '#FFFFFF',
+                              fontSize: '13px',
+                              lineHeight: 1,
+                              cursor: 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                          >
+                            {isWatched ? '♥' : '♡'}
+                          </button>
+                        </div>
+
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              gap: '6px',
+                            }}
+                          >
+                            <span
+                              style={{
+                                fontSize: '10.5px',
+                                fontWeight: 800,
+                                padding: '2px 7px',
+                                borderRadius: '999px',
+                                backgroundColor: 'var(--sx-surface-elevated)',
+                                color: pTheme.accent,
+                                border: `1px solid ${pTheme.border}`,
+                              }}
+                            >
+                              {pTheme.label} · {selectedPin.publicCode}
+                            </span>
+                            <button
+                              type="button"
+                              aria-label="Close preview"
+                              onClick={() => setSelectedPinId(null)}
+                              style={{
+                                border: 'none',
+                                background: 'transparent',
+                                fontSize: '16px',
+                                fontWeight: 800,
+                                color: 'var(--sx-ink-muted)',
+                                cursor: 'pointer',
+                                padding: 0,
+                              }}
+                            >
+                              ×
+                            </button>
+                          </div>
+
+                          <div
+                            style={{
+                              marginTop: '4px',
+                              display: 'flex',
+                              flexWrap: 'wrap',
+                              alignItems: 'baseline',
+                              gap: '6px',
+                            }}
+                          >
+                            {selectedPin.categoryKey === 'real_estate.land' &&
+                            (selectedCardMatch?.price.pricePerUnit ||
+                              selectedPin.shortPrice.includes('/')) ? (
+                              <>
+                                <span
+                                  style={{
+                                    fontSize: '17px',
+                                    fontWeight: 800,
+                                    color: 'var(--sx-success)',
+                                    fontVariantNumeric: 'tabular-nums',
+                                  }}
+                                >
+                                  {selectedCardMatch?.price.pricePerUnit
+                                    ?.formatted ?? selectedPin.shortPrice}
+                                </span>
+                                <span
+                                  style={{
+                                    fontSize: '11.5px',
+                                    fontWeight: 700,
+                                    color: 'var(--sx-ink-secondary)',
+                                  }}
+                                >
+                                  Total: {formatInr(selectedPin.priceInr)}
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                <span
+                                  style={{
+                                    fontSize: '17px',
+                                    fontWeight: 800,
+                                    color: 'var(--sx-ink)',
+                                    fontVariantNumeric: 'tabular-nums',
+                                  }}
+                                >
+                                  {formatInr(selectedPin.priceInr)}
+                                </span>
+                                {selectedCardMatch?.price.pricePerUnit ? (
+                                  <span
+                                    style={{
+                                      fontSize: '11.5px',
+                                      fontWeight: 700,
+                                      color: 'var(--sx-ink-muted)',
+                                    }}
+                                  >
+                                    ({selectedCardMatch.price.pricePerUnit.formatted})
+                                  </span>
+                                ) : null}
+                              </>
+                            )}
+                            {verdictChip ? (
+                              <span
+                                style={{
+                                  fontSize: '10px',
+                                  fontWeight: 800,
+                                  padding: '1px 6px',
+                                  borderRadius: '999px',
+                                  color: verdictChip.color,
+                                  backgroundColor: verdictChip.bg,
+                                }}
+                              >
+                                {verdictChip.label}
+                              </span>
+                            ) : null}
+                          </div>
+
+                          <div
+                            style={{
+                              marginTop: '3px',
+                              fontSize: '13px',
+                              fontWeight: 700,
+                              color: 'var(--sx-ink)',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {selectedPin.title ??
+                              selectedCardMatch?.title ??
+                              `Listing ${selectedPin.publicCode}`}
+                          </div>
+
+                          {specs.length > 0 ? (
+                            <div
+                              style={{
+                                marginTop: '4px',
+                                display: 'flex',
+                                flexWrap: 'wrap',
+                                gap: '4px',
+                              }}
+                            >
+                              {specs.map((sp) => (
+                                <span
+                                  key={sp.key}
+                                  style={{
+                                    fontSize: '10.5px',
+                                    fontWeight: 600,
+                                    padding: '1px 6px',
+                                    borderRadius: '6px',
+                                    backgroundColor: 'var(--sx-surface-elevated)',
+                                    color: 'var(--sx-ink-secondary)',
+                                  }}
+                                >
+                                  {sp.valueText}
+                                </span>
+                              ))}
+                            </div>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      <div
+                        style={{
+                          marginTop: '8px',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          flexWrap: 'wrap',
+                          gap: '6px',
+                          fontSize: '11px',
+                          color: 'var(--sx-ink-muted)',
+                        }}
+                      >
+                        <span>
+                          {selectedPin.locationPrecision === 'EXACT'
+                            ? 'Exact pin'
+                            : '~400m privacy pin'}
+                          {distLabel ? ` · ${distLabel}` : ''}
+                          {relTime ? ` · ${relTime}` : ''}
                         </span>
-                      ) : null}
-                    </>
-                  )}
-                  <span
-                    style={{
-                      fontSize: '11.5px',
-                      fontWeight: 700,
-                      color:
-                        selectedPin.priceVerdict === 'GOOD'
-                          ? '#047857'
-                          : '#475569',
-                    }}
-                  >
-                    {selectedPin.priceVerdict !== 'UNKNOWN'
-                      ? `${selectedPin.priceVerdict} PRICE`
-                      : ''}
-                  </span>
-                </div>
+                        {selectedCardMatch ? (
+                          <span
+                            style={{
+                              fontWeight: 700,
+                              color: 'var(--sx-ink-secondary)',
+                            }}
+                          >
+                            {selectedCardMatch.seller.displayName}
+                            {sellerVerified ? (
+                              <span
+                                title="Verified Seller"
+                                style={{
+                                  marginLeft: '4px',
+                                  color: 'var(--sx-success)',
+                                  fontWeight: 900,
+                                }}
+                              >
+                                ✓
+                              </span>
+                            ) : null}
+                          </span>
+                        ) : null}
+                      </div>
 
-                <div
-                  style={{
-                    marginTop: '4px',
-                    fontSize: '13.5px',
-                    fontWeight: 700,
-                    color: '#1E293B',
-                  }}
-                >
-                  {selectedPin.title ??
-                    selectedCardMatch?.title ??
-                    `Listing ${selectedPin.publicCode}`}
-                </div>
-
-                <div
-                  style={{
-                    marginTop: '4px',
-                    fontSize: '11.5px',
-                    color: '#64748B',
-                  }}
-                >
-                  {selectedPin.locationPrecision === 'EXACT'
-                    ? 'Exact plot/commercial pin'
-                    : '~250–600m privacy-fuzzed neighbourhood pin'}
-                </div>
-
-                <div
-                  style={{
-                    marginTop: '10px',
-                    display: 'flex',
-                    gap: '8px',
-                    flexWrap: 'wrap',
-                  }}
-                >
-                  <Link
-                    href={`/listing/${encodeURIComponent(selectedPin.listingId)}`}
-                    style={{
-                      flex: 1,
-                      textAlign: 'center',
-                      padding: '8px 12px',
-                      borderRadius: '8px',
-                      backgroundColor: '#7459D9',
-                      color: '#FFFFFF',
-                      textDecoration: 'none',
-                      fontSize: '12.5px',
-                      fontWeight: 700,
-                    }}
-                  >
-                    View Listing
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next = toggleCompareId(selectedPin.listingId);
-                      setCompareIds(next);
-                    }}
-                    style={{
-                      padding: '8px 12px',
-                      borderRadius: '8px',
-                      border: '1px solid #A5B4FC',
-                      backgroundColor: compareIds.includes(
-                        selectedPin.listingId,
-                      )
-                        ? '#EEF2FF'
-                        : '#F8FAFC',
-                      color: '#4338CA',
-                      fontSize: '12.5px',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {compareIds.includes(selectedPin.listingId)
-                      ? '✓ In Compare'
-                      : '+ Compare'}
-                  </button>
-                </div>
-              </div>
-            ) : null}
+                      <div
+                        style={{
+                          marginTop: '9px',
+                          display: 'flex',
+                          gap: '8px',
+                        }}
+                      >
+                        <Link
+                          href={`/listing/${encodeURIComponent(selectedPin.listingId)}`}
+                          style={{
+                            flex: 1,
+                            textAlign: 'center',
+                            padding: '8px 12px',
+                            borderRadius: '8px',
+                            backgroundColor: 'var(--sx-brand)',
+                            color: '#FFFFFF',
+                            textDecoration: 'none',
+                            fontSize: '12.5px',
+                            fontWeight: 700,
+                          }}
+                        >
+                          View Listing
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = toggleCompareId(selectedPin.listingId);
+                            setCompareIds(next);
+                          }}
+                          style={{
+                            padding: '8px 12px',
+                            borderRadius: '8px',
+                            border: '1px solid var(--sx-brand-border)',
+                            backgroundColor: compareIds.includes(
+                              selectedPin.listingId,
+                            )
+                              ? 'var(--sx-brand-soft)'
+                              : 'var(--sx-surface-subtle)',
+                            color: 'var(--sx-brand)',
+                            fontSize: '12.5px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {compareIds.includes(selectedPin.listingId)
+                            ? '✓ In Compare'
+                            : '+ Compare'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })()
+              : null}
 
             {/* Selected SafeMeetSpot Popover */}
             {selectedSafeSpot ? (
@@ -2808,12 +3903,13 @@ export default function ExploreMapPage() {
                   left: '14px',
                   bottom: '34px',
                   maxWidth: '340px',
-                  backgroundColor: '#ECFDF5',
+                  backgroundColor: 'var(--sx-surface)',
                   borderRadius: '14px',
-                  border: '1px solid #6EE7B7',
+                  border: '1.5px solid var(--sx-success)',
+                  boxShadow: 'var(--sx-shadow-lg)',
                   padding: '12px 14px',
                   zIndex: 32,
-                  color: '#064E3B',
+                  color: 'var(--sx-ink)',
                 }}
               >
                 <div
@@ -2823,7 +3919,7 @@ export default function ExploreMapPage() {
                     alignItems: 'center',
                   }}
                 >
-                  <strong style={{ fontSize: '13.5px' }}>
+                  <strong style={{ fontSize: '13.5px', color: 'var(--sx-success)' }}>
                     🛡 {selectedSafeSpot.name}
                   </strong>
                   <button
@@ -2832,6 +3928,7 @@ export default function ExploreMapPage() {
                     style={{
                       border: 'none',
                       background: 'transparent',
+                      color: 'var(--sx-ink-muted)',
                       fontWeight: 800,
                       cursor: 'pointer',
                     }}
@@ -2839,14 +3936,250 @@ export default function ExploreMapPage() {
                     ×
                   </button>
                 </div>
-                <div style={{ fontSize: '12px', marginTop: '4px' }}>
+                <div style={{ fontSize: '12px', marginTop: '4px', color: 'var(--sx-ink-secondary)' }}>
                   {selectedSafeSpot.spotType.replace(/_/g, ' ')} ·{' '}
                   {selectedSafeSpot.address}
                 </div>
-                <div style={{ fontSize: '11.5px', marginTop: '4px', fontWeight: 700 }}>
+                <div
+                  style={{
+                    fontSize: '11.5px',
+                    marginTop: '4px',
+                    fontWeight: 700,
+                    color: 'var(--sx-success)',
+                  }}
+                >
                   {selectedSafeSpot.hasCctv ? '✓ CCTV Monitored ' : ''}
                   {selectedSafeSpot.is24Hours ? '· ✓ 24×7 Open' : ''}
                 </div>
+              </div>
+            ) : null}
+
+            {/* Mobile Horizontal Swipeable Bottom Peek Carousel (SxMapPeekCarousel parity) */}
+            {peekEntries.length > 0 ? (
+              <div
+                className="sx-explore-mobile-peek"
+                aria-label="Map Peek Listings Carousel"
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  bottom: '26px',
+                  gap: '10px',
+                  padding: '0 12px',
+                  overflowX: 'auto',
+                  scrollSnapType: 'x mandatory',
+                  WebkitOverflowScrolling: 'touch',
+                  zIndex: 32,
+                }}
+              >
+                {peekEntries.map(({ id, card, pin }) => {
+                  const modeKey = card?.modeKey ?? pin?.modeKey ?? 'all';
+                  const theme = MODE_THEMES[modeKey] ?? MODE_THEMES.all;
+                  const isSel = selectedPinId === id;
+                  const thumbUrl =
+                    resolveCardThumbUrl(card) ?? pin?.thumbnailUrl ?? null;
+                  const isBroken = Boolean(brokenImgMap[id]);
+                  const isWatched = Boolean(watchedMap[id]);
+                  const title =
+                    card?.title ?? pin?.title ?? pin?.publicCode ?? 'Listing';
+                  const priceStr = card
+                    ? card.price.shortFormatted
+                    : pin
+                      ? pin.shortPrice || formatCompactInr(pin.priceInr)
+                      : '';
+                  const specs = (card?.cardSpecs ?? []).slice(0, 2);
+
+                  return (
+                    <article
+                      key={`peek-${id}`}
+                      ref={(el) => {
+                        peekCardRefs.current[id] = el;
+                      }}
+                      onClick={() => {
+                        setSelectedPinId(id);
+                        setSelectedSafeSpot(null);
+                        const pt = card?.publicPoint ?? pin?.publicLocation;
+                        if (pt) {
+                          setCenter(pt);
+                        }
+                      }}
+                      style={{
+                        flex: '0 0 278px',
+                        scrollSnapAlign: 'center',
+                        backgroundColor: 'var(--sx-surface)',
+                        border: `2px solid ${isSel ? theme.accent : 'var(--sx-border)'}`,
+                        borderRadius: '14px',
+                        padding: '10px',
+                        boxShadow: 'var(--sx-shadow-lg)',
+                        display: 'flex',
+                        gap: '10px',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <div
+                        style={{
+                          position: 'relative',
+                          width: '74px',
+                          height: '74px',
+                          borderRadius: '10px',
+                          overflow: 'hidden',
+                          flexShrink: 0,
+                          background: blurHashToGradient(
+                            card?.thumbnail?.blurHash,
+                            theme.accent,
+                          ),
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        {thumbUrl && !isBroken ? (
+                          <img
+                            src={thumbUrl}
+                            alt={title}
+                            onError={() =>
+                              setBrokenImgMap((prev) => ({ ...prev, [id]: true }))
+                            }
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'cover',
+                              display: 'block',
+                            }}
+                          />
+                        ) : (
+                          <ModePinIcon
+                            modeKey={modeKey}
+                            color={theme.accent}
+                            size={24}
+                          />
+                        )}
+                        <button
+                          type="button"
+                          aria-label={
+                            isWatched
+                              ? 'Remove from watchlist'
+                              : 'Save to watchlist'
+                          }
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void handleToggleWatchlist(id);
+                          }}
+                          style={{
+                            position: 'absolute',
+                            top: '4px',
+                            right: '4px',
+                            width: '22px',
+                            height: '22px',
+                            borderRadius: '999px',
+                            border: 'none',
+                            backgroundColor: 'rgba(15, 23, 42, 0.7)',
+                            color: isWatched ? '#F43F5E' : '#FFFFFF',
+                            fontSize: '11.5px',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          {isWatched ? '♥' : '♡'}
+                        </button>
+                      </div>
+
+                      <div
+                        style={{
+                          flex: 1,
+                          minWidth: 0,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          justifyContent: 'space-between',
+                          gap: '3px',
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: '4px',
+                          }}
+                        >
+                          <span
+                            style={{
+                              fontSize: '15px',
+                              fontWeight: 800,
+                              color: 'var(--sx-ink)',
+                              fontVariantNumeric: 'tabular-nums',
+                            }}
+                          >
+                            {priceStr}
+                          </span>
+                          <Link
+                            href={`/listing/${encodeURIComponent(id)}`}
+                            onClick={(e) => e.stopPropagation()}
+                            style={{
+                              fontSize: '11px',
+                              fontWeight: 800,
+                              color: 'var(--sx-brand)',
+                              textDecoration: 'none',
+                            }}
+                          >
+                            View →
+                          </Link>
+                        </div>
+                        <div
+                          style={{
+                            fontSize: '12.5px',
+                            fontWeight: 700,
+                            color: 'var(--sx-ink)',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {title}
+                        </div>
+                        {specs.length > 0 ? (
+                          <div
+                            style={{
+                              display: 'flex',
+                              gap: '4px',
+                              overflow: 'hidden',
+                            }}
+                          >
+                            {specs.map((sp) => (
+                              <span
+                                key={sp.key}
+                                style={{
+                                  fontSize: '10px',
+                                  fontWeight: 600,
+                                  padding: '1px 5px',
+                                  borderRadius: '5px',
+                                  backgroundColor: 'var(--sx-surface-elevated)',
+                                  color: 'var(--sx-ink-secondary)',
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                {sp.valueText}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <div
+                            style={{
+                              fontSize: '11px',
+                              color: 'var(--sx-ink-muted)',
+                            }}
+                          >
+                            {card
+                              ? `${card.localityName}, ${card.district}`
+                              : theme.label}
+                          </div>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             ) : null}
 
@@ -2855,12 +4188,13 @@ export default function ExploreMapPage() {
               style={{
                 position: 'absolute',
                 right: '8px',
-                bottom: '6px',
+                bottom: '4px',
                 padding: '2px 8px',
                 borderRadius: '6px',
-                backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                backgroundColor: 'var(--sx-surface)',
+                border: '1px solid var(--sx-border-subtle)',
                 fontSize: '11px',
-                color: '#1E293B',
+                color: 'var(--sx-ink-secondary)',
                 zIndex: 30,
               }}
             >
@@ -2868,7 +4202,11 @@ export default function ExploreMapPage() {
                 href="https://www.openstreetmap.org/copyright"
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{ color: '#5B3FC0', textDecoration: 'none', fontWeight: 600 }}
+                style={{
+                  color: 'var(--sx-brand)',
+                  textDecoration: 'none',
+                  fontWeight: 600,
+                }}
               >
                 © OpenStreetMap contributors
               </a>
@@ -2876,19 +4214,22 @@ export default function ExploreMapPage() {
           </div>
         </section>
 
-        {/* Right Side Panel: Synchronized Viewport Listings */}
+        {/* Right Side Panel: Synchronized Viewport Listings with Real Thumbnails */}
         <section
+          className="sx-explore-list-pane"
+          data-mobile-hidden={mobileView === 'map' ? 'true' : 'false'}
           aria-labelledby="viewport-results-heading"
           style={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #CBD5E1',
+            backgroundColor: 'var(--sx-surface)',
+            border: '1px solid var(--sx-border)',
             borderRadius: '16px',
-            padding: '16px',
-            maxHeight: '520px',
+            padding: '14px',
+            maxHeight: '540px',
             overflowY: 'auto',
             display: 'flex',
             flexDirection: 'column',
-            gap: '12px',
+            gap: '10px',
+            boxShadow: 'var(--sx-shadow-sm)',
           }}
         >
           <div
@@ -2900,12 +4241,16 @@ export default function ExploreMapPage() {
           >
             <h2
               id="viewport-results-heading"
-              style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}
+              style={{
+                margin: 0,
+                fontSize: '15.5px',
+                fontWeight: 800,
+                color: 'var(--sx-ink)',
+              }}
             >
-              Viewport Listings (
-              {listItems.length > 0 ? listItems.length : visiblePins.length})
+              Viewport Listings ({resultsCount})
             </h2>
-            <span style={{ fontSize: '12px', color: '#64748B' }}>
+            <span style={{ fontSize: '11.5px', color: 'var(--sx-ink-muted)' }}>
               Click card to focus pin
             </span>
           </div>
@@ -2915,134 +4260,310 @@ export default function ExploreMapPage() {
               const cTheme = MODE_THEMES[card.modeKey] ?? MODE_THEMES.all;
               const inCmp = compareIds.includes(card.id);
               const isSel = selectedPinId === card.id;
+              const thumbUrl = resolveCardThumbUrl(card);
+              const isBroken = Boolean(brokenImgMap[card.id]);
+              const isWatched = Boolean(watchedMap[card.id]);
+              const verdictChip = getVerdictChip(card.fairPriceVerdict);
+              const distLabel = formatDistanceBadge(
+                card.distanceMeters,
+                userLocation ?? center,
+                card.publicPoint,
+              );
+              const relTime = formatRelativeTime(card.publishedAt);
+              const sellerVerified = card.seller.verifications.length > 0;
+              const specs = card.cardSpecs.slice(0, 3);
+
               return (
                 <article
                   key={card.id}
-                  onClick={() => setSelectedPinId(card.id)}
+                  onClick={() => {
+                    setSelectedPinId(card.id);
+                    setSelectedSafeSpot(null);
+                  }}
                   style={{
-                    padding: '12px',
+                    padding: '10px',
                     borderRadius: '12px',
-                    border: `1.5px solid ${isSel ? cTheme.accent : '#E2E8F0'}`,
-                    backgroundColor: isSel ? cTheme.softBg : '#F8FAFC',
+                    border: `1.5px solid ${isSel ? cTheme.accent : 'var(--sx-border-subtle)'}`,
+                    backgroundColor: isSel
+                      ? 'var(--sx-brand-soft)'
+                      : 'var(--sx-surface-subtle)',
                     cursor: 'pointer',
                     display: 'flex',
-                    flexDirection: 'column',
-                    gap: '6px',
+                    gap: '10px',
                   }}
                 >
+                  {/* Thumbnail with blurHash gradient + graceful fallback + Watchlist Heart */}
                   <div
                     style={{
+                      position: 'relative',
+                      width: '86px',
+                      height: '86px',
+                      borderRadius: '10px',
+                      overflow: 'hidden',
+                      flexShrink: 0,
+                      background: blurHashToGradient(
+                        card.thumbnail?.blurHash,
+                        cTheme.accent,
+                      ),
                       display: 'flex',
-                      justifyContent: 'space-between',
                       alignItems: 'center',
-                      gap: '6px',
+                      justifyContent: 'center',
                     }}
                   >
-                    <span
-                      style={{
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        padding: '2px 8px',
-                        borderRadius: '999px',
-                        backgroundColor: '#FFFFFF',
-                        color: cTheme.accent,
-                        border: `1px solid ${cTheme.border}`,
-                      }}
-                    >
-                      {cTheme.label} · {card.publicCode}
-                    </span>
-                    <span
-                      style={{
-                        fontSize: '14px',
-                        fontWeight: 800,
-                        textAlign: 'right',
-                      }}
-                    >
-                      {card.categoryKey === 'real_estate.land' &&
-                      card.price.pricePerUnit ? (
-                        <span>
-                          <span style={{ color: '#047857' }}>
-                            {card.price.pricePerUnit.formatted}
-                          </span>
-                          <span
-                            style={{
-                              marginLeft: '6px',
-                              fontSize: '11.5px',
-                              fontWeight: 700,
-                              color: '#475569',
-                            }}
-                          >
-                            Total {card.price.shortFormatted}
-                          </span>
-                        </span>
-                      ) : card.price.pricePerUnit ? (
-                        <span>
-                          {card.price.shortFormatted}
-                          <span
-                            style={{
-                              fontSize: '11.5px',
-                              fontWeight: 700,
-                              color: '#475569',
-                            }}
-                          >
-                            {' '}
-                            · {card.price.pricePerUnit.formatted}
-                          </span>
-                        </span>
-                      ) : (
-                        card.price.shortFormatted
-                      )}
-                    </span>
-                  </div>
-
-                  <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#0F172A' }}>
-                    {card.title}
-                  </div>
-
-                  <div style={{ fontSize: '12px', color: '#475569' }}>
-                    {card.localityName}, {card.district}
-                  </div>
-
-                  <div
-                    style={{
-                      marginTop: '4px',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: '8px',
-                    }}
-                  >
-                    <Link
-                      href={`/listing/${encodeURIComponent(card.id)}`}
-                      onClick={(e) => e.stopPropagation()}
-                      style={{
-                        fontSize: '12.5px',
-                        fontWeight: 700,
-                        color: '#5B3FC0',
-                        textDecoration: 'underline',
-                      }}
-                    >
-                      View Listing →
-                    </Link>
+                    {thumbUrl && !isBroken ? (
+                      <img
+                        src={thumbUrl}
+                        alt={card.title}
+                        loading="lazy"
+                        onError={() =>
+                          setBrokenImgMap((prev) => ({
+                            ...prev,
+                            [card.id]: true,
+                          }))
+                        }
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          display: 'block',
+                        }}
+                      />
+                    ) : (
+                      <ModePinIcon
+                        modeKey={card.modeKey}
+                        color={cTheme.accent}
+                        size={26}
+                      />
+                    )}
                     <button
                       type="button"
+                      aria-label={
+                        isWatched
+                          ? `Remove ${card.title} from watchlist`
+                          : `Save ${card.title} to watchlist`
+                      }
+                      aria-pressed={isWatched}
+                      disabled={watchlistBusyId === card.id}
                       onClick={(e) => {
                         e.stopPropagation();
-                        setCompareIds(toggleCompareId(card.id));
+                        void handleToggleWatchlist(card.id);
                       }}
                       style={{
-                        padding: '4px 9px',
-                        borderRadius: '6px',
-                        border: '1px solid #A5B4FC',
-                        backgroundColor: inCmp ? '#EEF2FF' : '#FFFFFF',
-                        color: '#4338CA',
-                        fontSize: '11.5px',
-                        fontWeight: 700,
+                        position: 'absolute',
+                        top: '4px',
+                        right: '4px',
+                        width: '24px',
+                        height: '24px',
+                        borderRadius: '999px',
+                        border: 'none',
+                        backgroundColor: 'rgba(15, 23, 42, 0.68)',
+                        color: isWatched ? '#F43F5E' : '#FFFFFF',
+                        fontSize: '12px',
+                        lineHeight: 1,
                         cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
                       }}
                     >
-                      {inCmp ? '✓ Compare' : '+ Compare'}
+                      {isWatched ? '♥' : '♡'}
                     </button>
+                  </div>
+
+                  {/* Card Metadata */}
+                  <div
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '4px',
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: '6px',
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: '10.5px',
+                          fontWeight: 700,
+                          padding: '1px 7px',
+                          borderRadius: '999px',
+                          backgroundColor: 'var(--sx-surface)',
+                          color: cTheme.accent,
+                          border: `1px solid ${cTheme.border}`,
+                        }}
+                      >
+                        {cTheme.label}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: '14px',
+                          fontWeight: 800,
+                          color: 'var(--sx-ink)',
+                          fontVariantNumeric: 'tabular-nums',
+                        }}
+                      >
+                        {card.categoryKey === 'real_estate.land' &&
+                        card.price.pricePerUnit ? (
+                          <span>
+                            <span style={{ color: 'var(--sx-success)' }}>
+                              {card.price.pricePerUnit.formatted}
+                            </span>
+                            <span
+                              style={{
+                                marginLeft: '5px',
+                                fontSize: '11px',
+                                fontWeight: 700,
+                                color: 'var(--sx-ink-muted)',
+                              }}
+                            >
+                              ({card.price.shortFormatted})
+                            </span>
+                          </span>
+                        ) : (
+                          card.price.shortFormatted
+                        )}
+                      </span>
+                    </div>
+
+                    <div
+                      style={{
+                        fontSize: '13px',
+                        fontWeight: 700,
+                        color: 'var(--sx-ink)',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {card.title}
+                    </div>
+
+                    {/* Up to 3 compact cardSpecs + Fair-Price Verdict */}
+                    {(specs.length > 0 || verdictChip) ? (
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexWrap: 'wrap',
+                          gap: '4px',
+                          alignItems: 'center',
+                        }}
+                      >
+                        {verdictChip ? (
+                          <span
+                            style={{
+                              fontSize: '10px',
+                              fontWeight: 800,
+                              padding: '1px 6px',
+                              borderRadius: '999px',
+                              color: verdictChip.color,
+                              backgroundColor: verdictChip.bg,
+                            }}
+                          >
+                            {verdictChip.label}
+                          </span>
+                        ) : null}
+                        {specs.map((sp) => (
+                          <span
+                            key={sp.key}
+                            style={{
+                              fontSize: '10.5px',
+                              fontWeight: 600,
+                              padding: '1px 6px',
+                              borderRadius: '6px',
+                              backgroundColor: 'var(--sx-surface-elevated)',
+                              color: 'var(--sx-ink-secondary)',
+                            }}
+                          >
+                            {sp.valueText}
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
+
+                    {/* Locality, Distance, Relative Time & Seller Verified Tick */}
+                    <div
+                      style={{
+                        fontSize: '11.5px',
+                        color: 'var(--sx-ink-muted)',
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        gap: '4px',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <span>
+                        {card.localityName}, {card.district}
+                      </span>
+                      {distLabel ? <span>· {distLabel}</span> : null}
+                      {relTime ? <span>· {relTime}</span> : null}
+                      <span>
+                        · {card.seller.displayName}
+                        {sellerVerified ? (
+                          <span
+                            title="Verified Seller"
+                            style={{
+                              marginLeft: '3px',
+                              color: 'var(--sx-success)',
+                              fontWeight: 900,
+                            }}
+                          >
+                            ✓
+                          </span>
+                        ) : null}
+                      </span>
+                    </div>
+
+                    <div
+                      style={{
+                        marginTop: '2px',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: '8px',
+                      }}
+                    >
+                      <Link
+                        href={`/listing/${encodeURIComponent(card.id)}`}
+                        onClick={(e) => e.stopPropagation()}
+                        style={{
+                          fontSize: '12px',
+                          fontWeight: 700,
+                          color: 'var(--sx-brand)',
+                          textDecoration: 'underline',
+                        }}
+                      >
+                        View Listing →
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setCompareIds(toggleCompareId(card.id));
+                        }}
+                        style={{
+                          padding: '3px 8px',
+                          borderRadius: '6px',
+                          border: '1px solid var(--sx-brand-border)',
+                          backgroundColor: inCmp
+                            ? 'var(--sx-brand-soft)'
+                            : 'var(--sx-surface)',
+                          color: 'var(--sx-brand)',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {inCmp ? '✓ Compare' : '+ Compare'}
+                      </button>
+                    </div>
                   </div>
                 </article>
               );
@@ -3051,75 +4572,193 @@ export default function ExploreMapPage() {
             visiblePins.map((pin) => {
               const pTheme = MODE_THEMES[pin.modeKey] ?? MODE_THEMES.all;
               const inCmp = compareIds.includes(pin.listingId);
+              const isBroken = Boolean(brokenImgMap[pin.listingId]);
+              const isWatched = Boolean(watchedMap[pin.listingId]);
+              const distLabel = formatDistanceBadge(
+                pin.distanceMeters,
+                userLocation ?? center,
+                pin.publicLocation,
+              );
               return (
                 <article
                   key={pin.listingId}
                   onClick={() => setSelectedPinId(pin.listingId)}
                   style={{
-                    padding: '12px',
+                    padding: '10px',
                     borderRadius: '12px',
                     border: `1px solid ${pTheme.border}`,
-                    backgroundColor: '#F8FAFC',
+                    backgroundColor: 'var(--sx-surface-subtle)',
                     cursor: 'pointer',
+                    display: 'flex',
+                    gap: '10px',
                   }}
                 >
                   <div
                     style={{
+                      position: 'relative',
+                      width: '72px',
+                      height: '72px',
+                      borderRadius: '10px',
+                      overflow: 'hidden',
+                      flexShrink: 0,
+                      background: blurHashToGradient(null, pTheme.accent),
                       display: 'flex',
-                      justifyContent: 'space-between',
-                      fontWeight: 800,
-                      fontSize: '14px',
+                      alignItems: 'center',
+                      justifyContent: 'center',
                     }}
                   >
-                    <span style={{ color: pTheme.accent }}>{pTheme.label}</span>
-                    <span>
-                      {pin.categoryKey === 'real_estate.land' &&
-                      pin.shortPrice.includes('/')
-                        ? `${pin.shortPrice} · Total ${formatInr(pin.priceInr)}`
-                        : formatInr(pin.priceInr)}
-                    </span>
-                  </div>
-                  <div style={{ fontSize: '13px', fontWeight: 600, marginTop: '4px' }}>
-                    {pin.title ?? pin.publicCode}
-                  </div>
-                  <div
-                    style={{
-                      marginTop: '8px',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                    }}
-                  >
-                    <Link
-                      href={`/listing/${encodeURIComponent(pin.listingId)}`}
-                      style={{ fontSize: '12px', fontWeight: 700, color: '#5B3FC0' }}
-                    >
-                      View Listing →
-                    </Link>
+                    {pin.thumbnailUrl && !isBroken ? (
+                      <img
+                        src={pin.thumbnailUrl}
+                        alt={pin.title ?? pin.publicCode}
+                        loading="lazy"
+                        onError={() =>
+                          setBrokenImgMap((prev) => ({
+                            ...prev,
+                            [pin.listingId]: true,
+                          }))
+                        }
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          display: 'block',
+                        }}
+                      />
+                    ) : (
+                      <ModePinIcon
+                        modeKey={pin.modeKey}
+                        color={pTheme.accent}
+                        size={24}
+                      />
+                    )}
                     <button
                       type="button"
+                      aria-label={
+                        isWatched
+                          ? 'Remove from watchlist'
+                          : 'Save to watchlist'
+                      }
                       onClick={(e) => {
                         e.stopPropagation();
-                        setCompareIds(toggleCompareId(pin.listingId));
+                        void handleToggleWatchlist(pin.listingId);
                       }}
                       style={{
-                        padding: '3px 8px',
-                        borderRadius: '6px',
-                        border: '1px solid #A5B4FC',
-                        backgroundColor: inCmp ? '#EEF2FF' : '#FFFFFF',
-                        color: '#4338CA',
+                        position: 'absolute',
+                        top: '4px',
+                        right: '4px',
+                        width: '22px',
+                        height: '22px',
+                        borderRadius: '999px',
+                        border: 'none',
+                        backgroundColor: 'rgba(15, 23, 42, 0.68)',
+                        color: isWatched ? '#F43F5E' : '#FFFFFF',
                         fontSize: '11.5px',
-                        fontWeight: 700,
                         cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
                       }}
                     >
-                      {inCmp ? '✓ Compare' : '+ Compare'}
+                      {isWatched ? '♥' : '♡'}
                     </button>
+                  </div>
+
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        fontWeight: 800,
+                        fontSize: '13.5px',
+                        color: 'var(--sx-ink)',
+                      }}
+                    >
+                      <span style={{ color: pTheme.accent }}>{pTheme.label}</span>
+                      <span style={{ fontVariantNumeric: 'tabular-nums' }}>
+                        {pin.categoryKey === 'real_estate.land' &&
+                        pin.shortPrice.includes('/')
+                          ? `${pin.shortPrice} · Total ${formatInr(pin.priceInr)}`
+                          : formatInr(pin.priceInr)}
+                      </span>
+                    </div>
+                    <div
+                      style={{
+                        fontSize: '13px',
+                        fontWeight: 600,
+                        marginTop: '3px',
+                        color: 'var(--sx-ink)',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {pin.title ?? pin.publicCode}
+                    </div>
+                    {distLabel ? (
+                      <div
+                        style={{
+                          fontSize: '11px',
+                          color: 'var(--sx-ink-muted)',
+                          marginTop: '2px',
+                        }}
+                      >
+                        {distLabel} away
+                      </div>
+                    ) : null}
+                    <div
+                      style={{
+                        marginTop: '6px',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <Link
+                        href={`/listing/${encodeURIComponent(pin.listingId)}`}
+                        onClick={(e) => e.stopPropagation()}
+                        style={{
+                          fontSize: '12px',
+                          fontWeight: 700,
+                          color: 'var(--sx-brand)',
+                        }}
+                      >
+                        View Listing →
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setCompareIds(toggleCompareId(pin.listingId));
+                        }}
+                        style={{
+                          padding: '3px 8px',
+                          borderRadius: '6px',
+                          border: '1px solid var(--sx-brand-border)',
+                          backgroundColor: inCmp
+                            ? 'var(--sx-brand-soft)'
+                            : 'var(--sx-surface)',
+                          color: 'var(--sx-brand)',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {inCmp ? '✓ Compare' : '+ Compare'}
+                      </button>
+                    </div>
                   </div>
                 </article>
               );
             })
           ) : (
-            <p style={{ margin: 0, fontSize: '13.5px', color: '#64748B' }}>
+            <p
+              style={{
+                margin: 0,
+                fontSize: '13.5px',
+                color: 'var(--sx-ink-muted)',
+              }}
+            >
               No active pins in this map viewport. Try zooming out or switching
               city hubs above.
             </p>
@@ -3133,9 +4772,10 @@ export default function ExploreMapPage() {
 const panBtnStyle = {
   width: '26px',
   height: '24px',
-  border: '1px solid #E2E8F0',
+  border: '1px solid var(--sx-border-subtle)',
   borderRadius: '5px',
-  backgroundColor: '#FFFFFF',
+  backgroundColor: 'var(--sx-surface-subtle)',
+  color: 'var(--sx-ink)',
   fontSize: '12px',
   fontWeight: 800,
   cursor: 'pointer',
@@ -3158,8 +4798,6 @@ async function fetchSearchList(params: {
     readonly radiusKm: number;
   };
 }): Promise<readonly ListingCardDto[]> {
-  // Note: `/v1/search` returns `{ data: ListingCardDto[], meta: ... }`, and
-  // `apiFetch` unwraps `.data` directly into `ListingCardDto[]`!
   const res = await apiFetch<ListingCardDto[] | SearchListingsResponse>(
     '/v1/search',
     {

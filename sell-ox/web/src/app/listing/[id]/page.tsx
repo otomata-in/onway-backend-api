@@ -5,7 +5,12 @@ import {
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ListingInteractiveActions } from '../../../components/ListingInteractiveActions';
+import {
+  ListingInteractiveActions,
+  SellerAvatar,
+} from '../../../components/ListingInteractiveActions';
+import { ListingModeExtrasBlock } from '../../../components/ListingModeExtrasBlock';
+import { ListingPhotoGallery } from '../../../components/ListingPhotoGallery';
 import { MODE_THEMES } from '../../../lib/consumerApi';
 import {
   buildCanonicalListingUrl,
@@ -34,6 +39,54 @@ function firstParam(
   return value;
 }
 
+function formatVerificationBadge(verification: string): string {
+  switch (verification.toUpperCase()) {
+    case 'PHONE':
+      return 'Phone Verified';
+    case 'EMAIL':
+      return 'Email Verified';
+    case 'GOVT_ID':
+      return 'ID Verified';
+    case 'DEALER_GST':
+      return 'Verified Dealer (GST)';
+    case 'RERA':
+      return 'RERA Verified';
+    default:
+      return `${verification.replace(/_/g, ' ')} Verified`;
+  }
+}
+
+function formatRelativePublishedAt(publishedAt: string | null): string | null {
+  if (!publishedAt) return null;
+  const parsed = new Date(publishedAt);
+  if (Number.isNaN(parsed.getTime())) return null;
+  const diffMs = Date.now() - parsed.getTime();
+  if (diffMs < 0) {
+    return `Posted ${parsed.toLocaleDateString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    })}`;
+  }
+  const diffMinutes = Math.floor(diffMs / 60_000);
+  if (diffMinutes < 60) {
+    return `Posted ${Math.max(1, diffMinutes)}m ago`;
+  }
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) {
+    return `Posted ${diffHours}h ago`;
+  }
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays <= 30) {
+    return `Posted ${diffDays}d ago`;
+  }
+  return `Posted ${parsed.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })}`;
+}
+
 function describeFairPriceVerdict(
   verdict: PublicListingDto['fairPriceVerdict'],
 ): {
@@ -46,30 +99,30 @@ function describeFairPriceVerdict(
     case 'GOOD':
       return {
         title: 'Fair-Price Verdict: Great Deal (Below Local Median)',
-        bg: '#ECFDF5',
-        fg: '#065F46',
-        border: '#6EE7B7',
+        bg: 'rgba(5, 150, 105, 0.12)',
+        fg: 'var(--sx-success)',
+        border: 'rgba(5, 150, 105, 0.45)',
       };
     case 'FAIR':
       return {
         title: 'Fair-Price Verdict: Fair Market Price',
-        bg: '#EFF6FF',
-        fg: '#1E40AF',
-        border: '#93C5FD',
+        bg: 'rgba(59, 130, 246, 0.12)',
+        fg: 'var(--sx-ink)',
+        border: 'rgba(59, 130, 246, 0.4)',
       };
     case 'HIGH':
       return {
         title: 'Fair-Price Verdict: Above Neighbourhood Median',
-        bg: '#FFFBEB',
-        fg: '#92400E',
-        border: '#FCD34D',
+        bg: 'rgba(217, 119, 6, 0.12)',
+        fg: 'var(--sx-warning)',
+        border: 'rgba(217, 119, 6, 0.45)',
       };
     default:
       return {
         title: 'Fair-Price Verdict: Community Giveaway / Unrated',
-        bg: '#F1F5F9',
-        fg: '#334155',
-        border: '#CBD5E1',
+        bg: 'var(--sx-surface-elevated)',
+        fg: 'var(--sx-ink-secondary)',
+        border: 'var(--sx-border)',
       };
   }
 }
@@ -134,7 +187,10 @@ function resolveListingExternalVideo(
     return null;
   }
 
-  const host = parsed.hostname.toLowerCase().replace(/^www\./, '').replace(/^m\./, '');
+  const host = parsed.hostname
+    .toLowerCase()
+    .replace(/^www\./, '')
+    .replace(/^m\./, '');
   const pathname = parsed.pathname;
 
   if (
@@ -153,7 +209,9 @@ function resolveListingExternalVideo(
       if (vParam && /^[A-Za-z0-9_-]{6,20}$/.test(vParam)) {
         videoId = vParam;
       } else {
-        const match = pathname.match(/^\/(?:shorts|embed|live|v)\/([A-Za-z0-9_-]{6,20})/);
+        const match = pathname.match(
+          /^\/(?:shorts|embed|live|v)\/([A-Za-z0-9_-]{6,20})/,
+        );
         if (match?.[1]) {
           videoId = match[1];
         }
@@ -180,7 +238,11 @@ function resolveListingExternalVideo(
     };
   }
 
-  if (host === 'facebook.com' || host === 'fb.watch' || host === 'web.facebook.com') {
+  if (
+    host === 'facebook.com' ||
+    host === 'fb.watch' ||
+    host === 'web.facebook.com'
+  ) {
     return {
       url: raw,
       platform: 'facebook',
@@ -238,7 +300,10 @@ function buildDetailOsmMapModel(params: {
         detailLngToWorldX(maxLng, z) - detailLngToWorldX(minLng, z);
       const spanY =
         detailLatToWorldY(minLat, z) - detailLatToWorldY(maxLat, z);
-      if (spanX <= DETAIL_MAP_WIDTH * 0.68 && spanY <= DETAIL_MAP_HEIGHT * 0.68) {
+      if (
+        spanX <= DETAIL_MAP_WIDTH * 0.68 &&
+        spanY <= DETAIL_MAP_HEIGHT * 0.68
+      ) {
         zoom = z;
         break;
       }
@@ -357,12 +422,48 @@ export function ListingDetailView({
       val !== undefined &&
       String(val) !== '',
   );
+  const relativePosted = formatRelativePublishedAt(listing.publishedAt);
+  const hasRiskBanner =
+    Boolean(listing.riskNotice) ||
+    Boolean(listing.riskSignals && listing.riskSignals.length > 0);
+  const showStatusBanner =
+    listing.status === 'SOLD' || listing.status === 'RESERVED';
 
   return (
     <article
       lang={switcher.activeMetadata.bcp47}
-      style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}
+      style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}
     >
+      <style>{`
+        .sx-detail-grid {
+          display: grid;
+          grid-template-columns: minmax(0, 65fr) minmax(300px, 35fr);
+          gap: 24px;
+          align-items: start;
+        }
+        .sx-detail-sticky-col {
+          position: sticky;
+          top: 76px;
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+        }
+        @media (max-width: 900px) {
+          .sx-detail-grid {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 18px;
+          }
+          .sx-detail-sticky-col {
+            position: static;
+          }
+        }
+        @media (max-width: 767px) {
+          .sx-detail-grid {
+            padding-bottom: 76px;
+          }
+        }
+      `}</style>
+
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -370,7 +471,7 @@ export function ListingDetailView({
         }}
       />
 
-      {/* Breadcrumb + 5-Language Switcher */}
+      {/* Breadcrumb + Language Switcher */}
       <div
         style={{
           display: 'flex',
@@ -390,13 +491,13 @@ export function ListingDetailView({
               alignItems: 'center',
               gap: '8px',
               fontSize: '13px',
-              color: '#334155',
+              color: 'var(--sx-ink-secondary)',
             }}
           >
             <li>
               <Link
                 href={locale !== 'en' ? `/?lang=${locale}` : '/'}
-                style={{ color: '#5B3FC0', fontWeight: 700 }}
+                style={{ color: 'var(--sx-brand)', fontWeight: 700 }}
               >
                 Sell-Ox
               </Link>
@@ -405,7 +506,7 @@ export function ListingDetailView({
             <li>
               <Link
                 href={`/?mode=${listing.modeKey}${locale !== 'en' ? `&lang=${locale}` : ''}`}
-                style={{ color: '#5B3FC0', fontWeight: 600 }}
+                style={{ color: 'var(--sx-brand)', fontWeight: 600 }}
               >
                 {getLocalizedModeLabel(listing.modeKey, locale)}
               </Link>
@@ -442,9 +543,11 @@ export function ListingDetailView({
                     fontSize: '12px',
                     fontWeight: 700,
                     textDecoration: 'none',
-                    backgroundColor: opt.active ? '#7459D9' : '#FFFFFF',
-                    color: opt.active ? '#FFFFFF' : '#0F172A',
-                    border: `1px solid ${opt.active ? '#7459D9' : '#CBD5E1'}`,
+                    backgroundColor: opt.active
+                      ? 'var(--sx-brand)'
+                      : 'var(--sx-surface)',
+                    color: opt.active ? '#FFFFFF' : 'var(--sx-ink)',
+                    border: `1px solid ${opt.active ? 'var(--sx-brand)' : 'var(--sx-border)'}`,
                   }}
                 >
                   {opt.nativeName}
@@ -455,227 +558,130 @@ export function ListingDetailView({
         </nav>
       </div>
 
-      {/* Main Listing Card + Actions Grid */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-          gap: '24px',
-          alignItems: 'start',
-        }}
-      >
-        <section
-          aria-labelledby="listing-detail-title"
-          style={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #CBD5E1',
-            borderRadius: '16px',
-            padding: '24px',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: '8px',
-              marginBottom: '12px',
-            }}
-          >
-            <span
-              style={{
-                fontSize: '12px',
-                fontWeight: 700,
-                padding: '4px 10px',
-                borderRadius: '999px',
-                backgroundColor: modeTheme.softBg,
-                color: modeTheme.accent,
-                border: `1px solid ${modeTheme.border}`,
-              }}
-            >
-              {listing.publicCode} · {listing.categoryKey}
-            </span>
-
-            {listing.isInspected ? (
-              <span
-                data-testid="inspected-badge"
-                style={{
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  padding: '4px 11px',
-                  borderRadius: '999px',
-                  backgroundColor: '#ECFDF5',
-                  color: '#065F46',
-                  border: '1px solid #6EE7B7',
-                }}
-              >
-                ✓ Inspected · {catalog['chrome.inspectedBadge']}
-              </span>
-            ) : null}
-
-            {listing.condition ? (
-              <span
-                style={{
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  padding: '4px 10px',
-                  borderRadius: '999px',
-                  backgroundColor: '#EFF6FF',
-                  color: '#1E40AF',
-                }}
-              >
-                Condition: {listing.condition.replace('_', ' ')}
-              </span>
-            ) : null}
-          </div>
-
-          <h1
-            id="listing-detail-title"
-            style={{
-              margin: 0,
-              fontSize: '26px',
-              fontWeight: 800,
-              color: '#0F172A',
-              lineHeight: 1.3,
-            }}
-          >
-            {listing.title}
-          </h1>
-
-          {listing.categoryKey === 'real_estate.land' &&
-          listing.price.pricePerUnit ? (
+      {/* Responsive 65/35 Desktop 2-Column Grid */}
+      <div className="sx-detail-grid">
+        {/* ================= LEFT COLUMN (65%) ================= */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          {/* SOLD / RESERVED Amber Status Banner */}
+          {showStatusBanner ? (
             <div
-              data-testid="detail-land-unit-price"
+              role="status"
+              data-testid="listing-status-banner"
               style={{
-                marginTop: '14px',
+                padding: '14px 16px',
+                borderRadius: '14px',
+                backgroundColor: 'rgba(217, 119, 6, 0.14)',
+                border: '1.5px solid var(--sx-warning)',
+                color: 'var(--sx-ink)',
                 display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                gap: '12px',
-              }}
-            >
-              <span
-                style={{
-                  fontSize: '30px',
-                  fontWeight: 800,
-                  color: '#047857',
-                }}
-              >
-                {listing.price.pricePerUnit.formatted}
-              </span>
-              <span
-                style={{
-                  fontSize: '15.5px',
-                  fontWeight: 800,
-                  color: '#0F172A',
-                  padding: '5px 12px',
-                  borderRadius: '999px',
-                  backgroundColor: '#ECFDF5',
-                  border: '1px solid #6EE7B7',
-                }}
-              >
-                Total: {listing.price.formatted}
-              </span>
-              {listing.price.negotiable ? (
-                <span
-                  style={{
-                    fontSize: '13px',
-                    fontWeight: 700,
-                    color: '#475569',
-                  }}
-                >
-                  Negotiable
-                </span>
-              ) : null}
-            </div>
-          ) : (
-            <div
-              style={{
-                marginTop: '14px',
-                display: 'flex',
-                flexWrap: 'wrap',
                 alignItems: 'center',
                 gap: '10px',
+                fontSize: '14px',
+                fontWeight: 700,
               }}
             >
-              <span
+              <span aria-hidden="true" style={{ fontSize: '18px' }}>
+                ⚠️
+              </span>
+              <span>
+                {listing.status === 'SOLD'
+                  ? 'This listing has been marked as SOLD. Browse similar listings below.'
+                  : 'This listing is currently RESERVED by another buyer.'}
+              </span>
+            </div>
+          ) : null}
+
+          {/* Non-Dismissible Risk Notice / Risk Signals Warning Banner */}
+          {hasRiskBanner ? (
+            <aside
+              role="alert"
+              data-testid="listing-risk-banner"
+              style={{
+                padding: '14px 16px',
+                borderRadius: '14px',
+                backgroundColor: 'var(--sx-danger-soft)',
+                border: '1.5px solid var(--sx-danger)',
+                color: 'var(--sx-ink)',
+                fontSize: '13.5px',
+              }}
+            >
+              <div
                 style={{
-                  fontSize: '30px',
                   fontWeight: 800,
-                  color: '#0F172A',
+                  color: 'var(--sx-danger)',
+                  marginBottom: '6px',
                 }}
               >
-                {listing.price.formatted}
-              </span>
-              {listing.price.pricePerUnit ? (
-                <span
-                  data-testid="detail-secondary-unit-price"
+                🛡️ Trust &amp; Safety Advisory
+                {listing.riskNotice?.level
+                  ? ` (${listing.riskNotice.level} Risk)`
+                  : ''}
+              </div>
+              {listing.riskNotice?.reasons &&
+              listing.riskNotice.reasons.length > 0 ? (
+                <ul style={{ margin: 0, paddingLeft: '18px' }}>
+                  {listing.riskNotice.reasons.map((reason, idx) => (
+                    <li key={`rn-${idx}`}>{reason}</li>
+                  ))}
+                </ul>
+              ) : null}
+              {listing.riskSignals && listing.riskSignals.length > 0 ? (
+                <div
                   style={{
-                    fontSize: '13.5px',
-                    fontWeight: 700,
-                    color: '#0F172A',
-                    padding: '4px 11px',
-                    borderRadius: '999px',
-                    backgroundColor: '#F1F5F9',
-                    border: '1px solid #CBD5E1',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '6px',
+                    marginTop: '8px',
                   }}
                 >
-                  {listing.price.pricePerUnit.formatted}
-                </span>
+                  {listing.riskSignals.map((sig, idx) => (
+                    <span
+                      key={`${sig.signalType}-${idx}`}
+                      style={{
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        padding: '3px 9px',
+                        borderRadius: '999px',
+                        backgroundColor: 'var(--sx-surface)',
+                        border: '1px solid var(--sx-danger)',
+                        color: 'var(--sx-danger)',
+                      }}
+                    >
+                      {sig.signalType.replace(/_/g, ' ')} · {sig.riskLevel}
+                    </span>
+                  ))}
+                </div>
               ) : null}
-              {listing.price.negotiable ? (
-                <span
-                  style={{
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    color: '#475569',
-                  }}
-                >
-                  Negotiable
-                </span>
-              ) : null}
-            </div>
-          )}
+            </aside>
+          ) : null}
 
-          {/* Fair-Price Badge & Comparable Band */}
-          <div
-            data-testid="fair-price-badge"
-            style={{
-              marginTop: '16px',
-              padding: '14px 16px',
-              borderRadius: '12px',
-              backgroundColor: verdictMeta.bg,
-              color: verdictMeta.fg,
-              border: `1px solid ${verdictMeta.border}`,
-            }}
-          >
-            <div style={{ fontWeight: 800, fontSize: '14px' }}>
-              {verdictMeta.title}
-            </div>
-            {listing.fairPriceBand ? (
-              <p style={{ margin: '6px 0 0', fontSize: '13px' }}>
-                {listing.fairPriceBand.explanation}{' '}
-                {listing.fairPriceBand.bandMinInr !== null &&
-                listing.fairPriceBand.bandMaxInr !== null ? (
-                  <strong>
-                    (Local band: ₹
-                    {listing.fairPriceBand.bandMinInr.toLocaleString('en-IN')} –
-                    ₹{listing.fairPriceBand.bandMaxInr.toLocaleString('en-IN')})
-                  </strong>
-                ) : null}
-              </p>
-            ) : null}
-          </div>
+          {/* Photo Gallery Carousel + Fullscreen Lightbox */}
+          <ListingPhotoGallery
+            media={listing.media}
+            thumbnail={listing.thumbnail}
+            title={listing.title}
+            status={listing.status}
+          />
 
-          {/* External Video Card (YouTube / Instagram Reels / Facebook Video) */}
+          {/* External Video Walkthrough Card (YouTube / Instagram Reels / Facebook) */}
           {externalVideo ? (
             <section
               aria-labelledby="listing-video-heading"
-              style={{ marginTop: '20px' }}
+              style={{
+                backgroundColor: 'var(--sx-surface)',
+                border: '1px solid var(--sx-border)',
+                borderRadius: '16px',
+                padding: '18px 20px',
+              }}
             >
               <h2
                 id="listing-video-heading"
-                style={{ margin: '0 0 10px', fontSize: '16px', fontWeight: 700 }}
+                style={{
+                  margin: '0 0 10px',
+                  fontSize: '16px',
+                  fontWeight: 700,
+                  color: 'var(--sx-ink)',
+                }}
               >
                 Video Walkthrough
               </h2>
@@ -692,7 +698,7 @@ export function ListingDetailView({
                   borderRadius: '14px',
                   overflow: 'hidden',
                   textDecoration: 'none',
-                  border: '1px solid #CBD5E1',
+                  border: '1px solid var(--sx-border)',
                   background:
                     externalVideo.platform === 'instagram'
                       ? 'linear-gradient(135deg, #833AB4 0%, #FD1D1D 52%, #F77737 100%)'
@@ -715,7 +721,6 @@ export function ListingDetailView({
                   />
                 ) : null}
 
-                {/* Dark readability scrim */}
                 <div
                   style={{
                     position: 'absolute',
@@ -729,7 +734,13 @@ export function ListingDetailView({
                     padding: '14px',
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                    }}
+                  >
                     <span
                       style={{
                         display: 'inline-flex',
@@ -759,7 +770,6 @@ export function ListingDetailView({
                     </span>
                   </div>
 
-                  {/* Center Play Icon */}
                   <div
                     style={{
                       alignSelf: 'center',
@@ -808,252 +818,575 @@ export function ListingDetailView({
             </section>
           ) : null}
 
-          {/* Key Specifications */}
-          {listing.cardSpecs.length > 0 ? (
+          {/* Main Details Card: Title, Pills, Highlights, Mode Extras, Description, Full Specs */}
+          <section
+            aria-labelledby="listing-detail-title"
+            style={{
+              backgroundColor: 'var(--sx-surface)',
+              border: '1px solid var(--sx-border)',
+              borderRadius: '16px',
+              padding: '22px 24px',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '8px',
+                marginBottom: '12px',
+              }}
+            >
+              <span
+                style={{
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  padding: '4px 10px',
+                  borderRadius: '999px',
+                  backgroundColor: 'var(--sx-brand-soft)',
+                  color: modeTheme.accent,
+                  border: `1px solid ${modeTheme.border}`,
+                }}
+              >
+                {listing.publicCode} · {listing.categoryKey}
+              </span>
+
+              {listing.isInspected ? (
+                <span
+                  data-testid="inspected-badge"
+                  style={{
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    padding: '4px 11px',
+                    borderRadius: '999px',
+                    backgroundColor: 'rgba(5, 150, 105, 0.14)',
+                    color: 'var(--sx-success)',
+                    border: '1px solid rgba(5, 150, 105, 0.4)',
+                  }}
+                >
+                  ✓ Inspected · {catalog['chrome.inspectedBadge']}
+                </span>
+              ) : null}
+
+              {listing.condition ? (
+                <span
+                  style={{
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    padding: '4px 10px',
+                    borderRadius: '999px',
+                    backgroundColor: 'var(--sx-surface-elevated)',
+                    color: 'var(--sx-ink-secondary)',
+                  }}
+                >
+                  Condition: {listing.condition.replace(/_/g, ' ')}
+                </span>
+              ) : null}
+
+              {listing.openToExchange ? (
+                <span
+                  data-testid="open-to-exchange-badge"
+                  style={{
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    padding: '4px 10px',
+                    borderRadius: '999px',
+                    backgroundColor: 'rgba(116, 89, 217, 0.14)',
+                    color: 'var(--sx-brand)',
+                    border: '1px solid var(--sx-brand-border)',
+                  }}
+                >
+                  🔄 Open to Exchange
+                </span>
+              ) : null}
+            </div>
+
+            <h1
+              id="listing-detail-title"
+              style={{
+                margin: 0,
+                fontSize: '25px',
+                fontWeight: 800,
+                color: 'var(--sx-ink)',
+                lineHeight: 1.3,
+              }}
+            >
+              {listing.title}
+            </h1>
+
+            <div
+              style={{
+                marginTop: '8px',
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '12px',
+                fontSize: '13px',
+                color: 'var(--sx-ink-muted)',
+              }}
+            >
+              <span>
+                📍 {listing.localityName}, {listing.district}, {listing.state}
+              </span>
+              {relativePosted ? <span>🕒 {relativePosted}</span> : null}
+            </div>
+
+            {/* Key Highlights / Card Specs */}
+            {listing.cardSpecs.length > 0 ? (
+              <section
+                aria-labelledby="listing-specs-heading"
+                style={{ marginTop: '20px' }}
+              >
+                <h2
+                  id="listing-specs-heading"
+                  style={{
+                    margin: '0 0 10px',
+                    fontSize: '16px',
+                    fontWeight: 700,
+                    color: 'var(--sx-ink)',
+                  }}
+                >
+                  Highlights &amp; Verified Attributes
+                </h2>
+                <dl
+                  style={{
+                    margin: 0,
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+                    gap: '10px',
+                  }}
+                >
+                  {listing.cardSpecs.map((spec) => (
+                    <div
+                      key={spec.key}
+                      style={{
+                        padding: '10px 12px',
+                        borderRadius: '10px',
+                        backgroundColor: 'var(--sx-surface-subtle)',
+                        border: '1px solid var(--sx-border-subtle)',
+                      }}
+                    >
+                      <dt
+                        style={{
+                          fontSize: '12px',
+                          color: 'var(--sx-ink-muted)',
+                          fontWeight: 600,
+                        }}
+                      >
+                        {spec.label}
+                      </dt>
+                      <dd
+                        style={{
+                          margin: '4px 0 0',
+                          fontSize: '14px',
+                          fontWeight: 700,
+                          color: 'var(--sx-ink)',
+                        }}
+                      >
+                        {spec.valueText}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ) : null}
+
+            {/* Interactive Mode-Specific Extras Block (Area Converter / EMI Calc / Callouts) */}
+            <ListingModeExtrasBlock
+              modeKey={listing.modeKey}
+              priceInr={listing.price.amountInr}
+              attributes={listing.attributes}
+            />
+
+            {/* Description */}
             <section
-              aria-labelledby="listing-specs-heading"
+              aria-labelledby="listing-description-heading"
               style={{ marginTop: '20px' }}
             >
               <h2
-                id="listing-specs-heading"
-                style={{ margin: '0 0 10px', fontSize: '16px', fontWeight: 700 }}
+                id="listing-description-heading"
+                style={{
+                  margin: '0 0 8px',
+                  fontSize: '16px',
+                  fontWeight: 700,
+                  color: 'var(--sx-ink)',
+                }}
               >
-                Highlights &amp; Verified Attributes
+                Description
               </h2>
-              <dl
+              <p
                 style={{
                   margin: 0,
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+                  fontSize: '15px',
+                  color: 'var(--sx-ink-secondary)',
+                  lineHeight: 1.65,
+                  whiteSpace: 'pre-line',
+                }}
+              >
+                {listing.description ??
+                  `${listing.title} available in ${listing.localityName}, ${listing.district}.`}
+              </p>
+            </section>
+
+            {/* Full Category Specifications */}
+            {attributeEntries.length > 0 ? (
+              <section
+                aria-labelledby="listing-schema-attributes-heading"
+                style={{ marginTop: '20px' }}
+              >
+                <h2
+                  id="listing-schema-attributes-heading"
+                  style={{
+                    margin: '0 0 10px',
+                    fontSize: '15px',
+                    fontWeight: 700,
+                    color: 'var(--sx-ink)',
+                  }}
+                >
+                  Full Category Specifications
+                </h2>
+                <dl
+                  style={{
+                    margin: 0,
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+                    gap: '8px',
+                  }}
+                >
+                  {attributeEntries.map(([attrKey, attrVal]) => (
+                    <div
+                      key={attrKey}
+                      style={{
+                        padding: '8px 10px',
+                        borderRadius: '8px',
+                        backgroundColor: 'var(--sx-surface-subtle)',
+                        border: '1px solid var(--sx-border-subtle)',
+                      }}
+                    >
+                      <dt
+                        style={{
+                          fontSize: '11.5px',
+                          color: 'var(--sx-ink-muted)',
+                          fontWeight: 600,
+                          textTransform: 'capitalize',
+                        }}
+                      >
+                        {attrKey.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ')}
+                      </dt>
+                      <dd
+                        style={{
+                          margin: '2px 0 0',
+                          fontSize: '13.5px',
+                          fontWeight: 700,
+                          color: 'var(--sx-ink)',
+                        }}
+                      >
+                        {Array.isArray(attrVal)
+                          ? attrVal.join(', ')
+                          : typeof attrVal === 'boolean'
+                            ? attrVal
+                              ? 'Yes'
+                              : 'No'
+                            : String(attrVal)}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ) : null}
+          </section>
+
+          {/* Secondary Interactive Sections: IQR Gauge, Price History, SafeMeetSpots, Partner Quotes, Q&A, Similar */}
+          <ListingInteractiveActions
+            listingId={listing.id}
+            publicCode={listing.publicCode}
+            modeKey={listing.modeKey}
+            title={listing.title}
+            askingPriceInr={listing.price.amountInr}
+            localityName={listing.localityName}
+            district={listing.district}
+            state={listing.state}
+            sellerId={listing.seller.id}
+            sellerDisplayName={listing.seller.displayName}
+            initialFairPriceBand={listing.fairPriceBand ?? null}
+            status={listing.status}
+            publicPoint={listing.publicPoint}
+            section="secondary"
+          />
+        </div>
+
+        {/* ================= RIGHT STICKY COLUMN (35%) ================= */}
+        <div className="sx-detail-sticky-col">
+          {/* Hero Price + Fair-Price Badge Card */}
+          <section
+            aria-label="Listing Price and Verdict"
+            style={{
+              backgroundColor: 'var(--sx-surface)',
+              border: '1px solid var(--sx-border)',
+              borderRadius: '16px',
+              padding: '20px',
+            }}
+          >
+            {listing.categoryKey === 'real_estate.land' &&
+            listing.price.pricePerUnit ? (
+              <div
+                data-testid="detail-land-unit-price"
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
                   gap: '10px',
                 }}
               >
-                {listing.cardSpecs.map((spec) => (
-                  <div
-                    key={spec.key}
+                <span
+                  style={{
+                    fontSize: '28px',
+                    fontWeight: 800,
+                    color: 'var(--sx-success)',
+                  }}
+                >
+                  {listing.price.pricePerUnit.formatted}
+                </span>
+                <span
+                  style={{
+                    fontSize: '14.5px',
+                    fontWeight: 800,
+                    color: 'var(--sx-ink)',
+                    padding: '4px 11px',
+                    borderRadius: '999px',
+                    backgroundColor: 'rgba(5, 150, 105, 0.14)',
+                    border: '1px solid rgba(5, 150, 105, 0.4)',
+                  }}
+                >
+                  Total: {listing.price.formatted}
+                </span>
+                {listing.price.negotiable ? (
+                  <span
                     style={{
-                      padding: '10px 12px',
-                      borderRadius: '10px',
-                      backgroundColor: '#F8FAFC',
-                      border: '1px solid #E2E8F0',
+                      fontSize: '12.5px',
+                      fontWeight: 700,
+                      color: 'var(--sx-ink-muted)',
                     }}
                   >
-                    <dt
-                      style={{
-                        fontSize: '12px',
-                        color: '#475569',
-                        fontWeight: 600,
-                      }}
-                    >
-                      {spec.label}
-                    </dt>
-                    <dd
-                      style={{
-                        margin: '4px 0 0',
-                        fontSize: '14px',
-                        fontWeight: 700,
-                        color: '#0F172A',
-                      }}
-                    >
-                      {spec.valueText}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          ) : null}
-
-          <section
-            aria-labelledby="listing-description-heading"
-            style={{ marginTop: '20px' }}
-          >
-            <h2
-              id="listing-description-heading"
-              style={{ margin: '0 0 8px', fontSize: '16px', fontWeight: 700 }}
-            >
-              Description
-            </h2>
-            <p
-              style={{
-                margin: 0,
-                fontSize: '15px',
-                color: '#1E293B',
-                lineHeight: 1.6,
-              }}
-            >
-              {listing.description ??
-                `${listing.title} available in ${listing.localityName}, ${listing.district}.`}
-            </p>
-          </section>
-
-          {attributeEntries.length > 0 ? (
-            <section
-              aria-labelledby="listing-schema-attributes-heading"
-              style={{ marginTop: '20px' }}
-            >
-              <h2
-                id="listing-schema-attributes-heading"
-                style={{ margin: '0 0 10px', fontSize: '15px', fontWeight: 700 }}
-              >
-                Full Category Specifications
-              </h2>
-              <dl
-                style={{
-                  margin: 0,
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-                  gap: '8px',
-                }}
-              >
-                {attributeEntries.map(([attrKey, attrVal]) => (
-                  <div
-                    key={attrKey}
-                    style={{
-                      padding: '8px 10px',
-                      borderRadius: '8px',
-                      backgroundColor: '#F8FAFC',
-                      border: '1px solid #E2E8F0',
-                    }}
-                  >
-                    <dt
-                      style={{
-                        fontSize: '11.5px',
-                        color: '#64748B',
-                        fontWeight: 600,
-                        textTransform: 'capitalize',
-                      }}
-                    >
-                      {attrKey.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ')}
-                    </dt>
-                    <dd
-                      style={{
-                        margin: '2px 0 0',
-                        fontSize: '13.5px',
-                        fontWeight: 700,
-                        color: '#0F172A',
-                      }}
-                    >
-                      {Array.isArray(attrVal)
-                        ? attrVal.join(', ')
-                        : typeof attrVal === 'boolean'
-                          ? attrVal
-                            ? 'Yes'
-                            : 'No'
-                          : String(attrVal)}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          ) : null}
-
-          <div style={{ marginTop: '24px' }}>
-            <ListingInteractiveActions
-              listingId={listing.id}
-              publicCode={listing.publicCode}
-              modeKey={listing.modeKey}
-              title={listing.title}
-              askingPriceInr={listing.price.amountInr}
-              localityName={listing.localityName}
-              district={listing.district}
-              state={listing.state}
-              sellerId={listing.seller.id}
-              sellerDisplayName={listing.seller.displayName}
-              initialFairPriceBand={listing.fairPriceBand ?? null}
-            />
-          </div>
-        </section>
-
-        {/* Right Column: Universal Link CTA, Fuzzed Map Summary, Seller & Safety */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-          <section
-            aria-labelledby="app-deeplink-cta-heading"
-            style={{
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #CBD5E1',
-              borderRadius: '16px',
-              padding: '22px',
-            }}
-          >
-            <h2
-              id="app-deeplink-cta-heading"
-              style={{ margin: '0 0 8px', fontSize: '18px', fontWeight: 800 }}
-            >
-              Chat, Make an Offer &amp; Schedule a SafeMeetSpot Visit
-            </h2>
-            <p
-              style={{
-                margin: '0 0 16px',
-                fontSize: '13px',
-                color: '#334155',
-              }}
-            >
-              Seller phone numbers and private chat stay end-to-end protected
-              inside Sell-Ox. Launch this exact listing via universal link:
-            </p>
-
-            <a
-              href={canonicalUrl}
-              data-native-deeplink={nativeAppDeepLink}
-              style={{
-                display: 'block',
-                textAlign: 'center',
-                padding: '13px 18px',
-                borderRadius: '10px',
-                backgroundColor: '#7459D9',
-                color: '#FFFFFF',
-                textDecoration: 'none',
-                fontWeight: 800,
-                fontSize: '15px',
-              }}
-            >
-              Open in Sell-Ox App
-            </a>
-
-            <div
-              style={{
-                marginTop: '10px',
-                fontSize: '12px',
-                color: '#475569',
-                wordBreak: 'break-all',
-              }}
-            >
-              Universal Link: <code>{canonicalUrl}</code>
-            </div>
-
-            {maxTokenHoldInr > 0 ? (
+                    Negotiable
+                  </span>
+                ) : null}
+              </div>
+            ) : (
               <div
                 style={{
-                  marginTop: '14px',
-                  padding: '12px',
-                  borderRadius: '10px',
-                  backgroundColor: '#F8FAFC',
-                  border: '1px solid #CBD5E1',
-                  fontSize: '12px',
-                  color: '#1E293B',
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  gap: '10px',
                 }}
               >
-                <strong>{catalog['chrome.reserveWithToken']}:</strong> Up to ₹
-                {maxTokenHoldInr.toLocaleString('en-IN')} (capped at 5% / max
-                ₹25,000, released only after 6-digit handover PIN verification).
+                <span
+                  style={{
+                    fontSize: '28px',
+                    fontWeight: 800,
+                    color: 'var(--sx-ink)',
+                  }}
+                >
+                  {listing.price.formatted}
+                </span>
+                {listing.price.pricePerUnit ? (
+                  <span
+                    data-testid="detail-secondary-unit-price"
+                    style={{
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      color: 'var(--sx-ink)',
+                      padding: '4px 10px',
+                      borderRadius: '999px',
+                      backgroundColor: 'var(--sx-surface-elevated)',
+                      border: '1px solid var(--sx-border)',
+                    }}
+                  >
+                    {listing.price.pricePerUnit.formatted}
+                  </span>
+                ) : null}
+                {listing.price.negotiable ? (
+                  <span
+                    style={{
+                      fontSize: '12.5px',
+                      fontWeight: 600,
+                      color: 'var(--sx-ink-muted)',
+                    }}
+                  >
+                    Negotiable
+                  </span>
+                ) : null}
+              </div>
+            )}
+
+            {/* Unified Fair-Price Badge */}
+            <div
+              data-testid="fair-price-badge"
+              style={{
+                marginTop: '14px',
+                padding: '12px 14px',
+                borderRadius: '12px',
+                backgroundColor: verdictMeta.bg,
+                color: verdictMeta.fg,
+                border: `1px solid ${verdictMeta.border}`,
+              }}
+            >
+              <div style={{ fontWeight: 800, fontSize: '13.5px' }}>
+                {verdictMeta.title}
+              </div>
+              {listing.fairPriceBand ? (
+                <p
+                  style={{
+                    margin: '5px 0 0',
+                    fontSize: '12.5px',
+                    color: 'var(--sx-ink-secondary)',
+                  }}
+                >
+                  {listing.fairPriceBand.explanation}{' '}
+                  {listing.fairPriceBand.bandMinInr !== null &&
+                  listing.fairPriceBand.bandMaxInr !== null ? (
+                    <strong>
+                      (Local band: ₹
+                      {listing.fairPriceBand.bandMinInr.toLocaleString('en-IN')}{' '}
+                      – ₹
+                      {listing.fairPriceBand.bandMaxInr.toLocaleString('en-IN')})
+                    </strong>
+                  ) : null}
+                </p>
+              ) : null}
+            </div>
+          </section>
+
+          {/* Primary Interactive Actions (Chat/Offer, Save, Share, Compare, Ask AI, Report Ad) */}
+          <ListingInteractiveActions
+            listingId={listing.id}
+            publicCode={listing.publicCode}
+            modeKey={listing.modeKey}
+            title={listing.title}
+            askingPriceInr={listing.price.amountInr}
+            localityName={listing.localityName}
+            district={listing.district}
+            state={listing.state}
+            sellerId={listing.seller.id}
+            sellerDisplayName={listing.seller.displayName}
+            initialFairPriceBand={listing.fairPriceBand ?? null}
+            status={listing.status}
+            publicPoint={listing.publicPoint}
+            section="primary"
+          />
+
+          {/* Seller Trust Card (Zero PII) */}
+          <section
+            aria-labelledby="seller-trust-heading"
+            style={{
+              backgroundColor: 'var(--sx-surface)',
+              border: '1px solid var(--sx-border)',
+              borderRadius: '16px',
+              padding: '18px 20px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '10px',
+            }}
+          >
+            <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+              <SellerAvatar
+                avatarUrl={listing.seller.avatarUrl}
+                displayName={listing.seller.displayName}
+                size={48}
+              />
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '6px',
+                  }}
+                >
+                  <h2
+                    id="seller-trust-heading"
+                    style={{
+                      margin: 0,
+                      fontSize: '16px',
+                      fontWeight: 800,
+                      color: 'var(--sx-ink)',
+                    }}
+                  >
+                    <Link
+                      href={`/seller/${encodeURIComponent(listing.seller.id)}`}
+                      style={{ color: 'var(--sx-ink)', textDecoration: 'none' }}
+                    >
+                      {listing.seller.displayName}
+                    </Link>
+                  </h2>
+                  {listing.seller.isProSeller ? (
+                    <span
+                      style={{
+                        fontSize: '11px',
+                        fontWeight: 800,
+                        padding: '2px 8px',
+                        borderRadius: '999px',
+                        backgroundColor: 'var(--sx-brand-soft)',
+                        color: 'var(--sx-brand)',
+                        border: '1px solid var(--sx-brand-border)',
+                      }}
+                    >
+                      PRO Seller
+                    </span>
+                  ) : null}
+                </div>
+                <div
+                  style={{
+                    marginTop: '3px',
+                    fontSize: '12.5px',
+                    color: 'var(--sx-ink-muted)',
+                  }}
+                >
+                  {listing.seller.ratingAvg !== null
+                    ? `★ ${listing.seller.ratingAvg.toFixed(1)} (${listing.seller.ratingCount} reviews)`
+                    : 'New community member'}{' '}
+                  · Member since{' '}
+                  {new Date(listing.seller.memberSince).toLocaleDateString(
+                    'en-IN',
+                    { month: 'short', year: 'numeric' },
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {listing.seller.verifications.length > 0 ? (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                {listing.seller.verifications.map((v) => (
+                  <span
+                    key={v}
+                    style={{
+                      fontSize: '11.5px',
+                      fontWeight: 700,
+                      padding: '3px 9px',
+                      borderRadius: '999px',
+                      backgroundColor: 'rgba(5, 150, 105, 0.12)',
+                      color: 'var(--sx-success)',
+                      border: '1px solid rgba(5, 150, 105, 0.4)',
+                    }}
+                  >
+                    ✓ {formatVerificationBadge(v)}
+                  </span>
+                ))}
               </div>
             ) : null}
 
-            <div
+            <Link
+              href={`/seller/${encodeURIComponent(listing.seller.id)}`}
               style={{
-                marginTop: '10px',
-                padding: '12px',
-                borderRadius: '10px',
-                backgroundColor: '#F8FAFC',
-                border: '1px solid #CBD5E1',
-                fontSize: '12px',
-                color: '#1E293B',
+                display: 'inline-block',
+                fontSize: '13px',
+                fontWeight: 700,
+                color: 'var(--sx-brand)',
+                textDecoration: 'underline',
               }}
             >
-              <strong>{catalog['chrome.getPartnerQuote']}:</strong> Verified
-              Movers, 140-point Vehicle Inspection &amp; Legal Title checks
-              available in {listing.district}.
-            </div>
+              View Seller Profile, Active Listings &amp; Verified Reviews →
+            </Link>
           </section>
 
           {/* Interactive OSM Map + Plot Boundary / Privacy Circle Preview */}
@@ -1061,8 +1394,8 @@ export function ListingDetailView({
             aria-labelledby="fuzzed-neighbourhood-heading"
             data-testid="listing-osm-map-card"
             style={{
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #CBD5E1',
+              backgroundColor: 'var(--sx-surface)',
+              border: '1px solid var(--sx-border)',
               borderRadius: '16px',
               overflow: 'hidden',
             }}
@@ -1079,7 +1412,12 @@ export function ListingDetailView({
               >
                 <h2
                   id="fuzzed-neighbourhood-heading"
-                  style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: '#0F172A' }}
+                  style={{
+                    margin: 0,
+                    fontSize: '15.5px',
+                    fontWeight: 800,
+                    color: 'var(--sx-ink)',
+                  }}
                 >
                   {osmMap.polygonPoints
                     ? 'Exact Plot Boundary Map'
@@ -1093,23 +1431,11 @@ export function ListingDetailView({
                     fontWeight: 700,
                     padding: '3px 9px',
                     borderRadius: '999px',
-                    backgroundColor: osmMap.polygonPoints
-                      ? '#ECFDF5'
-                      : listing.locationPrecision === 'EXACT'
-                        ? '#EFF6FF'
-                        : '#F3EFFF',
+                    backgroundColor: 'var(--sx-brand-soft)',
                     color: osmMap.polygonPoints
-                      ? '#047857'
-                      : listing.locationPrecision === 'EXACT'
-                        ? '#1D4ED8'
-                        : '#5B3FC0',
-                    border: `1px solid ${
-                      osmMap.polygonPoints
-                        ? '#6EE7B7'
-                        : listing.locationPrecision === 'EXACT'
-                          ? '#93C5FD'
-                          : '#C4B5FD'
-                    }`,
+                      ? 'var(--sx-success)'
+                      : 'var(--sx-brand)',
+                    border: '1px solid var(--sx-brand-border)',
                   }}
                 >
                   {osmMap.polygonPoints
@@ -1122,16 +1448,21 @@ export function ListingDetailView({
               <p
                 style={{
                   margin: '6px 0 0',
-                  fontSize: '13.5px',
+                  fontSize: '13px',
                   fontWeight: 700,
-                  color: '#334155',
+                  color: 'var(--sx-ink-secondary)',
                 }}
               >
                 {listing.localityName}, {listing.district}, {listing.state}
               </p>
             </div>
 
-            <div style={{ position: 'relative', backgroundColor: '#E2E8F0' }}>
+            <div
+              style={{
+                position: 'relative',
+                backgroundColor: 'var(--sx-surface-elevated)',
+              }}
+            >
               <svg
                 role="img"
                 aria-label={
@@ -1200,7 +1531,6 @@ export function ListingDetailView({
                   />
                 )}
 
-                {/* Center / Pin Marker */}
                 <circle
                   cx={osmMap.pinCanvas.x}
                   cy={osmMap.pinCanvas.y}
@@ -1218,8 +1548,8 @@ export function ListingDetailView({
                   bottom: '8px',
                   padding: '2px 7px',
                   borderRadius: '6px',
-                  backgroundColor: 'rgba(255, 255, 255, 0.88)',
-                  color: '#334155',
+                  backgroundColor: 'rgba(15, 23, 42, 0.78)',
+                  color: '#FFFFFF',
                   fontSize: '10.5px',
                   fontWeight: 600,
                 }}
@@ -1240,7 +1570,7 @@ export function ListingDetailView({
                 style={{
                   margin: 0,
                   fontSize: '12.5px',
-                  color: '#475569',
+                  color: 'var(--sx-ink-muted)',
                 }}
               >
                 Location Precision: <strong>{listing.locationPrecision}</strong>
@@ -1258,7 +1588,7 @@ export function ListingDetailView({
                 style={{
                   fontSize: '12.5px',
                   fontWeight: 700,
-                  color: '#5B3FC0',
+                  color: 'var(--sx-brand)',
                   textDecoration: 'underline',
                   alignSelf: 'flex-start',
                 }}
@@ -1268,14 +1598,17 @@ export function ListingDetailView({
             </div>
           </section>
 
-          {/* Seller Profile Summary (Zero PII) */}
+          {/* Compact Secondary "Open in Sell-Ox App" Card (Demoted Below Primary Actions) */}
           <section
-            aria-labelledby="seller-trust-heading"
+            aria-labelledby="app-deeplink-cta-heading"
             style={{
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #CBD5E1',
-              borderRadius: '16px',
-              padding: '20px',
+              backgroundColor: 'var(--sx-surface)',
+              border: '1px solid var(--sx-border)',
+              borderRadius: '14px',
+              padding: '16px 18px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '10px',
             }}
           >
             <div
@@ -1283,94 +1616,77 @@ export function ListingDetailView({
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                gap: '8px',
-                marginBottom: '8px',
+                gap: '10px',
+                flexWrap: 'wrap',
               }}
             >
               <h2
-                id="seller-trust-heading"
-                style={{ margin: 0, fontSize: '16px', fontWeight: 700 }}
+                id="app-deeplink-cta-heading"
+                style={{
+                  margin: 0,
+                  fontSize: '14px',
+                  fontWeight: 800,
+                  color: 'var(--sx-ink)',
+                }}
               >
-                <Link
-                  href={`/seller/${encodeURIComponent(listing.seller.id)}`}
-                  style={{ color: '#0F172A', textDecoration: 'none' }}
-                >
-                  {listing.seller.displayName}
-                </Link>
+                Continue on Mobile App
               </h2>
-              {listing.seller.isProSeller ? (
-                <span
-                  style={{
-                    fontSize: '11px',
-                    fontWeight: 800,
-                    padding: '2px 8px',
-                    borderRadius: '999px',
-                    backgroundColor: '#EEF2FF',
-                    color: '#4338CA',
-                    border: '1px solid #A5B4FC',
-                  }}
-                >
-                  PRO Seller
-                </span>
-              ) : null}
+              <a
+                href={canonicalUrl}
+                data-native-deeplink={nativeAppDeepLink}
+                style={{
+                  display: 'inline-block',
+                  padding: '7px 13px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--sx-brand)',
+                  backgroundColor: 'var(--sx-brand-soft)',
+                  color: 'var(--sx-brand)',
+                  textDecoration: 'none',
+                  fontWeight: 800,
+                  fontSize: '12.5px',
+                }}
+              >
+                Open in Sell-Ox App
+              </a>
             </div>
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: '6px',
-                marginBottom: '8px',
-              }}
-            >
-              {listing.seller.verifications.map((v) => (
-                <span
-                  key={v}
-                  style={{
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    padding: '3px 8px',
-                    borderRadius: '999px',
-                    backgroundColor: '#ECFDF5',
-                    color: '#065F46',
-                    border: '1px solid #6EE7B7',
-                  }}
-                >
-                  ✓ {v}
-                </span>
-              ))}
-            </div>
-            <div style={{ fontSize: '13px', color: '#334155', marginBottom: '10px' }}>
-              {listing.seller.ratingAvg !== null
-                ? `★ ${listing.seller.ratingAvg.toFixed(1)} (${listing.seller.ratingCount} reviews)`
-                : 'New community member'}
-            </div>
-            <Link
-              href={`/seller/${encodeURIComponent(listing.seller.id)}`}
-              style={{
-                display: 'inline-block',
-                fontSize: '13px',
-                fontWeight: 700,
-                color: '#5B3FC0',
-                textDecoration: 'underline',
-              }}
-            >
-              View Seller Profile, Active Listings &amp; Verified Reviews →
-            </Link>
+
+            {maxTokenHoldInr > 0 ? (
+              <div
+                style={{
+                  padding: '9px 11px',
+                  borderRadius: '9px',
+                  backgroundColor: 'var(--sx-surface-subtle)',
+                  border: '1px solid var(--sx-border-subtle)',
+                  fontSize: '12px',
+                  color: 'var(--sx-ink-secondary)',
+                }}
+              >
+                <strong>{catalog['chrome.reserveWithToken']}:</strong> Up to ₹
+                {maxTokenHoldInr.toLocaleString('en-IN')} (capped at 5% / max
+                ₹25,000, released only after 6-digit handover PIN).
+              </div>
+            ) : null}
           </section>
 
           {/* Localized Safety Checklist */}
           <aside
             aria-label="Buyer Safety Checklist"
             style={{
-              backgroundColor: '#FFFBEB',
-              border: '1px solid #F59E0B',
+              backgroundColor: 'rgba(217, 119, 6, 0.1)',
+              border: '1px solid rgba(217, 119, 6, 0.45)',
               borderRadius: '14px',
-              padding: '16px 18px',
-              color: '#78350F',
-              fontSize: '13px',
+              padding: '14px 16px',
+              color: 'var(--sx-ink)',
+              fontSize: '12.5px',
             }}
           >
-            <strong style={{ display: 'block', marginBottom: '6px' }}>
+            <strong
+              style={{
+                display: 'block',
+                marginBottom: '6px',
+                color: 'var(--sx-warning)',
+              }}
+            >
               Safe Handover Checklist
             </strong>
             <ul style={{ margin: 0, paddingLeft: '18px' }}>

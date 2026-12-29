@@ -19,7 +19,11 @@ import {
 import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { ApiHttpError } from '../../plugins/error-handler.js';
-import { formatInrDisplay, mapDomainErrorToApiError } from '../listings/service.js';
+import {
+  formatInrDisplay,
+  mapDomainErrorToApiError,
+  mapMediaItemToDto,
+} from '../listings/service.js';
 import { formatShortPriceInr } from '../map/service.js';
 
 function toUtcDayStart(date: Date): Date {
@@ -207,6 +211,32 @@ const watchlistRoutes: FastifyPluginAsync<WatchlistRoutesOptions> = async (
                   ratingAvg: true,
                 },
               },
+              media: {
+                where: { status: 'READY' },
+                orderBy: { sortOrder: 'asc' },
+                take: 1,
+                select: {
+                  id: true,
+                  type: true,
+                  status: true,
+                  sortOrder: true,
+                  urlThumb: true,
+                  urlCard: true,
+                  urlFull: true,
+                  width: true,
+                  height: true,
+                  durationS: true,
+                  blurhash: true,
+                  takenInApp: true,
+                },
+              },
+              _count: {
+                select: {
+                  media: {
+                    where: { status: 'READY' },
+                  },
+                },
+              },
             },
           },
         },
@@ -256,8 +286,8 @@ const watchlistRoutes: FastifyPluginAsync<WatchlistRoutesOptions> = async (
           fairPriceVerdict: l.priceVerdict,
           condition: l.condition,
           openToExchange: l.openToExchange,
-          thumbnail: null,
-          mediaCount: 0,
+          thumbnail: l.media?.[0] ? mapMediaItemToDto(l.media[0]) : null,
+          mediaCount: l._count?.media ?? l.media?.length ?? 0,
           cardSpecs: buildListingCardSpecs({
             categoryKey: l.categoryKey,
             modeKey: l.modeKey,
