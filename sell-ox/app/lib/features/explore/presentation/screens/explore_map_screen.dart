@@ -70,6 +70,8 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
   String? _spiderClusterId;
   final Map<String, GeoPolygon> _spiderBoundaryCache = <String, GeoPolygon>{};
   final Set<String> _spiderBoundaryInFlight = <String>{};
+  LatLng? _preZoomCenter;
+  double? _preZoomLevel;
 
   @override
   void initState() {
@@ -131,6 +133,102 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
     } on Object {
       // Map camera may not be attached yet in headless widget tests.
     }
+  }
+
+  void _zoomToSelectedListing(ExploreMapState mapState, LatLng fallbackCenter) {
+    final selectedId = mapState.selectedListingId;
+    if (selectedId == null) return;
+
+    MapPinDto? matchedPin;
+    for (final p in mapState.pins) {
+      if (p.listingId == selectedId) {
+        matchedPin = p;
+        break;
+      }
+    }
+    ListingCardDto? matchedCard;
+    for (final l in mapState.listings) {
+      if (l.id == selectedId) {
+        matchedCard = l;
+        break;
+      }
+    }
+    if (matchedPin == null && matchedCard == null) return;
+
+    var target = matchedPin != null
+        ? LatLng(matchedPin.publicLocation.lat, matchedPin.publicLocation.lng)
+        : LatLng(matchedCard!.publicPoint.lat, matchedCard.publicPoint.lng);
+
+    final boundary = matchedPin?.boundary ?? _spiderBoundaryCache[selectedId];
+    if (boundary != null && boundary.coordinates.isNotEmpty) {
+      final ring = boundary.coordinates.first;
+      if (ring.length >= 3) {
+        final count = ring.length > 1 &&
+                ring.first[0] == ring.last[0] &&
+                ring.first[1] == ring.last[1]
+            ? ring.length - 1
+            : ring.length;
+        if (count > 0) {
+          var sumLng = 0.0;
+          var sumLat = 0.0;
+          for (var i = 0; i < count; i++) {
+            sumLng += ring[i][0];
+            sumLat += ring[i][1];
+          }
+          target = LatLng(sumLat / count, sumLng / count);
+        }
+      }
+    }
+
+    LatLng prevCenter = fallbackCenter;
+    double prevZoom = mapState.zoom.toDouble();
+    try {
+      prevCenter = _mapController.camera.center;
+      prevZoom = _mapController.camera.zoom;
+    } on Object {
+      // Camera may not be attached in headless widget tests.
+    }
+
+    final isRealEstate =
+        (matchedPin?.modeKey ?? matchedCard?.modeKey) == ModeKey.realEstate ||
+        (matchedPin?.hasBoundary ?? false) ||
+        boundary != null;
+    final targetZoom = (isRealEstate ? (prevZoom < 17.0 ? 17.0 : prevZoom) : (prevZoom < 16.0 ? 16.0 : prevZoom)).clamp(4.0, 18.0);
+
+    setState(() {
+      _preZoomCenter ??= prevCenter;
+      _preZoomLevel ??= prevZoom;
+      _isEmptyBannerDismissed = false;
+      _isZoomInPromptDismissed = false;
+    });
+    _clearSpiderfy();
+    _moveMapSafely(target, targetZoom);
+    final bounds = _currentBoundsOrFallback(target);
+    unawaited(
+      ref.read(exploreMapControllerProvider.notifier).fetchViewport(
+            bounds: bounds,
+            zoom: targetZoom.round(),
+          ),
+    );
+  }
+
+  void _zoomBackToPreviousView() {
+    final prevCenter = _preZoomCenter;
+    final prevZoom = _preZoomLevel;
+    if (prevCenter == null || prevZoom == null) return;
+    setState(() {
+      _preZoomCenter = null;
+      _preZoomLevel = null;
+    });
+    _clearSpiderfy();
+    _moveMapSafely(prevCenter, prevZoom);
+    final bounds = _currentBoundsOrFallback(prevCenter);
+    unawaited(
+      ref.read(exploreMapControllerProvider.notifier).fetchViewport(
+            bounds: bounds,
+            zoom: prevZoom.round(),
+          ),
+    );
   }
 
   void _zoomInForDenseArea(LatLng fallbackCenter, int fallbackZoom) {
@@ -1883,6 +1981,93 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
               ],
             ),
           ),
+
+          // "Zoom to Plot / Zoom to Ad" & "Zoom Back" pills when a listing is selected or zoomed
+          if (mapState.selectedListingId != null || _preZoomCenter != null)
+            Positioned(
+              left: SellOxSpacing.md,
+              bottom: mapState.listings.isNotEmpty ? 168 : 24,
+              child: Builder(
+                builder: (context) {
+                  final selId = mapState.selectedListingId;
+                  var isPlotTarget = false;
+                  if (selId != null) {
+                    for (final p in mapState.pins) {
+                      if (p.listingId == selId) {
+                        isPlotTarget =
+                            p.modeKey == ModeKey.realEstate || p.hasBoundary;
+                        break;
+                      }
+                    }
+                    if (!isPlotTarget) {
+                      for (final l in mapState.listings) {
+                        if (l.id == selId) {
+                          isPlotTarget = l.modeKey == ModeKey.realEstate;
+                          break;
+                        }
+                      }
+                    }
+                  }
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      if (selId != null)
+                        FilledButton.tonalIcon(
+                          key: const ValueKey<String>('explore_zoom_to_ad_pill'),
+                          onPressed: () =>
+                              _zoomToSelectedListing(mapState, filter.center),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 40),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            backgroundColor: ext.surfaceElevated,
+                            foregroundColor: ext.ctaBg,
+                            side: BorderSide(color: ext.ctaBg.withValues(alpha: 0.4)),
+                          ),
+                          icon: Icon(
+                            isPlotTarget
+                                ? Icons.crop_free_rounded
+                                : Icons.zoom_in_rounded,
+                            size: 18,
+                          ),
+                          label: Text(
+                            isPlotTarget
+                                ? (isMl ? 'പ്ലോട്ട് സൂം' : 'Zoom to Plot')
+                                : (isMl ? 'സൂം ചെയ്യുക' : 'Zoom to Ad'),
+                            textHeightBehavior:
+                                SellOxTypography.safeTextHeightBehavior,
+                          ),
+                        ),
+                      if (selId != null && _preZoomCenter != null)
+                        const SizedBox(width: 8),
+                      if (_preZoomCenter != null)
+                        FilledButton.tonalIcon(
+                          key: const ValueKey<String>('explore_zoom_back_pill'),
+                          onPressed: _zoomBackToPreviousView,
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 40),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            backgroundColor: ext.surfaceElevated,
+                            foregroundColor: ext.inkPrimary,
+                            side: BorderSide(color: ext.borderSubtle),
+                          ),
+                          icon: const Icon(Icons.undo_rounded, size: 18),
+                          label: Text(
+                            isMl ? 'തിരികെ സൂം' : 'Zoom Back',
+                            textHeightBehavior:
+                                SellOxTypography.safeTextHeightBehavior,
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ),
 
           // "Search this area" pill when user pans away (positioned clear of List View)
           if (mapState.showSearchThisArea)
