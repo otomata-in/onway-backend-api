@@ -94,6 +94,19 @@ ssh sellox-vps 'docker exec -i sellox-postgres pg_restore -U sellox -d sellox --
 Let's Encrypt via `certbot` (webroot `/var/www/acme`), auto-renewed by `certbot.timer`.
 nginx config is in the repo (`infra/vps/nginx*.conf`, installed by `install-nginx.sh` on every deploy);
 do not use `certbot --nginx`, a deploy would overwrite its edits.
+To add a hostname, create its DNS record, then list every name again (one certificate covers them all):
+
+```bash
+certbot certonly --webroot -w /var/www/acme --cert-name onwaymarket.in --expand \
+  -d onwaymarket.in -d api.onwaymarket.in -d mcp.onwaymarket.in -d www.onwaymarket.in -d partners.onwaymarket.in
+systemctl reload nginx
+```
+
+## Dealer portal (`partners.onwaymarket.in`)
+
+Same website and API as the main domain, opening on `/partners`. Dealer discovery needs a `MODERATOR` or `ADMIN` account.
+The API re-syncs link-based catalogs (Google Sheet, CSV link, website feed) every `syncIntervalHours`, checked every
+10 minutes, once the dealer has synced the source by hand. An empty or unreadable feed is `FAILED` and changes nothing.
 
 ## Website reads and rate limits
 

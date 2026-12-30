@@ -18,6 +18,10 @@ import {
   parseWhatsappCarBroadcast,
 } from '../src/modules/partners/catalogIngestion.js';
 import {
+  createGuardedCatalogFetch,
+  runDueCatalogSyncs,
+} from '../src/modules/partners/catalogSync.js';
+import {
   KERALA_DISTRICT_BBOXES,
   OVERPASS_FALLBACK_URL,
   OVERPASS_PRIMARY_URL,
@@ -248,6 +252,20 @@ function createInMemoryPartnerPrisma() {
         };
         sources.set(row.id, row);
         return row;
+      },
+      updateMany: async ({
+        where,
+        data,
+      }: {
+        where: { id: string; lastSyncedAt: Date | null };
+        data: Partial<StoredCatalogSource>;
+      }) => {
+        const existing = sources.get(where.id);
+        if (!existing || existing.lastSyncedAt?.getTime() !== where.lastSyncedAt?.getTime()) {
+          return { count: 0 };
+        }
+        sources.set(where.id, { ...existing, ...data });
+        return { count: 1 };
       },
       update: async ({
         where,
@@ -1025,5 +1043,117 @@ describe('7. End-to-End Partner Discovery & Authorized Catalog Sync Routes', () 
     expect(waResp.statusCode).toBe(200);
     expect(waResp.json().data.items).toHaveLength(1);
     expect(waResp.json().data.items[0].priceInr).toBe(545_000);
+  });
+});
+
+describe('8. Scheduled catalog sync', () => {
+  const HOUR = 3_600_000;
+  const T0 = new Date('2026-12-30T06:00:00.000Z');
+  const log = { info: () => undefined, warn: () => undefined };
+  const TWO_CARS = 'sku,title,priceInr\nA,2020 Swift,500000\nB,2021 i20,700000';
+
+  async function setup(overrides: Partial<StoredCatalogSource> = {}) {
+    const db = createInMemoryPartnerPrisma();
+    const source = await db.prisma.dealerCatalogSource.create({
+      data: {
+        dealerUserId: DEALER_USER_ID,
+        name: 'Dealer feed',
+        sourceType: 'CSV',
+        sourceUrl: 'https://dealer.example/stock.csv',
+        consentAcceptedAt: T0,
+        syncIntervalHours: 6,
+      },
+    });
+    db.sources.set(source.id, {
+      ...db.sources.get(source.id)!,
+      lastSyncedAt: T0,
+      lastSyncStatus: 'SUCCESS',
+      lastSyncSummary: { settings: { publishImmediately: true, district: 'Kollam' } },
+      ...overrides,
+    });
+    let body = TWO_CARS;
+    const fetchImpl = vi.fn(async () => new Response(body)) as unknown as typeof fetch;
+    const sweep = (hours: number) =>
+      runDueCatalogSyncs({
+        prisma: db.prisma,
+        fetchImpl,
+        now: () => new Date(T0.getTime() + hours * HOUR),
+        log,
+      });
+    return { db, id: source.id, fetchImpl, sweep, setBody: (next: string) => (body = next) };
+  }
+
+  it('waits for the interval, then syncs with the saved publish and district choices', async () => {
+    const { db, id, fetchImpl, sweep } = await setup();
+    expect(await sweep(5)).toBe(0);
+    expect(fetchImpl).not.toHaveBeenCalled();
+
+    expect(await sweep(6)).toBe(1);
+    const listings = Array.from(db.listings.values());
+    expect(listings).toHaveLength(2);
+    expect(listings.every((l) => l.status === 'ACTIVE')).toBe(true);
+    expect(listings.every((l) => l.district === 'Kollam')).toBe(true);
+
+    expect(await sweep(7)).toBe(0);
+    expect(db.sources.get(id)?.lastSyncSummary).toMatchObject({
+      createdCount: 2,
+      settings: { publishImmediately: true, district: 'Kollam' },
+    });
+  });
+
+  it('never marks stock sold when the feed comes back empty, and retries at the next interval', async () => {
+    const { db, id, sweep, setBody } = await setup();
+    await sweep(6);
+    setBody('<html>Sign in</html>');
+    expect(await sweep(12)).toBe(0);
+    expect(db.sources.get(id)?.lastSyncStatus).toBe('FAILED');
+    expect(Array.from(db.listings.values()).every((l) => l.status === 'ACTIVE')).toBe(true);
+
+    setBody('sku,title,priceInr\nA,2020 Swift,500000');
+    expect(await sweep(18)).toBe(1);
+    expect(Array.from(db.listings.values()).filter((l) => l.status === 'SOLD')).toHaveLength(1);
+  });
+
+  it('skips sources that were never synced by hand and dealers who are not active', async () => {
+    const fresh = await setup({ lastSyncSummary: null });
+    expect(await fresh.sweep(48)).toBe(0);
+
+    const orphan = await setup({ dealerUserId: randomUUID() });
+    expect(await orphan.sweep(48)).toBe(0);
+    expect(orphan.fetchImpl).not.toHaveBeenCalled();
+  });
+});
+
+describe('9. Guarded catalog fetch', () => {
+  it('refuses redirects and hostnames that lead to private addresses', async () => {
+    const redirecting = vi.fn(
+      async () => new Response(null, { status: 302, headers: { location: 'http://127.0.0.1:4100/' } }),
+    );
+    const guarded = createGuardedCatalogFetch(redirecting as unknown as typeof fetch);
+    await expect(guarded('https://dealer.example/stock.csv')).rejects.toThrow(/not permitted/);
+    expect(redirecting).toHaveBeenCalledTimes(1);
+
+    const plain = vi.fn(async () => new Response('ok'));
+    const resolving = (address: string) =>
+      createGuardedCatalogFetch(plain as unknown as typeof fetch, async () => [address]);
+    await expect(resolving('10.0.0.5')('https://dealer.example/')).rejects.toThrow(/public host/);
+    await expect(resolving('fd00::1')('https://dealer.example/')).rejects.toThrow(/public host/);
+    expect(plain).not.toHaveBeenCalled();
+    expect(await (await resolving('93.184.216.34')('https://fcmotors.example/')).text()).toBe('ok');
+  });
+
+  it('follows a public redirect, as Google Sheets exports need', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(null, {
+          status: 307,
+          headers: { location: 'https://doc-00-sheets.googleusercontent.com/export' },
+        }),
+      )
+      .mockResolvedValueOnce(new Response('sku,title'));
+    const guarded = createGuardedCatalogFetch(fetchImpl as unknown as typeof fetch);
+    const resp = await guarded('https://docs.google.com/spreadsheets/d/abc/export?format=csv');
+    expect(await resp.text()).toBe('sku,title');
   });
 });

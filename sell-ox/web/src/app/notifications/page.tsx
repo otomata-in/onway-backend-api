@@ -303,7 +303,7 @@ export default function NotificationsPage() {
           approval alerts in one place.
         </p>
         <Link
-          href="/login?next=/notifications"
+          href="/login?from=/notifications"
           style={{
             display: 'inline-flex',
             alignItems: 'center',

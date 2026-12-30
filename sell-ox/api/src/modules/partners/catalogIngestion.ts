@@ -46,7 +46,7 @@ export interface NormalizedVehicleRecord {
   readonly imageUrls?: readonly string[];
 }
 
-function isPrivateOrLoopbackHost(hostname: string): boolean {
+export function isPrivateOrLoopbackHost(hostname: string): boolean {
   const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
   if (
     host === 'localhost' ||
@@ -61,8 +61,7 @@ function isPrivateOrLoopbackHost(hostname: string): boolean {
   // IPv6 link-local / unique local / IPv4-mapped loopback
   if (
     host.startsWith('fe80:') ||
-    host.startsWith('fc') ||
-    host.startsWith('fd') ||
+    /^f[cd][0-9a-f]{2}:/.test(host) ||
     host.startsWith('::ffff:127.') ||
     host.startsWith('::ffff:10.') ||
     host.startsWith('::ffff:192.168.') ||
@@ -77,6 +76,9 @@ function isPrivateOrLoopbackHost(hostname: string): boolean {
     const a = Number(ipv4Match[1]);
     const b = Number(ipv4Match[2]);
     if (a === 127 || a === 10 || a === 0) {
+      return true;
+    }
+    if (a === 100 && b >= 64 && b <= 127) {
       return true;
     }
     if (a === 192 && b === 168) {
@@ -809,7 +811,7 @@ export function parseWhatsappCarBroadcast(text: string): NormalizedVehicleRecord
 
     // Locality
     let locality: string | null = null;
-    const explicitLoc = /(?:location|place|city|area)\s*[:\-]\s*([A-Za-z][A-Za-z\s]{1,30})/i.exec(
+    const explicitLoc = /(?:location|place|city|area)\s*[:-]\s*([A-Za-z][A-Za-z\s]{1,30})/i.exec(
       block,
     );
     if (explicitLoc?.[1]) {

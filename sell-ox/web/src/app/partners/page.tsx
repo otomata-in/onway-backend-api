@@ -935,7 +935,7 @@ export default function PartnersPortalPage() {
             </div>
           </div>
           <Link
-            href="/login?next=/partners"
+            href="/login?from=/partners"
             style={{
               ...primaryButtonStyle,
               textDecoration: 'none',
@@ -2457,6 +2457,11 @@ export default function PartnersPortalPage() {
                             >
                               {src.lastSyncStatus || 'PENDING'}
                             </span>
+                            {typeof src.lastSyncSummary?.['reason'] === 'string' && (
+                              <div style={{ marginTop: '4px', fontSize: '12px', maxWidth: '260px' }}>
+                                {src.lastSyncSummary['reason']}
+                              </div>
+                            )}
                           </td>
 
                           <td style={{ padding: '12px 8px' }}>
