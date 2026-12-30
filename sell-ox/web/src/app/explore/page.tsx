@@ -756,6 +756,12 @@ export default function ExploreMapPage() {
     [cancelIdleTimer],
   );
 
+  const [preZoomCamera, setPreZoomCamera] = useState<{
+    center: GeoPoint;
+    zoom: number;
+    listingId: string;
+  } | null>(null);
+
   const handleZoomToListing = useCallback(
     (
       listingId: string,
@@ -790,6 +796,13 @@ export default function ExploreMapPage() {
         MAX_EXPLORE_ZOOM,
         isPlotTarget ? Math.max(zoom, 17) : Math.max(zoom, 16),
       );
+      setPreZoomCamera((prev) =>
+        prev ?? {
+          center: latestViewportRef.current.center,
+          zoom: latestViewportRef.current.zoom,
+          listingId,
+        },
+      );
       setSelectedPinId(listingId);
       setSelectedSafeSpot(null);
       setMobileView('map');
@@ -799,6 +812,15 @@ export default function ExploreMapPage() {
     },
     [commitViewportNow, zoom],
   );
+
+  const handleZoomBack = useCallback(() => {
+    if (!preZoomCamera) return;
+    const { center: prevCenter, zoom: prevZoom } = preZoomCamera;
+    setPreZoomCamera(null);
+    setCenter(prevCenter);
+    setZoom(prevZoom);
+    commitViewportNow(prevCenter, prevZoom);
+  }, [commitViewportNow, preZoomCamera]);
 
   const scheduleIdleSearch = useCallback(() => {
     if (idleTimerRef.current !== null) {
@@ -4055,6 +4077,28 @@ export default function ExploreMapPage() {
                 zIndex: 30,
               }}
             >
+              {preZoomCamera ? (
+                <button
+                  type="button"
+                  data-testid="map-floating-zoom-back-btn"
+                  onClick={handleZoomBack}
+                  style={{
+                    padding: '7px 11px',
+                    borderRadius: '999px',
+                    border: '1px solid var(--sx-brand-border)',
+                    backgroundColor: 'var(--sx-surface)',
+                    color: 'var(--sx-ink)',
+                    fontSize: '12px',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    boxShadow: 'var(--sx-shadow-sm)',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  ↩ Zoom Back
+                </button>
+              ) : null}
+
               <div
                 style={{
                   display: 'flex',
@@ -4574,6 +4618,26 @@ export default function ExploreMapPage() {
                             ? '📐 Zoom to Plot'
                             : '🔍 Zoom to Ad'}
                         </button>
+                        {preZoomCamera ? (
+                          <button
+                            type="button"
+                            data-testid="pin-popup-zoom-back-btn"
+                            onClick={handleZoomBack}
+                            style={{
+                              padding: '8px 10px',
+                              borderRadius: '8px',
+                              border: '1px solid var(--sx-border)',
+                              backgroundColor: 'var(--sx-surface-elevated)',
+                              color: 'var(--sx-ink)',
+                              fontSize: '12px',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            ↩ Zoom Back
+                          </button>
+                        ) : null}
                         <Link
                           href={`/listing/${encodeURIComponent(selectedPin.listingId)}`}
                           style={{
@@ -4882,6 +4946,29 @@ export default function ExploreMapPage() {
                                 ? '📐 Plot'
                                 : '🔍 Zoom'}
                             </button>
+                            {preZoomCamera ? (
+                              <button
+                                type="button"
+                                data-testid="mobile-peek-zoom-back-btn"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleZoomBack();
+                                }}
+                                style={{
+                                  padding: '3px 7px',
+                                  borderRadius: '6px',
+                                  border: '1px solid var(--sx-border)',
+                                  backgroundColor: 'var(--sx-surface-elevated)',
+                                  color: 'var(--sx-ink)',
+                                  fontSize: '10.5px',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                ↩ Back
+                              </button>
+                            ) : null}
                             <Link
                               href={`/listing/${encodeURIComponent(id)}`}
                               onClick={(e) => e.stopPropagation()}
