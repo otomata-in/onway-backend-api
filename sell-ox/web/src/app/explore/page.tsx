@@ -617,12 +617,21 @@ export default function ExploreMapPage() {
   >({});
   const [loadingCategories, setLoadingCategories] = useState<boolean>(false);
 
-  // Pan-India Jump-to-City / Locality Autocomplete State
+  // Pan-India Jump-to-City / Locality Autocomplete & Compact Toolbar Popovers
   const [localityQuery, setLocalityQuery] = useState<string>('');
+  const [selectedLocalityLabel, setSelectedLocalityLabel] = useState<string | null>(null);
   const [localitySuggestions, setLocalitySuggestions] = useState<readonly LocalityDto[]>([]);
   const [loadingLocalitySuggestions, setLoadingLocalitySuggestions] = useState<boolean>(false);
-  const [localityDropdownOpen, setLocalityDropdownOpen] = useState<boolean>(false);
-  const localityJumpRef = useRef<HTMLDivElement | null>(null);
+  const [locationMenuOpen, setLocationMenuOpen] = useState<boolean>(false);
+  const [priceMenuOpen, setPriceMenuOpen] = useState<boolean>(false);
+  const [draftMinPriceStr, setDraftMinPriceStr] = useState<string>('');
+  const [draftMaxPriceStr, setDraftMaxPriceStr] = useState<string>('');
+  const [overlaysMenuOpen, setOverlaysMenuOpen] = useState<boolean>(false);
+  const [savingAlert, setSavingAlert] = useState<boolean>(false);
+  const [alertNotice, setAlertNotice] = useState<string | null>(null);
+  const locationMenuRef = useRef<HTMLDivElement | null>(null);
+  const priceMenuRef = useRef<HTMLDivElement | null>(null);
+  const overlaysMenuRef = useRef<HTMLDivElement | null>(null);
 
   // Mobile Ergonomics State (<= 900px)
   const [mobileView, setMobileView] = useState<'map' | 'list'>('map');
@@ -894,20 +903,47 @@ export default function ExploreMapPage() {
     };
   }, []);
 
-  // Close locality jump dropdown on outside click
+  // Close open toolbar popovers on outside click or Escape key
   useEffect(() => {
-    if (!localityDropdownOpen) return;
+    if (!locationMenuOpen && !priceMenuOpen && !overlaysMenuOpen) return;
     const onMouseDown = (event: MouseEvent) => {
+      const target = event.target as Node;
       if (
-        localityJumpRef.current &&
-        !localityJumpRef.current.contains(event.target as Node)
+        locationMenuOpen &&
+        locationMenuRef.current &&
+        !locationMenuRef.current.contains(target)
       ) {
-        setLocalityDropdownOpen(false);
+        setLocationMenuOpen(false);
+      }
+      if (
+        priceMenuOpen &&
+        priceMenuRef.current &&
+        !priceMenuRef.current.contains(target)
+      ) {
+        setPriceMenuOpen(false);
+      }
+      if (
+        overlaysMenuOpen &&
+        overlaysMenuRef.current &&
+        !overlaysMenuRef.current.contains(target)
+      ) {
+        setOverlaysMenuOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setLocationMenuOpen(false);
+        setPriceMenuOpen(false);
+        setOverlaysMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', onMouseDown);
-    return () => document.removeEventListener('mousedown', onMouseDown);
-  }, [localityDropdownOpen]);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onMouseDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [locationMenuOpen, priceMenuOpen, overlaysMenuOpen]);
 
   // Debounced Jump-to-City / Locality autocomplete (`GET /v1/localities/search?q=...`)
   useEffect(() => {
@@ -1342,8 +1378,14 @@ export default function ExploreMapPage() {
         };
         const targetZoom = Math.max(latestViewportRef.current.zoom, 14);
         setUserLocation(gpsPoint);
+        setActiveCity('');
+        setSelectedLocalityLabel(null);
+        setDistanceScope('viewport');
+        setSelectedState('');
+        setDistanceAnchor(null);
         setCenter(gpsPoint);
         setZoom(targetZoom);
+        setLocationMenuOpen(false);
         commitViewportNow(gpsPoint, targetZoom);
         setLocatingGps(false);
       },
@@ -1358,6 +1400,9 @@ export default function ExploreMapPage() {
 
   const handleSelectPanIndiaCity = (cityPreset: PanIndiaCityPreset) => {
     setActiveCity(cityPreset.key);
+    setSelectedLocalityLabel(null);
+    setLocalityQuery('');
+    setLocationMenuOpen(false);
     setDistanceScope('viewport');
     setSelectedState('');
     setDistanceAnchor(null);
@@ -1370,7 +1415,8 @@ export default function ExploreMapPage() {
 
   const handleJumpToLocality = (loc: LocalityDto) => {
     setLocalityQuery(`${loc.name}, ${loc.district}`);
-    setLocalityDropdownOpen(false);
+    setSelectedLocalityLabel(loc.name);
+    setLocationMenuOpen(false);
     setActiveCity('');
     setDistanceScope('viewport');
     setSelectedState('');
@@ -1389,6 +1435,7 @@ export default function ExploreMapPage() {
     }
     const stateCenter = INDIAN_STATE_CENTERS[stateName];
     setActiveCity('');
+    setSelectedLocalityLabel(null);
     setDistanceScope('state');
     setDistanceAnchor(null);
     setSelectedPinId(null);
@@ -1421,8 +1468,11 @@ export default function ExploreMapPage() {
     }
     if (value === 'india') {
       setDistanceScope('india');
+      setActiveCity('');
+      setSelectedLocalityLabel(null);
       setSelectedState('');
       setDistanceAnchor(null);
+      setLocationMenuOpen(false);
       setCenter(INDIA_CENTER);
       setZoom(MIN_EXPLORE_ZOOM);
       commitViewportNow(INDIA_CENTER, MIN_EXPLORE_ZOOM);
@@ -1843,10 +1893,131 @@ export default function ExploreMapPage() {
     (activeMode !== 'all' ? 1 : 0) +
     (selectedCategoryKey ? 1 : 0) +
     (distanceScope !== 'viewport' ? 1 : 0) +
-    (minPriceStr ? 1 : 0) +
-    (maxPriceStr ? 1 : 0) +
+    (minPriceStr || maxPriceStr ? 1 : 0) +
     (showSafeSpots ? 1 : 0) +
     (showHeatmap ? 1 : 0);
+
+  const hasActiveFilters =
+    activeFilterCount > 0 ||
+    nlInput.trim().length > 0 ||
+    keywordQuery.length > 0 ||
+    parsedChips.length > 0 ||
+    Object.keys(parsedAttributes).length > 0;
+
+  const activeOverlaysCount = (showSafeSpots ? 1 : 0) + (showHeatmap ? 1 : 0);
+
+  const locationPillLabel = useMemo(() => {
+    if (distanceScope === 'india') return 'All India';
+    if (distanceScope === 'state' && selectedState) return selectedState;
+    if (selectedLocalityLabel) return selectedLocalityLabel;
+    if (activeCity) {
+      const panMatch = PAN_INDIA_POPULAR_CITIES.find((c) => c.key === activeCity);
+      if (panMatch) return panMatch.label;
+      const hubMatch = MULTI_CITY_HUBS.find((h) => h.key === activeCity);
+      if (hubMatch) return hubMatch.label;
+    }
+    if (userLocation) return 'Near Me';
+    return 'Map Area';
+  }, [activeCity, distanceScope, selectedLocalityLabel, selectedState, userLocation]);
+
+  const pricePillLabel = useMemo(() => {
+    if (minPriceNum !== undefined && maxPriceNum !== undefined) {
+      return `${formatCompactInr(minPriceNum)} – ${formatCompactInr(maxPriceNum)}`;
+    }
+    if (minPriceNum !== undefined) {
+      return `≥ ${formatCompactInr(minPriceNum)}`;
+    }
+    if (maxPriceNum !== undefined) {
+      return `≤ ${formatCompactInr(maxPriceNum)}`;
+    }
+    return 'Price: Any';
+  }, [maxPriceNum, minPriceNum]);
+
+  const handleSaveSearchAlert = useCallback(async () => {
+    if (savingAlert) return;
+    const session = readWebSession();
+    if (!session) {
+      setAlertNotice('Sign in to save recurring search alerts for this map area.');
+      setOverlaysMenuOpen(false);
+      setTimeout(() => setAlertNotice(null), 3600);
+      return;
+    }
+    setSavingAlert(true);
+    try {
+      const modeLabel = activeTheme.label;
+      const queryPart = keywordQuery.trim() || nlInput.trim();
+      const alertName = `${modeLabel}${queryPart ? `: ${queryPart}` : ''} · ${locationPillLabel}`.slice(0, 80);
+      await apiFetch('/v1/saved-searches', {
+        method: 'POST',
+        auth: true,
+        body: {
+          name: alertName,
+          modeKey: activeMode,
+          queryText: queryPart.length > 0 ? queryPart : null,
+          filtersJson: {
+            ...(selectedCategoryKey ? { category: selectedCategoryKey } : {}),
+            ...(minPriceNum !== undefined ? { priceMin: minPriceNum } : {}),
+            ...(maxPriceNum !== undefined ? { priceMax: maxPriceNum } : {}),
+            ...parsedAttributes,
+          },
+          center: { lat: center.lat, lng: center.lng },
+          radiusKm: distanceScope === 'radius' ? radiusKm : 15,
+          alertFrequency: 'INSTANT',
+        },
+      });
+      setAlertNotice(`Saved alert "${alertName}" — instant notifications enabled.`);
+      setOverlaysMenuOpen(false);
+      setTimeout(() => setAlertNotice(null), 4000);
+    } catch (err) {
+      setAlertNotice(
+        err instanceof ConsumerApiError
+          ? err.message
+          : 'Could not save alert right now.',
+      );
+      setTimeout(() => setAlertNotice(null), 3600);
+    } finally {
+      setSavingAlert(false);
+    }
+  }, [
+    activeMode,
+    activeTheme.label,
+    center.lat,
+    center.lng,
+    distanceScope,
+    keywordQuery,
+    locationPillLabel,
+    maxPriceNum,
+    minPriceNum,
+    nlInput,
+    parsedAttributes,
+    radiusKm,
+    savingAlert,
+    selectedCategoryKey,
+  ]);
+
+  const handleResetAllFilters = () => {
+    setActiveMode('all');
+    setSelectedCategoryKey(null);
+    setDistanceScope('viewport');
+    setSelectedState('');
+    setDistanceAnchor(null);
+    setMinPriceStr('');
+    setMaxPriceStr('');
+    setDraftMinPriceStr('');
+    setDraftMaxPriceStr('');
+    setNlInput('');
+    setKeywordQuery('');
+    setParsedAttributes({});
+    setParsedChips([]);
+    setParseMeta(null);
+    setParseError(null);
+    setShowSafeSpots(false);
+    setShowHeatmap(false);
+    setSelectedPinId(null);
+    setSpiderfyState(null);
+    setPriceMenuOpen(false);
+    setOverlaysMenuOpen(false);
+  };
 
   const peekEntries = useMemo(() => {
     if (listItems.length > 0) {
@@ -1866,21 +2037,23 @@ export default function ExploreMapPage() {
   const resultsCount = listItems.length > 0 ? listItems.length : visiblePins.length;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
       <style>{`
         .sx-explore-mobile-bar {
           display: none;
           align-items: center;
           justify-content: space-between;
           gap: 8px;
+          width: 100%;
         }
         .sx-explore-filters-body {
           display: flex;
-          flex-direction: column;
-          gap: 12px;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 6px;
         }
         .sx-explore-map-canvas {
-          height: 540px;
+          height: 580px;
         }
         .sx-explore-desktop-preview {
           display: block;
@@ -1888,12 +2061,53 @@ export default function ExploreMapPage() {
         .sx-explore-mobile-peek {
           display: none;
         }
+        .sx-toolbar-select {
+          height: 32px;
+          padding: 0 24px 0 9px;
+          border-radius: 8px;
+          border: 1px solid var(--sx-border);
+          background-color: var(--sx-surface);
+          color: var(--sx-ink);
+          font-size: 12.5px;
+          font-weight: 600;
+          cursor: pointer;
+          max-width: 185px;
+        }
+        .sx-toolbar-pill {
+          height: 32px;
+          padding: 0 10px;
+          border-radius: 8px;
+          border: 1px solid var(--sx-border);
+          background-color: var(--sx-surface);
+          color: var(--sx-ink);
+          font-size: 12.5px;
+          font-weight: 700;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          white-space: nowrap;
+        }
+        .sx-toolbar-popover {
+          position: absolute;
+          top: calc(100% + 6px);
+          z-index: 70;
+          background-color: var(--sx-surface);
+          border: 1px solid var(--sx-border);
+          border-radius: 12px;
+          box-shadow: var(--sx-shadow-lg, 0 14px 36px rgba(15, 23, 42, 0.18));
+          padding: 10px;
+        }
         @media (max-width: 900px) {
           .sx-explore-mobile-bar {
             display: flex;
           }
           .sx-explore-filters-body[data-open="false"] {
             display: none;
+          }
+          .sx-explore-filters-body[data-open="true"] {
+            padding-top: 8px;
+            border-top: 1px solid var(--sx-border-subtle);
           }
           .sx-explore-grid {
             grid-template-columns: 1fr !important;
@@ -1916,246 +2130,462 @@ export default function ExploreMapPage() {
         }
       `}</style>
 
-      {/* Header + Natural Language Search + Collapsible Mobile Filters */}
+      {/* Compact 2-Row Explore Toolbar */}
       <section
         aria-labelledby="explore-map-heading"
         style={{
           backgroundColor: 'var(--sx-surface)',
           border: `1px solid ${activeTheme.border}`,
-          borderRadius: '16px',
-          padding: '16px 18px',
+          borderRadius: '14px',
+          padding: '10px 12px',
           display: 'flex',
           flexDirection: 'column',
-          gap: '12px',
+          gap: '8px',
           boxShadow: 'var(--sx-shadow-sm)',
         }}
       >
+        <h1
+          id="explore-map-heading"
+          style={{
+            position: 'absolute',
+            width: '1px',
+            height: '1px',
+            padding: 0,
+            margin: '-1px',
+            overflow: 'hidden',
+            clip: 'rect(0, 0, 0, 0)',
+            whiteSpace: 'nowrap',
+            border: 0,
+          }}
+        >
+          Interactive Hyperlocal Explore Map
+        </h1>
+
+        {/* ROW 1: Unified Location Dropdown + AI NL Search Bar + Compare Tray + Mobile Controls */}
         <div
           style={{
             display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
             flexWrap: 'wrap',
-            gap: '10px',
+            alignItems: 'center',
+            gap: '8px',
           }}
         >
-          <div>
-            <h1
-              id="explore-map-heading"
+          {/* Unified Location Dropdown Pill */}
+          <div ref={locationMenuRef} style={{ position: 'relative' }}>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={locationMenuOpen}
+              onClick={() => {
+                setLocationMenuOpen((v) => !v);
+                setPriceMenuOpen(false);
+                setOverlaysMenuOpen(false);
+              }}
+              className="sx-toolbar-pill"
               style={{
-                margin: 0,
-                fontSize: '21px',
-                fontWeight: 800,
+                height: '36px',
+                padding: '0 12px',
+                borderRadius: '10px',
+                borderColor: locationMenuOpen
+                  ? activeTheme.accent
+                  : 'var(--sx-border)',
+                backgroundColor: locationMenuOpen
+                  ? 'var(--sx-brand-soft)'
+                  : 'var(--sx-surface-subtle)',
+                color: 'var(--sx-ink)',
+                maxWidth: '180px',
+              }}
+            >
+              <span aria-hidden="true">📍</span>
+              <span
+                style={{
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {locationPillLabel}
+              </span>
+              <span style={{ fontSize: '10px', color: 'var(--sx-ink-muted)' }}>
+                ▾
+              </span>
+            </button>
+
+            {locationMenuOpen ? (
+              <div
+                role="dialog"
+                aria-label="Choose location, city, or locality"
+                className="sx-toolbar-popover"
+                style={{
+                  left: 0,
+                  width: 'min(340px, 90vw)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px',
+                }}
+              >
+                {/* Quick GPS & All India Actions */}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                  <button
+                    type="button"
+                    disabled={locatingGps}
+                    onClick={() => handleLocateMe()}
+                    style={{
+                      padding: '7px 10px',
+                      borderRadius: '8px',
+                      border: '1px solid var(--sx-brand-border)',
+                      backgroundColor: 'var(--sx-brand-soft)',
+                      color: 'var(--sx-brand)',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      cursor: locatingGps ? 'wait' : 'pointer',
+                    }}
+                  >
+                    {locatingGps ? 'Locating…' : '📍 Near Me (GPS)'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDistanceSelection('india')}
+                    style={{
+                      padding: '7px 10px',
+                      borderRadius: '8px',
+                      border: `1px solid ${
+                        distanceScope === 'india'
+                          ? 'var(--sx-brand)'
+                          : 'var(--sx-border)'
+                      }`,
+                      backgroundColor:
+                        distanceScope === 'india'
+                          ? 'var(--sx-brand)'
+                          : 'var(--sx-surface-subtle)',
+                      color:
+                        distanceScope === 'india' ? '#FFFFFF' : 'var(--sx-ink)',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    🇮🇳 All India
+                  </button>
+                </div>
+
+                {/* Live Jump to Any City / Locality Search Box */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <input
+                    type="search"
+                    value={localityQuery}
+                    onChange={(e) => setLocalityQuery(e.target.value)}
+                    placeholder="Jump to any city or locality…"
+                    aria-label="Jump to any Indian city or locality"
+                    style={{
+                      width: '100%',
+                      padding: '7px 10px',
+                      borderRadius: '8px',
+                      border: '1px solid var(--sx-border)',
+                      backgroundColor: 'var(--sx-surface-subtle)',
+                      color: 'var(--sx-ink)',
+                      fontSize: '12.5px',
+                      boxSizing: 'border-box',
+                    }}
+                  />
+                  {localityQuery.trim().length >= 2 &&
+                  (loadingLocalitySuggestions || localitySuggestions.length > 0) ? (
+                    <div
+                      role="listbox"
+                      aria-label="Locality jump suggestions"
+                      style={{
+                        maxHeight: '168px',
+                        overflowY: 'auto',
+                        border: '1px solid var(--sx-border-subtle)',
+                        borderRadius: '8px',
+                        backgroundColor: 'var(--sx-surface)',
+                        padding: '4px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '2px',
+                      }}
+                    >
+                      {loadingLocalitySuggestions ? (
+                        <div
+                          style={{
+                            padding: '6px 8px',
+                            fontSize: '12px',
+                            color: 'var(--sx-ink-muted)',
+                          }}
+                        >
+                          Searching cities &amp; localities…
+                        </div>
+                      ) : (
+                        localitySuggestions.map((loc) => (
+                          <button
+                            key={loc.id}
+                            type="button"
+                            role="option"
+                            aria-selected="false"
+                            onClick={() => handleJumpToLocality(loc)}
+                            style={{
+                              width: '100%',
+                              textAlign: 'left',
+                              padding: '6px 8px',
+                              borderRadius: '6px',
+                              border: 'none',
+                              backgroundColor: 'transparent',
+                              color: 'var(--sx-ink)',
+                              fontSize: '12px',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <strong>{loc.name}</strong>{' '}
+                            <span style={{ color: 'var(--sx-ink-muted)' }}>
+                              · {loc.district}, {loc.state}
+                            </span>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  ) : null}
+                </div>
+
+                {/* Popular Cities Compact Grid */}
+                <div>
+                  <div
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      color: 'var(--sx-ink-muted)',
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.04em',
+                      marginBottom: '6px',
+                    }}
+                  >
+                    Popular Cities
+                  </div>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                      gap: '5px',
+                    }}
+                  >
+                    {PAN_INDIA_POPULAR_CITIES.map((cityPreset) => {
+                      const active = activeCity === cityPreset.key;
+                      return (
+                        <button
+                          key={cityPreset.key}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => handleSelectPanIndiaCity(cityPreset)}
+                          style={{
+                            padding: '6px 6px',
+                            borderRadius: '7px',
+                            fontSize: '11.5px',
+                            fontWeight: 700,
+                            border: `1px solid ${
+                              active ? 'var(--sx-brand)' : 'var(--sx-border)'
+                            }`,
+                            backgroundColor: active
+                              ? 'var(--sx-brand)'
+                              : 'var(--sx-surface-subtle)',
+                            color: active ? '#FFFFFF' : 'var(--sx-ink)',
+                            cursor: 'pointer',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {cityPreset.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          {/* AI Natural-Language Search Bar (`POST /v1/search/parse`) */}
+          <form
+            onSubmit={(e) => void handleParseNaturalLanguage(e)}
+            role="search"
+            aria-label="Natural Language AI Marketplace Search"
+            style={{
+              flex: '1 1 240px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              minWidth: 0,
+            }}
+          >
+            <input
+              type="search"
+              value={nlInput}
+              onChange={(e) => setNlInput(e.target.value)}
+              placeholder='Ask AI: "petrol SUV under 15L Bengaluru" or "3BHK flat Kochi"'
+              aria-label="Natural language search query"
+              style={{
+                flex: '1 1 auto',
+                minWidth: 0,
+                height: '36px',
+                padding: '0 12px',
+                borderRadius: '10px',
+                border: `1.5px solid ${activeTheme.border}`,
+                backgroundColor: 'var(--sx-surface-subtle)',
+                fontSize: '13.5px',
                 color: 'var(--sx-ink)',
               }}
-            >
-              Interactive Hyperlocal Explore Map
-            </h1>
-            <p
+            />
+            <button
+              type="submit"
+              disabled={parsingNl}
               style={{
-                margin: '3px 0 0',
+                height: '36px',
+                padding: '0 14px',
+                borderRadius: '10px',
+                border: 'none',
+                backgroundColor: activeTheme.accent,
+                color: '#FFFFFF',
                 fontSize: '13px',
-                color: 'var(--sx-ink-muted)',
+                fontWeight: 800,
+                cursor: parsingNl ? 'wait' : 'pointer',
+                whiteSpace: 'nowrap',
               }}
             >
-              Natural-language search, live OpenStreetMap viewport pins, EXACT
-              real-estate plot boundaries, SafeMeetSpots &amp; k-anonymous fair-price
-              heatmaps.
-            </p>
-          </div>
+              {parsingNl ? 'Parsing…' : '✨ Search'}
+            </button>
+          </form>
 
           {compareIds.length > 0 ? (
             <Link
               href={`/compare?ids=${encodeURIComponent(compareIds.join(','))}`}
               style={{
-                padding: '8px 14px',
+                height: '36px',
+                padding: '0 12px',
                 borderRadius: '10px',
                 backgroundColor: 'var(--sx-brand)',
                 color: '#FFFFFF',
                 textDecoration: 'none',
-                fontSize: '13px',
+                fontSize: '12.5px',
                 fontWeight: 800,
+                display: 'inline-flex',
+                alignItems: 'center',
+                whiteSpace: 'nowrap',
               }}
             >
-              Compare Tray ({compareIds.length}/4) →
+              Compare ({compareIds.length}/4) →
             </Link>
           ) : null}
-        </div>
 
-        {/* Natural-Language Search Bar (`POST /v1/search/parse`) */}
-        <form
-          onSubmit={(e) => void handleParseNaturalLanguage(e)}
-          role="search"
-          aria-label="Natural Language AI Marketplace Search"
-          style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}
-        >
-          <input
-            type="search"
-            value={nlInput}
-            onChange={(e) => setNlInput(e.target.value)}
-            placeholder='Try: "automatic petrol SUV under 15 lakh in Bengaluru" or "3bhk flat Kochi"'
-            aria-label="Natural language search query"
-            style={{
-              flex: '1 1 260px',
-              padding: '10px 14px',
-              borderRadius: '10px',
-              border: `1.5px solid ${activeTheme.border}`,
-              backgroundColor: 'var(--sx-surface-subtle)',
-              fontSize: '14px',
-              color: 'var(--sx-ink)',
-            }}
-          />
-          <button
-            type="submit"
-            disabled={parsingNl}
-            style={{
-              padding: '10px 16px',
-              borderRadius: '10px',
-              border: 'none',
-              backgroundColor: activeTheme.accent,
-              color: '#FFFFFF',
-              fontSize: '13.5px',
-              fontWeight: 800,
-              cursor: parsingNl ? 'wait' : 'pointer',
-            }}
-          >
-            {parsingNl ? 'Parsing…' : '✨ AI Parse & Search'}
-          </button>
-          {nlInput || parsedChips.length > 0 || minPriceStr || maxPriceStr ? (
-            <button
-              type="button"
-              onClick={() => {
-                setNlInput('');
-                setKeywordQuery('');
-                setMinPriceStr('');
-                setMaxPriceStr('');
-                setParsedAttributes({});
-                setParsedChips([]);
-                setParseMeta(null);
-                setParseError(null);
-              }}
-              style={{
-                padding: '10px 13px',
-                borderRadius: '10px',
-                border: '1px solid var(--sx-border)',
-                backgroundColor: 'var(--sx-surface-subtle)',
-                color: 'var(--sx-ink-secondary)',
-                fontSize: '13px',
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              Reset
-            </button>
-          ) : null}
-        </form>
-
-        {/* Mobile Compact Bar (<= 900px): Map / List Toggle Pill + Collapsible Filters Button */}
-        <div className="sx-explore-mobile-bar" role="region" aria-label="Mobile Explore Controls">
+          {/* Mobile Compact Controls (<= 900px): [Map | List] + [Filters (N)] */}
           <div
-            role="group"
-            aria-label="Map or List view toggle"
-            style={{
-              display: 'inline-flex',
-              padding: '3px',
-              borderRadius: '999px',
-              backgroundColor: 'var(--sx-surface-elevated)',
-              border: '1px solid var(--sx-border)',
-            }}
+            className="sx-explore-mobile-bar"
+            role="region"
+            aria-label="Mobile Explore Controls"
           >
-            <button
-              type="button"
-              aria-pressed={mobileView === 'map'}
-              onClick={() => setMobileView('map')}
+            <div
+              role="group"
+              aria-label="Map or List view toggle"
               style={{
-                padding: '6px 14px',
+                display: 'inline-flex',
+                padding: '2px',
                 borderRadius: '999px',
-                border: 'none',
-                backgroundColor:
-                  mobileView === 'map' ? activeTheme.accent : 'transparent',
-                color:
-                  mobileView === 'map' ? '#FFFFFF' : 'var(--sx-ink-secondary)',
-                fontSize: '12.5px',
-                fontWeight: 800,
-                cursor: 'pointer',
+                backgroundColor: 'var(--sx-surface-elevated)',
+                border: '1px solid var(--sx-border)',
               }}
             >
-              🗺 Map
-            </button>
-            <button
-              type="button"
-              aria-pressed={mobileView === 'list'}
-              onClick={() => setMobileView('list')}
-              style={{
-                padding: '6px 14px',
-                borderRadius: '999px',
-                border: 'none',
-                backgroundColor:
-                  mobileView === 'list' ? activeTheme.accent : 'transparent',
-                color:
-                  mobileView === 'list' ? '#FFFFFF' : 'var(--sx-ink-secondary)',
-                fontSize: '12.5px',
-                fontWeight: 800,
-                cursor: 'pointer',
-              }}
-            >
-              ☰ List ({resultsCount})
-            </button>
-          </div>
-
-          <button
-            type="button"
-            aria-expanded={mobileFiltersOpen}
-            onClick={() => setMobileFiltersOpen((v) => !v)}
-            style={{
-              padding: '7px 13px',
-              borderRadius: '999px',
-              border: `1px solid ${
-                mobileFiltersOpen || activeFilterCount > 0
-                  ? activeTheme.accent
-                  : 'var(--sx-border)'
-              }`,
-              backgroundColor: mobileFiltersOpen
-                ? 'var(--sx-brand-soft)'
-                : 'var(--sx-surface-subtle)',
-              color: mobileFiltersOpen
-                ? activeTheme.accent
-                : 'var(--sx-ink)',
-              fontSize: '12.5px',
-              fontWeight: 800,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-            }}
-          >
-            <span>⚙ Filters</span>
-            {activeFilterCount > 0 ? (
-              <span
+              <button
+                type="button"
+                aria-pressed={mobileView === 'map'}
+                onClick={() => setMobileView('map')}
                 style={{
-                  minWidth: '18px',
-                  height: '18px',
-                  padding: '0 5px',
+                  padding: '5px 12px',
                   borderRadius: '999px',
-                  backgroundColor: activeTheme.accent,
-                  color: '#FFFFFF',
-                  fontSize: '11px',
+                  border: 'none',
+                  backgroundColor:
+                    mobileView === 'map' ? activeTheme.accent : 'transparent',
+                  color:
+                    mobileView === 'map' ? '#FFFFFF' : 'var(--sx-ink-secondary)',
+                  fontSize: '12px',
                   fontWeight: 800,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
+                  cursor: 'pointer',
                 }}
               >
-                {activeFilterCount}
+                🗺 Map
+              </button>
+              <button
+                type="button"
+                aria-pressed={mobileView === 'list'}
+                onClick={() => setMobileView('list')}
+                style={{
+                  padding: '5px 12px',
+                  borderRadius: '999px',
+                  border: 'none',
+                  backgroundColor:
+                    mobileView === 'list' ? activeTheme.accent : 'transparent',
+                  color:
+                    mobileView === 'list' ? '#FFFFFF' : 'var(--sx-ink-secondary)',
+                  fontSize: '12px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                }}
+              >
+                ☰ List ({resultsCount})
+              </button>
+            </div>
+
+            <button
+              type="button"
+              aria-expanded={mobileFiltersOpen}
+              onClick={() => setMobileFiltersOpen((v) => !v)}
+              style={{
+                padding: '6px 11px',
+                borderRadius: '999px',
+                border: `1px solid ${
+                  mobileFiltersOpen || activeFilterCount > 0
+                    ? activeTheme.accent
+                    : 'var(--sx-border)'
+                }`,
+                backgroundColor: mobileFiltersOpen
+                  ? 'var(--sx-brand-soft)'
+                  : 'var(--sx-surface-subtle)',
+                color: mobileFiltersOpen
+                  ? activeTheme.accent
+                  : 'var(--sx-ink)',
+                fontSize: '12px',
+                fontWeight: 800,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+              }}
+            >
+              <span>⚙ Filters</span>
+              {activeFilterCount > 0 ? (
+                <span
+                  style={{
+                    minWidth: '17px',
+                    height: '17px',
+                    padding: '0 4px',
+                    borderRadius: '999px',
+                    backgroundColor: activeTheme.accent,
+                    color: '#FFFFFF',
+                    fontSize: '10.5px',
+                    fontWeight: 800,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {activeFilterCount}
+                </span>
+              ) : null}
+              <span style={{ fontSize: '9px' }}>
+                {mobileFiltersOpen ? '▲' : '▼'}
               </span>
-            ) : null}
-            <span style={{ fontSize: '10px' }}>
-              {mobileFiltersOpen ? '▲' : '▼'}
-            </span>
-          </button>
+            </button>
+          </div>
         </div>
 
-        {/* Parsed NL Filter Chips */}
+        {/* Compact Parsed NL Filter Chips (only shown when active) */}
         {parsedChips.length > 0 || parseMeta ? (
           <div
             aria-label="Parsed Search Filter Chips"
@@ -2163,24 +2593,24 @@ export default function ExploreMapPage() {
               display: 'flex',
               flexWrap: 'wrap',
               alignItems: 'center',
-              gap: '8px',
-              padding: '10px 12px',
-              borderRadius: '10px',
+              gap: '6px',
+              padding: '6px 10px',
+              borderRadius: '8px',
               backgroundColor: 'var(--sx-surface-elevated)',
               border: `1px solid ${activeTheme.border}`,
             }}
           >
             <span
               style={{
-                fontSize: '11.5px',
+                fontSize: '11px',
                 fontWeight: 800,
                 color: activeTheme.accent,
                 textTransform: 'uppercase',
               }}
             >
-              Parsed Filters
+              AI Parsed
               {parseMeta
-                ? ` (${Math.round(parseMeta.confidence * 100)}% · ${parseMeta.source})`
+                ? ` (${Math.round(parseMeta.confidence * 100)}%)`
                 : ''}
               :
             </span>
@@ -2190,17 +2620,17 @@ export default function ExploreMapPage() {
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '6px',
-                  padding: '4px 10px',
+                  gap: '5px',
+                  padding: '2px 8px',
                   borderRadius: '999px',
                   backgroundColor: 'var(--sx-surface)',
                   border: `1px solid ${activeTheme.border}`,
-                  fontSize: '12.5px',
+                  fontSize: '12px',
                   fontWeight: 700,
                   color: 'var(--sx-ink)',
                 }}
               >
-                <span style={{ color: 'var(--sx-ink-muted)', fontSize: '11px' }}>
+                <span style={{ color: 'var(--sx-ink-muted)', fontSize: '10.5px' }}>
                   {chip.kind}:
                 </span>
                 <span>{chip.label}</span>
@@ -2228,519 +2658,457 @@ export default function ExploreMapPage() {
         ) : null}
 
         {parseError ? (
-          <div style={{ fontSize: '12.5px', color: 'var(--sx-warning)', fontWeight: 600 }}>
+          <div style={{ fontSize: '12px', color: 'var(--sx-warning)', fontWeight: 600 }}>
             {parseError}
           </div>
         ) : null}
 
-        {/* Collapsible Filter Drawer on Mobile / Always Visible on Desktop */}
+        {/* ROW 2: Compact Dropdown Filter Strip (Single row on desktop, collapsible on mobile) */}
         <div
           className="sx-explore-filters-body"
           data-open={mobileFiltersOpen ? 'true' : 'false'}
+          role="region"
+          aria-label="Explore Filters"
         >
-          {/* Pan-India Quick City Pills + Jump to Any City / Locality Autocomplete */}
-          <div
-            role="group"
-            aria-label="Pan-India City & Locality Jump Bar"
+          {/* Mode <select> */}
+          <select
+            id="explore-mode"
+            aria-label="Marketplace Mode"
+            value={activeMode}
+            onChange={(e) => {
+              setActiveMode(e.target.value as ModeKey);
+              setSelectedCategoryKey(null);
+              setSelectedPinId(null);
+              setSpiderfyState(null);
+            }}
+            className="sx-toolbar-select"
             style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              gap: '6px',
+              borderColor:
+                activeMode !== 'all' ? activeTheme.accent : 'var(--sx-border)',
+              backgroundColor:
+                activeMode !== 'all'
+                  ? 'var(--sx-brand-soft)'
+                  : 'var(--sx-surface)',
+              color: activeMode !== 'all' ? activeTheme.accent : 'var(--sx-ink)',
+              fontWeight: 700,
             }}
           >
-            <div
-              ref={localityJumpRef}
+            {MODE_KEYS.map((modeKey) => (
+              <option key={modeKey} value={modeKey}>
+                {modeKey === 'all' ? 'All Modes' : MODE_THEMES[modeKey].label}
+              </option>
+            ))}
+          </select>
+
+          {/* Sub-Category <select> (shown cleanly when activeMode !== 'all' and categories exist) */}
+          {activeMode !== 'all' &&
+          (loadingCategories || activeModeCategories.length > 0) ? (
+            <select
+              id="explore-subcategory"
+              aria-label="Sub-Category"
+              value={selectedCategoryKey ?? ''}
+              disabled={loadingCategories && activeModeCategories.length === 0}
+              onChange={(e) => {
+                setSelectedCategoryKey(e.target.value || null);
+                setSelectedPinId(null);
+              }}
+              className="sx-toolbar-select"
               style={{
-                position: 'relative',
-                flex: '0 1 240px',
-                minWidth: '200px',
-                marginRight: '4px',
+                borderColor: selectedCategoryKey
+                  ? activeTheme.accent
+                  : 'var(--sx-border)',
+                backgroundColor: selectedCategoryKey
+                  ? 'var(--sx-brand-soft)'
+                  : 'var(--sx-surface)',
+                color: selectedCategoryKey
+                  ? activeTheme.accent
+                  : 'var(--sx-ink)',
               }}
             >
-              <input
-                type="search"
-                value={localityQuery}
-                onFocus={() => setLocalityDropdownOpen(true)}
-                onChange={(e) => {
-                  setLocalityQuery(e.target.value);
-                  setLocalityDropdownOpen(true);
-                }}
-                placeholder="Jump to any city / locality…"
-                aria-label="Jump to any Indian city or locality"
-                style={{
-                  width: '100%',
-                  padding: '6px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--sx-border)',
-                  backgroundColor: 'var(--sx-surface)',
-                  color: 'var(--sx-ink)',
-                  fontSize: '12.5px',
-                }}
-              />
-              {localityDropdownOpen &&
-              localityQuery.trim().length >= 2 &&
-              (loadingLocalitySuggestions || localitySuggestions.length > 0) ? (
-                <div
-                  role="listbox"
-                  aria-label="Locality jump suggestions"
-                  style={{
-                    position: 'absolute',
-                    top: 'calc(100% + 4px)',
-                    left: 0,
-                    right: 0,
-                    minWidth: '260px',
-                    zIndex: 60,
-                    backgroundColor: 'var(--sx-surface)',
-                    border: '1px solid var(--sx-border)',
-                    borderRadius: '10px',
-                    boxShadow: 'var(--sx-shadow-lg, 0 12px 32px rgba(15,23,42,0.16))',
-                    padding: '6px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '2px',
-                  }}
-                >
-                  {loadingLocalitySuggestions ? (
-                    <div
-                      style={{
-                        padding: '6px 8px',
-                        fontSize: '12px',
-                        color: 'var(--sx-ink-muted)',
-                      }}
-                    >
-                      Searching cities &amp; localities…
-                    </div>
-                  ) : (
-                    localitySuggestions.map((loc) => (
-                      <button
-                        key={loc.id}
-                        type="button"
-                        role="option"
-                        aria-selected="false"
-                        onClick={() => handleJumpToLocality(loc)}
-                        style={{
-                          width: '100%',
-                          textAlign: 'left',
-                          padding: '6px 8px',
-                          borderRadius: '7px',
-                          border: 'none',
-                          backgroundColor: 'transparent',
-                          color: 'var(--sx-ink)',
-                          fontSize: '12.5px',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        <strong>{loc.name}</strong>{' '}
-                        <span style={{ color: 'var(--sx-ink-muted)' }}>
-                          · {loc.district}, {loc.state}
-                        </span>
-                      </button>
-                    ))
-                  )}
-                </div>
-              ) : null}
-            </div>
-
-            {PAN_INDIA_POPULAR_CITIES.map((cityPreset) => {
-              const active = activeCity === cityPreset.key;
-              return (
-                <button
-                  key={cityPreset.key}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => handleSelectPanIndiaCity(cityPreset)}
-                  style={{
-                    padding: '6px 11px',
-                    borderRadius: '8px',
-                    fontSize: '12.5px',
-                    fontWeight: 700,
-                    border: `1px solid ${active ? 'var(--sx-brand)' : 'var(--sx-border)'}`,
-                    backgroundColor: active
-                      ? 'var(--sx-brand)'
-                      : 'var(--sx-surface-subtle)',
-                    color: active ? '#FFFFFF' : 'var(--sx-ink)',
-                    cursor: 'pointer',
-                  }}
-                >
-                  {cityPreset.label}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* All 11 Mode Tabs with Dynamic MODE_THEMES Colors */}
-          <div
-            role="tablist"
-            aria-label="Explore 11-Mode Tabs"
-            style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}
-          >
-            {MODE_KEYS.map((modeKey) => {
-              const mTheme = MODE_THEMES[modeKey];
-              const selected = activeMode === modeKey;
-              return (
-                <button
-                  key={modeKey}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => {
-                    setActiveMode(modeKey);
-                    setSelectedCategoryKey(null);
-                    setSelectedPinId(null);
-                    setSpiderfyState(null);
-                  }}
-                  style={{
-                    padding: '6px 12px',
-                    borderRadius: '999px',
-                    fontSize: '12.5px',
-                    fontWeight: 700,
-                    border: `1px solid ${selected ? mTheme.accent : mTheme.border}`,
-                    backgroundColor: selected
-                      ? mTheme.accent
-                      : 'var(--sx-surface-subtle)',
-                    color: selected ? '#FFFFFF' : mTheme.accent,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                  }}
-                >
-                  <ModePinIcon
-                    modeKey={modeKey}
-                    color={selected ? '#FFFFFF' : mTheme.accent}
-                    size={13}
-                  />
-                  <span>{mTheme.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Dynamic Sub-Category Filter Rail (`GET /v1/categories?mode=...`) */}
-          {activeMode !== 'all' ? (
-            <div
-              role="group"
-              aria-label="Sub-Category Filter Rail"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                overflowX: 'auto',
-                paddingBottom: '2px',
-              }}
-            >
-              <span
-                style={{
-                  fontSize: '11.5px',
-                  fontWeight: 700,
-                  color: 'var(--sx-ink-muted)',
-                  whiteSpace: 'nowrap',
-                  marginRight: '2px',
-                }}
-              >
-                Sub-Category:
-              </span>
-              <button
-                type="button"
-                aria-pressed={selectedCategoryKey === null}
-                onClick={() => {
-                  setSelectedCategoryKey(null);
-                  setSelectedPinId(null);
-                }}
-                style={{
-                  padding: '5px 11px',
-                  borderRadius: '999px',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  whiteSpace: 'nowrap',
-                  border: `1px solid ${
-                    selectedCategoryKey === null
-                      ? activeTheme.accent
-                      : 'var(--sx-border)'
-                  }`,
-                  backgroundColor:
-                    selectedCategoryKey === null
-                      ? activeTheme.accent
-                      : 'var(--sx-surface-subtle)',
-                  color:
-                    selectedCategoryKey === null
-                      ? '#FFFFFF'
-                      : 'var(--sx-ink-secondary)',
-                  cursor: 'pointer',
-                }}
-              >
-                All {activeTheme.label}
-              </button>
-              {loadingCategories && activeModeCategories.length === 0 ? (
-                <span style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
-                  Loading categories…
-                </span>
-              ) : (
-                activeModeCategories.map((cat) => {
-                  const isSelected = selectedCategoryKey === cat.key;
-                  return (
-                    <button
-                      key={cat.key}
-                      type="button"
-                      aria-pressed={isSelected}
-                      onClick={() => {
-                        setSelectedCategoryKey(isSelected ? null : cat.key);
-                        setSelectedPinId(null);
-                      }}
-                      style={{
-                        padding: '5px 11px',
-                        borderRadius: '999px',
-                        fontSize: '12px',
-                        fontWeight: 700,
-                        whiteSpace: 'nowrap',
-                        border: `1px solid ${
-                          isSelected ? activeTheme.accent : 'var(--sx-border)'
-                        }`,
-                        backgroundColor: isSelected
-                          ? 'var(--sx-brand-soft)'
-                          : 'var(--sx-surface)',
-                        color: isSelected
-                          ? activeTheme.accent
-                          : 'var(--sx-ink-secondary)',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {cat.name}
-                      {typeof cat.activeCountApprox === 'number' &&
-                      cat.activeCountApprox > 0
-                        ? ` (${cat.activeCountApprox})`
-                        : ''}
-                    </button>
-                  );
-                })
-              )}
-            </div>
+              <option value="">
+                {loadingCategories && activeModeCategories.length === 0
+                  ? 'Loading categories…'
+                  : `All ${activeTheme.label}`}
+              </option>
+              {activeModeCategories.map((cat) => (
+                <option key={cat.key} value={cat.key}>
+                  {cat.name}
+                  {typeof cat.activeCountApprox === 'number' &&
+                  cat.activeCountApprox > 0
+                    ? ` (${cat.activeCountApprox})`
+                    : ''}
+                </option>
+              ))}
+            </select>
           ) : null}
 
-          {/* Sort + Distance + Price Range + Map Overlay Toggles */}
-          <div
+          {/* Area / Distance <select> */}
+          <select
+            id="explore-distance"
+            aria-label="Area or Distance Radius"
+            value={distanceSelectValue}
+            onChange={(e) => handleDistanceSelection(e.target.value)}
+            className="sx-toolbar-select"
             style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '10px',
-              paddingTop: '10px',
-              borderTop: '1px solid var(--sx-border-subtle)',
+              borderColor:
+                distanceScope !== 'viewport'
+                  ? 'var(--sx-brand)'
+                  : 'var(--sx-border)',
+              backgroundColor:
+                distanceScope !== 'viewport'
+                  ? 'var(--sx-brand-soft)'
+                  : 'var(--sx-surface)',
+              color:
+                distanceScope !== 'viewport'
+                  ? 'var(--sx-brand)'
+                  : 'var(--sx-ink)',
+              fontWeight: 700,
             }}
           >
-            <div
+            <option value="viewport">Off (Map area)</option>
+            {DISTANCE_RADIUS_STEPS.map((km) => (
+              <option key={km} value={String(km)}>
+                Within {km} km
+              </option>
+            ))}
+            <option value="state">State / UT</option>
+            <option value="india">All India</option>
+          </select>
+
+          {/* State <select> (shown only when distanceScope === 'state') */}
+          {distanceScope === 'state' ? (
+            <select
+              id="explore-state-scope"
+              aria-label="Select Indian State or Union Territory"
+              value={selectedState}
+              onChange={(e) => handleSelectStateScope(e.target.value)}
+              className="sx-toolbar-select"
               style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
+                borderColor: 'var(--sx-brand)',
+                backgroundColor: 'var(--sx-brand-soft)',
+                color: 'var(--sx-brand)',
+                fontWeight: 700,
+              }}
+            >
+              <option value="">Choose State / UT…</option>
+              {INDIAN_STATES_AND_UTS.map((stateName) => (
+                <option key={stateName} value={stateName}>
+                  {stateName}
+                </option>
+              ))}
+            </select>
+          ) : null}
+
+          {/* Price Popover Pill */}
+          <div ref={priceMenuRef} style={{ position: 'relative' }}>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={priceMenuOpen}
+              onClick={() => {
+                if (!priceMenuOpen) {
+                  setDraftMinPriceStr(minPriceStr);
+                  setDraftMaxPriceStr(maxPriceStr);
+                }
+                setPriceMenuOpen((v) => !v);
+                setLocationMenuOpen(false);
+                setOverlaysMenuOpen(false);
+              }}
+              className="sx-toolbar-pill"
+              style={{
+                borderColor:
+                  minPriceStr || maxPriceStr || priceMenuOpen
+                    ? 'var(--sx-brand)'
+                    : 'var(--sx-border)',
+                backgroundColor:
+                  minPriceStr || maxPriceStr
+                    ? 'var(--sx-brand-soft)'
+                    : 'var(--sx-surface)',
+                color:
+                  minPriceStr || maxPriceStr
+                    ? 'var(--sx-brand)'
+                    : 'var(--sx-ink)',
+              }}
+            >
+              <span>{pricePillLabel}</span>
+              <span style={{ fontSize: '10px', opacity: 0.75 }}>▾</span>
+            </button>
+
+            {priceMenuOpen ? (
+              <div
+                role="dialog"
+                aria-label="Price range filter"
+                className="sx-toolbar-popover"
+                style={{
+                  left: 0,
+                  width: '250px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: '11.5px',
+                    fontWeight: 700,
+                    color: 'var(--sx-ink-secondary)',
+                  }}
+                >
+                  Price Range (INR)
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <input
+                    type="number"
+                    min={0}
+                    step={500}
+                    value={draftMinPriceStr}
+                    onChange={(e) => setDraftMinPriceStr(e.target.value)}
+                    placeholder="Min ₹"
+                    aria-label="Minimum price INR"
+                    style={{
+                      width: '100%',
+                      padding: '6px 8px',
+                      borderRadius: '7px',
+                      border: '1px solid var(--sx-border)',
+                      backgroundColor: 'var(--sx-surface-subtle)',
+                      color: 'var(--sx-ink)',
+                      fontSize: '12.5px',
+                    }}
+                  />
+                  <span style={{ color: 'var(--sx-ink-muted)', fontSize: '12px' }}>
+                    –
+                  </span>
+                  <input
+                    type="number"
+                    min={0}
+                    step={500}
+                    value={draftMaxPriceStr}
+                    onChange={(e) => setDraftMaxPriceStr(e.target.value)}
+                    placeholder="Max ₹"
+                    aria-label="Maximum price INR"
+                    style={{
+                      width: '100%',
+                      padding: '6px 8px',
+                      borderRadius: '7px',
+                      border: '1px solid var(--sx-border)',
+                      backgroundColor: 'var(--sx-surface-subtle)',
+                      color: 'var(--sx-ink)',
+                      fontSize: '12.5px',
+                    }}
+                  />
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '6px' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDraftMinPriceStr('');
+                      setDraftMaxPriceStr('');
+                      setMinPriceStr('');
+                      setMaxPriceStr('');
+                      setPriceMenuOpen(false);
+                    }}
+                    style={{
+                      flex: 1,
+                      padding: '6px 10px',
+                      borderRadius: '7px',
+                      border: '1px solid var(--sx-border)',
+                      backgroundColor: 'var(--sx-surface-subtle)',
+                      color: 'var(--sx-ink-secondary)',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Clear
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMinPriceStr(draftMinPriceStr.trim());
+                      setMaxPriceStr(draftMaxPriceStr.trim());
+                      setPriceMenuOpen(false);
+                    }}
+                    style={{
+                      flex: 1,
+                      padding: '6px 10px',
+                      borderRadius: '7px',
+                      border: 'none',
+                      backgroundColor: activeTheme.accent,
+                      color: '#FFFFFF',
+                      fontSize: '12px',
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Apply
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          {/* Sort <select> */}
+          <select
+            id="explore-sort"
+            aria-label="Sort results"
+            value={sort}
+            onChange={(e) => setSort(e.target.value as SortOrder)}
+            className="sx-toolbar-select"
+          >
+            {EXPLORE_SORT_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+
+          {/* Overlays Popover Pill */}
+          <div ref={overlaysMenuRef} style={{ position: 'relative' }}>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={overlaysMenuOpen}
+              onClick={() => {
+                setOverlaysMenuOpen((v) => !v);
+                setLocationMenuOpen(false);
+                setPriceMenuOpen(false);
+              }}
+              className="sx-toolbar-pill"
+              style={{
+                borderColor:
+                  activeOverlaysCount > 0 || overlaysMenuOpen
+                    ? 'var(--sx-brand)'
+                    : 'var(--sx-border)',
+                backgroundColor:
+                  activeOverlaysCount > 0
+                    ? 'var(--sx-brand-soft)'
+                    : 'var(--sx-surface)',
+                color:
+                  activeOverlaysCount > 0
+                    ? 'var(--sx-brand)'
+                    : 'var(--sx-ink)',
+              }}
+            >
+              <span>
+                Overlays{activeOverlaysCount > 0 ? ` (${activeOverlaysCount})` : ''}
+              </span>
+              <span style={{ fontSize: '10px', opacity: 0.75 }}>▾</span>
+            </button>
+
+            <div
+              role="dialog"
+              aria-label="Map overlays and alerts"
+              hidden={!overlaysMenuOpen}
+              className="sx-toolbar-popover"
+              style={{
+                right: 0,
+                width: '236px',
+                display: overlaysMenuOpen ? 'flex' : 'none',
+                flexDirection: 'column',
                 gap: '8px',
               }}
             >
               <label
-                htmlFor="explore-sort"
                 style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
                   fontSize: '12.5px',
                   fontWeight: 700,
-                  color: 'var(--sx-ink-secondary)',
-                }}
-              >
-                Sort:
-              </label>
-              <select
-                id="explore-sort"
-                value={sort}
-                onChange={(e) => setSort(e.target.value as SortOrder)}
-                style={{
-                  padding: '7px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--sx-border)',
-                  fontSize: '12.5px',
-                  fontWeight: 600,
-                  backgroundColor: 'var(--sx-surface)',
                   color: 'var(--sx-ink)',
+                  cursor: 'pointer',
+                  padding: '4px 2px',
                 }}
               >
-                {EXPLORE_SORT_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+                <input
+                  type="checkbox"
+                  checked={showHeatmap}
+                  onChange={(e) => setShowHeatmap(e.target.checked)}
+                />
+                <span>🔥 Fair-Price Heatmap</span>
+              </label>
 
               <label
-                htmlFor="explore-distance"
                 style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
                   fontSize: '12.5px',
                   fontWeight: 700,
-                  color: 'var(--sx-ink-secondary)',
+                  color: 'var(--sx-ink)',
+                  cursor: 'pointer',
+                  padding: '4px 2px',
                 }}
               >
-                Distance:
+                <input
+                  type="checkbox"
+                  checked={showSafeSpots}
+                  onChange={(e) => setShowSafeSpots(e.target.checked)}
+                />
+                <span>
+                  🛡 SafeMeetSpots {showSafeSpots ? `(${safeSpots.length})` : ''}
+                </span>
               </label>
-              <select
-                id="explore-distance"
-                value={distanceSelectValue}
-                onChange={(e) => handleDistanceSelection(e.target.value)}
+
+              <div
                 style={{
-                  padding: '7px 10px',
-                  borderRadius: '8px',
-                  border: `1px solid ${
-                    distanceScope !== 'viewport'
-                      ? 'var(--sx-brand)'
-                      : 'var(--sx-border)'
-                  }`,
-                  fontSize: '12.5px',
-                  fontWeight: 700,
-                  backgroundColor:
-                    distanceScope !== 'viewport'
-                      ? 'var(--sx-brand-soft)'
-                      : 'var(--sx-surface)',
-                  color:
-                    distanceScope !== 'viewport'
-                      ? 'var(--sx-brand)'
-                      : 'var(--sx-ink)',
+                  borderTop: '1px solid var(--sx-border-subtle)',
+                  paddingTop: '8px',
                 }}
               >
-                <option value="viewport">Off (Map area)</option>
-                {DISTANCE_RADIUS_STEPS.map((km) => (
-                  <option key={km} value={String(km)}>
-                    {km} km
-                  </option>
-                ))}
-                <option value="state">State / UT</option>
-                <option value="india">All India</option>
-              </select>
-
-              {distanceScope === 'state' ? (
-                <select
-                  id="explore-state-scope"
-                  aria-label="Select Indian State or Union Territory"
-                  value={selectedState}
-                  onChange={(e) => handleSelectStateScope(e.target.value)}
+                <button
+                  type="button"
+                  disabled={savingAlert}
+                  onClick={() => void handleSaveSearchAlert()}
                   style={{
+                    width: '100%',
                     padding: '7px 10px',
                     borderRadius: '8px',
-                    border: '1px solid var(--sx-brand)',
-                    fontSize: '12.5px',
-                    fontWeight: 700,
+                    border: '1px solid var(--sx-brand-border)',
                     backgroundColor: 'var(--sx-brand-soft)',
                     color: 'var(--sx-brand)',
+                    fontSize: '12px',
+                    fontWeight: 800,
+                    cursor: savingAlert ? 'wait' : 'pointer',
                   }}
                 >
-                  <option value="">Choose State / UT…</option>
-                  {INDIAN_STATES_AND_UTS.map((stateName) => (
-                    <option key={stateName} value={stateName}>
-                      {stateName}
-                    </option>
-                  ))}
-                </select>
-              ) : null}
-
-              <input
-                type="number"
-                min={0}
-                step={500}
-                value={minPriceStr}
-                onChange={(e) => setMinPriceStr(e.target.value)}
-                placeholder="Min ₹"
-                aria-label="Minimum price INR"
-                style={{
-                  width: '92px',
-                  padding: '7px 9px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--sx-border)',
-                  backgroundColor: 'var(--sx-surface)',
-                  color: 'var(--sx-ink)',
-                  fontSize: '12.5px',
-                }}
-              />
-              <span style={{ color: 'var(--sx-ink-muted)', fontSize: '12px' }}>
-                –
-              </span>
-              <input
-                type="number"
-                min={0}
-                step={500}
-                value={maxPriceStr}
-                onChange={(e) => setMaxPriceStr(e.target.value)}
-                placeholder="Max ₹"
-                aria-label="Maximum price INR"
-                style={{
-                  width: '92px',
-                  padding: '7px 9px',
-                  borderRadius: '8px',
-                  border: '1px solid var(--sx-border)',
-                  backgroundColor: 'var(--sx-surface)',
-                  color: 'var(--sx-ink)',
-                  fontSize: '12.5px',
-                }}
-              />
-            </div>
-
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-              <button
-                type="button"
-                aria-pressed={showSafeSpots}
-                onClick={() => setShowSafeSpots((v) => !v)}
-                style={{
-                  padding: '7px 12px',
-                  borderRadius: '8px',
-                  fontSize: '12.5px',
-                  fontWeight: 700,
-                  border: `1px solid ${showSafeSpots ? '#047857' : 'var(--sx-border)'}`,
-                  backgroundColor: showSafeSpots
-                    ? 'rgba(5, 150, 105, 0.14)'
-                    : 'var(--sx-surface-subtle)',
-                  color: showSafeSpots
-                    ? 'var(--sx-success)'
-                    : 'var(--sx-ink-secondary)',
-                  cursor: 'pointer',
-                }}
-              >
-                🛡 SafeMeetSpots {showSafeSpots ? `(${safeSpots.length})` : ''}
-              </button>
-
-              <button
-                type="button"
-                aria-pressed={showHeatmap}
-                onClick={() => setShowHeatmap((v) => !v)}
-                style={{
-                  padding: '7px 12px',
-                  borderRadius: '8px',
-                  fontSize: '12.5px',
-                  fontWeight: 700,
-                  border: `1px solid ${showHeatmap ? '#D97706' : 'var(--sx-border)'}`,
-                  backgroundColor: showHeatmap
-                    ? 'rgba(217, 119, 6, 0.14)'
-                    : 'var(--sx-surface-subtle)',
-                  color: showHeatmap
-                    ? 'var(--sx-warning)'
-                    : 'var(--sx-ink-secondary)',
-                  cursor: 'pointer',
-                }}
-              >
-                🔥 Fair-Price Heatmap
-              </button>
+                  {savingAlert ? 'Saving Alert…' : '🔔 Save Alert for This View'}
+                </button>
+              </div>
             </div>
           </div>
+
+          {/* Reset button (shown only when filters are active) */}
+          {hasActiveFilters ? (
+            <button
+              type="button"
+              onClick={handleResetAllFilters}
+              className="sx-toolbar-pill"
+              style={{
+                borderColor: 'var(--sx-border)',
+                backgroundColor: 'var(--sx-surface-subtle)',
+                color: 'var(--sx-ink-secondary)',
+              }}
+            >
+              Reset
+            </button>
+          ) : null}
         </div>
 
-        {watchlistNotice || gpsStatusNotice ? (
+        {watchlistNotice || gpsStatusNotice || alertNotice ? (
           <div
             role="status"
             style={{
-              padding: '8px 12px',
-              borderRadius: '10px',
+              padding: '7px 11px',
+              borderRadius: '8px',
               backgroundColor: 'var(--sx-brand-soft)',
               border: '1px solid var(--sx-brand-border)',
               color: 'var(--sx-ink)',
-              fontSize: '12.5px',
+              fontSize: '12px',
               fontWeight: 600,
             }}
           >
-            {watchlistNotice ?? gpsStatusNotice}
+            {alertNotice ?? watchlistNotice ?? gpsStatusNotice}
           </div>
         ) : null}
       </section>

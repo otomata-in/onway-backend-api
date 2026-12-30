@@ -549,39 +549,125 @@ export function WebTopNav() {
     </button>
   );
 
-  const renderLanguageSwitcher = (fullWidth = false) => (
-    <select
-      aria-label={t('language')}
-      title={t('language')}
-      value={locale}
-      onChange={(e) => setLocale(e.target.value as SupportedWebLocale)}
-      style={{
-        height: fullWidth ? '38px' : '36px',
-        width: fullWidth ? '100%' : 'auto',
-        maxWidth: fullWidth ? '100%' : '96px',
-        padding: fullWidth ? '0 10px' : '0 8px',
-        borderRadius: '10px',
-        border: '1px solid var(--sx-border)',
-        backgroundColor: 'var(--sx-surface-elevated)',
-        color: 'var(--sx-ink)',
-        fontSize: fullWidth ? '13px' : '12px',
-        fontWeight: 700,
-        cursor: 'pointer',
-        flexShrink: 0,
-      }}
+  const renderGlobeIcon = (size: number) => (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden={true}
+      style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0 }}
     >
-      {SUPPORTED_WEB_LOCALES.map((code) => {
-        const meta = WEB_LOCALE_METADATA[code];
-        return (
-          <option key={code} value={code} lang={meta.bcp47}>
-            {fullWidth
-              ? `${meta.nativeName} — ${meta.englishName}`
-              : `${meta.nativeName}`}
-          </option>
-        );
-      })}
-    </select>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18" />
+      <path d="M12 3a13.5 13.5 0 0 1 3.6 9 13.5 13.5 0 0 1-3.6 9 13.5 13.5 0 0 1-3.6-9A13.5 13.5 0 0 1 12 3z" />
+    </svg>
   );
+
+  const renderLanguagePill = (variant: 'desktop' | 'mobile' | 'drawer') => {
+    const isMobile = variant === 'mobile';
+    const isDrawer = variant === 'drawer';
+    const activeMeta = WEB_LOCALE_METADATA[locale];
+    const displayLabel = isDrawer
+      ? `${activeMeta.nativeName} — ${activeMeta.englishName}`
+      : isMobile
+        ? locale.toUpperCase()
+        : locale === 'en'
+          ? 'EN'
+          : activeMeta.nativeName;
+
+    return (
+      <div
+        style={{
+          position: 'relative',
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: isDrawer ? 'space-between' : 'center',
+          gap: isMobile ? '4px' : '5px',
+          padding: isDrawer
+            ? '8px 14px'
+            : isMobile
+              ? '6px 9px'
+              : '7px 11px',
+          borderRadius: '999px',
+          border: '1px solid var(--sx-border)',
+          backgroundColor: 'var(--sx-surface-elevated)',
+          color: 'var(--sx-ink)',
+          fontSize: isDrawer ? '13px' : isMobile ? '12.5px' : '13px',
+          fontWeight: 700,
+          lineHeight: 1.2,
+          whiteSpace: 'nowrap',
+          flexShrink: 0,
+          width: isDrawer ? '100%' : 'auto',
+          cursor: 'pointer',
+        }}
+      >
+        <span
+          aria-hidden="true"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: isMobile ? '4px' : '5px',
+            minWidth: 0,
+            pointerEvents: 'none',
+          }}
+        >
+          <span style={{ color: 'var(--sx-ink-muted)', display: 'inline-flex' }}>
+            {renderGlobeIcon(isMobile ? 14 : 15)}
+          </span>
+          <span
+            style={{
+              maxWidth: isDrawer ? 'none' : isMobile ? '32px' : '76px',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {displayLabel}
+          </span>
+        </span>
+        <SxIcon
+          name="chevron_down"
+          size={14}
+          color="var(--sx-ink-muted)"
+          style={{ pointerEvents: 'none' }}
+        />
+        <select
+          aria-label={t('language')}
+          title={`${t('language')}: ${activeMeta.nativeName} (${activeMeta.englishName})`}
+          value={locale}
+          onChange={(e) => setLocale(e.target.value as SupportedWebLocale)}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            opacity: 0,
+            cursor: 'pointer',
+            appearance: 'none',
+            WebkitAppearance: 'none',
+            border: 'none',
+            backgroundColor: 'var(--sx-surface-elevated)',
+            color: 'var(--sx-ink)',
+            fontSize: '16px',
+          }}
+        >
+          {SUPPORTED_WEB_LOCALES.map((code) => {
+            const meta = WEB_LOCALE_METADATA[code];
+            return (
+              <option key={code} value={code} lang={meta.bcp47}>
+                {`${meta.nativeName} — ${meta.englishName}`}
+              </option>
+            );
+          })}
+        </select>
+      </div>
+    );
+  };
 
   const renderThemeToggle = () => (
     <button
@@ -925,6 +1011,8 @@ export function WebTopNav() {
         >
           <li>{renderModeSwitcherPill(false)}</li>
 
+          <li>{renderLanguagePill('desktop')}</li>
+
           {DESKTOP_PRIMARY_LINKS.map((item) => {
             const isActive =
               item.href === '/'
@@ -1016,8 +1104,6 @@ export function WebTopNav() {
           )}
 
           {session && <li>{renderNotificationBell()}</li>}
-
-          <li>{renderLanguageSwitcher(false)}</li>
 
           <li>{renderThemeToggle()}</li>
 
@@ -1173,6 +1259,8 @@ export function WebTopNav() {
         <div className="sx-nav-mobile-actions">
           {renderModeSwitcherPill(true)}
 
+          {renderLanguagePill('mobile')}
+
           <Link
             href="/explore"
             aria-label="Search marketplace"
@@ -1292,7 +1380,7 @@ export function WebTopNav() {
               >
                 {t('language')}
               </span>
-              {renderLanguageSwitcher(true)}
+              {renderLanguagePill('drawer')}
             </div>
 
             {compareCount > 0 && (
