@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { getLocalizedModeLabel, type SupportedWebLocale } from '../lib/seoMetadata';
 import { ListingCard } from './ListingCard';
 
-export type ListingViewMode = 'grid' | 'compact' | 'list';
+export type ListingViewMode = 'large' | 'grid' | 'compact' | 'list';
 
 const VIEW_STORAGE_KEY = 'sellox_listing_view_v1';
 
@@ -14,6 +14,26 @@ export interface HomeListingsBoardProps {
   readonly locale: SupportedWebLocale;
   readonly activeMode: ModeKey;
   readonly inspectedLabel: string;
+}
+
+function ViewLargeIcon({ active }: { active: boolean }) {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={active ? '2.2' : '1.9'}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="3" width="18" height="11" rx="2" />
+      <line x1="3" y1="18" x2="15" y2="18" />
+      <line x1="3" y1="21" x2="11" y2="21" />
+    </svg>
+  );
 }
 
 function ViewGridIcon({ active }: { active: boolean }) {
@@ -95,7 +115,7 @@ export function HomeListingsBoard({
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(VIEW_STORAGE_KEY);
-      if (saved === 'grid' || saved === 'compact' || saved === 'list') {
+      if (saved === 'large' || saved === 'grid' || saved === 'compact' || saved === 'list') {
         setViewMode(saved);
       }
     } catch {
@@ -149,6 +169,7 @@ export function HomeListingsBoard({
         >
           {(
             [
+              { id: 'large', label: 'Large', icon: (a: boolean) => <ViewLargeIcon active={a} /> },
               { id: 'grid', label: 'Grid', icon: (a: boolean) => <ViewGridIcon active={a} /> },
               {
                 id: 'compact',

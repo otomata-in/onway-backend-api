@@ -627,12 +627,12 @@ export default function ExploreMapPage() {
   // Mobile Ergonomics State (<= 900px)
   const [mobileView, setMobileView] = useState<'map' | 'list'>('map');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState<boolean>(false);
-  const [listViewMode, setListViewMode] = useState<'list' | 'grid'>('list');
+  const [listViewMode, setListViewMode] = useState<'list' | 'grid' | 'large'>('list');
 
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem('sellox_explore_list_view_v1');
-      if (saved === 'list' || saved === 'grid') {
+      if (saved === 'list' || saved === 'grid' || saved === 'large') {
         setListViewMode(saved);
       }
     } catch {
@@ -640,7 +640,7 @@ export default function ExploreMapPage() {
     }
   }, []);
 
-  const handleSetListViewMode = (mode: 'list' | 'grid') => {
+  const handleSetListViewMode = (mode: 'list' | 'grid' | 'large') => {
     setListViewMode(mode);
     try {
       window.localStorage.setItem('sellox_explore_list_view_v1', mode);
@@ -4550,7 +4550,7 @@ export default function ExploreMapPage() {
                   gap: '2px',
                 }}
               >
-                {(['list', 'grid'] as const).map((mode) => {
+                {(['list', 'grid', 'large'] as const).map((mode) => {
                   const active = listViewMode === mode;
                   return (
                     <button
@@ -4569,7 +4569,7 @@ export default function ExploreMapPage() {
                         color: active ? 'var(--sx-brand)' : 'var(--sx-ink-muted)',
                       }}
                     >
-                      {mode === 'list' ? 'List' : 'Grid'}
+                      {mode === 'list' ? 'List' : mode === 'grid' ? 'Grid' : 'Large'}
                     </button>
                   );
                 })}
@@ -4615,7 +4615,7 @@ export default function ExploreMapPage() {
                       : 'var(--sx-surface-subtle)',
                     cursor: 'pointer',
                     display: 'flex',
-                    flexDirection: listViewMode === 'grid' ? 'column' : 'row',
+                    flexDirection: listViewMode === 'list' ? 'row' : 'column',
                     gap: '10px',
                   }}
                 >
@@ -4623,8 +4623,13 @@ export default function ExploreMapPage() {
                   <div
                     style={{
                       position: 'relative',
-                      width: listViewMode === 'grid' ? '100%' : '86px',
-                      height: listViewMode === 'grid' ? '112px' : '86px',
+                      width: listViewMode === 'list' ? '86px' : '100%',
+                      height:
+                        listViewMode === 'large'
+                          ? '180px'
+                          : listViewMode === 'grid'
+                            ? '112px'
+                            : '86px',
                       borderRadius: '10px',
                       overflow: 'hidden',
                       flexShrink: 0,
