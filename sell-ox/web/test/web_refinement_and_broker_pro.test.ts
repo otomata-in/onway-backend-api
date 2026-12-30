@@ -506,15 +506,23 @@ describe('@sellox/web — Explore Map Pure Math & Non-Overlapping Pin Layout', (
       }),
     ];
 
+    const laidOutNone = layoutMapPinsForZoom(pins, center, zoom, widthPx, heightPx, null);
     const laidOut = layoutMapPinsForZoom(pins, center, zoom, widthPx, heightPx, 'p4');
+    const laidOutP1 = layoutMapPinsForZoom(pins, center, zoom, widthPx, heightPx, 'p1');
     expect(laidOut).toHaveLength(pins.length);
 
-    // Selected pin ('p4') is placed first and stays undisplaced at its anchor
-    expect(laidOut[0]?.pin.listingId).toBe('p4');
+    // Promoted pin ('p2') is placed first and stays undisplaced at its anchor
+    expect(laidOut[0]?.pin.listingId).toBe('p2');
     expect(laidOut[0]?.displaced).toBe(false);
 
-    // Promoted pin ('p2') is placed second
-    expect(laidOut[1]?.pin.listingId).toBe('p2');
+    // Selection-invariance: selecting any pin keeps every pin at the exact same (labelX, labelY)
+    for (let i = 0; i < laidOut.length; i += 1) {
+      expect(laidOut[i]?.pin.listingId).toBe(laidOutNone[i]?.pin.listingId);
+      expect(laidOut[i]?.labelX).toBe(laidOutNone[i]?.labelX);
+      expect(laidOut[i]?.labelY).toBe(laidOutNone[i]?.labelY);
+      expect(laidOut[i]?.labelX).toBe(laidOutP1[i]?.labelX);
+      expect(laidOut[i]?.labelY).toBe(laidOutP1[i]?.labelY);
+    }
 
     // Every pin preserves its exact projected anchor coordinate and scale
     const expectedScale = computePinScaleForZoom(zoom);

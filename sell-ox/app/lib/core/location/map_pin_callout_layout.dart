@@ -65,11 +65,15 @@ abstract final class MapPinCalloutLayout {
 
   /// Places up to [maxPinBudget] pins non-overlapping at continuous [zoom].
   ///
-  /// Higher-priority pins (`isSelected > isPromoted > verdictRank > newest`)
-  /// stay pinned directly on their exact [anchorPosition]; colliding lower-priority
+  /// Higher-priority pins (`isPromoted > verdictRank > newest > id`) stay
+  /// pinned directly on their exact [anchorPosition]; colliding lower-priority
   /// pins search an expanding radial ring for the closest collision-free spot
   /// and receive `isDisplaced = true` so the map draws a pointer line back to
   /// their exact location.
+  ///
+  /// Layout is intentionally **selection-invariant** (`isSelected` is NOT used
+  /// in sort order or collision geometry) so tapping a pin only highlights it
+  /// on top without shifting or realigning neighboring pins.
   static List<PlacedMapPin<T>> layout<T>({
     required List<MapPinCandidate<T>> candidates,
     required double zoom,
@@ -83,7 +87,6 @@ abstract final class MapPinCalloutLayout {
     final baseScale = pinScaleForZoom(zoom);
     final sorted = List<MapPinCandidate<T>>.of(candidates)
       ..sort((a, b) {
-        if (a.isSelected != b.isSelected) return a.isSelected ? -1 : 1;
         if (a.isPromoted != b.isPromoted) return a.isPromoted ? -1 : 1;
         final verdictCmp =
             a.verdictRank.priorityOrder.compareTo(b.verdictRank.priorityOrder);
@@ -102,8 +105,7 @@ abstract final class MapPinCalloutLayout {
 
     for (var idx = 0; idx < capped.length; idx++) {
       final c = capped[idx];
-      final effectiveScale =
-          c.isSelected ? math.max(baseScale, 0.92) : baseScale;
+      final effectiveScale = baseScale;
       final halfW = (c.widthPx * effectiveScale) * 0.5 + paddingPx;
       final halfH = (c.heightPx * effectiveScale) * 0.5 + paddingPx;
 

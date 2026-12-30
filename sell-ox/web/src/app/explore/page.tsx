@@ -354,7 +354,7 @@ export function layoutMapPinsForZoom(
   zoom: number,
   widthPx: number,
   heightPx: number,
-  selectedPinId: string | null = null,
+  _selectedPinId: string | null = null,
 ): readonly LaidOutMapPin[] {
   const scale = computePinScaleForZoom(zoom);
   const pad = 4;
@@ -378,11 +378,9 @@ export function layoutMapPinsForZoom(
         item.anchorY <= heightPx + 60,
     );
 
-  // Place selected, promoted, and better-verdict pins first so they stay closest to their exact anchor
+  // Deterministic selection-invariant priority (promoted > fair-price verdict > stable index)
+  // so clicking/selecting any pin NEVER shifts or realigns neighboring pins.
   projected.sort((a, b) => {
-    const aSel = a.pin.listingId === selectedPinId ? 1 : 0;
-    const bSel = b.pin.listingId === selectedPinId ? 1 : 0;
-    if (aSel !== bSel) return bSel - aSel;
     const aProm = a.pin.isPromoted ? 1 : 0;
     const bProm = b.pin.isPromoted ? 1 : 0;
     if (aProm !== bProm) return bProm - aProm;
@@ -1804,12 +1802,10 @@ export default function ExploreMapPage() {
         zoom,
         viewportSize.width,
         viewportSize.height,
-        selectedPinId,
       ),
     [
       center,
       nonSpiderfiedPins,
-      selectedPinId,
       viewportSize.height,
       viewportSize.width,
       zoom,
