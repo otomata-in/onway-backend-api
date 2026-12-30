@@ -758,6 +758,50 @@ export default function ExploreMapPage() {
     [cancelIdleTimer],
   );
 
+  const handleZoomToListing = useCallback(
+    (
+      listingId: string,
+      point: GeoPoint,
+      opts?: {
+        isRealEstate?: boolean;
+        hasBoundary?: boolean;
+        boundary?: GeoPolygon | null;
+      },
+    ) => {
+      let targetPoint = point;
+      const ring = opts?.boundary?.coordinates?.[0];
+      if (ring && ring.length >= 3) {
+        const count =
+          ring.length > 1 &&
+          ring[0]?.[0] === ring[ring.length - 1]?.[0] &&
+          ring[0]?.[1] === ring[ring.length - 1]?.[1]
+            ? ring.length - 1
+            : ring.length;
+        if (count > 0) {
+          let sumLng = 0;
+          let sumLat = 0;
+          for (let i = 0; i < count; i += 1) {
+            sumLng += ring[i]![0]!;
+            sumLat += ring[i]![1]!;
+          }
+          targetPoint = { lat: sumLat / count, lng: sumLng / count };
+        }
+      }
+      const isPlotTarget = Boolean(opts?.hasBoundary || opts?.isRealEstate);
+      const targetZoom = Math.min(
+        MAX_EXPLORE_ZOOM,
+        isPlotTarget ? Math.max(zoom, 17) : Math.max(zoom, 16),
+      );
+      setSelectedPinId(listingId);
+      setSelectedSafeSpot(null);
+      setMobileView('map');
+      setCenter(targetPoint);
+      setZoom(targetZoom);
+      commitViewportNow(targetPoint, targetZoom);
+    },
+    [commitViewportNow, zoom],
+  );
+
   const scheduleIdleSearch = useCallback(() => {
     if (idleTimerRef.current !== null) {
       clearTimeout(idleTimerRef.current);
@@ -4494,21 +4538,60 @@ export default function ExploreMapPage() {
                         style={{
                           marginTop: '9px',
                           display: 'flex',
-                          gap: '8px',
+                          flexWrap: 'wrap',
+                          gap: '6px',
                         }}
                       >
+                        <button
+                          type="button"
+                          data-testid="pin-popup-zoom-btn"
+                          onClick={() =>
+                            handleZoomToListing(
+                              selectedPin.listingId,
+                              selectedPin.publicLocation,
+                              {
+                                isRealEstate:
+                                  selectedPin.modeKey === 'real_estate',
+                                hasBoundary: Boolean(
+                                  selectedPin.hasBoundary || selectedPin.boundary,
+                                ),
+                                boundary: selectedPin.boundary ?? null,
+                              },
+                            )
+                          }
+                          style={{
+                            flex: 1,
+                            minWidth: '112px',
+                            padding: '8px 10px',
+                            borderRadius: '8px',
+                            border: '1px solid var(--sx-success, #059669)',
+                            backgroundColor: 'rgba(5, 150, 105, 0.1)',
+                            color: 'var(--sx-success, #047857)',
+                            fontSize: '12px',
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {selectedPin.modeKey === 'real_estate' ||
+                          selectedPin.hasBoundary
+                            ? '📐 Zoom to Plot'
+                            : '🔍 Zoom to Ad'}
+                        </button>
                         <Link
                           href={`/listing/${encodeURIComponent(selectedPin.listingId)}`}
                           style={{
                             flex: 1,
+                            minWidth: '96px',
                             textAlign: 'center',
-                            padding: '8px 12px',
+                            padding: '8px 10px',
                             borderRadius: '8px',
                             backgroundColor: 'var(--sx-brand)',
                             color: '#FFFFFF',
                             textDecoration: 'none',
-                            fontSize: '12.5px',
+                            fontSize: '12px',
                             fontWeight: 700,
+                            whiteSpace: 'nowrap',
                           }}
                         >
                           View Listing
@@ -4520,7 +4603,7 @@ export default function ExploreMapPage() {
                             setCompareIds(next);
                           }}
                           style={{
-                            padding: '8px 12px',
+                            padding: '8px 10px',
                             borderRadius: '8px',
                             border: '1px solid var(--sx-brand-border)',
                             backgroundColor: compareIds.includes(
@@ -4529,13 +4612,14 @@ export default function ExploreMapPage() {
                               ? 'var(--sx-brand-soft)'
                               : 'var(--sx-surface-subtle)',
                             color: 'var(--sx-brand)',
-                            fontSize: '12.5px',
+                            fontSize: '12px',
                             fontWeight: 700,
                             cursor: 'pointer',
+                            whiteSpace: 'nowrap',
                           }}
                         >
                           {compareIds.includes(selectedPin.listingId)
-                            ? '✓ In Compare'
+                            ? '✓ Compare'
                             : '+ Compare'}
                         </button>
                       </div>
@@ -4765,18 +4849,56 @@ export default function ExploreMapPage() {
                           >
                             {priceStr}
                           </span>
-                          <Link
-                            href={`/listing/${encodeURIComponent(id)}`}
-                            onClick={(e) => e.stopPropagation()}
-                            style={{
-                              fontSize: '11px',
-                              fontWeight: 800,
-                              color: 'var(--sx-brand)',
-                              textDecoration: 'none',
-                            }}
-                          >
-                            View →
-                          </Link>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                            <button
+                              type="button"
+                              data-testid="mobile-peek-zoom-btn"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const targetPt =
+                                  pin?.publicLocation ?? card?.publicPoint;
+                                if (targetPt) {
+                                  handleZoomToListing(id, targetPt, {
+                                    isRealEstate:
+                                      (pin?.modeKey ?? card?.modeKey) ===
+                                      'real_estate',
+                                    hasBoundary: Boolean(
+                                      pin?.hasBoundary || pin?.boundary,
+                                    ),
+                                    boundary: pin?.boundary ?? null,
+                                  });
+                                }
+                              }}
+                              style={{
+                                padding: '3px 7px',
+                                borderRadius: '6px',
+                                border: '1px solid var(--sx-success, #059669)',
+                                backgroundColor: 'rgba(5, 150, 105, 0.12)',
+                                color: 'var(--sx-success, #047857)',
+                                fontSize: '10.5px',
+                                fontWeight: 800,
+                                cursor: 'pointer',
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              {(pin?.modeKey ?? card?.modeKey) === 'real_estate' ||
+                              pin?.hasBoundary
+                                ? '📐 Plot'
+                                : '🔍 Zoom'}
+                            </button>
+                            <Link
+                              href={`/listing/${encodeURIComponent(id)}`}
+                              onClick={(e) => e.stopPropagation()}
+                              style={{
+                                fontSize: '11px',
+                                fontWeight: 800,
+                                color: 'var(--sx-brand)',
+                                textDecoration: 'none',
+                              }}
+                            >
+                              View →
+                            </Link>
+                          </div>
                         </div>
                         <div
                           style={{
@@ -5230,6 +5352,38 @@ export default function ExploreMapPage() {
                         gap: '8px',
                       }}
                     >
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const matchedPin = visiblePins.find(
+                            (p) => p.listingId === card.id,
+                          );
+                          handleZoomToListing(
+                            card.id,
+                            matchedPin?.publicLocation ?? card.publicPoint,
+                            {
+                              isRealEstate: card.modeKey === 'real_estate',
+                              hasBoundary: Boolean(
+                                matchedPin?.hasBoundary || matchedPin?.boundary,
+                              ),
+                              boundary: matchedPin?.boundary ?? null,
+                            },
+                          );
+                        }}
+                        style={{
+                          padding: '3px 8px',
+                          borderRadius: '6px',
+                          border: '1px solid var(--sx-success, #059669)',
+                          backgroundColor: 'rgba(5, 150, 105, 0.1)',
+                          color: 'var(--sx-success, #047857)',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {card.modeKey === 'real_estate' ? '📐 Plot' : '🔍 Zoom'}
+                      </button>
                       <Link
                         href={`/listing/${encodeURIComponent(card.id)}`}
                         onClick={(e) => e.stopPropagation()}
