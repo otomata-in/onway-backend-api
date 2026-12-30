@@ -471,7 +471,7 @@ export function ListingDetailView({
         }}
       />
 
-      {/* Breadcrumb + Language Switcher */}
+      {/* Breadcrumb */}
       <div
         style={{
           display: 'flex',
@@ -516,45 +516,6 @@ export function ListingDetailView({
               {listing.publicCode}
             </li>
           </ol>
-        </nav>
-
-        <nav aria-label="Listing Language Switcher">
-          <ul
-            style={{
-              listStyle: 'none',
-              margin: 0,
-              padding: 0,
-              display: 'flex',
-              gap: '6px',
-              flexWrap: 'wrap',
-            }}
-          >
-            {switcher.options.map((opt) => (
-              <li key={opt.code}>
-                <Link
-                  href={opt.href}
-                  aria-label={opt.ariaLabel}
-                  aria-current={opt.active ? 'true' : undefined}
-                  lang={opt.bcp47}
-                  style={{
-                    display: 'inline-block',
-                    padding: '5px 10px',
-                    borderRadius: '999px',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    textDecoration: 'none',
-                    backgroundColor: opt.active
-                      ? 'var(--sx-brand)'
-                      : 'var(--sx-surface)',
-                    color: opt.active ? '#FFFFFF' : 'var(--sx-ink)',
-                    border: `1px solid ${opt.active ? 'var(--sx-brand)' : 'var(--sx-border)'}`,
-                  }}
-                >
-                  {opt.nativeName}
-                </Link>
-              </li>
-            ))}
-          </ul>
         </nav>
       </div>
 
