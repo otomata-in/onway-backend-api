@@ -1,10 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
+  LIVE_MCP_PROMPTS,
+  LIVE_MCP_RESOURCES,
+  LIVE_MCP_TOOLS,
   PARTNER_WEBHOOK_SIGNATURE_HEADER,
   PUBLIC_API_KEY_HEADER,
   getComplianceReservationPolicySummary,
   getDeveloperPortalOpenApiCatalog,
+  getMcpClientSnippets,
   getMcpQuickstartConfig,
   getPartnerWebhookVerifierSnippet,
   getSandboxWalkthroughSteps,
@@ -13,9 +17,9 @@ import {
 import { SELLOX_CANONICAL_ORIGIN } from '../../lib/seoMetadata';
 
 export const metadata: Metadata = {
-  title: 'Sell-Ox Developer Portal — Public OpenAPI 3.1, MCP & Partner Webhooks',
+  title: "Sell-Ox Developer Portal — India's AI & Map Marketplace OpenAPI 3.1, MCP & Partner Webhooks",
   description:
-    'Interactive OpenAPI 3.1 reference for /public/v1/*, sx_pub_test_* sandbox credentials, MCP Streamable HTTP parity, and HMAC-SHA256 partner webhook verification.',
+    'Interactive OpenAPI 3.1 reference for /public/v1/*, sx_pub_test_* sandbox credentials, 39 live Streamable HTTP MCP tools, and HMAC-SHA256 partner webhook verification.',
   alternates: {
     canonical: `${SELLOX_CANONICAL_ORIGIN}/developers`,
   },
@@ -42,9 +46,13 @@ export function DeveloperPortalView({
   const catalog = getDeveloperPortalOpenApiCatalog();
   const walkthrough = getSandboxWalkthroughSteps();
   const mcp = getMcpQuickstartConfig();
+  const mcpClientSnippets = getMcpClientSnippets(mcp.streamableHttpEndpoint);
   const webhookSnippet = getPartnerWebhookVerifierSnippet();
   const webhookEvents = getSupportedPartnerWebhookEvents();
   const reservationPolicy = getComplianceReservationPolicySummary();
+
+  const publicMcpTools = LIVE_MCP_TOOLS.filter((t) => t.category === 'PUBLIC_READ_AI');
+  const authMcpTools = LIVE_MCP_TOOLS.filter((t) => t.category === 'AUTH_HITL_WRITE');
 
   const filteredEndpoints =
     selectedTag === 'all'
@@ -57,16 +65,17 @@ export function DeveloperPortalView({
     catalog.endpoints[0];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '28px', color: 'var(--sx-ink)' }}>
       {/* Portal Hero */}
       <section
         aria-labelledby="dev-portal-heading"
         style={{
-          backgroundColor: '#0F172A',
-          color: '#F8FAFC',
+          backgroundColor: 'var(--sx-surface)',
+          color: 'var(--sx-ink)',
           borderRadius: '16px',
           padding: '28px',
-          border: '1px solid #1E293B',
+          border: '1px solid var(--sx-brand-border)',
+          boxShadow: 'var(--sx-shadow-sm)',
         }}
       >
         <div
@@ -74,7 +83,7 @@ export function DeveloperPortalView({
             display: 'inline-block',
             padding: '4px 10px',
             borderRadius: '999px',
-            backgroundColor: '#7459D9',
+            backgroundColor: 'var(--sx-brand)',
             color: '#FFFFFF',
             fontSize: '12px',
             fontWeight: 700,
@@ -82,11 +91,11 @@ export function DeveloperPortalView({
           }}
         >
           OpenAPI {catalog.openApiVersion} · Spec v{catalog.specVersion} ·{' '}
-          {catalog.basePath}
+          {catalog.basePath} · 39 Live MCP Tools
         </div>
         <h1
           id="dev-portal-heading"
-          style={{ margin: 0, fontSize: '28px', fontWeight: 800 }}
+          style={{ margin: 0, fontSize: '28px', fontWeight: 800, color: 'var(--sx-ink)' }}
         >
           {catalog.title}
         </h1>
@@ -94,30 +103,63 @@ export function DeveloperPortalView({
           style={{
             margin: '10px 0 0',
             fontSize: '15px',
-            color: '#CBD5E1',
+            color: 'var(--sx-ink-secondary)',
             maxWidth: '780px',
+            lineHeight: 1.55,
           }}
         >
-          Build hyperlocal Kerala &amp; South India price trackers, connect AI
-          assistants over Streamable HTTP MCP, and integrate Movers, 140-point
-          Vehicle Inspection, and Property Legal Check services with strict
-          zero-PII redaction parity.
+          Build pan-India price trackers on India&apos;s AI &amp; Map Marketplace,
+          connect AI assistants over Streamable HTTP MCP (
+          <code>{mcp.streamableHttpEndpoint}</code>), and integrate Movers,
+          140-point Vehicle Inspection, and Property Legal Check services with
+          strict zero-PII redaction parity.
         </p>
+        <div style={{ marginTop: '16px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <Link
+            href="/me/ai"
+            style={{
+              padding: '9px 15px',
+              borderRadius: '9px',
+              backgroundColor: 'var(--sx-brand)',
+              color: '#FFFFFF',
+              fontSize: '13px',
+              fontWeight: 700,
+              textDecoration: 'none',
+            }}
+          >
+            Mint PAT &amp; API Keys →
+          </Link>
+          <Link
+            href="/llms.txt"
+            style={{
+              padding: '9px 15px',
+              borderRadius: '9px',
+              backgroundColor: 'var(--sx-surface-elevated)',
+              border: '1px solid var(--sx-border)',
+              color: 'var(--sx-ink)',
+              fontSize: '13px',
+              fontWeight: 700,
+              textDecoration: 'none',
+            }}
+          >
+            View /llms.txt Manifest
+          </Link>
+        </div>
       </section>
 
       {/* Public API Tiers Table */}
       <section
         aria-labelledby="api-tiers-heading"
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '16px',
           padding: '24px',
         }}
       >
         <h2
           id="api-tiers-heading"
-          style={{ margin: '0 0 14px', fontSize: '20px', fontWeight: 800 }}
+          style={{ margin: '0 0 14px', fontSize: '20px', fontWeight: 800, color: 'var(--sx-ink)' }}
         >
           Public API Rate Tiers &amp; Key Prefixes
         </h2>
@@ -128,10 +170,11 @@ export function DeveloperPortalView({
               borderCollapse: 'collapse',
               fontSize: '14px',
               textAlign: 'left',
+              color: 'var(--sx-ink)',
             }}
           >
             <thead>
-              <tr style={{ borderBottom: '2px solid #CBD5E1' }}>
+              <tr style={{ borderBottom: '2px solid var(--sx-border)', color: 'var(--sx-ink-secondary)' }}>
                 <th style={{ padding: '10px 12px' }}>Tier</th>
                 <th style={{ padding: '10px 12px' }}>Key Prefix</th>
                 <th style={{ padding: '10px 12px' }}>RPM Limit</th>
@@ -143,7 +186,7 @@ export function DeveloperPortalView({
               {catalog.tiers.map((t) => (
                 <tr
                   key={t.tier}
-                  style={{ borderBottom: '1px solid #E2E8F0' }}
+                  style={{ borderBottom: '1px solid var(--sx-border-subtle)' }}
                 >
                   <td style={{ padding: '10px 12px', fontWeight: 700 }}>
                     {t.tier}
@@ -171,8 +214,8 @@ export function DeveloperPortalView({
       <section
         aria-labelledby="openapi-explorer-heading"
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '16px',
           padding: '24px',
         }}
@@ -189,7 +232,7 @@ export function DeveloperPortalView({
         >
           <h2
             id="openapi-explorer-heading"
-            style={{ margin: 0, fontSize: '20px', fontWeight: 800 }}
+            style={{ margin: 0, fontSize: '20px', fontWeight: 800, color: 'var(--sx-ink)' }}
           >
             Interactive OpenAPI Endpoint Explorer (<code>openapi_public.json</code>)
           </h2>
@@ -216,9 +259,9 @@ export function DeveloperPortalView({
                     fontWeight: 700,
                     textDecoration: 'none',
                     backgroundColor:
-                      selectedTag === 'all' ? '#7459D9' : '#F1F5F9',
-                    color: selectedTag === 'all' ? '#FFFFFF' : '#0F172A',
-                    border: '1px solid #CBD5E1',
+                      selectedTag === 'all' ? 'var(--sx-brand)' : 'var(--sx-surface-elevated)',
+                    color: selectedTag === 'all' ? '#FFFFFF' : 'var(--sx-ink)',
+                    border: '1px solid var(--sx-border)',
                   }}
                 >
                   All ({catalog.endpoints.length})
@@ -236,9 +279,9 @@ export function DeveloperPortalView({
                       fontWeight: 700,
                       textDecoration: 'none',
                       backgroundColor:
-                        selectedTag === tag ? '#7459D9' : '#F1F5F9',
-                      color: selectedTag === tag ? '#FFFFFF' : '#0F172A',
-                      border: '1px solid #CBD5E1',
+                        selectedTag === tag ? 'var(--sx-brand)' : 'var(--sx-surface-elevated)',
+                      color: selectedTag === tag ? '#FFFFFF' : 'var(--sx-ink)',
+                      border: '1px solid var(--sx-border)',
                     }}
                   >
                     {tag}
@@ -278,9 +321,11 @@ export function DeveloperPortalView({
                       padding: '12px 14px',
                       borderRadius: '10px',
                       textDecoration: 'none',
-                      backgroundColor: isSelected ? '#EFF6FF' : '#F8FAFC',
-                      border: `1px solid ${isSelected ? '#7459D9' : '#CBD5E1'}`,
-                      color: '#0F172A',
+                      backgroundColor: isSelected
+                        ? 'var(--sx-brand-soft)'
+                        : 'var(--sx-surface-subtle)',
+                      border: `1px solid ${isSelected ? 'var(--sx-brand)' : 'var(--sx-border)'}`,
+                      color: 'var(--sx-ink)',
                     }}
                   >
                     <div
@@ -297,7 +342,7 @@ export function DeveloperPortalView({
                           padding: '2px 7px',
                           borderRadius: '6px',
                           backgroundColor:
-                            ep.method === 'POST' ? '#065F46' : '#7459D9',
+                            ep.method === 'POST' ? 'var(--sx-success)' : 'var(--sx-brand)',
                           color: '#FFFFFF',
                           fontSize: '11px',
                         }}
@@ -310,7 +355,7 @@ export function DeveloperPortalView({
                       style={{
                         marginTop: '4px',
                         fontSize: '12px',
-                        color: '#334155',
+                        color: 'var(--sx-ink-secondary)',
                       }}
                     >
                       {ep.summary}
@@ -324,20 +369,21 @@ export function DeveloperPortalView({
           {activeEndpoint ? (
             <div
               style={{
-                backgroundColor: '#0F172A',
-                color: '#F8FAFC',
+                backgroundColor: 'var(--sx-surface-subtle)',
+                color: 'var(--sx-ink)',
+                border: '1px solid var(--sx-border)',
                 borderRadius: '12px',
                 padding: '18px',
               }}
             >
-              <div style={{ fontSize: '12px', color: '#93C5FD', fontWeight: 700 }}>
+              <div style={{ fontSize: '12px', color: 'var(--sx-brand)', fontWeight: 700 }}>
                 operationId: {activeEndpoint.operationId} · Scope:{' '}
                 {activeEndpoint.requiredScope}
               </div>
-              <h3 style={{ margin: '6px 0 8px', fontSize: '17px' }}>
+              <h3 style={{ margin: '6px 0 8px', fontSize: '17px', color: 'var(--sx-ink)' }}>
                 {activeEndpoint.method} {activeEndpoint.path}
               </h3>
-              <p style={{ margin: '0 0 12px', fontSize: '13px', color: '#CBD5E1' }}>
+              <p style={{ margin: '0 0 12px', fontSize: '13px', color: 'var(--sx-ink-secondary)' }}>
                 Auth Header: <code>{activeEndpoint.authHeader}</code>
               </p>
               <pre
@@ -345,8 +391,9 @@ export function DeveloperPortalView({
                   margin: 0,
                   padding: '14px',
                   borderRadius: '8px',
-                  backgroundColor: '#020617',
-                  color: '#E2E8F0',
+                  backgroundColor: 'var(--sx-surface-elevated)',
+                  border: '1px solid var(--sx-border-subtle)',
+                  color: 'var(--sx-ink)',
                   fontSize: '12px',
                   overflowX: 'auto',
                 }}
@@ -369,15 +416,15 @@ export function DeveloperPortalView({
         <section
           aria-labelledby="sandbox-walkthrough-heading"
           style={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #CBD5E1',
+            backgroundColor: 'var(--sx-surface)',
+            border: '1px solid var(--sx-border)',
             borderRadius: '16px',
             padding: '24px',
           }}
         >
           <h2
             id="sandbox-walkthrough-heading"
-            style={{ margin: '0 0 14px', fontSize: '19px', fontWeight: 800 }}
+            style={{ margin: '0 0 14px', fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}
           >
             <code>sx_pub_test_*</code> Sandbox Credential Walkthrough
           </h2>
@@ -397,18 +444,18 @@ export function DeveloperPortalView({
                 style={{
                   padding: '14px',
                   borderRadius: '12px',
-                  backgroundColor: '#F8FAFC',
-                  border: '1px solid #E2E8F0',
+                  backgroundColor: 'var(--sx-surface-subtle)',
+                  border: '1px solid var(--sx-border-subtle)',
                 }}
               >
-                <div style={{ fontWeight: 700, fontSize: '14px' }}>
+                <div style={{ fontWeight: 700, fontSize: '14px', color: 'var(--sx-ink)' }}>
                   Step {step.stepNumber}: {step.title}
                 </div>
                 <p
                   style={{
                     margin: '4px 0 10px',
                     fontSize: '13px',
-                    color: '#334155',
+                    color: 'var(--sx-ink-secondary)',
                   }}
                 >
                   {step.summary}
@@ -418,8 +465,9 @@ export function DeveloperPortalView({
                     margin: 0,
                     padding: '10px',
                     borderRadius: '8px',
-                    backgroundColor: '#0F172A',
-                    color: '#F8FAFC',
+                    backgroundColor: 'var(--sx-surface-elevated)',
+                    border: '1px solid var(--sx-border-subtle)',
+                    color: 'var(--sx-ink)',
                     fontSize: '12px',
                     overflowX: 'auto',
                   }}
@@ -434,23 +482,23 @@ export function DeveloperPortalView({
         <section
           aria-labelledby="mcp-quickstart-heading"
           style={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #CBD5E1',
+            backgroundColor: 'var(--sx-surface)',
+            border: '1px solid var(--sx-border)',
             borderRadius: '16px',
             padding: '24px',
           }}
         >
           <h2
             id="mcp-quickstart-heading"
-            style={{ margin: '0 0 10px', fontSize: '19px', fontWeight: 800 }}
+            style={{ margin: '0 0 10px', fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}
           >
             MCP Connection Quickstart &amp; Zero-PII Parity
           </h2>
-          <p style={{ margin: '0 0 10px', fontSize: '13px', color: '#334155' }}>
+          <p style={{ margin: '0 0 10px', fontSize: '13px', color: 'var(--sx-ink-secondary)' }}>
             Streamable HTTP Endpoint: <code>{mcp.streamableHttpEndpoint}</code>{' '}
             (Local: <code>{mcp.localDevEndpoint}</code>)
           </p>
-          <p style={{ margin: '0 0 12px', fontSize: '13px', color: '#1E293B' }}>
+          <p style={{ margin: '0 0 12px', fontSize: '13px', color: 'var(--sx-ink)' }}>
             {mcp.redactionGuarantee}
           </p>
           <pre
@@ -458,39 +506,246 @@ export function DeveloperPortalView({
               margin: 0,
               padding: '14px',
               borderRadius: '10px',
-              backgroundColor: '#0F172A',
-              color: '#F8FAFC',
+              backgroundColor: 'var(--sx-surface-elevated)',
+              border: '1px solid var(--sx-border-subtle)',
+              color: 'var(--sx-ink)',
               fontSize: '12px',
               overflowX: 'auto',
             }}
           >
             <code>{mcp.claudeDesktopJson}</code>
           </pre>
-          <div style={{ marginTop: '12px', fontSize: '12px', color: '#334155' }}>
+          <div style={{ marginTop: '12px', fontSize: '12px', color: 'var(--sx-ink-secondary)' }}>
             <strong>Stripped Fields ({PUBLIC_API_KEY_HEADER} &amp; MCP):</strong>{' '}
             <code>{catalog.redactedFields.join(', ')}</code>
           </div>
         </section>
       </div>
 
+      {/* 6-Client MCP Configuration Snippets */}
+      <section
+        aria-labelledby="mcp-six-clients-heading"
+        style={{
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
+          borderRadius: '16px',
+          padding: '24px',
+        }}
+      >
+        <div style={{ marginBottom: '16px' }}>
+          <h2
+            id="mcp-six-clients-heading"
+            style={{ margin: 0, fontSize: '20px', fontWeight: 800, color: 'var(--sx-ink)' }}
+          >
+            6-Client MCP Configuration Snippets (<code>{mcp.streamableHttpEndpoint}</code>)
+          </h2>
+          <p style={{ margin: '4px 0 0', fontSize: '13.5px', color: 'var(--sx-ink-secondary)' }}>
+            Connect Claude.ai, ChatGPT, Claude Desktop, Gemini CLI, Cursor, or VS Code directly to the live Streamable HTTP MCP endpoint.
+          </p>
+        </div>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
+            gap: '14px',
+          }}
+        >
+          {mcpClientSnippets.map((client) => (
+            <div
+              key={client.id}
+              style={{
+                backgroundColor: 'var(--sx-surface-subtle)',
+                border: '1px solid var(--sx-border-subtle)',
+                borderRadius: '12px',
+                padding: '14px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+              }}
+            >
+              <div>
+                <div style={{ fontWeight: 800, fontSize: '14.5px', color: 'var(--sx-ink)' }}>
+                  {client.title}
+                </div>
+                <div style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
+                  {client.hint}
+                </div>
+              </div>
+              <pre
+                style={{
+                  margin: 0,
+                  padding: '10px',
+                  borderRadius: '8px',
+                  backgroundColor: 'var(--sx-surface-elevated)',
+                  border: '1px solid var(--sx-border-subtle)',
+                  color: 'var(--sx-ink)',
+                  fontSize: '11.5px',
+                  overflowX: 'auto',
+                  lineHeight: 1.45,
+                }}
+              >
+                <code>{client.snippet}</code>
+              </pre>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 39 Live MCP Tools Reference Table + 4 Resources + 5 Prompts */}
+      <section
+        aria-labelledby="mcp-tools-reference-heading"
+        style={{
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
+          borderRadius: '16px',
+          padding: '24px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '18px',
+        }}
+      >
+        <div>
+          <h2
+            id="mcp-tools-reference-heading"
+            style={{ margin: 0, fontSize: '20px', fontWeight: 800, color: 'var(--sx-ink)' }}
+          >
+            39 Live MCP Tools, 4 Resources &amp; 5 Prompt Templates
+          </h2>
+          <p style={{ margin: '4px 0 0', fontSize: '13.5px', color: 'var(--sx-ink-secondary)' }}>
+            {publicMcpTools.length} public read &amp; AI tools (30 anonymous calls/hr) +{' '}
+            {authMcpTools.length} authenticated &amp; Human-in-the-Loop write tools available on{' '}
+            <code>{mcp.streamableHttpEndpoint}</code>.
+          </p>
+        </div>
+
+        <div style={{ overflowX: 'auto' }}>
+          <table
+            style={{
+              width: '100%',
+              borderCollapse: 'collapse',
+              fontSize: '13px',
+              textAlign: 'left',
+              color: 'var(--sx-ink)',
+            }}
+          >
+            <thead>
+              <tr style={{ borderBottom: '2px solid var(--sx-border)', color: 'var(--sx-ink-secondary)' }}>
+                <th style={{ padding: '9px 10px' }}>Tool Name</th>
+                <th style={{ padding: '9px 10px' }}>Access Tier</th>
+                <th style={{ padding: '9px 10px' }}>Scope</th>
+                <th style={{ padding: '9px 10px' }}>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              {LIVE_MCP_TOOLS.map((tool) => (
+                <tr key={tool.name} style={{ borderBottom: '1px solid var(--sx-border-subtle)' }}>
+                  <td style={{ padding: '9px 10px', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                    <code>{tool.name}</code>
+                  </td>
+                  <td style={{ padding: '9px 10px', whiteSpace: 'nowrap' }}>
+                    <span
+                      style={{
+                        padding: '2px 8px',
+                        borderRadius: '999px',
+                        fontSize: '11px',
+                        fontWeight: 800,
+                        backgroundColor:
+                          tool.access === 'Public (30/hr anon)'
+                            ? 'var(--sx-fp-great-deal-soft)'
+                            : tool.access === 'HITL Gated'
+                              ? 'var(--sx-gold-soft)'
+                              : 'var(--sx-brand-soft)',
+                        color:
+                          tool.access === 'Public (30/hr anon)'
+                            ? 'var(--sx-success)'
+                            : tool.access === 'HITL Gated'
+                              ? 'var(--sx-gold)'
+                              : 'var(--sx-brand)',
+                      }}
+                    >
+                      {tool.access}
+                    </span>
+                  </td>
+                  <td style={{ padding: '9px 10px', whiteSpace: 'nowrap', color: 'var(--sx-ink-muted)' }}>
+                    <code>{tool.scope}</code>
+                  </td>
+                  <td style={{ padding: '9px 10px', color: 'var(--sx-ink-secondary)' }}>
+                    {tool.description}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+            gap: '14px',
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: 'var(--sx-surface-subtle)',
+              border: '1px solid var(--sx-border-subtle)',
+              borderRadius: '12px',
+              padding: '14px 16px',
+            }}
+          >
+            <h3 style={{ margin: '0 0 10px', fontSize: '15px', fontWeight: 800, color: 'var(--sx-ink)' }}>
+              4 Live <code>sellox://</code> Resources
+            </h3>
+            <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px', color: 'var(--sx-ink-secondary)' }}>
+              {LIVE_MCP_RESOURCES.map((res) => (
+                <li key={res.uri}>
+                  <code style={{ color: 'var(--sx-ink)', fontWeight: 700 }}>{res.uri}</code> ({res.mimeType}) — {res.description}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div
+            style={{
+              backgroundColor: 'var(--sx-surface-subtle)',
+              border: '1px solid var(--sx-border-subtle)',
+              borderRadius: '12px',
+              padding: '14px 16px',
+            }}
+          >
+            <h3 style={{ margin: '0 0 10px', fontSize: '15px', fontWeight: 800, color: 'var(--sx-ink)' }}>
+              5 Built-in MCP Prompt Templates
+            </h3>
+            <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px', color: 'var(--sx-ink-secondary)' }}>
+              {LIVE_MCP_PROMPTS.map((prompt) => (
+                <li key={prompt.name}>
+                  <code style={{ color: 'var(--sx-ink)', fontWeight: 700 }}>{prompt.name}</code> — {prompt.description}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
       {/* Partner Webhook HMAC-SHA256 Verifier & Compliance-Gated Reservations */}
       <section
         aria-labelledby="partner-webhook-heading"
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '16px',
           padding: '24px',
         }}
       >
         <h2
           id="partner-webhook-heading"
-          style={{ margin: '0 0 8px', fontSize: '20px', fontWeight: 800 }}
+          style={{ margin: '0 0 8px', fontSize: '20px', fontWeight: 800, color: 'var(--sx-ink)' }}
         >
           HMAC-SHA256 Partner Webhook Verification (
           <code>{PARTNER_WEBHOOK_SIGNATURE_HEADER}</code>)
         </h2>
-        <p style={{ margin: '0 0 14px', fontSize: '14px', color: '#334155' }}>
+        <p style={{ margin: '0 0 14px', fontSize: '14px', color: 'var(--sx-ink-secondary)' }}>
           Movers, Vehicle Inspection, and Property Legal Check webhooks sign the
           raw UTF-8 request body with HMAC-SHA256. Supported events:{' '}
           <code>{webhookEvents.join(', ')}</code>.
@@ -500,8 +755,9 @@ export function DeveloperPortalView({
             margin: 0,
             padding: '16px',
             borderRadius: '10px',
-            backgroundColor: '#0F172A',
-            color: '#F8FAFC',
+            backgroundColor: 'var(--sx-surface-elevated)',
+            border: '1px solid var(--sx-border-subtle)',
+            color: 'var(--sx-ink)',
             fontSize: '12px',
             overflowX: 'auto',
           }}
@@ -514,9 +770,9 @@ export function DeveloperPortalView({
             marginTop: '16px',
             padding: '14px 16px',
             borderRadius: '12px',
-            backgroundColor: '#FFFBEB',
-            border: '1px solid #F59E0B',
-            color: '#78350F',
+            backgroundColor: 'var(--sx-gold-soft)',
+            border: '1px solid var(--sx-gold-border)',
+            color: 'var(--sx-gold)',
             fontSize: '13px',
           }}
         >
@@ -553,4 +809,3 @@ export default async function DeveloperPortalPage({
     />
   );
 }
-

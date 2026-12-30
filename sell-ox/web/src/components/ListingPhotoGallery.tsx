@@ -4,12 +4,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 export interface GalleryMediaItem {
   readonly id: string;
+  readonly type?: 'IMAGE' | 'VIDEO' | string;
+  readonly durationSec?: number | null;
   readonly blurHash?: string | null;
   readonly takenInApp?: boolean;
   readonly variants: {
     readonly thumb320?: string | null;
     readonly card720?: string | null;
     readonly full1440?: string | null;
+    readonly poster720?: string | null;
+    readonly video720p?: string | null;
   };
 }
 
@@ -23,11 +27,65 @@ export interface ListingPhotoGalleryProps {
 const ZOOM_LEVELS = [1, 2, 3] as const;
 type ZoomLevel = (typeof ZOOM_LEVELS)[number];
 
+const VIDEO_URL_RE = /\.(mp4|webm|mov)(\?.*)?$/i;
+
+function isVideoMediaItem(item: GalleryMediaItem): boolean {
+  if (typeof item.type === 'string' && item.type.toUpperCase() === 'VIDEO') {
+    return true;
+  }
+  if (item.variants.video720p) {
+    return true;
+  }
+  const candidates = [
+    item.variants.full1440,
+    item.variants.card720,
+    item.variants.thumb320,
+  ];
+  return candidates.some((u) => typeof u === 'string' && VIDEO_URL_RE.test(u));
+}
+
+function resolveVideoUrl(item: GalleryMediaItem): string | null {
+  if (item.variants.video720p) {
+    return item.variants.video720p;
+  }
+  const candidates = [
+    item.variants.full1440,
+    item.variants.card720,
+    item.variants.thumb320,
+  ];
+  const explicitVideo = candidates.find(
+    (u) => typeof u === 'string' && VIDEO_URL_RE.test(u),
+  );
+  return (
+    explicitVideo ||
+    item.variants.full1440 ||
+    item.variants.card720 ||
+    item.variants.thumb320 ||
+    null
+  );
+}
+
+function resolvePosterUrl(item: GalleryMediaItem): string | null {
+  if (item.variants.poster720 && !VIDEO_URL_RE.test(item.variants.poster720)) {
+    return item.variants.poster720;
+  }
+  const candidates = [
+    item.variants.card720,
+    item.variants.thumb320,
+    item.variants.full1440,
+  ];
+  return (
+    candidates.find((u) => typeof u === 'string' && !VIDEO_URL_RE.test(u)) ||
+    null
+  );
+}
+
 function resolveHeroUrl(item: GalleryMediaItem): string | null {
   return (
     item.variants.card720 ||
     item.variants.full1440 ||
     item.variants.thumb320 ||
+    item.variants.video720p ||
     null
   );
 }
@@ -37,11 +95,15 @@ function resolveFullUrl(item: GalleryMediaItem): string | null {
     item.variants.full1440 ||
     item.variants.card720 ||
     item.variants.thumb320 ||
+    item.variants.video720p ||
     null
   );
 }
 
 function resolveThumbUrl(item: GalleryMediaItem): string | null {
+  if (isVideoMediaItem(item)) {
+    return resolvePosterUrl(item);
+  }
   return (
     item.variants.thumb320 ||
     item.variants.card720 ||
@@ -174,10 +236,13 @@ export function ListingPhotoGallery({
     }
   };
 
+  const currentIsVideo = currentPhoto ? isVideoMediaItem(currentPhoto) : false;
+  const currentVideoUrl = currentPhoto && currentIsVideo ? resolveVideoUrl(currentPhoto) : null;
+  const currentPosterUrl = currentPhoto && currentIsVideo ? resolvePosterUrl(currentPhoto) : null;
   const currentHeroUrl = currentPhoto ? resolveHeroUrl(currentPhoto) : null;
   const currentFullUrl = currentPhoto ? resolveFullUrl(currentPhoto) : null;
   const currentFailed = currentPhoto
-    ? failedIds.has(currentPhoto.id) || !currentHeroUrl
+    ? failedIds.has(currentPhoto.id) || (currentIsVideo ? !currentVideoUrl : !currentHeroUrl)
     : true;
 
   const isStatusOverlay = status === 'SOLD' || status === 'RESERVED';
@@ -197,12 +262,43 @@ export function ListingPhotoGallery({
           aspectRatio: '16 / 10',
           borderRadius: '16px',
           overflow: 'hidden',
-          backgroundColor: 'var(--sx-surface-elevated)',
+          backgroundColor: currentIsVideo ? '#020617' : 'var(--sx-surface-elevated)',
           border: '1px solid var(--sx-border)',
           userSelect: 'none',
         }}
       >
-        {currentPhoto && !currentFailed && currentHeroUrl ? (
+        {currentPhoto && !currentFailed && currentIsVideo && currentVideoUrl ? (
+          <div
+            data-testid="gallery-video-slide"
+            style={{
+              position: 'relative',
+              width: '100%',
+              height: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: '#020617',
+            }}
+          >
+            <video
+              key={currentPhoto.id}
+              src={currentVideoUrl}
+              poster={currentPosterUrl ?? undefined}
+              controls
+              playsInline
+              preload="metadata"
+              onError={() => markFailed(currentPhoto.id)}
+              aria-label={`${title} — video ${safeIndex + 1} of ${photos.length}`}
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'contain',
+                display: 'block',
+                backgroundColor: '#020617',
+              }}
+            />
+          </div>
+        ) : currentPhoto && !currentFailed && currentHeroUrl ? (
           <button
             type="button"
             onClick={() => {
@@ -252,7 +348,7 @@ export function ListingPhotoGallery({
             }}
           >
             <span aria-hidden="true" style={{ fontSize: '40px', lineHeight: 1 }}>
-              📷
+              {currentIsVideo ? '🎬' : '📷'}
             </span>
             <span
               style={{
@@ -264,7 +360,9 @@ export function ListingPhotoGallery({
             >
               {photos.length === 0
                 ? 'No photos uploaded yet'
-                : 'Photo preview unavailable'}
+                : currentIsVideo
+                  ? 'Video preview unavailable'
+                  : 'Photo preview unavailable'}
             </span>
             <span style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
               {title}
@@ -272,7 +370,7 @@ export function ListingPhotoGallery({
           </div>
         )}
 
-        {/* Top-Left Badges: Taken in App + Status */}
+        {/* Top-Left Badges: Video + Taken in App + Status */}
         <div
           style={{
             position: 'absolute',
@@ -284,6 +382,29 @@ export function ListingPhotoGallery({
             pointerEvents: 'none',
           }}
         >
+          {currentIsVideo ? (
+            <span
+              data-testid="gallery-video-badge"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '5px 11px',
+                borderRadius: '999px',
+                backgroundColor: 'rgba(116, 89, 217, 0.92)',
+                color: '#FFFFFF',
+                fontSize: '12px',
+                fontWeight: 800,
+                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.25)',
+              }}
+            >
+              🎬 Video
+              {typeof currentPhoto?.durationSec === 'number' && currentPhoto.durationSec > 0
+                ? ` · ${currentPhoto.durationSec}s`
+                : ''}
+            </span>
+          ) : null}
+
           {currentPhoto?.takenInApp ? (
             <span
               data-testid="taken-in-app-badge"
@@ -411,14 +532,14 @@ export function ListingPhotoGallery({
           </>
         ) : null}
 
-        {/* Bottom Dot Indicators + Tap to Zoom hint */}
+        {/* Bottom Dot Indicators + Tap to Zoom / Expand Video hint */}
         {photos.length > 0 && !currentFailed ? (
           <div
             style={{
               position: 'absolute',
               left: '12px',
               right: '12px',
-              bottom: '12px',
+              bottom: currentIsVideo ? '46px' : '12px',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
@@ -440,7 +561,7 @@ export function ListingPhotoGallery({
                       <button
                         key={item.id}
                         type="button"
-                        aria-label={`View photo ${idx + 1}`}
+                        aria-label={`View media ${idx + 1}`}
                         aria-current={active ? 'true' : undefined}
                         onClick={() => setActiveIndex(idx)}
                         style={{
@@ -461,18 +582,41 @@ export function ListingPhotoGallery({
                 : null}
             </div>
 
-            <span
-              style={{
-                padding: '4px 10px',
-                borderRadius: '999px',
-                backgroundColor: 'rgba(15, 23, 42, 0.68)',
-                color: '#FFFFFF',
-                fontSize: '11.5px',
-                fontWeight: 700,
-              }}
-            >
-              🔍 Tap to zoom
-            </span>
+            {currentIsVideo ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setZoomLevel(1);
+                  setLightboxOpen(true);
+                }}
+                style={{
+                  pointerEvents: 'auto',
+                  padding: '4px 10px',
+                  borderRadius: '999px',
+                  border: '1px solid rgba(255, 255, 255, 0.25)',
+                  backgroundColor: 'rgba(15, 23, 42, 0.78)',
+                  color: '#FFFFFF',
+                  fontSize: '11.5px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                ⛶ Expand video
+              </button>
+            ) : (
+              <span
+                style={{
+                  padding: '4px 10px',
+                  borderRadius: '999px',
+                  backgroundColor: 'rgba(15, 23, 42, 0.68)',
+                  color: '#FFFFFF',
+                  fontSize: '11.5px',
+                  fontWeight: 700,
+                }}
+              >
+                🔍 Tap to zoom
+              </span>
+            )}
           </div>
         ) : null}
       </div>
@@ -481,7 +625,7 @@ export function ListingPhotoGallery({
       {photos.length > 1 ? (
         <div
           role="list"
-          aria-label="Listing photo thumbnails"
+          aria-label="Listing media thumbnails"
           style={{
             display: 'flex',
             gap: '8px',
@@ -490,6 +634,7 @@ export function ListingPhotoGallery({
           }}
         >
           {photos.map((item, idx) => {
+            const isItemVideo = isVideoMediaItem(item);
             const thumbUrl = resolveThumbUrl(item);
             const failed = failedIds.has(item.id) || !thumbUrl;
             const active = idx === safeIndex;
@@ -498,7 +643,7 @@ export function ListingPhotoGallery({
                 key={item.id}
                 type="button"
                 role="listitem"
-                aria-label={`Select photo ${idx + 1}`}
+                aria-label={isItemVideo ? `Select video ${idx + 1}` : `Select photo ${idx + 1}`}
                 aria-current={active ? 'true' : undefined}
                 onClick={() => setActiveIndex(idx)}
                 style={{
@@ -512,7 +657,7 @@ export function ListingPhotoGallery({
                   border: active
                     ? '2.5px solid var(--sx-brand)'
                     : '1px solid var(--sx-border)',
-                  backgroundColor: 'var(--sx-surface-elevated)',
+                  backgroundColor: isItemVideo ? '#0F172A' : 'var(--sx-surface-elevated)',
                   cursor: 'pointer',
                   opacity: active ? 1 : 0.78,
                 }}
@@ -539,12 +684,31 @@ export function ListingPhotoGallery({
                       alignItems: 'center',
                       justifyContent: 'center',
                       fontSize: '18px',
-                      color: 'var(--sx-ink-muted)',
+                      color: isItemVideo ? '#FFFFFF' : 'var(--sx-ink-muted)',
                     }}
                   >
-                    📷
+                    {isItemVideo ? '🎬' : '📷'}
                   </span>
                 )}
+                {isItemVideo ? (
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: 'rgba(2, 6, 23, 0.35)',
+                      color: '#FFFFFF',
+                      fontSize: '14px',
+                      fontWeight: 800,
+                      pointerEvents: 'none',
+                    }}
+                  >
+                    ▶
+                  </span>
+                ) : null}
               </button>
             );
           })}
@@ -552,7 +716,7 @@ export function ListingPhotoGallery({
       ) : null}
 
       {/* Fullscreen Zoom Lightbox */}
-      {lightboxOpen && currentPhoto && currentFullUrl ? (
+      {lightboxOpen && currentPhoto && (currentIsVideo ? currentVideoUrl : currentFullUrl) ? (
         <div
           role="dialog"
           aria-modal="true"
@@ -615,40 +779,42 @@ export function ListingPhotoGallery({
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              {/* 1x / 2x / 3x Zoom Controls */}
-              <div
-                role="group"
-                aria-label="Zoom level"
-                style={{ display: 'flex', gap: '4px' }}
-              >
-                {ZOOM_LEVELS.map((lvl) => {
-                  const selected = zoomLevel === lvl;
-                  return (
-                    <button
-                      key={lvl}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => setZoomLevel(lvl)}
-                      style={{
-                        padding: '6px 10px',
-                        borderRadius: '8px',
-                        border: selected
-                          ? '1px solid #A78BFA'
-                          : '1px solid rgba(148, 163, 184, 0.35)',
-                        backgroundColor: selected
-                          ? '#7459D9'
-                          : 'rgba(30, 41, 59, 0.8)',
-                        color: '#FFFFFF',
-                        fontSize: '12.5px',
-                        fontWeight: 800,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {lvl}×
-                    </button>
-                  );
-                })}
-              </div>
+              {/* 1x / 2x / 3x Zoom Controls (images only) */}
+              {!currentIsVideo ? (
+                <div
+                  role="group"
+                  aria-label="Zoom level"
+                  style={{ display: 'flex', gap: '4px' }}
+                >
+                  {ZOOM_LEVELS.map((lvl) => {
+                    const selected = zoomLevel === lvl;
+                    return (
+                      <button
+                        key={lvl}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => setZoomLevel(lvl)}
+                        style={{
+                          padding: '6px 10px',
+                          borderRadius: '8px',
+                          border: selected
+                            ? '1px solid #A78BFA'
+                            : '1px solid rgba(148, 163, 184, 0.35)',
+                          backgroundColor: selected
+                            ? '#7459D9'
+                            : 'rgba(30, 41, 59, 0.8)',
+                          color: '#FFFFFF',
+                          fontSize: '12.5px',
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {lvl}×
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
 
               <button
                 type="button"
@@ -713,21 +879,41 @@ export function ListingPhotoGallery({
               </button>
             ) : null}
 
-            <img
-              src={currentFullUrl}
-              alt={`${title} — full resolution photo ${safeIndex + 1}`}
-              onClick={cycleZoom}
-              onError={() => markFailed(currentPhoto.id)}
-              style={{
-                maxWidth: zoomLevel === 1 ? '100%' : 'none',
-                maxHeight: zoomLevel === 1 ? 'calc(100vh - 130px)' : 'none',
-                width: zoomLevel === 1 ? 'auto' : `${zoomLevel * 75}vw`,
-                objectFit: 'contain',
-                borderRadius: '8px',
-                cursor: zoomLevel === 3 ? 'zoom-out' : 'zoom-in',
-                transition: 'width 160ms ease',
-              }}
-            />
+            {currentIsVideo && currentVideoUrl ? (
+              <video
+                key={`lightbox-${currentPhoto.id}`}
+                src={currentVideoUrl}
+                poster={currentPosterUrl ?? undefined}
+                controls
+                playsInline
+                preload="metadata"
+                onError={() => markFailed(currentPhoto.id)}
+                aria-label={`${title} — fullscreen video ${safeIndex + 1}`}
+                style={{
+                  maxWidth: '100%',
+                  maxHeight: 'calc(100vh - 130px)',
+                  width: 'min(960px, 100%)',
+                  borderRadius: '10px',
+                  backgroundColor: '#020617',
+                }}
+              />
+            ) : currentFullUrl ? (
+              <img
+                src={currentFullUrl}
+                alt={`${title} — full resolution photo ${safeIndex + 1}`}
+                onClick={cycleZoom}
+                onError={() => markFailed(currentPhoto.id)}
+                style={{
+                  maxWidth: zoomLevel === 1 ? '100%' : 'none',
+                  maxHeight: zoomLevel === 1 ? 'calc(100vh - 130px)' : 'none',
+                  width: zoomLevel === 1 ? 'auto' : `${zoomLevel * 75}vw`,
+                  objectFit: 'contain',
+                  borderRadius: '8px',
+                  cursor: zoomLevel === 3 ? 'zoom-out' : 'zoom-in',
+                  transition: 'width 160ms ease',
+                }}
+              />
+            ) : null}
 
             {photos.length > 1 ? (
               <button
@@ -766,8 +952,9 @@ export function ListingPhotoGallery({
               backgroundColor: 'rgba(15, 23, 42, 0.72)',
             }}
           >
-            Click photo to cycle 1× / 2× / 3× zoom · Use ← / → arrows to browse ·
-            Press Esc to close
+            {currentIsVideo
+              ? 'Use video controls to play/pause · Use ← / → arrows to browse · Press Esc to close'
+              : 'Click photo to cycle 1× / 2× / 3× zoom · Use ← / → arrows to browse · Press Esc to close'}
           </div>
         </div>
       ) : null}

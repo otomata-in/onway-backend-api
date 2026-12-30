@@ -407,13 +407,7 @@ export default function PartnersPortalPage() {
   }, [loadSources, session]);
 
   // Derived KPIs
-  const totalLeadsCount = useMemo(() => {
-    const sumValues = Object.values(leadSummary).reduce(
-      (acc, count) => acc + (typeof count === 'number' ? count : 0),
-      0,
-    );
-    return sumValues > 0 ? sumValues : leads.length;
-  }, [leadSummary, leads.length]);
+  const totalLeadsCount = leadSummary['total'] ?? leads.length;
 
   const consentedOrLiveCount = useMemo(() => {
     return (leadSummary['CONSENTED'] ?? 0) + (leadSummary['LIVE_SYNCING'] ?? 0);

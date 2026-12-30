@@ -13,6 +13,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type FormEvent,
 } from 'react';
@@ -25,6 +26,38 @@ import {
   writeWebSession,
   type WebAuthSession,
 } from '../../lib/consumerApi';
+
+const GOOGLE_CLIENT_ID = (process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? '').trim();
+
+interface GoogleIdCredentialResponse {
+  readonly credential?: string;
+}
+
+interface GoogleAccountsIdApi {
+  initialize: (config: {
+    client_id: string;
+    callback: (response: GoogleIdCredentialResponse) => void;
+    auto_select?: boolean;
+  }) => void;
+  renderButton: (
+    parent: HTMLElement,
+    options: {
+      theme?: 'outline' | 'filled_blue' | 'filled_black';
+      size?: 'large' | 'medium' | 'small';
+      text?: 'signin_with' | 'signup_with' | 'continue_with' | 'signin';
+      shape?: 'rectangular' | 'pill';
+      width?: number;
+    },
+  ) => void;
+}
+
+function getGoogleAccountsId(): GoogleAccountsIdApi | null {
+  if (typeof window === 'undefined') return null;
+  const win = window as unknown as {
+    google?: { accounts?: { id?: GoogleAccountsIdApi } };
+  };
+  return win.google?.accounts?.id ?? null;
+}
 
 /**
  * Strictly sanitizes `?from=` redirect targets to same-origin internal paths,
@@ -108,8 +141,14 @@ function LoginContent() {
 
   // Request status
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const [googleSubmitting, setGoogleSubmitting] = useState<boolean>(false);
+  const [googleSdkReady, setGoogleSdkReady] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
+
+  const googleButtonContainerRef = useRef<HTMLDivElement | null>(null);
+  const referralCodeRef = useRef<string>(referralCodeInput);
+  referralCodeRef.current = referralCodeInput;
 
   useEffect(() => {
     setExistingSession(readWebSession());
@@ -145,6 +184,145 @@ function LoginContent() {
     }
   }, [searchParams]);
 
+  const persistAuthSessionAndRedirect = useCallback(
+    (authRes: AuthSessionResponse, defaultPhoneVerified: boolean) => {
+      const expiresAt =
+        typeof authRes.expiresInSec === 'number' && authRes.expiresInSec > 0
+          ? new Date(Date.now() + authRes.expiresInSec * 1000).toISOString()
+          : undefined;
+
+      const verifications = Array.isArray(authRes.user.verifications)
+        ? authRes.user.verifications
+        : [];
+
+      const nextSession: WebAuthSession = {
+        accessToken: authRes.accessToken,
+        refreshToken: authRes.refreshToken,
+        ...(expiresAt ? { expiresAt } : {}),
+        user: {
+          id: authRes.user.id,
+          displayName: authRes.user.displayName,
+          phoneVerified: verifications.includes('PHONE') || defaultPhoneVerified,
+          emailVerified: verifications.includes('EMAIL'),
+          role: authRes.user.role,
+          preferredLanguage: authRes.user.language,
+        },
+      };
+
+      writeWebSession(nextSession);
+      if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+        try {
+          window.localStorage.removeItem(PENDING_REFERRAL_STORAGE_KEY);
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      router.push(redirectTarget);
+    },
+    [redirectTarget, router],
+  );
+
+  const handleGoogleCredential = useCallback(
+    async (response: GoogleIdCredentialResponse) => {
+      const idToken = response.credential?.trim();
+      if (!idToken) {
+        setErrorMessage('Google Sign-In did not return a valid ID token. Please try again.');
+        return;
+      }
+
+      setGoogleSubmitting(true);
+      setErrorMessage(null);
+      setStatusNotice(null);
+
+      try {
+        const trimmedReferralCode = referralCodeRef.current.trim().toUpperCase();
+        const authRes = await apiFetch<AuthSessionResponse>('/v1/auth/google', {
+          method: 'POST',
+          auth: false,
+          body: {
+            idToken,
+            deviceName: 'Sell-Ox Web (0.1.0)',
+            ...(trimmedReferralCode.length > 0
+              ? { referralCode: trimmedReferralCode }
+              : {}),
+          },
+        });
+        persistAuthSessionAndRedirect(authRes, false);
+      } catch (err) {
+        if (err instanceof ConsumerApiError) {
+          setErrorMessage(`${err.message} (${err.code})`);
+        } else {
+          setErrorMessage('Google Sign-In failed. Please try again or use Phone OTP.');
+        }
+      } finally {
+        setGoogleSubmitting(false);
+      }
+    },
+    [persistAuthSessionAndRedirect],
+  );
+
+  // Load Google Identity Services SDK when NEXT_PUBLIC_GOOGLE_CLIENT_ID is configured
+  useEffect(() => {
+    if (!GOOGLE_CLIENT_ID || step !== 'PHONE' || typeof window === 'undefined') {
+      return;
+    }
+
+    let cancelled = false;
+    const renderGoogleButton = () => {
+      if (cancelled) return;
+      const gsi = getGoogleAccountsId();
+      const container = googleButtonContainerRef.current;
+      if (!gsi || !container) return;
+
+      container.innerHTML = '';
+      gsi.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: (resp) => {
+          void handleGoogleCredential(resp);
+        },
+        auto_select: false,
+      });
+      gsi.renderButton(container, {
+        theme: 'outline',
+        size: 'large',
+        text: 'continue_with',
+        shape: 'rectangular',
+        width: Math.min(440, Math.max(260, container.clientWidth || 380)),
+      });
+      setGoogleSdkReady(true);
+    };
+
+    if (getGoogleAccountsId()) {
+      renderGoogleButton();
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const existingScript = document.querySelector<HTMLScriptElement>(
+      'script[src="https://accounts.google.com/gsi/client"]',
+    );
+    if (existingScript) {
+      existingScript.addEventListener('load', renderGoogleButton);
+      return () => {
+        cancelled = true;
+        existingScript.removeEventListener('load', renderGoogleButton);
+      };
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = renderGoogleButton;
+    document.head.appendChild(script);
+
+    return () => {
+      cancelled = true;
+      script.onload = null;
+    };
+  }, [step, handleGoogleCredential]);
+
   // Countdown tick for OTP resend cooldown & challenge expiry
   useEffect(() => {
     if (step !== 'OTP' || !challenge) {
@@ -167,47 +345,46 @@ function LoginContent() {
     return () => window.clearInterval(timer);
   }, [step, challenge]);
 
-  const requestOtpChallenge = useCallback(
-    async (e164Phone: string) => {
-      setErrorMessage(null);
-      setStatusNotice(null);
+  const requestOtpChallenge = useCallback(async (e164Phone: string) => {
+    setErrorMessage(null);
+    setStatusNotice(null);
 
-      if (!E164_PHONE_REGEX.test(e164Phone)) {
+    if (!E164_PHONE_REGEX.test(e164Phone)) {
+      setErrorMessage(
+        'Enter a valid E.164 phone number (for example +919876543210 or 10-digit Indian mobile).',
+      );
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await apiFetch<OtpRequestResponse>('/v1/auth/otp/request', {
+        method: 'POST',
+        auth: false,
+        body: {
+          phone: e164Phone,
+          phoneE164: e164Phone,
+          purpose: 'LOGIN',
+        },
+      });
+      setNormalizedPhoneE164(e164Phone);
+      setChallenge(res);
+      setOtpCode('');
+      setResendSecondsLeft(Math.max(0, res.resendAfterSec ?? 30));
+      setStep('OTP');
+      setStatusNotice(`6-digit verification code sent to ${res.maskedPhone}.`);
+    } catch (err) {
+      if (err instanceof ConsumerApiError) {
+        setErrorMessage(`${err.message} (${err.code})`);
+      } else {
         setErrorMessage(
-          'Enter a valid E.164 phone number (for example +919876543210 or 10-digit Indian mobile).',
+          'Unable to request OTP right now. Please check your connection and retry.',
         );
-        return;
       }
-
-      setSubmitting(true);
-      try {
-        const res = await apiFetch<OtpRequestResponse>('/v1/auth/otp/request', {
-          method: 'POST',
-          auth: false,
-          body: {
-            phone: e164Phone,
-            phoneE164: e164Phone,
-            purpose: 'LOGIN',
-          },
-        });
-        setNormalizedPhoneE164(e164Phone);
-        setChallenge(res);
-        setOtpCode('');
-        setResendSecondsLeft(Math.max(0, res.resendAfterSec ?? 30));
-        setStep('OTP');
-        setStatusNotice(`6-digit verification code sent to ${res.maskedPhone}.`);
-      } catch (err) {
-        if (err instanceof ConsumerApiError) {
-          setErrorMessage(`${err.message} (${err.code})`);
-        } else {
-          setErrorMessage('Unable to request OTP right now. Please check your connection and retry.');
-        }
-      } finally {
-        setSubmitting(false);
-      }
-    },
-    [],
-  );
+    } finally {
+      setSubmitting(false);
+    }
+  }, []);
 
   const handleRequestSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -252,43 +429,14 @@ function LoginContent() {
         },
       });
 
-      const expiresAt =
-        typeof authRes.expiresInSec === 'number' && authRes.expiresInSec > 0
-          ? new Date(Date.now() + authRes.expiresInSec * 1000).toISOString()
-          : undefined;
-
-      const verifications = Array.isArray(authRes.user.verifications)
-        ? authRes.user.verifications
-        : [];
-
-      const nextSession: WebAuthSession = {
-        accessToken: authRes.accessToken,
-        refreshToken: authRes.refreshToken,
-        ...(expiresAt ? { expiresAt } : {}),
-        user: {
-          id: authRes.user.id,
-          displayName: authRes.user.displayName,
-          phoneVerified: verifications.includes('PHONE') || true,
-          emailVerified: verifications.includes('EMAIL'),
-          role: authRes.user.role,
-          preferredLanguage: authRes.user.language,
-        },
-      };
-
-      writeWebSession(nextSession);
-      if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
-        try {
-          window.localStorage.removeItem(PENDING_REFERRAL_STORAGE_KEY);
-        } catch {
-          // Ignore storage errors
-        }
-      }
-      router.push(redirectTarget);
+      persistAuthSessionAndRedirect(authRes, true);
     } catch (err) {
       if (err instanceof ConsumerApiError) {
         setErrorMessage(`${err.message} (${err.code})`);
       } else {
-        setErrorMessage('Verification failed. Please check the 6-digit code and try again.');
+        setErrorMessage(
+          'Verification failed. Please check the 6-digit code and try again.',
+        );
       }
     } finally {
       setSubmitting(false);
@@ -310,11 +458,11 @@ function LoginContent() {
     >
       <div
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '16px',
           padding: '28px',
-          boxShadow: '0 4px 16px rgba(15, 23, 42, 0.05)',
+          boxShadow: 'var(--sx-shadow-md)',
         }}
       >
         <div
@@ -324,9 +472,9 @@ function LoginContent() {
             gap: '8px',
             padding: '4px 10px',
             borderRadius: '999px',
-            backgroundColor: '#F3EFFF',
-            border: '1px solid #DDD6FE',
-            color: '#5B3FC0',
+            backgroundColor: 'var(--sx-brand-soft)',
+            border: '1px solid var(--sx-brand-border)',
+            color: 'var(--sx-brand)',
             fontSize: '12px',
             fontWeight: 700,
             marginBottom: '14px',
@@ -340,7 +488,7 @@ function LoginContent() {
             margin: '0 0 8px',
             fontSize: '24px',
             fontWeight: 800,
-            color: '#0F172A',
+            color: 'var(--sx-ink)',
             letterSpacing: '-0.02em',
           }}
         >
@@ -350,7 +498,7 @@ function LoginContent() {
           style={{
             margin: '0 0 20px',
             fontSize: '14px',
-            color: '#475569',
+            color: 'var(--sx-ink-secondary)',
           }}
         >
           {step === 'PHONE'
@@ -363,10 +511,10 @@ function LoginContent() {
             style={{
               padding: '10px 12px',
               borderRadius: '10px',
-              backgroundColor: '#F8FAFC',
-              border: '1px solid #E2E8F0',
+              backgroundColor: 'var(--sx-surface-subtle)',
+              border: '1px solid var(--sx-border-subtle)',
               fontSize: '12.5px',
-              color: '#334155',
+              color: 'var(--sx-ink-secondary)',
               marginBottom: '16px',
             }}
           >
@@ -374,8 +522,8 @@ function LoginContent() {
             <code
               style={{
                 fontWeight: 700,
-                color: '#5B3FC0',
-                backgroundColor: '#F3EFFF',
+                color: 'var(--sx-brand)',
+                backgroundColor: 'var(--sx-brand-soft)',
                 padding: '2px 6px',
                 borderRadius: '4px',
               }}
@@ -390,12 +538,12 @@ function LoginContent() {
             style={{
               padding: '14px 16px',
               borderRadius: '12px',
-              backgroundColor: '#ECFDF5',
-              border: '1px solid #6EE7B7',
+              backgroundColor: 'rgba(5, 150, 105, 0.12)',
+              border: '1px solid rgba(5, 150, 105, 0.4)',
               marginBottom: '20px',
             }}
           >
-            <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#065F46' }}>
+            <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--sx-success)' }}>
               Signed in as {existingSession.user.displayName}
             </div>
             <div
@@ -413,7 +561,7 @@ function LoginContent() {
                   padding: '8px 14px',
                   borderRadius: '8px',
                   border: 'none',
-                  backgroundColor: '#7459D9',
+                  backgroundColor: 'var(--sx-brand)',
                   color: '#FFFFFF',
                   fontSize: '13px',
                   fontWeight: 700,
@@ -428,9 +576,9 @@ function LoginContent() {
                 style={{
                   padding: '8px 12px',
                   borderRadius: '8px',
-                  border: '1px solid #7459D9',
-                  backgroundColor: '#FFFFFF',
-                  color: '#5B3FC0',
+                  border: '1px solid var(--sx-brand-border)',
+                  backgroundColor: 'var(--sx-surface)',
+                  color: 'var(--sx-brand)',
                   fontSize: '13px',
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -458,9 +606,9 @@ function LoginContent() {
               borderRadius: '8px',
               fontSize: '12.5px',
               fontWeight: 700,
-              backgroundColor: step === 'PHONE' ? '#7459D9' : '#F3EFFF',
-              color: step === 'PHONE' ? '#FFFFFF' : '#5B3FC0',
-              border: '1px solid #C4B5FD',
+              backgroundColor: step === 'PHONE' ? 'var(--sx-brand)' : 'var(--sx-brand-soft)',
+              color: step === 'PHONE' ? '#FFFFFF' : 'var(--sx-brand)',
+              border: '1px solid var(--sx-brand-border)',
             }}
           >
             1. Phone Number
@@ -471,9 +619,13 @@ function LoginContent() {
               borderRadius: '8px',
               fontSize: '12.5px',
               fontWeight: 700,
-              backgroundColor: step === 'OTP' ? '#7459D9' : '#F1F5F9',
-              color: step === 'OTP' ? '#FFFFFF' : '#64748B',
-              border: step === 'OTP' ? '1px solid #7459D9' : '1px solid #CBD5E1',
+              backgroundColor:
+                step === 'OTP' ? 'var(--sx-brand)' : 'var(--sx-surface-elevated)',
+              color: step === 'OTP' ? '#FFFFFF' : 'var(--sx-ink-muted)',
+              border:
+                step === 'OTP'
+                  ? '1px solid var(--sx-brand)'
+                  : '1px solid var(--sx-border)',
             }}
           >
             2. 6-Digit OTP
@@ -486,9 +638,9 @@ function LoginContent() {
             style={{
               padding: '12px 14px',
               borderRadius: '10px',
-              backgroundColor: '#FEF2F2',
-              border: '1px solid #FCA5A5',
-              color: '#991B1B',
+              backgroundColor: 'var(--sx-danger-soft)',
+              border: '1px solid rgba(220, 38, 38, 0.4)',
+              color: 'var(--sx-danger)',
               fontSize: '13.5px',
               fontWeight: 600,
               marginBottom: '16px',
@@ -504,9 +656,9 @@ function LoginContent() {
             style={{
               padding: '12px 14px',
               borderRadius: '10px',
-              backgroundColor: '#ECFDF5',
-              border: '1px solid #6EE7B7',
-              color: '#065F46',
+              backgroundColor: 'rgba(5, 150, 105, 0.12)',
+              border: '1px solid rgba(5, 150, 105, 0.4)',
+              color: 'var(--sx-success)',
               fontSize: '13.5px',
               fontWeight: 600,
               marginBottom: '16px',
@@ -517,155 +669,266 @@ function LoginContent() {
         )}
 
         {step === 'PHONE' ? (
-          <form onSubmit={(e) => void handleRequestSubmit(e)}>
-            <label
-              htmlFor="phone-e164-input"
-              style={{
-                display: 'block',
-                fontSize: '13.5px',
-                fontWeight: 700,
-                color: '#0F172A',
-                marginBottom: '6px',
-              }}
-            >
-              Mobile Number (Indian +91 or International E.164)
-            </label>
-
-            <div
-              style={{
-                display: 'flex',
-                gap: '8px',
-                marginBottom: '8px',
-              }}
-            >
-              <select
-                aria-label="Country Calling Code"
-                value={countryPrefix}
-                onChange={(e) => setCountryPrefix(e.target.value)}
-                disabled={submitting || phoneInput.trim().startsWith('+')}
-                style={{
-                  padding: '11px 10px',
-                  borderRadius: '10px',
-                  border: '1px solid #94A3B8',
-                  backgroundColor: '#F8FAFC',
-                  color: '#0F172A',
-                  fontSize: '13.5px',
-                  fontWeight: 600,
-                  minWidth: '140px',
-                }}
-              >
-                {COUNTRY_PREFIX_OPTIONS.map((opt) => (
-                  <option key={opt.prefix} value={opt.prefix}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-
-              <input
-                id="phone-e164-input"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                required
-                placeholder="9876543210 or +919876543210"
-                value={phoneInput}
-                onChange={(e) => setPhoneInput(e.target.value)}
-                disabled={submitting}
-                style={{
-                  flex: 1,
-                  padding: '11px 14px',
-                  borderRadius: '10px',
-                  border: '1px solid #94A3B8',
-                  fontSize: '15px',
-                  color: '#0F172A',
-                  fontWeight: 600,
-                  minWidth: 0,
-                }}
-              />
-            </div>
-
-            <div
-              style={{
-                fontSize: '12px',
-                color: '#64748B',
-                marginBottom: '16px',
-              }}
-            >
-              Formatted E.164 preview:{' '}
-              <code style={{ color: '#0F172A', fontWeight: 700 }}>
-                {phoneInput.trim()
-                  ? normalizePhoneToE164(phoneInput, countryPrefix)
-                  : `${countryPrefix}••••••••••`}
-              </code>
-            </div>
-
-            <div style={{ marginBottom: '18px' }}>
+          <>
+            <form onSubmit={(e) => void handleRequestSubmit(e)}>
               <label
-                htmlFor="referral-code-input"
+                htmlFor="phone-e164-input"
                 style={{
                   display: 'block',
-                  fontSize: '13px',
+                  fontSize: '13.5px',
                   fontWeight: 700,
-                  color: '#0F172A',
+                  color: 'var(--sx-ink)',
                   marginBottom: '6px',
                 }}
               >
-                Referral Code (Optional)
+                Mobile Number (Indian +91 or International E.164)
               </label>
-              <input
-                id="referral-code-input"
-                type="text"
-                maxLength={24}
-                placeholder="SX-XXXXXX"
-                value={referralCodeInput}
-                onChange={(e) => setReferralCodeInput(e.target.value.toUpperCase())}
-                disabled={submitting}
+
+              <div
+                style={{
+                  display: 'flex',
+                  gap: '8px',
+                  marginBottom: '8px',
+                }}
+              >
+                <select
+                  aria-label="Country Calling Code"
+                  value={countryPrefix}
+                  onChange={(e) => setCountryPrefix(e.target.value)}
+                  disabled={submitting || googleSubmitting || phoneInput.trim().startsWith('+')}
+                  style={{
+                    padding: '11px 10px',
+                    borderRadius: '10px',
+                    border: '1px solid var(--sx-border)',
+                    backgroundColor: 'var(--sx-surface-subtle)',
+                    color: 'var(--sx-ink)',
+                    fontSize: '13.5px',
+                    fontWeight: 600,
+                    minWidth: '140px',
+                  }}
+                >
+                  {COUNTRY_PREFIX_OPTIONS.map((opt) => (
+                    <option key={opt.prefix} value={opt.prefix}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+
+                <input
+                  id="phone-e164-input"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  required
+                  placeholder="9876543210 or +919876543210"
+                  value={phoneInput}
+                  onChange={(e) => setPhoneInput(e.target.value)}
+                  disabled={submitting || googleSubmitting}
+                  style={{
+                    flex: 1,
+                    padding: '11px 14px',
+                    borderRadius: '10px',
+                    border: '1px solid var(--sx-border)',
+                    backgroundColor: 'var(--sx-surface-subtle)',
+                    fontSize: '15px',
+                    color: 'var(--sx-ink)',
+                    fontWeight: 600,
+                    minWidth: 0,
+                  }}
+                />
+              </div>
+
+              <div
+                style={{
+                  fontSize: '12px',
+                  color: 'var(--sx-ink-muted)',
+                  marginBottom: '16px',
+                }}
+              >
+                Formatted E.164 preview:{' '}
+                <code style={{ color: 'var(--sx-ink)', fontWeight: 700 }}>
+                  {phoneInput.trim()
+                    ? normalizePhoneToE164(phoneInput, countryPrefix)
+                    : `${countryPrefix}••••••••••`}
+                </code>
+              </div>
+
+              <div style={{ marginBottom: '18px' }}>
+                <label
+                  htmlFor="referral-code-input"
+                  style={{
+                    display: 'block',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    color: 'var(--sx-ink)',
+                    marginBottom: '6px',
+                  }}
+                >
+                  Referral Code (Optional)
+                </label>
+                <input
+                  id="referral-code-input"
+                  type="text"
+                  maxLength={24}
+                  placeholder="SX-XXXXXX"
+                  value={referralCodeInput}
+                  onChange={(e) => setReferralCodeInput(e.target.value.toUpperCase())}
+                  disabled={submitting || googleSubmitting}
+                  style={{
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    padding: '10px 14px',
+                    borderRadius: '10px',
+                    border: '1px solid var(--sx-border)',
+                    backgroundColor: 'var(--sx-surface-subtle)',
+                    fontSize: '14px',
+                    color: 'var(--sx-ink)',
+                    fontWeight: 700,
+                    letterSpacing: '0.05em',
+                  }}
+                />
+                <div
+                  style={{
+                    marginTop: '4px',
+                    fontSize: '11.5px',
+                    color: 'var(--sx-ink-muted)',
+                  }}
+                >
+                  Have a friend&apos;s invite code? Apply it here before signing in with OTP or
+                  Google.
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting || googleSubmitting || phoneInput.trim().length < 6}
                 style={{
                   width: '100%',
-                  boxSizing: 'border-box',
-                  padding: '10px 14px',
+                  padding: '12px 18px',
                   borderRadius: '10px',
-                  border: '1px solid #CBD5E1',
-                  backgroundColor: '#F8FAFC',
-                  fontSize: '14px',
-                  color: '#0F172A',
+                  border: 'none',
+                  backgroundColor:
+                    submitting || googleSubmitting || phoneInput.trim().length < 6
+                      ? 'var(--sx-ink-muted)'
+                      : 'var(--sx-brand)',
+                  color: '#FFFFFF',
+                  fontSize: '15px',
                   fontWeight: 700,
-                  letterSpacing: '0.05em',
+                  cursor:
+                    submitting || googleSubmitting || phoneInput.trim().length < 6
+                      ? 'not-allowed'
+                      : 'pointer',
                 }}
-              />
-              <div style={{ marginTop: '4px', fontSize: '11.5px', color: '#64748B' }}>
-                Have a friend&apos;s invite code? Apply it here before signing in.
-              </div>
-            </div>
+              >
+                {submitting ? 'Sending OTP…' : 'Send 6-Digit OTP →'}
+              </button>
+            </form>
 
-            <button
-              type="submit"
-              disabled={submitting || phoneInput.trim().length < 6}
+            {/* Divider + Continue with Google */}
+            <div
+              data-testid="google-signin-section"
               style={{
-                width: '100%',
-                padding: '12px 18px',
-                borderRadius: '10px',
-                border: 'none',
-                backgroundColor:
-                  submitting || phoneInput.trim().length < 6 ? '#94A3B8' : '#7459D9',
-                color: '#FFFFFF',
-                fontSize: '15px',
-                fontWeight: 700,
-                cursor:
-                  submitting || phoneInput.trim().length < 6 ? 'not-allowed' : 'pointer',
+                marginTop: '20px',
+                paddingTop: '18px',
+                borderTop: '1px solid var(--sx-border-subtle)',
               }}
             >
-              {submitting ? 'Sending OTP…' : 'Send 6-Digit OTP →'}
-            </button>
-          </form>
+              <div
+                style={{
+                  textAlign: 'center',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  color: 'var(--sx-ink-muted)',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.06em',
+                  marginBottom: '12px',
+                }}
+              >
+                Or continue with Google
+              </div>
+
+              {GOOGLE_CLIENT_ID ? (
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: '8px',
+                  }}
+                >
+                  <div
+                    ref={googleButtonContainerRef}
+                    style={{
+                      width: '100%',
+                      minHeight: '42px',
+                      display: 'flex',
+                      justifyContent: 'center',
+                    }}
+                  />
+                  {googleSubmitting ? (
+                    <span
+                      style={{
+                        fontSize: '12.5px',
+                        fontWeight: 600,
+                        color: 'var(--sx-brand)',
+                      }}
+                    >
+                      Completing Google Sign-In…
+                    </span>
+                  ) : !googleSdkReady ? (
+                    <span
+                      style={{
+                        fontSize: '12px',
+                        color: 'var(--sx-ink-muted)',
+                      }}
+                    >
+                      Loading Google Sign-In…
+                    </span>
+                  ) : null}
+                </div>
+              ) : (
+                <div
+                  style={{
+                    padding: '10px 14px',
+                    borderRadius: '10px',
+                    border: '1px dashed var(--sx-border)',
+                    backgroundColor: 'var(--sx-surface-subtle)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '10px',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      color: 'var(--sx-ink-secondary)',
+                    }}
+                  >
+                    Continue with Google
+                  </span>
+                  <span
+                    style={{
+                      fontSize: '11.5px',
+                      color: 'var(--sx-ink-muted)',
+                    }}
+                  >
+                    Google OAuth not configured in this environment — use Phone OTP above.
+                  </span>
+                </div>
+              )}
+            </div>
+          </>
         ) : (
           <form onSubmit={(e) => void handleVerifySubmit(e)}>
             <div
               style={{
                 padding: '12px 14px',
                 borderRadius: '10px',
-                backgroundColor: '#F8FAFC',
-                border: '1px solid #CBD5E1',
+                backgroundColor: 'var(--sx-surface-subtle)',
+                border: '1px solid var(--sx-border)',
                 marginBottom: '16px',
                 display: 'flex',
                 alignItems: 'center',
@@ -675,18 +938,22 @@ function LoginContent() {
               }}
             >
               <div>
-                <div style={{ fontSize: '12px', color: '#64748B' }}>OTP Challenge Target</div>
-                <div style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>
+                <div style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
+                  OTP Challenge Target
+                </div>
+                <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--sx-ink)' }}>
                   {challenge?.maskedPhone ?? normalizedPhoneE164}
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: '12px', color: '#64748B' }}>Expires in</div>
+                <div style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
+                  Expires in
+                </div>
                 <div
                   style={{
                     fontSize: '14px',
                     fontWeight: 700,
-                    color: expirySecondsLeft <= 30 ? '#B91C1C' : '#5B3FC0',
+                    color: expirySecondsLeft <= 30 ? 'var(--sx-danger)' : 'var(--sx-brand)',
                   }}
                 >
                   {formatMmSs(expirySecondsLeft)}
@@ -700,7 +967,7 @@ function LoginContent() {
                 display: 'block',
                 fontSize: '13.5px',
                 fontWeight: 700,
-                color: '#0F172A',
+                color: 'var(--sx-ink)',
                 marginBottom: '6px',
               }}
             >
@@ -724,12 +991,13 @@ function LoginContent() {
                 boxSizing: 'border-box',
                 padding: '13px 16px',
                 borderRadius: '10px',
-                border: '2px solid #7459D9',
+                border: '2px solid var(--sx-brand)',
+                backgroundColor: 'var(--sx-surface-subtle)',
                 fontSize: '22px',
                 letterSpacing: '0.35em',
                 textAlign: 'center',
                 fontWeight: 800,
-                color: '#0F172A',
+                color: 'var(--sx-ink)',
                 marginBottom: '16px',
               }}
             />
@@ -741,7 +1009,7 @@ function LoginContent() {
                   display: 'block',
                   fontSize: '12.5px',
                   fontWeight: 700,
-                  color: '#334155',
+                  color: 'var(--sx-ink-secondary)',
                   marginBottom: '5px',
                 }}
               >
@@ -760,10 +1028,10 @@ function LoginContent() {
                   boxSizing: 'border-box',
                   padding: '9px 12px',
                   borderRadius: '9px',
-                  border: '1px solid #CBD5E1',
-                  backgroundColor: '#F8FAFC',
+                  border: '1px solid var(--sx-border)',
+                  backgroundColor: 'var(--sx-surface-subtle)',
                   fontSize: '13.5px',
-                  color: '#0F172A',
+                  color: 'var(--sx-ink)',
                   fontWeight: 700,
                   letterSpacing: '0.05em',
                 }}
@@ -780,8 +1048,8 @@ function LoginContent() {
                 border: 'none',
                 backgroundColor:
                   submitting || otpCode.length !== 6 || expirySecondsLeft === 0
-                    ? '#94A3B8'
-                    : '#7459D9',
+                    ? 'var(--sx-ink-muted)'
+                    : 'var(--sx-brand)',
                 color: '#FFFFFF',
                 fontSize: '15px',
                 fontWeight: 700,
@@ -815,9 +1083,9 @@ function LoginContent() {
                 style={{
                   padding: '8px 12px',
                   borderRadius: '8px',
-                  border: '1px solid #CBD5E1',
-                  backgroundColor: '#FFFFFF',
-                  color: '#334155',
+                  border: '1px solid var(--sx-border)',
+                  backgroundColor: 'var(--sx-surface)',
+                  color: 'var(--sx-ink-secondary)',
                   fontSize: '13px',
                   fontWeight: 600,
                   cursor: submitting ? 'not-allowed' : 'pointer',
@@ -833,9 +1101,13 @@ function LoginContent() {
                 style={{
                   padding: '8px 12px',
                   borderRadius: '8px',
-                  border: '1px solid #C4B5FD',
-                  backgroundColor: resendSecondsLeft > 0 ? '#F1F5F9' : '#F3EFFF',
-                  color: resendSecondsLeft > 0 ? '#64748B' : '#5B3FC0',
+                  border: '1px solid var(--sx-brand-border)',
+                  backgroundColor:
+                    resendSecondsLeft > 0
+                      ? 'var(--sx-surface-elevated)'
+                      : 'var(--sx-brand-soft)',
+                  color:
+                    resendSecondsLeft > 0 ? 'var(--sx-ink-muted)' : 'var(--sx-brand)',
                   fontSize: '13px',
                   fontWeight: 700,
                   cursor:
@@ -854,18 +1126,18 @@ function LoginContent() {
           style={{
             marginTop: '18px',
             paddingTop: '14px',
-            borderTop: '1px solid #E2E8F0',
+            borderTop: '1px solid var(--sx-border-subtle)',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
             fontSize: '12.5px',
-            color: '#64748B',
+            color: 'var(--sx-ink-muted)',
           }}
         >
           <span>DPDP-compliant privacy protection</span>
           <Link
             href="/"
-            style={{ color: '#5B3FC0', fontWeight: 600, textDecoration: 'none' }}
+            style={{ color: 'var(--sx-brand)', fontWeight: 600, textDecoration: 'none' }}
           >
             Back to Browse
           </Link>
@@ -885,9 +1157,9 @@ export default function LoginPage() {
             margin: '32px auto',
             padding: '28px',
             borderRadius: '16px',
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #CBD5E1',
-            color: '#475569',
+            backgroundColor: 'var(--sx-surface)',
+            border: '1px solid var(--sx-border)',
+            color: 'var(--sx-ink-secondary)',
             fontSize: '14px',
           }}
         >

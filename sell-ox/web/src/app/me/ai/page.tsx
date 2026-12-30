@@ -63,7 +63,141 @@ const ACTION_KINDS: readonly AgentActionKind[] = [
   'SEND_MESSAGE',
 ];
 
-type SnippetHost = 'claude_desktop' | 'gemini_cli' | 'cursor' | 'vscode';
+type SnippetHost =
+  | 'claude_web'
+  | 'chatgpt'
+  | 'claude_desktop'
+  | 'gemini_cli'
+  | 'cursor'
+  | 'vscode';
+
+type ByoAiProviderId = 'gemini' | 'openai' | 'anthropic' | 'custom_https';
+
+interface ByoAiConfigV1 {
+  readonly provider: ByoAiProviderId;
+  readonly apiKey: string;
+  readonly model: string;
+  readonly customBaseUrl?: string;
+  readonly autoTranslateListings: boolean;
+  readonly savedAt: string;
+}
+
+const BYO_AI_STORAGE_KEY = 'sellox_byo_ai_config_v1';
+const DEFAULT_MCP_ENDPOINT_URL = 'https://mcp.onwaymarket.in/mcp';
+
+const BYO_AI_PROVIDERS: readonly {
+  readonly id: ByoAiProviderId;
+  readonly label: string;
+  readonly defaultModel: string;
+  readonly keyPlaceholder: string;
+  readonly keyPrefixHint: string;
+}[] = [
+  {
+    id: 'gemini',
+    label: 'Gemini',
+    defaultModel: 'gemini-3.5-flash-lite',
+    keyPlaceholder: 'AIzaSy…',
+    keyPrefixHint: 'Google AI Studio key (starts with AIza)',
+  },
+  {
+    id: 'openai',
+    label: 'OpenAI',
+    defaultModel: 'gpt-4o-mini',
+    keyPlaceholder: 'sk-…',
+    keyPrefixHint: 'OpenAI API key (starts with sk-)',
+  },
+  {
+    id: 'anthropic',
+    label: 'Anthropic',
+    defaultModel: 'claude-3-5-haiku-latest',
+    keyPlaceholder: 'sk-ant-…',
+    keyPrefixHint: 'Anthropic API key (starts with sk-ant-)',
+  },
+  {
+    id: 'custom_https',
+    label: 'Custom HTTPS (OpenAI-compatible)',
+    defaultModel: 'llama-3.3-70b-versatile',
+    keyPlaceholder: 'gsk_… or bearer key',
+    keyPrefixHint: 'OpenAI-compatible HTTPS endpoint (Groq, Together, OpenRouter, etc.)',
+  },
+];
+
+const AUDIT_QUICK_FILTERS: readonly { readonly label: string; readonly value: string }[] = [
+  { label: 'All', value: '' },
+  { label: 'search_listings', value: 'search_listings' },
+  { label: 'ask_ai', value: 'ask_ai' },
+  { label: 'estimate_price', value: 'estimate_price' },
+  { label: 'ai_draft_listing', value: 'ai_draft_listing' },
+  { label: 'publish_listing', value: 'publish_listing' },
+];
+
+const MCP_PUBLIC_READ_AI_TOOLS: readonly { readonly name: string; readonly summary: string }[] = [
+  { name: 'get_modes', summary: 'List all 11 marketplace modes & default radii' },
+  { name: 'get_category_schema', summary: 'Dynamic category attribute schemas' },
+  { name: 'search_listings', summary: 'Structured pan-India listing search' },
+  { name: 'nearby_listings', summary: 'Hyperlocal radius search around coordinates' },
+  { name: 'get_listing', summary: 'Zero-PII listing detail & fair-price verdict' },
+  { name: 'compare_listings', summary: 'Side-by-side matrix for 2–4 listings' },
+  { name: 'market_stats', summary: 'Local median, IQR bands & supply stats' },
+  { name: 'search_listings_nl', summary: 'Natural-language multilingual search' },
+  { name: 'search_in_area', summary: 'Polygon or bbox spatial search' },
+  { name: 'find_similar', summary: 'Semantic & attribute similarity search' },
+  { name: 'estimate_price', summary: 'Fair-price INR estimator & confidence band' },
+  { name: 'price_trend', summary: '30/90-day local price trend series' },
+  { name: 'area_heatmap', summary: 'Spatial neighbourhood price heatmap' },
+  { name: 'assess_listing_risk', summary: 'Buyer safety & scam-signal risk audit' },
+  { name: 'rank_best_value', summary: 'Composite value-for-money ranker' },
+  { name: 'ai_draft_listing', summary: 'AI photo/text-to-listing draft generator' },
+  { name: 'get_ai_draft_status', summary: 'Poll async AI listing draft job' },
+  { name: 'ask_ai', summary: 'Grounded AI marketplace advisor' },
+  { name: 'find_safe_meet_spots', summary: 'Verified public SafeMeetSpots nearby' },
+  { name: 'get_listing_price_insight', summary: 'Deep fair-price & negotiation insight' },
+  { name: 'search_localities', summary: 'Pan-India localities, districts & pin codes' },
+];
+
+const MCP_AUTH_HITL_WRITE_TOOLS: readonly {
+  readonly name: string;
+  readonly summary: string;
+  readonly hitl?: boolean;
+}[] = [
+  { name: 'list_my_listings', summary: 'List seller active, draft, paused & sold items' },
+  { name: 'export_results', summary: 'Tabular export of search results (PAT/OAuth)' },
+  { name: 'create_listing_draft', summary: 'Create a single private listing draft' },
+  { name: 'create_listing_drafts', summary: 'Batch-create multiple private listing drafts' },
+  { name: 'publish_listing', summary: 'Publish a draft listing', hitl: true },
+  { name: 'update_listing', summary: 'Edit listing price, title, or attributes', hitl: true },
+  { name: 'pause_listing', summary: 'Pause an active listing', hitl: true },
+  { name: 'delete_listing', summary: 'Permanently delete a listing', hitl: true },
+  { name: 'renew_listing', summary: 'Renew an expiring listing', hitl: true },
+  { name: 'mark_listing_sold', summary: 'Mark an active listing as sold', hitl: true },
+  { name: 'send_offer', summary: 'Send a structured INR offer to a seller', hitl: true },
+  { name: 'send_message', summary: 'Send a chat message in a conversation', hitl: true },
+  { name: 'ask_seller_question', summary: 'Post a public Q&A question on a listing', hitl: true },
+  { name: 'save_search', summary: 'Save a recurring search alert' },
+  { name: 'watch_listing', summary: 'Toggle a listing in price-drop watchlist' },
+  { name: 'get_conversations', summary: 'List participant chat conversations' },
+  { name: 'get_messages', summary: 'Read messages in a conversation' },
+  { name: 'get_action_status', summary: 'Check HITL approval/execution status' },
+];
+
+const MCP_RESOURCES_LIST: readonly { readonly uri: string; readonly summary: string }[] = [
+  { uri: 'sellox://modes', summary: 'Canonical JSON of all 11 marketplace modes' },
+  { uri: 'sellox://localities', summary: 'Pan-India reference localities & hubs' },
+  { uri: 'sellox://categories/{mode}', summary: 'Category catalog template per mode' },
+  { uri: 'sellox://safety-guide', summary: 'Buyer & seller safety checklist (Markdown)' },
+];
+
+const MCP_PROMPTS_LIST: readonly { readonly name: string; readonly summary: string }[] = [
+  { name: 'find_best_deal', summary: 'Find top-value listings for query & INR budget' },
+  { name: 'compare_shortlist', summary: 'Compare shortlisted listing IDs by priorities' },
+  { name: 'evaluate_listing_price', summary: 'Evaluate fairness against local medians' },
+  { name: 'draft_seller_reply', summary: 'Draft a buyer/seller reply or counter-offer' },
+  { name: 'check_scam_signals', summary: 'Audit listing & notes for scam signals' },
+];
+
+function getProviderMeta(id: ByoAiProviderId) {
+  return BYO_AI_PROVIDERS.find((p) => p.id === id) ?? BYO_AI_PROVIDERS[0]!;
+}
 
 const STARTER_PROMPTS: readonly {
   readonly id: string;
@@ -104,7 +238,6 @@ const STARTER_PROMPTS: readonly {
 export default function ConnectYourAiPage() {
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [hydrated, setHydrated] = useState(false);
-  const [originMcpUrl, setOriginMcpUrl] = useState('https://onwaymarket.in/mcp');
 
   const [mcpStatus, setMcpStatus] = useState<McpStatusDto | null>(null);
   const [patTokens, setPatTokens] = useState<PatTokenSummaryDto[]>([]);
@@ -114,6 +247,24 @@ export default function ConnectYourAiPage() {
   const [auditEntries, setAuditEntries] = useState<McpAuditEntryDto[]>([]);
   const [auditToolFilter, setAuditToolFilter] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // BYO-AI Settings (stored strictly in localStorage: sellox_byo_ai_config_v1)
+  const [byoProvider, setByoProvider] = useState<ByoAiProviderId>('gemini');
+  const [byoApiKey, setByoApiKey] = useState('');
+  const [byoShowKey, setByoShowKey] = useState(false);
+  const [byoModel, setByoModel] = useState('gemini-3.5-flash-lite');
+  const [byoCustomBaseUrl, setByoCustomBaseUrl] = useState('');
+  const [byoAutoTranslate, setByoAutoTranslate] = useState(false);
+  const [byoSavedConfig, setByoSavedConfig] = useState<ByoAiConfigV1 | null>(null);
+  const [byoTesting, setByoTesting] = useState(false);
+  const [byoStatusMsg, setByoStatusMsg] = useState<{
+    readonly tone: 'success' | 'error' | 'info';
+    readonly text: string;
+  } | null>(null);
+  const [byoConfirmRemove, setByoConfirmRemove] = useState(false);
+
+  // Collapsible 39 Live MCP Tools & Resources Catalog
+  const [catalogExpanded, setCatalogExpanded] = useState(false);
 
   // Mint PAT form + ephemeral RAM-only plaintext secret
   const [patName, setPatName] = useState('');
@@ -150,16 +301,51 @@ export default function ConnectYourAiPage() {
   const [savingPolicyClientId, setSavingPolicyClientId] = useState<string | null>(null);
 
   // Ready-to-copy snippets
-  const [activeSnippetHost, setActiveSnippetHost] = useState<SnippetHost>('claude_desktop');
+  const [activeSnippetHost, setActiveSnippetHost] = useState<SnippetHost>('claude_web');
   const [injectMintedPatInSnippets, setInjectMintedPatInSnippets] = useState(false);
   const [copiedTag, setCopiedTag] = useState<string | null>(null);
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
+  const liveMcpEndpointUrl = mcpStatus?.mcpEndpointUrl || DEFAULT_MCP_ENDPOINT_URL;
+
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.location?.origin) {
-      setOriginMcpUrl(`${window.location.origin}/mcp`);
+    try {
+      const raw = window.localStorage.getItem(BYO_AI_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<ByoAiConfigV1>;
+        if (
+          parsed &&
+          typeof parsed.provider === 'string' &&
+          BYO_AI_PROVIDERS.some((p) => p.id === parsed.provider) &&
+          typeof parsed.apiKey === 'string' &&
+          parsed.apiKey.trim().length > 0
+        ) {
+          const validProvider = parsed.provider as ByoAiProviderId;
+          const config: ByoAiConfigV1 = {
+            provider: validProvider,
+            apiKey: parsed.apiKey,
+            model:
+              typeof parsed.model === 'string' && parsed.model.trim()
+                ? parsed.model.trim()
+                : getProviderMeta(validProvider).defaultModel,
+            customBaseUrl:
+              typeof parsed.customBaseUrl === 'string' ? parsed.customBaseUrl : '',
+            autoTranslateListings: Boolean(parsed.autoTranslateListings),
+            savedAt:
+              typeof parsed.savedAt === 'string' ? parsed.savedAt : new Date().toISOString(),
+          };
+          setByoSavedConfig(config);
+          setByoProvider(config.provider);
+          setByoApiKey(config.apiKey);
+          setByoModel(config.model);
+          setByoCustomBaseUrl(config.customBaseUrl ?? '');
+          setByoAutoTranslate(config.autoTranslateListings);
+        }
+      }
+    } catch {
+      // Ignore malformed localStorage
     }
     setSession(readWebSession());
     setHydrated(true);
@@ -167,6 +353,181 @@ export default function ConnectYourAiPage() {
       setSession(readWebSession());
     });
   }, []);
+
+  const handleSelectByoProvider = (nextProvider: ByoAiProviderId) => {
+    const prevDefault = getProviderMeta(byoProvider).defaultModel;
+    const nextDefault = getProviderMeta(nextProvider).defaultModel;
+    setByoProvider(nextProvider);
+    if (!byoModel.trim() || byoModel.trim() === prevDefault) {
+      setByoModel(nextDefault);
+    }
+    setByoStatusMsg(null);
+  };
+
+  const validateByoInputs = (): string | null => {
+    const key = byoApiKey.trim();
+    if (key.length < 12) {
+      return 'Enter a valid API key (at least 12 characters).';
+    }
+    if (byoProvider === 'openai' && !key.startsWith('sk-')) {
+      return 'OpenAI API keys typically start with "sk-".';
+    }
+    if (byoProvider === 'anthropic' && !key.startsWith('sk-ant-')) {
+      return 'Anthropic API keys typically start with "sk-ant-".';
+    }
+    if (byoProvider === 'gemini' && !key.startsWith('AIza')) {
+      return 'Google Gemini API keys typically start with "AIza".';
+    }
+    if (byoProvider === 'custom_https') {
+      const url = byoCustomBaseUrl.trim();
+      if (!url.startsWith('https://')) {
+        return 'Custom OpenAI-compatible provider requires an HTTPS base URL (https://…).';
+      }
+      try {
+        new URL(url);
+      } catch {
+        return 'Enter a valid HTTPS base URL for your custom provider.';
+      }
+    }
+    if (!byoModel.trim()) {
+      return 'Model ID is required.';
+    }
+    return null;
+  };
+
+  const handleTestByoConnection = async () => {
+    const validationErr = validateByoInputs();
+    if (validationErr) {
+      setByoStatusMsg({ tone: 'error', text: validationErr });
+      return;
+    }
+
+    const key = byoApiKey.trim();
+    setByoTesting(true);
+    setByoStatusMsg({ tone: 'info', text: `Testing ${getProviderMeta(byoProvider).label} endpoint…` });
+
+    try {
+      let res: Response;
+      if (byoProvider === 'gemini') {
+        res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`,
+          { method: 'GET' },
+        );
+      } else if (byoProvider === 'openai') {
+        res = await fetch('https://api.openai.com/v1/models', {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${key}` },
+        });
+      } else if (byoProvider === 'anthropic') {
+        res = await fetch('https://api.anthropic.com/v1/models', {
+          method: 'GET',
+          headers: {
+            'x-api-key': key,
+            'anthropic-version': '2023-06-01',
+            'anthropic-dangerous-direct-browser-access': 'true',
+          },
+        });
+      } else {
+        const base = byoCustomBaseUrl.trim().replace(/\/+$/, '');
+        res = await fetch(`${base}/models`, {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${key}` },
+        });
+      }
+
+      if (res.ok) {
+        setByoStatusMsg({
+          tone: 'success',
+          text: `Connection verified (${res.status} OK) for ${getProviderMeta(byoProvider).label} · ${byoModel.trim()}.`,
+        });
+      } else if (res.status === 401 || res.status === 403) {
+        setByoStatusMsg({
+          tone: 'error',
+          text: `Authentication rejected (HTTP ${res.status}). Check your ${getProviderMeta(byoProvider).label} API key.`,
+        });
+      } else {
+        setByoStatusMsg({
+          tone: 'error',
+          text: `Provider responded with HTTP ${res.status}. Verify your key, model, and endpoint URL.`,
+        });
+      }
+    } catch {
+      setByoStatusMsg({
+        tone: 'info',
+        text: `Format validated for ${getProviderMeta(byoProvider).label} (browser CORS blocked direct probe — you can still save on this browser).`,
+      });
+    } finally {
+      setByoTesting(false);
+    }
+  };
+
+  const handleSaveByoConfig = (e: FormEvent) => {
+    e.preventDefault();
+    const validationErr = validateByoInputs();
+    if (validationErr) {
+      setByoStatusMsg({ tone: 'error', text: validationErr });
+      return;
+    }
+
+    const nextConfig: ByoAiConfigV1 = {
+      provider: byoProvider,
+      apiKey: byoApiKey.trim(),
+      model: byoModel.trim(),
+      ...(byoProvider === 'custom_https'
+        ? { customBaseUrl: byoCustomBaseUrl.trim().replace(/\/+$/, '') }
+        : {}),
+      autoTranslateListings: byoAutoTranslate,
+      savedAt: new Date().toISOString(),
+    };
+
+    try {
+      window.localStorage.setItem(BYO_AI_STORAGE_KEY, JSON.stringify(nextConfig));
+      setByoSavedConfig(nextConfig);
+      setByoConfirmRemove(false);
+      setByoStatusMsg({
+        tone: 'success',
+        text: `Saved ${getProviderMeta(nextConfig.provider).label} (${nextConfig.model}) on this browser only.`,
+      });
+    } catch {
+      setByoStatusMsg({
+        tone: 'error',
+        text: 'Could not persist BYO-AI settings to localStorage.',
+      });
+    }
+  };
+
+  const handleToggleByoAutoTranslate = (checked: boolean) => {
+    setByoAutoTranslate(checked);
+    if (byoSavedConfig) {
+      const updated: ByoAiConfigV1 = {
+        ...byoSavedConfig,
+        autoTranslateListings: checked,
+      };
+      try {
+        window.localStorage.setItem(BYO_AI_STORAGE_KEY, JSON.stringify(updated));
+        setByoSavedConfig(updated);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  };
+
+  const handleRemoveByoKey = () => {
+    try {
+      window.localStorage.removeItem(BYO_AI_STORAGE_KEY);
+    } catch {
+      // Ignore
+    }
+    setByoSavedConfig(null);
+    setByoApiKey('');
+    setByoCustomBaseUrl('');
+    setByoAutoTranslate(false);
+    setByoConfirmRemove(false);
+    setByoStatusMsg({
+      tone: 'info',
+      text: 'Removed BYO-AI key from this browser.',
+    });
+  };
 
   const copyToClipboard = async (text: string, tag: string) => {
     try {
@@ -451,6 +812,38 @@ export default function ConnectYourAiPage() {
     { readonly title: string; readonly fileHint: string; readonly json: string }
   > => {
     return {
+      claude_web: {
+        title: 'Claude.ai',
+        fileHint: 'Settings → Connectors → Add Custom Connector',
+        json: JSON.stringify(
+          {
+            name: 'Sell-Ox / OnWay Market',
+            remoteMcpServerUrl: liveMcpEndpointUrl,
+            auth: 'OAuth 2.1 (automatic) or Bearer PAT',
+            headers: {
+              Authorization: `Bearer ${snippetTokenValue}`,
+            },
+          },
+          null,
+          2,
+        ),
+      },
+      chatgpt: {
+        title: 'ChatGPT',
+        fileHint: 'Settings → Connectors → Developer Mode → New MCP Connector',
+        json: JSON.stringify(
+          {
+            name: 'Sell-Ox Marketplace',
+            mcpServerUrl: liveMcpEndpointUrl,
+            transport: 'streamable-http',
+            headers: {
+              Authorization: `Bearer ${snippetTokenValue}`,
+            },
+          },
+          null,
+          2,
+        ),
+      },
       claude_desktop: {
         title: 'Claude Desktop',
         fileHint: 'claude_desktop_config.json',
@@ -462,7 +855,7 @@ export default function ConnectYourAiPage() {
                 args: [
                   '-y',
                   'mcp-remote',
-                  originMcpUrl,
+                  liveMcpEndpointUrl,
                   '--header',
                   `Authorization: Bearer ${snippetTokenValue}`,
                 ],
@@ -480,7 +873,7 @@ export default function ConnectYourAiPage() {
           {
             mcpServers: {
               sellox: {
-                httpUrl: originMcpUrl,
+                httpUrl: liveMcpEndpointUrl,
                 headers: {
                   Authorization: `Bearer ${snippetTokenValue}`,
                 },
@@ -498,7 +891,7 @@ export default function ConnectYourAiPage() {
           {
             mcpServers: {
               sellox: {
-                url: originMcpUrl,
+                url: liveMcpEndpointUrl,
                 headers: {
                   Authorization: `Bearer ${snippetTokenValue}`,
                 },
@@ -517,7 +910,7 @@ export default function ConnectYourAiPage() {
             servers: {
               sellox: {
                 type: 'http',
-                url: originMcpUrl,
+                url: liveMcpEndpointUrl,
                 headers: {
                   Authorization: `Bearer ${snippetTokenValue}`,
                 },
@@ -529,7 +922,7 @@ export default function ConnectYourAiPage() {
         ),
       },
     };
-  }, [originMcpUrl, snippetTokenValue]);
+  }, [liveMcpEndpointUrl, snippetTokenValue]);
 
   const policyByClientId = useMemo(() => {
     return new Map(clientPolicies.map((p) => [p.clientId, p]));
@@ -581,7 +974,7 @@ export default function ConnectYourAiPage() {
                 fontWeight: 700,
               }}
             >
-              {originMcpUrl}
+              {liveMcpEndpointUrl}
             </code>
           </div>
         </div>
@@ -619,6 +1012,353 @@ export default function ConnectYourAiPage() {
         </div>
       </section>
 
+      {/* Bring Your Own AI (BYO-AI) On-Device Settings */}
+      <section
+        aria-labelledby="byo-ai-heading"
+        style={{
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
+          borderRadius: '16px',
+          padding: '22px 24px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '16px',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+            flexWrap: 'wrap',
+            gap: '12px',
+          }}
+        >
+          <div>
+            <h2 id="byo-ai-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
+              Bring Your Own AI Key (BYO-AI)
+            </h2>
+            <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
+              Use your own Gemini, OpenAI, Anthropic, or OpenAI-compatible HTTPS key for Sell-Ox AI drafting, advisor chat, and listing translation.
+            </p>
+          </div>
+
+          {byoSavedConfig && (
+            <span
+              style={{
+                padding: '5px 12px',
+                borderRadius: '999px',
+                fontSize: '12px',
+                fontWeight: 800,
+                backgroundColor: 'var(--sx-fp-great-deal-soft)',
+                border: '1px solid var(--sx-success)',
+                color: 'var(--sx-success)',
+              }}
+            >
+              ● Connected · {getProviderMeta(byoSavedConfig.provider).label} · ••••
+              {byoSavedConfig.apiKey.slice(-4)}
+            </span>
+          )}
+        </div>
+
+        {/* On-device privacy notice */}
+        <div
+          style={{
+            padding: '10px 14px',
+            borderRadius: '10px',
+            backgroundColor: 'var(--sx-trust-soft)',
+            border: '1px solid var(--sx-trust-border)',
+            color: 'var(--sx-trust)',
+            fontSize: '12.5px',
+            fontWeight: 600,
+          }}
+        >
+          🔒 On-Device Privacy: Your BYO-AI API key is saved exclusively in this browser&apos;s{' '}
+          <code>localStorage</code> (<code>{BYO_AI_STORAGE_KEY}</code>) and is never persisted on Sell-Ox servers.
+        </div>
+
+        {/* Provider Selector Pills */}
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          {BYO_AI_PROVIDERS.map((p) => {
+            const active = byoProvider === p.id;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => handleSelectByoProvider(p.id)}
+                style={{
+                  padding: '8px 13px',
+                  borderRadius: '9px',
+                  border: active ? '1px solid var(--sx-brand)' : '1px solid var(--sx-border)',
+                  backgroundColor: active ? 'var(--sx-brand)' : 'var(--sx-surface-subtle)',
+                  color: active ? '#FFFFFF' : 'var(--sx-ink)',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {p.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <form
+          onSubmit={handleSaveByoConfig}
+          style={{
+            backgroundColor: 'var(--sx-surface-subtle)',
+            border: '1px solid var(--sx-border-subtle)',
+            borderRadius: '12px',
+            padding: '16px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '14px',
+          }}
+        >
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
+              gap: '12px',
+            }}
+          >
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
+              API Key ({getProviderMeta(byoProvider).label})
+              <div style={{ display: 'flex', gap: '6px' }}>
+                <input
+                  type={byoShowKey ? 'text' : 'password'}
+                  value={byoApiKey}
+                  onChange={(e) => setByoApiKey(e.target.value)}
+                  placeholder={getProviderMeta(byoProvider).keyPlaceholder}
+                  autoComplete="off"
+                  spellCheck={false}
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    padding: '8px 11px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--sx-border)',
+                    fontSize: '13.5px',
+                    backgroundColor: 'var(--sx-surface)',
+                    color: 'var(--sx-ink)',
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setByoShowKey((prev) => !prev)}
+                  style={{
+                    padding: '8px 11px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--sx-border)',
+                    backgroundColor: 'var(--sx-surface)',
+                    color: 'var(--sx-ink-secondary)',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {byoShowKey ? 'Hide' : 'Show'}
+                </button>
+              </div>
+              <span style={{ fontSize: '11.5px', fontWeight: 500, color: 'var(--sx-ink-muted)' }}>
+                {getProviderMeta(byoProvider).keyPrefixHint}
+              </span>
+            </label>
+
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
+              Model ID
+              <input
+                type="text"
+                value={byoModel}
+                onChange={(e) => setByoModel(e.target.value)}
+                placeholder={getProviderMeta(byoProvider).defaultModel}
+                style={{
+                  padding: '8px 11px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--sx-border)',
+                  fontSize: '13.5px',
+                  backgroundColor: 'var(--sx-surface)',
+                  color: 'var(--sx-ink)',
+                }}
+              />
+              <span style={{ fontSize: '11.5px', fontWeight: 500, color: 'var(--sx-ink-muted)' }}>
+                Default: <code>{getProviderMeta(byoProvider).defaultModel}</code>
+              </span>
+            </label>
+
+            {byoProvider === 'custom_https' && (
+              <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
+                Custom HTTPS Base URL
+                <input
+                  type="url"
+                  value={byoCustomBaseUrl}
+                  onChange={(e) => setByoCustomBaseUrl(e.target.value)}
+                  placeholder="https://api.groq.com/openai/v1"
+                  style={{
+                    padding: '8px 11px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--sx-border)',
+                    fontSize: '13.5px',
+                    backgroundColor: 'var(--sx-surface)',
+                    color: 'var(--sx-ink)',
+                  }}
+                />
+                <span style={{ fontSize: '11.5px', fontWeight: 500, color: 'var(--sx-ink-muted)' }}>
+                  Must use <code>https://</code> (OpenAI-compatible <code>/v1</code> endpoint)
+                </span>
+              </label>
+            )}
+          </div>
+
+          <label
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              fontSize: '13px',
+              fontWeight: 700,
+              color: 'var(--sx-ink)',
+              cursor: 'pointer',
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={byoAutoTranslate}
+              onChange={(e) => handleToggleByoAutoTranslate(e.target.checked)}
+            />
+            Auto-translate listings into my active language using my BYO-AI key
+          </label>
+
+          {byoStatusMsg && (
+            <div
+              role={byoStatusMsg.tone === 'error' ? 'alert' : 'status'}
+              style={{
+                padding: '10px 12px',
+                borderRadius: '9px',
+                fontSize: '13px',
+                fontWeight: 600,
+                backgroundColor:
+                  byoStatusMsg.tone === 'success'
+                    ? 'var(--sx-fp-great-deal-soft)'
+                    : byoStatusMsg.tone === 'error'
+                      ? 'var(--sx-danger-soft)'
+                      : 'var(--sx-brand-soft)',
+                border:
+                  byoStatusMsg.tone === 'success'
+                    ? '1px solid var(--sx-success)'
+                    : byoStatusMsg.tone === 'error'
+                      ? '1px solid var(--sx-danger)'
+                      : '1px solid var(--sx-brand-border)',
+                color:
+                  byoStatusMsg.tone === 'success'
+                    ? 'var(--sx-success)'
+                    : byoStatusMsg.tone === 'error'
+                      ? 'var(--sx-danger)'
+                      : 'var(--sx-brand)',
+              }}
+            >
+              {byoStatusMsg.text}
+            </div>
+          )}
+
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <button
+              type="button"
+              disabled={byoTesting}
+              onClick={() => void handleTestByoConnection()}
+              style={{
+                padding: '9px 15px',
+                borderRadius: '9px',
+                border: '1px solid var(--sx-border)',
+                backgroundColor: 'var(--sx-surface)',
+                color: 'var(--sx-ink)',
+                fontSize: '13px',
+                fontWeight: 700,
+                cursor: byoTesting ? 'not-allowed' : 'pointer',
+              }}
+            >
+              {byoTesting ? 'Testing Connection…' : 'Test Connection'}
+            </button>
+
+            <button
+              type="submit"
+              style={{
+                padding: '9px 18px',
+                borderRadius: '9px',
+                border: 'none',
+                backgroundColor: 'var(--sx-brand)',
+                color: '#FFFFFF',
+                fontSize: '13px',
+                fontWeight: 800,
+                cursor: 'pointer',
+              }}
+            >
+              Save on This Browser
+            </button>
+
+            {byoSavedConfig && !byoConfirmRemove && (
+              <button
+                type="button"
+                onClick={() => setByoConfirmRemove(true)}
+                style={{
+                  padding: '9px 14px',
+                  borderRadius: '9px',
+                  border: '1px solid var(--sx-danger)',
+                  backgroundColor: 'var(--sx-danger-soft)',
+                  color: 'var(--sx-danger)',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                Remove Key
+              </button>
+            )}
+
+            {byoSavedConfig && byoConfirmRemove && (
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--sx-danger)' }}>
+                  Confirm removing key from this browser?
+                </span>
+                <button
+                  type="button"
+                  onClick={handleRemoveByoKey}
+                  style={{
+                    padding: '7px 12px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    backgroundColor: 'var(--sx-danger)',
+                    color: '#FFFFFF',
+                    fontSize: '12px',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Yes, Remove
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setByoConfirmRemove(false)}
+                  style={{
+                    padding: '7px 11px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--sx-border)',
+                    backgroundColor: 'var(--sx-surface)',
+                    color: 'var(--sx-ink)',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+          </div>
+        </form>
+      </section>
+
       {/* Ready-to-Copy Client Snippets (Always visible so developers can preview immediately) */}
       <section
         aria-labelledby="mcp-snippets-heading"
@@ -641,10 +1381,10 @@ export default function ConnectYourAiPage() {
         >
           <div>
             <h2 id="mcp-snippets-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
-              Ready-to-Copy MCP Client Configurations
+              Ready-to-Copy MCP Client Configurations (6 Clients)
             </h2>
             <p style={{ margin: '2px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
-              Dynamically configured for <code>{originMcpUrl}</code> with strict zero-PII redaction.
+              Configured for <code>{liveMcpEndpointUrl}</code> with strict zero-PII redaction.
             </p>
           </div>
 
@@ -671,7 +1411,16 @@ export default function ConnectYourAiPage() {
         </div>
 
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
-          {(['claude_desktop', 'gemini_cli', 'cursor', 'vscode'] as const).map((hostKey) => {
+          {(
+            [
+              'claude_web',
+              'chatgpt',
+              'claude_desktop',
+              'gemini_cli',
+              'cursor',
+              'vscode',
+            ] as const
+          ).map((hostKey) => {
             const active = activeSnippetHost === hostKey;
             return (
               <button
@@ -714,7 +1463,7 @@ export default function ConnectYourAiPage() {
             }}
           >
             <span>
-              File: <strong style={{ color: '#F8FAFC' }}>{snippetsByHost[activeSnippetHost].fileHint}</strong>
+              Config: <strong style={{ color: '#F8FAFC' }}>{snippetsByHost[activeSnippetHost].fileHint}</strong>
             </span>
             <button
               type="button"
@@ -750,6 +1499,185 @@ export default function ConnectYourAiPage() {
             {snippetsByHost[activeSnippetHost].json}
           </pre>
         </div>
+      </section>
+
+      {/* Collapsible 39 Live MCP Tools & Resources Catalog */}
+      <section
+        aria-labelledby="mcp-catalog-heading"
+        style={{
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
+          borderRadius: '16px',
+          padding: '20px 24px',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '12px',
+          }}
+        >
+          <div>
+            <h2 id="mcp-catalog-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
+              39 Live MCP Tools, 4 Resources &amp; 5 Prompts Catalog
+            </h2>
+            <p style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
+              21 Public Read &amp; AI tools (30/hr anonymous) · 18 Auth &amp; HITL Write tools · 4 <code>sellox://</code> resources · 5 prompts
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-expanded={catalogExpanded}
+            onClick={() => setCatalogExpanded((prev) => !prev)}
+            style={{
+              padding: '8px 14px',
+              borderRadius: '8px',
+              border: '1px solid var(--sx-border)',
+              backgroundColor: 'var(--sx-surface-subtle)',
+              color: 'var(--sx-ink)',
+              fontSize: '13px',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            {catalogExpanded ? 'Hide Full Catalog ▲' : 'Explore All 39 Tools ▼'}
+          </button>
+        </div>
+
+        {catalogExpanded && (
+          <div style={{ marginTop: '18px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+            <div>
+              <h3 style={{ margin: '0 0 10px', fontSize: '14.5px', fontWeight: 800, color: 'var(--sx-success)' }}>
+                Public Read &amp; AI Tools ({MCP_PUBLIC_READ_AI_TOOLS.length})
+              </h3>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
+                  gap: '8px',
+                }}
+              >
+                {MCP_PUBLIC_READ_AI_TOOLS.map((tool) => (
+                  <div
+                    key={tool.name}
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: '10px',
+                      backgroundColor: 'var(--sx-surface-subtle)',
+                      border: '1px solid var(--sx-border-subtle)',
+                    }}
+                  >
+                    <code style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--sx-ink)' }}>
+                      {tool.name}
+                    </code>
+                    <div style={{ fontSize: '12px', color: 'var(--sx-ink-secondary)', marginTop: '3px' }}>
+                      {tool.summary}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <h3 style={{ margin: '0 0 10px', fontSize: '14.5px', fontWeight: 800, color: 'var(--sx-brand)' }}>
+                Auth &amp; HITL Write Tools ({MCP_AUTH_HITL_WRITE_TOOLS.length})
+              </h3>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
+                  gap: '8px',
+                }}
+              >
+                {MCP_AUTH_HITL_WRITE_TOOLS.map((tool) => (
+                  <div
+                    key={tool.name}
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: '10px',
+                      backgroundColor: 'var(--sx-surface-subtle)',
+                      border: '1px solid var(--sx-border-subtle)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                      <code style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--sx-ink)' }}>
+                        {tool.name}
+                      </code>
+                      {tool.hitl && (
+                        <span
+                          style={{
+                            padding: '1px 6px',
+                            borderRadius: '999px',
+                            fontSize: '10.5px',
+                            fontWeight: 800,
+                            backgroundColor: 'var(--sx-gold-soft)',
+                            color: 'var(--sx-gold)',
+                          }}
+                        >
+                          HITL
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ fontSize: '12px', color: 'var(--sx-ink-secondary)', marginTop: '3px' }}>
+                      {tool.summary}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                gap: '12px',
+              }}
+            >
+              <div
+                style={{
+                  padding: '12px 14px',
+                  borderRadius: '10px',
+                  backgroundColor: 'var(--sx-surface-subtle)',
+                  border: '1px solid var(--sx-border-subtle)',
+                }}
+              >
+                <div style={{ fontWeight: 800, fontSize: '13.5px', color: 'var(--sx-ink)', marginBottom: '6px' }}>
+                  4 Live <code>sellox://</code> Resources
+                </div>
+                <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '12.5px', color: 'var(--sx-ink-secondary)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  {MCP_RESOURCES_LIST.map((r) => (
+                    <li key={r.uri}>
+                      <code style={{ color: 'var(--sx-ink)' }}>{r.uri}</code> — {r.summary}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div
+                style={{
+                  padding: '12px 14px',
+                  borderRadius: '10px',
+                  backgroundColor: 'var(--sx-surface-subtle)',
+                  border: '1px solid var(--sx-border-subtle)',
+                }}
+              >
+                <div style={{ fontWeight: 800, fontSize: '13.5px', color: 'var(--sx-ink)', marginBottom: '6px' }}>
+                  5 Built-in Prompt Templates
+                </div>
+                <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '12.5px', color: 'var(--sx-ink-secondary)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  {MCP_PROMPTS_LIST.map((p) => (
+                    <li key={p.name}>
+                      <code style={{ color: 'var(--sx-ink)' }}>{p.name}</code> — {p.summary}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Starter "Try asking" Prompt Cards */}
@@ -953,16 +1881,16 @@ export default function ConnectYourAiPage() {
                       fontWeight: 800,
                       backgroundColor:
                         mcpStatus.serverStatus === 'ONLINE'
-                          ? '#ECFDF5'
+                          ? 'var(--sx-fp-great-deal-soft)'
                           : mcpStatus.serverStatus === 'DEGRADED'
-                            ? '#FFFBEB'
-                            : '#FEF2F2',
+                            ? 'var(--sx-fp-slightly-high-soft)'
+                            : 'var(--sx-danger-soft)',
                       color:
                         mcpStatus.serverStatus === 'ONLINE'
-                          ? '#047857'
+                          ? 'var(--sx-success)'
                           : mcpStatus.serverStatus === 'DEGRADED'
-                            ? '#B45309'
-                            : '#B91C1C',
+                            ? 'var(--sx-warning)'
+                            : 'var(--sx-danger)',
                     }}
                   >
                     ● {mcpStatus.serverStatus}
@@ -1134,8 +2062,8 @@ export default function ConnectYourAiPage() {
               <div
                 role="alert"
                 style={{
-                  backgroundColor: '#FFFBEB',
-                  border: '2px solid #F59E0B',
+                  backgroundColor: 'var(--sx-gold-soft)',
+                  border: '2px solid var(--sx-gold-border)',
                   borderRadius: '12px',
                   padding: '16px',
                   display: 'flex',
@@ -1143,7 +2071,7 @@ export default function ConnectYourAiPage() {
                   gap: '10px',
                 }}
               >
-                <div style={{ fontWeight: 800, color: '#92400E', fontSize: '14px' }}>
+                <div style={{ fontWeight: 800, color: 'var(--sx-gold)', fontSize: '14px' }}>
                   Copy your new Personal Access Token now — it will never be shown again!
                 </div>
                 <div
@@ -2078,6 +3006,35 @@ export default function ConnectYourAiPage() {
                   Filter
                 </button>
               </form>
+            </div>
+
+            {/* Quick Tool-Filter Chips */}
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '14px' }}>
+              {AUDIT_QUICK_FILTERS.map((chip) => {
+                const active = auditToolFilter.trim() === chip.value;
+                return (
+                  <button
+                    key={chip.label}
+                    type="button"
+                    onClick={() => {
+                      setAuditToolFilter(chip.value);
+                      void loadAllAiConnectData(chip.value);
+                    }}
+                    style={{
+                      padding: '5px 11px',
+                      borderRadius: '999px',
+                      border: active ? '1px solid var(--sx-brand)' : '1px solid var(--sx-border)',
+                      backgroundColor: active ? 'var(--sx-brand)' : 'var(--sx-surface-subtle)',
+                      color: active ? '#FFFFFF' : 'var(--sx-ink-secondary)',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {chip.label}
+                  </button>
+                );
+              })}
             </div>
 
             {auditEntries.length === 0 ? (

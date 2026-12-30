@@ -4,19 +4,42 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import {
+  apiFetch,
   fetchUnreadNotificationCount,
   readWebSession,
   subscribeWebSession,
   type WebAuthSession,
 } from '../lib/consumerApi';
+import { useWebLocale } from './LocaleProvider';
 import { SxIcon } from './SxIcon';
 
 const NOTIF_SYNC_EVENT = 'sellox:notifications-updated';
 
+function hasAnyPendingAgentActions(payload: unknown): boolean {
+  if (Array.isArray(payload)) {
+    return payload.length > 0;
+  }
+  if (payload && typeof payload === 'object') {
+    const obj = payload as {
+      items?: unknown[];
+      actions?: unknown[];
+      total?: number;
+      pendingCount?: number;
+    };
+    if (Array.isArray(obj.items)) return obj.items.length > 0;
+    if (Array.isArray(obj.actions)) return obj.actions.length > 0;
+    if (typeof obj.pendingCount === 'number') return obj.pendingCount > 0;
+    if (typeof obj.total === 'number') return obj.total > 0;
+  }
+  return false;
+}
+
 export function MobileBottomNav() {
   const pathname = usePathname() ?? '/';
+  const { t } = useWebLocale();
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [unreadDeals, setUnreadDeals] = useState<number>(0);
+  const [hasPendingApprovals, setHasPendingApprovals] = useState<boolean>(false);
 
   useEffect(() => {
     setSession(readWebSession());
@@ -26,19 +49,28 @@ export function MobileBottomNav() {
   const pollUnread = useCallback(async () => {
     if (!readWebSession()) {
       setUnreadDeals(0);
+      setHasPendingApprovals(false);
       return;
     }
-    try {
-      const data = await fetchUnreadNotificationCount();
-      setUnreadDeals(data.unreadMessages ?? 0);
-    } catch {
-      // Non-fatal background poll
+    const [unreadRes, actionsRes] = await Promise.allSettled([
+      fetchUnreadNotificationCount(),
+      apiFetch<unknown>('/v1/me/agent-actions', {
+        method: 'GET',
+        query: { status: 'PENDING_APPROVAL', limit: 1 },
+      }),
+    ]);
+    if (unreadRes.status === 'fulfilled') {
+      setUnreadDeals(unreadRes.value.unreadMessages ?? 0);
+    }
+    if (actionsRes.status === 'fulfilled') {
+      setHasPendingApprovals(hasAnyPendingAgentActions(actionsRes.value));
     }
   }, []);
 
   useEffect(() => {
     if (!session) {
       setUnreadDeals(0);
+      setHasPendingApprovals(false);
       return;
     }
 
@@ -80,6 +112,7 @@ export function MobileBottomNav() {
     iconName: string,
     active: boolean,
     badgeCount = 0,
+    amberDot = false,
   ) => (
     <Link
       href={href}
@@ -140,6 +173,22 @@ export function MobileBottomNav() {
             {badgeCount > 99 ? '99+' : badgeCount}
           </span>
         )}
+        {badgeCount === 0 && amberDot && (
+          <span
+            aria-label="Pending AI approvals"
+            title="Pending AI approvals"
+            style={{
+              position: 'absolute',
+              top: '1px',
+              right: '8px',
+              width: '9px',
+              height: '9px',
+              borderRadius: '999px',
+              backgroundColor: '#F59E0B',
+              border: '1.5px solid var(--sx-surface)',
+            }}
+          />
+        )}
       </span>
       <span
         style={{
@@ -159,8 +208,8 @@ export function MobileBottomNav() {
       aria-label="Mobile Bottom Navigation"
       className="sx-mobile-bottom-nav"
     >
-      {renderTab('/explore', 'Explore', 'map', isExplore)}
-      {renderTab('/', 'Browse', 'view_agenda', isBrowse)}
+      {renderTab('/explore', t('explore'), 'map', isExplore)}
+      {renderTab('/', t('browse'), 'view_agenda', isBrowse)}
 
       <div
         style={{
@@ -192,12 +241,12 @@ export function MobileBottomNav() {
           }}
         >
           <SxIcon name="add" size={18} color="#FFFFFF" strokeWidth={2.4} />
-          <span>Sell</span>
+          <span>{t('sell')}</span>
         </Link>
       </div>
 
-      {renderTab('/deals', 'Deals', 'forum', isDeals, session ? unreadDeals : 0)}
-      {renderTab('/me', 'Me', 'person', isMe)}
+      {renderTab('/deals', t('deals'), 'forum', isDeals, session ? unreadDeals : 0)}
+      {renderTab('/me', t('me'), 'person', isMe, 0, Boolean(session && hasPendingApprovals))}
     </nav>
   );
 }

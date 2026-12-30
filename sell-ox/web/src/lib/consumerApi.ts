@@ -347,6 +347,17 @@ export async function apiFetch<T = unknown>(
     }
     if (options.acceptLanguage) {
       headers['Accept-Language'] = options.acceptLanguage;
+    } else if (isBrowser()) {
+      try {
+        const storedLang = window.localStorage.getItem('sellox_preferred_lang');
+        if (storedLang && storedLang.trim().length > 0) {
+          headers['Accept-Language'] = storedLang.trim();
+        } else {
+          headers['Accept-Language'] = 'en';
+        }
+      } catch {
+        headers['Accept-Language'] = 'en';
+      }
     }
     if (options.idempotencyKey) {
       headers['Idempotency-Key'] = options.idempotencyKey;
@@ -986,6 +997,7 @@ export async function fetchPartnerLeads(params?: {
       district: params?.district,
       stage: params?.stage,
       q: params?.q,
+      limit: 2000,
     },
   });
 }

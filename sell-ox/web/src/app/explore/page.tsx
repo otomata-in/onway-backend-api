@@ -9,6 +9,7 @@ import {
   type HeatmapCellDto,
   type HeatmapResponse,
   type ListingCardDto,
+  type LocalityDto,
   type MapClusterDto,
   type MapPinDto,
   type MapViewportResponse,
@@ -37,10 +38,14 @@ import {
   toggleCompareId,
 } from '../../lib/consumerApi';
 import {
+  INDIAN_STATES_AND_UTS,
+  INDIAN_STATE_CENTERS,
   MULTI_CITY_HUBS,
+  PAN_INDIA_POPULAR_CITIES,
   resolveCityHub,
   resolveModeKey,
-  type WebCityKey,
+  resolvePanIndiaCity,
+  type PanIndiaCityPreset,
 } from '../../lib/webApiClient';
 
 // ============================================================================
@@ -54,7 +59,8 @@ export const MAX_EXPLORE_ZOOM = 16;
 export const AUTO_SEARCH_IDLE_MS = 1500;
 export const PLOT_BOUNDARY_MIN_ZOOM = 14;
 
-export type DistanceScope = 'viewport' | 'radius' | 'india';
+export type GeoScope = 'viewport' | 'radius' | 'state' | 'india';
+export type DistanceScope = GeoScope;
 
 const DISTANCE_RADIUS_STEPS = [2, 5, 10, 25, 50, 100] as const;
 const INDIA_CENTER: GeoPoint = { lat: 22.5, lng: 79.0 };
@@ -601,7 +607,7 @@ export default function ExploreMapPage() {
   const defaultHub = MULTI_CITY_HUBS[0]!;
 
   // Filter & NL Search State
-  const [activeCity, setActiveCity] = useState<WebCityKey>(defaultHub.key);
+  const [activeCity, setActiveCity] = useState<string>(defaultHub.key);
   const [activeMode, setActiveMode] = useState<ModeKey>('all');
   const [selectedCategoryKey, setSelectedCategoryKey] = useState<string | null>(
     null,
@@ -610,6 +616,13 @@ export default function ExploreMapPage() {
     Partial<Record<ModeKey, readonly CategoryNodeDto[]>>
   >({});
   const [loadingCategories, setLoadingCategories] = useState<boolean>(false);
+
+  // Pan-India Jump-to-City / Locality Autocomplete State
+  const [localityQuery, setLocalityQuery] = useState<string>('');
+  const [localitySuggestions, setLocalitySuggestions] = useState<readonly LocalityDto[]>([]);
+  const [loadingLocalitySuggestions, setLoadingLocalitySuggestions] = useState<boolean>(false);
+  const [localityDropdownOpen, setLocalityDropdownOpen] = useState<boolean>(false);
+  const localityJumpRef = useRef<HTMLDivElement | null>(null);
 
   // Mobile Ergonomics State (<= 900px)
   const [mobileView, setMobileView] = useState<'map' | 'list'>('map');
@@ -636,8 +649,9 @@ export default function ExploreMapPage() {
     }
   };
 
-  // Opt-In Distance Filter State (default: 'viewport' = Off / Free map browsing)
+  // Opt-In Distance & State Scope Filter State (default: 'viewport' = Off / Free map browsing)
   const [distanceScope, setDistanceScope] = useState<DistanceScope>('viewport');
+  const [selectedState, setSelectedState] = useState<string>('');
   const [radiusKm, setRadiusKm] = useState<number>(10);
   const [userLocation, setUserLocation] = useState<GeoPoint | null>(null);
   const [distanceAnchor, setDistanceAnchor] = useState<GeoPoint | null>(null);
@@ -803,8 +817,32 @@ export default function ExploreMapPage() {
       if (urlCategory) {
         setSelectedCategoryKey(urlCategory);
       }
+      const urlLat = Number(sp.get('lat'));
+      const urlLng = Number(sp.get('lng'));
+      const hasUrlCoords =
+        sp.get('lat') !== null &&
+        sp.get('lng') !== null &&
+        Number.isFinite(urlLat) &&
+        Number.isFinite(urlLng) &&
+        urlLat >= -90 &&
+        urlLat <= 90 &&
+        urlLng >= -180 &&
+        urlLng <= 180;
       const urlCity = sp.get('city');
-      if (urlCity && MULTI_CITY_HUBS.some((h) => h.key === urlCity)) {
+      const matchedPanCity = urlCity ? resolvePanIndiaCity(urlCity) : null;
+      if (hasUrlCoords) {
+        const pt: GeoPoint = { lat: urlLat, lng: urlLng };
+        setActiveCity('');
+        setCenter(pt);
+        setCommittedViewport((prev) => ({ ...prev, center: pt }));
+      } else if (matchedPanCity) {
+        setActiveCity(matchedPanCity.key);
+        setCenter(matchedPanCity.center);
+        setCommittedViewport((prev) => ({
+          ...prev,
+          center: matchedPanCity.center,
+        }));
+      } else if (urlCity && MULTI_CITY_HUBS.some((h) => h.key === urlCity)) {
         const hub = resolveCityHub(urlCity);
         setActiveCity(hub.key);
         setCenter(hub.locality.center);
@@ -855,6 +893,74 @@ export default function ExploreMapPage() {
       unsub();
     };
   }, []);
+
+  // Close locality jump dropdown on outside click
+  useEffect(() => {
+    if (!localityDropdownOpen) return;
+    const onMouseDown = (event: MouseEvent) => {
+      if (
+        localityJumpRef.current &&
+        !localityJumpRef.current.contains(event.target as Node)
+      ) {
+        setLocalityDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onMouseDown);
+    return () => document.removeEventListener('mousedown', onMouseDown);
+  }, [localityDropdownOpen]);
+
+  // Debounced Jump-to-City / Locality autocomplete (`GET /v1/localities/search?q=...`)
+  useEffect(() => {
+    const trimmed = localityQuery.trim();
+    if (trimmed.length < 2) {
+      setLocalitySuggestions([]);
+      setLoadingLocalitySuggestions(false);
+      return;
+    }
+    let cancelled = false;
+    setLoadingLocalitySuggestions(true);
+    const timer = setTimeout(async () => {
+      try {
+        let items: LocalityDto[] = [];
+        try {
+          const data = await apiFetch<LocalityDto[]>('/v1/localities/search', {
+            method: 'GET',
+            query: { q: trimmed, limit: 8 },
+            auth: false,
+            timeoutMs: 4000,
+          });
+          items = Array.isArray(data) ? data : [];
+        } catch (err) {
+          if (err instanceof ConsumerApiError && err.status === 404) {
+            const fallback = await apiFetch<LocalityDto[]>('/v1/localities', {
+              method: 'GET',
+              query: { q: trimmed, limit: 8 },
+              auth: false,
+              timeoutMs: 4000,
+            });
+            items = Array.isArray(fallback) ? fallback : [];
+          } else {
+            throw err;
+          }
+        }
+        if (!cancelled) {
+          setLocalitySuggestions(items.slice(0, 8));
+        }
+      } catch {
+        if (!cancelled) {
+          setLocalitySuggestions([]);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoadingLocalitySuggestions(false);
+        }
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [localityQuery]);
 
   // Measure actual container size dynamically
   useEffect(() => {
@@ -1250,16 +1356,52 @@ export default function ExploreMapPage() {
     );
   }, [commitViewportNow]);
 
-  const handleSelectCityHub = (cityKey: WebCityKey) => {
-    const hub = resolveCityHub(cityKey);
-    setActiveCity(hub.key);
+  const handleSelectPanIndiaCity = (cityPreset: PanIndiaCityPreset) => {
+    setActiveCity(cityPreset.key);
     setDistanceScope('viewport');
+    setSelectedState('');
     setDistanceAnchor(null);
-    setCenter(hub.locality.center);
+    setCenter(cityPreset.center);
     setZoom(13);
     setSelectedPinId(null);
     setSpiderfyState(null);
-    commitViewportNow(hub.locality.center, 13);
+    commitViewportNow(cityPreset.center, 13);
+  };
+
+  const handleJumpToLocality = (loc: LocalityDto) => {
+    setLocalityQuery(`${loc.name}, ${loc.district}`);
+    setLocalityDropdownOpen(false);
+    setActiveCity('');
+    setDistanceScope('viewport');
+    setSelectedState('');
+    setDistanceAnchor(null);
+    setCenter(loc.center);
+    setZoom(13);
+    setSelectedPinId(null);
+    setSpiderfyState(null);
+    commitViewportNow(loc.center, 13);
+  };
+
+  const handleSelectStateScope = (stateName: string) => {
+    setSelectedState(stateName);
+    if (!stateName) {
+      return;
+    }
+    const stateCenter = INDIAN_STATE_CENTERS[stateName];
+    setActiveCity('');
+    setDistanceScope('state');
+    setDistanceAnchor(null);
+    setSelectedPinId(null);
+    setSpiderfyState(null);
+    if (stateCenter) {
+      const pt: GeoPoint = { lat: stateCenter.lat, lng: stateCenter.lng };
+      const targetZoom = clampExploreZoom(stateCenter.zoom);
+      setCenter(pt);
+      setZoom(targetZoom);
+      commitViewportNow(pt, targetZoom);
+    } else {
+      commitViewportNow();
+    }
   };
 
   const handleDistanceSelection = (value: string) => {
@@ -1267,12 +1409,19 @@ export default function ExploreMapPage() {
     setSpiderfyState(null);
     if (value === 'viewport') {
       setDistanceScope('viewport');
+      setSelectedState('');
       setDistanceAnchor(null);
       commitViewportNow();
       return;
     }
+    if (value === 'state') {
+      const nextState = selectedState || 'Maharashtra';
+      handleSelectStateScope(nextState);
+      return;
+    }
     if (value === 'india') {
       setDistanceScope('india');
+      setSelectedState('');
       setDistanceAnchor(null);
       setCenter(INDIA_CENTER);
       setZoom(MIN_EXPLORE_ZOOM);
@@ -1291,6 +1440,7 @@ export default function ExploreMapPage() {
       viewportSize.height,
     );
     setDistanceScope('radius');
+    setSelectedState('');
     setRadiusKm(km);
     setDistanceAnchor(anchor);
     setCenter(anchor);
@@ -1683,9 +1833,11 @@ export default function ExploreMapPage() {
   const distanceSelectValue =
     distanceScope === 'viewport'
       ? 'viewport'
-      : distanceScope === 'india'
-        ? 'india'
-        : String(radiusKm);
+      : distanceScope === 'state'
+        ? 'state'
+        : distanceScope === 'india'
+          ? 'india'
+          : String(radiusKm);
 
   const activeFilterCount =
     (activeMode !== 'all' ? 1 : 0) +
@@ -2086,10 +2238,10 @@ export default function ExploreMapPage() {
           className="sx-explore-filters-body"
           data-open={mobileFiltersOpen ? 'true' : 'false'}
         >
-          {/* 6-City Hub Switcher */}
+          {/* Pan-India Quick City Pills + Jump to Any City / Locality Autocomplete */}
           <div
             role="group"
-            aria-label="City Hub Switcher"
+            aria-label="Pan-India City & Locality Jump Bar"
             style={{
               display: 'flex',
               flexWrap: 'wrap',
@@ -2097,24 +2249,107 @@ export default function ExploreMapPage() {
               gap: '6px',
             }}
           >
-            <span
+            <div
+              ref={localityJumpRef}
               style={{
-                fontSize: '12px',
-                fontWeight: 700,
-                color: 'var(--sx-ink-muted)',
+                position: 'relative',
+                flex: '0 1 240px',
+                minWidth: '200px',
                 marginRight: '4px',
               }}
             >
-              City Hub:
-            </span>
-            {MULTI_CITY_HUBS.map((hub) => {
-              const active = activeCity === hub.key;
+              <input
+                type="search"
+                value={localityQuery}
+                onFocus={() => setLocalityDropdownOpen(true)}
+                onChange={(e) => {
+                  setLocalityQuery(e.target.value);
+                  setLocalityDropdownOpen(true);
+                }}
+                placeholder="Jump to any city / locality…"
+                aria-label="Jump to any Indian city or locality"
+                style={{
+                  width: '100%',
+                  padding: '6px 10px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--sx-border)',
+                  backgroundColor: 'var(--sx-surface)',
+                  color: 'var(--sx-ink)',
+                  fontSize: '12.5px',
+                }}
+              />
+              {localityDropdownOpen &&
+              localityQuery.trim().length >= 2 &&
+              (loadingLocalitySuggestions || localitySuggestions.length > 0) ? (
+                <div
+                  role="listbox"
+                  aria-label="Locality jump suggestions"
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 4px)',
+                    left: 0,
+                    right: 0,
+                    minWidth: '260px',
+                    zIndex: 60,
+                    backgroundColor: 'var(--sx-surface)',
+                    border: '1px solid var(--sx-border)',
+                    borderRadius: '10px',
+                    boxShadow: 'var(--sx-shadow-lg, 0 12px 32px rgba(15,23,42,0.16))',
+                    padding: '6px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '2px',
+                  }}
+                >
+                  {loadingLocalitySuggestions ? (
+                    <div
+                      style={{
+                        padding: '6px 8px',
+                        fontSize: '12px',
+                        color: 'var(--sx-ink-muted)',
+                      }}
+                    >
+                      Searching cities &amp; localities…
+                    </div>
+                  ) : (
+                    localitySuggestions.map((loc) => (
+                      <button
+                        key={loc.id}
+                        type="button"
+                        role="option"
+                        aria-selected="false"
+                        onClick={() => handleJumpToLocality(loc)}
+                        style={{
+                          width: '100%',
+                          textAlign: 'left',
+                          padding: '6px 8px',
+                          borderRadius: '7px',
+                          border: 'none',
+                          backgroundColor: 'transparent',
+                          color: 'var(--sx-ink)',
+                          fontSize: '12.5px',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <strong>{loc.name}</strong>{' '}
+                        <span style={{ color: 'var(--sx-ink-muted)' }}>
+                          · {loc.district}, {loc.state}
+                        </span>
+                      </button>
+                    ))
+                  )}
+                </div>
+              ) : null}
+            </div>
+
+            {PAN_INDIA_POPULAR_CITIES.map((cityPreset) => {
+              const active = activeCity === cityPreset.key;
               return (
                 <button
-                  key={hub.key}
+                  key={cityPreset.key}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => handleSelectCityHub(hub.key)}
+                  onClick={() => handleSelectPanIndiaCity(cityPreset)}
                   style={{
                     padding: '6px 11px',
                     borderRadius: '8px',
@@ -2128,7 +2363,7 @@ export default function ExploreMapPage() {
                     cursor: 'pointer',
                   }}
                 >
-                  {hub.label}
+                  {cityPreset.label}
                 </button>
               );
             })}
@@ -2374,8 +2609,34 @@ export default function ExploreMapPage() {
                     {km} km
                   </option>
                 ))}
+                <option value="state">State / UT</option>
                 <option value="india">All India</option>
               </select>
+
+              {distanceScope === 'state' ? (
+                <select
+                  id="explore-state-scope"
+                  aria-label="Select Indian State or Union Territory"
+                  value={selectedState}
+                  onChange={(e) => handleSelectStateScope(e.target.value)}
+                  style={{
+                    padding: '7px 10px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--sx-brand)',
+                    fontSize: '12.5px',
+                    fontWeight: 700,
+                    backgroundColor: 'var(--sx-brand-soft)',
+                    color: 'var(--sx-brand)',
+                  }}
+                >
+                  <option value="">Choose State / UT…</option>
+                  {INDIAN_STATES_AND_UTS.map((stateName) => (
+                    <option key={stateName} value={stateName}>
+                      {stateName}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
 
               <input
                 type="number"
@@ -3197,6 +3458,7 @@ export default function ExploreMapPage() {
                 ? 'Refreshing viewport…'
                 : `${totalInViewport} in viewport · z=${zoom}`}
               {distanceScope === 'radius' ? ` · ${radiusKm} km` : ''}
+              {distanceScope === 'state' && selectedState ? ` · ${selectedState}` : ''}
               {apiOfflineFallback ? ' · Listings unavailable right now' : ''}
             </div>
 

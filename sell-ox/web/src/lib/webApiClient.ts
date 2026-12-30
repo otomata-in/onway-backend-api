@@ -182,6 +182,225 @@ export function resolveCityHub(cityKey?: string | null): MultiCityHubPreset {
   return found ?? MULTI_CITY_HUBS[0]!;
 }
 
+export interface PanIndiaCityPreset {
+  readonly key: string;
+  readonly label: string;
+  readonly district: string;
+  readonly state: string;
+  readonly center: { readonly lat: number; readonly lng: number };
+  readonly defaultRadiusKm: number;
+}
+
+export const PAN_INDIA_POPULAR_CITIES: readonly PanIndiaCityPreset[] = Object.freeze([
+  {
+    key: 'kochi',
+    label: 'Kochi',
+    district: 'Ernakulam',
+    state: 'Kerala',
+    center: { lat: 10.0159, lng: 76.3419 },
+    defaultRadiusKm: 15,
+  },
+  {
+    key: 'thrissur',
+    label: 'Thrissur',
+    district: 'Thrissur',
+    state: 'Kerala',
+    center: { lat: 10.5276, lng: 76.2144 },
+    defaultRadiusKm: 15,
+  },
+  {
+    key: 'tvm',
+    label: 'Thiruvananthapuram',
+    district: 'Thiruvananthapuram',
+    state: 'Kerala',
+    center: { lat: 8.5581, lng: 76.8816 },
+    defaultRadiusKm: 15,
+  },
+  {
+    key: 'kozhikode',
+    label: 'Kozhikode',
+    district: 'Kozhikode',
+    state: 'Kerala',
+    center: { lat: 11.2488, lng: 75.8342 },
+    defaultRadiusKm: 15,
+  },
+  {
+    key: 'bengaluru',
+    label: 'Bengaluru',
+    district: 'Bengaluru Urban',
+    state: 'Karnataka',
+    center: { lat: 12.9784, lng: 77.6408 },
+    defaultRadiusKm: 20,
+  },
+  {
+    key: 'chennai',
+    label: 'Chennai',
+    district: 'Chennai',
+    state: 'Tamil Nadu',
+    center: { lat: 13.0827, lng: 80.2707 },
+    defaultRadiusKm: 20,
+  },
+  {
+    key: 'hyderabad',
+    label: 'Hyderabad',
+    district: 'Hyderabad',
+    state: 'Telangana',
+    center: { lat: 17.385, lng: 78.4867 },
+    defaultRadiusKm: 20,
+  },
+  {
+    key: 'mumbai',
+    label: 'Mumbai',
+    district: 'Mumbai',
+    state: 'Maharashtra',
+    center: { lat: 19.076, lng: 72.8777 },
+    defaultRadiusKm: 20,
+  },
+  {
+    key: 'delhi',
+    label: 'Delhi NCR',
+    district: 'New Delhi',
+    state: 'Delhi',
+    center: { lat: 28.6139, lng: 77.209 },
+    defaultRadiusKm: 25,
+  },
+  {
+    key: 'pune',
+    label: 'Pune',
+    district: 'Pune',
+    state: 'Maharashtra',
+    center: { lat: 18.5204, lng: 73.8567 },
+    defaultRadiusKm: 18,
+  },
+  {
+    key: 'kolkata',
+    label: 'Kolkata',
+    district: 'Kolkata',
+    state: 'West Bengal',
+    center: { lat: 22.5726, lng: 88.3639 },
+    defaultRadiusKm: 18,
+  },
+  {
+    key: 'ahmedabad',
+    label: 'Ahmedabad',
+    district: 'Ahmedabad',
+    state: 'Gujarat',
+    center: { lat: 23.0225, lng: 72.5714 },
+    defaultRadiusKm: 18,
+  },
+  {
+    key: 'jaipur',
+    label: 'Jaipur',
+    district: 'Jaipur',
+    state: 'Rajasthan',
+    center: { lat: 26.9124, lng: 75.7873 },
+    defaultRadiusKm: 18,
+  },
+  {
+    key: 'coimbatore',
+    label: 'Coimbatore',
+    district: 'Coimbatore',
+    state: 'Tamil Nadu',
+    center: { lat: 11.0085, lng: 76.9516 },
+    defaultRadiusKm: 15,
+  },
+]);
+
+export function resolvePanIndiaCity(cityKey?: string | null): PanIndiaCityPreset | null {
+  const normalized = cityKey?.trim().toLowerCase();
+  if (!normalized || normalized === 'all') {
+    return null;
+  }
+  return (
+    PAN_INDIA_POPULAR_CITIES.find(
+      (c) => c.key === normalized || c.label.toLowerCase() === normalized,
+    ) ?? null
+  );
+}
+
+/**
+ * All 28 Indian States and 8 Union Territories (36 total).
+ */
+export const INDIAN_STATES_AND_UTS: readonly string[] = Object.freeze([
+  'Andhra Pradesh',
+  'Arunachal Pradesh',
+  'Assam',
+  'Bihar',
+  'Chhattisgarh',
+  'Goa',
+  'Gujarat',
+  'Haryana',
+  'Himachal Pradesh',
+  'Jharkhand',
+  'Karnataka',
+  'Kerala',
+  'Madhya Pradesh',
+  'Maharashtra',
+  'Manipur',
+  'Meghalaya',
+  'Mizoram',
+  'Nagaland',
+  'Odisha',
+  'Punjab',
+  'Rajasthan',
+  'Sikkim',
+  'Tamil Nadu',
+  'Telangana',
+  'Tripura',
+  'Uttar Pradesh',
+  'Uttarakhand',
+  'West Bengal',
+  'Andaman and Nicobar Islands',
+  'Chandigarh',
+  'Dadra and Nagar Haveli and Daman and Diu',
+  'Delhi',
+  'Jammu and Kashmir',
+  'Ladakh',
+  'Lakshadweep',
+  'Puducherry',
+]);
+
+export const INDIAN_STATE_CENTERS: Readonly<
+  Record<string, { readonly lat: number; readonly lng: number; readonly zoom: number }>
+> = Object.freeze({
+  'Andhra Pradesh': { lat: 15.9129, lng: 79.74, zoom: 7 },
+  'Arunachal Pradesh': { lat: 28.218, lng: 94.7278, zoom: 7 },
+  Assam: { lat: 26.2006, lng: 92.9376, zoom: 7 },
+  Bihar: { lat: 25.0961, lng: 85.3131, zoom: 7 },
+  Chhattisgarh: { lat: 21.2787, lng: 81.8661, zoom: 7 },
+  Goa: { lat: 15.2993, lng: 74.124, zoom: 10 },
+  Gujarat: { lat: 22.2587, lng: 71.1924, zoom: 7 },
+  Haryana: { lat: 29.0588, lng: 76.0856, zoom: 8 },
+  'Himachal Pradesh': { lat: 31.1048, lng: 77.1734, zoom: 8 },
+  Jharkhand: { lat: 23.6102, lng: 85.2799, zoom: 7 },
+  Karnataka: { lat: 15.3173, lng: 75.7139, zoom: 7 },
+  Kerala: { lat: 10.8505, lng: 76.2711, zoom: 8 },
+  'Madhya Pradesh': { lat: 22.9734, lng: 78.6569, zoom: 7 },
+  Maharashtra: { lat: 19.7515, lng: 75.7139, zoom: 7 },
+  Manipur: { lat: 24.6637, lng: 93.9063, zoom: 8 },
+  Meghalaya: { lat: 25.467, lng: 91.3662, zoom: 8 },
+  Mizoram: { lat: 23.1645, lng: 92.9376, zoom: 8 },
+  Nagaland: { lat: 26.1584, lng: 94.5624, zoom: 8 },
+  Odisha: { lat: 20.9517, lng: 85.0985, zoom: 7 },
+  Punjab: { lat: 31.1471, lng: 75.3412, zoom: 8 },
+  Rajasthan: { lat: 27.0238, lng: 74.2179, zoom: 7 },
+  Sikkim: { lat: 27.533, lng: 88.5122, zoom: 9 },
+  'Tamil Nadu': { lat: 11.1271, lng: 78.6569, zoom: 7 },
+  Telangana: { lat: 18.1124, lng: 79.0193, zoom: 7 },
+  Tripura: { lat: 23.9408, lng: 91.9882, zoom: 8 },
+  'Uttar Pradesh': { lat: 26.8467, lng: 80.9462, zoom: 7 },
+  Uttarakhand: { lat: 30.0668, lng: 79.0193, zoom: 8 },
+  'West Bengal': { lat: 22.9868, lng: 87.855, zoom: 7 },
+  'Andaman and Nicobar Islands': { lat: 11.7401, lng: 92.6586, zoom: 8 },
+  Chandigarh: { lat: 30.7333, lng: 76.7794, zoom: 12 },
+  'Dadra and Nagar Haveli and Daman and Diu': { lat: 20.3974, lng: 72.8328, zoom: 10 },
+  Delhi: { lat: 28.6139, lng: 77.209, zoom: 11 },
+  'Jammu and Kashmir': { lat: 33.7782, lng: 76.5762, zoom: 8 },
+  Ladakh: { lat: 34.1526, lng: 77.5771, zoom: 7 },
+  Lakshadweep: { lat: 10.5667, lng: 72.6417, zoom: 9 },
+  Puducherry: { lat: 11.9416, lng: 79.8083, zoom: 11 },
+});
+
 export const FALLBACK_PUBLIC_MODES: readonly ModeSummaryDto[] = Object.freeze([
   {
     key: 'all',
@@ -811,7 +1030,7 @@ export const FALLBACK_PUBLIC_LISTINGS: readonly PublicListingDto[] =
       status: 'ACTIVE',
       title: '6 Cent Residential Plot with 20ft Tarred Road — Kazhakkoottam Bypass',
       description:
-        'Dry square 6-cent freehold residential plot 900m from Technopark Phase 3 gate with clear legal title, KWA water line, and 20ft Corporation road frontage.',
+        'Dry square 6-cent freehold residential plot 900m from Technopark Phase 3 gate with clear legal title, Municipal water line, and 20ft Corporation road frontage.',
       attributes: {
         area_value: 6,
         area_unit: 'cents',
@@ -948,12 +1167,178 @@ export function sanitizePublicListingForWeb(
  * `ListingCardDto` / `ListingDetailDto` records (which omit `state`) into
  * `PublicListingDto`.
  */
+const DISTRICT_STATE_KEYWORDS: readonly {
+  readonly state: string;
+  readonly keywords: readonly string[];
+}[] = [
+  {
+    state: 'Kerala',
+    keywords: [
+      'thiruvananthapuram', 'trivandrum', 'ernakulam', 'kochi', 'cochin',
+      'kozhikode', 'calicut', 'thrissur', 'kollam', 'alappuzha', 'kottayam',
+      'idukki', 'palakkad', 'malappuram', 'wayanad', 'kannur', 'kasaragod',
+      'pathanamthitta',
+    ],
+  },
+  {
+    state: 'Tamil Nadu',
+    keywords: [
+      'chennai', 'coimbatore', 'madurai', 'tiruchirappalli', 'trichy', 'salem',
+      'tirunelveli', 'erode', 'vellore', 'thoothukudi', 'thanjavur', 'kanchipuram',
+      'chengalpattu', 'tiruppur', 'nagercoil', 'kanyakumari', 'hosur', 'dindigul',
+    ],
+  },
+  {
+    state: 'Karnataka',
+    keywords: [
+      'bengaluru', 'bangalore', 'mysuru', 'mysore', 'mangaluru', 'mangalore',
+      'dakshina kannada', 'hubballi', 'dharwad', 'belagavi', 'belgaum',
+      'kalaburagi', 'udupi', 'shivamogga', 'tumakuru', 'ballari', 'davangere',
+    ],
+  },
+  {
+    state: 'Maharashtra',
+    keywords: [
+      'mumbai', 'pune', 'nagpur', 'thane', 'nashik', 'aurangabad', 'chhatrapati sambhajinagar',
+      'solapur', 'kolhapur', 'navi mumbai', 'raigad', 'satara', 'sangli', 'amravati',
+      'pimpri', 'chinchwad', 'palghar',
+    ],
+  },
+  {
+    state: 'Delhi',
+    keywords: ['delhi', 'new delhi', 'dwarka', 'rohini', 'shahdara', 'saket'],
+  },
+  {
+    state: 'Telangana',
+    keywords: [
+      'hyderabad', 'rangareddy', 'medchal', 'warangal', 'nizamabad',
+      'karimnagar', 'khammam', 'secunderabad', 'sangareddy',
+    ],
+  },
+  {
+    state: 'Andhra Pradesh',
+    keywords: [
+      'visakhapatnam', 'vizag', 'vijayawada', 'guntur', 'tirupati', 'nellore',
+      'kurnool', 'kakinada', 'rajahmundry', 'anantapur', 'kadapa', 'amaravati',
+    ],
+  },
+  {
+    state: 'West Bengal',
+    keywords: [
+      'kolkata', 'calcutta', 'howrah', 'hooghly', 'darjeeling', 'siliguri',
+      'durgapur', 'asansol', 'north 24 parganas', 'south 24 parganas', 'nadia',
+    ],
+  },
+  {
+    state: 'Gujarat',
+    keywords: [
+      'ahmedabad', 'surat', 'vadodara', 'baroda', 'rajkot', 'gandhinagar',
+      'bhavnagar', 'jamnagar', 'junagadh', 'anand', 'vapi', 'bharuch', 'kutch',
+    ],
+  },
+  {
+    state: 'Rajasthan',
+    keywords: [
+      'jaipur', 'jodhpur', 'udaipur', 'kota', 'ajmer', 'bikaner', 'alwar',
+      'bharatpur', 'sikar', 'bhilwara',
+    ],
+  },
+  {
+    state: 'Uttar Pradesh',
+    keywords: [
+      'lucknow', 'kanpur', 'noida', 'gautam buddha nagar', 'ghaziabad', 'agra',
+      'varanasi', 'prayagraj', 'allahabad', 'meerut', 'bareilly', 'aligarh',
+      'gorakhpur', 'moradabad', 'mathura', 'ayodhya', 'jhansi',
+    ],
+  },
+  {
+    state: 'Madhya Pradesh',
+    keywords: [
+      'indore', 'bhopal', 'jabalpur', 'gwalior', 'ujjain', 'sagar', 'rewa',
+      'satna', 'dewas', 'ratlam',
+    ],
+  },
+  {
+    state: 'Punjab',
+    keywords: [
+      'ludhiana', 'amritsar', 'jalandhar', 'patiala', 'bathinda', 'mohali',
+      'sahibzada ajit singh nagar', 'pathankot', 'hoshiarpur',
+    ],
+  },
+  {
+    state: 'Haryana',
+    keywords: [
+      'gurugram', 'gurgaon', 'faridabad', 'panipat', 'ambala', 'karnal',
+      'rohtak', 'hisar', 'sonipat', 'panchkula', 'yamunanagar',
+    ],
+  },
+  {
+    state: 'Odisha',
+    keywords: [
+      'bhubaneswar', 'khordha', 'cuttack', 'rourkela', 'sundargarh', 'puri',
+      'sambalpur', 'berhampur', 'ganjam', 'balasore',
+    ],
+  },
+  {
+    state: 'Bihar',
+    keywords: [
+      'patna', 'gaya', 'bhagalpur', 'muzaffarpur', 'purnia', 'darbhanga',
+      'begusarai', 'nalanda',
+    ],
+  },
+  {
+    state: 'Assam',
+    keywords: [
+      'guwahati', 'kamrup', 'silchar', 'cachar', 'dibrugarh', 'jorhat',
+      'tezpur', 'tinsukia', 'nagaon',
+    ],
+  },
+  {
+    state: 'Goa',
+    keywords: ['goa', 'north goa', 'south goa', 'panaji', 'margao', 'vasco', 'mapusa'],
+  },
+  {
+    state: 'Jharkhand',
+    keywords: ['ranchi', 'jamshedpur', 'east singhbhum', 'dhanbad', 'bokaro', 'hazaribagh'],
+  },
+  {
+    state: 'Chhattisgarh',
+    keywords: ['raipur', 'bilaspur', 'durg', 'bhilai', 'korba', 'rajnandgaon'],
+  },
+  {
+    state: 'Uttarakhand',
+    keywords: ['dehradun', 'haridwar', 'nainital', 'haldwani', 'rishikesh', 'roorkee', 'udham singh nagar'],
+  },
+  {
+    state: 'Himachal Pradesh',
+    keywords: ['shimla', 'kangra', 'dharamshala', 'manali', 'kullu', 'mandi', 'solan'],
+  },
+  {
+    state: 'Chandigarh',
+    keywords: ['chandigarh'],
+  },
+  {
+    state: 'Puducherry',
+    keywords: ['puducherry', 'pondicherry', 'karaikal', 'mahe'],
+  },
+  {
+    state: 'Jammu and Kashmir',
+    keywords: ['srinagar', 'jammu', 'anantnag', 'baramulla', 'udhampur'],
+  },
+];
+
 export function inferStateFromDistrict(
   district: string | undefined | null,
 ): string {
   const norm = district?.trim().toLowerCase() ?? '';
   if (!norm) {
-    return 'Kerala';
+    return 'India';
+  }
+  const panCityMatch = PAN_INDIA_POPULAR_CITIES.find(
+    (c) => c.district.toLowerCase() === norm || c.label.toLowerCase() === norm || c.key === norm,
+  );
+  if (panCityMatch) {
+    return panCityMatch.state;
   }
   const hubMatch = MULTI_CITY_HUBS.find(
     (h) => h.district.toLowerCase() === norm || h.label.toLowerCase() === norm,
@@ -961,13 +1346,16 @@ export function inferStateFromDistrict(
   if (hubMatch) {
     return hubMatch.state;
   }
-  if (norm.includes('coimbatore') || norm.includes('chennai') || norm.includes('madurai')) {
-    return 'Tamil Nadu';
+  for (const entry of DISTRICT_STATE_KEYWORDS) {
+    if (entry.keywords.some((kw) => norm.includes(kw))) {
+      return entry.state;
+    }
   }
-  if (norm.includes('bengaluru') || norm.includes('bangalore') || norm.includes('mysuru')) {
-    return 'Karnataka';
+  const exactState = INDIAN_STATES_AND_UTS.find((s) => s.toLowerCase() === norm);
+  if (exactState) {
+    return exactState;
   }
-  return 'Kerala';
+  return 'India';
 }
 
 /**
@@ -1327,6 +1715,8 @@ export class WebApiClient {
       readonly lat?: number;
       readonly lng?: number;
       readonly radiusKm?: number;
+      readonly state?: string;
+      readonly district?: string;
       readonly priceMin?: number;
       readonly priceMax?: number;
       readonly sort?: SortOrder;
@@ -1346,6 +1736,8 @@ export class WebApiClient {
         lat: params.lat,
         lng: params.lng,
         radiusKm: params.radiusKm,
+        state: params.state,
+        district: params.district,
         priceMin: params.priceMin,
         priceMax: params.priceMax,
         sort: params.sort,
@@ -1404,7 +1796,12 @@ export class WebApiClient {
    */
   public async loadMarketplaceDiscovery(params: {
     readonly mode?: ModeKey;
-    readonly city?: WebCityKey | 'all';
+    readonly city?: WebCityKey | string | 'all';
+    readonly lat?: number;
+    readonly lng?: number;
+    readonly radiusKm?: number;
+    readonly state?: string;
+    readonly district?: string;
     readonly q?: string;
     readonly sort?: SortOrder;
     readonly minPriceInr?: number;
@@ -1412,10 +1809,26 @@ export class WebApiClient {
     readonly acceptLanguage?: string;
   } = {}): Promise<MarketplaceDiscoveryResult> {
     const selectedMode = params.mode ?? 'all';
-    const cityFilter =
+    const panCityFilter =
       params.city && params.city !== 'all'
-        ? resolveCityHub(params.city)
+        ? resolvePanIndiaCity(params.city)
         : null;
+    const explicitLat =
+      typeof params.lat === 'number' && Number.isFinite(params.lat)
+        ? params.lat
+        : undefined;
+    const explicitLng =
+      typeof params.lng === 'number' && Number.isFinite(params.lng)
+        ? params.lng
+        : undefined;
+    const hasExplicitCoords = explicitLat !== undefined && explicitLng !== undefined;
+    const explicitRadiusKm =
+      typeof params.radiusKm === 'number' && Number.isFinite(params.radiusKm) && params.radiusKm > 0
+        ? params.radiusKm
+        : 25;
+    const explicitDistrict = params.district?.trim() || undefined;
+    const explicitState = params.state?.trim() || undefined;
+    const resolvedDistrict = explicitDistrict ?? panCityFilter?.district;
     const searchQuery = params.q?.trim() || undefined;
     const minPriceInr =
       params.minPriceInr !== undefined && Number.isFinite(params.minPriceInr) && params.minPriceInr >= 0
@@ -1434,17 +1847,20 @@ export class WebApiClient {
     try {
       if (this.publicApiKey) {
         const nearestAnchor =
-          effectiveSort === 'nearest' && !cityFilter
+          !hasExplicitCoords && effectiveSort === 'nearest' && !panCityFilter && !explicitDistrict
             ? MULTI_CITY_HUBS[0]!.locality.center
             : null;
         const [listingsResp, modes] = await Promise.all([
           this.listPublicListings(
             {
               ...(selectedMode !== 'all' ? { mode: selectedMode } : {}),
-              ...(cityFilter ? { district: cityFilter.district } : {}),
-              ...(nearestAnchor
-                ? { lat: nearestAnchor.lat, lng: nearestAnchor.lng, radiusKm: 50 }
-                : {}),
+              ...(hasExplicitCoords
+                ? { lat: explicitLat, lng: explicitLng, radiusKm: explicitRadiusKm }
+                : resolvedDistrict
+                  ? { district: resolvedDistrict }
+                  : nearestAnchor
+                    ? { lat: nearestAnchor.lat, lng: nearestAnchor.lng, radiusKm: 50 }
+                    : {}),
               ...(searchQuery ? { q: searchQuery } : {}),
               ...(minPriceInr !== undefined ? { minPriceInr } : {}),
               ...(maxPriceInr !== undefined &&
@@ -1466,19 +1882,25 @@ export class WebApiClient {
         };
       }
 
-      const geoOrigin = cityFilter
+      const geoOrigin = hasExplicitCoords
         ? {
-            lat: cityFilter.locality.center.lat,
-            lng: cityFilter.locality.center.lng,
-            radiusKm: 35,
+            lat: explicitLat,
+            lng: explicitLng,
+            radiusKm: explicitRadiusKm,
           }
-        : effectiveSort === 'nearest'
+        : panCityFilter
           ? {
-              lat: MULTI_CITY_HUBS[0]!.locality.center.lat,
-              lng: MULTI_CITY_HUBS[0]!.locality.center.lng,
-              radiusKm: 100,
+              lat: panCityFilter.center.lat,
+              lng: panCityFilter.center.lng,
+              radiusKm: 35,
             }
-          : null;
+          : effectiveSort === 'nearest' && !explicitDistrict && !explicitState
+            ? {
+                lat: MULTI_CITY_HUBS[0]!.locality.center.lat,
+                lng: MULTI_CITY_HUBS[0]!.locality.center.lng,
+                radiusKm: 100,
+              }
+            : null;
 
       const [consumerListings, consumerModes] = await Promise.all([
         this.listConsumerSearchListings(
@@ -1492,6 +1914,8 @@ export class WebApiClient {
                   radiusKm: geoOrigin.radiusKm,
                 }
               : {}),
+            ...(!geoOrigin && explicitDistrict ? { district: explicitDistrict } : {}),
+            ...(explicitState ? { state: explicitState } : {}),
             ...(minPriceInr !== undefined ? { priceMin: minPriceInr } : {}),
             ...(maxPriceInr !== undefined &&
             (minPriceInr === undefined || maxPriceInr >= minPriceInr)

@@ -106,12 +106,16 @@ export default function AccountDeletePage() {
         setChallenge(res);
         setOtpCode('');
         setAuthStep('OTP');
-        setStatusNotice(`6-digit OTP sent to ${res.maskedPhone}. Verify below to proceed with deletion.`);
+        setStatusNotice(
+          `6-digit OTP sent to ${res.maskedPhone}. Verify below to proceed with deletion.`,
+        );
       } catch (err) {
         if (err instanceof ConsumerApiError) {
           setErrorMessage(`${err.message} (${err.code})`);
         } else {
-          setErrorMessage('Unable to send OTP right now. Please check your connection and try again.');
+          setErrorMessage(
+            'Unable to send OTP right now. Please check your connection and try again.',
+          );
         }
       } finally {
         setAuthSubmitting(false);
@@ -201,7 +205,9 @@ export default function AccountDeletePage() {
       setStatusNotice(null);
 
       if (confirmText !== 'DELETE') {
-        setErrorMessage('Please type DELETE in exact uppercase letters to confirm permanent erasure.');
+        setErrorMessage(
+          'Please type DELETE in exact uppercase letters to confirm permanent erasure.',
+        );
         return;
       }
 
@@ -224,7 +230,9 @@ export default function AccountDeletePage() {
         if (err instanceof ConsumerApiError) {
           setErrorMessage(`${err.message} (${err.code})`);
         } else {
-          setErrorMessage('Account deletion request failed. Please try again or contact wavelet.in@gmail.com.');
+          setErrorMessage(
+            'Account deletion request failed. Please try again or contact wavelet.in@gmail.com.',
+          );
         }
       } finally {
         setDeleting(false);
@@ -251,25 +259,31 @@ export default function AccountDeletePage() {
           gap: '14px',
           flexWrap: 'wrap',
           fontSize: '13.5px',
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '12px',
           padding: '12px 16px',
         }}
       >
-        <Link href="/legal/privacy" style={{ color: '#334155', fontWeight: 600, textDecoration: 'none' }}>
+        <Link
+          href="/legal/privacy"
+          style={{ color: 'var(--sx-ink-secondary)', fontWeight: 600, textDecoration: 'none' }}
+        >
           Privacy Policy
         </Link>
-        <Link href="/legal/terms" style={{ color: '#334155', fontWeight: 600, textDecoration: 'none' }}>
+        <Link
+          href="/legal/terms"
+          style={{ color: 'var(--sx-ink-secondary)', fontWeight: 600, textDecoration: 'none' }}
+        >
           Terms of Use
         </Link>
         <Link
           href="/legal/prohibited-items"
-          style={{ color: '#334155', fontWeight: 600, textDecoration: 'none' }}
+          style={{ color: 'var(--sx-ink-secondary)', fontWeight: 600, textDecoration: 'none' }}
         >
           Prohibited Items
         </Link>
-        <span style={{ color: '#B91C1C', fontWeight: 800, textDecoration: 'underline' }}>
+        <span style={{ color: 'var(--sx-danger)', fontWeight: 800, textDecoration: 'underline' }}>
           Delete Sell-Ox Account
         </span>
       </nav>
@@ -277,11 +291,11 @@ export default function AccountDeletePage() {
       {/* Header */}
       <header
         style={{
-          backgroundColor: '#0F172A',
-          color: '#F8FAFC',
+          backgroundColor: 'var(--sx-surface-elevated)',
+          color: 'var(--sx-ink)',
           borderRadius: '16px',
           padding: '28px',
-          border: '1px solid #1E293B',
+          border: '1px solid var(--sx-border)',
         }}
       >
         <div
@@ -289,8 +303,9 @@ export default function AccountDeletePage() {
             display: 'inline-block',
             padding: '4px 10px',
             borderRadius: '999px',
-            backgroundColor: '#7F1D1D',
-            color: '#FECACA',
+            backgroundColor: 'var(--sx-danger-soft)',
+            border: '1px solid rgba(220, 38, 38, 0.4)',
+            color: 'var(--sx-danger)',
             fontSize: '12px',
             fontWeight: 700,
             marginBottom: '10px',
@@ -298,10 +313,10 @@ export default function AccountDeletePage() {
         >
           Google Play Data Deletion Portal · DPDP Act 2023 Right to Erasure
         </div>
-        <h1 style={{ margin: '0 0 10px', fontSize: '28px', fontWeight: 800 }}>
+        <h1 style={{ margin: '0 0 10px', fontSize: '28px', fontWeight: 800, color: 'var(--sx-ink)' }}>
           Delete Your Sell-Ox Account (app.sellox.android / onwaymarket.in)
         </h1>
-        <p style={{ margin: 0, fontSize: '14.5px', color: '#CBD5E1' }}>
+        <p style={{ margin: 0, fontSize: '14.5px', color: 'var(--sx-ink-secondary)' }}>
           You can permanently delete your <strong>Sell-Ox</strong> account and scrub associated
           personal data either inside the Sell-Ox mobile app (<code>app.sellox.android</code>) or
           directly on this web page without reinstalling the app.
@@ -312,15 +327,15 @@ export default function AccountDeletePage() {
       <section
         aria-labelledby="deletion-steps-heading"
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '16px',
           padding: '24px',
         }}
       >
         <h2
           id="deletion-steps-heading"
-          style={{ margin: '0 0 14px', fontSize: '20px', fontWeight: 800 }}
+          style={{ margin: '0 0 14px', fontSize: '20px', fontWeight: 800, color: 'var(--sx-ink)' }}
         >
           1. How to Delete Your Sell-Ox Account
         </h2>
@@ -335,11 +350,11 @@ export default function AccountDeletePage() {
             style={{
               padding: '16px',
               borderRadius: '12px',
-              backgroundColor: '#F8FAFC',
-              border: '1px solid #CBD5E1',
+              backgroundColor: 'var(--sx-surface-subtle)',
+              border: '1px solid var(--sx-border)',
             }}
           >
-            <strong style={{ display: 'block', color: '#0F172A', marginBottom: '8px' }}>
+            <strong style={{ display: 'block', color: 'var(--sx-ink)', marginBottom: '8px' }}>
               Option A — Inside the Sell-Ox Mobile App (app.sellox.android)
             </strong>
             <ol
@@ -347,13 +362,15 @@ export default function AccountDeletePage() {
                 margin: 0,
                 paddingLeft: '20px',
                 fontSize: '13.5px',
-                color: '#334155',
+                color: 'var(--sx-ink-secondary)',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '6px',
               }}
             >
-              <li>Open the <strong>Sell-Ox</strong> app on Android or iOS.</li>
+              <li>
+                Open the <strong>Sell-Ox</strong> app on Android or iOS.
+              </li>
               <li>
                 Navigate to <code>Me -&gt; Settings -&gt; Delete Account</code>.
               </li>
@@ -371,11 +388,11 @@ export default function AccountDeletePage() {
             style={{
               padding: '16px',
               borderRadius: '12px',
-              backgroundColor: '#F3EFFF',
-              border: '1px solid #DDD6FE',
+              backgroundColor: 'var(--sx-brand-soft)',
+              border: '1px solid var(--sx-brand-border)',
             }}
           >
-            <strong style={{ display: 'block', color: '#5B3FC0', marginBottom: '8px' }}>
+            <strong style={{ display: 'block', color: 'var(--sx-brand)', marginBottom: '8px' }}>
               Option B — Directly on This Web Page (No App Required)
             </strong>
             <ol
@@ -383,7 +400,7 @@ export default function AccountDeletePage() {
                 margin: 0,
                 paddingLeft: '20px',
                 fontSize: '13.5px',
-                color: '#1E293B',
+                color: 'var(--sx-ink)',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '6px',
@@ -407,15 +424,15 @@ export default function AccountDeletePage() {
       <section
         aria-labelledby="data-retention-schedule-heading"
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '16px',
           padding: '24px',
         }}
       >
         <h2
           id="data-retention-schedule-heading"
-          style={{ margin: '0 0 14px', fontSize: '20px', fontWeight: 800 }}
+          style={{ margin: '0 0 14px', fontSize: '20px', fontWeight: 800, color: 'var(--sx-ink)' }}
         >
           2. Data Deletion Timeline &amp; Statutory Retention Disclosure
         </h2>
@@ -431,23 +448,27 @@ export default function AccountDeletePage() {
             <thead>
               <tr
                 style={{
-                  backgroundColor: '#F1F5F9',
-                  borderBottom: '2px solid #CBD5E1',
+                  backgroundColor: 'var(--sx-surface-elevated)',
+                  borderBottom: '2px solid var(--sx-border)',
                 }}
               >
-                <th style={{ padding: '10px 12px', width: '28%' }}>Erasure Tier &amp; SLA</th>
-                <th style={{ padding: '10px 12px' }}>Exact Data Types &amp; Action Taken</th>
+                <th style={{ padding: '10px 12px', width: '28%', color: 'var(--sx-ink)' }}>
+                  Erasure Tier &amp; SLA
+                </th>
+                <th style={{ padding: '10px 12px', color: 'var(--sx-ink)' }}>
+                  Exact Data Types &amp; Action Taken
+                </th>
               </tr>
             </thead>
             <tbody>
-              <tr style={{ borderBottom: '1px solid #E2E8F0', verticalAlign: 'top' }}>
-                <td style={{ padding: '12px', fontWeight: 800, color: '#065F46' }}>
+              <tr style={{ borderBottom: '1px solid var(--sx-border-subtle)', verticalAlign: 'top' }}>
+                <td style={{ padding: '12px', fontWeight: 800, color: 'var(--sx-success)' }}>
                   Deleted Immediately
-                  <div style={{ fontSize: '12px', fontWeight: 600, color: '#047857' }}>
+                  <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--sx-ink-muted)' }}>
                     Synchronous on DELETE /v1/me
                   </div>
                 </td>
-                <td style={{ padding: '12px', color: '#1E293B' }}>
+                <td style={{ padding: '12px', color: 'var(--sx-ink-secondary)' }}>
                   <ul style={{ margin: 0, paddingLeft: '18px' }}>
                     <li>
                       <strong>Profile PII scrubbed:</strong> Display name replaced with{' '}
@@ -470,14 +491,14 @@ export default function AccountDeletePage() {
                 </td>
               </tr>
 
-              <tr style={{ borderBottom: '1px solid #E2E8F0', verticalAlign: 'top' }}>
-                <td style={{ padding: '12px', fontWeight: 800, color: '#5B3FC0' }}>
+              <tr style={{ borderBottom: '1px solid var(--sx-border-subtle)', verticalAlign: 'top' }}>
+                <td style={{ padding: '12px', fontWeight: 800, color: 'var(--sx-brand)' }}>
                   Purged Within &lt;= 72 Hours
-                  <div style={{ fontSize: '12px', fontWeight: 600, color: '#3B82F6' }}>
+                  <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--sx-ink-muted)' }}>
                     media.purge background worker
                   </div>
                 </td>
-                <td style={{ padding: '12px', color: '#1E293B' }}>
+                <td style={{ padding: '12px', color: 'var(--sx-ink-secondary)' }}>
                   <ul style={{ margin: 0, paddingLeft: '18px' }}>
                     <li>
                       <strong>Uploaded photos &amp; videos:</strong> Raw and variant listing images,
@@ -494,13 +515,13 @@ export default function AccountDeletePage() {
               </tr>
 
               <tr style={{ verticalAlign: 'top' }}>
-                <td style={{ padding: '12px', fontWeight: 800, color: '#92400E' }}>
+                <td style={{ padding: '12px', fontWeight: 800, color: 'var(--sx-warning)' }}>
                   Retained Solely for Legal, Tax &amp; Fraud Prevention
-                  <div style={{ fontSize: '12px', fontWeight: 600, color: '#B45309' }}>
+                  <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--sx-ink-muted)' }}>
                     Anonymized · Statutory period only
                   </div>
                 </td>
-                <td style={{ padding: '12px', color: '#1E293B' }}>
+                <td style={{ padding: '12px', color: 'var(--sx-ink-secondary)' }}>
                   <ul style={{ margin: 0, paddingLeft: '18px' }}>
                     <li>
                       <strong>Anonymized safety &amp; moderation audit logs:</strong> De-identified
@@ -526,19 +547,19 @@ export default function AccountDeletePage() {
       <section
         aria-labelledby="execute-deletion-heading"
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '2px solid #FCA5A5',
+          backgroundColor: 'var(--sx-surface)',
+          border: '2px solid rgba(220, 38, 38, 0.45)',
           borderRadius: '16px',
           padding: '26px',
         }}
       >
         <h2
           id="execute-deletion-heading"
-          style={{ margin: '0 0 8px', fontSize: '21px', fontWeight: 800, color: '#991B1B' }}
+          style={{ margin: '0 0 8px', fontSize: '21px', fontWeight: 800, color: 'var(--sx-danger)' }}
         >
           3. Authenticate &amp; Submit Permanent Account Deletion (DELETE /v1/me)
         </h2>
-        <p style={{ margin: '0 0 18px', fontSize: '14px', color: '#475569' }}>
+        <p style={{ margin: '0 0 18px', fontSize: '14px', color: 'var(--sx-ink-secondary)' }}>
           This action is irreversible once submitted. Active listings will be unpublished immediately
           and your phone/email PII will be scrubbed.
         </p>
@@ -549,9 +570,9 @@ export default function AccountDeletePage() {
             style={{
               padding: '12px 14px',
               borderRadius: '10px',
-              backgroundColor: '#FEF2F2',
-              border: '1px solid #FCA5A5',
-              color: '#991B1B',
+              backgroundColor: 'var(--sx-danger-soft)',
+              border: '1px solid rgba(220, 38, 38, 0.4)',
+              color: 'var(--sx-danger)',
               fontSize: '13.5px',
               fontWeight: 600,
               marginBottom: '16px',
@@ -567,9 +588,9 @@ export default function AccountDeletePage() {
             style={{
               padding: '12px 14px',
               borderRadius: '10px',
-              backgroundColor: '#ECFDF5',
-              border: '1px solid #6EE7B7',
-              color: '#065F46',
+              backgroundColor: 'rgba(5, 150, 105, 0.12)',
+              border: '1px solid rgba(5, 150, 105, 0.4)',
+              color: 'var(--sx-success)',
               fontSize: '13.5px',
               fontWeight: 600,
               marginBottom: '16px',
@@ -585,20 +606,20 @@ export default function AccountDeletePage() {
             style={{
               padding: '20px',
               borderRadius: '12px',
-              backgroundColor: '#ECFDF5',
-              border: '1px solid #10B981',
-              color: '#064E3B',
+              backgroundColor: 'rgba(5, 150, 105, 0.12)',
+              border: '1px solid rgba(5, 150, 105, 0.45)',
+              color: 'var(--sx-success)',
             }}
           >
             <h3 style={{ margin: '0 0 8px', fontSize: '18px', fontWeight: 800 }}>
               Account Deleted ({deletionReceipt.status})
             </h3>
-            <p style={{ margin: '0 0 8px', fontSize: '14px' }}>
+            <p style={{ margin: '0 0 8px', fontSize: '14px', color: 'var(--sx-ink)' }}>
               Your Sell-Ox profile PII, refresh tokens, sessions, and <code>sx_pat_*</code> tokens
               have been scrubbed, and uploaded media purge (<code>&lt;= 72 hours</code>) has been
               queued.
             </p>
-            <div style={{ fontSize: '13px', fontWeight: 700 }}>
+            <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink-secondary)' }}>
               Final tombstone audit window ends: <code>{deletionReceipt.scheduledPurgeAt}</code>
             </div>
           </div>
@@ -608,10 +629,10 @@ export default function AccountDeletePage() {
               style={{
                 padding: '12px 14px',
                 borderRadius: '10px',
-                backgroundColor: '#F8FAFC',
-                border: '1px solid #CBD5E1',
+                backgroundColor: 'var(--sx-surface-subtle)',
+                border: '1px solid var(--sx-border)',
                 fontSize: '13.5px',
-                color: '#334155',
+                color: 'var(--sx-ink-secondary)',
                 marginBottom: '16px',
               }}
             >
@@ -619,7 +640,7 @@ export default function AccountDeletePage() {
               your registered Sell-Ox mobile number (or{' '}
               <Link
                 href="/login?from=/account/delete"
-                style={{ color: '#5B3FC0', fontWeight: 700 }}
+                style={{ color: 'var(--sx-brand)', fontWeight: 700 }}
               >
                 use the full sign-in page
               </Link>
@@ -634,7 +655,7 @@ export default function AccountDeletePage() {
                     display: 'block',
                     fontSize: '13.5px',
                     fontWeight: 700,
-                    color: '#0F172A',
+                    color: 'var(--sx-ink)',
                     marginBottom: '6px',
                   }}
                 >
@@ -649,8 +670,9 @@ export default function AccountDeletePage() {
                     style={{
                       padding: '10px 12px',
                       borderRadius: '10px',
-                      border: '1px solid #94A3B8',
-                      backgroundColor: '#F8FAFC',
+                      border: '1px solid var(--sx-border)',
+                      backgroundColor: 'var(--sx-surface-subtle)',
+                      color: 'var(--sx-ink)',
                       fontSize: '14px',
                       fontWeight: 600,
                     }}
@@ -676,7 +698,9 @@ export default function AccountDeletePage() {
                       minWidth: '220px',
                       padding: '10px 14px',
                       borderRadius: '10px',
-                      border: '1px solid #94A3B8',
+                      border: '1px solid var(--sx-border)',
+                      backgroundColor: 'var(--sx-surface-subtle)',
+                      color: 'var(--sx-ink)',
                       fontSize: '15px',
                       fontWeight: 600,
                     }}
@@ -689,7 +713,9 @@ export default function AccountDeletePage() {
                       borderRadius: '10px',
                       border: 'none',
                       backgroundColor:
-                        authSubmitting || phoneInput.trim().length < 6 ? '#94A3B8' : '#7459D9',
+                        authSubmitting || phoneInput.trim().length < 6
+                          ? 'var(--sx-ink-muted)'
+                          : 'var(--sx-brand)',
                       color: '#FFFFFF',
                       fontSize: '14px',
                       fontWeight: 700,
@@ -709,7 +735,7 @@ export default function AccountDeletePage() {
                     display: 'block',
                     fontSize: '13.5px',
                     fontWeight: 700,
-                    color: '#0F172A',
+                    color: 'var(--sx-ink)',
                     marginBottom: '6px',
                   }}
                 >
@@ -732,7 +758,9 @@ export default function AccountDeletePage() {
                       width: '180px',
                       padding: '10px 14px',
                       borderRadius: '10px',
-                      border: '2px solid #7459D9',
+                      border: '2px solid var(--sx-brand)',
+                      backgroundColor: 'var(--sx-surface-subtle)',
+                      color: 'var(--sx-ink)',
                       fontSize: '18px',
                       fontWeight: 800,
                       letterSpacing: '0.2em',
@@ -747,7 +775,9 @@ export default function AccountDeletePage() {
                       borderRadius: '10px',
                       border: 'none',
                       backgroundColor:
-                        authSubmitting || otpCode.length !== 6 ? '#94A3B8' : '#7459D9',
+                        authSubmitting || otpCode.length !== 6
+                          ? 'var(--sx-ink-muted)'
+                          : 'var(--sx-brand)',
                       color: '#FFFFFF',
                       fontSize: '14px',
                       fontWeight: 700,
@@ -767,9 +797,9 @@ export default function AccountDeletePage() {
                     style={{
                       padding: '10px 14px',
                       borderRadius: '10px',
-                      border: '1px solid #CBD5E1',
-                      backgroundColor: '#FFFFFF',
-                      color: '#334155',
+                      border: '1px solid var(--sx-border)',
+                      backgroundColor: 'var(--sx-surface)',
+                      color: 'var(--sx-ink-secondary)',
                       fontSize: '13px',
                       fontWeight: 600,
                       cursor: 'pointer',
@@ -787,8 +817,8 @@ export default function AccountDeletePage() {
               style={{
                 padding: '12px 16px',
                 borderRadius: '10px',
-                backgroundColor: '#FEF2F2',
-                border: '1px solid #FECACA',
+                backgroundColor: 'var(--sx-danger-soft)',
+                border: '1px solid rgba(220, 38, 38, 0.4)',
                 marginBottom: '16px',
                 display: 'flex',
                 justifyContent: 'space-between',
@@ -797,9 +827,9 @@ export default function AccountDeletePage() {
                 gap: '10px',
               }}
             >
-              <div style={{ fontSize: '13.5px', color: '#7F1D1B' }}>
+              <div style={{ fontSize: '13.5px', color: 'var(--sx-danger)' }}>
                 Authenticated account to delete:{' '}
-                <strong style={{ color: '#0F172A' }}>{session.user.displayName}</strong> (
+                <strong style={{ color: 'var(--sx-ink)' }}>{session.user.displayName}</strong> (
                 <code>{session.user.id}</code>)
               </div>
               <button
@@ -808,9 +838,9 @@ export default function AccountDeletePage() {
                 style={{
                   padding: '6px 12px',
                   borderRadius: '8px',
-                  border: '1px solid #94A3B8',
-                  backgroundColor: '#FFFFFF',
-                  color: '#334155',
+                  border: '1px solid var(--sx-border)',
+                  backgroundColor: 'var(--sx-surface)',
+                  color: 'var(--sx-ink-secondary)',
                   fontSize: '12.5px',
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -827,7 +857,7 @@ export default function AccountDeletePage() {
                   display: 'block',
                   fontSize: '13.5px',
                   fontWeight: 700,
-                  color: '#0F172A',
+                  color: 'var(--sx-ink)',
                   marginBottom: '6px',
                 }}
               >
@@ -846,7 +876,9 @@ export default function AccountDeletePage() {
                   boxSizing: 'border-box',
                   padding: '10px 14px',
                   borderRadius: '10px',
-                  border: '1px solid #94A3B8',
+                  border: '1px solid var(--sx-border)',
+                  backgroundColor: 'var(--sx-surface-subtle)',
+                  color: 'var(--sx-ink)',
                   fontSize: '14px',
                 }}
               />
@@ -859,7 +891,7 @@ export default function AccountDeletePage() {
                   display: 'block',
                   fontSize: '13.5px',
                   fontWeight: 700,
-                  color: '#991B1B',
+                  color: 'var(--sx-danger)',
                   marginBottom: '6px',
                 }}
               >
@@ -878,7 +910,9 @@ export default function AccountDeletePage() {
                   width: '240px',
                   padding: '10px 14px',
                   borderRadius: '10px',
-                  border: '2px solid #DC2626',
+                  border: '2px solid var(--sx-danger)',
+                  backgroundColor: 'var(--sx-surface-subtle)',
+                  color: 'var(--sx-ink)',
                   fontSize: '16px',
                   fontWeight: 800,
                   letterSpacing: '0.1em',
@@ -893,16 +927,17 @@ export default function AccountDeletePage() {
                 padding: '12px 22px',
                 borderRadius: '10px',
                 border: 'none',
-                backgroundColor: deleting || confirmText !== 'DELETE' ? '#94A3B8' : '#B91C1C',
+                backgroundColor:
+                  deleting || confirmText !== 'DELETE'
+                    ? 'var(--sx-ink-muted)'
+                    : 'var(--sx-danger)',
                 color: '#FFFFFF',
                 fontSize: '15px',
                 fontWeight: 800,
                 cursor: deleting || confirmText !== 'DELETE' ? 'not-allowed' : 'pointer',
               }}
             >
-              {deleting
-                ? 'Deleting Account…'
-                : 'Permanently Delete My Sell-Ox Account'}
+              {deleting ? 'Deleting Account…' : 'Permanently Delete My Sell-Ox Account'}
             </button>
           </form>
         )}
@@ -911,17 +946,20 @@ export default function AccountDeletePage() {
       {/* Grievance Officer Footer Note */}
       <section
         style={{
-          backgroundColor: '#FFFBEB',
-          border: '1px solid #F59E0B',
+          backgroundColor: 'rgba(217, 119, 6, 0.12)',
+          border: '1px solid rgba(217, 119, 6, 0.45)',
           borderRadius: '14px',
           padding: '16px 20px',
           fontSize: '13.5px',
-          color: '#78350F',
+          color: 'var(--sx-ink)',
         }}
       >
         <strong>Need assistance or unable to access your phone number?</strong> Contact{' '}
         <strong>Grievance Officer — Sell-Ox India</strong> at{' '}
-        <a href="mailto:wavelet.in@gmail.com" style={{ color: '#5B3FC0', fontWeight: 700 }}>
+        <a
+          href="mailto:wavelet.in@gmail.com"
+          style={{ color: 'var(--sx-brand)', fontWeight: 700 }}
+        >
           wavelet.in@gmail.com
         </a>{' '}
         (acknowledgement within <code>&lt;= 24 hours</code>, resolution within{' '}

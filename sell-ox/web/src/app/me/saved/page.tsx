@@ -245,7 +245,7 @@ export default function WatchlistPage() {
           Sign in to view your Watchlist
         </h1>
         <p style={{ margin: '0 0 20px', color: 'var(--sx-ink-secondary)', fontSize: '14.5px' }}>
-          Track price drops on saved cars, properties, mobiles, and local deals across Kerala &amp; South India.
+          Track price drops on saved cars, properties, mobiles, and local deals across India.
         </p>
         <Link
           href="/login"

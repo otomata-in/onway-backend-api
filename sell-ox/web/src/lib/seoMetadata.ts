@@ -346,7 +346,7 @@ export function buildMarketplaceHomeMetadata(
   const resolvedLocale = normalizeWebLocale(locale);
   const localeMeta = WEB_LOCALE_METADATA[resolvedLocale];
   const catalog = getRegionalLocaleCatalog(resolvedLocale);
-  const title = `Sell-Ox — ${catalog['nav.explore']} · Kerala & South India Hyperlocal Marketplace`;
+  const title = `Sell-Ox — ${catalog['nav.explore']} · India's AI & Map Marketplace`;
   const description = `${catalog['chrome.searchPlaceholder']} ${catalog['safety.approximateLocationNotice']}`;
 
   return {

@@ -202,9 +202,105 @@ const HYPERLOCAL_PRESETS: readonly CityLocalityPreset[] = [
 ];
 
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const ALLOWED_VIDEO_MIME_TYPES = new Set([
+  'video/mp4',
+  'video/webm',
+  'video/quicktime',
+]);
+const MAX_SHORT_VIDEO_DURATION_SEC = 30;
+const SHORT_VIDEO_WARN_BYTES = 30 * 1024 * 1024;
+const SHORT_VIDEO_HARD_CAP_BYTES = 50 * 1024 * 1024;
 const MAX_PHOTOS = 15;
 const OSM_TILE_SIZE = 256;
 const LOCAL_DRAFT_BACKUP_KEY = 'sellox_sell_draft_backup_v1';
+
+interface UploadedShortVideoItem {
+  readonly filename: string;
+  readonly sizeBytes: number;
+  readonly durationSec: number;
+  readonly previewUrl: string;
+  readonly mediaId: string | null;
+  readonly status: 'UPLOADING' | 'PROCESSING' | 'READY' | 'FAILED';
+  readonly sizeWarning?: string;
+  readonly errorText?: string;
+}
+
+function probeVideoDurationSec(file: File): Promise<number> {
+  return new Promise((resolve, reject) => {
+    if (typeof document === 'undefined' || typeof URL === 'undefined') {
+      resolve(0);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(file);
+    const video = document.createElement('video');
+    video.preload = 'metadata';
+    video.muted = true;
+    const timeoutId = window.setTimeout(() => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('Timed out reading video metadata.'));
+    }, 8000);
+
+    video.onloadedmetadata = () => {
+      window.clearTimeout(timeoutId);
+      const dur = Number.isFinite(video.duration) ? video.duration : 0;
+      URL.revokeObjectURL(objectUrl);
+      resolve(dur);
+    };
+    video.onerror = () => {
+      window.clearTimeout(timeoutId);
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('Could not read video metadata. Please use an MP4, WebM, or MOV clip.'));
+    };
+    video.src = objectUrl;
+  });
+}
+
+const TYPING_MODE_RULES: ReadonlyArray<{
+  readonly mode: ConcreteModeKey;
+  readonly pattern: RegExp;
+}> = [
+  {
+    mode: 'gadgets',
+    pattern:
+      /\b(iphone|samsung\s+galaxy|macbook|laptop|ipad|airpods|playstation|ps5|xbox|oneplus|pixel\s+\d|dslr|mirrorless|smartwatch|thinkpad)\b/i,
+  },
+  {
+    mode: 'motors',
+    pattern:
+      /\b(maruti|suzuki|hyundai|creta|baleno|swift|innova|fortuner|bullet|royal\s+enfield|ktm|duke|pulsar|activa|scooty|thar|scorpio|xuv|sedan|hatchback|suv|motorcycle|scooter|car|bike)\b/i,
+  },
+  {
+    mode: 'real_estate',
+    pattern:
+      /\b(cent|cents|acre|acres|bhk|plot|villa|flat|apartment|sqft|sq\.?\s*ft|duplex|bungalow|penthouse|farmland|commercial\s+space)\b/i,
+  },
+  {
+    mode: 'furniture',
+    pattern:
+      /\b(sofa|wardrobe|dining\s+table|bookshelf|recliner|almirah|cot|bunk\s+bed|study\s+table|tv\s+unit|coffee\s+table)\b/i,
+  },
+  {
+    mode: 'appliances',
+    pattern:
+      /\b(fridge|refrigerator|washing\s+machine|air\s+conditioner|split\s+ac|window\s+ac|microwave|oven|dishwasher|geyser|water\s+purifier|chimney|\bac\b)\b/i,
+  },
+];
+
+function detectTypingModeConflict(
+  selectedMode: ConcreteModeKey,
+  title: string,
+  description: string,
+): ConcreteModeKey | null {
+  if (selectedMode === 'free') return null;
+  const combined = `${title} ${description}`.trim();
+  if (combined.length < 4) return null;
+  for (const rule of TYPING_MODE_RULES) {
+    if (rule.mode !== selectedMode && rule.pattern.test(combined)) {
+      return rule.mode;
+    }
+  }
+  return null;
+}
 
 interface SpeechRecognitionAlternativeLike {
   readonly transcript: string;
@@ -972,11 +1068,14 @@ export default function SellWizardPage() {
   const hydrationLockRef = useRef<boolean>(false);
   const hydratedFromUrlRef = useRef<boolean>(false);
 
-  // Step 2: Photos, External Video Link & AI Draft Auto-Fill
+  // Step 2: Photos, Direct Short Video, External Video Link & AI Draft Auto-Fill
   const [photos, setPhotos] = useState<readonly UploadedPhotoItem[]>([]);
+  const [shortVideo, setShortVideo] = useState<UploadedShortVideoItem | null>(null);
   const [draggedPhotoId, setDraggedPhotoId] = useState<string | null>(null);
   const [dragOverPhotoId, setDragOverPhotoId] = useState<string | null>(null);
   const [externalVideoUrl, setExternalVideoUrl] = useState<string>('');
+  const [dismissedTypingConflictMode, setDismissedTypingConflictMode] =
+    useState<ConcreteModeKey | null>(null);
   const [aiJob, setAiJob] = useState<AiDraftJobDto | null>(null);
   const [aiPolling, setAiPolling] = useState<boolean>(false);
   const [aiUserNote, setAiUserNote] = useState<string>('');
@@ -1903,6 +2002,175 @@ export default function SellWizardPage() {
     for (const file of toUpload) {
       await uploadSinglePhotoFile(file, targetListingId);
     }
+  };
+
+  const typingModeConflict = useMemo(
+    () => detectTypingModeConflict(selectedMode, title, description),
+    [selectedMode, title, description],
+  );
+
+  useEffect(() => {
+    setDismissedTypingConflictMode(null);
+  }, [selectedMode]);
+
+  const handleShortVideoSelected = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setErrorMessage(null);
+    setDraftSaveNotice(null);
+
+    const lowerName = file.name.toLowerCase();
+    const mimeOk =
+      ALLOWED_VIDEO_MIME_TYPES.has(file.type) ||
+      lowerName.endsWith('.mp4') ||
+      lowerName.endsWith('.webm') ||
+      lowerName.endsWith('.mov');
+    if (!mimeOk) {
+      setErrorMessage(
+        'Short video must be MP4, WebM, or QuickTime (.mov) format.',
+      );
+      return;
+    }
+    if (file.size > SHORT_VIDEO_HARD_CAP_BYTES) {
+      setErrorMessage(
+        `Video "${file.name}" is ${(file.size / (1024 * 1024)).toFixed(1)} MB — exceeds the 50 MB hard cap.`,
+      );
+      return;
+    }
+
+    let durationSec = 0;
+    try {
+      durationSec = await probeVideoDurationSec(file);
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Unable to verify video duration.',
+      );
+      return;
+    }
+
+    if (durationSec > MAX_SHORT_VIDEO_DURATION_SEC + 0.5) {
+      setErrorMessage(
+        `Video "${file.name}" is ${Math.round(durationSec)}s long — direct uploads must be ≤ ${MAX_SHORT_VIDEO_DURATION_SEC}s. For longer walkthroughs, paste a YouTube/Instagram link instead.`,
+      );
+      return;
+    }
+
+    const sizeWarning =
+      file.size > SHORT_VIDEO_WARN_BYTES
+        ? `File is ${(file.size / (1024 * 1024)).toFixed(1)} MB (above the 30 MB fast-load target, within 50 MB cap).`
+        : undefined;
+
+    let targetListingId: string;
+    try {
+      targetListingId = await ensureDraftListing();
+    } catch (err) {
+      setErrorMessage(
+        err instanceof ConsumerApiError
+          ? `Could not create draft listing: ${err.message} (${err.code})`
+          : 'Could not initialize draft listing before video upload.',
+      );
+      return;
+    }
+
+    const previewUrl = URL.createObjectURL(file);
+    setShortVideo({
+      filename: file.name,
+      sizeBytes: file.size,
+      durationSec: Math.round(durationSec),
+      previewUrl,
+      mediaId: null,
+      status: 'UPLOADING',
+      ...(sizeWarning ? { sizeWarning } : {}),
+    });
+
+    try {
+      const contentType = file.type || 'video/mp4';
+      const presigned = await apiFetch<PresignUploadResponse>(
+        '/v1/media/upload-url',
+        {
+          method: 'POST',
+          body: {
+            purpose: 'LISTING',
+            listingId: targetListingId,
+            type: 'VIDEO',
+            mediaType: 'VIDEO',
+            filename: file.name,
+            mimeType: contentType,
+            contentType,
+            sizeBytes: file.size,
+          },
+        },
+      );
+
+      const putHeaders: Record<string, string> = {
+        ...(presigned.requiredHeaders ?? {}),
+      };
+      if (!putHeaders['Content-Type'] && !putHeaders['content-type']) {
+        putHeaders['Content-Type'] = contentType;
+      }
+      const putRes = await fetch(presigned.uploadUrl, {
+        method: presigned.method ?? 'PUT',
+        headers: putHeaders,
+        body: file,
+      });
+      if (!putRes.ok) {
+        throw new Error(`Direct video storage PUT failed (${putRes.status})`);
+      }
+      const etagHeader = putRes.headers.get('etag') ?? undefined;
+
+      const completed = await apiFetch<CompleteUploadResponse>(
+        `/v1/media/${presigned.mediaId}/complete`,
+        {
+          method: 'POST',
+          body: etagHeader ? { etag: etagHeader } : {},
+        },
+      );
+
+      setShortVideo((prev) =>
+        prev
+          ? {
+              ...prev,
+              mediaId: completed.id,
+              status:
+                completed.status === 'READY'
+                  ? 'READY'
+                  : completed.status === 'PROCESSING'
+                    ? 'PROCESSING'
+                    : 'READY',
+            }
+          : prev,
+      );
+      setDraftSaveNotice(`Short video "${file.name}" uploaded and attached to your draft.`);
+    } catch (err) {
+      const msg =
+        err instanceof ConsumerApiError
+          ? `${err.message} (${err.code})`
+          : err instanceof Error
+            ? err.message
+            : 'Video upload failed';
+      setShortVideo((prev) =>
+        prev ? { ...prev, status: 'FAILED', errorText: msg } : prev,
+      );
+      setErrorMessage(`Short video upload failed for "${file.name}": ${msg}`);
+    }
+  };
+
+  const handleRemoveShortVideo = async () => {
+    const current = shortVideo;
+    if (!current) return;
+    if (current.mediaId) {
+      try {
+        await apiFetch(`/v1/media/${current.mediaId}`, { method: 'DELETE' });
+      } catch {
+        // Non-fatal cleanup error
+      }
+    }
+    if (current.previewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(current.previewUrl);
+    }
+    setShortVideo(null);
   };
 
   const handleRetryPhoto = async (photo: UploadedPhotoItem) => {
@@ -3849,7 +4117,7 @@ export default function SellWizardPage() {
               padding: '12px 20px',
               borderRadius: '10px',
               backgroundColor: 'var(--sx-brand)',
-              color: '#FFFFFF',
+              color: 'var(--sx-surface)',
               textDecoration: 'none',
               fontSize: '15px',
               fontWeight: 700,
@@ -3960,7 +4228,7 @@ export default function SellWizardPage() {
               padding: '12px 20px',
               borderRadius: '10px',
               backgroundColor: 'var(--sx-brand)',
-              color: '#FFFFFF',
+              color: 'var(--sx-surface)',
               textDecoration: 'none',
               fontSize: '14.5px',
               fontWeight: 800,
@@ -4180,7 +4448,7 @@ export default function SellWizardPage() {
                 borderRadius: '8px',
                 border: 'none',
                 backgroundColor: 'var(--sx-brand)',
-                color: '#FFFFFF',
+                color: 'var(--sx-surface)',
                 fontSize: '12.5px',
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -4554,7 +4822,7 @@ export default function SellWizardPage() {
                 padding: '11px 20px',
                 borderRadius: '10px',
                 backgroundColor: activeTheme.accent,
-                color: '#FFFFFF',
+                color: 'var(--sx-surface)',
                 fontSize: '14px',
                 fontWeight: 700,
                 cursor: photos.length >= MAX_PHOTOS ? 'not-allowed' : 'pointer',
@@ -4653,8 +4921,8 @@ export default function SellWizardPage() {
                             left: '6px',
                             padding: '2px 8px',
                             borderRadius: '999px',
-                            backgroundColor: '#0F172A',
-                            color: '#FFFFFF',
+                            backgroundColor: 'var(--sx-ink)',
+                            color: 'var(--sx-surface)',
                             fontSize: '10.5px',
                             fontWeight: 700,
                           }}
@@ -4670,7 +4938,7 @@ export default function SellWizardPage() {
                           padding: '2px 6px',
                           borderRadius: '6px',
                           backgroundColor: 'rgba(15, 23, 42, 0.72)',
-                          color: '#FFFFFF',
+                          color: 'var(--sx-surface)',
                           fontSize: '10px',
                           fontWeight: 700,
                         }}
@@ -4843,6 +5111,192 @@ export default function SellWizardPage() {
               })}
             </div>
           )}
+
+          {/* Optional Direct Short Video Upload (<=30s, <=30MB target / <=50MB hard cap) */}
+          <div
+            data-testid="direct-short-video-card"
+            style={{
+              padding: '16px 18px',
+              borderRadius: '14px',
+              backgroundColor: 'var(--sx-surface-subtle)',
+              border: '1px solid var(--sx-border)',
+              marginBottom: '16px',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '8px',
+                marginBottom: '6px',
+              }}
+            >
+              <label
+                htmlFor="sell-short-video-input"
+                style={{ fontSize: '14px', fontWeight: 800, color: 'var(--sx-ink)' }}
+              >
+                🎥 Direct Short Video Upload (≤ 30s · ≤ 30 MB target / 50 MB max) — Optional
+              </label>
+              {shortVideo && (
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    padding: '3px 10px',
+                    borderRadius: '999px',
+                    backgroundColor:
+                      shortVideo.status === 'FAILED'
+                        ? 'var(--sx-danger-soft)'
+                        : 'rgba(5, 150, 105, 0.14)',
+                    border:
+                      shortVideo.status === 'FAILED'
+                        ? '1px solid var(--sx-danger)'
+                        : '1px solid var(--sx-success)',
+                    color:
+                      shortVideo.status === 'FAILED'
+                        ? 'var(--sx-danger)'
+                        : 'var(--sx-success)',
+                    fontSize: '11.5px',
+                    fontWeight: 700,
+                  }}
+                >
+                  {shortVideo.status === 'UPLOADING'
+                    ? 'Uploading video…'
+                    : shortVideo.status === 'PROCESSING'
+                      ? '✓ Uploaded (Processing)'
+                      : shortVideo.status === 'READY'
+                        ? `✓ Ready · ${shortVideo.durationSec}s`
+                        : '✕ Upload Failed'}
+                </span>
+              )}
+            </div>
+
+            <div
+              style={{
+                fontSize: '12.5px',
+                color: 'var(--sx-ink-secondary)',
+                marginBottom: '10px',
+              }}
+            >
+              Upload a quick MP4, WebM, or MOV walkthrough clip directly into your listing
+              photo gallery (max 30 seconds).
+            </div>
+
+            {!shortVideo ? (
+              <label
+                htmlFor="sell-short-video-input"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  padding: '9px 14px',
+                  borderRadius: '10px',
+                  border: '1px solid var(--sx-brand-border)',
+                  backgroundColor: 'var(--sx-brand-soft)',
+                  color: 'var(--sx-brand)',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <span>📹 Choose Short Video (MP4 / WebM / MOV)</span>
+                <input
+                  id="sell-short-video-input"
+                  type="file"
+                  accept="video/mp4,video/webm,video/quicktime"
+                  onChange={(e) => void handleShortVideoSelected(e)}
+                  style={{ display: 'none' }}
+                />
+              </label>
+            ) : (
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px',
+                }}
+              >
+                <video
+                  src={shortVideo.previewUrl}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  style={{
+                    width: '100%',
+                    maxWidth: '420px',
+                    maxHeight: '240px',
+                    borderRadius: '10px',
+                    backgroundColor: '#020617',
+                    border: '1px solid var(--sx-border)',
+                  }}
+                />
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '8px',
+                    fontSize: '12.5px',
+                    color: 'var(--sx-ink-secondary)',
+                  }}
+                >
+                  <span>
+                    <strong>{shortVideo.filename}</strong> ·{' '}
+                    {(shortVideo.sizeBytes / (1024 * 1024)).toFixed(1)} MB ·{' '}
+                    {shortVideo.durationSec}s
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void handleRemoveShortVideo()}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid rgba(220, 38, 38, 0.45)',
+                      backgroundColor: 'var(--sx-danger-soft)',
+                      color: 'var(--sx-danger)',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Remove Video
+                  </button>
+                </div>
+                {shortVideo.sizeWarning && (
+                  <div
+                    role="status"
+                    style={{
+                      padding: '8px 10px',
+                      borderRadius: '8px',
+                      backgroundColor: 'rgba(217, 119, 6, 0.14)',
+                      border: '1px solid rgba(217, 119, 6, 0.45)',
+                      color: 'var(--sx-warning)',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                    }}
+                  >
+                    ⚠️ {shortVideo.sizeWarning}
+                  </div>
+                )}
+                {shortVideo.errorText && (
+                  <div
+                    role="alert"
+                    style={{
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      color: 'var(--sx-danger)',
+                    }}
+                  >
+                    {shortVideo.errorText}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
 
           {/* Optional External Video Link (YouTube / Instagram Reels / Facebook Video) */}
           <div
@@ -5087,7 +5541,7 @@ export default function SellWizardPage() {
                       borderRadius: '8px',
                       border: 'none',
                       backgroundColor: 'var(--sx-warning)',
-                      color: '#FFFFFF',
+                      color: 'var(--sx-surface)',
                       fontSize: '12.5px',
                       fontWeight: 800,
                       cursor: isCategoryLocked ? 'not-allowed' : 'pointer',
@@ -5157,7 +5611,7 @@ export default function SellWizardPage() {
                           borderRadius: '8px',
                           border: 'none',
                           backgroundColor: 'var(--sx-brand)',
-                          color: '#FFFFFF',
+                          color: 'var(--sx-surface)',
                           fontSize: '11.5px',
                           fontWeight: 700,
                           cursor: 'pointer',
@@ -5324,7 +5778,7 @@ export default function SellWizardPage() {
                   borderRadius: '10px',
                   border: 'none',
                   backgroundColor: activeTheme.accent,
-                  color: '#FFFFFF',
+                  color: 'var(--sx-surface)',
                   fontSize: '14.5px',
                   fontWeight: 700,
                   cursor: 'pointer',
@@ -5343,17 +5797,17 @@ export default function SellWizardPage() {
       {step === 3 && (
         <section
           style={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #CBD5E1',
+            backgroundColor: 'var(--sx-surface)',
+            border: '1px solid var(--sx-border)',
             borderRadius: '16px',
             padding: '24px',
           }}
         >
-          <h2 style={{ margin: '0 0 6px', fontSize: '19px', color: '#0F172A' }}>
+          <h2 style={{ margin: '0 0 6px', fontSize: '19px', color: 'var(--sx-ink)' }}>
             Step 3 — Core Details &amp; Dynamic {categorySchema?.name.en ?? selectedCategoryKey}{' '}
             Specs
           </h2>
-          <p style={{ margin: '0 0 20px', fontSize: '13.5px', color: '#475569' }}>
+          <p style={{ margin: '0 0 20px', fontSize: '13.5px', color: 'var(--sx-ink-secondary)' }}>
             Schema v{categorySchema?.schemaVersion ?? 1} · Fields adapt live to listing type
             and conditional <code>visibleWhen</code> rules.
           </p>
@@ -5364,7 +5818,7 @@ export default function SellWizardPage() {
               style={{
                 fontSize: '13.5px',
                 fontWeight: 700,
-                color: '#0F172A',
+                color: 'var(--sx-ink)',
                 marginBottom: '8px',
               }}
             >
@@ -5406,9 +5860,9 @@ export default function SellWizardPage() {
                         borderRadius: '10px',
                         border: active
                           ? `2px solid ${activeTheme.accent}`
-                          : '1px solid #CBD5E1',
-                        backgroundColor: active ? activeTheme.softBg : '#FFFFFF',
-                        color: active ? activeTheme.accent : '#334155',
+                          : '1px solid var(--sx-border)',
+                        backgroundColor: active ? activeTheme.softBg : 'var(--sx-surface)',
+                        color: active ? activeTheme.accent : 'var(--sx-ink-secondary)',
                         fontSize: '13.5px',
                         fontWeight: 700,
                         cursor: 'pointer',
@@ -5431,7 +5885,7 @@ export default function SellWizardPage() {
                 alignItems: 'center',
                 fontSize: '13.5px',
                 fontWeight: 700,
-                color: '#0F172A',
+                color: 'var(--sx-ink)',
                 marginBottom: '6px',
               }}
             >
@@ -5452,9 +5906,9 @@ export default function SellWizardPage() {
                 boxSizing: 'border-box',
                 padding: '11px 14px',
                 borderRadius: '10px',
-                border: '1px solid #94A3B8',
+                border: '1px solid var(--sx-border)',
                 fontSize: '15px',
-                color: '#0F172A',
+                color: 'var(--sx-ink)',
               }}
             />
           </div>
@@ -5468,7 +5922,7 @@ export default function SellWizardPage() {
                 alignItems: 'center',
                 fontSize: '13.5px',
                 fontWeight: 700,
-                color: '#0F172A',
+                color: 'var(--sx-ink)',
                 marginBottom: '6px',
               }}
             >
@@ -5487,13 +5941,81 @@ export default function SellWizardPage() {
                 boxSizing: 'border-box',
                 padding: '11px 14px',
                 borderRadius: '10px',
-                border: '1px solid #94A3B8',
+                border: '1px solid var(--sx-border)',
                 fontSize: '14px',
-                color: '#0F172A',
+                color: 'var(--sx-ink)',
                 fontFamily: 'inherit',
               }}
             />
           </div>
+
+          {/* Live Mode-Conflict Detector While Typing */}
+          {typingModeConflict && dismissedTypingConflictMode !== typingModeConflict && (
+            <div
+              role="status"
+              data-testid="live-typing-mode-conflict-banner"
+              style={{
+                marginBottom: '18px',
+                padding: '12px 14px',
+                borderRadius: '10px',
+                backgroundColor: 'rgba(217, 119, 6, 0.14)',
+                border: '1.5px solid var(--sx-warning)',
+                color: 'var(--sx-ink)',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '10px',
+              }}
+            >
+              <div style={{ fontSize: '13px', fontWeight: 700 }}>
+                💡 This looks like a{' '}
+                <strong>
+                  {MODE_THEMES[typingModeConflict]?.label ?? typingModeConflict}
+                </strong>{' '}
+                listing (you are currently in <strong>{activeTheme.label}</strong>).
+              </div>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  disabled={isCategoryLocked}
+                  onClick={() => {
+                    setSelectedMode(typingModeConflict);
+                    setDismissedTypingConflictMode(null);
+                  }}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    backgroundColor: 'var(--sx-warning)',
+                    color: 'var(--sx-surface)',
+                    fontSize: '12.5px',
+                    fontWeight: 800,
+                    cursor: isCategoryLocked ? 'not-allowed' : 'pointer',
+                    opacity: isCategoryLocked ? 0.5 : 1,
+                  }}
+                >
+                  Switch Mode
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDismissedTypingConflictMode(typingModeConflict)}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--sx-warning)',
+                    backgroundColor: 'var(--sx-surface)',
+                    color: 'var(--sx-ink)',
+                    fontSize: '12.5px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Keep Current
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Price INR & Negotiable / Exchange */}
           <div
@@ -5517,8 +6039,8 @@ export default function SellWizardPage() {
                       gap: '6px',
                       padding: '4px',
                       borderRadius: '10px',
-                      backgroundColor: '#F1F5F9',
-                      border: '1px solid #CBD5E1',
+                      backgroundColor: 'var(--sx-surface-elevated)',
+                      border: '1px solid var(--sx-border)',
                       marginBottom: '10px',
                     }}
                   >
@@ -5547,7 +6069,7 @@ export default function SellWizardPage() {
                         border: 'none',
                         backgroundColor:
                           pricingBasis === 'PER_UNIT' ? activeTheme.accent : 'transparent',
-                        color: pricingBasis === 'PER_UNIT' ? '#FFFFFF' : '#334155',
+                        color: pricingBasis === 'PER_UNIT' ? '#FFFFFF' : 'var(--sx-ink-secondary)',
                         fontSize: '13px',
                         fontWeight: 800,
                         cursor: 'pointer',
@@ -5568,7 +6090,7 @@ export default function SellWizardPage() {
                         border: 'none',
                         backgroundColor:
                           pricingBasis === 'TOTAL' ? activeTheme.accent : 'transparent',
-                        color: pricingBasis === 'TOTAL' ? '#FFFFFF' : '#334155',
+                        color: pricingBasis === 'TOTAL' ? '#FFFFFF' : 'var(--sx-ink-secondary)',
                         fontSize: '13px',
                         fontWeight: 800,
                         cursor: 'pointer',
@@ -5594,7 +6116,7 @@ export default function SellWizardPage() {
                           display: 'block',
                           fontSize: '12.5px',
                           fontWeight: 700,
-                          color: '#0F172A',
+                          color: 'var(--sx-ink)',
                           marginBottom: '6px',
                         }}
                       >
@@ -5666,11 +6188,11 @@ export default function SellWizardPage() {
                             boxSizing: 'border-box',
                             padding: '11px 10px',
                             borderRadius: '10px',
-                            border: '1px solid #94A3B8',
-                            backgroundColor: '#FFFFFF',
+                            border: '1px solid var(--sx-border)',
+                            backgroundColor: 'var(--sx-surface)',
                             fontSize: '14.5px',
                             fontWeight: 700,
-                            color: '#0F172A',
+                            color: 'var(--sx-ink)',
                           }}
                         />
                         <select
@@ -5685,11 +6207,11 @@ export default function SellWizardPage() {
                           style={{
                             padding: '10px 8px',
                             borderRadius: '10px',
-                            border: '1px solid #94A3B8',
-                            backgroundColor: '#F8FAFC',
+                            border: '1px solid var(--sx-border)',
+                            backgroundColor: 'var(--sx-surface-subtle)',
                             fontSize: '13px',
                             fontWeight: 700,
-                            color: '#0F172A',
+                            color: 'var(--sx-ink)',
                           }}
                         >
                           {quickUnitOptions.map((u) => (
@@ -5721,7 +6243,7 @@ export default function SellWizardPage() {
                           alignItems: 'center',
                           fontSize: '12.5px',
                           fontWeight: 700,
-                          color: '#0F172A',
+                          color: 'var(--sx-ink)',
                           marginBottom: '6px',
                         }}
                       >
@@ -5774,10 +6296,10 @@ export default function SellWizardPage() {
                             padding: '11px 14px',
                             borderRadius: '10px',
                             border: `1.5px solid ${activeTheme.accent}`,
-                            backgroundColor: '#FFFFFF',
+                            backgroundColor: 'var(--sx-surface)',
                             fontSize: '15px',
                             fontWeight: 700,
-                            color: '#0F172A',
+                            color: 'var(--sx-ink)',
                           }}
                         />
                       ) : (
@@ -5805,10 +6327,10 @@ export default function SellWizardPage() {
                             padding: '11px 14px',
                             borderRadius: '10px',
                             border: `1.5px solid ${activeTheme.accent}`,
-                            backgroundColor: '#FFFFFF',
+                            backgroundColor: 'var(--sx-surface)',
                             fontSize: '15px',
                             fontWeight: 700,
-                            color: '#0F172A',
+                            color: 'var(--sx-ink)',
                           }}
                         />
                       )}
@@ -5868,7 +6390,7 @@ export default function SellWizardPage() {
                       alignItems: 'center',
                       fontSize: '13.5px',
                       fontWeight: 700,
-                      color: '#0F172A',
+                      color: 'var(--sx-ink)',
                       marginBottom: '6px',
                     }}
                   >
@@ -5896,11 +6418,11 @@ export default function SellWizardPage() {
                       boxSizing: 'border-box',
                       padding: '11px 14px',
                       borderRadius: '10px',
-                      border: '1px solid #94A3B8',
-                      backgroundColor: '#FFFFFF',
+                      border: '1px solid var(--sx-border)',
+                      backgroundColor: 'var(--sx-surface)',
                       fontSize: '15px',
                       fontWeight: 700,
-                      color: '#0F172A',
+                      color: 'var(--sx-ink)',
                     }}
                   />
                   <div
@@ -5948,7 +6470,7 @@ export default function SellWizardPage() {
                       alignItems: 'center',
                       fontSize: '13.5px',
                       fontWeight: 700,
-                      color: '#0F172A',
+                      color: 'var(--sx-ink)',
                       marginBottom: '6px',
                     }}
                   >
@@ -5973,14 +6495,14 @@ export default function SellWizardPage() {
                       boxSizing: 'border-box',
                       padding: '11px 14px',
                       borderRadius: '10px',
-                      border: '1px solid #94A3B8',
+                      border: '1px solid var(--sx-border)',
                       backgroundColor:
                         isFreeMode || effectiveListingType === 'GIVEAWAY'
-                          ? '#F0FDF4'
-                          : '#FFFFFF',
+                          ? 'rgba(5, 150, 105, 0.12)'
+                          : 'var(--sx-surface)',
                       fontSize: '15px',
                       fontWeight: 700,
-                      color: '#0F172A',
+                      color: 'var(--sx-ink)',
                     }}
                   />
                   <div
@@ -6013,7 +6535,7 @@ export default function SellWizardPage() {
                     gap: '8px',
                     fontSize: '13.5px',
                     fontWeight: 600,
-                    color: '#0F172A',
+                    color: 'var(--sx-ink)',
                     cursor: 'pointer',
                   }}
                 >
@@ -6032,7 +6554,7 @@ export default function SellWizardPage() {
                   gap: '8px',
                   fontSize: '13.5px',
                   fontWeight: 600,
-                  color: '#0F172A',
+                  color: 'var(--sx-ink)',
                   cursor: 'pointer',
                 }}
               >
@@ -6055,7 +6577,7 @@ export default function SellWizardPage() {
                   alignItems: 'center',
                   fontSize: '13.5px',
                   fontWeight: 700,
-                  color: '#0F172A',
+                  color: 'var(--sx-ink)',
                   marginBottom: '8px',
                 }}
               >
@@ -6078,8 +6600,8 @@ export default function SellWizardPage() {
                         textAlign: 'left',
                         border: active
                           ? `2px solid ${activeTheme.accent}`
-                          : '1px solid #CBD5E1',
-                        backgroundColor: active ? activeTheme.softBg : '#F8FAFC',
+                          : '1px solid var(--sx-border)',
+                        backgroundColor: active ? activeTheme.softBg : 'var(--sx-surface-subtle)',
                         cursor: 'pointer',
                       }}
                     >
@@ -6087,12 +6609,12 @@ export default function SellWizardPage() {
                         style={{
                           fontSize: '13px',
                           fontWeight: 700,
-                          color: active ? activeTheme.accent : '#0F172A',
+                          color: active ? activeTheme.accent : 'var(--sx-ink)',
                         }}
                       >
                         {item.label}
                       </div>
-                      <div style={{ fontSize: '11px', color: '#64748B' }}>{item.hint}</div>
+                      <div style={{ fontSize: '11px', color: 'var(--sx-ink-muted)' }}>{item.hint}</div>
                     </button>
                   );
                 })}
@@ -6101,17 +6623,17 @@ export default function SellWizardPage() {
           )}
 
           {/* Dynamic Category Schema Fields */}
-          <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: '18px', marginBottom: '24px' }}>
-            <h3 style={{ margin: '0 0 12px', fontSize: '16px', color: '#0F172A' }}>
+          <div style={{ borderTop: '1px solid var(--sx-border-subtle)', paddingTop: '18px', marginBottom: '24px' }}>
+            <h3 style={{ margin: '0 0 12px', fontSize: '16px', color: 'var(--sx-ink)' }}>
               Category Specifications ({visibleSchemaFields.length} active fields)
             </h3>
 
             {schemaLoading ? (
-              <div style={{ padding: '16px', color: '#64748B', fontSize: '13.5px' }}>
+              <div style={{ padding: '16px', color: 'var(--sx-ink-muted)', fontSize: '13.5px' }}>
                 Loading dynamic schema fields…
               </div>
             ) : visibleSchemaFields.length === 0 ? (
-              <div style={{ padding: '14px', color: '#64748B', fontSize: '13.5px' }}>
+              <div style={{ padding: '14px', color: 'var(--sx-ink-muted)', fontSize: '13.5px' }}>
                 No additional category attributes required for this selection.
               </div>
             ) : (
@@ -6134,9 +6656,9 @@ export default function SellWizardPage() {
               style={{
                 padding: '11px 18px',
                 borderRadius: '10px',
-                border: '1px solid #CBD5E1',
-                backgroundColor: '#FFFFFF',
-                color: '#334155',
+                border: '1px solid var(--sx-border)',
+                backgroundColor: 'var(--sx-surface)',
+                color: 'var(--sx-ink-secondary)',
                 fontSize: '14px',
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -6156,7 +6678,7 @@ export default function SellWizardPage() {
                 borderRadius: '10px',
                 border: 'none',
                 backgroundColor: activeTheme.accent,
-                color: '#FFFFFF',
+                color: 'var(--sx-surface)',
                 fontSize: '14.5px',
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -6174,16 +6696,16 @@ export default function SellWizardPage() {
       {step === 4 && (
         <section
           style={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #CBD5E1',
+            backgroundColor: 'var(--sx-surface)',
+            border: '1px solid var(--sx-border)',
             borderRadius: '16px',
             padding: '24px',
           }}
         >
-          <h2 style={{ margin: '0 0 6px', fontSize: '19px', color: '#0F172A' }}>
+          <h2 style={{ margin: '0 0 6px', fontSize: '19px', color: 'var(--sx-ink)' }}>
             Step 4 — Hyperlocal Location, Privacy Precision &amp; Publish
           </h2>
-          <p style={{ margin: '0 0 18px', fontSize: '13.5px', color: '#475569' }}>
+          <p style={{ margin: '0 0 18px', fontSize: '13.5px', color: 'var(--sx-ink-secondary)' }}>
             Pick a locality or search the gazetteer, click the coordinate pad to place your
             pin{isRealEstate ? ' or draw a closed CCW Real Estate plot boundary polygon' : ''},
             and choose public location precision.
@@ -6195,7 +6717,7 @@ export default function SellWizardPage() {
               style={{
                 fontSize: '13.5px',
                 fontWeight: 700,
-                color: '#0F172A',
+                color: 'var(--sx-ink)',
                 marginBottom: '8px',
               }}
             >
@@ -6221,9 +6743,9 @@ export default function SellWizardPage() {
                       borderRadius: '999px',
                       border: active
                         ? `2px solid ${activeTheme.accent}`
-                        : '1px solid #CBD5E1',
-                      backgroundColor: active ? activeTheme.softBg : '#F8FAFC',
-                      color: active ? activeTheme.accent : '#334155',
+                        : '1px solid var(--sx-border)',
+                      backgroundColor: active ? activeTheme.softBg : 'var(--sx-surface-subtle)',
+                      color: active ? activeTheme.accent : 'var(--sx-ink-secondary)',
                       fontSize: '12px',
                       fontWeight: active ? 700 : 600,
                       cursor: 'pointer',
@@ -6239,7 +6761,7 @@ export default function SellWizardPage() {
               <div style={{ flex: 1, minWidth: '240px', position: 'relative' }}>
                 <input
                   type="text"
-                  placeholder="Search gazetteer localities (English / Malayalam / Manglish)…"
+                  placeholder="Search any city, town, locality, or pincode across India…"
                   value={localitySearchQuery}
                   onChange={(e) => setLocalitySearchQuery(e.target.value)}
                   style={{
@@ -6247,7 +6769,7 @@ export default function SellWizardPage() {
                     boxSizing: 'border-box',
                     padding: '10px 12px',
                     borderRadius: '10px',
-                    border: '1px solid #94A3B8',
+                    border: '1px solid var(--sx-border)',
                     fontSize: '13.5px',
                   }}
                 />
@@ -6260,8 +6782,8 @@ export default function SellWizardPage() {
                       right: 0,
                       zIndex: 20,
                       marginTop: '4px',
-                      backgroundColor: '#FFFFFF',
-                      border: '1px solid #CBD5E1',
+                      backgroundColor: 'var(--sx-surface)',
+                      border: '1px solid var(--sx-border)',
                       borderRadius: '10px',
                       boxShadow: '0 8px 20px rgba(15, 23, 42, 0.12)',
                       maxHeight: '220px',
@@ -6279,8 +6801,9 @@ export default function SellWizardPage() {
                           padding: '9px 12px',
                           textAlign: 'left',
                           border: 'none',
-                          borderBottom: '1px solid #F1F5F9',
-                          backgroundColor: '#FFFFFF',
+                          borderBottom: '1px solid var(--sx-border-subtle)',
+                          backgroundColor: 'var(--sx-surface)',
+                          color: 'var(--sx-ink)',
                           fontSize: '13px',
                           cursor: 'pointer',
                         }}
@@ -6348,7 +6871,7 @@ export default function SellWizardPage() {
                   boxSizing: 'border-box',
                   padding: '9px 12px',
                   borderRadius: '8px',
-                  border: '1px solid #94A3B8',
+                  border: '1px solid var(--sx-border)',
                   fontSize: '13.5px',
                 }}
               />
@@ -6381,7 +6904,7 @@ export default function SellWizardPage() {
                   boxSizing: 'border-box',
                   padding: '9px 12px',
                   borderRadius: '8px',
-                  border: '1px solid #94A3B8',
+                  border: '1px solid var(--sx-border)',
                   fontSize: '13.5px',
                 }}
               />
@@ -6390,23 +6913,23 @@ export default function SellWizardPage() {
               style={{
                 padding: '10px 12px',
                 borderRadius: '8px',
-                backgroundColor: '#F8FAFC',
-                border: '1px solid #E2E8F0',
+                backgroundColor: 'var(--sx-surface-subtle)',
+                border: '1px solid var(--sx-border-subtle)',
                 fontSize: '12.5px',
               }}
             >
-              <div style={{ color: '#64748B' }}>Active Area</div>
-              <div style={{ fontWeight: 700, color: '#0F172A' }}>{selectedLocalityLabel}</div>
+              <div style={{ color: 'var(--sx-ink-muted)' }}>Active Area</div>
+              <div style={{ fontWeight: 700, color: 'var(--sx-ink)' }}>{selectedLocalityLabel}</div>
             </div>
           </div>
 
           {/* Interactive Pin & Real Estate Plot Polygon Boundary Drawer */}
           <div
             style={{
-              border: '1px solid #CBD5E1',
+              border: '1px solid var(--sx-border)',
               borderRadius: '14px',
               padding: '14px',
-              backgroundColor: '#F8FAFC',
+              backgroundColor: 'var(--sx-surface-subtle)',
               marginBottom: '20px',
             }}
           >
@@ -6430,9 +6953,9 @@ export default function SellWizardPage() {
                     border:
                       canvasTool === 'PIN'
                         ? `2px solid ${activeTheme.accent}`
-                        : '1px solid #CBD5E1',
-                    backgroundColor: canvasTool === 'PIN' ? activeTheme.softBg : '#FFFFFF',
-                    color: canvasTool === 'PIN' ? activeTheme.accent : '#334155',
+                        : '1px solid var(--sx-border)',
+                    backgroundColor: canvasTool === 'PIN' ? activeTheme.softBg : 'var(--sx-surface)',
+                    color: canvasTool === 'PIN' ? activeTheme.accent : 'var(--sx-ink-secondary)',
                     fontSize: '12.5px',
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -6451,9 +6974,9 @@ export default function SellWizardPage() {
                       border:
                         canvasTool === 'POLYGON'
                           ? '2px solid #047857'
-                          : '1px solid #CBD5E1',
-                      backgroundColor: canvasTool === 'POLYGON' ? '#ECFDF5' : '#FFFFFF',
-                      color: canvasTool === 'POLYGON' ? '#047857' : '#334155',
+                          : '1px solid var(--sx-border)',
+                      backgroundColor: canvasTool === 'POLYGON' ? '#ECFDF5' : 'var(--sx-surface)',
+                      color: canvasTool === 'POLYGON' ? '#047857' : 'var(--sx-ink-secondary)',
                       fontSize: '12.5px',
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -6472,9 +6995,9 @@ export default function SellWizardPage() {
                   style={{
                     padding: '6px 10px',
                     borderRadius: '6px',
-                    border: '1px solid #CBD5E1',
-                    backgroundColor: '#FFFFFF',
-                    color: '#0F172A',
+                    border: '1px solid var(--sx-border)',
+                    backgroundColor: 'var(--sx-surface)',
+                    color: 'var(--sx-ink)',
                     fontSize: '12px',
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -6482,7 +7005,7 @@ export default function SellWizardPage() {
                 >
                   − Zoom
                 </button>
-                <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#475569' }}>
+                <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--sx-ink-secondary)' }}>
                   z{mapZoom}
                 </span>
                 <button
@@ -6492,9 +7015,9 @@ export default function SellWizardPage() {
                   style={{
                     padding: '6px 10px',
                     borderRadius: '6px',
-                    border: '1px solid #CBD5E1',
-                    backgroundColor: '#FFFFFF',
-                    color: '#0F172A',
+                    border: '1px solid var(--sx-border)',
+                    backgroundColor: 'var(--sx-surface)',
+                    color: 'var(--sx-ink)',
                     fontSize: '12px',
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -6558,9 +7081,9 @@ export default function SellWizardPage() {
                       style={{
                         padding: '6px 10px',
                         borderRadius: '6px',
-                        border: '1px solid #CBD5E1',
-                        backgroundColor: '#FFFFFF',
-                        color: '#334155',
+                        border: '1px solid var(--sx-border)',
+                        backgroundColor: 'var(--sx-surface)',
+                        color: 'var(--sx-ink-secondary)',
                         fontSize: '12px',
                         cursor: boundaryVertices.length === 0 ? 'not-allowed' : 'pointer',
                       }}
@@ -6599,8 +7122,8 @@ export default function SellWizardPage() {
                   height: 'auto',
                   maxHeight: '360px',
                   borderRadius: '10px',
-                  border: '1px solid #94A3B8',
-                  backgroundColor: '#E2E8F0',
+                  border: '1px solid var(--sx-border)',
+                  backgroundColor: 'var(--sx-border-subtle)',
                   cursor: 'crosshair',
                   display: 'block',
                   userSelect: 'none',
@@ -6726,7 +7249,7 @@ export default function SellWizardPage() {
                   padding: '2px 7px',
                   borderRadius: '6px',
                   backgroundColor: 'rgba(255, 255, 255, 0.88)',
-                  color: '#334155',
+                  color: 'var(--sx-ink-secondary)',
                   fontSize: '10.5px',
                   fontWeight: 600,
                   pointerEvents: 'none',
@@ -6744,7 +7267,7 @@ export default function SellWizardPage() {
                 flexWrap: 'wrap',
                 gap: '8px',
                 fontSize: '12px',
-                color: '#334155',
+                color: 'var(--sx-ink-secondary)',
               }}
             >
               <span>
@@ -6783,7 +7306,7 @@ export default function SellWizardPage() {
               style={{
                 fontSize: '13.5px',
                 fontWeight: 700,
-                color: '#0F172A',
+                color: 'var(--sx-ink)',
                 marginBottom: '8px',
               }}
             >
@@ -6810,16 +7333,16 @@ export default function SellWizardPage() {
                     border:
                       locationPrecision === 'APPROXIMATE'
                         ? '2px solid #7459D9'
-                        : '1px solid #CBD5E1',
+                        : '1px solid var(--sx-border)',
                     backgroundColor:
-                      locationPrecision === 'APPROXIMATE' ? '#F3EFFF' : '#FFFFFF',
+                      locationPrecision === 'APPROXIMATE' ? '#F3EFFF' : 'var(--sx-surface)',
                     cursor: 'pointer',
                   }}
                 >
                   <div style={{ fontSize: '14px', fontWeight: 800, color: '#5B3FC0' }}>
                     🛡️ APPROXIMATE (≤ 600m Property Neighbourhood Circle)
                   </div>
-                  <div style={{ fontSize: '12.5px', color: '#334155', marginTop: '4px' }}>
+                  <div style={{ fontSize: '12.5px', color: 'var(--sx-ink-secondary)', marginTop: '4px' }}>
                     Recommended for occupied homes. Public buyers only see a fuzzed
                     neighbourhood circle until you confirm a visit.
                   </div>
@@ -6835,15 +7358,15 @@ export default function SellWizardPage() {
                     border:
                       locationPrecision === 'EXACT'
                         ? '2px solid #047857'
-                        : '1px solid #CBD5E1',
-                    backgroundColor: locationPrecision === 'EXACT' ? '#ECFDF5' : '#FFFFFF',
+                        : '1px solid var(--sx-border)',
+                    backgroundColor: locationPrecision === 'EXACT' ? '#ECFDF5' : 'var(--sx-surface)',
                     cursor: 'pointer',
                   }}
                 >
                   <div style={{ fontSize: '14px', fontWeight: 800, color: '#047857' }}>
                     📍 EXACT (Plot Pin &amp; Polygon Boundary)
                   </div>
-                  <div style={{ fontSize: '12.5px', color: '#334155', marginTop: '4px' }}>
+                  <div style={{ fontSize: '12.5px', color: 'var(--sx-ink-secondary)', marginTop: '4px' }}>
                     Best for land plots, commercial spaces, and storefronts where buyers inspect
                     exact road frontage and plot boundaries on the map.
                   </div>
@@ -6922,15 +7445,15 @@ export default function SellWizardPage() {
                         textAlign: 'left',
                         border: active
                           ? `2px solid ${opt.accent}`
-                          : '1px solid #CBD5E1',
-                        backgroundColor: active ? opt.softBg : '#FFFFFF',
+                          : '1px solid var(--sx-border)',
+                        backgroundColor: active ? opt.softBg : 'var(--sx-surface)',
                         cursor: 'pointer',
                       }}
                     >
                       <div style={{ fontSize: '14px', fontWeight: 800, color: opt.accent }}>
                         {opt.title}
                       </div>
-                      <div style={{ fontSize: '12.5px', color: '#334155', marginTop: '4px' }}>
+                      <div style={{ fontSize: '12.5px', color: 'var(--sx-ink-secondary)', marginTop: '4px' }}>
                         {opt.subtitle}
                       </div>
                     </button>
@@ -6956,9 +7479,9 @@ export default function SellWizardPage() {
               style={{
                 padding: '11px 18px',
                 borderRadius: '10px',
-                border: '1px solid #CBD5E1',
-                backgroundColor: '#FFFFFF',
-                color: '#334155',
+                border: '1px solid var(--sx-border)',
+                backgroundColor: 'var(--sx-surface)',
+                color: 'var(--sx-ink-secondary)',
                 fontSize: '14px',
                 fontWeight: 600,
                 cursor: publishing ? 'not-allowed' : 'pointer',
@@ -6975,8 +7498,8 @@ export default function SellWizardPage() {
                 padding: '13px 26px',
                 borderRadius: '10px',
                 border: 'none',
-                backgroundColor: publishing ? '#94A3B8' : '#7459D9',
-                color: '#FFFFFF',
+                backgroundColor: publishing ? 'var(--sx-ink-muted)' : '#7459D9',
+                color: 'var(--sx-surface)',
                 fontSize: '15px',
                 fontWeight: 800,
                 cursor: publishing ? 'not-allowed' : 'pointer',

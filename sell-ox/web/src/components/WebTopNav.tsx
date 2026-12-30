@@ -21,38 +21,72 @@ import {
   getModeTheme,
   type SellOxModeKey,
 } from '../lib/modeThemes';
+import {
+  SUPPORTED_WEB_LOCALES,
+  WEB_LOCALE_METADATA,
+  getLocalizedModeLabel,
+  type SupportedWebLocale,
+} from '../lib/seoMetadata';
+import { useWebLocale, type WebUiChromeKey } from './LocaleProvider';
 import { ModeSelectorSheet } from './ModeSelectorSheet';
 import { SxIcon, type SxIconName } from './SxIcon';
+import { SxLoadingMark } from './SxLoadingMark';
 
 interface NavLinkSpec {
   readonly href: string;
-  readonly label: string;
+  readonly labelKey: WebUiChromeKey;
   readonly icon: SxIconName;
 }
 
 const DESKTOP_PRIMARY_LINKS: readonly NavLinkSpec[] = [
-  { href: '/explore', label: 'Explore', icon: 'map' },
-  { href: '/', label: 'Browse', icon: 'view_agenda' },
-  { href: '/deals', label: 'Deals', icon: 'forum' },
-  { href: '/assistant', label: 'AI Assistant', icon: 'auto_awesome' },
+  { href: '/explore', labelKey: 'explore', icon: 'map' },
+  { href: '/', labelKey: 'browse', icon: 'view_agenda' },
+  { href: '/deals', labelKey: 'deals', icon: 'forum' },
+  { href: '/assistant', labelKey: 'aiAssistant', icon: 'auto_awesome' },
 ];
 
 const ACCOUNT_MENU_LINKS: readonly {
   readonly href: string;
-  readonly label: string;
+  readonly label?: string;
+  readonly labelKey?: WebUiChromeKey;
   readonly icon: SxIconName;
 }[] = [
-  { href: '/me', label: 'Me & Profile', icon: 'person' },
-  { href: '/me/saved', label: 'Saved', icon: 'favorite' },
-  { href: '/me/alerts', label: 'Alerts', icon: 'notifications' },
+  { href: '/me', labelKey: 'me', icon: 'person' },
+  { href: '/me/saved', labelKey: 'saved', icon: 'favorite' },
+  { href: '/me/alerts', labelKey: 'alerts', icon: 'notifications' },
   { href: '/me/ai', label: 'Connect AI', icon: 'hub' },
   { href: '/inbox/agent-actions', label: 'AI Approvals', icon: 'smart_toy' },
   { href: '/developers', label: 'Developers', icon: 'code' },
-  { href: '/me/settings', label: 'Settings', icon: 'settings' },
+  { href: '/me/settings', labelKey: 'settings', icon: 'settings' },
 ];
 
 const THEME_STORAGE_KEY = 'sellox_theme';
+const THEME_SYNC_EVENT = 'sellox:theme-updated';
 const NOTIF_SYNC_EVENT = 'sellox:notifications-updated';
+
+function resolveEffectiveTheme(): 'light' | 'dark' {
+  if (typeof window === 'undefined') {
+    return 'light';
+  }
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'dark' || saved === 'light') {
+      return saved;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  if (
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches
+  ) {
+    return 'dark';
+  }
+  if (typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark') {
+    return 'dark';
+  }
+  return 'light';
+}
 
 function notificationIconName(type: NotificationType): SxIconName {
   switch (type) {
@@ -198,6 +232,7 @@ export function WebTopNav() {
   const pathname = usePathname() ?? '/';
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { locale, setLocale, t } = useWebLocale();
 
   const urlModeParam = searchParams?.get('mode');
   const [activeModeKey, setActiveModeKey] = useState<SellOxModeKey>('all');
@@ -221,19 +256,57 @@ export function WebTopNav() {
     setSession(readWebSession());
     setCompareCount(readCompareIds().length);
 
-    if (typeof document !== 'undefined') {
-      const currentAttr = document.documentElement.dataset.theme;
-      const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-      const resolved: 'light' | 'dark' =
-        currentAttr === 'dark' || saved === 'dark' ? 'dark' : 'light';
+    const syncThemeFromStorageOrSystem = () => {
+      const resolved = resolveEffectiveTheme();
       setTheme(resolved);
-    }
+      if (typeof document !== 'undefined') {
+        document.documentElement.dataset.theme = resolved;
+      }
+    };
+
+    syncThemeFromStorageOrSystem();
+
+    const onThemeSync = () => {
+      syncThemeFromStorageOrSystem();
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === null || e.key === THEME_STORAGE_KEY) {
+        syncThemeFromStorageOrSystem();
+      }
+    };
+
+    const mql =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-color-scheme: dark)')
+        : null;
+    const onMediaChange = (e: MediaQueryListEvent) => {
+      try {
+        const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+        if (saved === 'light' || saved === 'dark') {
+          return;
+        }
+      } catch {
+        // Ignore storage errors
+      }
+      const next: 'light' | 'dark' = e.matches ? 'dark' : 'light';
+      setTheme(next);
+      if (typeof document !== 'undefined') {
+        document.documentElement.dataset.theme = next;
+      }
+    };
+
+    window.addEventListener(THEME_SYNC_EVENT, onThemeSync);
+    window.addEventListener('storage', onStorage);
+    mql?.addEventListener('change', onMediaChange);
 
     const unsubAuth = subscribeWebSession(() => setSession(readWebSession()));
     const unsubCmp = subscribeCompareIds(() =>
       setCompareCount(readCompareIds().length),
     );
     return () => {
+      window.removeEventListener(THEME_SYNC_EVENT, onThemeSync);
+      window.removeEventListener('storage', onStorage);
+      mql?.removeEventListener('change', onMediaChange);
       unsubAuth();
       unsubCmp();
     };
@@ -362,6 +435,13 @@ export function WebTopNav() {
     } catch {
       // Ignore storage errors
     }
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent(THEME_SYNC_EVENT, {
+          detail: { choice: next, resolved: next },
+        }),
+      );
+    }
   };
 
   const toggleNotifDropdown = async () => {
@@ -435,12 +515,16 @@ export function WebTopNav() {
 
   const activeMode = getModeTheme(activeModeKey);
   const activePalette = theme === 'dark' ? activeMode.dark : activeMode.light;
+  const localizedActiveModeLabel =
+    activeModeKey === 'all'
+      ? t('allModes')
+      : getLocalizedModeLabel(activeModeKey, locale) || activeMode.label;
 
   const renderModeSwitcherPill = (compact = false) => (
     <button
       type="button"
       onClick={() => setModeSheetOpen(true)}
-      aria-label={`Switch marketplace mode (current: ${activeMode.label})`}
+      aria-label={`Switch marketplace mode (current: ${localizedActiveModeLabel})`}
       aria-haspopup="dialog"
       aria-expanded={modeSheetOpen}
       style={{
@@ -460,9 +544,43 @@ export function WebTopNav() {
       }}
     >
       <SxIcon name={activeMode.icon} size={compact ? 15 : 16} color={activePalette.primary} />
-      <span>{compact ? activeMode.shortLabel : activeMode.label}</span>
+      <span>{compact ? activeMode.shortLabel : localizedActiveModeLabel}</span>
       <SxIcon name="chevron_down" size={14} color={activePalette.primary} />
     </button>
+  );
+
+  const renderLanguageSwitcher = (fullWidth = false) => (
+    <select
+      aria-label={t('language')}
+      title={t('language')}
+      value={locale}
+      onChange={(e) => setLocale(e.target.value as SupportedWebLocale)}
+      style={{
+        height: fullWidth ? '38px' : '36px',
+        width: fullWidth ? '100%' : 'auto',
+        maxWidth: fullWidth ? '100%' : '96px',
+        padding: fullWidth ? '0 10px' : '0 8px',
+        borderRadius: '10px',
+        border: '1px solid var(--sx-border)',
+        backgroundColor: 'var(--sx-surface-elevated)',
+        color: 'var(--sx-ink)',
+        fontSize: fullWidth ? '13px' : '12px',
+        fontWeight: 700,
+        cursor: 'pointer',
+        flexShrink: 0,
+      }}
+    >
+      {SUPPORTED_WEB_LOCALES.map((code) => {
+        const meta = WEB_LOCALE_METADATA[code];
+        return (
+          <option key={code} value={code} lang={meta.bcp47}>
+            {fullWidth
+              ? `${meta.nativeName} — ${meta.englishName}`
+              : `${meta.nativeName}`}
+          </option>
+        );
+      })}
+    </select>
   );
 
   const renderThemeToggle = () => (
@@ -578,7 +696,7 @@ export function WebTopNav() {
               }}
             >
               <strong style={{ fontSize: '14px', color: 'var(--sx-ink)' }}>
-                Notifications {unreadCount > 0 ? `(${unreadCount})` : ''}
+                {t('notifications')} {unreadCount > 0 ? `(${unreadCount})` : ''}
               </strong>
               {unreadCount > 0 && (
                 <button
@@ -604,12 +722,12 @@ export function WebTopNav() {
                 <div
                   style={{
                     padding: '20px 14px',
-                    fontSize: '13px',
-                    color: 'var(--sx-ink-muted)',
-                    textAlign: 'center',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
                   }}
                 >
-                  Loading notifications…
+                  <SxLoadingMark size={36} compact />
                 </div>
               ) : recentNotifs.length === 0 ? (
                 <div
@@ -785,7 +903,7 @@ export function WebTopNav() {
         ...(fullWidth ? { width: '100%' } : {}),
       }}
     >
-      <span>Broker Pro</span>
+      <span>{t('brokerPro')}</span>
       <SxIcon name="open_in_new" size={13} color="#FFFFFF" />
     </a>
   );
@@ -841,7 +959,7 @@ export function WebTopNav() {
                     size={16}
                     color={isActive ? 'var(--sx-mode-primary)' : 'var(--sx-ink-muted)'}
                   />
-                  <span>{item.label}</span>
+                  <span>{t(item.labelKey)}</span>
                 </Link>
               </li>
             );
@@ -865,7 +983,7 @@ export function WebTopNav() {
               }}
             >
               <SxIcon name="add" size={16} color="#FFFFFF" strokeWidth={2.4} />
-              <span>Sell</span>
+              <span>{t('sell')}</span>
             </Link>
           </li>
 
@@ -898,6 +1016,8 @@ export function WebTopNav() {
           )}
 
           {session && <li>{renderNotificationBell()}</li>}
+
+          <li>{renderLanguageSwitcher(false)}</li>
 
           <li>{renderThemeToggle()}</li>
 
@@ -986,7 +1106,7 @@ export function WebTopNav() {
                           size={16}
                           color="var(--sx-ink-muted)"
                         />
-                        <span>{item.label}</span>
+                        <span>{item.labelKey ? t(item.labelKey) : item.label}</span>
                       </Link>
                     ))}
                     <div
@@ -1017,7 +1137,7 @@ export function WebTopNav() {
                         }}
                       >
                         <SxIcon name="logout" size={16} color="var(--sx-danger)" />
-                        <span>Sign Out</span>
+                        <span>{t('signOut')}</span>
                       </button>
                     </div>
                   </div>
@@ -1043,7 +1163,7 @@ export function WebTopNav() {
                 }}
               >
                 <SxIcon name="login" size={15} color="#FFFFFF" />
-                <span>Sign In</span>
+                <span>{t('signIn')}</span>
               </Link>
             </li>
           )}
@@ -1161,6 +1281,20 @@ export function WebTopNav() {
           <div style={{ display: 'grid', gap: '8px' }}>
             {renderBrokerPill(true)}
 
+            <div style={{ display: 'grid', gap: '4px' }}>
+              <span
+                style={{
+                  fontSize: '11.5px',
+                  fontWeight: 700,
+                  color: 'var(--sx-ink-muted)',
+                  paddingLeft: '2px',
+                }}
+              >
+                {t('language')}
+              </span>
+              {renderLanguageSwitcher(true)}
+            </div>
+
             {compareCount > 0 && (
               <Link
                 href="/compare"
@@ -1193,8 +1327,8 @@ export function WebTopNav() {
               }}
             >
               {[
-                { href: '/me/saved', label: 'Saved', icon: 'favorite' as SxIconName },
-                { href: '/me/alerts', label: 'Alerts', icon: 'notifications' as SxIconName },
+                { href: '/me/saved', label: t('saved'), icon: 'favorite' as SxIconName },
+                { href: '/me/alerts', label: t('alerts'), icon: 'notifications' as SxIconName },
                 { href: '/me/ai', label: 'Connect AI', icon: 'hub' as SxIconName },
                 {
                   href: '/inbox/agent-actions',
@@ -1202,7 +1336,7 @@ export function WebTopNav() {
                   icon: 'smart_toy' as SxIconName,
                 },
                 { href: '/developers', label: 'Developers', icon: 'code' as SxIconName },
-                { href: '/me/settings', label: 'Settings', icon: 'settings' as SxIconName },
+                { href: '/me/settings', label: t('settings'), icon: 'settings' as SxIconName },
               ].map((item) => (
                 <Link
                   key={item.href}
@@ -1256,7 +1390,7 @@ export function WebTopNav() {
                   }}
                 >
                   <SxIcon name="logout" size={16} color="var(--sx-danger)" />
-                  <span>Sign Out</span>
+                  <span>{t('signOut')}</span>
                 </button>
               ) : (
                 <Link
@@ -1277,7 +1411,7 @@ export function WebTopNav() {
                   }}
                 >
                   <SxIcon name="login" size={16} color="#FFFFFF" />
-                  <span>Sign In</span>
+                  <span>{t('signIn')}</span>
                 </Link>
               )}
             </div>

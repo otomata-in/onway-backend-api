@@ -16,10 +16,12 @@ import {
   WEB_LOCALE_METADATA,
   type SupportedWebLocale,
 } from '../../../lib/seoMetadata';
+import { useWebLocale } from '../../../components/LocaleProvider';
 
 type ThemeChoice = 'light' | 'dark' | 'system';
 
 const THEME_STORAGE_KEY = 'sellox_theme';
+const THEME_SYNC_EVENT = 'sellox:theme-updated';
 const LANG_STORAGE_KEY = 'sellox_preferred_lang';
 
 const NOTIFICATION_CHANNELS: readonly {
@@ -63,20 +65,26 @@ function applyThemeChoice(choice: ThemeChoice): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     return;
   }
+  let resolved: 'light' | 'dark' = 'light';
   try {
     if (choice === 'system') {
       window.localStorage.removeItem(THEME_STORAGE_KEY);
       const prefersDark =
         typeof window.matchMedia === 'function' &&
         window.matchMedia('(prefers-color-scheme: dark)').matches;
-      document.documentElement.dataset.theme = prefersDark ? 'dark' : 'light';
+      resolved = prefersDark ? 'dark' : 'light';
+      document.documentElement.dataset.theme = resolved;
     } else {
       window.localStorage.setItem(THEME_STORAGE_KEY, choice);
+      resolved = choice;
       document.documentElement.dataset.theme = choice;
     }
   } catch {
     // Ignore storage errors
   }
+  window.dispatchEvent(
+    new CustomEvent(THEME_SYNC_EVENT, { detail: { choice, resolved } }),
+  );
 }
 
 function readStoredThemeChoice(): ThemeChoice {
@@ -102,11 +110,12 @@ function getInitials(name: string): string {
 }
 
 export default function AccountSettingsPage() {
+  const { locale, setLocale } = useWebLocale();
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>('system');
-  const [selectedLang, setSelectedLang] = useState<SupportedWebLocale>('en');
+  const [selectedLang, setSelectedLang] = useState<SupportedWebLocale>(locale);
   const [savingLang, setSavingLang] = useState(false);
 
   const [profile, setProfile] = useState<UserMeDto | null>(null);
@@ -137,6 +146,10 @@ export default function AccountSettingsPage() {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   useEffect(() => {
+    setSelectedLang(locale);
+  }, [locale]);
+
+  useEffect(() => {
     setSession(readWebSession());
     setThemeChoice(readStoredThemeChoice());
     try {
@@ -151,9 +164,38 @@ export default function AccountSettingsPage() {
       // Ignore storage errors
     }
     setHydrated(true);
-    return subscribeWebSession(() => {
+
+    const onThemeSync = () => {
+      setThemeChoice(readStoredThemeChoice());
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === null || e.key === THEME_STORAGE_KEY) {
+        setThemeChoice(readStoredThemeChoice());
+      }
+    };
+    const mql =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-color-scheme: dark)')
+        : null;
+    const onMediaChange = (e: MediaQueryListEvent) => {
+      if (readStoredThemeChoice() === 'system' && typeof document !== 'undefined') {
+        document.documentElement.dataset.theme = e.matches ? 'dark' : 'light';
+      }
+    };
+
+    window.addEventListener(THEME_SYNC_EVENT, onThemeSync);
+    window.addEventListener('storage', onStorage);
+    mql?.addEventListener('change', onMediaChange);
+
+    const unsubSession = subscribeWebSession(() => {
       setSession(readWebSession());
     });
+    return () => {
+      window.removeEventListener(THEME_SYNC_EVENT, onThemeSync);
+      window.removeEventListener('storage', onStorage);
+      mql?.removeEventListener('change', onMediaChange);
+      unsubSession();
+    };
   }, []);
 
   const loadSettingsData = useCallback(async () => {
@@ -207,13 +249,9 @@ export default function AccountSettingsPage() {
 
   const handleLanguageChange = async (nextCode: SupportedWebLocale) => {
     setSelectedLang(nextCode);
+    setLocale(nextCode);
     setErrorMsg(null);
     setSuccessMsg(null);
-    try {
-      window.localStorage.setItem(LANG_STORAGE_KEY, nextCode);
-    } catch {
-      // Ignore storage errors
-    }
 
     const meta = WEB_LOCALE_METADATA[nextCode];
     if (!session) {

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
 import './globals.css';
+import { LocaleProvider } from '../components/LocaleProvider';
 import { MobileBottomNav } from '../components/MobileBottomNav';
 import { WebTopNav } from '../components/WebTopNav';
 import { SELLOX_CANONICAL_ORIGIN } from '../lib/seoMetadata';
@@ -9,7 +10,7 @@ import { SELLOX_CANONICAL_ORIGIN } from '../lib/seoMetadata';
 const GOOGLE_FONTS_HREF =
   'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap';
 
-const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('sellox_theme');if(t==='dark'||t==='light'){document.documentElement.dataset.theme=t;}}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('sellox_theme');if(t==='dark'||t==='light'){document.documentElement.dataset.theme=t;}else{var d=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=d?'dark':'light';}}catch(e){}})();`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(SELLOX_CANONICAL_ORIGIN),
@@ -76,7 +77,8 @@ export default function RootLayout({
           Skip to main content
         </a>
 
-        <header className="sx-site-header">
+        <LocaleProvider>
+          <header className="sx-site-header">
           <div className="sx-site-header-inner">
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
               <Link
@@ -180,8 +182,9 @@ export default function RootLayout({
                   margin: 0,
                   padding: 0,
                   display: 'flex',
-                  gap: '16px',
+                  gap: '14px 18px',
                   flexWrap: 'wrap',
+                  maxWidth: '560px',
                 }}
               >
                 <li>
@@ -189,7 +192,23 @@ export default function RootLayout({
                     href="/"
                     style={{ color: '#93C5FD', textDecoration: 'underline' }}
                   >
-                    Consumer Marketplace
+                    Marketplace
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/explore"
+                    style={{ color: '#93C5FD', textDecoration: 'underline' }}
+                  >
+                    Explore Map
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/partners"
+                    style={{ color: '#93C5FD', textDecoration: 'underline' }}
+                  >
+                    Partners
                   </Link>
                 </li>
                 <li>
@@ -197,13 +216,46 @@ export default function RootLayout({
                     href="/developers"
                     style={{ color: '#93C5FD', textDecoration: 'underline' }}
                   >
-                    Developer Portal (OpenAPI 3.1 &amp; MCP)
+                    Developers (OpenAPI &amp; MCP)
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/me/settings"
+                    style={{ color: '#93C5FD', textDecoration: 'underline' }}
+                  >
+                    Settings
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/legal/privacy"
+                    style={{ color: '#93C5FD', textDecoration: 'underline' }}
+                  >
+                    Privacy Policy
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/legal/terms"
+                    style={{ color: '#93C5FD', textDecoration: 'underline' }}
+                  >
+                    Terms of Service
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href="/legal/prohibited-items"
+                    style={{ color: '#93C5FD', textDecoration: 'underline' }}
+                  >
+                    Prohibited Items
                   </Link>
                 </li>
               </ul>
             </nav>
           </div>
         </footer>
+        </LocaleProvider>
       </body>
     </html>
   );

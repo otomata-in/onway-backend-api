@@ -15,6 +15,7 @@ import {
   type ListingDetailDto,
   type ListingStatusChangeResponse,
   type MarkConversationReadResponse,
+  type MaskedCallResponse,
   type MessageDto,
   type OfferActionResponse,
   type OfferSummaryDto,
@@ -49,6 +50,7 @@ import {
   MODE_THEMES,
   apiFetch,
   formatInr,
+  generateIdempotencyKey,
   readWebSession,
   resolveConsumerApiBaseUrl,
   subscribeWebSession,
@@ -304,6 +306,87 @@ type ActiveSubPanel = 'CHAT' | 'OFFERS' | 'VISITS' | 'REVIEW';
 type SocketConnState = 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
 type InboxArchiveTab = 'OPEN' | 'ARCHIVED';
 
+interface AiSuggestedSafeSpot {
+  readonly id: string;
+  readonly name: string;
+  readonly category: string;
+  readonly detail: string;
+}
+
+function buildFallbackAiSafeSpots(
+  localityLabel: string | null,
+  coords: { readonly lat: number; readonly lng: number },
+): readonly AiSuggestedSafeSpot[] {
+  const area = localityLabel?.trim() || `${coords.lat.toFixed(3)}, ${coords.lng.toFixed(3)}`;
+  return [
+    {
+      id: `ai-police-${area}`,
+      name: `Police Aid Post / Traffic Booth — ${area}`,
+      category: 'Police Aid Post',
+      detail: 'High-visibility public police booth with CCTV coverage',
+    },
+    {
+      id: `ai-transit-${area}`,
+      name: `Metro / Bus Transit Hub — ${area}`,
+      category: 'Metro / Bus Hub',
+      detail: 'Busy commuter entrance with security guards & cameras',
+    },
+    {
+      id: `ai-mall-${area}`,
+      name: `Main Shopping Mall / Civic Plaza — ${area}`,
+      category: 'Shopping Mall',
+      detail: 'Well-lit public lobby suitable for device & item inspection',
+    },
+    {
+      id: `ai-fuel-${area}`,
+      name: `24×7 Highway Fuel Station Forecourt — ${area}`,
+      category: 'Fuel Station',
+      detail: 'Open forecourt with CCTV — ideal for vehicle test drives',
+    },
+  ];
+}
+
+function parseAiSafeSpotLines(
+  rawText: string,
+  localityLabel: string | null,
+  coords: { readonly lat: number; readonly lng: number },
+): readonly AiSuggestedSafeSpot[] {
+  const lines = rawText
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^[\s\-*•\d.)]+/, '').trim())
+    .filter((l) => l.length >= 6 && l.length <= 160);
+
+  const parsed: AiSuggestedSafeSpot[] = [];
+  for (let i = 0; i < lines.length && parsed.length < 4; i += 1) {
+    const line = lines[i];
+    if (!line) continue;
+    const lower = line.toLowerCase();
+    const category = lower.includes('police')
+      ? 'Police Aid Post'
+      : lower.includes('metro') || lower.includes('station') || lower.includes('bus')
+        ? 'Metro / Bus Hub'
+        : lower.includes('mall') || lower.includes('plaza') || lower.includes('center')
+          ? 'Shopping Mall'
+          : lower.includes('fuel') || lower.includes('petrol') || lower.includes('pump')
+            ? 'Fuel Station'
+            : 'Public Landmark';
+    const [head, ...rest] = line.split(/\s[—–-]\s|:\s/);
+    const name = (head ?? line).replace(/\*\*/g, '').trim();
+    const detail =
+      rest.join(' — ').replace(/\*\*/g, '').trim() ||
+      'AI-suggested public meetup landmark near listing area';
+    if (name.length >= 4) {
+      parsed.push({
+        id: `ai-spot-${i}-${name.slice(0, 20)}`,
+        name,
+        category,
+        detail,
+      });
+    }
+  }
+  return parsed.length > 0 ? parsed : buildFallbackAiSafeSpots(localityLabel, coords);
+}
+
 function DealsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -349,6 +432,19 @@ function DealsContent() {
     lat: 8.5241,
     lng: 76.9366,
   });
+  const [hasListingPublicPoint, setHasListingPublicPoint] = useState<boolean>(false);
+  const [listingLocalityLabel, setListingLocalityLabel] = useState<string | null>(null);
+  const [aiSuggestedSpots, setAiSuggestedSpots] = useState<readonly AiSuggestedSafeSpot[]>(
+    [],
+  );
+  const [aiSpotsLoading, setAiSpotsLoading] = useState<boolean>(false);
+  const [aiSpotsNotice, setAiSpotsNotice] = useState<string | null>(null);
+
+  // Masked Call Bridge & Chat Only state
+  const [chatOnlyMode, setChatOnlyMode] = useState<boolean>(false);
+  const [maskedCallBusy, setMaskedCallBusy] = useState<boolean>(false);
+  const [maskedCallResult, setMaskedCallResult] = useState<MaskedCallResponse | null>(null);
+  const [maskedCallNotice, setMaskedCallNotice] = useState<string | null>(null);
 
   const [activePanel, setActivePanel] = useState<ActiveSubPanel>('CHAT');
   const [workspaceLoading, setWorkspaceLoading] = useState<boolean>(false);
@@ -456,6 +552,10 @@ function DealsContent() {
       setControlsMenuOpen(false);
       setReportModalOpen(false);
       setBlockConfirmOpen(false);
+      setMaskedCallResult(null);
+      setMaskedCallNotice(null);
+      setAiSuggestedSpots([]);
+      setAiSpotsNotice(null);
       if (id) {
         router.replace(`/deals?c=${encodeURIComponent(id)}`, { scroll: false });
       } else {
@@ -831,6 +931,132 @@ function DealsContent() {
     return () => window.clearInterval(interval);
   }, [session, socketState, loadActiveWorkspace, loadInbox]);
 
+  const handleSuggestAiSafeSpots = useCallback(
+    async (
+      coordsOverride?: { readonly lat: number; readonly lng: number },
+      localityOverride?: string | null,
+      listingIdOverride?: string | null,
+    ) => {
+      const targetCoords = coordsOverride ?? listingCoords;
+      const targetLocality =
+        localityOverride !== undefined ? localityOverride : listingLocalityLabel;
+      const targetListingId =
+        listingIdOverride !== undefined
+          ? listingIdOverride
+          : (activeConversation?.listing.id ?? null);
+
+      setAiSpotsLoading(true);
+      setAiSpotsNotice(null);
+
+      try {
+        const latestSession = readWebSession();
+        const baseUrl = resolveConsumerApiBaseUrl();
+        const url = baseUrl ? `${baseUrl}/v1/ai/chat` : '/v1/ai/chat';
+        const areaText = targetLocality
+          ? `${targetLocality} (${targetCoords.lat.toFixed(4)}, ${targetCoords.lng.toFixed(4)})`
+          : `${targetCoords.lat.toFixed(4)}, ${targetCoords.lng.toFixed(4)}`;
+
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream',
+        };
+        if (latestSession?.accessToken) {
+          headers.Authorization = `Bearer ${latestSession.accessToken}`;
+        }
+
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            message: `Suggest 4 safe public meetup landmarks (Police Aid Post, Metro/Bus Hub, Mall, Fuel Station) near ${areaText} for an in-person marketplace handover. Reply with 4 concise bullet lines.`,
+            history: [],
+            locale: 'en',
+            point: { lat: targetCoords.lat, lng: targetCoords.lng },
+            ...(targetListingId ? { listingId: targetListingId } : {}),
+          }),
+        });
+
+        if (!resp.ok) {
+          throw new Error(`AI chat returned ${resp.status}`);
+        }
+
+        const rawBody = await resp.text();
+        let assembled = '';
+        for (const block of rawBody.split(/\r?\n\r?\n/)) {
+          const dataLine = block
+            .split(/\r?\n/)
+            .find((line) => line.startsWith('data:'));
+          if (!dataLine) continue;
+          try {
+            const parsed = JSON.parse(dataLine.slice(5).trim()) as {
+              readonly delta?: string;
+            };
+            if (typeof parsed.delta === 'string') {
+              assembled += parsed.delta;
+            }
+          } catch {
+            // Ignore non-JSON SSE control frames
+          }
+        }
+
+        const spots = parseAiSafeSpotLines(assembled, targetLocality, targetCoords);
+        setAiSuggestedSpots(spots);
+        setAiSpotsNotice(
+          assembled.trim().length > 0
+            ? 'AI suggested nearby public landmarks — tap any spot to select it.'
+            : 'Showing recommended public meetup categories near the listing area.',
+        );
+      } catch {
+        setAiSuggestedSpots(buildFallbackAiSafeSpots(targetLocality, targetCoords));
+        setAiSpotsNotice(
+          'Showing recommended public meetup categories near the seller’s listing area.',
+        );
+      } finally {
+        setAiSpotsLoading(false);
+      }
+    },
+    [listingCoords, listingLocalityLabel, activeConversation?.listing.id],
+  );
+
+  const handleInitiateMaskedCall = useCallback(async () => {
+    if (!activeConversation) return;
+    if (chatOnlyMode) {
+      setMaskedCallNotice(
+        'Chat Only is enabled for this conversation. Turn off Chat Only to place a masked call.',
+      );
+      return;
+    }
+
+    setMaskedCallBusy(true);
+    setMaskedCallNotice(null);
+    setErrorMessage(null);
+    try {
+      const res = await apiFetch<MaskedCallResponse>(
+        `/v1/conversations/${activeConversation.id}/call`,
+        {
+          method: 'POST',
+          idempotencyKey: generateIdempotencyKey(),
+        },
+      );
+      setMaskedCallResult(res);
+      setMaskedCallNotice(
+        `Masked relay ready (${res.status}): dial ${res.maskedNumber} — your real number stays private.`,
+      );
+    } catch (err) {
+      if (err instanceof ConsumerApiError) {
+        setMaskedCallNotice(
+          `Masked call unavailable right now: ${err.message} (${err.code}). You can continue safely in chat.`,
+        );
+      } else {
+        setMaskedCallNotice(
+          'Masked call bridge is currently disabled in this environment. Continue safely via in-app chat.',
+        );
+      }
+    } finally {
+      setMaskedCallBusy(false);
+    }
+  }, [activeConversation, chatOnlyMode]);
+
   // Load nearby SafeMeetSpots around the listing's publicPoint when conversation changes
   const activeListingId = activeConversation?.listing.id ?? null;
   useEffect(() => {
@@ -840,6 +1066,8 @@ function DealsContent() {
     const loadSpots = async () => {
       let lat = 8.5241;
       let lng = 76.9366;
+      let hasPoint = false;
+      let localityLabel: string | null = null;
       try {
         const listingDetail = await apiFetch<ListingDetailDto>(
           `/v1/listings/${activeListingId}`,
@@ -847,12 +1075,19 @@ function DealsContent() {
         if (listingDetail?.publicPoint) {
           lat = listingDetail.publicPoint.lat;
           lng = listingDetail.publicPoint.lng;
+          hasPoint = true;
         }
+        const parts = [listingDetail?.localityName, listingDetail?.district].filter(
+          (p): p is string => typeof p === 'string' && p.trim().length > 0,
+        );
+        localityLabel = parts.length > 0 ? parts.join(', ') : null;
       } catch {
         // Fallback to Thiruvananthapuram default center
       }
       if (cancelled) return;
       setListingCoords({ lat, lng });
+      setHasListingPublicPoint(hasPoint);
+      setListingLocalityLabel(localityLabel);
 
       try {
         const res = await apiFetch<SafeMeetSpotsResponse>('/v1/safe-meet-spots', {
@@ -868,10 +1103,13 @@ function DealsContent() {
           setVisitLocationMode('SAFE_SPOT');
         } else {
           setVisitLocationMode('CUSTOM');
+          void handleSuggestAiSafeSpots({ lat, lng }, localityLabel, activeListingId);
         }
       } catch {
         if (!cancelled) {
           setSafeMeetSpots([]);
+          setVisitLocationMode('CUSTOM');
+          void handleSuggestAiSafeSpots({ lat, lng }, localityLabel, activeListingId);
         }
       }
     };
@@ -880,7 +1118,7 @@ function DealsContent() {
     return () => {
       cancelled = true;
     };
-  }, [activeListingId]);
+  }, [activeListingId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const emitTypingIndicator = useCallback((isTyping: boolean) => {
     const convId = selectedIdRef.current;
@@ -2259,6 +2497,77 @@ function DealsContent() {
 
                       <button
                         type="button"
+                        data-testid="masked-call-btn"
+                        disabled={
+                          maskedCallBusy ||
+                          chatOnlyMode ||
+                          activeConversation.dealStage === 'CANCELLED'
+                        }
+                        title={
+                          chatOnlyMode
+                            ? 'Chat Only mode is active'
+                            : 'Place a privacy-preserving masked call'
+                        }
+                        onClick={() => void handleInitiateMaskedCall()}
+                        style={{
+                          padding: '6px 11px',
+                          borderRadius: '8px',
+                          border: '1px solid var(--sx-brand-border)',
+                          backgroundColor: chatOnlyMode
+                            ? 'var(--sx-surface-elevated)'
+                            : 'var(--sx-brand-soft)',
+                          color: chatOnlyMode ? 'var(--sx-ink-muted)' : 'var(--sx-brand)',
+                          fontSize: '12px',
+                          fontWeight: 700,
+                          cursor:
+                            maskedCallBusy ||
+                            chatOnlyMode ||
+                            activeConversation.dealStage === 'CANCELLED'
+                              ? 'not-allowed'
+                              : 'pointer',
+                        }}
+                      >
+                        {maskedCallBusy ? '📞 Calling…' : '📞 Call'}
+                      </button>
+
+                      <button
+                        type="button"
+                        data-testid="chat-only-toggle"
+                        aria-pressed={chatOnlyMode}
+                        onClick={() => {
+                          setChatOnlyMode((prev) => {
+                            const next = !prev;
+                            if (next) {
+                              setMaskedCallResult(null);
+                              setMaskedCallNotice(
+                                'Chat Only enabled — masked voice calls are muted for this thread.',
+                              );
+                            } else {
+                              setMaskedCallNotice(null);
+                            }
+                            return next;
+                          });
+                        }}
+                        style={{
+                          padding: '6px 10px',
+                          borderRadius: '8px',
+                          border: chatOnlyMode
+                            ? '1px solid rgba(217, 119, 6, 0.55)'
+                            : '1px solid var(--sx-border)',
+                          backgroundColor: chatOnlyMode
+                            ? 'rgba(217, 119, 6, 0.14)'
+                            : 'var(--sx-surface)',
+                          color: chatOnlyMode ? 'var(--sx-warning)' : 'var(--sx-ink-secondary)',
+                          fontSize: '12px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {chatOnlyMode ? '🔇 Chat Only' : '💬 Chat Only'}
+                      </button>
+
+                      <button
+                        type="button"
                         aria-label="Conversation actions menu"
                         aria-expanded={controlsMenuOpen}
                         onClick={() => setControlsMenuOpen((prev) => !prev)}
@@ -2390,6 +2699,77 @@ function DealsContent() {
                       )}
                     </div>
                   </div>
+
+                  {/* Masked Call Relay Banner / Notice */}
+                  {(maskedCallResult || maskedCallNotice) && (
+                    <div
+                      data-testid="masked-call-banner"
+                      role="status"
+                      style={{
+                        marginBottom: '12px',
+                        padding: '10px 14px',
+                        borderRadius: '10px',
+                        backgroundColor: maskedCallResult
+                          ? 'rgba(5, 150, 105, 0.12)'
+                          : 'var(--sx-brand-soft)',
+                        border: maskedCallResult
+                          ? '1px solid rgba(5, 150, 105, 0.4)'
+                          : '1px solid var(--sx-brand-border)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: '8px',
+                      }}
+                    >
+                      <div style={{ fontSize: '12.5px', color: 'var(--sx-ink)', fontWeight: 600 }}>
+                        {maskedCallResult ? (
+                          <>
+                            📞 <strong>Masked Relay Number:</strong>{' '}
+                            <a
+                              href={`tel:${maskedCallResult.maskedNumber.replace(/[^+\d]/g, '')}`}
+                              style={{
+                                color: 'var(--sx-success)',
+                                fontWeight: 800,
+                                textDecoration: 'underline',
+                              }}
+                            >
+                              {maskedCallResult.maskedNumber}
+                            </a>{' '}
+                            <span style={{ color: 'var(--sx-ink-muted)' }}>
+                              ({maskedCallResult.status} · expires{' '}
+                              {new Date(maskedCallResult.expiresAt).toLocaleTimeString([], {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                              )
+                            </span>
+                          </>
+                        ) : (
+                          maskedCallNotice
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMaskedCallResult(null);
+                          setMaskedCallNotice(null);
+                        }}
+                        style={{
+                          padding: '4px 8px',
+                          borderRadius: '6px',
+                          border: '1px solid var(--sx-border)',
+                          backgroundColor: 'var(--sx-surface)',
+                          color: 'var(--sx-ink-secondary)',
+                          fontSize: '11.5px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Dismiss
+                      </button>
+                    </div>
+                  )}
 
                   {/* Inline Report User Drawer */}
                   {reportModalOpen && (
@@ -3887,13 +4267,44 @@ function DealsContent() {
                     >
                       <div
                         style={{
-                          fontSize: '13.5px',
-                          fontWeight: 700,
-                          color: 'var(--sx-ink)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          flexWrap: 'wrap',
+                          gap: '8px',
                           marginBottom: '10px',
                         }}
                       >
-                        Propose Inspection Visit
+                        <div
+                          style={{
+                            fontSize: '13.5px',
+                            fontWeight: 700,
+                            color: 'var(--sx-ink)',
+                          }}
+                        >
+                          Propose Inspection Visit
+                        </div>
+
+                        {hasListingPublicPoint && (
+                          <span
+                            data-testid="safemeet-seller-area-pill"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '5px',
+                              padding: '4px 10px',
+                              borderRadius: '999px',
+                              backgroundColor: 'rgba(5, 150, 105, 0.12)',
+                              border: '1px solid rgba(5, 150, 105, 0.35)',
+                              color: 'var(--sx-success)',
+                              fontSize: '11.5px',
+                              fontWeight: 700,
+                            }}
+                          >
+                            📍 Anchored to seller&apos;s listing area
+                            {listingLocalityLabel ? ` · ${listingLocalityLabel}` : ''}
+                          </span>
+                        )}
                       </div>
 
                       <div
@@ -4056,6 +4467,138 @@ function DealsContent() {
                           />
                         </div>
                       )}
+
+                      {/* AI-Suggested SafeMeetSpots Enrichment */}
+                      <div
+                        style={{
+                          marginBottom: '12px',
+                          padding: '10px 12px',
+                          borderRadius: '10px',
+                          backgroundColor: 'var(--sx-surface)',
+                          border: '1px solid var(--sx-border-subtle)',
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            flexWrap: 'wrap',
+                            gap: '8px',
+                          }}
+                        >
+                          <span
+                            style={{
+                              fontSize: '12px',
+                              fontWeight: 700,
+                              color: 'var(--sx-ink-secondary)',
+                            }}
+                          >
+                            Need nearby public landmarks (Police Aid Post, Metro, Mall, Fuel)?
+                          </span>
+                          <button
+                            type="button"
+                            data-testid="ai-suggest-safemeet-btn"
+                            disabled={aiSpotsLoading}
+                            onClick={() => void handleSuggestAiSafeSpots()}
+                            style={{
+                              padding: '6px 12px',
+                              borderRadius: '8px',
+                              border: '1px solid var(--sx-brand-border)',
+                              backgroundColor: 'var(--sx-brand-soft)',
+                              color: 'var(--sx-brand)',
+                              fontSize: '12px',
+                              fontWeight: 700,
+                              cursor: aiSpotsLoading ? 'wait' : 'pointer',
+                            }}
+                          >
+                            {aiSpotsLoading
+                              ? '✨ Finding Safe Spots…'
+                              : '✨ Suggest Safe Meet Spots with AI'}
+                          </button>
+                        </div>
+
+                        {aiSpotsNotice && (
+                          <div
+                            style={{
+                              marginTop: '6px',
+                              fontSize: '11.5px',
+                              color: 'var(--sx-ink-muted)',
+                            }}
+                          >
+                            {aiSpotsNotice}
+                          </div>
+                        )}
+
+                        {aiSuggestedSpots.length > 0 && (
+                          <div
+                            style={{
+                              marginTop: '8px',
+                              display: 'grid',
+                              gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                              gap: '8px',
+                            }}
+                          >
+                            {aiSuggestedSpots.map((spot) => {
+                              const formattedLabel = `${spot.name} (${spot.category})`;
+                              const selected =
+                                visitLocationMode === 'CUSTOM' &&
+                                customVisitLabel === formattedLabel;
+                              return (
+                                <button
+                                  key={spot.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setVisitLocationMode('CUSTOM');
+                                    setCustomVisitLabel(formattedLabel);
+                                  }}
+                                  style={{
+                                    textAlign: 'left',
+                                    padding: '8px 10px',
+                                    borderRadius: '8px',
+                                    border: selected
+                                      ? '2px solid var(--sx-brand)'
+                                      : '1px solid var(--sx-border)',
+                                    backgroundColor: selected
+                                      ? 'var(--sx-brand-soft)'
+                                      : 'var(--sx-surface-subtle)',
+                                    cursor: 'pointer',
+                                  }}
+                                >
+                                  <div
+                                    style={{
+                                      fontSize: '12px',
+                                      fontWeight: 800,
+                                      color: 'var(--sx-ink)',
+                                    }}
+                                  >
+                                    {spot.name}
+                                  </div>
+                                  <div
+                                    style={{
+                                      fontSize: '11px',
+                                      fontWeight: 700,
+                                      color: 'var(--sx-brand)',
+                                      marginTop: '2px',
+                                    }}
+                                  >
+                                    {spot.category}
+                                  </div>
+                                  <div
+                                    style={{
+                                      fontSize: '11px',
+                                      color: 'var(--sx-ink-muted)',
+                                      marginTop: '2px',
+                                    }}
+                                  >
+                                    {spot.detail}
+                                  </div>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
 
                       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                         <input

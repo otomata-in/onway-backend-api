@@ -27,10 +27,10 @@ import {
   FALLBACK_PUBLIC_LISTINGS,
   FALLBACK_PUBLIC_MODES,
   MULTI_CITY_HUBS,
+  PAN_INDIA_POPULAR_CITIES,
   createWebApiClient,
-  resolveCityHub,
   resolveModeKey,
-  type WebCityKey,
+  resolvePanIndiaCity,
 } from '../lib/webApiClient';
 
 export type DiscoveryViewMode = 'grid' | 'map';
@@ -41,7 +41,7 @@ export const DISCOVERY_SORT_OPTIONS: readonly {
 }[] = [
   { value: 'relevance', label: 'Relevance' },
   { value: 'newest', label: 'Newest First' },
-  { value: 'nearest', label: 'Nearest to Hub' },
+  { value: 'nearest', label: 'Nearest to Me' },
   { value: 'price_asc', label: 'Price: Low → High' },
   { value: 'price_desc', label: 'Price: High → Low' },
 ];
@@ -49,7 +49,10 @@ export const DISCOVERY_SORT_OPTIONS: readonly {
 export interface MarketplaceHomeViewProps {
   readonly locale?: SupportedWebLocale;
   readonly activeMode?: ModeKey;
-  readonly activeCity?: WebCityKey | 'all';
+  readonly activeCity?: string;
+  readonly lat?: number;
+  readonly lng?: number;
+  readonly localityLabel?: string;
   readonly viewMode?: DiscoveryViewMode;
   readonly searchQuery?: string;
   readonly sort?: SortOrder;
@@ -75,7 +78,10 @@ function firstParam(
 function buildDiscoveryHref(params: {
   readonly lang: SupportedWebLocale;
   readonly mode: ModeKey;
-  readonly city: WebCityKey | 'all';
+  readonly city: string;
+  readonly lat?: number;
+  readonly lng?: number;
+  readonly locality?: string;
   readonly view: DiscoveryViewMode;
   readonly q?: string;
   readonly sort?: SortOrder;
@@ -94,6 +100,13 @@ function buildDiscoveryHref(params: {
   }
   if (params.city !== 'all') {
     sp.set('city', params.city);
+  }
+  if (params.lat !== undefined && params.lng !== undefined) {
+    sp.set('lat', String(params.lat));
+    sp.set('lng', String(params.lng));
+    if (params.locality) {
+      sp.set('locality', params.locality);
+    }
   }
   if (params.view !== 'grid') {
     sp.set('view', params.view);
@@ -125,7 +138,9 @@ function buildDiscoveryHref(params: {
 
 function buildExploreMapHref(params: {
   readonly mode: ModeKey;
-  readonly city: WebCityKey | 'all';
+  readonly city: string;
+  readonly lat?: number;
+  readonly lng?: number;
   readonly q?: string;
   readonly sort?: SortOrder;
   readonly minPriceInr?: number;
@@ -137,6 +152,10 @@ function buildExploreMapHref(params: {
   }
   if (params.city !== 'all') {
     sp.set('city', params.city);
+  }
+  if (params.lat !== undefined && params.lng !== undefined) {
+    sp.set('lat', String(params.lat));
+    sp.set('lng', String(params.lng));
   }
   if (params.q && params.q.trim().length > 0) {
     sp.set('q', params.q.trim());
@@ -158,6 +177,9 @@ export function MarketplaceHomeView({
   locale = 'en',
   activeMode = 'all',
   activeCity = 'all',
+  lat,
+  lng,
+  localityLabel,
   viewMode = 'grid',
   searchQuery = '',
   sort = 'newest',
@@ -177,6 +199,9 @@ export function MarketplaceHomeView({
     query: {
       ...(activeMode !== 'all' ? { mode: activeMode } : {}),
       ...(activeCity !== 'all' ? { city: activeCity } : {}),
+      ...(lat !== undefined && lng !== undefined
+        ? { lat: String(lat), lng: String(lng), ...(localityLabel ? { locality: localityLabel } : {}) }
+        : {}),
       ...(viewMode !== 'grid' ? { view: viewMode } : {}),
       ...(searchQuery ? { q: searchQuery } : {}),
       ...(sort !== 'newest' ? { sort } : {}),
@@ -192,10 +217,12 @@ export function MarketplaceHomeView({
   const primaryOptions = PRIMARY_WEB_LOCALES.map((code) =>
     switcher.options.find((opt) => opt.code === code),
   ).filter((opt): opt is NonNullable<typeof opt> => opt !== undefined);
-  const activeHub = activeCity !== 'all' ? resolveCityHub(activeCity) : null;
+  const activePanCity = activeCity !== 'all' ? resolvePanIndiaCity(activeCity) : null;
+  const hasGpsFilter = lat !== undefined && lng !== undefined;
   const exploreHref = buildExploreMapHref({
     mode: activeMode,
     city: activeCity,
+    ...(hasGpsFilter ? { lat, lng } : {}),
     q: searchQuery,
     sort,
     minPriceInr,
@@ -336,6 +363,9 @@ export function MarketplaceHomeView({
             activeMode={activeMode}
             activeCity={activeCity}
             viewMode={viewMode}
+            {...(lat !== undefined ? { initialLat: lat } : {})}
+            {...(lng !== undefined ? { initialLng: lng } : {})}
+            {...(localityLabel ? { initialLocalityLabel: localityLabel } : {})}
             initialQuery={searchQuery}
             initialSort={sort}
             {...(minPriceInr !== undefined ? { initialMinPriceInr: minPriceInr } : {})}
@@ -442,7 +472,7 @@ export function MarketplaceHomeView({
         </div>
       </section>
 
-      {/* Multi-City Kerala & South India Locality Selector */}
+      {/* Pan-India Location Bar */}
       <nav
         aria-label="Kerala and South India Locality Selector"
         style={{
@@ -462,7 +492,7 @@ export function MarketplaceHomeView({
             marginBottom: '10px',
           }}
         >
-          {catalog['chrome.nearMe']} · Kerala &amp; South India Cities
+          {catalog['chrome.nearMe']} · Popular Cities Across India
         </div>
         <ul
           style={{
@@ -486,7 +516,7 @@ export function MarketplaceHomeView({
                 condition,
                 inspectedOnly,
               })}
-              aria-current={activeCity === 'all' ? 'page' : undefined}
+              aria-current={activeCity === 'all' && !hasGpsFilter ? 'page' : undefined}
               style={{
                 display: 'inline-block',
                 padding: '7px 13px',
@@ -495,30 +525,52 @@ export function MarketplaceHomeView({
                 fontWeight: 600,
                 textDecoration: 'none',
                 backgroundColor:
-                  activeCity === 'all'
+                  activeCity === 'all' && !hasGpsFilter
                     ? 'var(--sx-brand, #7459D9)'
                     : 'var(--sx-surface-subtle, #F8FAFC)',
                 color:
-                  activeCity === 'all' ? '#FFFFFF' : 'var(--sx-ink, #0F172A)',
+                  activeCity === 'all' && !hasGpsFilter
+                    ? '#FFFFFF'
+                    : 'var(--sx-ink, #0F172A)',
                 border: `1px solid ${
-                  activeCity === 'all'
+                  activeCity === 'all' && !hasGpsFilter
                     ? 'var(--sx-brand, #7459D9)'
                     : 'var(--sx-border, #CBD5E1)'
                 }`,
               }}
             >
-              All 6 Hubs
+              All India
             </Link>
           </li>
-          {MULTI_CITY_HUBS.map((hub) => {
-            const isSelected = activeCity === hub.key;
+          {hasGpsFilter ? (
+            <li>
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '7px 13px',
+                  borderRadius: '8px',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  backgroundColor: 'var(--sx-success, #059669)',
+                  color: '#FFFFFF',
+                  border: '1px solid var(--sx-success, #059669)',
+                }}
+              >
+                📍 {localityLabel || 'Near Me (GPS)'}
+              </span>
+            </li>
+          ) : null}
+          {PAN_INDIA_POPULAR_CITIES.map((cityPreset) => {
+            const isSelected = activeCity === cityPreset.key && !hasGpsFilter;
             return (
-              <li key={hub.key}>
+              <li key={cityPreset.key}>
                 <Link
                   href={buildDiscoveryHref({
                     lang: locale,
                     mode: activeMode,
-                    city: hub.key,
+                    city: cityPreset.key,
                     view: viewMode,
                     q: searchQuery,
                     listingType,
@@ -544,7 +596,7 @@ export function MarketplaceHomeView({
                     }`,
                   }}
                 >
-                  {hub.label} ({hub.state})
+                  {cityPreset.label}
                 </Link>
               </li>
             );
@@ -655,9 +707,11 @@ export function MarketplaceHomeView({
               }}
             >
               Hyperlocal Fuzzed-Pin Map Preview ·{' '}
-              {activeHub
-                ? `${activeHub.locality.name}, ${activeHub.district}`
-                : 'Kerala & South India Corridor'}
+              {activePanCity
+                ? `${activePanCity.label}, ${activePanCity.state}`
+                : localityLabel
+                  ? localityLabel
+                  : 'India Map Preview'}
             </h2>
             <p
               style={{
@@ -903,10 +957,26 @@ export default async function MarketplaceHomePage({
   const locale = normalizeWebLocale(firstParam(sp['lang']));
   const activeMode = resolveModeKey(firstParam(sp['mode']));
   const rawCity = firstParam(sp['city'])?.trim().toLowerCase();
-  const activeCity: WebCityKey | 'all' =
-    rawCity && MULTI_CITY_HUBS.some((h) => h.key === rawCity)
-      ? (rawCity as WebCityKey)
+  const activeCity: string =
+    rawCity &&
+    (PAN_INDIA_POPULAR_CITIES.some((c) => c.key === rawCity) ||
+      MULTI_CITY_HUBS.some((h) => h.key === rawCity))
+      ? rawCity
       : 'all';
+  const rawLat = Number(firstParam(sp['lat']));
+  const rawLng = Number(firstParam(sp['lng']));
+  const hasValidCoords =
+    firstParam(sp['lat']) !== undefined &&
+    firstParam(sp['lng']) !== undefined &&
+    Number.isFinite(rawLat) &&
+    Number.isFinite(rawLng) &&
+    rawLat >= -90 &&
+    rawLat <= 90 &&
+    rawLng >= -180 &&
+    rawLng <= 180;
+  const lat = hasValidCoords ? rawLat : undefined;
+  const lng = hasValidCoords ? rawLng : undefined;
+  const localityLabel = firstParam(sp['locality'])?.trim() || undefined;
   const viewMode: DiscoveryViewMode =
     firstParam(sp['view']) === 'map' ? 'map' : 'grid';
   const searchQuery = firstParam(sp['q'])?.trim() ?? '';
@@ -960,6 +1030,7 @@ export default async function MarketplaceHomePage({
   const discovery = await client.loadMarketplaceDiscovery({
     mode: activeMode,
     city: activeCity,
+    ...(lat !== undefined && lng !== undefined ? { lat, lng, radiusKm: 25 } : {}),
     ...(searchQuery ? { q: searchQuery } : {}),
     sort,
     ...(minPriceInr !== undefined ? { minPriceInr } : {}),
@@ -999,6 +1070,9 @@ export default async function MarketplaceHomePage({
         locale={locale}
         activeMode={activeMode}
         activeCity={activeCity}
+        {...(lat !== undefined ? { lat } : {})}
+        {...(lng !== undefined ? { lng } : {})}
+        {...(localityLabel ? { localityLabel } : {})}
         viewMode={viewMode}
         searchQuery={searchQuery}
         sort={sort}

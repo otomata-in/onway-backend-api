@@ -7,6 +7,8 @@ import {
   getModeTheme,
   type SellOxModeKey,
 } from '../lib/modeThemes';
+import { getLocalizedModeLabel } from '../lib/seoMetadata';
+import { useWebLocale } from './LocaleProvider';
 import { SxIcon } from './SxIcon';
 
 export interface ModeSelectorSheetProps {
@@ -26,6 +28,7 @@ export function ModeSelectorSheet({
 }: ModeSelectorSheetProps) {
   const pathname = usePathname() ?? '/';
   const router = useRouter();
+  const { locale, t } = useWebLocale();
   const activeTheme = getModeTheme(activeModeKey);
 
   useEffect(() => {
@@ -88,7 +91,7 @@ export function ModeSelectorSheet({
                 letterSpacing: '-0.02em',
               }}
             >
-              Switch Marketplace Mode
+              {t('selectMode')}
             </div>
             <div
               style={{
@@ -186,7 +189,7 @@ export function ModeSelectorSheet({
                         textOverflow: 'ellipsis',
                       }}
                     >
-                      {mode.label}
+                      {getLocalizedModeLabel(mode.key, locale) || mode.label}
                     </strong>
                     {isActive && (
                       <SxIcon

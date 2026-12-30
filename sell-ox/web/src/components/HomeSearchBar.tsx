@@ -21,9 +21,9 @@ const MAX_RECENT_SEARCHES = 6;
 
 const NL_EXAMPLE_CHIPS: readonly string[] = [
   '10 cent plot in Thrissur',
-  'Used Creta under 10L',
-  'iPhone 14 Pro Kochi',
-  'Free furniture nearby',
+  'Used Creta under 10L in Bengaluru',
+  'iPhone 14 Pro Mumbai',
+  '2BHK flat Pune',
 ];
 
 const LISTING_TYPE_PILLS: readonly {
@@ -53,7 +53,7 @@ const SORT_OPTIONS: readonly {
 }[] = [
   { value: 'relevance', label: 'Relevance' },
   { value: 'newest', label: 'Newest First' },
-  { value: 'nearest', label: 'Nearest to Hub' },
+  { value: 'nearest', label: 'Nearest to Me' },
   { value: 'price_asc', label: 'Price: Low → High' },
   { value: 'price_desc', label: 'Price: High → Low' },
 ];
@@ -132,6 +132,9 @@ export interface HomeSearchBarProps {
   readonly activeMode?: ModeKey;
   readonly activeCity?: string;
   readonly viewMode?: 'grid' | 'map';
+  readonly initialLat?: number;
+  readonly initialLng?: number;
+  readonly initialLocalityLabel?: string;
   readonly initialQuery?: string;
   readonly initialSort?: SortOrder;
   readonly initialMinPriceInr?: number;
@@ -150,6 +153,9 @@ export function HomeSearchBar({
   activeMode = 'all',
   activeCity = 'all',
   viewMode = 'grid',
+  initialLat,
+  initialLng,
+  initialLocalityLabel,
   initialQuery = '',
   initialSort = 'newest',
   initialMinPriceInr,
@@ -185,6 +191,8 @@ export function HomeSearchBar({
 
   const [voiceSupported, setVoiceSupported] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  const [locatingGps, setLocatingGps] = useState(false);
+  const [gpsError, setGpsError] = useState<string | null>(null);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
@@ -307,14 +315,22 @@ export function HomeSearchBar({
       readonly sort?: SortOrder;
       readonly minPrice?: string;
       readonly maxPrice?: string;
+      readonly lat?: number;
+      readonly lng?: number;
+      readonly locality?: string;
+      readonly clearCity?: boolean;
     }) => {
-      const nextQ = (overrides?.q ?? query).trim();
+      const nextQ = (overrides?.q !== undefined ? overrides.q : query).trim();
       const nextListingType = overrides?.listingType ?? listingType;
       const nextCondition = overrides?.condition ?? condition;
       const nextInspectedOnly = overrides?.inspectedOnly ?? inspectedOnly;
       const nextSort = overrides?.sort ?? sort;
       const nextMinPrice = (overrides?.minPrice ?? minPrice).trim();
       const nextMaxPrice = (overrides?.maxPrice ?? maxPrice).trim();
+      const nextLat = overrides?.lat ?? initialLat;
+      const nextLng = overrides?.lng ?? initialLng;
+      const nextLocality = overrides?.locality ?? initialLocalityLabel;
+      const nextCity = overrides?.clearCity ? 'all' : activeCity;
 
       if (nextQ) {
         recordRecentSearch(nextQ);
@@ -327,8 +343,15 @@ export function HomeSearchBar({
       if (activeMode && activeMode !== 'all') {
         sp.set('mode', activeMode);
       }
-      if (activeCity && activeCity !== 'all') {
-        sp.set('city', activeCity);
+      if (nextCity && nextCity !== 'all') {
+        sp.set('city', nextCity);
+      }
+      if (nextLat !== undefined && nextLng !== undefined) {
+        sp.set('lat', Number(nextLat).toFixed(5));
+        sp.set('lng', Number(nextLng).toFixed(5));
+        if (nextLocality) {
+          sp.set('locality', nextLocality);
+        }
       }
       if (targetPath === '/' && viewMode !== 'grid') {
         sp.set('view', viewMode);
@@ -366,6 +389,9 @@ export function HomeSearchBar({
       activeCity,
       activeMode,
       condition,
+      initialLat,
+      initialLng,
+      initialLocalityLabel,
       inspectedOnly,
       listingType,
       locale,
@@ -378,6 +404,32 @@ export function HomeSearchBar({
       viewMode,
     ],
   );
+
+  const handleNearMeGps = useCallback(() => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setGpsError('Geolocation is not supported in this browser.');
+      return;
+    }
+    setLocatingGps(true);
+    setGpsError(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocatingGps(false);
+        navigateWithFilters({
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          locality: 'Near Me (GPS)',
+          sort: 'nearest',
+          clearCity: true,
+        });
+      },
+      () => {
+        setLocatingGps(false);
+        setGpsError('Location permission denied — select a city or search a locality.');
+      },
+      { enableHighAccuracy: false, timeout: 8000 },
+    );
+  }, [navigateWithFilters]);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -633,8 +685,15 @@ export function HomeSearchBar({
                       aria-selected="false"
                       onClick={() => {
                         const label = `${loc.name}, ${loc.district}`;
-                        setQuery(label);
-                        navigateWithFilters({ q: label });
+                        setQuery('');
+                        navigateWithFilters({
+                          q: '',
+                          lat: loc.center.lat,
+                          lng: loc.center.lng,
+                          locality: label,
+                          sort: 'nearest',
+                          clearCity: true,
+                        });
                       }}
                       style={{
                         display: 'flex',
@@ -827,6 +886,34 @@ export function HomeSearchBar({
           ))}
         </select>
         <button
+          type="button"
+          onClick={handleNearMeGps}
+          disabled={locatingGps}
+          title="Find listings near your current GPS location"
+          style={{
+            padding: '10px 13px',
+            borderRadius: '10px',
+            border:
+              initialLat !== undefined
+                ? '1px solid var(--sx-success, #059669)'
+                : '1px solid var(--sx-brand-border, #CBD5E1)',
+            backgroundColor:
+              initialLat !== undefined
+                ? 'rgba(5, 150, 105, 0.14)'
+                : 'var(--sx-surface-elevated, #F1F5F9)',
+            color:
+              initialLat !== undefined
+                ? 'var(--sx-success, #059669)'
+                : 'var(--sx-ink, #0F172A)',
+            fontSize: '13px',
+            fontWeight: 700,
+            cursor: locatingGps ? 'wait' : 'pointer',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {locatingGps ? '📍 Locating…' : '📍 Near Me (GPS)'}
+        </button>
+        <button
           type="submit"
           style={{
             padding: '10px 18px',
@@ -842,6 +929,18 @@ export function HomeSearchBar({
           {submitLabel}
         </button>
       </form>
+      {gpsError ? (
+        <div
+          role="status"
+          style={{
+            fontSize: '12px',
+            fontWeight: 600,
+            color: 'var(--sx-warning, #D97706)',
+          }}
+        >
+          {gpsError}
+        </div>
+      ) : null}
 
       {/* Natural-Language Quick Example Chips */}
       <div

@@ -281,7 +281,7 @@ export function InviteLandingView({ lookup }: InviteLandingViewProps) {
               maxWidth: '720px',
             }}
           >
-            Buy and sell across Kerala &amp; South India with 250–600m privacy-fuzzed
+            Buy and sell across India with 250–600m privacy-fuzzed
             neighbourhood pins, live IQR fair-price verdicts, zero public phone number
             leaks, and built-in MCP AI agent support.
           </p>

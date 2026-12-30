@@ -35,6 +35,33 @@ interface ActionOverrideDraft {
   readonly rejectReason: string;
 }
 
+const ACTION_KIND_META: Readonly<
+  Record<string, { readonly icon: string; readonly label: string; readonly danger?: boolean }>
+> = {
+  PUBLISH_LISTING: { icon: '🚀', label: 'Publish Listing' },
+  UPDATE_LISTING: { icon: '✏️', label: 'Update Listing' },
+  PAUSE_LISTING: { icon: '⏸️', label: 'Pause Listing' },
+  DELETE_LISTING: { icon: '🗑️', label: 'Delete Listing', danger: true },
+  MARK_SOLD: { icon: '✅', label: 'Mark Sold' },
+  RENEW_LISTING: { icon: '🔄', label: 'Renew Listing' },
+  SEND_OFFER: { icon: '💸', label: 'Send Offer' },
+  ASK_QUESTION: { icon: '❓', label: 'Ask Seller Question' },
+  SEND_MESSAGE: { icon: '💬', label: 'Send Message' },
+};
+
+function getActionKindMeta(kind: string): {
+  readonly icon: string;
+  readonly label: string;
+  readonly danger?: boolean;
+} {
+  return (
+    ACTION_KIND_META[kind] ?? {
+      icon: '⚡',
+      label: kind.replace(/_/g, ' '),
+    }
+  );
+}
+
 function formatCountdown(expiresAtIso: string, nowMs: number): {
   readonly label: string;
   readonly expired: boolean;
@@ -300,7 +327,7 @@ export default function HitlAgentActionsInboxPage() {
 
   if (!hydrated) {
     return (
-      <div style={{ padding: '32px', color: '#475569', fontSize: '15px' }}>
+      <div style={{ padding: '32px', color: 'var(--sx-ink-secondary)', fontSize: '15px' }}>
         Loading HITL Agent Action Inbox…
       </div>
     );
@@ -310,18 +337,19 @@ export default function HitlAgentActionsInboxPage() {
     return (
       <section
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '16px',
           padding: '32px',
           textAlign: 'center',
+          color: 'var(--sx-ink)',
         }}
       >
-        <h1 style={{ margin: '0 0 8px', fontSize: '24px', fontWeight: 800 }}>
+        <h1 style={{ margin: '0 0 8px', fontSize: '24px', fontWeight: 800, color: 'var(--sx-ink)' }}>
           Sign in to review Human-in-the-Loop AI Proposals
         </h1>
-        <p style={{ margin: '0 0 20px', color: '#475569', fontSize: '14.5px' }}>
-          No AI agent can publish listings, change prices, or send offers without your explicit SHA-256 digest-verified approval.
+        <p style={{ margin: '0 0 20px', color: 'var(--sx-ink-secondary)', fontSize: '14.5px' }}>
+          No AI agent can publish listings, pause/delete inventory, change prices, or send offers without your explicit SHA-256 digest-verified approval.
         </p>
         <Link
           href="/login"
@@ -329,7 +357,7 @@ export default function HitlAgentActionsInboxPage() {
             display: 'inline-flex',
             padding: '10px 20px',
             borderRadius: '10px',
-            backgroundColor: '#7459D9',
+            backgroundColor: 'var(--sx-brand)',
             color: '#FFFFFF',
             fontWeight: 700,
             textDecoration: 'none',
@@ -345,8 +373,8 @@ export default function HitlAgentActionsInboxPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <header
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '16px',
           padding: '22px 24px',
           display: 'flex',
@@ -357,19 +385,19 @@ export default function HitlAgentActionsInboxPage() {
         }}
       >
         <div>
-          <div style={{ fontSize: '13px', marginBottom: '4px' }}>
-            <Link href="/me" style={{ color: '#5B3FC0', textDecoration: 'none', fontWeight: 600 }}>
+          <div style={{ fontSize: '13px', marginBottom: '4px', color: 'var(--sx-ink-muted)' }}>
+            <Link href="/me" style={{ color: 'var(--sx-brand)', textDecoration: 'none', fontWeight: 600 }}>
               ← Account Dashboard
             </Link>
             {' · '}
-            <Link href="/me/ai" style={{ color: '#5B3FC0', textDecoration: 'none', fontWeight: 600 }}>
+            <Link href="/me/ai" style={{ color: 'var(--sx-brand)', textDecoration: 'none', fontWeight: 600 }}>
               MCP Approval Policies
             </Link>
           </div>
-          <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 800 }}>
+          <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 800, color: 'var(--sx-ink)' }}>
             HITL Agent Action Inbox ({pendingCount} Pending)
           </h1>
-          <p style={{ margin: '4px 0 0', color: '#475569', fontSize: '13.5px' }}>
+          <p style={{ margin: '4px 0 0', color: 'var(--sx-ink-secondary)', fontSize: '13.5px' }}>
             Inspect proposed MCP &amp; assistant writes, override INR prices/amounts before execution, or reject proposals within their 24h TTL.
           </p>
         </div>
@@ -381,9 +409,9 @@ export default function HitlAgentActionsInboxPage() {
           style={{
             padding: '9px 14px',
             borderRadius: '8px',
-            border: '1px solid #CBD5E1',
-            backgroundColor: '#F8FAFC',
-            color: '#0F172A',
+            border: '1px solid var(--sx-border)',
+            backgroundColor: 'var(--sx-surface-subtle)',
+            color: 'var(--sx-ink)',
             fontSize: '13.5px',
             fontWeight: 700,
             cursor: loading ? 'not-allowed' : 'pointer',
@@ -405,9 +433,9 @@ export default function HitlAgentActionsInboxPage() {
               style={{
                 padding: '8px 14px',
                 borderRadius: '9px',
-                border: active ? '1px solid #7459D9' : '1px solid #CBD5E1',
-                backgroundColor: active ? '#7459D9' : '#FFFFFF',
-                color: active ? '#FFFFFF' : '#334155',
+                border: active ? '1px solid var(--sx-brand)' : '1px solid var(--sx-border)',
+                backgroundColor: active ? 'var(--sx-brand)' : 'var(--sx-surface)',
+                color: active ? '#FFFFFF' : 'var(--sx-ink-secondary)',
                 fontSize: '13px',
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -424,9 +452,9 @@ export default function HitlAgentActionsInboxPage() {
         <div
           role="alert"
           style={{
-            backgroundColor: '#FEF2F2',
-            border: '1px solid #FCA5A5',
-            color: '#991B1B',
+            backgroundColor: 'var(--sx-danger-soft)',
+            border: '1px solid var(--sx-danger)',
+            color: 'var(--sx-danger)',
             borderRadius: '12px',
             padding: '12px 16px',
             fontSize: '14px',
@@ -441,9 +469,9 @@ export default function HitlAgentActionsInboxPage() {
         <div
           role="status"
           style={{
-            backgroundColor: '#ECFDF5',
-            border: '1px solid #6EE7B7',
-            color: '#065F46',
+            backgroundColor: 'var(--sx-fp-great-deal-soft)',
+            border: '1px solid var(--sx-success)',
+            color: 'var(--sx-success)',
             borderRadius: '12px',
             padding: '12px 16px',
             fontSize: '14px',
@@ -457,12 +485,12 @@ export default function HitlAgentActionsInboxPage() {
       {loading && actions.length === 0 ? (
         <div
           style={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #CBD5E1',
+            backgroundColor: 'var(--sx-surface)',
+            border: '1px solid var(--sx-border)',
             borderRadius: '16px',
             padding: '36px',
             textAlign: 'center',
-            color: '#475569',
+            color: 'var(--sx-ink-secondary)',
           }}
         >
           Loading HITL proposals…
@@ -470,17 +498,17 @@ export default function HitlAgentActionsInboxPage() {
       ) : actions.length === 0 ? (
         <div
           style={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #CBD5E1',
+            backgroundColor: 'var(--sx-surface)',
+            border: '1px solid var(--sx-border)',
             borderRadius: '16px',
             padding: '36px',
             textAlign: 'center',
           }}
         >
-          <h2 style={{ margin: '0 0 8px', fontSize: '18px', fontWeight: 700 }}>
+          <h2 style={{ margin: '0 0 8px', fontSize: '18px', fontWeight: 700, color: 'var(--sx-ink)' }}>
             No {statusFilter !== 'ALL' ? statusFilter.toLowerCase() : ''} agent actions
           </h2>
-          <p style={{ margin: 0, color: '#64748B', fontSize: '14px' }}>
+          <p style={{ margin: 0, color: 'var(--sx-ink-muted)', fontSize: '14px' }}>
             When an MCP client or the In-App AI Assistant proposes a write action, it appears here for your review.
           </p>
         </div>
@@ -491,6 +519,7 @@ export default function HitlAgentActionsInboxPage() {
             const isBusy = busyId === item.id;
             const countdown = formatCountdown(item.expiresAt, nowMs);
             const staleWarning = staleDigestWarnings[item.id];
+            const kindMeta = getActionKindMeta(item.kind);
             const draft = overrides[item.id] ?? {
               priceInr: '',
               amountInr: '',
@@ -522,13 +551,12 @@ export default function HitlAgentActionsInboxPage() {
               <article
                 key={item.id}
                 style={{
-                  backgroundColor: '#FFFFFF',
-                  border:
-                    staleWarning
-                      ? '2px solid #D97706'
-                      : isPending
-                        ? '2px solid #F59E0B'
-                        : '1px solid #CBD5E1',
+                  backgroundColor: 'var(--sx-surface)',
+                  border: staleWarning
+                    ? '2px solid var(--sx-warning)'
+                    : isPending
+                      ? '2px solid var(--sx-warning)'
+                      : '1px solid var(--sx-border)',
                   borderRadius: '16px',
                   padding: '20px 22px',
                   display: 'flex',
@@ -553,12 +581,16 @@ export default function HitlAgentActionsInboxPage() {
                         borderRadius: '999px',
                         fontSize: '11.5px',
                         fontWeight: 800,
-                        backgroundColor: '#F3EFFF',
-                        color: '#5B3FC0',
-                        border: '1px solid #C4B5FD',
+                        backgroundColor: kindMeta.danger
+                          ? 'var(--sx-danger-soft)'
+                          : 'var(--sx-brand-soft)',
+                        color: kindMeta.danger ? 'var(--sx-danger)' : 'var(--sx-brand)',
+                        border: kindMeta.danger
+                          ? '1px solid var(--sx-danger)'
+                          : '1px solid var(--sx-brand-border)',
                       }}
                     >
-                      {item.kind}
+                      {kindMeta.icon} {kindMeta.label} ({item.kind})
                     </span>
 
                     <span
@@ -569,27 +601,27 @@ export default function HitlAgentActionsInboxPage() {
                         fontWeight: 800,
                         backgroundColor:
                           item.status === 'EXECUTED'
-                            ? '#ECFDF5'
+                            ? 'var(--sx-fp-great-deal-soft)'
                             : item.status === 'PENDING'
-                              ? '#FFFBEB'
+                              ? 'var(--sx-fp-slightly-high-soft)'
                               : item.status === 'REJECTED' || item.status === 'FAILED'
-                                ? '#FEF2F2'
-                                : '#F1F5F9',
+                                ? 'var(--sx-danger-soft)'
+                                : 'var(--sx-surface-elevated)',
                         color:
                           item.status === 'EXECUTED'
-                            ? '#047857'
+                            ? 'var(--sx-success)'
                             : item.status === 'PENDING'
-                              ? '#B45309'
+                              ? 'var(--sx-warning)'
                               : item.status === 'REJECTED' || item.status === 'FAILED'
-                                ? '#B91C1C'
-                                : '#475569',
+                                ? 'var(--sx-danger)'
+                                : 'var(--sx-ink-secondary)',
                       }}
                     >
                       {item.status}
                     </span>
 
                     {item.clientName && (
-                      <span style={{ fontSize: '12.5px', color: '#475569', fontWeight: 600 }}>
+                      <span style={{ fontSize: '12.5px', color: 'var(--sx-ink-secondary)', fontWeight: 600 }}>
                         via <strong>{item.clientName}</strong>
                       </span>
                     )}
@@ -604,14 +636,14 @@ export default function HitlAgentActionsInboxPage() {
                       fontWeight: 700,
                       backgroundColor: isPending
                         ? countdown.expired || countdown.urgent
-                          ? '#FEF2F2'
-                          : '#FFFBEB'
-                        : '#F8FAFC',
+                          ? 'var(--sx-danger-soft)'
+                          : 'var(--sx-fp-slightly-high-soft)'
+                        : 'var(--sx-surface-subtle)',
                       color: isPending
                         ? countdown.expired || countdown.urgent
-                          ? '#B91C1C'
-                          : '#92400E'
-                        : '#64748B',
+                          ? 'var(--sx-danger)'
+                          : 'var(--sx-warning)'
+                        : 'var(--sx-ink-muted)',
                     }}
                   >
                     {isPending
@@ -622,17 +654,17 @@ export default function HitlAgentActionsInboxPage() {
 
                 {/* Summary & Target Links */}
                 <div>
-                  <h2 style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: '#0F172A' }}>
+                  <h2 style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: 'var(--sx-ink)' }}>
                     {item.summary}
                   </h2>
-                  <div style={{ fontSize: '12px', color: '#64748B', marginTop: '4px' }}>
+                  <div style={{ fontSize: '12px', color: 'var(--sx-ink-muted)', marginTop: '4px' }}>
                     SHA-256 Digest: <code>{item.payloadDigest}</code>
                     {item.targetListingId && (
                       <>
                         {' · '}
                         <Link
                           href={`/listing/${item.targetListingId}`}
-                          style={{ color: '#5B3FC0', fontWeight: 700 }}
+                          style={{ color: 'var(--sx-brand)', fontWeight: 700 }}
                         >
                           Target Listing →
                         </Link>
@@ -646,11 +678,11 @@ export default function HitlAgentActionsInboxPage() {
                   <div
                     role="alert"
                     style={{
-                      backgroundColor: '#FFFBEB',
-                      border: '2px solid #D97706',
+                      backgroundColor: 'var(--sx-gold-soft)',
+                      border: '2px solid var(--sx-warning)',
                       borderRadius: '10px',
                       padding: '12px 14px',
-                      color: '#78350F',
+                      color: 'var(--sx-gold)',
                       fontSize: '13px',
                       fontWeight: 700,
                     }}
@@ -741,8 +773,8 @@ export default function HitlAgentActionsInboxPage() {
                     style={{
                       padding: '10px 12px',
                       borderRadius: '8px',
-                      backgroundColor: '#FEF2F2',
-                      color: '#B91C1C',
+                      backgroundColor: 'var(--sx-danger-soft)',
+                      color: 'var(--sx-danger)',
                       fontSize: '13px',
                       fontWeight: 600,
                     }}
@@ -752,7 +784,7 @@ export default function HitlAgentActionsInboxPage() {
                 )}
 
                 {item.resultSummary && (
-                  <div style={{ fontSize: '13px', color: '#334155' }}>
+                  <div style={{ fontSize: '13px', color: 'var(--sx-ink-secondary)' }}>
                     Outcome: <strong>{item.resultSummary}</strong>
                   </div>
                 )}
@@ -761,8 +793,8 @@ export default function HitlAgentActionsInboxPage() {
                 {isPending && (
                   <div
                     style={{
-                      backgroundColor: '#F8FAFC',
-                      border: '1px solid #E2E8F0',
+                      backgroundColor: 'var(--sx-surface-subtle)',
+                      border: '1px solid var(--sx-border-subtle)',
                       borderRadius: '12px',
                       padding: '14px 16px',
                       display: 'flex',
@@ -777,7 +809,7 @@ export default function HitlAgentActionsInboxPage() {
                         gap: '10px',
                       }}
                     >
-                      <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12.5px', fontWeight: 700 }}>
+                      <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12.5px', fontWeight: 700, color: 'var(--sx-ink)' }}>
                         Override Listing priceInr (₹)
                         <input
                           type="number"
@@ -793,14 +825,15 @@ export default function HitlAgentActionsInboxPage() {
                           style={{
                             padding: '8px 10px',
                             borderRadius: '8px',
-                            border: '1px solid #CBD5E1',
+                            border: '1px solid var(--sx-border)',
                             fontSize: '13.5px',
-                            backgroundColor: '#FFFFFF',
+                            backgroundColor: 'var(--sx-surface)',
+                            color: 'var(--sx-ink)',
                           }}
                         />
                       </label>
 
-                      <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12.5px', fontWeight: 700 }}>
+                      <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12.5px', fontWeight: 700, color: 'var(--sx-ink)' }}>
                         Override Offer amountInr (₹)
                         <input
                           type="number"
@@ -818,32 +851,52 @@ export default function HitlAgentActionsInboxPage() {
                           style={{
                             padding: '8px 10px',
                             borderRadius: '8px',
-                            border: '1px solid #CBD5E1',
+                            border: '1px solid var(--sx-border)',
                             fontSize: '13.5px',
-                            backgroundColor: '#FFFFFF',
+                            backgroundColor: 'var(--sx-surface)',
+                            color: 'var(--sx-ink)',
                           }}
                         />
                       </label>
 
-                      <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12.5px', fontWeight: 700 }}>
-                        Approval Note / Reject Reason
+                      <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12.5px', fontWeight: 700, color: 'var(--sx-ink)' }}>
+                        Approval Note (sent on Approve)
                         <input
                           type="text"
                           maxLength={500}
-                          value={draft.note || draft.rejectReason}
+                          value={draft.note}
                           onChange={(e) =>
-                            updateDraft(item.id, {
-                              note: e.target.value,
-                              rejectReason: e.target.value,
-                            })
+                            updateDraft(item.id, { note: e.target.value })
                           }
-                          placeholder="Optional note or rejection reason"
+                          placeholder="Optional note attached to approved action"
                           style={{
                             padding: '8px 10px',
                             borderRadius: '8px',
-                            border: '1px solid #CBD5E1',
+                            border: '1px solid var(--sx-border)',
                             fontSize: '13.5px',
-                            backgroundColor: '#FFFFFF',
+                            backgroundColor: 'var(--sx-surface)',
+                            color: 'var(--sx-ink)',
+                          }}
+                        />
+                      </label>
+
+                      <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12.5px', fontWeight: 700, color: 'var(--sx-ink)' }}>
+                        Reject Reason (sent on Reject)
+                        <input
+                          type="text"
+                          maxLength={500}
+                          value={draft.rejectReason}
+                          onChange={(e) =>
+                            updateDraft(item.id, { rejectReason: e.target.value })
+                          }
+                          placeholder="Optional reason for rejecting proposal"
+                          style={{
+                            padding: '8px 10px',
+                            borderRadius: '8px',
+                            border: '1px solid var(--sx-border)',
+                            fontSize: '13.5px',
+                            backgroundColor: 'var(--sx-surface)',
+                            color: 'var(--sx-ink)',
                           }}
                         />
                       </label>
@@ -858,7 +911,7 @@ export default function HitlAgentActionsInboxPage() {
                           padding: '9px 18px',
                           borderRadius: '9px',
                           border: 'none',
-                          backgroundColor: countdown.expired ? '#94A3B8' : '#047857',
+                          backgroundColor: countdown.expired ? 'var(--sx-ink-muted)' : 'var(--sx-success)',
                           color: '#FFFFFF',
                           fontSize: '13.5px',
                           fontWeight: 800,
@@ -879,9 +932,9 @@ export default function HitlAgentActionsInboxPage() {
                         style={{
                           padding: '9px 16px',
                           borderRadius: '9px',
-                          border: '1px solid #FCA5A5',
-                          backgroundColor: '#FEF2F2',
-                          color: '#B91C1C',
+                          border: '1px solid var(--sx-danger)',
+                          backgroundColor: 'var(--sx-danger-soft)',
+                          color: 'var(--sx-danger)',
                           fontSize: '13.5px',
                           fontWeight: 800,
                           cursor: isBusy ? 'not-allowed' : 'pointer',

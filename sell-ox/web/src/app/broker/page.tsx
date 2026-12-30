@@ -123,12 +123,12 @@ const CITY_PRESETS: readonly CityPreset[] = [
     bbox: '76.18,9.85,76.42,10.10',
   },
   {
-    key: 'bengaluru',
-    label: 'Bengaluru Urban',
-    district: 'Bengaluru Urban',
-    lat: 12.9716,
-    lng: 77.5946,
-    bbox: '77.45,12.82,77.78,13.12',
+    key: 'thrissur',
+    label: 'Thrissur',
+    district: 'Thrissur',
+    lat: 10.5276,
+    lng: 76.2144,
+    bbox: '76.12,10.44,76.30,10.60',
   },
   {
     key: 'trivandrum',
@@ -147,6 +147,22 @@ const CITY_PRESETS: readonly CityPreset[] = [
     bbox: '75.70,11.18,75.88,11.35',
   },
   {
+    key: 'coimbatore',
+    label: 'Coimbatore',
+    district: 'Coimbatore',
+    lat: 11.0168,
+    lng: 76.9558,
+    bbox: '76.86,10.92,77.08,11.10',
+  },
+  {
+    key: 'bengaluru',
+    label: 'Bengaluru Urban',
+    district: 'Bengaluru Urban',
+    lat: 12.9716,
+    lng: 77.5946,
+    bbox: '77.45,12.82,77.78,13.12',
+  },
+  {
     key: 'chennai',
     label: 'Chennai',
     district: 'Chennai',
@@ -161,6 +177,54 @@ const CITY_PRESETS: readonly CityPreset[] = [
     lat: 17.385,
     lng: 78.4867,
     bbox: '78.30,17.28,78.60,17.54',
+  },
+  {
+    key: 'mumbai',
+    label: 'Mumbai',
+    district: 'Mumbai',
+    lat: 19.076,
+    lng: 72.8777,
+    bbox: '72.76,18.89,72.99,19.27',
+  },
+  {
+    key: 'delhi',
+    label: 'Delhi NCR',
+    district: 'New Delhi',
+    lat: 28.6139,
+    lng: 77.209,
+    bbox: '76.95,28.40,77.45,28.88',
+  },
+  {
+    key: 'pune',
+    label: 'Pune',
+    district: 'Pune',
+    lat: 18.5204,
+    lng: 73.8567,
+    bbox: '73.72,18.42,73.99,18.65',
+  },
+  {
+    key: 'kolkata',
+    label: 'Kolkata',
+    district: 'Kolkata',
+    lat: 22.5726,
+    lng: 88.3639,
+    bbox: '88.24,22.45,88.50,22.68',
+  },
+  {
+    key: 'ahmedabad',
+    label: 'Ahmedabad',
+    district: 'Ahmedabad',
+    lat: 23.0225,
+    lng: 72.5714,
+    bbox: '72.45,22.92,72.70,23.14',
+  },
+  {
+    key: 'jaipur',
+    label: 'Jaipur',
+    district: 'Jaipur',
+    lat: 26.9124,
+    lng: 75.7873,
+    bbox: '75.68,26.80,75.90,27.02',
   },
 ];
 
@@ -295,11 +359,17 @@ function resolveLocalityCoords(locality: string): { lat: number; lng: number } {
   if (lower.includes('bengaluru') || lower.includes('bangalore') || lower.includes('indiranagar') || lower.includes('whitefield') || lower.includes('koramangala')) {
     return { lat: 12.9716, lng: 77.5946 };
   }
-  if (lower.includes('trivandrum') || lower.includes('thiruvananthapuram') || lower.includes('kazhakootam') || lower.includes('technopark')) {
+  if (lower.includes('thrissur') || lower.includes('swaraj round') || lower.includes('guruvayur')) {
+    return { lat: 10.5276, lng: 76.2144 };
+  }
+  if (lower.includes('trivandrum') || lower.includes('thiruvananthapuram') || lower.includes('kazhakootam') || lower.includes('kazhakkoottam') || lower.includes('technopark')) {
     return { lat: 8.5241, lng: 76.9366 };
   }
-  if (lower.includes('kozhikode') || lower.includes('calicut')) {
+  if (lower.includes('kozhikode') || lower.includes('calicut') || lower.includes('cyberpark')) {
     return { lat: 11.2588, lng: 75.7804 };
+  }
+  if (lower.includes('coimbatore') || lower.includes('rs puram') || lower.includes('peelamedu')) {
+    return { lat: 11.0168, lng: 76.9558 };
   }
   if (lower.includes('chennai') || lower.includes('adyar') || lower.includes('omr') || lower.includes('velachery')) {
     return { lat: 13.0827, lng: 80.2707 };
@@ -307,11 +377,23 @@ function resolveLocalityCoords(locality: string): { lat: number; lng: number } {
   if (lower.includes('hyderabad') || lower.includes('gachibowli') || lower.includes('hitech') || lower.includes('banjara')) {
     return { lat: 17.385, lng: 78.4867 };
   }
-  if (lower.includes('mumbai') || lower.includes('bandra') || lower.includes('andheri')) {
+  if (lower.includes('mumbai') || lower.includes('bandra') || lower.includes('andheri') || lower.includes('powai') || lower.includes('thane') || lower.includes('navi mumbai')) {
     return { lat: 19.076, lng: 72.8777 };
   }
-  if (lower.includes('delhi') || lower.includes('gurgaon') || lower.includes('noida')) {
+  if (lower.includes('delhi') || lower.includes('gurgaon') || lower.includes('gurugram') || lower.includes('noida') || lower.includes('dwarka')) {
     return { lat: 28.6139, lng: 77.209 };
+  }
+  if (lower.includes('pune') || lower.includes('hinjewadi') || lower.includes('kothrud') || lower.includes('baner') || lower.includes('wakad')) {
+    return { lat: 18.5204, lng: 73.8567 };
+  }
+  if (lower.includes('kolkata') || lower.includes('salt lake') || lower.includes('new town') || lower.includes('howrah')) {
+    return { lat: 22.5726, lng: 88.3639 };
+  }
+  if (lower.includes('ahmedabad') || lower.includes('sg highway') || lower.includes('satellite') || lower.includes('navrangpura')) {
+    return { lat: 23.0225, lng: 72.5714 };
+  }
+  if (lower.includes('jaipur') || lower.includes('malviya nagar') || lower.includes('vaishali nagar') || lower.includes('mansarovar')) {
+    return { lat: 26.9124, lng: 75.7873 };
   }
   // Default to Kochi (Ernakulam)
   return { lat: 9.9312, lng: 76.2673 };

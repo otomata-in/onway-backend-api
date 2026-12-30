@@ -45,6 +45,7 @@ interface GpsAnchor {
 }
 
 const CITY_CONTEXTS: readonly CityContextOption[] = [
+  { key: 'all', label: 'All India', lat: 20.5937, lng: 78.9629 },
   { key: 'tvm', label: 'Thiruvananthapuram (Kazhakkoottam)', lat: 8.5581, lng: 76.8816 },
   { key: 'kochi', label: 'Kochi / Ernakulam (Kakkanad)', lat: 10.0099, lng: 76.3616 },
   { key: 'kozhikode', label: 'Kozhikode (Cyberpark)', lat: 11.2588, lng: 75.7865 },
@@ -55,7 +56,10 @@ const CITY_CONTEXTS: readonly CityContextOption[] = [
   { key: 'hyderabad', label: 'Hyderabad (HITEC City)', lat: 17.385, lng: 78.4867 },
   { key: 'mumbai', label: 'Mumbai (Bandra)', lat: 19.076, lng: 72.8777 },
   { key: 'delhi', label: 'Delhi NCR', lat: 28.6139, lng: 77.209 },
+  { key: 'pune', label: 'Pune (Hinjewadi / Kothrud)', lat: 18.5204, lng: 73.8567 },
   { key: 'kolkata', label: 'Kolkata (Salt Lake)', lat: 22.5726, lng: 88.3639 },
+  { key: 'ahmedabad', label: 'Ahmedabad (SG Highway)', lat: 23.0225, lng: 72.5714 },
+  { key: 'jaipur', label: 'Jaipur (Malviya Nagar)', lat: 26.9124, lng: 75.7873 },
 ];
 
 const MODE_KEYS: readonly ModeKey[] = [
@@ -83,21 +87,26 @@ const PROMPT_CHIPS: readonly {
     cityKey: 'kochi',
   },
   {
-    label: 'Compare best-value cars in Kochi',
+    label: 'Compare best-value cars in Bengaluru',
     modeKey: 'motors',
-    cityKey: 'kochi',
+    cityKey: 'bengaluru',
   },
   {
-    label: 'Check fair price for iPhone 15',
+    label: 'Check fair price for iPhone 15 in Mumbai',
     modeKey: 'gadgets',
-    cityKey: 'kochi',
+    cityKey: 'mumbai',
+  },
+  {
+    label: '2BHK flat under 80L in Pune',
+    modeKey: 'real_estate',
+    cityKey: 'pune',
   },
 ];
 
 const MODE_LISTING_PROMPT_CHIPS: Readonly<Partial<Record<ModeKey, readonly string[]>>> = {
   real_estate: [
     'Is this price fair per cent / sq ft for the area?',
-    'What RERA, patta & encumbrance documents should I verify?',
+    'What title deed, RERA & encumbrance documents should I verify?',
     'Draft a polite counter-offer message',
     'Compare nearby plots & homes in this locality',
   ],
@@ -2829,7 +2838,7 @@ function InAppAssistantContent() {
                   >
                     {activeSession.scopeKind === 'listing'
                       ? `Ask about ${activeSession.scopedListingTitle ?? 'this listing'}`
-                      : 'Ask anything about Kerala & South India listings'}
+                      : 'Ask anything about listings across India'}
                   </div>
                   <p style={{ margin: 0, fontSize: '13.5px' }}>
                     {activeSession.scopeKind === 'listing'

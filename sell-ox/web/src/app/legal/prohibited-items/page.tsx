@@ -283,7 +283,7 @@ export default async function ProhibitedItemsPage({
         <p style={{ margin: 0, fontSize: '14.5px', color: '#FECACA' }}>
           {isMl
             ? 'Sell-Ox (app.sellox.android / onwaymarket.in) സുരക്ഷിതമായി നിലനിർത്തുന്നതിന് താഴെ പറയുന്ന ഉൽപ്പന്നങ്ങളും സേവനങ്ങളും ലിസ്റ്റ് ചെയ്യുന്നതോ ചാറ്റ് വഴി ആവശ്യപ്പെടുന്നതോ കർശനമായി നിരോധിച്ചിരിക്കുന്നു.'
-            : 'To keep neighbours across Kerala and South India safe, listing, soliciting, or trading any item or scheme below on Sell-Ox (app.sellox.android / onwaymarket.in) is strictly prohibited.'}
+            : 'To keep neighbours across India safe, listing, soliciting, or trading any item or scheme below on Sell-Ox (app.sellox.android / onwaymarket.in) is strictly prohibited.'}
         </p>
       </header>
 

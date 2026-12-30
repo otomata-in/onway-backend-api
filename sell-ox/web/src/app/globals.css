@@ -116,6 +116,64 @@
   --sx-shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.55);
 }
 
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    /* Core Neutral Surfaces & Ink — System Dark Fallback */
+    --sx-canvas: #0B1120;
+    --sx-surface: #111827;
+    --sx-surface-elevated: #1E293B;
+    --sx-surface-subtle: #0F172A;
+    --sx-border: rgba(255, 255, 255, 0.12);
+    --sx-border-subtle: rgba(255, 255, 255, 0.08);
+    --sx-border-elevation: rgba(255, 255, 255, 0.12);
+    --sx-ink: #F8FAFC;
+    --sx-ink-secondary: #CBD5E1;
+    --sx-ink-muted: #94A3B8;
+
+    /* Brand & Semantic */
+    --sx-brand: #818CF8;
+    --sx-brand-hover: #A5B4FC;
+    --sx-brand-soft: rgba(129, 140, 248, 0.18);
+    --sx-brand-border: rgba(165, 180, 252, 0.35);
+    --sx-danger: #F87171;
+    --sx-danger-soft: rgba(239, 68, 68, 0.16);
+    --sx-success: #34D399;
+    --sx-warning: #FBBF24;
+
+    /* Mode-Reactive Tokens (Default: All Modes Dark) */
+    --sx-mode-primary: #818CF8;
+    --sx-mode-cta: #4F46E5;
+    --sx-mode-soft: #1E1B4B;
+    --sx-mode-badge: #C7D2FE;
+
+    /* 5-Tier Fair-Price Tokens (Dark) */
+    --sx-fp-great-deal: #34D399;
+    --sx-fp-great-deal-soft: rgba(16, 185, 129, 0.16);
+    --sx-fp-fair-price: #60A5FA;
+    --sx-fp-fair-price-soft: rgba(59, 130, 246, 0.16);
+    --sx-fp-slightly-high: #FBBF24;
+    --sx-fp-slightly-high-soft: rgba(245, 158, 11, 0.16);
+    --sx-fp-overpriced: #F87171;
+    --sx-fp-overpriced-soft: rgba(239, 68, 68, 0.16);
+    --sx-fp-unknown: #94A3B8;
+    --sx-fp-unknown-soft: rgba(148, 163, 184, 0.14);
+
+    /* Trust & Gold Tokens (Dark) */
+    --sx-trust: #2DD4BF;
+    --sx-trust-soft: rgba(20, 184, 166, 0.16);
+    --sx-trust-border: rgba(45, 212, 191, 0.3);
+    --sx-gold: #FBBF24;
+    --sx-gold-soft: rgba(245, 158, 11, 0.16);
+    --sx-gold-border: rgba(251, 191, 36, 0.32);
+
+    --sx-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --sx-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+    --sx-shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.55);
+  }
+}
+
 *,
 *::before,
 *::after {
