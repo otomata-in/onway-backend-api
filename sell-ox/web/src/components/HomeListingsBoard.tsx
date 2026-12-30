@@ -112,25 +112,6 @@ export function HomeListingsBoard({
     }
   };
 
-  const containerStyle: React.CSSProperties =
-    viewMode === 'list'
-      ? {
-          display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1fr)',
-          gap: '12px',
-        }
-      : viewMode === 'compact'
-        ? {
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 215px), 1fr))',
-            gap: '12px',
-          }
-        : {
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))',
-            gap: '16px',
-          };
-
   const cardVariant = viewMode === 'list' ? 'list' : 'grid';
 
   return (
@@ -214,7 +195,6 @@ export function HomeListingsBoard({
       <div
         className="sx-home-grid"
         data-view-mode={viewMode}
-        style={containerStyle}
       >
         {listings.map((item) => (
           <ListingCard

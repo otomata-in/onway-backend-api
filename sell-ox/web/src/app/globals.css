@@ -291,8 +291,80 @@ body {
 .sx-home-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-  gap: 18px;
+  gap: 16px;
   align-items: stretch;
+}
+
+.sx-home-grid[data-view-mode="grid"] {
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 16px;
+}
+
+.sx-home-grid[data-view-mode="compact"] {
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+  gap: 10px;
+}
+
+.sx-home-grid[data-view-mode="list"] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+/* Mobile (<640px): distinct 2-col Grid vs 3-col Compact vs 1-col List */
+@media (max-width: 639px) {
+  .sx-home-grid[data-view-mode="grid"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .sx-home-grid[data-view-mode="grid"] article {
+    border-radius: 12px !important;
+  }
+
+  .sx-home-grid[data-view-mode="grid"] article > div:last-child {
+    padding: 8px 9px 10px !important;
+  }
+
+  .sx-home-grid[data-view-mode="compact"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .sx-home-grid[data-view-mode="compact"] article {
+    border-radius: 10px !important;
+  }
+
+  .sx-home-grid[data-view-mode="compact"] article > div:last-child {
+    padding: 6px !important;
+  }
+
+  .sx-home-grid[data-view-mode="compact"] [aria-label="Key Listing Specifications"],
+  .sx-home-grid[data-view-mode="compact"] article > div:last-child > div:last-child {
+    display: none !important;
+  }
+
+  .sx-home-grid[data-view-mode="compact"] h3 a {
+    font-size: 12px !important;
+    line-height: 1.25 !important;
+  }
+}
+
+/* Explore Viewport Listings Pane: guaranteed 2-col Grid on mobile & desktop */
+.sx-explore-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sx-explore-cards[data-view-mode="grid"] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sx-explore-cards[data-view-mode="grid"] article {
+  min-width: 0;
+  padding: 8px !important;
 }
 
 .sx-detail-grid {

@@ -4579,20 +4579,8 @@ export default function ExploreMapPage() {
 
           {listItems.length > 0 ? (
             <div
+              className="sx-explore-cards"
               data-view-mode={listViewMode}
-              style={
-                listViewMode === 'grid'
-                  ? {
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fill, minmax(165px, 1fr))',
-                      gap: '10px',
-                    }
-                  : {
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '10px',
-                    }
-              }
             >
             {listItems.map((card) => {
               const cTheme = MODE_THEMES[card.modeKey] ?? MODE_THEMES.all;
