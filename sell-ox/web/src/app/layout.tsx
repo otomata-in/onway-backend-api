@@ -92,9 +92,10 @@ export default function RootLayout({
                   gap: '9px',
                 }}
               >
-                <img src="/sellox-mark.png" alt="" width={36} height={36} />
+                <img src="/sellox-mark.png" alt="" width={34} height={34} />
                 <span>
                   <strong
+                    className="sx-brand-title"
                     style={{
                       fontSize: '18px',
                       letterSpacing: '-0.025em',

@@ -1262,41 +1262,23 @@ export function WebTopNav() {
           {renderLanguagePill('mobile')}
 
           <Link
-            href="/explore"
-            aria-label="Search marketplace"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: '36px',
-              height: '36px',
-              borderRadius: '10px',
-              border: '1px solid var(--sx-border)',
-              backgroundColor: 'var(--sx-surface-elevated)',
-              color: 'var(--sx-ink)',
-              textDecoration: 'none',
-            }}
-          >
-            <SxIcon name="search" size={18} />
-          </Link>
-
-          <Link
             href="/assistant"
             aria-label="AI Assistant"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              width: '36px',
-              height: '36px',
-              borderRadius: '10px',
+              width: '32px',
+              height: '32px',
+              borderRadius: '9px',
               border: '1px solid var(--sx-border)',
               backgroundColor: 'var(--sx-surface-elevated)',
               color: 'var(--sx-mode-primary)',
               textDecoration: 'none',
+              flexShrink: 0,
             }}
           >
-            <SxIcon name="auto_awesome" size={18} />
+            <SxIcon name="auto_awesome" size={16} />
           </Link>
 
           {session && (
