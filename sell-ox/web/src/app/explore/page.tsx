@@ -614,6 +614,27 @@ export default function ExploreMapPage() {
   // Mobile Ergonomics State (<= 900px)
   const [mobileView, setMobileView] = useState<'map' | 'list'>('map');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState<boolean>(false);
+  const [listViewMode, setListViewMode] = useState<'list' | 'grid'>('list');
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem('sellox_explore_list_view_v1');
+      if (saved === 'list' || saved === 'grid') {
+        setListViewMode(saved);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const handleSetListViewMode = (mode: 'list' | 'grid') => {
+    setListViewMode(mode);
+    try {
+      window.localStorage.setItem('sellox_explore_list_view_v1', mode);
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   // Opt-In Distance Filter State (default: 'viewport' = Off / Free map browsing)
   const [distanceScope, setDistanceScope] = useState<DistanceScope>('viewport');
@@ -4250,13 +4271,68 @@ export default function ExploreMapPage() {
             >
               Viewport Listings ({resultsCount})
             </h2>
-            <span style={{ fontSize: '11.5px', color: 'var(--sx-ink-muted)' }}>
-              Click card to focus pin
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ fontSize: '11.5px', color: 'var(--sx-ink-muted)' }}>
+                Click card to focus pin
+              </span>
+              <div
+                role="group"
+                aria-label="Change viewport listing view"
+                data-testid="explore-listing-view-switcher"
+                style={{
+                  display: 'inline-flex',
+                  padding: '2px',
+                  borderRadius: '8px',
+                  backgroundColor: 'var(--sx-surface-elevated)',
+                  border: '1px solid var(--sx-border-subtle)',
+                  gap: '2px',
+                }}
+              >
+                {(['list', 'grid'] as const).map((mode) => {
+                  const active = listViewMode === mode;
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => handleSetListViewMode(mode)}
+                      style={{
+                        padding: '3px 8px',
+                        borderRadius: '6px',
+                        border: 'none',
+                        cursor: 'pointer',
+                        fontSize: '11px',
+                        fontWeight: active ? 700 : 600,
+                        backgroundColor: active ? 'var(--sx-surface)' : 'transparent',
+                        color: active ? 'var(--sx-brand)' : 'var(--sx-ink-muted)',
+                      }}
+                    >
+                      {mode === 'list' ? 'List' : 'Grid'}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           {listItems.length > 0 ? (
-            listItems.map((card) => {
+            <div
+              data-view-mode={listViewMode}
+              style={
+                listViewMode === 'grid'
+                  ? {
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fill, minmax(165px, 1fr))',
+                      gap: '10px',
+                    }
+                  : {
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '10px',
+                    }
+              }
+            >
+            {listItems.map((card) => {
               const cTheme = MODE_THEMES[card.modeKey] ?? MODE_THEMES.all;
               const inCmp = compareIds.includes(card.id);
               const isSel = selectedPinId === card.id;
@@ -4289,6 +4365,7 @@ export default function ExploreMapPage() {
                       : 'var(--sx-surface-subtle)',
                     cursor: 'pointer',
                     display: 'flex',
+                    flexDirection: listViewMode === 'grid' ? 'column' : 'row',
                     gap: '10px',
                   }}
                 >
@@ -4296,8 +4373,8 @@ export default function ExploreMapPage() {
                   <div
                     style={{
                       position: 'relative',
-                      width: '86px',
-                      height: '86px',
+                      width: listViewMode === 'grid' ? '100%' : '86px',
+                      height: listViewMode === 'grid' ? '112px' : '86px',
                       borderRadius: '10px',
                       overflow: 'hidden',
                       flexShrink: 0,
@@ -4567,7 +4644,8 @@ export default function ExploreMapPage() {
                   </div>
                 </article>
               );
-            })
+            })}
+            </div>
           ) : visiblePins.length > 0 ? (
             visiblePins.map((pin) => {
               const pTheme = MODE_THEMES[pin.modeKey] ?? MODE_THEMES.all;

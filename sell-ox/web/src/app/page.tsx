@@ -8,9 +8,9 @@ import type {
 } from '@sellox/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { HomeListingsBoard } from '../components/HomeListingsBoard';
 import { HomeSearchBar } from '../components/HomeSearchBar';
 import { LanguageSelectDropdown } from '../components/LanguageSelectDropdown';
-import { ListingCard } from '../components/ListingCard';
 import { MODE_THEMES } from '../lib/consumerApi';
 import {
   buildLocaleSwitcherModel,
@@ -841,26 +841,12 @@ export function MarketplaceHomeView({
             </p>
           </div>
         ) : (
-          <div
-            className="sx-home-grid"
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))',
-              gap: '16px',
-            }}
-          >
-            {listings.map((item) => (
-              <ListingCard
-                key={item.id}
-                listing={item}
-                variant="grid"
-                locale={locale}
-                showModeBadge={activeMode === 'all'}
-                modeLabel={getLocalizedModeLabel(item.modeKey, locale)}
-                inspectedLabel={catalog['chrome.inspectedBadge']}
-              />
-            ))}
-          </div>
+          <HomeListingsBoard
+            listings={listings}
+            locale={locale}
+            activeMode={activeMode}
+            inspectedLabel={catalog['chrome.inspectedBadge']}
+          />
         )}
       </section>
 
