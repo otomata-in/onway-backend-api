@@ -20,7 +20,14 @@ import {
 } from '../public-api/routes.js';
 import { PublicApiService } from '../public-api/service.js';
 import {
+  detectInputFormat,
+  normalizeDisorderedCatalogWithAi,
+} from './aiCatalogNormalizer.js';
+import {
+  PARTNER_SYNC_USER_AGENT,
   assertAllowedFirstPartyCatalogUrl,
+  normalizeGoogleSheetCsvUrl,
+  parseVehicleCsv,
   parseWhatsappCarBroadcast,
 } from './catalogIngestion.js';
 import {
@@ -67,7 +74,7 @@ const ListDealerLeadsQuerySchema = z.object({
   district: z.string().trim().min(1).max(80).optional(),
   stage: DealerLeadStageSchema.optional(),
   q: z.string().trim().min(1).max(120).optional(),
-  limit: z.coerce.number().int().min(1).max(200).default(100),
+  limit: z.coerce.number().int().min(1).max(2000).default(100),
 });
 
 const UuidIdParamSchema = z.object({
@@ -83,6 +90,9 @@ const PatchDealerLeadBodySchema = z.object({
 
 const WhatsappParseBodySchema = z.object({
   text: z.string().min(1).max(50_000),
+  useAi: z.boolean().default(true),
+  formatHint: z.enum(['WHATSAPP', 'CSV', 'AUTO']).default('AUTO'),
+  defaultLocality: z.string().trim().min(1).max(100).optional(),
 });
 
 const CreateCatalogSourceBodySchema = z.object({
@@ -120,6 +130,7 @@ const SyncCatalogSourceBodySchema = z
     items: z.array(ApiPushVehicleItemSchema).max(500).optional(),
     publishImmediately: z.boolean().default(false),
     district: z.string().trim().min(2).max(80).default('Thrissur'),
+    useAi: z.boolean().optional(),
   })
   .default({});
 
@@ -478,7 +489,6 @@ const partnersRoutes: FastifyPluginAsync<PartnersRoutesOptions> = async (
 
       const where: Prisma.DealerLeadWhereInput = {
         ...(district ? { district: { equals: district, mode: 'insensitive' } } : {}),
-        ...(stage ? { stage } : {}),
         ...(q
           ? {
               OR: [
@@ -491,11 +501,15 @@ const partnersRoutes: FastifyPluginAsync<PartnersRoutesOptions> = async (
           : {}),
       };
 
-      const items = await app.prisma.dealerLead.findMany({
-        where,
-        orderBy: { updatedAt: 'desc' },
-        take: limit,
-      });
+      // Counts cover every matching lead, not just the returned page or the selected stage.
+      const [items, stageCounts] = await Promise.all([
+        app.prisma.dealerLead.findMany({
+          where: { ...where, ...(stage ? { stage } : {}) },
+          orderBy: { updatedAt: 'desc' },
+          take: limit,
+        }),
+        app.prisma.dealerLead.groupBy({ by: ['stage'], where, _count: { _all: true } }),
+      ]);
 
       const summary = {
         DISCOVERED: 0,
@@ -503,12 +517,11 @@ const partnersRoutes: FastifyPluginAsync<PartnersRoutesOptions> = async (
         CONSENTED: 0,
         LIVE_SYNCING: 0,
         REJECTED: 0,
-        total: items.length,
+        total: 0,
       };
-      for (const lead of items) {
-        if (lead.stage in summary) {
-          summary[lead.stage as keyof typeof summary] += 1;
-        }
+      for (const row of stageCounts) {
+        summary[row.stage] = row._count._all;
+        summary.total += row._count._all;
       }
 
       return {
@@ -565,14 +578,45 @@ const partnersRoutes: FastifyPluginAsync<PartnersRoutesOptions> = async (
     preHandler: [app.authenticate],
     schema: {
       tags: ['Partner Catalog Sync'],
-      summary: 'Parse a dealer WhatsApp car stock broadcast into structured vehicle records',
+      summary: 'Parse a dealer WhatsApp car stock broadcast or custom CSV into structured vehicle records',
       body: WhatsappParseBodySchema,
     },
     handler: async (req, reply) => {
       reply.header('Cache-Control', 'no-store');
-      const items = parseWhatsappCarBroadcast(req.body.text);
+      const { text, useAi, formatHint, defaultLocality } = req.body;
+
+      if (useAi !== false) {
+        const result = await normalizeDisorderedCatalogWithAi({
+          rawText: text,
+          formatHint,
+          defaultLocality,
+          geminiApiKey: app.config.GEMINI_API_KEY,
+          geminiModel: app.config.GEMINI_TEXT_MODEL,
+          fetchImpl,
+        });
+        return {
+          data: {
+            items: result.items,
+            engine: result.engine,
+            warnings: result.warnings,
+          },
+          meta: { requestId: req.requestId },
+        };
+      }
+
+      const detected = detectInputFormat(text, formatHint);
+      const rawItems =
+        detected === 'CSV' ? parseVehicleCsv(text) : parseWhatsappCarBroadcast(text);
+      const items = defaultLocality
+        ? rawItems.map((item) => (item.locality ? item : { ...item, locality: defaultLocality }))
+        : rawItems;
+
       return {
-        data: { items },
+        data: {
+          items,
+          engine: 'deterministic_fallback' as const,
+          warnings: [] as string[],
+        },
         meta: { requestId: req.requestId },
       };
     },
@@ -692,6 +736,118 @@ const partnersRoutes: FastifyPluginAsync<PartnersRoutesOptions> = async (
       const isAdmin = req.authUser.role === 'ADMIN' || req.authUser.role === 'MODERATOR';
       if (source.dealerUserId !== req.authUser.userId && !isAdmin) {
         throw new ApiHttpError('FORBIDDEN', 'You do not own this catalog source');
+      }
+
+      if (
+        req.body.useAi === true &&
+        (source.sourceType === 'GOOGLE_SHEET' ||
+          source.sourceType === 'CSV' ||
+          source.sourceType === 'WHATSAPP_BATCH')
+      ) {
+        let rawText = '';
+        let fetchedFromUrl = false;
+        let formatHint: 'CSV' | 'WHATSAPP' = 'CSV';
+
+        if (source.sourceType === 'WHATSAPP_BATCH') {
+          if (!req.body.whatsappText || !req.body.whatsappText.trim()) {
+            throw new ApiHttpError(
+              'VALIDATION_ERROR',
+              'whatsappText is required for WHATSAPP_BATCH sync',
+              { statusCode: 400 },
+            );
+          }
+          rawText = req.body.whatsappText;
+          formatHint = 'WHATSAPP';
+        } else if (source.sourceType === 'GOOGLE_SHEET') {
+          if (typeof req.body.csvText === 'string' && req.body.csvText.trim().length > 0) {
+            rawText = req.body.csvText;
+          } else {
+            if (!source.sourceUrl) {
+              throw new ApiHttpError('VALIDATION_ERROR', 'GOOGLE_SHEET source requires sourceUrl', {
+                statusCode: 400,
+              });
+            }
+            assertAllowedFirstPartyCatalogUrl(source.sourceUrl, 'GOOGLE_SHEET');
+            const csvUrl = normalizeGoogleSheetCsvUrl(source.sourceUrl);
+            const resp = await catalogFetch(csvUrl, {
+              method: 'GET',
+              headers: { 'User-Agent': PARTNER_SYNC_USER_AGENT, Accept: 'text/csv,text/plain' },
+            });
+            if (!resp.ok) {
+              throw new ApiHttpError(
+                'UPSTREAM_UNAVAILABLE',
+                `Failed to fetch Google Sheet CSV (HTTP ${resp.status})`,
+              );
+            }
+            fetchedFromUrl = true;
+            rawText = await resp.text();
+          }
+        } else if (source.sourceType === 'CSV') {
+          if (typeof req.body.csvText === 'string' && req.body.csvText.trim().length > 0) {
+            rawText = req.body.csvText;
+          } else if (source.sourceUrl) {
+            assertAllowedFirstPartyCatalogUrl(source.sourceUrl, 'CSV');
+            const resp = await catalogFetch(source.sourceUrl, {
+              method: 'GET',
+              headers: { 'User-Agent': PARTNER_SYNC_USER_AGENT, Accept: 'text/csv,text/plain' },
+            });
+            if (!resp.ok) {
+              throw new ApiHttpError(
+                'UPSTREAM_UNAVAILABLE',
+                `Failed to fetch CSV feed (HTTP ${resp.status})`,
+              );
+            }
+            fetchedFromUrl = true;
+            rawText = await resp.text();
+          } else {
+            throw new ApiHttpError(
+              'VALIDATION_ERROR',
+              'csvText or sourceUrl is required for CSV sync',
+              { statusCode: 400 },
+            );
+          }
+        }
+
+        const normalized = await normalizeDisorderedCatalogWithAi({
+          rawText,
+          formatHint,
+          defaultLocality: req.body.district,
+          geminiApiKey: app.config.GEMINI_API_KEY,
+          geminiModel: app.config.GEMINI_TEXT_MODEL,
+          fetchImpl,
+        });
+
+        if (fetchedFromUrl && normalized.items.length === 0) {
+          throw new ApiHttpError(
+            'VALIDATION_ERROR',
+            'No vehicles were found at the catalog link, so nothing was changed. Check that the link is public and has a header row.',
+            { statusCode: 400 },
+          );
+        }
+
+        const summary = await executeCatalogSync({
+          prisma: app.prisma,
+          fetchImpl: catalogFetch,
+          now: nowFn,
+          source: { ...source, sourceType: 'API_PUSH' },
+          input: {
+            publishImmediately: req.body.publishImmediately,
+            district: req.body.district,
+            items: normalized.items,
+          },
+          actorUserId: req.authUser.userId,
+        });
+
+        return {
+          data: {
+            sourceId: source.id,
+            status: 'SUCCESS',
+            ...summary,
+            engine: normalized.engine,
+            warnings: normalized.warnings,
+          },
+          meta: { requestId: req.requestId },
+        };
       }
 
       const summary = await executeCatalogSync({

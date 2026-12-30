@@ -970,6 +970,8 @@ export interface ParsedWhatsappCarStockItem {
 
 export interface ParseWhatsappCarStockResponse {
   readonly items: readonly ParsedWhatsappCarStockItem[];
+  readonly engine?: 'ai_gemini' | 'deterministic_fallback';
+  readonly warnings?: readonly string[];
 }
 
 export async function discoverPartnerDealers(body: {
@@ -1061,6 +1063,7 @@ export async function syncPartnerCatalogSource(
     readonly whatsappText?: string;
     readonly items?: Record<string, unknown>[];
     readonly publishImmediately?: boolean;
+    readonly useAi?: boolean;
   },
 ): Promise<SyncPartnerCatalogSourceResponse> {
   return apiFetch<SyncPartnerCatalogSourceResponse>(
@@ -1075,10 +1078,21 @@ export async function syncPartnerCatalogSource(
 
 export async function parseWhatsappCarStock(
   text: string,
+  options?: {
+    readonly useAi?: boolean;
+    readonly formatHint?: 'WHATSAPP' | 'CSV' | 'AUTO';
+    readonly defaultLocality?: string;
+  },
 ): Promise<ParseWhatsappCarStockResponse> {
   return apiFetch<ParseWhatsappCarStockResponse>('/v1/partners/whatsapp-parse', {
     method: 'POST',
-    body: { text },
+    timeoutMs: 30000,
+    body: {
+      text,
+      ...(options?.useAi !== undefined ? { useAi: options.useAi } : {}),
+      ...(options?.formatHint ? { formatHint: options.formatHint } : {}),
+      ...(options?.defaultLocality ? { defaultLocality: options.defaultLocality } : {}),
+    },
   });
 }
 

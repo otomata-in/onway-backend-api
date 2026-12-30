@@ -316,12 +316,20 @@ export default function PartnersPortalPage() {
   const [googleSheetUrl, setGoogleSheetUrl] = useState<string>('');
   const [csvText, setCsvText] = useState<string>('');
   const [csvFileName, setCsvFileName] = useState<string | null>(null);
+  const [channelAUseAi, setChannelAUseAi] = useState<boolean>(true);
 
-  // Channel B: WhatsApp Broadcast Parser
+  // Channel B: WhatsApp / Disordered Stock Paste (AI Smart Organizer)
   const [whatsappText, setWhatsappText] = useState<string>('');
+  const [whatsappUseAi, setWhatsappUseAi] = useState<boolean>(true);
   const [parsingWhatsapp, setParsingWhatsapp] = useState<boolean>(false);
   const [parsedWhatsappItems, setParsedWhatsappItems] = useState<
     readonly ParsedWhatsappCarStockItem[]
+  >([]);
+  const [parsedWhatsappEngine, setParsedWhatsappEngine] = useState<
+    'ai_gemini' | 'deterministic_fallback' | null
+  >(null);
+  const [parsedWhatsappWarnings, setParsedWhatsappWarnings] = useState<
+    readonly string[]
   >([]);
 
   // Channel C: Dealer's Own First-Party Website Feed
@@ -499,6 +507,7 @@ export default function PartnersPortalPage() {
     readonly sourceUrl?: string;
     readonly csvText?: string;
     readonly whatsappText?: string;
+    readonly useAi?: boolean;
   }) => {
     if (!consentAccepted) {
       setSyncError('Explicit dealer consent must be accepted before registering or syncing a catalog source.');
@@ -530,6 +539,7 @@ export default function PartnersPortalPage() {
       const syncRes = await syncPartnerCatalogSource(created.id, {
         ...(params.csvText ? { csvText: params.csvText } : {}),
         ...(params.whatsappText ? { whatsappText: params.whatsappText } : {}),
+        ...(params.useAi !== undefined ? { useAi: params.useAi } : {}),
         publishImmediately,
       });
       setLastSyncResponse(syncRes);
@@ -554,6 +564,7 @@ export default function PartnersPortalPage() {
         sourceType: 'GOOGLE_SHEET',
         fallbackName: `${selectedDistrict} Showroom Google Sheet`,
         sourceUrl: googleSheetUrl.trim(),
+        useAi: channelAUseAi,
       });
       return;
     }
@@ -568,21 +579,32 @@ export default function PartnersPortalPage() {
         ? csvFileName.replace(/\.csv$/i, '')
         : `${selectedDistrict} Showroom CSV Catalog`,
       csvText,
+      useAi: channelAUseAi,
     });
   };
 
   const handleParseWhatsappPreview = async () => {
     if (!whatsappText.trim()) {
-      setSyncError('Paste a dealer WhatsApp stock broadcast first.');
+      setSyncError('Paste WhatsApp stock messages, notes, or Excel rows first.');
       return;
     }
     setParsingWhatsapp(true);
     setSyncError(null);
     setSyncNotice(null);
     try {
-      const res = await parseWhatsappCarStock(whatsappText);
+      const res = await parseWhatsappCarStock(whatsappText, {
+        useAi: whatsappUseAi,
+        formatHint: 'AUTO',
+        defaultLocality: selectedDistrict,
+      });
       setParsedWhatsappItems(res.items ?? []);
-      setSyncNotice(`Parsed ${res.items?.length ?? 0} vehicle(s) from WhatsApp stock broadcast.`);
+      setParsedWhatsappEngine(res.engine ?? 'deterministic_fallback');
+      setParsedWhatsappWarnings(res.warnings ?? []);
+      setSyncNotice(
+        `Organized ${res.items?.length ?? 0} vehicle(s) using ${
+          res.engine === 'ai_gemini' ? 'Gemini AI' : 'Fast Deterministic Parser'
+        }.`,
+      );
     } catch (err) {
       setSyncError(formatErrorMessage(err));
     } finally {
@@ -592,13 +614,14 @@ export default function PartnersPortalPage() {
 
   const handleSyncWhatsappToSellOx = async () => {
     if (!whatsappText.trim()) {
-      setSyncError('Paste a dealer WhatsApp stock broadcast before syncing.');
+      setSyncError('Paste WhatsApp stock messages, notes, or Excel rows before syncing.');
       return;
     }
     await registerAndSyncSource({
       sourceType: 'WHATSAPP_BATCH',
       fallbackName: `${selectedDistrict} WhatsApp Stock Batch`,
       whatsappText,
+      useAi: whatsappUseAi,
     });
   };
 
@@ -1626,8 +1649,8 @@ export default function PartnersPortalPage() {
                 {
                   key: 'whatsapp',
                   code: 'Channel B',
-                  title: 'WhatsApp Stock Broadcast Parser',
-                  desc: 'Parse Kerala dealer car forwards',
+                  title: 'WhatsApp / Disordered Stock Paste',
+                  desc: 'AI Smart Organizer for messy notes & Excel rows',
                 },
                 {
                   key: 'website',
@@ -1843,7 +1866,37 @@ export default function PartnersPortalPage() {
                 </div>
               )}
 
-              <div style={{ marginTop: '14px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div style={{ marginTop: '14px' }}>
+                <label
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    padding: '8px 12px',
+                    borderRadius: '9px',
+                    border: channelAUseAi
+                      ? '1px solid var(--sx-brand-border)'
+                      : '1px solid var(--sx-border)',
+                    backgroundColor: channelAUseAi
+                      ? 'var(--sx-brand-soft)'
+                      : 'var(--sx-surface-subtle)',
+                    color: channelAUseAi ? 'var(--sx-brand)' : 'var(--sx-ink-secondary)',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={channelAUseAi}
+                    onChange={(e) => setChannelAUseAi(e.target.checked)}
+                    style={{ width: '15px', height: '15px' }}
+                  />
+                  <span>✨ Organize custom/disordered columns with AI</span>
+                </label>
+              </div>
+
+              <div style={{ marginTop: '14px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   disabled={syncBusy || !consentAccepted || !session}
@@ -1879,11 +1932,12 @@ export default function PartnersPortalPage() {
               >
                 <div>
                   <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}>
-                    Channel B — WhatsApp Stock Broadcast Parser
+                    Channel B — WhatsApp / Any Disordered Stock Paste (AI Smart Organizer)
                   </h3>
                   <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--sx-ink-secondary)' }}>
-                    Paste Kerala dealer WhatsApp car forwards to preview structured vehicle
-                    attributes before syncing to Sell-Ox.
+                    Paste messy WhatsApp forwards, English/Malayalam/Manglish notes, or copy-pasted
+                    Excel rows — AI automatically extracts and normalizes vehicle attributes before
+                    syncing to Sell-Ox.
                   </p>
                 </div>
                 <button
@@ -1899,7 +1953,7 @@ export default function PartnersPortalPage() {
                 rows={7}
                 value={whatsappText}
                 onChange={(e) => setWhatsappText(e.target.value)}
-                placeholder="Paste WhatsApp car stock messages here (e.g., 2021 Swift ZXI+ KL-08 32000km ₹6.95L)..."
+                placeholder="Paste messy WhatsApp forwards, English/Malayalam/Manglish stock notes, or copy-pasted Excel rows (e.g., 2021 Swift ZXI+ KL-08 32000km ₹6.95L)..."
                 style={{
                   ...inputStyle,
                   fontFamily: 'var(--sx-font-mono)',
@@ -1908,7 +1962,43 @@ export default function PartnersPortalPage() {
                 }}
               />
 
-              <div style={{ marginTop: '12px', display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+              <div
+                style={{
+                  marginTop: '12px',
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  gap: '10px',
+                }}
+              >
+                <label
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    padding: '7px 12px',
+                    borderRadius: '9px',
+                    border: whatsappUseAi
+                      ? '1px solid var(--sx-brand-border)'
+                      : '1px solid var(--sx-border)',
+                    backgroundColor: whatsappUseAi
+                      ? 'var(--sx-brand-soft)'
+                      : 'var(--sx-surface-subtle)',
+                    color: whatsappUseAi ? 'var(--sx-brand)' : 'var(--sx-ink-secondary)',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={whatsappUseAi}
+                    onChange={(e) => setWhatsappUseAi(e.target.checked)}
+                    style={{ width: '15px', height: '15px' }}
+                  />
+                  <span>✨ Organize with AI</span>
+                </label>
+
                 <button
                   type="button"
                   disabled={parsingWhatsapp || !session}
@@ -1916,9 +2006,21 @@ export default function PartnersPortalPage() {
                   style={{
                     ...secondaryButtonStyle,
                     opacity: parsingWhatsapp || !session ? 0.6 : 1,
+                    ...(whatsappUseAi
+                      ? {
+                          borderColor: 'var(--sx-brand-border)',
+                          color: 'var(--sx-brand)',
+                        }
+                      : {}),
                   }}
                 >
-                  {parsingWhatsapp ? 'Parsing...' : 'Parse Stock Preview'}
+                  {parsingWhatsapp
+                    ? whatsappUseAi
+                      ? 'Organizing with AI...'
+                      : 'Parsing...'
+                    : whatsappUseAi
+                      ? '✨ Organize & Preview with AI'
+                      : 'Parse Preview (Fast Regex)'}
                 </button>
 
                 <button
@@ -1935,18 +2037,78 @@ export default function PartnersPortalPage() {
                 </button>
               </div>
 
-              {parsedWhatsappItems.length > 0 && (
+              {(parsedWhatsappItems.length > 0 || parsedWhatsappWarnings.length > 0) && (
                 <div style={{ marginTop: '16px', overflowX: 'auto' }}>
                   <div
                     style={{
-                      fontSize: '12px',
-                      fontWeight: 700,
-                      color: 'var(--sx-ink-secondary)',
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
                       marginBottom: '8px',
                     }}
                   >
-                    Parsed Stock Preview ({parsedWhatsappItems.length} vehicles)
+                    <div
+                      style={{
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        color: 'var(--sx-ink-secondary)',
+                      }}
+                    >
+                      Parsed Stock Preview ({parsedWhatsappItems.length} vehicles)
+                    </div>
+
+                    {parsedWhatsappEngine && (
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          padding: '4px 10px',
+                          borderRadius: '999px',
+                          fontSize: '11px',
+                          fontWeight: 800,
+                          ...(parsedWhatsappEngine === 'ai_gemini'
+                            ? {
+                                backgroundColor: 'var(--sx-brand-soft)',
+                                color: 'var(--sx-brand)',
+                                border: '1px solid var(--sx-brand-border)',
+                              }
+                            : {
+                                backgroundColor: 'var(--sx-surface-elevated)',
+                                color: 'var(--sx-ink-secondary)',
+                                border: '1px solid var(--sx-border)',
+                              }),
+                        }}
+                      >
+                        {parsedWhatsappEngine === 'ai_gemini'
+                          ? '✨ Organized by Gemini AI'
+                          : '⚡ Fast Deterministic Parser'}
+                      </span>
+                    )}
                   </div>
+
+                  {parsedWhatsappWarnings.length > 0 && (
+                    <div
+                      style={{
+                        marginBottom: '10px',
+                        padding: '9px 12px',
+                        borderRadius: '9px',
+                        backgroundColor: 'var(--sx-gold-soft)',
+                        border: '1px solid var(--sx-gold-border)',
+                        color: 'var(--sx-gold)',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                      }}
+                    >
+                      {parsedWhatsappWarnings.map((warning, idx) => (
+                        <div key={`${warning}-${idx}`}>⚠️ {warning}</div>
+                      ))}
+                    </div>
+                  )}
+
+                  {parsedWhatsappItems.length > 0 && (
                   <table
                     style={{
                       width: '100%',
@@ -2019,6 +2181,7 @@ export default function PartnersPortalPage() {
                       ))}
                     </tbody>
                   </table>
+                  )}
                 </div>
               )}
             </div>
