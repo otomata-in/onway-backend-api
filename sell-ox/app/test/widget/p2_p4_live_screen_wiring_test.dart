@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,12 +44,14 @@ import 'package:sellox/features/deals/deals_p3_exports.dart';
 import 'package:sellox/features/deals/domain/deals_models.dart';
 import 'package:sellox/features/deals/presentation/screens/chat_thread_screen.dart';
 import 'package:sellox/features/deals/presentation/screens/deals_inbox_screen.dart';
+import 'package:sellox/features/explore/application/explore_map_controller.dart';
 import 'package:sellox/features/explore/data/explore_repository.dart';
 import 'package:sellox/features/explore/domain/discovery_filter_state.dart';
 import 'package:sellox/features/explore/domain/explore_models.dart';
 import 'package:sellox/features/explore/explore_p3_exports.dart';
 import 'package:sellox/features/explore/presentation/screens/explore_map_screen.dart';
 import 'package:sellox/features/explore/presentation/widgets/p2_explore_overlays.dart';
+import 'package:sellox/features/explore/presentation/widgets/sx_map_peek_carousel.dart';
 import 'package:sellox/features/listing/application/listing_providers.dart';
 import 'package:sellox/features/listing/data/listing_repository.dart';
 import 'package:sellox/features/listing/domain/listing_models.dart';
@@ -264,6 +267,20 @@ class _FakeExploreRepository implements ExploreRepository {
     String modeKey,
     ExploreViewportCacheSnapshot snapshot,
   ) async {}
+}
+
+class _FakeExploreRepositoryWithListings extends _FakeExploreRepository {
+  @override
+  Future<List<ListingCardDto>> fetchCarouselListings({
+    required DiscoveryFilterState filter,
+    required GeoBoundsDto bounds,
+    int limit = 20,
+    dynamic cancelToken,
+  }) async =>
+      <ListingCardDto>[
+        _sampleCardDto('zoom_1', 'Honda Activa'),
+        _sampleCardDto('zoom_2', 'TVS Jupiter'),
+      ];
 }
 
 class _MockListingRepository extends Mock implements ListingRepository {}
@@ -559,6 +576,79 @@ void main() {
 
         expect(find.text('Honda Activa 6G Visual Match'), findsOneWidget);
         expect(find.text('94% match'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'Explore zoom pills sit clear of the listing card and List View, and are tappable',
+      (tester) async {
+        tester.view.physicalSize = const Size(412, 915);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        // Real glyph widths matter here; the default test font is far too wide.
+        final fonts = FontLoader('PlusJakartaSans')
+          ..addFont(
+            rootBundle.load('assets/fonts/PlusJakartaSans-SemiBold.ttf'),
+          );
+        await tester.runAsync(fonts.load);
+
+        await tester.pumpWidget(
+          _buildTestHarness(
+            overrides: <Override>[
+              exploreRepositoryProvider
+                  .overrideWithValue(_FakeExploreRepositoryWithListings()),
+              bootstrapProvider.overrideWith(_StubBootstrapNotifier.new),
+            ],
+            home: const ExploreMapScreen(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // No GPS in tests: load the viewport directly instead of via bootstrap.
+        await ProviderScope.containerOf(
+          tester.element(find.byType(ExploreMapScreen)),
+        ).read(exploreMapControllerProvider.notifier).fetchViewport(
+              bounds: const GeoBoundsDto(
+                minLat: 8.5,
+                minLng: 76.8,
+                maxLat: 8.6,
+                maxLng: 76.9,
+              ),
+              zoom: 14,
+            );
+        await tester.pumpAndSettle();
+
+        final carousel = find.byType(SxMapPeekCarousel);
+        final listView =
+            find.byKey(const ValueKey<String>('explore_list_view_button'));
+        final zoomTo =
+            find.byKey(const ValueKey<String>('explore_zoom_to_ad_pill'));
+        final zoomBack =
+            find.byKey(const ValueKey<String>('explore_zoom_back_pill'));
+
+        void expectClear(Finder pill) {
+          final rect = tester.getRect(pill);
+          expect(rect.overlaps(tester.getRect(carousel)), isFalse);
+          expect(rect.overlaps(tester.getRect(listView)), isFalse);
+          expect(pill.hitTestable(), findsOneWidget);
+        }
+
+        await tester.drag(carousel, const Offset(-380, 0));
+        await tester.pumpAndSettle();
+        expectClear(zoomTo);
+        expect(zoomBack, findsNothing);
+
+        await tester.tap(zoomTo);
+        await tester.pumpAndSettle();
+        expectClear(zoomTo);
+        expectClear(zoomBack);
+
+        await tester.tap(zoomBack);
+        await tester.pumpAndSettle();
+        expect(zoomBack, findsNothing);
         expect(tester.takeException(), isNull);
       },
     );

@@ -356,6 +356,13 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
     );
   }
 
+  bool _showsEmptyCard(ExploreMapState mapState, DiscoveryFilterState filter) =>
+      mapState.listings.isEmpty &&
+      !mapState.isLoading &&
+      !_isEmptyBannerDismissed &&
+      ((mapState.errorMessage?.isNotEmpty ?? false) ||
+          filter.isDistanceFilterActive);
+
   Future<void> _recenterToMyLocation() async {
     if (_isLocating) return;
     setState(() => _isLocating = true);
@@ -1967,125 +1974,145 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
             ),
           ),
 
-          // "Zoom to Plot / Zoom to Ad" & "Zoom Back" pills when a listing is selected or zoomed
-          if (mapState.selectedListingId != null || _preZoomCenter != null)
+          // Left action stack above the bottom card: "Search this area", "Zoom Back"
+          // and "Zoom to Plot / Ad". Stacked and width-capped so it clears List View.
+          if (mapState.showSearchThisArea ||
+              mapState.selectedListingId != null ||
+              _preZoomCenter != null)
             Positioned(
               left: SellOxSpacing.md,
-              bottom: mapState.listings.isNotEmpty ? 168 : 24,
-              child: Builder(
-                builder: (context) {
-                  final selId = mapState.selectedListingId;
-                  var isPlotTarget = false;
-                  if (selId != null) {
-                    for (final p in mapState.pins) {
-                      if (p.listingId == selId) {
-                        isPlotTarget =
-                            p.modeKey == ModeKey.realEstate || p.hasBoundary;
-                        break;
-                      }
-                    }
-                    if (!isPlotTarget) {
-                      for (final l in mapState.listings) {
-                        if (l.id == selId) {
-                          isPlotTarget = l.modeKey == ModeKey.realEstate;
-                          break;
+              bottom: mapState.listings.isNotEmpty ||
+                      _showsEmptyCard(mapState, filter)
+                  ? 232
+                  : 40,
+              width: MediaQuery.sizeOf(context).width * 0.55 - SellOxSpacing.md,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  if (mapState.showSearchThisArea)
+                    FilledButton.icon(
+                      key: const ValueKey<String>('explore_search_this_area_pill'),
+                      onPressed: () {
+                        _clearSpiderfy();
+                        setState(() {
+                          _isEmptyBannerDismissed = false;
+                          _isZoomInPromptDismissed = false;
+                        });
+                        unawaited(
+                          ref
+                              .read(exploreMapControllerProvider.notifier)
+                              .searchThisArea(),
+                        );
+                      },
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(
+                          SellOxSpacing.touchMin,
+                          SellOxSpacing.touchMin,
+                        ),
+                        backgroundColor: ext.ctaBg,
+                        foregroundColor: ext.onPrimary,
+                      ),
+                      icon: const Icon(Icons.refresh_rounded, size: 18),
+                      label: Text(
+                        strings.searchThisArea,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
+                      ),
+                    ),
+                  if (mapState.showSearchThisArea &&
+                      (mapState.selectedListingId != null ||
+                          _preZoomCenter != null))
+                    const SizedBox(height: SellOxSpacing.sm),
+                  if (mapState.selectedListingId != null ||
+                      _preZoomCenter != null)
+                    Builder(
+                      builder: (context) {
+                        final selId = mapState.selectedListingId;
+                        var isPlotTarget = false;
+                        if (selId != null) {
+                          for (final p in mapState.pins) {
+                            if (p.listingId == selId) {
+                              isPlotTarget =
+                                  p.modeKey == ModeKey.realEstate || p.hasBoundary;
+                              break;
+                            }
+                          }
+                          if (!isPlotTarget) {
+                            for (final l in mapState.listings) {
+                              if (l.id == selId) {
+                                isPlotTarget = l.modeKey == ModeKey.realEstate;
+                                break;
+                              }
+                            }
+                          }
                         }
-                      }
-                    }
-                  }
-                  return Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      if (selId != null)
-                        FilledButton.tonalIcon(
-                          key: const ValueKey<String>('explore_zoom_to_ad_pill'),
-                          onPressed: () =>
-                              _zoomToSelectedListing(mapState, filter.center),
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 40),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            backgroundColor: ext.surfaceElevated,
-                            foregroundColor: ext.ctaBg,
-                            side: BorderSide(color: ext.ctaBg.withValues(alpha: 0.4)),
-                          ),
-                          icon: Icon(
-                            isPlotTarget
-                                ? Icons.crop_free_rounded
-                                : Icons.zoom_in_rounded,
-                            size: 18,
-                          ),
-                          label: Text(
-                            isPlotTarget
-                                ? strings.zoomToPlot
-                                : strings.zoomToAd,
-                            textHeightBehavior:
-                                SellOxTypography.safeTextHeightBehavior,
-                          ),
-                        ),
-                      if (selId != null && _preZoomCenter != null)
-                        const SizedBox(width: 8),
-                      if (_preZoomCenter != null)
-                        FilledButton.tonalIcon(
-                          key: const ValueKey<String>('explore_zoom_back_pill'),
-                          onPressed: _zoomBackToPreviousView,
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 40),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            backgroundColor: ext.surfaceElevated,
-                            foregroundColor: ext.inkPrimary,
-                            side: BorderSide(color: ext.borderSubtle),
-                          ),
-                          icon: const Icon(Icons.undo_rounded, size: 18),
-                          label: Text(
-                            strings.zoomBack,
-                            textHeightBehavior:
-                                SellOxTypography.safeTextHeightBehavior,
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-            ),
-
-          // "Search this area" pill when user pans away (positioned clear of List View)
-          if (mapState.showSearchThisArea)
-            Positioned(
-              left: SellOxSpacing.md,
-              bottom: mapState.listings.isNotEmpty ? 224 : 24,
-              child: FilledButton.icon(
-                key: const ValueKey<String>('explore_search_this_area_pill'),
-                onPressed: () {
-                  _clearSpiderfy();
-                  setState(() {
-                    _isEmptyBannerDismissed = false;
-                    _isZoomInPromptDismissed = false;
-                  });
-                  unawaited(
-                    ref
-                        .read(exploreMapControllerProvider.notifier)
-                        .searchThisArea(),
-                  );
-                },
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(
-                    SellOxSpacing.touchMin,
-                    SellOxSpacing.touchMin,
-                  ),
-                  backgroundColor: ext.ctaBg,
-                  foregroundColor: ext.onPrimary,
-                ),
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: Text(
-                  strings.searchThisArea,
-                  textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
-                ),
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            if (_preZoomCenter != null)
+                              FilledButton.tonalIcon(
+                                key: const ValueKey<String>('explore_zoom_back_pill'),
+                                onPressed: _zoomBackToPreviousView,
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size(0, 40),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                  backgroundColor: ext.surfaceElevated,
+                                  foregroundColor: ext.inkPrimary,
+                                  side: BorderSide(color: ext.borderSubtle),
+                                ),
+                                icon: const Icon(Icons.undo_rounded, size: 18),
+                                label: Text(
+                                  strings.zoomBack,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textHeightBehavior:
+                                      SellOxTypography.safeTextHeightBehavior,
+                                ),
+                              ),
+                            if (selId != null && _preZoomCenter != null)
+                              const SizedBox(height: SellOxSpacing.sm),
+                            if (selId != null)
+                              FilledButton.tonalIcon(
+                                key: const ValueKey<String>('explore_zoom_to_ad_pill'),
+                                onPressed: () =>
+                                    _zoomToSelectedListing(mapState, filter.center),
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size(0, 40),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                  backgroundColor: ext.surfaceElevated,
+                                  foregroundColor: ext.ctaBg,
+                                  side: BorderSide(color: ext.ctaBg.withValues(alpha: 0.4)),
+                                ),
+                                icon: Icon(
+                                  isPlotTarget
+                                      ? Icons.crop_free_rounded
+                                      : Icons.zoom_in_rounded,
+                                  size: 18,
+                                ),
+                                label: Text(
+                                  isPlotTarget
+                                      ? strings.zoomToPlot
+                                      : strings.zoomToAd,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  textHeightBehavior:
+                                      SellOxTypography.safeTextHeightBehavior,
+                                ),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                ],
               ),
             ),
 
@@ -2108,11 +2135,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                         RoutePaths.listingDetail(listing.id),
                       ),
                     )
-                  : (!mapState.isLoading &&
-                          !_isEmptyBannerDismissed &&
-                          ((mapState.errorMessage != null &&
-                                  mapState.errorMessage!.isNotEmpty) ||
-                              filter.isDistanceFilterActive)
+                  : (_showsEmptyCard(mapState, filter)
                       ? _ExploreEmptyCard(
                           strings: strings,
                           widenLabel: strings.widenButtonLabel(
