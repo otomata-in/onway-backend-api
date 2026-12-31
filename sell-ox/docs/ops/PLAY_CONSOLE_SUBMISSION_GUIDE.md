@@ -9,7 +9,7 @@
 ## Step 1 — Create App `app.sellox.android` & Enroll in Play App Signing
 
 1. Sign in to [Google Play Console](https://play.google.com/console) and click **Create app**:
-   - **App name:** `Sell-Ox: Map & AI Marketplace`
+   - **App name:** `Sell-Ox: AI Marketplace`
    - **Default language:** `English (India) – en-IN`
    - **App or game:** `App`
    - **Free or paid:** `Free`

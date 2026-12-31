@@ -16,7 +16,7 @@
 ## 1. App Title (`<= 30` characters)
 
 ```text
-Sell-Ox: Map & AI Marketplace
+Sell-Ox: AI Marketplace
 ```
 *(Exact length: `29` / `30` characters)*
 
