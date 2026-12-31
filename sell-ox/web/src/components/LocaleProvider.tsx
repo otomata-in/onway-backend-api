@@ -15,11 +15,18 @@ import {
   normalizeAvailableWebLocale,
   type SupportedWebLocale,
 } from '../lib/seoMetadata';
+import {
+  EN_MESSAGES,
+  formatWebMessage,
+  loadWebMessages,
+  type WebMessageCatalog,
+} from '../i18n/loader';
 
 export const WEB_LOCALE_STORAGE_KEY = 'sellox_preferred_lang';
 export const WEB_LOCALE_COOKIE = 'sellox_lang';
 export const WEB_LOCALE_EVENT = 'sellox:locale-updated';
 
+/** Canonical top-level chrome keys backed by the shared ARB message catalog. */
 export type WebUiChromeKey =
   | 'explore'
   | 'browse'
@@ -38,9 +45,26 @@ export type WebUiChromeKey =
   | 'language'
   | 'allModes';
 
-type ChromeDictionary = Readonly<Record<WebUiChromeKey, string>>;
+const CHROME_KEY_TO_ARB: Readonly<Record<WebUiChromeKey, string>> = {
+  explore: 'navExplore',
+  browse: 'navBrowse',
+  sell: 'navSell',
+  deals: 'navDeals',
+  me: 'navMe',
+  aiAssistant: 'shellAiAssistant',
+  brokerPro: 'meBrokerPro',
+  signIn: 'authSignIn',
+  signOut: 'settingsLogOut',
+  notifications: 'notifTitle',
+  settings: 'settingsTitle',
+  saved: 'savedTitle',
+  alerts: 'alertsTitle',
+  selectMode: 'shellSwitchMode',
+  language: 'sectionLanguage',
+  allModes: 'shellAllModes',
+};
 
-const EN_CHROME: ChromeDictionary = {
+const CHROME_FALLBACK_EN: Readonly<Record<WebUiChromeKey, string>> = {
   explore: 'Explore',
   browse: 'Browse',
   sell: 'Sell',
@@ -59,115 +83,31 @@ const EN_CHROME: ChromeDictionary = {
   allModes: 'All Modes',
 };
 
-const CHROME_TRANSLATIONS: Partial<Record<SupportedWebLocale, ChromeDictionary>> = {
-  en: EN_CHROME,
-  ml: {
-    explore: 'കണ്ടെത്തുക',
-    browse: 'ബ്രൗസ്',
-    sell: 'വിൽക്കുക',
-    deals: 'ഡീലുകൾ',
-    me: 'ഞാൻ',
-    aiAssistant: 'AI സഹായി',
-    brokerPro: 'ബ്രോക്കർ പ്രോ',
-    signIn: 'സൈൻ ഇൻ',
-    signOut: 'സൈൻ ഔട്ട്',
-    notifications: 'അറിയിപ്പുകൾ',
-    settings: 'ക്രമീകരണങ്ങൾ',
-    saved: 'സേവ് ചെയ്തവ',
-    alerts: 'അലർട്ടുകൾ',
-    selectMode: 'മാർക്കറ്റ് മോഡ് മാറ്റുക',
-    language: 'ഭാഷ',
-    allModes: 'എല്ലാ മോഡുകളും',
-  },
-  hi: {
-    explore: 'खोजें',
-    browse: 'ब्राउज़',
-    sell: 'बेचें',
-    deals: 'डील्स',
-    me: 'मेरा खाता',
-    aiAssistant: 'AI सहायक',
-    brokerPro: 'ब्रोकर प्रो',
-    signIn: 'साइन इन',
-    signOut: 'साइन आउट',
-    notifications: 'सूचनाएं',
-    settings: 'सेटिंग्स',
-    saved: 'सहेजे गए',
-    alerts: 'अलर्ट्स',
-    selectMode: 'मार्केटप्लेस मोड बदलें',
-    language: 'भाषा',
-    allModes: 'सभी मोड',
-  },
-  ta: {
-    explore: 'ஆராய்',
-    browse: 'உலாவு',
-    sell: 'விற்கவும்',
-    deals: 'ஒப்பந்தங்கள்',
-    me: 'நான்',
-    aiAssistant: 'AI உதவியாளர்',
-    brokerPro: 'ப்ரோக்கர் ப்ரோ',
-    signIn: 'உள்நுழைக',
-    signOut: 'வெளியேறு',
-    notifications: 'அறிவிப்புகள்',
-    settings: 'அமைப்புகள்',
-    saved: 'சேமித்தவை',
-    alerts: 'எச்சரிக்கைகள்',
-    selectMode: 'சந்தை பயன்முறையை மாற்று',
-    language: 'மொழி',
-    allModes: 'அனைத்து வகைகள்',
-  },
-  kn: {
-    explore: 'ಅನ್ವೇಷಿಸಿ',
-    browse: 'ಬ್ರೌಸ್',
-    sell: 'ಮಾರಾಟ',
-    deals: 'ಡೀಲ್‌ಗಳು',
-    me: 'ನಾನು',
-    aiAssistant: 'AI ಸಹಾಯಕ',
-    brokerPro: 'ಬ್ರೋಕರ್ ಪ್ರೊ',
-    signIn: 'ಸೈನ್ ಇನ್',
-    signOut: 'ಸೈನ್ ಔಟ್',
-    notifications: 'ಸೂಚನೆಗಳು',
-    settings: 'ಸೆಟ್ಟಿಂಗ್‌ಗಳು',
-    saved: 'ಉಳಿಸಿದವು',
-    alerts: 'ಅಲರ್ಟ್‌ಗಳು',
-    selectMode: 'ಮಾರುಕಟ್ಟೆ ಮೋಡ್ ಬದಲಿಸಿ',
-    language: 'ಭಾಷೆ',
-    allModes: 'ಎಲ್ಲಾ ಮೋಡ್‌ಗಳು',
-  },
-  te: {
-    explore: 'అన్వేషించు',
-    browse: 'బ్రౌజ్',
-    sell: 'అమ్మండి',
-    deals: 'డీల్స్',
-    me: 'నేను',
-    aiAssistant: 'AI సహాయకుడు',
-    brokerPro: 'బ్రోకర్ ప్రో',
-    signIn: 'సైన్ ఇన్',
-    signOut: 'సైన్ అవుట్',
-    notifications: 'నోటిఫికేషన్లు',
-    settings: 'సెట్టింగులు',
-    saved: 'సేవ్ చేసినవి',
-    alerts: 'అలర్ట్‌లు',
-    selectMode: 'మార్కెట్‌ప్లేస్ మోడ్ మార్చండి',
-    language: 'భాష',
-    allModes: 'అన్ని మోడ్‌లు',
-  },
-};
-
 export interface WebLocaleContextValue {
   readonly locale: SupportedWebLocale;
   readonly setLocale: (next: SupportedWebLocale | string) => void;
   readonly t: (key: WebUiChromeKey) => string;
+  readonly tArb: (
+    key: string,
+    params?: Readonly<Record<string, string | number | boolean | null | undefined>>,
+  ) => string;
+  readonly messages: WebMessageCatalog;
 }
 
 const DEFAULT_CONTEXT: WebLocaleContextValue = {
   locale: DEFAULT_WEB_LOCALE,
   setLocale: () => {},
-  t: (key) => EN_CHROME[key],
+  t: (key) => CHROME_FALLBACK_EN[key],
+  tArb: (key, params) => formatWebMessage(EN_MESSAGES, DEFAULT_WEB_LOCALE, key, params),
+  messages: EN_MESSAGES,
 };
 
 const WebLocaleContext = createContext<WebLocaleContextValue>(DEFAULT_CONTEXT);
 
-function persistLocaleToDomAndStorage(locale: SupportedWebLocale, dispatchEvent: boolean): void {
+function persistLocaleToDomAndStorage(
+  locale: SupportedWebLocale,
+  dispatchEvent: boolean,
+): void {
   if (typeof document !== 'undefined') {
     const meta = WEB_LOCALE_METADATA[locale];
     document.documentElement.lang = locale;
@@ -234,8 +174,25 @@ function readInitialBrowserLocale(): SupportedWebLocale {
   return DEFAULT_WEB_LOCALE;
 }
 
-export function LocaleProvider({ children }: { readonly children: ReactNode }) {
-  const [locale, setLocaleState] = useState<SupportedWebLocale>(DEFAULT_WEB_LOCALE);
+export function LocaleProvider({
+  children,
+  initialLocale = DEFAULT_WEB_LOCALE,
+}: {
+  readonly children: ReactNode;
+  readonly initialLocale?: SupportedWebLocale;
+}) {
+  const [locale, setLocaleState] = useState<SupportedWebLocale>(initialLocale);
+  const [messages, setMessages] = useState<WebMessageCatalog>(EN_MESSAGES);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadWebMessages(locale).then((catalog) => {
+      if (!cancelled) setMessages(catalog);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [locale]);
 
   useEffect(() => {
     const initial = readInitialBrowserLocale();
@@ -279,17 +236,29 @@ export function LocaleProvider({ children }: { readonly children: ReactNode }) {
     persistLocaleToDomAndStorage(normalized, true);
   }, []);
 
+  const tArb = useCallback(
+    (
+      key: string,
+      params?: Readonly<Record<string, string | number | boolean | null | undefined>>,
+    ): string => formatWebMessage(messages, locale, key, params),
+    [messages, locale],
+  );
+
   const t = useCallback(
     (key: WebUiChromeKey): string => {
-      const dict = CHROME_TRANSLATIONS[locale];
-      return dict?.[key] ?? EN_CHROME[key];
+      const arbKey = CHROME_KEY_TO_ARB[key];
+      const resolved = messages[arbKey];
+      if (resolved && resolved.trim().length > 0) {
+        return resolved;
+      }
+      return CHROME_FALLBACK_EN[key];
     },
-    [locale],
+    [messages],
   );
 
   const value = useMemo<WebLocaleContextValue>(
-    () => ({ locale, setLocale, t }),
-    [locale, setLocale, t],
+    () => ({ locale, setLocale, t, tArb, messages }),
+    [locale, setLocale, t, tArb, messages],
   );
 
   return (
@@ -301,4 +270,9 @@ export function LocaleProvider({ children }: { readonly children: ReactNode }) {
 
 export function useWebLocale(): WebLocaleContextValue {
   return useContext(WebLocaleContext);
+}
+
+/** Ergonomic hook returning the ARB-backed ICU formatter `(key, params?) => string`. */
+export function useT() {
+  return useContext(WebLocaleContext).tArb;
 }

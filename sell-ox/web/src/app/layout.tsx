@@ -1,11 +1,16 @@
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
 import './globals.css';
-import { LocaleProvider } from '../components/LocaleProvider';
+import { LocaleProvider, WEB_LOCALE_COOKIE } from '../components/LocaleProvider';
 import { MobileBottomNav } from '../components/MobileBottomNav';
 import { WebTopNav } from '../components/WebTopNav';
-import { SELLOX_CANONICAL_ORIGIN } from '../lib/seoMetadata';
+import {
+  SELLOX_CANONICAL_ORIGIN,
+  WEB_LOCALE_METADATA,
+  normalizeAvailableWebLocale,
+} from '../lib/seoMetadata';
 
 const GOOGLE_FONTS_HREF =
   'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap';
@@ -46,13 +51,18 @@ const SITE_JSON_LD = JSON.stringify({
   ],
 });
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   readonly children: ReactNode;
 }) {
+  const cookieStore = await cookies();
+  const initialLocale = normalizeAvailableWebLocale(
+    cookieStore.get(WEB_LOCALE_COOKIE)?.value,
+  );
+  const initialDir = WEB_LOCALE_METADATA[initialLocale].dir;
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={initialLocale} dir={initialDir} suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -77,7 +87,7 @@ export default function RootLayout({
           Skip to main content
         </a>
 
-        <LocaleProvider>
+        <LocaleProvider initialLocale={initialLocale}>
           <header className="sx-site-header">
           <div className="sx-site-header-inner">
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>

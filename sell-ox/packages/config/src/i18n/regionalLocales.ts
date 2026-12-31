@@ -43,8 +43,8 @@ export const PRIMARY_WEB_LOCALES = ['en', 'ml', 'ta', 'kn', 'hi'] as const;
 export type PrimaryWebLocale = (typeof PRIMARY_WEB_LOCALES)[number];
 
 /** Languages currently 100% translated and selectable in the web language dropdown. */
-export const AVAILABLE_WEB_LOCALES = ['en', 'ml'] as const;
-export type AvailableWebLocale = (typeof AVAILABLE_WEB_LOCALES)[number];
+export const AVAILABLE_WEB_LOCALES = SUPPORTED_WEB_LOCALES;
+export type AvailableWebLocale = SupportedWebLocale;
 
 export const REGIONAL_INDIAN_LOCALES = ['ml', 'ta', 'kn', 'hi'] as const;
 export type RegionalIndianLocale = (typeof REGIONAL_INDIAN_LOCALES)[number];
