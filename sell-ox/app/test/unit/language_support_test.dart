@@ -13,7 +13,8 @@ void main() {
     expect(SellOxLanguages.isRtl('ks'), isTrue);
     expect(SellOxLanguages.isRtl('sd'), isTrue);
     expect(SellOxLanguages.isRtl('hi'), isFalse);
-    expect(SellOxLocales.fromCode('ta_IN').languageCode, 'ta');
+    expect(SellOxLocales.fromCode('ta_IN').languageCode, 'en');
+    expect(SellOxLocales.fromCode('ta_IN', allowHidden: true).languageCode, 'ta');
     expect(SellOxLocales.fromCode('xx').languageCode, 'en');
   });
 
