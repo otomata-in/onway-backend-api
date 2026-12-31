@@ -40,6 +40,11 @@ import { computeFuzzedLocation } from '../src/utils/fuzz.js';
 import { generateDeterministicPublicCode } from '../src/utils/publicCode.js';
 import { buildEmbedding } from './seed_data/listings.js';
 import { buildCcwPolygonGeoJson, seedUuid } from './seed_data/localities.js';
+import {
+  type ShowcasePhoto,
+  loadShowcasePhotos,
+  showcasePhotoKey,
+} from './seed_data/showcase_photos.js';
 import { runSeedReferenceAll } from './seed_reference_all.js';
 
 const DEV_FALLBACK_FUZZ_SECRET = 'sellox-dev-only-location-fuzz-secret-0123456789';
@@ -255,7 +260,11 @@ export const SHOWCASE_LISTINGS: readonly ShowcaseListingSpec[] = [
     lngOffset: 0.0031,
     polygonHalfDeg: [0.00014, 0.00016],
     chamferPolygon: false,
-    mediaLabels: ['6.5 Cent Plot Kazhakkoottam', 'Tarred 5.5m Road Access', 'Survey Sketch Boundary'],
+    mediaLabels: [
+      '6.5 Cent Plot Kazhakkoottam',
+      'Tarred 5.5m Road Access',
+      'Survey Sketch Boundary',
+    ],
     attributes: {
       area_value: 6.5,
       area_unit: 'cents',
@@ -319,7 +328,11 @@ export const SHOWCASE_LISTINGS: readonly ShowcaseListingSpec[] = [
     lngOffset: -0.0022,
     polygonHalfDeg: [0.00013, 0.00014],
     chamferPolygon: true,
-    mediaLabels: ['5 Cent Corner Plot Sreekaryam', 'Dual Tar Road Frontage', 'East Facing Entrance'],
+    mediaLabels: [
+      '5 Cent Corner Plot Sreekaryam',
+      'Dual Tar Road Frontage',
+      'East Facing Entrance',
+    ],
     attributes: {
       area_value: 5,
       area_unit: 'cents',
@@ -605,8 +618,7 @@ export const SHOWCASE_LISTINGS: readonly ShowcaseListingSpec[] = [
     listingType: 'SALE',
     language: 'ml',
     title: 'കാക്കനാട് സീപോർട്ട്-എയർപോർട്ട് റോഡിനടുത്ത് 5.5 സെന്റ് പ്ലോട്ട്',
-    description:
-      'കാക്കനാട് കളക്ടറേറ്റിനും ഇൻഫോപാർക്കിനും മധ്യേ ടാർ റോഡ് ആക്സസ്സുള്ള 5.5 സെന്റ് പുരയിടം വിൽപ്പനയ്ക്ക്.',
+    description: 'കാക്കനാട് കളക്ടറേറ്റിനും ഇൻഫോപാർക്കിനും മധ്യേ ടാർ റോഡ് ആക്സസ്സുള്ള 5.5 സെന്റ് പുരയിടം വിൽപ്പനയ്ക്ക്.',
     priceInr: 5_400_000,
     condition: null,
     locationPrecision: 'APPROXIMATE',
@@ -1986,7 +1998,9 @@ export async function runSeedStagingCatalog(
   existingClient?: PrismaClient,
 ): Promise<SeedStagingCatalogSummary> {
   if (SHOWCASE_LISTINGS.length !== 60) {
-    throw new Error(`Expected exactly 60 showcase listings, defined ${String(SHOWCASE_LISTINGS.length)}`);
+    throw new Error(
+      `Expected exactly 60 showcase listings, defined ${String(SHOWCASE_LISTINGS.length)}`,
+    );
   }
 
   const secret =
@@ -2005,7 +2019,14 @@ export async function runSeedStagingCatalog(
     await runSeedReferenceAll(db);
 
     const dbLocalities = await db.$queryRaw<
-      Array<{ id: string; slug: string; name_en: string; district: string; lat: number; lng: number }>
+      Array<{
+        id: string;
+        slug: string;
+        name_en: string;
+        district: string;
+        lat: number;
+        lng: number;
+      }>
     >`
       SELECT id::text AS id, slug, name_en, district, lat, lng
       FROM public.localities`;
@@ -2115,6 +2136,7 @@ export async function runSeedStagingCatalog(
     let approximatePolygons = 0;
 
     // 4. Upsert all 60 showcase listings, media, embeddings, price history, and valuations
+    const showcasePhotos = loadShowcasePhotos();
     for (let idx = 0; idx < SHOWCASE_LISTINGS.length; idx += 1) {
       const item = SHOWCASE_LISTINGS[idx]!;
       const listingId = listingIdByKey.get(item.key)!;
@@ -2187,8 +2209,7 @@ export async function runSeedStagingCatalog(
         p25Inr = computeContinuousPercentile(sortedPrices, 0.25);
         medianInr = computeContinuousPercentile(sortedPrices, 0.5);
         p75Inr = computeContinuousPercentile(sortedPrices, 0.75);
-        priceVerdict =
-          item.priceInr <= p25Inr ? 'GOOD' : item.priceInr <= p75Inr ? 'FAIR' : 'HIGH';
+        priceVerdict = item.priceInr <= p25Inr ? 'GOOD' : item.priceInr <= p75Inr ? 'FAIR' : 'HIGH';
       }
 
       const publishedDaysAgo = 1 + (idx % 14);
@@ -2283,12 +2304,14 @@ export async function runSeedStagingCatalog(
       for (let mIdx = 0; mIdx < labels.length; mIdx += 1) {
         const label = labels[mIdx]!;
         const mediaId = seedUuid(`staging_showcase_media:${item.key}:${String(mIdx)}`);
-        const urls = buildPlaceholdUrls(item.modeKey, label);
+        // Real photos when published for this slot, text placeholders otherwise.
+        const photo: ShowcasePhoto | undefined = showcasePhotos.get(
+          showcasePhotoKey(item.key, mIdx),
+        );
+        const urls = photo ?? buildPlaceholdUrls(item.modeKey, label);
         const unsignedPhash =
-          0x5354_0000_0000_0000n |
-          (BigInt(idx + 1) << 16n) |
-          BigInt((mIdx + 1) * 269);
-        const phash = BigInt.asIntN(64, unsignedPhash);
+          0x5354_0000_0000_0000n | (BigInt(idx + 1) << 16n) | BigInt((mIdx + 1) * 269);
+        const phash = photo ? BigInt(photo.phash) : BigInt.asIntN(64, unsignedPhash);
         const objectKeyRaw = `staging-showcase/${item.modeKey}/${listingId}/${String(mIdx)}.png`;
 
         await db.$executeRaw`
@@ -2306,13 +2329,13 @@ export async function runSeedStagingCatalog(
             ${urls.urlThumb},
             ${urls.urlCard},
             ${urls.urlFull},
-            'image/png',
-            ${92_000 + mIdx * 14_000},
-            1200,
-            900,
+            ${photo ? 'image/webp' : 'image/png'},
+            ${photo?.sizeBytes ?? 92_000 + mIdx * 14_000},
+            ${photo?.width ?? 1200},
+            ${photo?.height ?? 900},
             ${phash}::bigint,
-            ${mIdx === 0},
-            ${BLURHASH}
+            ${photo ? false : mIdx === 0},
+            ${photo?.blurhash ?? BLURHASH}
           )
           ON CONFLICT (id) DO UPDATE SET
             sort_order = EXCLUDED.sort_order,
@@ -2320,6 +2343,10 @@ export async function runSeedStagingCatalog(
             url_card = EXCLUDED.url_card,
             url_full = EXCLUDED.url_full,
             mime_type = EXCLUDED.mime_type,
+            size_bytes = EXCLUDED.size_bytes,
+            width = EXCLUDED.width,
+            height = EXCLUDED.height,
+            taken_in_app = EXCLUDED.taken_in_app,
             phash = EXCLUDED.phash,
             blurhash = EXCLUDED.blurhash,
             status = 'READY'::"MediaStatus",
