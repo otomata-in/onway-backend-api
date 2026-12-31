@@ -1,0 +1,21 @@
+{
+  "@@locale": "sa",
+  "notifTitle": "सूचनाः",
+  "notifMarkAllRead": "सर्वाः पठिताः इति चिह्नयतु",
+  "notifFilterAll": "सर्वाः",
+  "notifFilterUnread": "केवलं अपठिताः",
+  "notifEmptyTitle": "सर्वाः सूचनाः पठिताः!",
+  "notifEmptySubtitle": "सुरक्षित-अन्वेषणस्य, प्रस्तावानाम्, संवादानां च सूचनाः अत्र दृश्यन्ते।",
+  "notifLoadError": "सूचनाः अद्यतनीकर्तुं न अशक्यन्त",
+  "notifMarkAllError": "सूचनाः पठिताः इति चिह्नयितुं न अशक्यत",
+  "notifRetry": "पुनः प्रयतताम्",
+  "notifActionOpenChat": "संवादम् उद्घाटयतु",
+  "notifActionViewOffer": "प्रस्तावं पश्यतु",
+  "notifActionViewVisit": "सन्दर्शनं पश्यतु",
+  "notifActionReviewAction": "कार्यं समीक्षतु",
+  "notifActionViewListing": "सूचनां पश्यतु",
+  "notifActionViewAlerts": "चेतावनीः पश्यतु",
+  "notifActionViewReview": "समीक्षां पश्यतु",
+  "notifActionSecuritySettings": "सुरक्षा-व्यवस्थाः",
+  "notifActionViewDetails": "विवरणं पश्यतु"
+}

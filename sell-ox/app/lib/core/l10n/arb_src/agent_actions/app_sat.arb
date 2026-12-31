@@ -1,0 +1,61 @@
+{
+  "@@locale": "sat",
+  "agentActionsAppBarTitle": "ᱮᱡᱮᱱᱴ ᱠᱟᱹᱢᱤ ᱤᱱᱵᱚᱠᱥ",
+  "agentActionsAll": "ᱡᱚᱛᱚ",
+  "agentActionsPending": "ᱛᱟᱺᱜᱤ ᱨᱮ",
+  "agentActionsApproved": "ᱢᱟᱱᱡᱩᱨ ᱮᱱᱟ",
+  "agentActionsRejected": "ᱨᱚᱫᱽ ᱮᱱᱟ",
+  "agentActionsExpired": "ᱚᱠᱛᱚ ᱪᱟᱵᱟ ᱮᱱᱟ",
+  "agentActionsEmptyState": "ᱱᱤᱛᱚᱜ ᱢᱟᱱᱡᱩᱨ ᱞᱟᱹᱜᱤᱫ ᱚᱠᱟ ᱮᱡᱮᱱᱴ ᱠᱟᱹᱢᱤ ᱦᱚᱸ ᱵᱟᱹᱱᱩᱜ-ᱟ᱾",
+  "agentActionsApprove": "ᱢᱟᱱᱡᱩᱨ ᱢᱮ",
+  "agentActionsEditAndApprove": "ᱵᱚᱫᱚᱞ ᱟᱨ ᱢᱟᱱᱡᱩᱨ",
+  "agentActionsReject": "ᱨᱚᱫᱽ ᱢᱮ",
+  "agentActionsCancel": "ᱵᱟᱹᱛᱤᱞ",
+  "agentActionsRefresh": "ᱨᱤᱯᱷᱨᱮᱥ",
+  "agentActionsDismiss": "ᱚᱪᱚᱜ ᱢᱮ",
+  "agentActionsStaleBannerTitle": "ᱠᱟᱹᱢᱤ ᱦᱟᱞᱚᱛ ᱵᱚᱫᱚᱞ ᱮᱱᱟ (409 Conflict)",
+  "agentActionsEditDialogTitle": "ᱢᱟᱱᱡᱩᱨ ᱞᱟᱦᱟᱨᱮ ᱧᱮᱞ ᱟᱨ ᱵᱚᱫᱚᱞ ᱢᱮ",
+  "agentActionsProposedChanges": "ᱯᱨᱚᱥᱛᱟᱵᱤᱛ ᱵᱚᱫᱚᱞᱠᱚ",
+  "agentActionsInvalidAmount": "ᱢᱤᱫ ᱥᱚᱦᱤ INR ᱴᱟᱠᱟ ᱚᱞ ᱢᱮ",
+  "agentActionsBefore": "ᱞᱟᱦᱟᱨᱮ",
+  "agentActionsAfter": "ᱛᱟᱭᱚᱢ",
+  "agentActionsPendingBadge": "{count} ᱛᱟᱺᱜᱤ ᱨᱮ",
+  "@agentActionsPendingBadge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agentActionsCountdownExpired": "ᱚᱠᱛᱚ ᱪᱟᱵᱟ ᱮᱱᱟ",
+  "agentActionsCountdownHoursMinutes": "{hours} ᱴᱟᱲᱟᱝ {minutes} ᱴᱤᱯᱤᱡ ᱥᱟᱨᱮᱡ",
+  "@agentActionsCountdownHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "agentActionsCountdownMinutesSeconds": "{minutes} ᱴᱤᱯᱤᱡ {seconds} ᱴᱤᱡ ᱥᱟᱨᱮᱡ",
+  "@agentActionsCountdownMinutesSeconds": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "agentActionsCountdownSeconds": "{seconds} ᱴᱤᱡ ᱥᱟᱨᱮᱡ",
+  "@agentActionsCountdownSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "@@locale": "te",
+  "notifTitle": "నోటిఫికేషన్‌లు",
+  "notifMarkAllRead": "అన్నీ చదివినట్లు గుర్తించు",
+  "notifFilterAll": "అన్నీ",
+  "notifFilterUnread": "చదవనివి మాత్రమే",
+  "notifEmptyTitle": "అన్నీ చూసేసారు!",
+  "notifEmptySubtitle": "సేవ్ చేసిన శోధనలు, ఆఫర్‌లు మరియు చాట్‌ల అలర్ట్‌లు ఇక్కడ కనిపిస్తాయి.",
+  "notifLoadError": "నోటిఫికేషన్‌లను రిఫ్రెష్ చేయలేకపోయాము",
+  "notifMarkAllError": "నోటిఫికేషన్‌లను చదివినట్లు గుర్తించలేకపోయాము",
+  "notifRetry": "మళ్లీ ప్రయత్నించండి",
+  "notifActionOpenChat": "చాట్ తెరవండి",
+  "notifActionViewOffer": "ఆఫర్ చూడండి",
+  "notifActionViewVisit": "సందర్శన చూడండి",
+  "notifActionReviewAction": "చర్యను సమీక్షించండి",
+  "notifActionViewListing": "లిస్టింగ్ చూడండి",
+  "notifActionViewAlerts": "అలర్ట్‌లు చూడండి",
+  "notifActionViewReview": "సమీక్ష చూడండి",
+  "notifActionSecuritySettings": "భద్రతా సెట్టింగ్‌లు",
+  "notifActionViewDetails": "వివరాలు చూడండి"
+}

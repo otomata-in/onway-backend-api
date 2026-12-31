@@ -1,0 +1,75 @@
+{
+  "@@locale": "mr",
+  "shellExitDialogTitle": "Sell-Ox बंद करायचे का?",
+  "shellExitDialogBody": "तुम्हाला अॅप बंद करायचे आहे का?",
+  "shellExitDialogDontAsk": "पुन्हा विचारू नका",
+  "shellExitDialogCancel": "रद्द करा",
+  "shellExitDialogConfirm": "बंद करा",
+  "shellExitBackAgainHint": "बंद करण्यासाठी पुन्हा मागे दाबा",
+
+  "shellModePickerTitle": "मार्केटप्लेस मोड निवडा",
+  "shellComingSoon": "लवकरच येत आहे",
+  "shellComingSoonTag": "लवकरच येत आहे",
+  "shellRadiusKmShort": "{km} km",
+  "shellModeTileSemantics": "{title}, {description}, डीफॉल्ट अंतर {km} km",
+  "shellModeTileComingSoonSemantics": "{title}, लवकरच येत आहे",
+
+  "shellCurrentModeSemantics": "सध्याचा मोड: {modeLabel}. श्रेणी मोड बदलण्यासाठी टॅप करा",
+  "shellAiAssistantLabel": "Sell-Ox AI असिस्टंट",
+  "shellNotificationsLabel": "सूचना",
+  "shellNotificationsUnreadSemantics": "सूचना, {count} न वाचलेल्या",
+
+  "shellNavTabSemantics": "{label} टॅब",
+  "shellNavDealsUnreadSemantics": "{label} टॅब, {count} न वाचलेले मेसेज",
+  "shellNavMePendingSemantics": "{label} टॅब, प्रलंबित पडताळणी किंवा कृती",
+  "shellNavSellSemantics": "जाहिरात तयार करा ({label})",
+
+  "shellFiltersTitle": "फिल्टर्स",
+  "shellFiltersReset": "रीसेट",
+  "shellFiltersShowCount": "{count} जाहिराती दाखवा",
+  "shellFiltersApply": "फिल्टर लागू करा",
+  "shellFiltersEmpty": "या श्रेणीसाठी अतिरिक्त फिल्टर्स नाहीत.",
+  "shellPlotAreaLabel": "प्लॉट क्षेत्रफळ",
+  "shellUnitCentsSuffix": " (cent)",
+  "shellFilterYesPrefix": "होय · {label}",
+
+  "shellFairPriceGreatCompact": "उत्तम",
+  "shellFairPriceGreat": "उत्तम डील",
+  "shellFairPriceFairCompact": "योग्य",
+  "shellFairPriceFair": "योग्य किंमत",
+  "shellFairPriceHighCompact": "जास्त",
+  "shellFairPriceHigh": "थोडी जास्त",
+  "shellFairPriceOverpriced": "अतिजास्त किंमत",
+  "shellFairPriceUnknownCompact": "अंदाज नाही",
+  "shellFairPriceUnknown": "अंदाज उपलब्ध नाही",
+  "shellFairPriceSemantic": "योग्य किंमत निष्कर्ष: {verdict}",
+
+  "shellForceUpdateTitle": "अपडेट आवश्यक",
+  "shellForceUpdateBody": "अॅप वापरणे सुरू ठेवण्यासाठी कृपया Google Play वरून Sell-Ox नवीनतम आवृत्तीवर अपडेट करा.",
+  "shellForceUpdateButton": "Google Play वर अपडेट करा",
+  "shellForceUpdateLatestVersion": "नवीनतम आवृत्ती: {version}",
+
+  "shellListingTotalPrice": "एकूण {price}",
+  "shellWatchlistRemove": "वॉचलिस्टमधून काढा",
+  "shellWatchlistAdd": "वॉचलिस्टमध्ये जतन करा",
+  "shellListingReserved": "राखीव",
+
+  "shellOfflineUpdatedAge": "{age} पूर्वी अपडेट केले",
+
+  "shellPricePinWithBoundary": "प्लॉट सीमेसह",
+  "shellPricePinPromoted": "प्रमोशन केलेले",
+
+  "shellSafetyReport": "तक्रार करा",
+  "shellSafetyDismissTooltip": "इशारा बंद करा",
+  "shellSafetyPrefixInfo": "सुरक्षा टीप",
+  "shellSafetyPrefixWarning": "सुरक्षा सावधानता",
+  "shellSafetyPrefixDanger": "सुरक्षा इशारा",
+
+  "shellSelectOptionPlaceholder": "पर्याय निवडा",
+  "shellSelectDatePlaceholder": "तारीख निवडा",
+  "shellAiSuggestedBadge": "AI ने सुचवलेले",
+  "shellSearchEllipsisHint": "शोधा...",
+
+  "shellReferralPrompt": "रेफरल कोड आहे का?",
+  "shellReferralCodeLabel": "रेफरल कोड"
+}

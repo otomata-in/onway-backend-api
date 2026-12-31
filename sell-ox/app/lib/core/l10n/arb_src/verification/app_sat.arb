@@ -1,0 +1,82 @@
+{
+  "@@locale": "sat",
+  "verificationAppBarTitle": "ᱯᱚᱨᱢᱟᱱ ᱟᱨ ᱵᱷᱚᱨᱥᱟ",
+  "verificationRequiredForSellBanner": "ᱞᱤᱥᱴᱤᱝ ᱯᱚᱥᱴ ᱟᱨ ᱪᱟᱴ ᱮᱛᱚᱦᱚᱵ ᱞᱟᱹᱜᱤᱫ ᱢᱤᱫ ᱫᱷᱟᱣ ᱢᱚᱵᱟᱭᱤᱞ ᱱᱚᱢᱵᱚᱨ ᱯᱚᱨᱢᱟᱱ ᱢᱮ᱾",
+  "verificationTrustScoreTitle": "ᱵᱷᱚᱨᱥᱟ ᱥᱠᱚᱨ",
+  "verificationUnlockedTitle": "ᱡᱷᱤᱡ ᱥᱩᱵᱤᱫᱷᱟᱠᱚ",
+  "verificationUnlockedPhone": "20 ᱞᱤᱥᱴᱤᱝ ᱯᱚᱥᱴ · ᱪᱟᱴ ᱮᱛᱚᱦᱚᱵ · PAT ᱛᱮᱭᱟᱨ",
+  "verificationUnlockedBasic": "ᱡᱤᱱᱤᱥ ᱧᱮᱞ ᱟᱨ ᱥᱟᱧᱪᱟᱣ (ᱟᱹᱠᱷᱨᱤᱧ ᱟᱨ ᱪᱟᱴ ᱞᱟᱹᱜᱤᱫ ᱯᱷᱚᱱ ᱯᱚᱨᱢᱟᱱ ᱢᱮ)",
+  "verificationPhoneTitle": "ᱢᱚᱵᱟᱭᱤᱞ ᱱᱚᱢᱵᱚᱨ",
+  "verificationPhoneSubtitle": "ᱟᱹᱠᱷᱨᱤᱧ ᱟᱨ ᱠᱷᱚᱵᱚᱨ ᱞᱟᱹᱜᱤᱫ ᱞᱟᱹᱠᱛᱤ (Google ᱵᱮᱵᱷᱟᱨᱤᱭᱟᱹ ᱞᱟᱹᱜᱤᱫ OTP ᱞᱤᱸᱠ)",
+  "verificationVerifyPhoneCta": "ᱯᱷᱚᱱ ᱯᱚᱨᱢᱟᱱ",
+  "verificationEmailTitle": "ᱤᱢᱮᱞ ᱴᱷᱤᱠᱟᱹᱱᱟ",
+  "verificationEmailSubtitle": "+5 ᱵᱷᱚᱨᱥᱟ ᱥᱠᱚᱨ ᱟᱨ ᱮᱠᱟᱣᱩᱱᱴ ᱨᱩᱣᱟᱹᱲ",
+  "verificationVerifyEmailCta": "OTP ᱛᱮ ᱤᱢᱮᱞ ᱯᱚᱨᱢᱟᱱ",
+  "verificationGovtIdTitle": "ᱥᱚᱨᱠᱟᱨᱤ ID (KYC)",
+  "verificationGovtIdSubtitle": "DigiLocker / DL / ᱯᱟᱥᱯᱚᱨᱴ (+20 ᱵᱷᱚᱨᱥᱟ ᱥᱠᱚᱨ)᱾ ᱠᱟᱸᱪᱟ ID ᱛᱤᱥ ᱦᱚᱸ ᱵᱟᱝ ᱥᱟᱧᱪᱟᱣᱚᱜ-ᱟ᱾",
+  "verificationDealerGstTitle": "ᱰᱤᱞᱚᱨ GST",
+  "verificationDealerGstSubtitle": "ᱯᱨᱚ ᱥᱴᱚᱨᱯᱷᱨᱚᱱᱴ ᱵᱮᱡᱽ ᱟᱨ 200 ᱪᱟᱹᱞᱩ ᱞᱤᱥᱴᱤᱝ ᱥᱤᱢᱟᱹ",
+  "verificationPhase3ComingSoon": "ᱯᱷᱮᱡᱽ 3 ᱨᱮ ᱦᱤᱡᱩᱜ ᱠᱟᱱᱟ",
+  "verificationStatusVerified": "ᱯᱚᱨᱢᱟᱱ ᱮᱱᱟ",
+  "verificationStatusPending": "ᱛᱟᱺᱜᱤ ᱨᱮ",
+  "verificationStatusRejected": "ᱨᱚᱫᱽ ᱮᱱᱟ",
+  "verificationStatusUnverified": "ᱵᱟᱝ ᱯᱚᱨᱢᱟᱱ",
+  "verificationSendOtp": "OTP ᱵᱷᱮᱡᱟ",
+  "verificationVerifyOtp": "ᱠᱚᱰ ᱯᱚᱨᱢᱟᱱ",
+  "verificationOtpHint": "6-ᱚᱝᱠ ᱨᱮᱭᱟᱜ OTP",
+  "verificationResendIn": "{sec}s ᱨᱮ ᱟᱨᱦᱚᱸ ᱵᱷᱮᱡᱟ",
+  "@verificationResendIn": {
+    "placeholders": {
+      "sec": {
+        "type": "int"
+      }
+    }
+  },
+  "verificationResend": "OTP ᱟᱨᱦᱚᱸ ᱵᱷᱮᱡᱟ",
+  "verificationEmailVerifiedSuccess": "ᱤᱢᱮᱞ ᱥᱚᱯᱷᱚᱞ ᱯᱚᱨᱢᱟᱱ ᱮᱱᱟ!",
+  "verificationPhoneVerifiedSuccess": "ᱯᱷᱚᱱ ᱱᱚᱢᱵᱚᱨ ᱯᱚᱨᱢᱟᱱ ᱮᱱᱟ!",
+  "verificationRemainingAttempts": "{count} ᱪᱮᱥᱴᱟ ᱥᱟᱨᱮᱡ",
+  "@verificationRemainingAttempts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "verificationKycStartError": "KYC ᱯᱚᱨᱢᱟᱱ ᱮᱛᱚᱦᱚᱵ ᱵᱟᱝ ᱦᱩᱭ ᱫᱟᱲᱮᱭᱟᱫᱟ᱾ ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ ᱢᱮ᱾",
+  "verificationKycBrowserError": "ᱯᱚᱨᱢᱟᱱ ᱵᱽᱨᱟᱣᱩᱡᱚᱨ ᱡᱷᱤᱡ ᱵᱟᱝ ᱦᱩᱭ ᱫᱟᱲᱮᱭᱟᱫᱟ᱾ ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ ᱢᱮ᱾",
+  "verificationManualReviewSubmitted": "ᱯᱚᱨᱢᱟᱱ ᱱᱮᱦᱚᱨ ᱡᱚᱢᱟ ᱮᱱᱟ — ᱡᱟᱸᱪ ᱪᱟᱹᱞᱩ ᱟᱠᱟᱱᱟ᱾ ᱢᱟᱱᱡᱩᱨ ᱞᱮᱠᱷᱟᱱ ᱤᱛᱞᱟᱹ ᱧᱟᱢᱚᱜ-ᱟ᱾",
+  "verificationDealerSubmitted": "ᱰᱤᱞᱚᱨ ᱯᱚᱨᱢᱟᱱ ᱡᱚᱢᱟ ᱮᱱᱟ — ᱡᱟᱸᱪ ᱪᱟᱹᱞᱩ ᱟᱠᱟᱱᱟ᱾",
+  "verificationDealerResubmit": "ᱟᱨᱦᱚᱸ ᱡᱚᱢᱟ",
+  "verificationDealerVerifyCta": "ᱰᱤᱞᱚᱨ ᱞᱮᱠᱟ ᱯᱚᱨᱢᱟᱱ",
+  "verificationRetry": "ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ ᱢᱮ",
+  "verificationChangeEmail": "ᱤᱢᱮᱞ ᱵᱚᱫᱚᱞ",
+  "verificationChangeNumber": "ᱱᱚᱢᱵᱚᱨ ᱵᱚᱫᱚᱞ",
+  "verificationDealerSheetTitle": "ᱰᱤᱞᱚᱨ GST / RERA ᱯᱚᱨᱢᱟᱱ",
+  "verificationDealerSheetSubtitle": "ᱯᱨᱚ ᱵᱮᱡᱽ ᱟᱨ ᱡᱟᱹᱥᱛᱤ ᱞᱤᱥᱴᱤᱝ ᱥᱤᱢᱟᱹ ᱞᱟᱹᱜᱤᱫ ᱟᱢᱟᱜ ᱵᱮᱯᱟᱨ ᱵᱤᱥᱛᱟᱨ ᱡᱚᱢᱟ ᱢᱮ᱾",
+  "verificationDealerBusinessNameLabel": "ᱵᱮᱯᱟᱨ ᱧᱩᱛᱩᱢ *",
+  "verificationDealerBusinessNameHint": "ᱡᱮᱢᱚᱱ: Kochi Motors Pvt Ltd",
+  "verificationDealerGstinLabel": "GSTIN (ᱵᱟᱪᱷᱟᱣ)",
+  "verificationDealerGstinHelper": "15-ᱚᱠᱷᱚᱨ GSTIN ᱯᱷᱚᱨᱢᱮᱴ (ᱡᱮᱢᱚᱱ: 22AAAAA0000A1Z5)",
+  "verificationDealerReraLabel": "RERA ᱨᱮᱡᱤᱥᱴᱨᱮᱥᱚᱱ ID (ᱵᱟᱪᱷᱟᱣ)",
+  "verificationDealerSubmitting": "ᱡᱚᱢᱟ ᱦᱩᱭᱩᱜ ᱠᱟᱱᱟ...",
+  "verificationDealerSubmitCta": "ᱯᱚᱨᱢᱟᱱ ᱞᱟᱹᱜᱤᱫ ᱡᱚᱢᱟ",
+  "verificationDocDigilocker": "DigiLocker",
+  "verificationDocDrivingLicense": "ᱰᱨᱟᱭᱵᱷᱤᱝ ᱞᱟᱭᱥᱮᱱᱥ",
+  "verificationDocPassport": "ᱯᱟᱥᱯᱚᱨᱴ",
+  "verificationIdVerifiedBadge": "ID ᱯᱚᱨᱢᱟᱱ",
+  "verificationGovtIdSemantic": "ᱥᱚᱨᱠᱟᱨᱤ ID KYC ᱯᱚᱨᱢᱟᱱ",
+  "verificationGovtIdCardTitle": "ᱥᱚᱨᱠᱟᱨᱤ ID KYC",
+  "verificationGovtIdCardPrivacy": "Sell-Ox ᱛᱤᱥ ᱦᱚᱸ ᱠᱟᱸᱪᱟ Aadhaar ᱥᱮ PAN ᱱᱚᱢᱵᱚᱨ ᱵᱟᱝ ᱥᱟᱧᱪᱟᱣᱟ᱾ ᱯᱚᱨᱢᱟᱱ ᱵᱟᱦᱨᱮ ᱴᱚᱠᱮᱱ KYC ᱥᱮᱥᱚᱱ ᱛᱮ ᱦᱩᱭᱩᱜ-ᱟ᱾",
+  "verificationMaskedIdLabel": "ᱢᱟᱥᱠ ID",
+  "verificationTokenRefLabel": "ᱴᱚᱠᱮᱱ ᱨᱮᱯᱷ",
+  "verificationResumeKycSession": "ᱴᱚᱠᱮᱱ KYC ᱥᱮᱥᱚᱱ ᱪᱟᱹᱞᱩ ᱢᱮ",
+  "verificationVerifyViaDoc": "{doc} ᱛᱮ ᱯᱚᱨᱢᱟᱱ",
+  "@verificationVerifyViaDoc": {
+    "placeholders": {
+      "doc": {
+        "type": "String"
+      }
+    }
+  }
+}

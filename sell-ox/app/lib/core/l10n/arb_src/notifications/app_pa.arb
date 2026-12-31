@@ -1,0 +1,21 @@
+{
+  "@@locale": "pa",
+  "notifTitle": "ਸੂਚਨਾਵਾਂ",
+  "notifMarkAllRead": "ਸਭ ਪੜ੍ਹੀਆਂ ਮਾਰਕ ਕਰੋ",
+  "notifFilterAll": "ਸਾਰੀਆਂ",
+  "notifFilterUnread": "ਸਿਰਫ਼ ਅਣਪੜ੍ਹੀਆਂ",
+  "notifEmptyTitle": "ਤੁਸੀਂ ਸਭ ਕੁਝ ਦੇਖ ਲਿਆ ਹੈ!",
+  "notifEmptySubtitle": "ਸੁਰੱਖਿਅਤ ਖੋਜਾਂ, ਪੇਸ਼ਕਸ਼ਾਂ ਅਤੇ ਚੈਟਾਂ ਦੇ ਅਲਰਟ ਇੱਥੇ ਦਿਖਾਈ ਦੇਣਗੇ।",
+  "notifLoadError": "ਸੂਚਨਾਵਾਂ ਰੀਫ੍ਰੈਸ਼ ਨਹੀਂ ਹੋ ਸਕੀਆਂ",
+  "notifMarkAllError": "ਸੂਚਨਾਵਾਂ ਪੜ੍ਹੀਆਂ ਮਾਰਕ ਨਹੀਂ ਹੋ ਸਕੀਆਂ",
+  "notifRetry": "ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
+  "notifActionOpenChat": "ਚੈਟ ਖੋਲ੍ਹੋ",
+  "notifActionViewOffer": "ਪੇਸ਼ਕਸ਼ ਦੇਖੋ",
+  "notifActionViewVisit": "ਮੁਲਾਕਾਤ ਦੇਖੋ",
+  "notifActionReviewAction": "ਕਾਰਵਾਈ ਦੀ ਸਮੀਖਿਆ ਕਰੋ",
+  "notifActionViewListing": "ਲਿਸਟਿੰਗ ਦੇਖੋ",
+  "notifActionViewAlerts": "ਅਲਰਟ ਦੇਖੋ",
+  "notifActionViewReview": "ਸਮੀਖਿਆ ਦੇਖੋ",
+  "notifActionSecuritySettings": "ਸੁਰੱਖਿਆ ਸੈਟਿੰਗਾਂ",
+  "notifActionViewDetails": "ਵੇਰਵੇ ਦੇਖੋ"
+}

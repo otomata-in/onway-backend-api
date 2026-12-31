@@ -1,0 +1,21 @@
+{
+  "@@locale": "kok",
+  "notifTitle": "कळोवण्यो",
+  "notifMarkAllRead": "सगळ्यो वाचिल्ल्यो म्हूण खूण करात",
+  "notifFilterAll": "सगळ्यो",
+  "notifFilterUnread": "फक्त न वाचिल्ल्यो",
+  "notifEmptyTitle": "सगळें अद्ययावत आसा!",
+  "notifEmptySubtitle": "जतन केल्ले सोद, प्रस्तावां आनी गजालींच्यो कळोवण्यो हांगा दिसतल्यो.",
+  "notifLoadError": "कळोवण्यो परत लोड करूंक जमूंक ना",
+  "notifMarkAllError": "कळोवण्यो वाचिल्ल्यो म्हूण खूण करूंक जमूंक ना",
+  "notifRetry": "परत यत्न करात",
+  "notifActionOpenChat": "गजाल उगडात",
+  "notifActionViewOffer": "प्रस्ताव पळयात",
+  "notifActionViewVisit": "भेट पळयात",
+  "notifActionReviewAction": "कृती तपासात",
+  "notifActionViewListing": "यादी पळयात",
+  "notifActionViewAlerts": "कळोवण्यो पळयात",
+  "notifActionViewReview": "पुनरावलोकन पळयात",
+  "notifActionSecuritySettings": "सुरक्षा सेटिंग्ज",
+  "notifActionViewDetails": "तपशील पळयात"
+}

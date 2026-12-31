@@ -1,0 +1,70 @@
+{
+  "@@locale": "sat",
+  "sellerMemberSince": "{dateLabel} ᱠᱷᱚᱱ ᱥᱚᱦᱮᱫ",
+  "@sellerMemberSince": {
+    "placeholders": {
+      "dateLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerActiveTab": "ᱪᱟᱹᱞᱩ ᱞᱤᱥᱴᱤᱝ",
+  "sellerSoldTab": "ᱟᱹᱠᱷᱨᱤᱧ ᱮᱱᱟ",
+  "sellerSoldCountLabel": "ᱟᱹᱠᱷᱨᱤᱧ",
+  "sellerRatingLabel": "ᱨᱮᱴᱤᱝ",
+  "sellerReportSeller": "ᱟᱹᱠᱷᱨᱤᱧᱤᱡ ᱨᱤᱯᱚᱨᱴ ᱢᱮ",
+  "sellerBlockSeller": "ᱟᱹᱠᱷᱨᱤᱧᱤᱡ ᱵᱽᱞᱚᱠ ᱢᱮ",
+  "sellerUnblockSeller": "ᱵᱽᱞᱚᱠ ᱚᱪᱚᱜ ᱢᱮ",
+  "sellerBlockedBanner": "ᱟᱢ ᱱᱩᱭ ᱟᱹᱠᱷᱨᱤᱧᱤᱡ ᱮᱢ ᱵᱽᱞᱚᱠ ᱟᱠᱟᱫᱮᱭᱟ᱾",
+  "sellerReportSubmitted": "ᱨᱤᱯᱚᱨᱴ ᱡᱚᱢᱟ ᱮᱱᱟ᱾ ᱥᱟᱨᱦᱟᱣ᱾",
+  "sellerUnavailableTitle": "ᱱᱚᱣᱟ ᱟᱹᱠᱷᱨᱤᱧᱤᱡ ᱯᱨᱚᱯᱷᱟᱭᱤᱞ ᱵᱟᱝ ᱧᱟᱢᱚᱜ ᱠᱟᱱᱟ",
+  "sellerNoActiveListings": "ᱱᱤᱛᱚᱜ ᱱᱩᱭ ᱟᱹᱠᱷᱨᱤᱧᱤᱡᱟᱜ ᱚᱠᱟ ᱪᱟᱹᱞᱩ ᱞᱤᱥᱴᱤᱝ ᱵᱟᱹᱱᱩᱜ-ᱟ᱾",
+  "sellerNoSoldListings": "ᱱᱤᱛᱚᱜ ᱚᱠᱟ ᱟᱹᱠᱷᱨᱤᱧ ᱞᱤᱥᱴᱤᱝ ᱵᱟᱹᱱᱩᱜ-ᱟ᱾",
+  "sellerLoadMore": "ᱟᱨᱦᱚᱸ ᱞᱚᱰ ᱢᱮ",
+  "sellerRetry": "ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ ᱢᱮ",
+  "sellerCancel": "ᱵᱟᱹᱛᱤᱞ",
+  "sellerConfirm": "ᱯᱟᱹᱠᱟᱹ ᱢᱮ",
+  "sellerBlockConfirmBody": "ᱟᱢ ᱱᱩᱭ ᱟᱹᱠᱷᱨᱤᱧᱤᱡᱟᱜ ᱞᱤᱥᱴᱤᱝ ᱟᱨ ᱵᱟᱢ ᱧᱮᱞ ᱫᱟᱲᱮᱭᱟᱜ-ᱟ᱾",
+  "sellerPhoneVerified": "ᱯᱷᱚᱱ ᱯᱚᱨᱢᱟᱱ",
+  "sellerEmailVerified": "ᱤᱢᱮᱞ ᱯᱚᱨᱢᱟᱱ",
+  "sellerIdVerified": "ID ᱯᱚᱨᱢᱟᱱ",
+  "sellerRepliesWhenAvailable": "ᱚᱠᱛᱚ ᱧᱟᱢ ᱞᱮᱠᱷᱟᱱ ᱨᱚᱲ ᱨᱩᱣᱟᱹᱲᱟ",
+  "sellerRepliesIn30Min": "ᱥᱟᱫᱷᱟᱨᱚᱱ ᱛᱮ 30 ᱴᱤᱯᱤᱡ ᱨᱮ ᱨᱚᱲ ᱨᱩᱣᱟᱹᱲᱟ",
+  "sellerRepliesWithin2Hrs": "ᱥᱟᱫᱷᱟᱨᱚᱱ ᱛᱮ 2 ᱴᱟᱲᱟᱝ ᱵᱷᱤᱛᱤᱨ ᱨᱮ ᱨᱚᱲ ᱨᱩᱣᱟᱹᱲᱟ",
+  "sellerRepliesWithinDay": "ᱥᱟᱫᱷᱟᱨᱚᱱ ᱛᱮ ᱢᱤᱫ ᱫᱤᱱ ᱵᱷᱤᱛᱤᱨ ᱨᱮ ᱨᱚᱲ ᱨᱩᱣᱟᱹᱲᱟ",
+  "sellerDealerGstVerified": "ᱯᱚᱨᱢᱟᱱ ᱰᱤᱞᱚᱨ (GST)",
+  "sellerReviewsTab": "ᱨᱤᱵᱷᱤᱭᱩ",
+  "sellerReviewsUnavailable": "ᱱᱤᱛᱚᱜ ᱚᱠᱟ ᱯᱚᱨᱢᱟᱱ ᱨᱤᱵᱷᱤᱭᱩ ᱵᱟᱹᱱᱩᱜ-ᱟ᱾",
+  "sellerNoVerifiedDealReviews": "ᱱᱤᱛᱚᱜ ᱚᱠᱟ ᱯᱚᱨᱢᱟᱱ ᱰᱤᱞ ᱨᱤᱵᱷᱤᱭᱩ ᱵᱟᱹᱱᱩᱜ-ᱟ᱾",
+  "sellerReviewTagPunctual": "ᱚᱠᱛᱚ ᱨᱮ",
+  "sellerReviewTagFairPrice": "ᱥᱚᱦᱤ ᱫᱟᱢ",
+  "sellerReviewTagItemAsDescribed": "ᱚᱞ ᱞᱮᱠᱟ ᱜᱮ",
+  "sellerReviewTagResponsive": "ᱞᱚᱜᱚᱱ ᱨᱚᱲ ᱨᱩᱣᱟᱹᱲ",
+  "sellerReviewTagPolite": "ᱵᱷᱚᱫᱽᱨᱚ",
+  "sellerReviewPolicyWindowBadge": "14 ᱫᱤᱱ ᱡᱚᱢᱟ • 48 ᱴᱟᱲᱟᱝ ᱢᱤᱫ ᱵᱚᱫᱚᱞ",
+  "sellerReviewComposerSemanticsLabel": "{counterpartyName} ᱞᱟᱹᱜᱤᱫ ᱯᱚᱨᱢᱟᱱ ᱨᱤᱵᱷᱤᱭᱩ ᱚᱞ ᱢᱮ",
+  "@sellerReviewComposerSemanticsLabel": {
+    "placeholders": {
+      "counterpartyName": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerReviewRateDealTitle": "{counterpartyName} ᱥᱟᱶ ᱰᱤᱞ ᱨᱮᱴ ᱢᱮ",
+  "@sellerReviewRateDealTitle": {
+    "placeholders": {
+      "counterpartyName": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerReviewCommentHint": "ᱰᱤᱞ ᱚᱱᱩᱵᱷᱚᱵ ᱚᱞ ᱢᱮ (ᱵᱟᱪᱷᱟᱣ)",
+  "sellerReviewWindowClosed": "14 ᱫᱤᱱ ᱨᱮᱭᱟᱜ ᱨᱤᱵᱷᱤᱭᱩ ᱚᱠᱛᱚ ᱪᱟᱵᱟ ᱮᱱᱟ᱾",
+  "sellerReviewSaveSingleEdit": "ᱢᱤᱫ ᱵᱚᱫᱚᱞ ᱥᱟᱧᱪᱟᱣ",
+  "sellerReviewSubmitVerified": "ᱯᱚᱨᱢᱟᱱ ᱨᱤᱵᱷᱤᱭᱩ ᱡᱚᱢᱟ",
+  "sellerReviewEditedBadge": "ᱵᱚᱫᱚᱞ ᱮᱱᱟ (1/1)",
+  "sellerReviewEditOpenBadge": "48 ᱴᱟᱲᱟᱝ ᱢᱤᱫ ᱵᱚᱫᱚᱞ ᱡᱷᱤᱡ",
+  "sellerReviewVerifiedWindowBadge": "14 ᱫᱤᱱ ᱯᱚᱨᱢᱟᱱ ᱰᱤᱞ",
+  "sellerReviewVerifiedDealBadge": "ᱯᱚᱨᱢᱟᱱ ᱰᱤᱞ",
+  "sellerReviewEditOnceButton": "ᱢᱤᱫ ᱫᱷᱟᱣ ᱵᱚᱫᱚᱞ (48 ᱴᱟᱲᱟᱝ)"
+}

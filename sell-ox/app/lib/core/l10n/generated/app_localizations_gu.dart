@@ -12,7 +12,7 @@ class AppLocalizationsGu extends AppLocalizations {
   String get appTitle => 'Sell-Ox';
 
   @override
-  String get appTagline => 'Hyperlocal map-first marketplace';
+  String get appTagline => 'સ્થાનિક નકશા-આધારિત બજાર';
 
   @override
   String get languageEnglish => 'English';
@@ -127,7 +127,7 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get searchPlaceholder =>
-      'Search \'activa kazhakootam\' or \'വീട് കഴക്കൂട്ടം\'';
+      '\'activa kazhakootam\' અથવા \'വീട് കഴക്കൂട്ടം\' શોધો';
 
   @override
   String get searchThisArea => 'આ વિસ્તારમાં શોધો';
@@ -176,22 +176,22 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String distanceMeters(int meters) {
-    return '$meters m';
+    return '$meters મી';
   }
 
   @override
   String distanceKilometers(String km) {
-    return '$km km';
+    return '$km કિમી';
   }
 
   @override
   String radiusKilometersLabel(int km) {
-    return '$km km radius';
+    return '$km કિમી ત્રિજ્યા';
   }
 
   @override
   String approximateAreaHint(int meters) {
-    return 'Approximate area (~$meters m)';
+    return 'અંદાજિત વિસ્તાર (~$meters મી)';
   }
 
   @override
@@ -199,319 +199,324 @@ class AppLocalizationsGu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count listings in view',
-      one: '1 listing in view',
-      zero: 'No listings in view',
+      other: 'દૃશ્યમાં $count લિસ્ટિંગ',
+      one: 'દૃશ્યમાં 1 લિસ્ટિંગ',
+      zero: 'દૃશ્યમાં કોઈ લિસ્ટિંગ નથી',
     );
     return '$_temp0';
   }
 
   @override
-  String get timeJustNow => 'Just now';
+  String get timeJustNow => 'હમણાં જ';
 
   @override
   String timeMinutesAgo(int minutes) {
-    return '${minutes}m ago';
+    return '$minutes મિનિટ પહેલાં';
   }
 
   @override
   String timeHoursAgo(int hours) {
-    return '${hours}h ago';
+    return '$hours કલાક પહેલાં';
   }
 
   @override
   String timeDaysAgo(int days) {
-    return '${days}d ago';
+    return '$days દિવસ પહેલાં';
   }
 
   @override
-  String get statusOfflineBanner => 'You are offline. Showing cached listings.';
+  String get statusOfflineBanner =>
+      'તમે ઓફલાઇન છો. સાચવેલા લિસ્ટિંગ બતાવી રહ્યા છીએ.';
 
   @override
-  String get errorGeneric => 'Something went wrong. Please try again.';
+  String get errorGeneric => 'કંઈક ખોટું થયું. કૃપા કરીને ફરી પ્રયાસ કરો.';
 
   @override
   String get errorNetwork =>
-      'Unable to connect. Check your internet connection.';
+      'કનેક્ટ થઈ શકતું નથી. તમારું ઇન્ટરનેટ કનેક્શન તપાસો.';
 
   @override
-  String get errorUnauthorized => 'Please sign in to continue.';
+  String get errorUnauthorized => 'ચાલુ રાખવા માટે કૃપા કરીને સાઇન ઇન કરો.';
 
   @override
-  String get errorNotFound => 'The requested item could not be found.';
+  String get errorNotFound => 'વિનંતી કરેલી વસ્તુ મળી શકી નથી.';
 
   @override
-  String get errorRateLimited => 'Too many requests. Please wait a moment.';
+  String get errorRateLimited =>
+      'ઘણી બધી વિનંતીઓ. કૃપા કરીને થોડી વાર રાહ જુઓ.';
 
   @override
-  String get splashContinueOffline => 'Continue Offline';
+  String get splashContinueOffline => 'ઓફલાઇન ચાલુ રાખો';
 
   @override
-  String get splashContinueAsGuest => 'Continue as Guest';
+  String get splashContinueAsGuest => 'મહેમાન તરીકે ચાલુ રાખો';
 
   @override
-  String get splashTakingLonger => 'Taking longer than usual to connect';
+  String get splashTakingLonger =>
+      'કનેક્ટ થવામાં સામાન્ય કરતાં વધુ સમય લાગી રહ્યો છે';
 
   @override
-  String get forceUpdateTitle => 'Update required';
+  String get forceUpdateTitle => 'અપડેટ જરૂરી છે';
 
   @override
   String get forceUpdateBody =>
-      'A newer version of Sell-Ox is required to keep using the marketplace safely.';
+      'બજારનો સુરક્ષિત ઉપયોગ ચાલુ રાખવા માટે Sell-Ox નું નવું વર્ઝન જરૂરી છે.';
 
   @override
-  String get forceUpdateButton => 'Update App';
+  String get forceUpdateButton => 'એપ અપડેટ કરો';
 
   @override
-  String get suspendedTitle => 'Account suspended';
+  String get suspendedTitle => 'ખાતું સસ્પેન્ડ થયેલ છે';
 
   @override
   String get suspendedBody =>
-      'Your account has been temporarily suspended. Contact our Grievance Officer if you believe this is a mistake.';
+      'તમારું ખાતું અસ્થાયી રૂપે સસ્પેન્ડ કરવામાં આવ્યું છે. જો તમને લાગે કે આ ભૂલ છે, તો અમારા ફરિયાદ અધિકારીનો સંપર્ક કરો.';
 
   @override
-  String get suspendedContactGrievance => 'Contact Grievance Officer';
+  String get suspendedContactGrievance => 'ફરિયાદ અધિકારીનો સંપર્ક કરો';
 
   @override
-  String get suspendedBackToGuest => 'Browse as Guest';
+  String get suspendedBackToGuest => 'મહેમાન તરીકે બ્રાઉઝ કરો';
 
   @override
-  String get onboardingSkip => 'Skip';
+  String get onboardingSkip => 'છોડો';
 
   @override
-  String get onboardingLanguageTitle => 'Choose your language';
+  String get onboardingLanguageTitle => 'તમારી ભાષા પસંદ કરો';
 
   @override
   String get onboardingLanguageSubtitle =>
-      'You can change this anytime in Settings.';
+      'તમે સેટિંગ્સમાં આને ગમે ત્યારે બદલી શકો છો.';
 
   @override
-  String get onboardingLocationTitle => 'Find listings near you';
+  String get onboardingLocationTitle => 'તમારી નજીકના લિસ્ટિંગ શોધો';
 
   @override
   String get onboardingLocationSubtitle =>
-      'Foreground-only location shows listings within 5–15 km around you. Never tracked in the background.';
+      'ફોરગ્રાઉન્ડ-ઓન્લી લોકેશન તમારી આસપાસ 5–15 કિમીના લિસ્ટિંગ બતાવે છે. બેકગ્રાઉન્ડમાં ક્યારેય ટ્રેક થતું નથી.';
 
   @override
-  String get onboardingAllowLocation => 'Allow Location';
+  String get onboardingAllowLocation => 'લોકેશનની મંજૂરી આપો';
 
   @override
-  String get onboardingUseDefaultArea => 'Use Default City (Bengaluru)';
+  String get onboardingUseDefaultArea => 'ડિફોલ્ટ શહેર વાપરો (બેંગલુરુ)';
 
   @override
   String get onboardingLocalitySearchHint =>
-      'Search city or area (e.g. Bengaluru, Kochi)';
+      'શહેર અથવા વિસ્તાર શોધો (દા.ત. બેંગલુરુ, કોચી)';
 
   @override
   String get onboardingLocationDenied =>
-      'Location permission not granted. Pick your city below or continue with default area.';
+      'લોકેશન પરવાનગી મળી નથી. નીચે તમારું શહેર પસંદ કરો અથવા ડિફોલ્ટ વિસ્તાર સાથે ચાલુ રાખો.';
 
   @override
-  String get onboardingLocationOpenSettings => 'Open App Settings';
+  String get onboardingLocationOpenSettings => 'એપ સેટિંગ્સ ખોલો';
 
   @override
-  String get onboardingLocationOffline => 'Offline — quick Kerala areas shown';
+  String get onboardingLocationOffline =>
+      'ઓફલાઇન — કેરળના ઝડપી વિસ્તારો બતાવેલ છે';
 
   @override
   String get onboardingLocationEmpty =>
-      'No matching area found. Try \'Bengaluru\', \'Mumbai\', or \'Kochi\'.';
+      'કોઈ મેળ ખાતો વિસ્તાર મળ્યો નથી. \'બેંગલુરુ\', \'મુંબઈ\' અથવા \'કોચી\' અજમાવો.';
 
   @override
-  String get onboardingModesTitle => 'What are you looking for today?';
+  String get onboardingModesTitle => 'આજે તમે શું શોધી રહ્યા છો?';
 
   @override
   String get onboardingModesSubtitle =>
-      'Pick one or more categories to personalize your home screen.';
+      'તમારી હોમ સ્ક્રીનને વ્યક્તિગત કરવા માટે એક કે વધુ શ્રેણીઓ પસંદ કરો.';
 
   @override
-  String get onboardingAiTitle => 'Connect your AI assistant';
+  String get onboardingAiTitle => 'તમારા AI સહાયકને કનેક્ટ કરો';
 
   @override
   String get onboardingAiSubtitle =>
-      'Search listings, compare prices, and get alerts from Claude, Gemini, ChatGPT, or Cursor via MCP.';
+      'MCP દ્વારા Claude, Gemini, ChatGPT અથવા Cursor માંથી લિસ્ટિંગ શોધો, કિંમતોની તુલના કરો અને અલર્ટ મેળવો.';
 
   @override
-  String get onboardingSignInConnectAi => 'Sign in & Connect AI';
+  String get onboardingSignInConnectAi => 'સાઇન ઇન અને AI કનેક્ટ કરો';
 
   @override
-  String get onboardingStartExploring => 'Start Exploring';
+  String get onboardingStartExploring => 'શોધવાનું શરૂ કરો';
 
   @override
-  String get authSignInTitle => 'Sign in to Sell-Ox';
+  String get authSignInTitle => 'Sell-Ox માં સાઇન ઇન કરો';
 
   @override
   String get authSignInSubtitle =>
-      'Verify with your phone number or Google to continue.';
+      'ચાલુ રાખવા માટે તમારા ફોન નંબર અથવા Google થી ચકાસણી કરો.';
 
   @override
   String get authReasonDeals =>
-      'Sign in to chat safely without sharing your number.';
+      'તમારો નંબર શેર કર્યા વિના સુરક્ષિત ચેટ કરવા માટે સાઇન ઇન કરો.';
 
   @override
-  String get authReasonSell => 'Verify your number to post listings.';
+  String get authReasonSell => 'લિસ્ટિંગ પોસ્ટ કરવા માટે તમારો નંબર ચકાસો.';
 
   @override
   String get authReasonDefault =>
-      'Sign in to save items, chat, and make offers.';
+      'વસ્તુઓ સાચવવા, ચેટ કરવા અને ઓફર આપવા માટે સાઇન ઇન કરો.';
 
   @override
-  String get authMobileNumberLabel => 'Mobile number';
+  String get authMobileNumberLabel => 'મોબાઇલ નંબર';
 
   @override
-  String get authMobileNumberHint => '10-digit mobile number';
+  String get authMobileNumberHint => '10-અંકનો મોબાઇલ નંબર';
 
   @override
-  String get authMobileNumberInvalid => 'Enter a valid mobile number.';
+  String get authMobileNumberInvalid => 'માન્ય મોબાઇલ નંબર દાખલ કરો.';
 
   @override
-  String get authSendOtp => 'Send 6-Digit OTP';
+  String get authSendOtp => '6-અંકનો OTP મોકલો';
 
   @override
-  String get authSendingOtp => 'Sending code...';
+  String get authSendingOtp => 'કોડ મોકલાઈ રહ્યો છે...';
 
   @override
-  String get authOr => 'OR';
+  String get authOr => 'અથવા';
 
   @override
-  String get authContinueWithGoogle => 'Continue with Google';
+  String get authContinueWithGoogle => 'Google સાથે ચાલુ રાખો';
 
   @override
-  String get authGoogleUnavailable =>
-      'Google Sign-In is not configured on this build.';
+  String get authGoogleUnavailable => 'આ બિલ્ડમાં Google સાઇન-ઇન ગોઠવેલ નથી.';
 
   @override
   String get authDpdpNotice =>
-      'By continuing, you agree to Sell-Ox Terms & Privacy Policy (DPDP Act compliant).';
+      'ચાલુ રાખીને, તમે Sell-Ox ની શરતો અને ગોપનીયતા નીતિ (DPDP કાયદાને અનુરૂપ) સાથે સંમત થાઓ છો.';
 
   @override
-  String get authOtpTitle => 'Verify your number';
+  String get authOtpTitle => 'તમારો નંબર ચકાસો';
 
   @override
   String authOtpSentTo(String phone) {
-    return 'Enter the 6-digit code sent to $phone';
+    return '$phone પર મોકલેલો 6-અંકનો કોડ દાખલ કરો';
   }
 
   @override
-  String get authOtpVerifyButton => 'Verify & Continue';
+  String get authOtpVerifyButton => 'ચકાસો અને ચાલુ રાખો';
 
   @override
-  String get authOtpVerifying => 'Verifying...';
+  String get authOtpVerifying => 'ચકાસણી થઈ રહી છે...';
 
   @override
   String authOtpResendIn(int seconds) {
-    return 'Resend OTP in ${seconds}s';
+    return '$seconds સેકન્ડમાં OTP ફરી મોકલો';
   }
 
   @override
-  String get authOtpResendButton => 'Resend OTP';
+  String get authOtpResendButton => 'OTP ફરી મોકલો';
 
   @override
   String authOtpExpiresIn(String time) {
-    return 'Code expires in $time';
+    return 'કોડ $time માં સમાપ્ત થશે';
   }
 
   @override
-  String get authOtpExpired => 'OTP expired. Please request a new code.';
+  String get authOtpExpired =>
+      'OTP સમાપ્ત થઈ ગયો છે. કૃપા કરીને નવો કોડ માંગો.';
 
   @override
-  String get authOtpInvalid => 'Incorrect code. Please try again.';
+  String get authOtpInvalid => 'ખોટો કોડ. કૃપા કરીને ફરી પ્રયાસ કરો.';
 
   @override
   String authOtpInvalidAttempts(int remaining) {
-    return 'Incorrect code. $remaining attempts left.';
+    return 'ખોટો કોડ. $remaining પ્રયાસ બાકી છે.';
   }
 
   @override
   String authOtpTooManyAttempts(int seconds) {
-    return 'Too many OTP attempts. Try again in ${seconds}s or use Google.';
+    return 'ઘણા બધા OTP પ્રયાસો. $seconds સેકન્ડમાં ફરી પ્રયાસ કરો અથવા Google નો ઉપયોગ કરો.';
   }
 
   @override
-  String get authUseGoogleInstead => 'Use Google Sign-In instead';
+  String get authUseGoogleInstead => 'તેના બદલે Google સાઇન-ઇન વાપરો';
 
   @override
-  String get authNoInternet => 'No internet connection. Connect to sign in.';
+  String get authNoInternet =>
+      'ઇન્ટરનેટ કનેક્શન નથી. સાઇન ઇન કરવા માટે કનેક્ટ કરો.';
 
   @override
-  String get placeholderComingSoon => 'Coming soon in this phase.';
+  String get placeholderComingSoon => 'આ તબક્કામાં ટૂંક સમયમાં આવી રહ્યું છે.';
 
   @override
-  String get navExploreSemantic => 'Explore map tab';
+  String get navExploreSemantic => 'શોધ નકશા ટેબ';
 
   @override
-  String get navBrowseSemantic => 'Browse list tab';
+  String get navBrowseSemantic => 'બ્રાઉઝ યાદી ટેબ';
 
   @override
-  String get navSellSemantic => 'Create listing (Sell)';
+  String get navSellSemantic => 'લિસ્ટિંગ બનાવો (વેચો)';
 
   @override
-  String get navDealsSemantic => 'Deals tab';
+  String get navDealsSemantic => 'ડીલ્સ ટેબ';
 
   @override
-  String get navMeSemantic => 'Me profile tab';
+  String get navMeSemantic => 'હું પ્રોફાઇલ ટેબ';
 
   @override
-  String get actionEdit => 'Edit';
+  String get actionEdit => 'સંપાદિત કરો';
 
   @override
-  String get actionDelete => 'Delete';
+  String get actionDelete => 'કાઢી નાખો';
 
   @override
-  String get actionViewAll => 'View all';
+  String get actionViewAll => 'બધું જુઓ';
 
   @override
-  String get actionChat => 'Chat';
+  String get actionChat => 'ચેટ';
 
   @override
-  String get actionMakeOffer => 'Make Offer';
+  String get actionMakeOffer => 'ઓફર આપો';
 
   @override
-  String get actionClear => 'Clear';
+  String get actionClear => 'સાફ કરો';
 
   @override
-  String get actionDone => 'Done';
+  String get actionDone => 'પૂર્ણ';
 
   @override
-  String get actionCopy => 'Copy';
+  String get actionCopy => 'કોપી કરો';
 
   @override
-  String get actionCopied => 'Copied';
+  String get actionCopied => 'કોપી થઈ ગયું';
 
   @override
-  String get actionSignIn => 'Sign in';
+  String get actionSignIn => 'સાઇન ઇન';
 
   @override
-  String get actionSignOut => 'Sign out';
+  String get actionSignOut => 'સાઇન આઉટ';
 
   @override
-  String get statusLoading => 'Loading...';
+  String get statusLoading => 'લોડ થઈ રહ્યું છે...';
 
   @override
-  String get statusEmpty => 'Nothing to show yet';
+  String get statusEmpty => 'હજી બતાવવા માટે કંઈ નથી';
 
   @override
-  String get statusOfflineShort => 'Offline';
+  String get statusOfflineShort => 'ઓફલાઇન';
 
   @override
-  String get statusDraft => 'Draft';
+  String get statusDraft => 'ડ્રાફ્ટ';
 
   @override
-  String get statusSold => 'Sold';
+  String get statusSold => 'વેચાઈ ગયું';
 
   @override
-  String get statusReserved => 'Reserved';
+  String get statusReserved => 'આરક્ષિત';
 
   @override
-  String get statusExpired => 'Expired';
+  String get statusExpired => 'સમાપ્ત';
 
   @override
   String dealsUnreadCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count unread messages',
-      one: '1 unread message',
-      zero: 'No unread messages',
+      other: '$count ન વાંચેલા સંદેશા',
+      one: '1 ન વાંચેલો સંદેશો',
+      zero: 'કોઈ ન વાંચેલા સંદેશા નથી',
     );
     return '$_temp0';
   }
@@ -521,9 +526,9 @@ class AppLocalizationsGu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count pending approvals',
-      one: '1 pending approval',
-      zero: 'No pending approvals',
+      other: '$count બાકી મંજૂરીઓ',
+      one: '1 બાકી મંજૂરી',
+      zero: 'કોઈ બાકી મંજૂરી નથી',
     );
     return '$_temp0';
   }
@@ -533,118 +538,118 @@ class AppLocalizationsGu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count photos',
-      one: '1 photo',
-      zero: 'No photos',
+      other: '$count ફોટા',
+      one: '1 ફોટો',
+      zero: 'કોઈ ફોટા નથી',
     );
     return '$_temp0';
   }
 
   @override
-  String get agentActionsTitle => 'AI Action Approvals';
+  String get agentActionsTitle => 'AI ક્રિયા મંજૂરીઓ';
 
   @override
   String get agentActionsSubtitle =>
-      'Review and approve actions requested by your connected AI assistant.';
+      'તમારા કનેક્ટેડ AI સહાયક દ્વારા વિનંતી કરાયેલી ક્રિયાઓની સમીક્ષા કરો અને મંજૂર કરો.';
 
   @override
-  String get assistantTitle => 'Sell-Ox Assistant';
+  String get assistantTitle => 'Sell-Ox સહાયક';
 
   @override
   String get assistantSubtitle =>
-      'Ask in English or Malayalam to find listings, compare prices, or set alerts.';
+      'લિસ્ટિંગ શોધવા, કિંમતોની તુલના કરવા અથવા અલર્ટ સેટ કરવા અંગ્રેજી અથવા મલયાલમમાં પૂછો.';
 
   @override
-  String get searchImageTitle => 'Visual Search';
+  String get searchImageTitle => 'વિઝ્યુઅલ શોધ';
 
   @override
   String get searchImageSubtitle =>
-      'Take or pick a photo to find similar listings nearby.';
+      'નજીકના સમાન લિસ્ટિંગ શોધવા ફોટો લો અથવા પસંદ કરો.';
 
   @override
   String get sellVerifyPhonePrompt =>
-      'Verify your phone number before posting a listing.';
+      'લિસ્ટિંગ પોસ્ટ કરતા પહેલાં તમારો ફોન નંબર ચકાસો.';
 
   @override
-  String get offerTitle => 'Offers';
+  String get offerTitle => 'ઓફર્સ';
 
   @override
-  String get offerSendTitle => 'Make an Offer';
+  String get offerSendTitle => 'ઓફર આપો';
 
   @override
-  String get offerCounterTitle => 'Counter Offer';
+  String get offerCounterTitle => 'કાઉન્ટર ઓફર';
 
   @override
-  String get offerAmountLabel => 'Offer amount (₹)';
+  String get offerAmountLabel => 'ઓફર રકમ (₹)';
 
   @override
-  String get offerAmountHint => 'Enter your offer price';
+  String get offerAmountHint => 'તમારી ઓફર કિંમત દાખલ કરો';
 
   @override
-  String get offerAmountInvalid => 'Enter a valid offer amount.';
+  String get offerAmountInvalid => 'માન્ય ઓફર રકમ દાખલ કરો.';
 
   @override
-  String get offerMessageHint => 'Optional note for the seller';
+  String get offerMessageHint => 'વેચનાર માટે વૈકલ્પિક નોંધ';
 
   @override
-  String get offerSubmitButton => 'Send Offer';
+  String get offerSubmitButton => 'ઓફર મોકલો';
 
   @override
-  String get offerCounterButton => 'Counter';
+  String get offerCounterButton => 'કાઉન્ટર';
 
   @override
-  String get offerAcceptButton => 'Accept Offer';
+  String get offerAcceptButton => 'ઓફર સ્વીકારો';
 
   @override
-  String get offerRejectButton => 'Decline Offer';
+  String get offerRejectButton => 'ઓફર નકારો';
 
   @override
-  String get offerWithdrawButton => 'Withdraw Offer';
+  String get offerWithdrawButton => 'ઓફર પાછી ખેંચો';
 
   @override
-  String get offerStatusPending => 'Pending';
+  String get offerStatusPending => 'બાકી';
 
   @override
-  String get offerStatusAccepted => 'Accepted';
+  String get offerStatusAccepted => 'સ્વીકૃત';
 
   @override
-  String get offerStatusRejected => 'Declined';
+  String get offerStatusRejected => 'નકારાયેલ';
 
   @override
-  String get offerStatusCountered => 'Countered';
+  String get offerStatusCountered => 'કાઉન્ટર કરેલ';
 
   @override
-  String get offerStatusWithdrawn => 'Withdrawn';
+  String get offerStatusWithdrawn => 'પાછી ખેંચેલ';
 
   @override
-  String get offerStatusExpired => 'Expired';
+  String get offerStatusExpired => 'સમાપ્ત';
 
   @override
   String offerExpiresIn(String time) {
-    return 'Offer expires in $time';
+    return 'ઓફર $time માં સમાપ્ત થશે';
   }
 
   @override
-  String get offerSentConfirmation => 'Offer sent to the seller.';
+  String get offerSentConfirmation => 'વેચનારને ઓફર મોકલવામાં આવી છે.';
 
   @override
   String get offerAcceptedConfirmation =>
-      'Offer accepted. Coordinate pickup safely in chat.';
+      'ઓફર સ્વીકારાઈ છે. ચેટમાં સુરક્ષિત રીતે પિકઅપની ગોઠવણ કરો.';
 
   @override
-  String get offerEmptyState => 'No offers yet.';
+  String get offerEmptyState => 'હજી કોઈ ઓફર નથી.';
 
   @override
-  String get fairPriceTitle => 'Fair-Price Estimate';
+  String get fairPriceTitle => 'યોગ્ય-કિંમત અંદાજ';
 
   @override
   String fairPriceRangeLabel(String low, String high) {
-    return 'Typical range: $low – $high';
+    return 'સામાન્ય શ્રેણી: $low – $high';
   }
 
   @override
   String fairPriceMedianLabel(String median) {
-    return 'Market median: $median';
+    return 'બજાર મધ્યક: $median';
   }
 
   @override
@@ -657,304 +662,305 @@ class AppLocalizationsGu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Based on $count comparable listings',
-      one: 'Based on 1 comparable listing',
-      zero: 'No comparable listings',
+      other: '$count તુલનાત્મક લિસ્ટિંગ પર આધારિત',
+      one: '1 તુલનાત્મક લિસ્ટિંગ પર આધારિત',
+      zero: 'કોઈ તુલનાત્મક લિસ્ટિંગ નથી',
     );
     return '$_temp0';
   }
 
   @override
   String get fairPriceInsufficientData =>
-      'Not enough nearby data for a reliable estimate.';
+      'વિશ્વસનીય અંદાજ માટે નજીકનો પૂરતો ડેટા નથી.';
 
   @override
   String get fairPriceDisclaimer =>
-      'Estimates are based on recent similar listings nearby and may vary by condition.';
+      'અંદાજો નજીકના તાજેતરના સમાન લિસ્ટિંગ પર આધારિત છે અને સ્થિતિ મુજબ બદલાઈ શકે છે.';
 
   @override
   String fairPriceBelowMedianPercent(int percent) {
-    return '$percent% below market median';
+    return 'બજાર મધ્યક કરતાં $percent% ઓછું';
   }
 
   @override
   String fairPriceAboveMedianPercent(int percent) {
-    return '$percent% above market median';
+    return 'બજાર મધ્યક કરતાં $percent% વધુ';
   }
 
   @override
-  String get assistantInputHint => 'Ask anything in English or Malayalam...';
+  String get assistantInputHint => 'અંગ્રેજી અથવા મલયાલમમાં કંઈપણ પૂછો...';
 
   @override
-  String get assistantSendSemantic => 'Send message to assistant';
+  String get assistantSendSemantic => 'સહાયકને સંદેશ મોકલો';
 
   @override
-  String get assistantThinking => 'Thinking...';
+  String get assistantThinking => 'વિચારી રહ્યો છે...';
 
   @override
-  String get assistantClearChat => 'Clear chat';
+  String get assistantClearChat => 'ચેટ સાફ કરો';
 
   @override
   String get assistantError =>
-      'Assistant could not respond right now. Please try again.';
+      'સહાયક અત્યારે જવાબ આપી શક્યો નથી. કૃપા કરીને ફરી પ્રયાસ કરો.';
 
   @override
   String get assistantWelcome =>
-      'Hi! I can search nearby listings, check fair prices, or set alerts for you.';
+      'નમસ્તે! હું નજીકના લિસ્ટિંગ શોધી શકું છું, યોગ્ય કિંમતો તપાસી શકું છું અથવા તમારા માટે અલર્ટ સેટ કરી શકું છું.';
 
   @override
-  String get assistantSuggestionNearby => 'Find scooters nearby';
+  String get assistantSuggestionNearby => 'નજીકના સ્કૂટર શોધો';
 
   @override
-  String get assistantSuggestionFairPrice => 'Is this price fair?';
+  String get assistantSuggestionFairPrice => 'શું આ કિંમત યોગ્ય છે?';
 
   @override
-  String get assistantSuggestionAlert => 'Alert me when prices drop';
+  String get assistantSuggestionAlert => 'કિંમત ઘટે ત્યારે મને અલર્ટ કરો';
 
   @override
   String assistantResultsCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Found $count matching listings',
-      one: 'Found 1 matching listing',
-      zero: 'No matching listings found',
+      other: '$count મેળ ખાતા લિસ્ટિંગ મળ્યા',
+      one: '1 મેળ ખાતું લિસ્ટિંગ મળ્યું',
+      zero: 'કોઈ મેળ ખાતું લિસ્ટિંગ મળ્યું નથી',
     );
     return '$_temp0';
   }
 
   @override
-  String get agentActionStatusPending => 'Awaiting approval';
+  String get agentActionStatusPending => 'મંજૂરીની રાહ જોવાઈ રહી છે';
 
   @override
-  String get agentActionStatusApproved => 'Approved';
+  String get agentActionStatusApproved => 'મંજૂર';
 
   @override
-  String get agentActionStatusRejected => 'Rejected';
+  String get agentActionStatusRejected => 'નકારાયેલ';
 
   @override
-  String get agentActionStatusExpired => 'Expired';
+  String get agentActionStatusExpired => 'સમાપ્ત';
 
   @override
-  String get agentActionStatusExecuted => 'Completed';
+  String get agentActionStatusExecuted => 'પૂર્ણ';
 
   @override
-  String get agentActionConfirmApprove => 'Approve this AI action?';
+  String get agentActionConfirmApprove => 'શું આ AI ક્રિયાને મંજૂર કરવી છે?';
 
   @override
-  String get agentActionConfirmReject => 'Reject this AI action?';
+  String get agentActionConfirmReject => 'શું આ AI ક્રિયાને નકારવી છે?';
 
   @override
-  String get agentActionEmpty => 'No AI actions waiting for your approval.';
+  String get agentActionEmpty => 'તમારી મંજૂરીની રાહ જોતી કોઈ AI ક્રિયા નથી.';
 
   @override
   String agentActionRequestedBy(String clientName) {
-    return 'Requested by $clientName';
+    return '$clientName દ્વારા વિનંતી';
   }
 
   @override
   String agentActionExpiresIn(String time) {
-    return 'Expires in $time';
+    return '$time માં સમાપ્ત થશે';
   }
 
   @override
   String get agentActionHitlNotice =>
-      'Write actions from connected AI assistants always require your manual approval.';
+      'કનેક્ટેડ AI સહાયકો તરફથી લખવાની ક્રિયાઓ માટે હંમેશા તમારી મેન્યુઅલ મંજૂરી જરૂરી છે.';
 
   @override
-  String get boostTitle => 'Boost Listing';
+  String get boostTitle => 'લિસ્ટિંગ બૂસ્ટ કરો';
 
   @override
   String get boostSubtitle =>
-      'Reach more buyers nearby with promoted placement.';
+      'પ્રમોટેડ પ્લેસમેન્ટ દ્વારા નજીકના વધુ ખરીદદારો સુધી પહોંચો.';
 
   @override
-  String get boostPlan3Days => '3-Day Boost';
+  String get boostPlan3Days => '3-દિવસનું બૂસ્ટ';
 
   @override
-  String get boostPlan7Days => '7-Day Boost';
+  String get boostPlan7Days => '7-દિવસનું બૂસ્ટ';
 
   @override
-  String get boostPlanTop7Days => 'Top Slot (7 Days)';
+  String get boostPlanTop7Days => 'ટોપ સ્લોટ (7 દિવસ)';
 
   @override
-  String get boostCheckoutCta => 'Continue to Payment';
+  String get boostCheckoutCta => 'ચુકવણી માટે આગળ વધો';
 
   @override
-  String get boostActiveLabel => 'Boost active';
+  String get boostActiveLabel => 'બૂસ્ટ સક્રિય';
 
   @override
   String boostExpiresOn(String date) {
-    return 'Boost ends $date';
+    return 'બૂસ્ટ $date ના રોજ સમાપ્ત થશે';
   }
 
   @override
   String get boostFairnessCapNote =>
-      'Fairness cap: at most 2 promoted listings per page.';
+      'નિષ્પક્ષતા મર્યાદા: દરેક પેજ પર વધુમાં વધુ 2 પ્રમોટેડ લિસ્ટિંગ.';
 
   @override
-  String get nudgePriceDropTitle => 'Suggested Price Drop';
+  String get nudgePriceDropTitle => 'સૂચવેલ કિંમત ઘટાડો';
 
   @override
   String nudgePriceDropBody(String suggestedPrice) {
-    return 'Lower your price to $suggestedPrice to attract more nearby buyers.';
+    return 'નજીકના વધુ ખરીદદારોને આકર્ષવા માટે તમારી કિંમત ઘટાડીને $suggestedPrice કરો.';
   }
 
   @override
-  String get nudgePriceDropApply => 'Apply Price';
+  String get nudgePriceDropApply => 'કિંમત લાગુ કરો';
 
   @override
-  String get nudgePriceDropDismiss => 'Dismiss';
+  String get nudgePriceDropDismiss => 'બંધ કરો';
 
   @override
-  String get scamShieldTitle => 'Scam Shield Warning';
+  String get scamShieldTitle => 'છેતરપિંડી સુરક્ષા ચેતવણી';
 
   @override
   String get scamShieldBannerBody =>
-      'Stay safe on Sell-Ox. Never pay in advance or share OTPs before seeing the item.';
+      'Sell-Ox પર સુરક્ષિત રહો. વસ્તુ જોયા પહેલાં ક્યારેય એડવાન્સ ચુકવણી ન કરો કે OTP શેર ન કરો.';
 
   @override
   String get scamShieldOffPlatformPayment =>
-      'Be cautious of requests to pay outside the app or via suspicious links.';
+      'એપની બહાર અથવા શંકાસ્પદ લિંક દ્વારા ચુકવણી કરવાની વિનંતીઓથી સાવધ રહો.';
 
   @override
   String get scamShieldOtpWarning =>
-      'Never share your OTP, UPI PIN, or bank details with anyone.';
+      'તમારો OTP, UPI PIN અથવા બેંક વિગતો ક્યારેય કોઈની સાથે શેર ન કરો.';
 
   @override
   String get scamShieldAdvanceWarning =>
-      'Avoid sending advance deposits or courier fees for unverified items.';
+      'ચકાસ્યા વગરની વસ્તુઓ માટે એડવાન્સ ડિપોઝિટ કે કુરિયર ફી મોકલવાનું ટાળો.';
 
   @override
-  String get scamShieldReportButton => 'Report Suspicious Activity';
+  String get scamShieldReportButton => 'શંકાસ્પદ પ્રવૃત્તિની જાણ કરો';
 
   @override
-  String get scamShieldSafetyTipsButton => 'Safety Tips';
+  String get scamShieldSafetyTipsButton => 'સુરક્ષા ટિપ્સ';
 
   @override
-  String get scamShieldDismissButton => 'Got it';
+  String get scamShieldDismissButton => 'સમજાઈ ગયું';
 
   @override
-  String get quietHoursTitle => 'Quiet Hours';
+  String get quietHoursTitle => 'શાંત સમય';
 
   @override
   String get quietHoursSubtitle =>
-      'Mute non-urgent notifications while you rest.';
+      'તમે આરામ કરો ત્યારે બિન-તાત્કાલિક સૂચનાઓ મ્યૂટ કરો.';
 
   @override
-  String get quietHoursToggleLabel => 'Enable Quiet Hours';
+  String get quietHoursToggleLabel => 'શાંત સમય ચાલુ કરો';
 
   @override
-  String get quietHoursStartLabel => 'Start time';
+  String get quietHoursStartLabel => 'શરૂઆતનો સમય';
 
   @override
-  String get quietHoursEndLabel => 'End time';
+  String get quietHoursEndLabel => 'સમાપ્તિનો સમય';
 
   @override
   String quietHoursActiveHint(String time) {
-    return 'Notifications are muted until $time';
+    return '$time સુધી સૂચનાઓ મ્યૂટ રહેશે';
   }
 
   @override
-  String get quietHoursSaved => 'Quiet Hours updated.';
+  String get quietHoursSaved => 'શાંત સમય અપડેટ થયો.';
 
   @override
-  String get lowDataModeTitle => 'Low-Data Mode';
+  String get lowDataModeTitle => 'ઓછો-ડેટા મોડ';
 
   @override
   String get lowDataModeSubtitle =>
-      'Reduce mobile data usage on slower connections.';
+      'ધીમા કનેક્શન પર મોબાઇલ ડેટાનો વપરાશ ઘટાડો.';
 
   @override
-  String get lowDataModeToggleLabel => 'Enable Low-Data Mode';
+  String get lowDataModeToggleLabel => 'ઓછો-ડેટા મોડ ચાલુ કરો';
 
   @override
   String get lowDataModeDescription =>
-      'Loads lower-resolution photos, disables video autoplay, and caches map tiles longer.';
+      'ઓછા રિઝોલ્યુશનવાળા ફોટા લોડ કરે છે, વીડિયો ઓટોપ્લે બંધ કરે છે અને નકશા ટાઇલ્સ લાંબા સમય સુધી સાચવે છે.';
 
   @override
-  String get oauthClientsTitle => 'Connected AI Assistants';
+  String get oauthClientsTitle => 'કનેક્ટેડ AI સહાયકો';
 
   @override
   String get oauthClientsSubtitle =>
-      'Manage external apps connected to your Sell-Ox account.';
+      'તમારા Sell-Ox ખાતા સાથે જોડાયેલી બાહ્ય એપ્સનું સંચાલન કરો.';
 
   @override
-  String get oauthClientsEmpty => 'No AI assistants connected yet.';
+  String get oauthClientsEmpty => 'હજી સુધી કોઈ AI સહાયક કનેક્ટ થયો નથી.';
 
   @override
-  String get oauthClientDisconnect => 'Disconnect';
+  String get oauthClientDisconnect => 'ડિસ્કનેક્ટ કરો';
 
   @override
   String oauthClientDisconnectConfirm(String clientName) {
-    return 'Disconnect $clientName? It will immediately lose access to your account.';
+    return 'શું $clientName ને ડિસ્કનેક્ટ કરવું છે? તે તમારા ખાતાની ઍક્સેસ તરત જ ગુમાવશે.';
   }
 
   @override
   String oauthClientLastUsed(String time) {
-    return 'Last used $time';
+    return 'છેલ્લે $time વપરાયેલ';
   }
 
   @override
-  String get oauthScopeWriteBadge => 'Write access';
+  String get oauthScopeWriteBadge => 'લખવાની ઍક્સેસ';
 
   @override
-  String get oauthScopeListingsWrite => 'Draft & edit listings';
+  String get oauthScopeListingsWrite => 'લિસ્ટિંગ ડ્રાફ્ટ અને સંપાદિત કરો';
 
   @override
-  String get oauthScopeOffersWrite => 'Prepare offers';
+  String get oauthScopeOffersWrite => 'ઓફર્સ તૈયાર કરો';
 
   @override
-  String get oauthScopeAlertsWrite => 'Manage alerts';
+  String get oauthScopeAlertsWrite => 'અલર્ટ્સનું સંચાલન કરો';
 
   @override
-  String get videoTitle => 'Short Video';
+  String get videoTitle => 'ટૂંકો વીડિયો';
 
   @override
-  String get videoAddButton => 'Add Short Video';
+  String get videoAddButton => 'ટૂંકો વીડિયો ઉમેરો';
 
   @override
-  String get videoRecordButton => 'Record Video';
+  String get videoRecordButton => 'વીડિયો રેકોર્ડ કરો';
 
   @override
-  String get videoPickButton => 'Choose from Gallery';
+  String get videoPickButton => 'ગેલેરીમાંથી પસંદ કરો';
 
   @override
   String videoDurationLimitHint(int seconds) {
-    return 'Up to ${seconds}s short video';
+    return '$seconds સેકન્ડ સુધીનો ટૂંકો વીડિયો';
   }
 
   @override
-  String get videoUploading => 'Uploading video...';
+  String get videoUploading => 'વીડિયો અપલોડ થઈ રહ્યો છે...';
 
   @override
-  String get videoProcessing => 'Processing video...';
+  String get videoProcessing => 'વીડિયો પ્રોસેસ થઈ રહ્યો છે...';
 
   @override
-  String get videoReady => 'Video ready';
+  String get videoReady => 'વીડિયો તૈયાર છે';
 
   @override
-  String get videoRemoveButton => 'Remove Video';
+  String get videoRemoveButton => 'વીડિયો દૂર કરો';
 
   @override
-  String get videoPlaySemantic => 'Play video';
+  String get videoPlaySemantic => 'વીડિયો ચલાવો';
 
   @override
-  String get videoPauseSemantic => 'Pause video';
+  String get videoPauseSemantic => 'વીડિયો થોભાવો';
 
   @override
-  String get videoMuteSemantic => 'Mute video';
+  String get videoMuteSemantic => 'વીડિયો મ્યૂટ કરો';
 
   @override
-  String get videoUnmuteSemantic => 'Unmute video';
+  String get videoUnmuteSemantic => 'વીડિયો અનમ્યૂટ કરો';
 
   @override
   String videoErrorTooLong(int seconds) {
-    return 'Video must be $seconds seconds or shorter.';
+    return 'વીડિયો $seconds સેકન્ડ અથવા તેનાથી ઓછો હોવો જોઈએ.';
   }
 
   @override
-  String get videoErrorUploadFailed => 'Video upload failed. Please try again.';
+  String get videoErrorUploadFailed =>
+      'વીડિયો અપલોડ નિષ્ફળ ગયું. કૃપા કરીને ફરી પ્રયાસ કરો.';
 
   @override
   String get languagePickerTitle => 'ભાષા પસંદ કરો';
@@ -970,741 +976,746 @@ class AppLocalizationsGu extends AppLocalizations {
       'લિસ્ટિંગ અંગ્રેજીમાં લખાય છે. શ્રેણીઓ અને લેબલ્સ તમારી ભાષામાં દેખાય છે.';
 
   @override
-  String get languageComingSoonHeader => 'Coming soon';
+  String get languageComingSoonHeader => 'ટૂંક સમયમાં આવી રહ્યું છે';
 
   @override
   String languageFallbackNotice(String language, String fallback) {
-    return '$language is coming soon — showing $fallback for now.';
+    return '$language ટૂંક સમયમાં આવી રહ્યું છે — હમણાં $fallback બતાવી રહ્યા છીએ.';
   }
 
   @override
-  String get agentActionsAppBarTitle => 'Agent Action Inbox';
+  String get agentActionsAppBarTitle => 'એજન્ટ એક્શન ઇનબૉક્સ';
 
   @override
-  String get agentActionsAll => 'All';
+  String get agentActionsAll => 'બધા';
 
   @override
-  String get agentActionsPending => 'Pending';
+  String get agentActionsPending => 'બાકી';
 
   @override
-  String get agentActionsApproved => 'Approved';
+  String get agentActionsApproved => 'મંજૂર';
 
   @override
-  String get agentActionsRejected => 'Rejected';
+  String get agentActionsRejected => 'અસ્વીકૃત';
 
   @override
-  String get agentActionsExpired => 'Expired';
+  String get agentActionsExpired => 'સમાપ્ત';
 
   @override
   String get agentActionsEmptyState =>
-      'No agent actions awaiting approval right now.';
+      'હાલમાં મંજૂરી માટે કોઈ એજન્ટ ક્રિયાઓ બાકી નથી.';
 
   @override
-  String get agentActionsApprove => 'Approve';
+  String get agentActionsApprove => 'મંજૂર કરો';
 
   @override
-  String get agentActionsEditAndApprove => 'Edit & Approve';
+  String get agentActionsEditAndApprove => 'સંપાદિત કરો અને મંજૂર કરો';
 
   @override
-  String get agentActionsReject => 'Reject';
+  String get agentActionsReject => 'અસ્વીકાર કરો';
 
   @override
-  String get agentActionsCancel => 'Cancel';
+  String get agentActionsCancel => 'રદ કરો';
 
   @override
-  String get agentActionsRefresh => 'Refresh';
+  String get agentActionsRefresh => 'રીફ્રેશ કરો';
 
   @override
-  String get agentActionsDismiss => 'Dismiss';
+  String get agentActionsDismiss => 'બંધ કરો';
 
   @override
   String get agentActionsStaleBannerTitle =>
-      'Action state changed (409 Conflict)';
+      'ક્રિયાની સ્થિતિ બદલાઈ ગઈ (409 Conflict)';
 
   @override
-  String get agentActionsEditDialogTitle => 'Review & edit before approving';
+  String get agentActionsEditDialogTitle =>
+      'મંજૂર કરતા પહેલા સમીક્ષા અને સંપાદન કરો';
 
   @override
-  String get agentActionsProposedChanges => 'Proposed changes';
+  String get agentActionsProposedChanges => 'સૂચિત ફેરફારો';
 
   @override
-  String get agentActionsInvalidAmount => 'Enter a valid positive INR amount';
+  String get agentActionsInvalidAmount => 'માન્ય ધન INR રકમ દાખલ કરો';
 
   @override
-  String get agentActionsBefore => 'Before';
+  String get agentActionsBefore => 'પહેલા';
 
   @override
-  String get agentActionsAfter => 'After';
+  String get agentActionsAfter => 'પછી';
 
   @override
   String agentActionsPendingBadge(int count) {
-    return '$count pending';
+    return '$count બાકી';
   }
 
   @override
-  String get agentActionsCountdownExpired => 'Expired';
+  String get agentActionsCountdownExpired => 'સમાપ્ત';
 
   @override
   String agentActionsCountdownHoursMinutes(int hours, int minutes) {
-    return '${hours}h ${minutes}m left';
+    return '${hours}h ${minutes}m બાકી';
   }
 
   @override
   String agentActionsCountdownMinutesSeconds(int minutes, String seconds) {
-    return '${minutes}m ${seconds}s left';
+    return '${minutes}m ${seconds}s બાકી';
   }
 
   @override
   String agentActionsCountdownSeconds(int seconds) {
-    return '${seconds}s left';
+    return '${seconds}s બાકી';
   }
 
   @override
-  String get aiConnectAppBarTitle => 'Connect Your AI (MCP)';
+  String get aiConnectAppBarTitle => 'તમારું AI કનેક્ટ કરો (MCP)';
 
   @override
   String get aiConnectHeroHeadline =>
-      'Use Sell-Ox inside Claude, Gemini, ChatGPT or Cursor';
+      'Claude, Gemini, ChatGPT અથવા Cursor માં Sell-Ox વાપરો';
 
   @override
   String get aiConnectHeroSubhead =>
-      'Ask your AI about plots near Technopark, compare bikes, or check fair prices in real time.';
+      'Technopark પાસેના પ્લોટ વિશે તમારા AI ને પૂછો, બાઇકની સરખામણી કરો અથવા રિયલ ટાઇમમાં યોગ્ય કિંમત તપાસો.';
 
   @override
-  String get aiConnectTryAskingTitle => 'Try asking your AI';
+  String get aiConnectTryAskingTitle => 'તમારા AI ને પૂછી જુઓ';
 
   @override
-  String get aiConnectCopiedToast => 'Copied to clipboard';
+  String get aiConnectCopiedToast => 'ક્લિપબોર્ડ પર કૉપિ થયું';
 
   @override
-  String get aiConnectServerOnline => 'Server Online';
+  String get aiConnectServerOnline => 'સર્વર ઑનલાઇન';
 
   @override
-  String get aiConnectServerOffline => 'Server Offline';
+  String get aiConnectServerOffline => 'સર્વર ઑફલાઇન';
 
   @override
-  String get aiConnectCopyUrl => 'Copy URL';
+  String get aiConnectCopyUrl => 'URL કૉપિ કરો';
 
   @override
   String aiConnectDailyCalls(int used, int limit, String tier) {
-    return '$used / $limit calls today ($tier)';
+    return 'આજે $used / $limit કૉલ ($tier)';
   }
 
   @override
-  String get aiConnectResetsAtIst => 'Resets daily at 05:30 AM IST';
+  String get aiConnectResetsAtIst =>
+      'દરરોજ સવારે 05:30 AM IST વાગ્યે રીસેટ થાય છે';
 
   @override
   String get aiConnectShowOnceTitle =>
-      'Copy this token now — it won\'t be shown again';
+      'આ ટોકન હમણાં જ કૉપિ કરો — તે ફરી દેખાડવામાં નહીં આવે';
 
   @override
   String get aiConnectShowOnceBody =>
-      'For your security, Sell-Ox stores only a one-way SHA-256 hash.';
+      'તમારી સુરક્ષા માટે, Sell-Ox ફક્ત વન-વે SHA-256 હૅશ જ સાચવે છે.';
 
   @override
-  String get aiConnectCopyToken => 'Copy Token';
+  String get aiConnectCopyToken => 'ટોકન કૉપિ કરો';
 
   @override
-  String get aiConnectDismiss => 'Dismiss';
+  String get aiConnectDismiss => 'બંધ કરો';
 
   @override
-  String get aiConnectConfigSnippetsTitle => '1-Tap Client Config Snippets';
+  String get aiConnectConfigSnippetsTitle => '1-ટૅપ ક્લાયન્ટ કૉન્ફિગ સ્નિપેટ્સ';
 
   @override
-  String get aiConnectCopyConfig => 'Copy Config';
+  String get aiConnectCopyConfig => 'કૉન્ફિગ કૉપિ કરો';
 
   @override
-  String get aiConnectPatSectionTitle => 'Personal Access Tokens (PAT)';
+  String get aiConnectPatSectionTitle => 'પર્સનલ ઍક્સેસ ટોકન્સ (PAT)';
 
   @override
-  String get aiConnectGeneratePat => 'Generate PAT';
+  String get aiConnectGeneratePat => 'PAT બનાવો';
 
   @override
   String get aiConnectNoTokensYet =>
-      'No tokens yet. Generate a read-only PAT to connect your AI client.';
+      'હજી કોઈ ટોકન નથી. તમારા AI ક્લાયન્ટને કનેક્ટ કરવા માટે રીડ-ઓન્લી PAT બનાવો.';
 
   @override
-  String get aiConnectRevoke => 'Revoke';
+  String get aiConnectRevoke => 'રદ કરો';
 
   @override
-  String get aiConnectRevokeAllTitle => 'Revoke All AI Access';
+  String get aiConnectRevokeAllTitle => 'બધા AI ઍક્સેસ રદ કરો';
 
   @override
   String get aiConnectRevokeAllSubtitle =>
-      'Immediately invalidate all active PAT tokens across every AI client.';
+      'દરેક AI ક્લાયન્ટના બધા સક્રિય PAT ટોકન તરત જ અમાન્ય કરો.';
 
   @override
-  String get aiConnectRevokeAllConfirmTitle => 'Revoke ALL AI tokens?';
+  String get aiConnectRevokeAllConfirmTitle => 'બધા AI ટોકન રદ કરવા?';
 
   @override
   String get aiConnectRevokeAllConfirmBody =>
-      'Every connected AI client will immediately lose access (401 UNAUTHORIZED).';
+      'દરેક કનેક્ટેડ AI ક્લાયન્ટનો ઍક્સેસ તરત જ બંધ થઈ જશે (401 UNAUTHORIZED).';
 
   @override
-  String get aiConnectCancel => 'Cancel';
+  String get aiConnectCancel => 'રદ કરો';
 
   @override
-  String get aiConnectConfirm => 'Confirm';
+  String get aiConnectConfirm => 'પુષ્ટિ કરો';
 
   @override
-  String get aiConnectAuditTitle => 'MCP Audit Log';
+  String get aiConnectAuditTitle => 'MCP ઑડિટ લૉગ';
 
   @override
   String get aiConnectAuditEmpty =>
-      'No AI tool activity yet — copy a config above and ask your AI about Sell-Ox!';
+      'હજી કોઈ AI ટૂલ પ્રવૃત્તિ નથી — ઉપરથી કૉન્ફિગ કૉપિ કરો અને તમારા AI ને Sell-Ox વિશે પૂછો!';
 
   @override
-  String get aiConnectLoadMore => 'Load more';
+  String get aiConnectLoadMore => 'વધુ લોડ કરો';
 
   @override
-  String get aiConnectCreatePatTitle => 'Create Personal Access Token';
+  String get aiConnectCreatePatTitle => 'પર્સનલ ઍક્સેસ ટોકન બનાવો';
 
   @override
-  String get aiConnectTokenLabel => 'Token label';
+  String get aiConnectTokenLabel => 'ટોકન લેબલ';
 
   @override
-  String get aiConnectTokenLabelHint => 'e.g. Claude Desktop Home';
+  String get aiConnectTokenLabelHint => 'દા.ત. Claude Desktop Home';
 
   @override
-  String get aiConnectScopesLabel => 'Scopes (Phase 1 read-only)';
+  String get aiConnectScopesLabel => 'સ્કોપ્સ (Phase 1 રીડ-ઓન્લી)';
 
   @override
   String get aiConnectPhase2Badge => 'Phase 2';
 
   @override
-  String get aiConnectExpiryLabel => 'Expiry';
+  String get aiConnectExpiryLabel => 'સમાપ્તિ';
 
   @override
   String aiConnectDaysLabel(int days) {
-    return '$days days';
+    return '$days દિવસ';
   }
 
   @override
-  String get aiConnectAllTools => 'All';
+  String get aiConnectAllTools => 'બધા';
 
   @override
-  String get aiConnectNeverUsed => 'Never used';
+  String get aiConnectNeverUsed => 'ક્યારેય વપરાયું નથી';
 
   @override
-  String get aiConnectRefresh => 'Refresh';
+  String get aiConnectRefresh => 'રીફ્રેશ';
 
   @override
-  String get aiConnectConnectedOauthTitle => 'Connected OAuth 2.1 Clients';
+  String get aiConnectConnectedOauthTitle => 'કનેક્ટેડ OAuth 2.1 ક્લાયન્ટ્સ';
 
   @override
-  String get aiConnectScopeListingsReadLabel => 'Read Listings';
+  String get aiConnectScopeListingsReadLabel => 'લિસ્ટિંગ્સ વાંચો';
 
   @override
   String get aiConnectScopeListingsReadDesc =>
-      'Search, browse, compare, and inspect public listings.';
+      'સાર્વજનિક લિસ્ટિંગ્સ શોધો, બ્રાઉઝ કરો, સરખાવો અને તપાસો.';
 
   @override
-  String get aiConnectScopeMarketReadLabel => 'Read Market Stats';
+  String get aiConnectScopeMarketReadLabel => 'માર્કેટ આંકડા વાંચો';
 
   @override
   String get aiConnectScopeMarketReadDesc =>
-      'Fair-price bands, locality medians, and price trends.';
+      'યોગ્ય કિંમત શ્રેણી, વિસ્તારની સરેરાશ અને કિંમત વલણો.';
 
   @override
-  String get aiConnectScopeAccountReadLabel => 'Read My Account';
+  String get aiConnectScopeAccountReadLabel => 'મારું એકાઉન્ટ વાંચો';
 
   @override
   String get aiConnectScopeAccountReadDesc =>
-      'View your own saved items, alerts, and listing summaries.';
+      'તમારી સાચવેલી વસ્તુઓ, અલર્ટ્સ અને લિસ્ટિંગ સારાંશ જુઓ.';
 
   @override
-  String get aiConnectScopeListingsWriteLabel => 'Write Listings';
+  String get aiConnectScopeListingsWriteLabel => 'લિસ્ટિંગ્સ લખો';
 
   @override
   String get aiConnectScopeListingsWriteDesc =>
-      'Draft, update, publish, or mark listings sold (HITL approval).';
+      'લિસ્ટિંગ્સનો ડ્રાફ્ટ બનાવો, અપડેટ કરો, પ્રકાશિત કરો અથવા વેચાયેલું ચિહ્નિત કરો (HITL મંજૂરી).';
 
   @override
-  String get aiConnectScopeAlertsWriteLabel => 'Manage Alerts';
+  String get aiConnectScopeAlertsWriteLabel => 'અલર્ટ્સ મેનેજ કરો';
 
   @override
   String get aiConnectScopeAlertsWriteDesc =>
-      'Create or pause saved searches and watchlist items.';
+      'સાચવેલી શોધ અને વૉચલિસ્ટ આઇટમ્સ બનાવો અથવા થોભાવો.';
 
   @override
-  String get aiConnectScopeOffersWriteLabel => 'Send Offers';
+  String get aiConnectScopeOffersWriteLabel => 'ઑફર મોકલો';
 
   @override
   String get aiConnectScopeOffersWriteDesc =>
-      'Propose offers after your explicit approval.';
+      'તમારી સ્પષ્ટ મંજૂરી પછી ઑફર સૂચવો.';
 
   @override
-  String get aiConnectStarterPlotsTitle => 'Best-value plots';
+  String get aiConnectStarterPlotsTitle => 'શ્રેષ્ઠ મૂલ્યના પ્લોટ';
 
   @override
   String get aiConnectStarterPlotsPrompt =>
-      'Find best-value residential plots within 5 km of Technopark Kazhakkoottam under ₹60 Lakhs and compare price per cent.';
+      'Technopark Kazhakkoottam ના 5 km ની અંદર ₹60 લાખથી ઓછી કિંમતના શ્રેષ્ઠ રહેણાંક પ્લોટ શોધો અને પ્રતિ cent કિંમતની સરખામણી કરો.';
 
   @override
-  String get aiConnectStarterScooterTitle => 'Scooter price check';
+  String get aiConnectStarterScooterTitle => 'સ્કૂટર કિંમત તપાસ';
 
   @override
   String get aiConnectStarterScooterPrompt =>
-      'Compare Honda Activa listings in Thiruvananthapuram under ₹55,000 and highlight any great deals.';
+      'Thiruvananthapuram માં ₹55,000 થી ઓછી કિંમતના Honda Activa લિસ્ટિંગ્સની સરખામણી કરો અને સારા સોદા બતાવો.';
 
   @override
-  String get aiConnectStarterLaptopTitle => 'Laptop deals nearby';
+  String get aiConnectStarterLaptopTitle => 'નજીકના લૅપટૉપ સોદા';
 
   @override
   String get aiConnectStarterLaptopPrompt =>
-      'List verified laptops with 16 GB RAM under ₹45,000 near Pattom or Kowdiar.';
+      'Pattom અથવા Kowdiar પાસે ₹45,000 થી ઓછી કિંમતના 16 GB RAM વાળા ચકાસાયેલા લૅપટૉપની યાદી આપો.';
 
   @override
-  String get aiConnectOauthEmpty => 'No connected OAuth 2.1 clients yet.';
+  String get aiConnectOauthEmpty => 'હજી કોઈ OAuth 2.1 ક્લાયન્ટ કનેક્ટેડ નથી.';
 
   @override
-  String get aiConnectOauthDisconnect => 'Disconnect';
+  String get aiConnectOauthDisconnect => 'ડિસ્કનેક્ટ';
 
   @override
   String get aiConnectOauthWriteNotice =>
-      'Write scopes require your explicit HITL approval.';
+      'રાઇટ સ્કોપ્સ માટે તમારી સ્પષ્ટ HITL મંજૂરી જરૂરી છે.';
 
   @override
-  String get aiConnectRuleAlwaysAskTitle => 'Always ask (ALWAYS_ASK)';
+  String get aiConnectRuleAlwaysAskTitle => 'હંમેશા પૂછો (ALWAYS_ASK)';
 
   @override
   String get aiConnectRuleAlwaysAskDesc =>
-      'Every write tool call creates a pending HITL proposal for your review.';
+      'દરેક રાઇટ ટૂલ કૉલ તમારી સમીક્ષા માટે પેન્ડિંગ HITL પ્રસ્તાવ બનાવે છે.';
 
   @override
   String get aiConnectRuleAllowLowRiskTitle =>
-      'Allow low-risk actions (ALLOW_LOW_RISK)';
+      'ઓછા જોખમની ક્રિયાઓને મંજૂરી (ALLOW_LOW_RISK)';
 
   @override
   String get aiConnectRuleAllowLowRiskDesc =>
-      'Auto-approves RENEW_LISTING & ASK_QUESTION; high-impact writes still require approval.';
+      'RENEW_LISTING અને ASK_QUESTION આપોઆપ મંજૂર થાય છે; મોટા ફેરફારો માટે હજી પણ મંજૂરી જરૂરી છે.';
 
   @override
-  String get aiConnectRuleNeverAllowTitle => 'Never allow writes (NEVER_ALLOW)';
+  String get aiConnectRuleNeverAllowTitle =>
+      'રાઇટ્સને ક્યારેય મંજૂરી નહીં (NEVER_ALLOW)';
 
   @override
   String get aiConnectRuleNeverAllowDesc =>
-      'Blocks all write/mutation tool calls from this MCP client (read-only access).';
+      'આ MCP ક્લાયન્ટમાંથી આવતા બધા રાઇટ/મ્યુટેશન ટૂલ કૉલ બ્લૉક કરે છે (રીડ-ઓન્લી ઍક્સેસ).';
 
   @override
   String aiConnectPolicySemanticLabel(String clientName) {
-    return 'MCP approval policy for $clientName';
+    return '$clientName માટે MCP મંજૂરી નીતિ';
   }
 
   @override
   String aiConnectPolicyHeader(String clientName) {
-    return '$clientName — MCP approval policy';
+    return '$clientName — MCP મંજૂરી નીતિ';
   }
 
   @override
   String aiConnectPolicyNeverAllowWarning(String clientName) {
-    return 'Warning (NEVER_ALLOW): All write and mutation tool calls from $clientName will be rejected immediately without queuing HITL proposals.';
+    return 'ચેતવણી (NEVER_ALLOW): $clientName ના બધા રાઇટ અને મ્યુટેશન ટૂલ કૉલ HITL પ્રસ્તાવ મૂક્યા વગર તરત જ નકારવામાં આવશે.';
   }
 
   @override
-  String get alertsTitle => 'Saved Searches & Alerts';
+  String get alertsTitle => 'સાચવેલી શોધ અને એલર્ટ';
 
   @override
-  String get alertsSettingsTooltip => 'Alert preferences';
+  String get alertsSettingsTooltip => 'એલર્ટ પસંદગીઓ';
 
   @override
   String alertsQuotaLabel(int used, int limit) {
-    return '$used of $limit alerts used';
+    return '$limit માંથી $used એલર્ટ વપરાયા છે';
   }
 
   @override
   String get alertsQuotaReached =>
-      'Alert limit reached — delete an unused search or upgrade';
+      'એલર્ટ મર્યાદા પૂર્ણ થઈ — બિનજરૂરી શોધ કાઢી નાખો અથવા અપગ્રેડ કરો';
 
   @override
   String alertsRadiusBadge(String radius) {
-    return '$radius km radius';
+    return '$radius km ત્રિજ્યા';
   }
 
   @override
-  String get alertsPolygonBadge => 'Drawn area';
+  String get alertsPolygonBadge => 'દોરેલો વિસ્તાર';
 
   @override
   String alertsNewMatches(int count) {
-    return '$count new';
+    return '$count નવા';
   }
 
   @override
-  String get alertsPausedLabel => 'Paused';
+  String get alertsPausedLabel => 'થોભાવેલ';
 
   @override
-  String get alertsFrequencyInstant => 'Instant';
+  String get alertsFrequencyInstant => 'તાત્કાલિક';
 
   @override
-  String get alertsFrequencyDaily => 'Daily';
+  String get alertsFrequencyDaily => 'દૈનિક';
 
   @override
-  String get alertsFrequencyWeekly => 'Weekly';
+  String get alertsFrequencyWeekly => 'સાપ્તાહિક';
 
   @override
-  String get alertsFrequencyOff => 'Off';
+  String get alertsFrequencyOff => 'બંધ';
 
   @override
-  String get alertsFrequencyUnknown => 'Unknown';
+  String get alertsFrequencyUnknown => 'અજ્ઞાત';
 
   @override
-  String get alertsFrequencyInstantDesc => 'Notify as soon as matches appear.';
+  String get alertsFrequencyInstantDesc =>
+      'મેળ ખાતી લિસ્ટિંગ આવતા જ સૂચના આપો.';
 
   @override
-  String get alertsFrequencyDailyDesc => 'One summary digest each day.';
+  String get alertsFrequencyDailyDesc => 'દરરોજ એક સારાંશ સૂચના.';
 
   @override
-  String get alertsFrequencyWeeklyDesc => 'One summary digest each week.';
+  String get alertsFrequencyWeeklyDesc => 'દર અઠવાડિયે એક સારાંશ સૂચના.';
 
   @override
-  String get alertsFrequencyOffDesc => 'Paused — no notifications sent.';
+  String get alertsFrequencyOffDesc =>
+      'થોભાવેલ — કોઈ સૂચના મોકલવામાં આવશે નહીં.';
 
   @override
-  String get alertsViewMatches => 'View Matches';
+  String get alertsViewMatches => 'મેળ જુઓ';
 
   @override
-  String get alertsShowOnMap => 'Map';
+  String get alertsShowOnMap => 'નકશો';
 
   @override
-  String get alertsRename => 'Rename';
+  String get alertsRename => 'નામ બદલો';
 
   @override
-  String get alertsRenameTitle => 'Rename Alert';
+  String get alertsRenameTitle => 'એલર્ટનું નામ બદલો';
 
   @override
-  String get alertsNameFieldLabel => 'Alert name';
+  String get alertsNameFieldLabel => 'એલર્ટનું નામ';
 
   @override
-  String get alertsDelete => 'Delete';
+  String get alertsDelete => 'કાઢી નાખો';
 
   @override
-  String get alertsDeleteTitle => 'Delete saved search?';
+  String get alertsDeleteTitle => 'સાચવેલી શોધ કાઢી નાખવી છે?';
 
   @override
-  String get alertsDeleteMessage =>
-      'You will stop receiving alerts for this search.';
+  String get alertsDeleteMessage => 'તમને આ શોધ માટે એલર્ટ મળવાના બંધ થઈ જશે.';
 
   @override
-  String get alertsSave => 'Save';
+  String get alertsSave => 'સાચવો';
 
   @override
-  String get alertsCancel => 'Cancel';
+  String get alertsCancel => 'રદ કરો';
 
   @override
-  String get alertsEmptyTitle => 'No saved search alerts';
+  String get alertsEmptyTitle => 'કોઈ સાચવેલ શોધ એલર્ટ નથી';
 
   @override
   String get alertsEmptySubtitle =>
-      'Filter in Explore or Browse and tap Save Search to get instant alerts.';
+      'તાત્કાલિક એલર્ટ મેળવવા માટે એક્સપ્લોર અથવા બ્રાઉઝમાં ફિલ્ટર કરો અને \'શોધ સાચવો\' પર ટેપ કરો.';
 
   @override
-  String get alertsExploreMap => 'Explore Map';
+  String get alertsExploreMap => 'નકશો જુઓ';
 
   @override
-  String get alertsLoadError => 'Could not load saved searches';
+  String get alertsLoadError => 'સાચવેલી શોધ લોડ થઈ શકી નથી';
 
   @override
-  String get alertsUpdateError => 'Could not update alert';
+  String get alertsUpdateError => 'એલર્ટ અપડેટ થઈ શક્યું નથી';
 
   @override
-  String get alertsRetry => 'Retry';
+  String get alertsRetry => 'ફરી પ્રયાસ કરો';
 
   @override
   String alertsPolygonPreviewSemanticWithCount(int count) {
-    return 'Polygon area preview ($count vertices)';
+    return 'પોલીગોન વિસ્તાર પૂર્વાવલોકન ($count બિંદુઓ)';
   }
 
   @override
-  String get alertsPolygonPreviewSemantic => 'Area preview';
+  String get alertsPolygonPreviewSemantic => 'વિસ્તાર પૂર્વાવલોકન';
 
   @override
-  String get assistantAppBarTitle => 'Sell-Ox AI Assistant';
+  String get assistantAppBarTitle => 'Sell-Ox AI સહાયક';
 
   @override
   String get assistantComposerHint =>
-      'Ask about listings, fair prices, or offers...';
+      'લિસ્ટિંગ, યોગ્ય ભાવ અથવા ઓફર વિશે પૂછો...';
 
   @override
-  String get assistantSend => 'Send';
+  String get assistantSend => 'મોકલો';
 
   @override
-  String get assistantStop => 'Stop';
+  String get assistantStop => 'રોકો';
 
   @override
-  String get assistantAskAiTitle => 'Ask AI';
+  String get assistantAskAiTitle => 'AI ને પૂછો';
 
   @override
   String get assistantAskAiSubtitle =>
-      'Aware of your active mode, location, and language.';
+      'તમારા સક્રિય મોડ, સ્થાન અને ભાષાને સમજે છે.';
 
   @override
-  String get assistantListingContextPrefix => 'Listing:';
+  String get assistantListingContextPrefix => 'લિસ્ટિંગ:';
 
   @override
-  String get assistantClearScope => 'Clear';
+  String get assistantClearScope => 'સાફ કરો';
 
   @override
-  String get assistantApprovalRequired => 'Approval required';
+  String get assistantApprovalRequired => 'મંજૂરી જરૂરી છે';
 
   @override
-  String get assistantApprove => 'Approve';
+  String get assistantApprove => 'મંજૂર કરો';
 
   @override
-  String get assistantReject => 'Reject';
+  String get assistantReject => 'નકારો';
 
   @override
-  String get assistantApproved => 'Approved';
+  String get assistantApproved => 'મંજૂર થયું';
 
   @override
-  String get assistantRejected => 'Rejected';
+  String get assistantRejected => 'નકારવામાં આવ્યું';
 
   @override
-  String get assistantToolRunning => 'Running...';
+  String get assistantToolRunning => 'ચાલી રહ્યું છે...';
 
   @override
-  String get assistantToolDone => 'Done';
+  String get assistantToolDone => 'પૂર્ણ';
 
   @override
-  String get assistantToolFailed => 'Failed';
+  String get assistantToolFailed => 'નિષ્ફળ';
 
   @override
-  String get assistantViewListing => 'View';
+  String get assistantViewListing => 'જુઓ';
 
   @override
-  String get assistantRetry => 'Retry';
+  String get assistantRetry => 'ફરી પ્રયાસ કરો';
 
   @override
-  String get assistantStreaming => 'Thinking...';
+  String get assistantStreaming => 'વિચારી રહ્યું છે...';
 
   @override
-  String get assistantSendOfferLabel => 'Send offer';
+  String get assistantSendOfferLabel => 'ઓફર મોકલો';
 
   @override
-  String get assistantAskSellerLabel => 'Ask seller question';
+  String get assistantAskSellerLabel => 'વિક્રેતાને પ્રશ્ન પૂછો';
 
   @override
-  String get assistantDefaultFairDealsLabel => 'Fair deals nearby';
+  String get assistantDefaultFairDealsLabel => 'નજીકની સારી ડીલ';
 
   @override
   String get assistantDefaultFairDealsPrompt =>
-      'Show me great-deal listings near me right now.';
+      'હાલમાં મારી નજીકની શ્રેષ્ઠ ડીલ વાળી લિસ્ટિંગ બતાવો.';
 
   @override
-  String get assistantDefaultCompareLabel => 'Compare top options';
+  String get assistantDefaultCompareLabel => 'ટોચના વિકલ્પોની તુલના';
 
   @override
   String get assistantDefaultComparePrompt =>
-      'Compare the top 3 listings in this mode by price and value.';
+      'આ મોડમાં ભાવ અને મૂલ્ય મુજબ ટોચની 3 લિસ્ટિંગની તુલના કરો.';
 
   @override
-  String get assistantDefaultDraftOfferLabel => 'Draft an offer';
+  String get assistantDefaultDraftOfferLabel => 'ઓફર તૈયાર કરો';
 
   @override
   String get assistantDefaultDraftOfferPrompt =>
-      'Help me prepare a fair offer for a listing I like.';
+      'મને ગમતી લિસ્ટિંગ માટે યોગ્ય ઓફર તૈયાર કરવામાં મદદ કરો.';
 
   @override
-  String get browseFilters => 'Filters';
+  String get browseFilters => 'ફિલ્ટર્સ';
 
   @override
-  String get browseSort => 'Sort';
+  String get browseSort => 'ક્રમ';
 
   @override
-  String get browseMapView => 'Map';
+  String get browseMapView => 'નકશો';
 
   @override
-  String get browseResetAll => 'Reset all';
+  String get browseResetAll => 'બધું રીસેટ કરો';
 
   @override
-  String get browseAllCategories => 'All';
+  String get browseAllCategories => 'બધું';
 
   @override
-  String get browseGridTooltip => 'Grid view';
+  String get browseGridTooltip => 'ગ્રિડ વ્યૂ';
 
   @override
-  String get browseListTooltip => 'List view';
+  String get browseListTooltip => 'લિસ્ટ વ્યૂ';
 
   @override
-  String get browseEmptyTitle => 'No matches for these filters';
+  String get browseEmptyTitle => 'આ ફિલ્ટર્સ માટે કોઈ મેળ ખાતી જાહેરાત નથી';
 
   @override
   String browseEmptySubtitle(int radiusKm) {
-    return 'No listings found within $radiusKm km right now.';
+    return 'હાલમાં $radiusKm km ની અંદર કોઈ જાહેરાત મળી નથી.';
   }
 
   @override
   String browseEmptySubtitleForArea(String areaLabel) {
-    return 'No listings found in $areaLabel right now.';
+    return 'હાલમાં $areaLabel માં કોઈ જાહેરાત મળી નથી.';
   }
 
   @override
-  String get browseAllIndiaLabel => 'All India';
+  String get browseAllIndiaLabel => 'સમગ્ર ભારત';
 
   @override
-  String get browseWidenRadius => 'Widen area';
+  String get browseWidenRadius => 'વિસ્તાર વધારો';
 
   @override
-  String get browseClearFilters => 'Clear filters';
+  String get browseClearFilters => 'ફિલ્ટર્સ સાફ કરો';
 
   @override
-  String get browseRetry => 'Retry';
+  String get browseRetry => 'ફરી પ્રયાસ કરો';
 
   @override
-  String get browseRetryLoadMore => 'Retry loading more';
+  String get browseRetryLoadMore => 'વધુ લોડ કરવા ફરી પ્રયાસ કરો';
 
   @override
-  String get browseEndOfFeed => 'You have seen all matching listings';
+  String get browseEndOfFeed => 'તમે બધી મેળ ખાતી જાહેરાતો જોઈ લીધી છે';
 
   @override
-  String get browseOfflineBanner => 'Offline — showing cached listings';
+  String get browseOfflineBanner => 'ઓફલાઇન — કેશ્ડ જાહેરાતો બતાવી રહ્યા છીએ';
 
   @override
-  String get browseErrorLoading => 'Could not load listings right now';
+  String get browseErrorLoading => 'હાલમાં જાહેરાતો લોડ થઈ શકી નથી';
 
   @override
   String get browseSelectCategoryHint =>
-      'Pick a sub-category for dynamic schema filters';
+      'ડાયનેમિક ફિલ્ટર્સ માટે પેટા-શ્રેણી પસંદ કરો';
 
   @override
   String browseResultsCount(int count) {
-    return '$count results';
+    return '$count પરિણામો';
   }
 
   @override
-  String get browseSortNewest => 'Newest';
+  String get browseSortNewest => 'નવીનતમ';
 
   @override
-  String get browseSortNearest => 'Nearest';
+  String get browseSortNearest => 'નજીકનું';
 
   @override
-  String get browseSortPriceAsc => 'Price: Low to High';
+  String get browseSortPriceAsc => 'કિંમત: ઓછી થી વધુ';
 
   @override
-  String get browseSortPriceDesc => 'Price: High to Low';
+  String get browseSortPriceDesc => 'કિંમત: વધુ થી ઓછી';
 
   @override
-  String get browseSortRelevance => 'Relevance';
+  String get browseSortRelevance => 'સુસંગતતા';
 
   @override
-  String get browseSortBestValue => 'Best Value';
+  String get browseSortBestValue => 'શ્રેષ્ઠ મૂલ્ય';
 
   @override
-  String get browseSortMostSaved => 'Most Saved';
+  String get browseSortMostSaved => 'સૌથી વધુ સેવ કરેલ';
 
   @override
   String get browseSortSubtitleBestValue =>
-      'Balanced by fair-price verdict, distance, and trust';
+      'વાજબી કિંમત, અંતર અને વિશ્વાસના સંતુલન મુજબ';
 
   @override
-  String get browseSortSubtitleNewest => 'Most recently posted first';
+  String get browseSortSubtitleNewest => 'સૌથી તાજેતરની પોસ્ટ પહેલા';
 
   @override
-  String get browseSortSubtitleNearest => 'Closest listings first';
+  String get browseSortSubtitleNearest => 'સૌથી નજીકની જાહેરાતો પહેલા';
 
   @override
-  String get browseSortSubtitlePriceAsc => 'Lowest price first';
+  String get browseSortSubtitlePriceAsc => 'સૌથી ઓછી કિંમત પહેલા';
 
   @override
-  String get browseSortSubtitlePriceDesc => 'Highest price first';
+  String get browseSortSubtitlePriceDesc => 'સૌથી વધુ કિંમત પહેલા';
 
   @override
-  String get browseSortSubtitleRelevance => 'Best keyword match first';
+  String get browseSortSubtitleRelevance => 'શ્રેષ્ઠ કીવર્ડ મેચ પહેલા';
 
   @override
-  String get browseSortSubtitleMostSaved => 'Most saved by buyers';
+  String get browseSortSubtitleMostSaved => 'ખરીદદારો દ્વારા સૌથી વધુ સેવ કરેલ';
 
   @override
-  String get browseRailRecentlyViewed => 'Recently viewed';
+  String get browseRailRecentlyViewed => 'તાજેતરમાં જોયેલ';
 
   @override
-  String get browseRailBecauseYouSaved => 'Because you saved';
+  String get browseRailBecauseYouSaved => 'તમે સેવ કર્યું તેથી';
 
   @override
-  String get browseReset => 'Reset';
+  String get browseReset => 'રીસેટ';
 
   @override
-  String get browseDistanceAndArea => 'Distance & Area';
+  String get browseDistanceAndArea => 'અંતર અને વિસ્તાર';
 
   @override
-  String get browseOffAnyArea => 'Off (Any area)';
+  String get browseOffAnyArea => 'બંધ (કોઈપણ વિસ્તાર)';
 
   @override
-  String get browseListingType => 'Listing type';
+  String get browseListingType => 'જાહેરાતનો પ્રકાર';
 
   @override
-  String get browseListingTypeSale => 'Sale';
+  String get browseListingTypeSale => 'વેચાણ';
 
   @override
-  String get browseListingTypeRent => 'Rent';
+  String get browseListingTypeRent => 'ભાડું';
 
   @override
-  String get browseListingTypeFree => 'Free';
+  String get browseListingTypeFree => 'મફત';
 
   @override
-  String get browseCondition => 'Condition';
+  String get browseCondition => 'સ્થિતિ';
 
   @override
-  String get browseByCategory => 'Browse by category';
+  String get browseByCategory => 'શ્રેણી મુજબ બ્રાઉઝ કરો';
 
   @override
   String get browsePickSubCategoryHint =>
-      'Pick a sub-category for more specific filters';
+      'વધુ ચોક્કસ ફિલ્ટર્સ માટે પેટા-શ્રેણી પસંદ કરો';
 
   @override
-  String get browseApplyFilters => 'Apply filters';
+  String get browseApplyFilters => 'ફિલ્ટર્સ લાગુ કરો';
 
   @override
-  String get browseDistance => 'Distance';
+  String get browseDistance => 'અંતર';
 
   @override
   String compareTitleWithCount(int count) {
-    return 'Compare ($count / 4)';
+    return 'તુલના ($count / 4)';
   }
 
   @override
-  String get compareMetricHeader => 'Metric';
+  String get compareMetricHeader => 'માપદંડ';
 
   @override
-  String get compareDiffOnlyLabel => 'Highlight differences only';
+  String get compareDiffOnlyLabel => 'ફક્ત તફાવત હાઇલાઇટ કરો';
 
   @override
   String get compareCrossModeWarning =>
-      'Comparing items across different modes — showing shared price, distance & trust metrics.';
+      'અલગ-અલગ મોડની વસ્તુઓની તુલના થઈ રહી છે — સમાન ભાવ, અંતર અને વિશ્વાસના માપદંડ બતાવ્યા છે.';
 
   @override
-  String get compareMaxFourToast => 'Maximum 4 items can be compared at once';
+  String get compareMaxFourToast =>
+      'એકસાથે વધુમાં વધુ 4 વસ્તુઓની તુલના કરી શકાય છે';
 
   @override
-  String get compareCrossModeToast => 'Added item from a different mode';
+  String get compareCrossModeToast => 'અલગ મોડમાંથી વસ્તુ ઉમેરવામાં આવી';
 
   @override
-  String get compareCopyAiPrompt => 'Copy AI Prompt';
+  String get compareCopyAiPrompt => 'AI પ્રોમ્પ્ટ કોપી કરો';
 
   @override
-  String get comparePromptCopied => 'Prompt copied for Claude / ChatGPT';
+  String get comparePromptCopied => 'Claude / ChatGPT માટે પ્રોમ્પ્ટ કોપી થયો';
 
   @override
-  String get compareClearTray => 'Clear';
+  String get compareClearTray => 'સાફ કરો';
 
   @override
   String get compareEmptyTitle =>
-      'Select 2 to 4 listings to compare side by side';
+      'સાથે-સાથે તુલના કરવા માટે 2 થી 4 લિસ્ટિંગ પસંદ કરો';
 
   @override
   String get compareEmptySubtitle =>
-      'Tap the compare icon on any listing to add it here.';
+      'અહીં ઉમેરવા માટે કોઈપણ લિસ્ટિંગ પર તુલના આઇકન પર ટેપ કરો.';
 
   @override
-  String get compareBrowseListings => 'Browse Listings';
+  String get compareBrowseListings => 'લિસ્ટિંગ બ્રાઉઝ કરો';
 
   @override
-  String get compareRetry => 'Retry';
+  String get compareRetry => 'ફરી પ્રયાસ કરો';
 
   @override
-  String get compareLoadError => 'Could not load comparison matrix';
+  String get compareLoadError => 'તુલના કોષ્ટક લોડ થઈ શક્યું નથી';
 
   @override
-  String get compareRowPrice => 'Price';
+  String get compareRowPrice => 'ભાવ';
 
   @override
   String get compareRowPricePerCent => '₹ / cent';
@@ -1716,47 +1727,47 @@ class AppLocalizationsGu extends AppLocalizations {
   String get compareRowPricePerKm => '₹ / km';
 
   @override
-  String get compareRowDistance => 'Distance';
+  String get compareRowDistance => 'અંતર';
 
   @override
-  String get compareRowCondition => 'Condition';
+  String get compareRowCondition => 'સ્થિતિ';
 
   @override
-  String get compareRowLocality => 'Locality';
+  String get compareRowLocality => 'વિસ્તાર';
 
   @override
-  String get compareRowSeller => 'Seller';
+  String get compareRowSeller => 'વિક્રેતા';
 
   @override
-  String get compareRowVerdict => 'Fair Price';
+  String get compareRowVerdict => 'યોગ્ય ભાવ';
 
   @override
-  String get compareBestBadge => 'Best';
+  String get compareBestBadge => 'શ્રેષ્ઠ';
 
   @override
-  String get compareSoldBadge => 'Sold';
+  String get compareSoldBadge => 'વેચાઈ ગયું';
 
   @override
-  String get dealsTitle => 'Deals';
+  String get dealsTitle => 'ડીલ્સ';
 
   @override
-  String get dealsRoleAll => 'All';
+  String get dealsRoleAll => 'બધા';
 
   @override
-  String get dealsRoleBuying => 'Buying';
+  String get dealsRoleBuying => 'ખરીદી';
 
   @override
-  String get dealsRoleSelling => 'Selling';
+  String get dealsRoleSelling => 'વેચાણ';
 
   @override
-  String get dealsStatusOpen => 'Open';
+  String get dealsStatusOpen => 'ખુલ્લા';
 
   @override
-  String get dealsStatusArchived => 'Archived';
+  String get dealsStatusArchived => 'આર્કાઇવ કરેલા';
 
   @override
   String dealsFilterByMode(String modeLabel) {
-    return 'Filter: $modeLabel';
+    return 'ફિલ્ટર: $modeLabel';
   }
 
   @override
@@ -1764,265 +1775,267 @@ class AppLocalizationsGu extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count pending AI approvals',
-      one: '1 pending AI approval',
+      other: '$count બાકી AI મંજૂરીઓ',
+      one: '1 બાકી AI મંજૂરી',
     );
     return '$_temp0';
   }
 
   @override
-  String get dealsReview => 'Review';
+  String get dealsReview => 'સમીક્ષા';
 
   @override
-  String get dealsEmptyAllTitle => 'No conversations yet';
+  String get dealsEmptyAllTitle => 'હજુ સુધી કોઈ વાતચીત નથી';
 
   @override
   String get dealsEmptyAllSubtitle =>
-      'Start a chat from any nearby listing to buy or sell.';
+      'ખરીદવા અથવા વેચવા માટે નજીકની કોઈપણ લિસ્ટિંગમાંથી ચેટ શરૂ કરો.';
 
   @override
-  String get dealsEmptyBuying => 'No buying chats yet';
+  String get dealsEmptyBuying => 'હજુ સુધી ખરીદીની કોઈ ચેટ નથી';
 
   @override
-  String get dealsEmptySelling => 'No selling chats yet';
+  String get dealsEmptySelling => 'હજુ સુધી વેચાણની કોઈ ચેટ નથી';
 
   @override
-  String get dealsEmptyArchived => 'No archived chats';
+  String get dealsEmptyArchived => 'કોઈ આર્કાઇવ કરેલી ચેટ નથી';
 
   @override
-  String get dealsExploreNearby => 'Explore Nearby';
+  String get dealsExploreNearby => 'નજીકનું જુઓ';
 
   @override
-  String get dealsArchivedToast => 'Conversation archived';
+  String get dealsArchivedToast => 'વાતચીત આર્કાઇવ થઈ';
 
   @override
-  String get dealsUndo => 'Undo';
+  String get dealsUndo => 'પૂર્વવત કરો';
 
   @override
-  String get dealsArchive => 'Archive chat';
+  String get dealsArchive => 'ચેટ આર્કાઇવ કરો';
 
   @override
-  String get dealsBlockUser => 'Block user';
+  String get dealsBlockUser => 'વપરાશકર્તાને બ્લોક કરો';
 
   @override
-  String get dealsReport => 'Report';
+  String get dealsReport => 'રિપોર્ટ કરો';
 
   @override
-  String get dealsMarkSold => 'Mark Sold';
+  String get dealsMarkSold => 'વેચાઈ ગયેલ ચિહ્નિત કરો';
 
   @override
-  String get dealsBlockedBanner =>
-      'You can no longer message in this conversation.';
+  String get dealsBlockedBanner => 'તમે હવે આ વાતચીતમાં સંદેશ મોકલી શકતા નથી.';
 
   @override
-  String get dealsBlockConfirmTitle => 'Block this user?';
+  String get dealsBlockConfirmTitle => 'આ વપરાશકર્તાને બ્લોક કરીએ?';
 
   @override
-  String get dealsReportSubmitted => 'Report submitted. Thank you.';
+  String get dealsReportSubmitted => 'રિપોર્ટ સબમિટ થયો. આભાર.';
 
   @override
-  String get dealsCancel => 'Cancel';
+  String get dealsCancel => 'રદ કરો';
 
   @override
-  String get dealsConfirm => 'Confirm';
+  String get dealsConfirm => 'પુષ્ટિ કરો';
 
   @override
-  String get dealsSubmit => 'Submit';
+  String get dealsSubmit => 'સબમિટ કરો';
 
   @override
-  String get dealsRetry => 'Retry';
+  String get dealsRetry => 'ફરી પ્રયાસ કરો';
 
   @override
-  String get dealsTapToRetry => 'Tap to retry';
+  String get dealsTapToRetry => 'ફરી પ્રયાસ કરવા ટૅપ કરો';
 
   @override
-  String get dealsTypeMessageHint => 'Type a message...';
+  String get dealsTypeMessageHint => 'સંદેશ લખો...';
 
   @override
-  String get dealsTypingLabel => 'typing...';
+  String get dealsTypingLabel => 'ટાઇપ કરી રહ્યા છે...';
 
   @override
-  String get dealsPhotoLabel => 'Photo';
+  String get dealsPhotoLabel => 'ફોટો';
 
   @override
   String get dealsStartSafelyPrompt =>
-      'Start the conversation safely in Sell-Ox';
+      'Sell-Ox માં સુરક્ષિત રીતે વાતચીત શરૂ કરો';
 
   @override
   String get dealsScamWarningDefault =>
-      'Safety warning: never pay an advance or share OTPs/payment QRs.';
+      'સુરક્ષા ચેતવણી: ક્યારેય એડવાન્સ ચૂકવશો નહીં અથવા OTP/પેમેન્ટ QR શેર કરશો નહીં.';
 
   @override
-  String get dealsLoadError => 'Could not load conversations';
+  String get dealsLoadError => 'વાતચીત લોડ કરી શકાઈ નથી';
 
   @override
-  String get dealsReconnecting => 'Reconnecting live chat...';
+  String get dealsReconnecting => 'લાઇવ ચેટ ફરી કનેક્ટ થઈ રહી છે...';
 
   @override
-  String get dealsQuickReplySeller1 => 'Yes, still available!';
+  String get dealsQuickReplySeller1 => 'હા, હજુ ઉપલબ્ધ છે!';
 
   @override
-  String get dealsQuickReplySeller2 => 'When would you like to inspect?';
+  String get dealsQuickReplySeller2 => 'તમે ક્યારે તપાસવા માંગો છો?';
 
   @override
-  String get dealsQuickReplySeller3 => 'Slightly negotiable';
+  String get dealsQuickReplySeller3 => 'થોડો ભાવ-તાલ થઈ શકે છે';
 
   @override
-  String get dealsQuickReplySeller4 => 'Can meet at a public spot nearby';
+  String get dealsQuickReplySeller4 => 'નજીકના જાહેર સ્થળે મળી શકીએ છીએ';
 
   @override
-  String get dealsQuickReplyBuyer1 => 'Is this still available?';
+  String get dealsQuickReplyBuyer1 => 'શું આ હજુ ઉપલબ્ધ છે?';
 
   @override
-  String get dealsQuickReplyBuyer2 => 'What is your best price?';
+  String get dealsQuickReplyBuyer2 => 'તમારી શ્રેષ્ઠ કિંમત શું છે?';
 
   @override
-  String get dealsQuickReplyBuyer3 => 'Can we meet today?';
+  String get dealsQuickReplyBuyer3 => 'શું આપણે આજે મળી શકીએ?';
 
   @override
-  String get dealsQuickReplyBuyer4 => 'Can you share more photos?';
+  String get dealsQuickReplyBuyer4 => 'શું તમે વધુ ફોટા શેર કરી શકો છો?';
 
   @override
-  String get dealsAiApprovals => 'AI Approvals';
+  String get dealsAiApprovals => 'AI મંજૂરીઓ';
 
   @override
-  String get dealsFocusAddedToast => 'Moved to Main Focus Deals';
+  String get dealsFocusAddedToast => 'મુખ્ય ફોકસ ડીલ્સમાં ખસેડ્યું';
 
   @override
-  String get dealsFocusRemovedToast => 'Removed from Main Focus Deals';
+  String get dealsFocusRemovedToast => 'મુખ્ય ફોકસ ડીલ્સમાંથી દૂર કર્યું';
 
   @override
-  String get dealsOutOfFocusAddedToast => 'Moved to Out-of-Focus Deals';
+  String get dealsOutOfFocusAddedToast => 'ફોકસ બહારની ડીલ્સમાં ખસેડ્યું';
 
   @override
-  String get dealsOutOfFocusRemovedToast => 'Restored to All Conversations';
+  String get dealsOutOfFocusRemovedToast => 'બધી વાતચીતોમાં પાછું લાવ્યું';
 
   @override
-  String get dealsAllConversations => 'All Conversations';
+  String get dealsAllConversations => 'બધી વાતચીતો';
 
   @override
   String dealsMainFocusHeaderCount(int count) {
-    return 'Main Focus Deals ($count)';
+    return 'મુખ્ય ફોકસ ડીલ્સ ($count)';
   }
 
   @override
   String get dealsMainFocusHeaderEmpty =>
-      'Main Focus Deals · Tap ☆ on any chat to pin here';
+      'મુખ્ય ફોકસ ડીલ્સ · અહીં પિન કરવા કોઈપણ ચેટ પર ☆ ટૅપ કરો';
 
   @override
   String dealsOutOfFocusHeaderCount(int count) {
-    return 'Out-of-Focus Deals ($count)';
+    return 'ફોકસ બહારની ડીલ્સ ($count)';
   }
 
   @override
   String dealsMaskedCallReady(String scheme) {
-    return 'Masked relay call bridge ready ($scheme: relay)';
+    return 'માસ્ક્ડ રિલે કોલ બ્રિજ તૈયાર છે ($scheme: relay)';
   }
 
   @override
-  String get dealsOfferAmountLabel => 'Offer amount (INR)';
+  String get dealsOfferAmountLabel => 'ઓફરની રકમ (INR)';
 
   @override
-  String get dealsOfferNoteLabel => 'Exchange or pickup note (optional)';
+  String get dealsOfferNoteLabel => 'એક્સચેન્જ અથવા પિકઅપ નોંધ (વૈકલ્પિક)';
 
   @override
   String get dealsNoSafeMeetSpots =>
-      'Could not find safe meet spots for this location yet.';
+      'આ સ્થાન માટે હજુ સુધી સુરક્ષિત મળવાના સ્થળો મળ્યા નથી.';
 
   @override
   String get dealsFindingSafeMeetSpots =>
-      'Finding safe meet spots near your location with AI...';
+      'AI વડે તમારા સ્થાનની નજીક સુરક્ષિત મળવાના સ્થળો શોધી રહ્યા છીએ...';
 
   @override
   String dealsSuggestedNearListing(String locality) {
-    return 'Suggested near listing area: $locality';
+    return 'લિસ્ટિંગ વિસ્તારની નજીક સૂચવેલ: $locality';
   }
 
   @override
   String dealsSuggestedNearYou(String locality) {
-    return 'Suggested near you: $locality';
+    return 'તમારી નજીક સૂચવેલ: $locality';
   }
 
   @override
-  String get dealsMeetingNotesLabel => 'Meeting notes (optional)';
+  String get dealsMeetingNotesLabel => 'મીટિંગ નોંધો (વૈકલ્પિક)';
 
   @override
-  String get dealsProposeSafeMeetVisit => 'Propose SafeMeetSpot visit';
+  String get dealsProposeSafeMeetVisit => 'SafeMeetSpot મુલાકાત સૂચવો';
 
   @override
-  String get dealsIdVerified => 'ID Verified';
+  String get dealsIdVerified => 'ID ચકાસાયેલ';
 
   @override
-  String get dealsVerifiedDealer => 'Verified Dealer';
+  String get dealsVerifiedDealer => 'ચકાસાયેલ ડીલર';
 
   @override
-  String get dealsPhoneVerified => 'Phone Verified';
+  String get dealsPhoneVerified => 'ફોન ચકાસાયેલ';
 
   @override
-  String get dealsMakeOffer => 'Make Offer';
+  String get dealsMakeOffer => 'ઓફર કરો';
 
   @override
-  String get dealsScheduleVisit => 'Schedule Visit';
+  String get dealsScheduleVisit => 'મુલાકાત ગોઠવો';
 
   @override
-  String get dealsStageToggle => 'Deal stage';
+  String get dealsStageToggle => 'ડીલનો તબક્કો';
 
   @override
-  String get dealsIcsCopied => 'Calendar invite (.ics) copied to clipboard';
+  String get dealsIcsCopied =>
+      'કેલેન્ડર આમંત્રણ (.ics) ક્લિપબોર્ડ પર કોપી થયું';
 
   @override
-  String get dealsSafetySummaryCopied => 'Safety trip summary copied to share';
+  String get dealsSafetySummaryCopied =>
+      'શેર કરવા માટે સુરક્ષા ટ્રિપ સારાંશ કોપી થયો';
 
   @override
-  String get dealsOfferAccepted => 'Accepted';
+  String get dealsOfferAccepted => 'સ્વીકૃત';
 
   @override
-  String get dealsOfferDeclined => 'Declined';
+  String get dealsOfferDeclined => 'અસ્વીકૃત';
 
   @override
-  String get dealsOfferWithdrawn => 'Withdrawn';
+  String get dealsOfferWithdrawn => 'પાછી ખેંચી';
 
   @override
-  String get dealsOfferExpired => 'Expired';
+  String get dealsOfferExpired => 'સમયસમાપ્ત';
 
   @override
   String dealsOfferExpiresInHm(int hours, int minutes) {
-    return 'Expires in ${hours}h ${minutes}m';
+    return '$hours કલાક $minutes મિનિટમાં સમાપ્ત થશે';
   }
 
   @override
   String dealsOfferExpiresInM(int minutes) {
-    return 'Expires in ${minutes}m';
+    return '$minutes મિનિટમાં સમાપ્ત થશે';
   }
 
   @override
-  String get dealsScamBannerTitle => 'Stay safe — never pay in advance';
+  String get dealsScamBannerTitle =>
+      'સુરક્ષિત રહો — ક્યારેય એડવાન્સ ચૂકવશો નહીં';
 
   @override
   String get dealsScamBannerBody =>
-      'Never send UPI advances, scan payment QRs to receive money, or share OTP codes.';
+      'ક્યારેય UPI એડવાન્સ મોકલશો નહીં, પૈસા મેળવવા પેમેન્ટ QR સ્કેન કરશો નહીં કે OTP કોડ શેર કરશો નહીં.';
 
   @override
-  String get dealsSpotPoliceAid => 'Police Aid Post';
+  String get dealsSpotPoliceAid => 'પોલીસ સહાય પોસ્ટ';
 
   @override
-  String get dealsSpotMetro => 'Metro Station';
+  String get dealsSpotMetro => 'મેટ્રો સ્ટેશન';
 
   @override
-  String get dealsSpotMall => 'Shopping Mall';
+  String get dealsSpotMall => 'શોપિંગ મોલ';
 
   @override
-  String get dealsSpotTechparkGate => 'Techpark Gate';
+  String get dealsSpotTechparkGate => 'ટેકપાર્ક ગેટ';
 
   @override
-  String get dealsSpotFuelStation => 'Fuel Station';
+  String get dealsSpotFuelStation => 'પેટ્રોલ પંપ';
 
   @override
-  String get dealsSpotPublicLandmark => 'Public Landmark';
+  String get dealsSpotPublicLandmark => 'જાહેર સ્થળ';
 
   @override
   String dealsDistanceMeters(int meters) {
-    return '$meters m';
+    return '$meters મી.';
   }
 
   @override
@@ -2033,146 +2046,144 @@ class AppLocalizationsGu extends AppLocalizations {
   @override
   String dealsSafetyTripSummary(String listingTitle, String counterpartyName,
       String formattedIst, String location, String spotTag, String status) {
-    return 'Sell-Ox Safety Trip Summary\n• Item: $listingTitle\n• Meeting with: $counterpartyName\n• Time: $formattedIst\n• Location: $location$spotTag\n• Status: $status\nSafety reminder: Meet in public/CCTV areas. Never pay UPI advances or share OTPs.';
+    return 'Sell-Ox સુરક્ષા ટ્રિપ સારાંશ\n• વસ્તુ: $listingTitle\n• મળનાર વ્યક્તિ: $counterpartyName\n• સમય: $formattedIst\n• સ્થાન: $location$spotTag\n• સ્થિતિ: $status\nસુરક્ષા સૂચના: જાહેર/CCTV વિસ્તારોમાં જ મળો. ક્યારેય UPI એડવાન્સ ચૂકવશો નહીં કે OTP શેર કરશો નહીં.';
   }
 
   @override
-  String get dealsTimelineInquiry => 'Inquiry';
+  String get dealsTimelineInquiry => 'પૂછપરછ';
 
   @override
-  String get dealsTimelineNegotiating => 'Negotiating';
+  String get dealsTimelineNegotiating => 'ભાવ-તાલ';
 
   @override
-  String get dealsTimelineVisitScheduled => 'Visit Scheduled';
+  String get dealsTimelineVisitScheduled => 'મુલાકાત ગોઠવેલ';
 
   @override
-  String get dealsTimelineAgreed => 'Agreed';
+  String get dealsTimelineAgreed => 'સંમત';
 
   @override
-  String get dealsTimelineCompleted => 'Completed';
+  String get dealsTimelineCompleted => 'પૂર્ણ';
 
   @override
-  String get dealsChatOnly => 'Chat only';
+  String get dealsChatOnly => 'ફક્ત ચેટ';
 
   @override
-  String get dealsMaskedCall => 'Masked Call';
+  String get dealsMaskedCall => 'માસ્ક્ડ કોલ';
 
   @override
-  String get dealsCallsDisabledSemantics => 'Calls disabled — chat only mode';
+  String get dealsCallsDisabledSemantics => 'કોલ્સ બંધ છે — ફક્ત ચેટ મોડ';
 
   @override
-  String get dealsMaskedCallSemantics =>
-      'Place a privacy-protected masked call';
+  String get dealsMaskedCallSemantics => 'ગોપનીયતા-સુરક્ષિત માસ્ક્ડ કોલ કરો';
 
   @override
-  String get dealsSafetyWarningLabel => 'Safety warning';
+  String get dealsSafetyWarningLabel => 'સુરક્ષા ચેતવણી';
 
   @override
   String dealsProgressStageSemantics(String stage) {
-    return 'Deal progress stage: $stage';
+    return 'ડીલ પ્રગતિ તબક્કો: $stage';
   }
 
   @override
-  String get dealsTimelineTitle => 'Deal timeline';
+  String get dealsTimelineTitle => 'ડીલ સમયરેખા';
 
   @override
-  String get dealsCancelled => 'Cancelled';
+  String get dealsCancelled => 'રદ કરેલ';
 
   @override
-  String get dealsOfferDraft => 'Draft Offer';
+  String get dealsOfferDraft => 'ડ્રાફ્ટ ઓફર';
 
   @override
-  String get dealsOfferYours => 'Your Offer';
+  String get dealsOfferYours => 'તમારી ઓફર';
 
   @override
-  String get dealsOfferReceived => 'Received Offer';
+  String get dealsOfferReceived => 'મળેલી ઓફર';
 
   @override
-  String get dealsOfferSend => 'Send Offer';
+  String get dealsOfferSend => 'ઓફર મોકલો';
 
   @override
-  String get dealsOfferAccept => 'Accept';
+  String get dealsOfferAccept => 'સ્વીકારો';
 
   @override
-  String get dealsOfferCounter => 'Counter';
+  String get dealsOfferCounter => 'કાઉન્ટર ઓફર';
 
   @override
-  String get dealsOfferDecline => 'Decline';
+  String get dealsOfferDecline => 'નકારો';
 
   @override
-  String get dealsOfferWithdraw => 'Withdraw';
+  String get dealsOfferWithdraw => 'પાછી ખેંચો';
 
   @override
-  String get dealsVisitConfirmed => 'Confirmed';
+  String get dealsVisitConfirmed => 'પુષ્ટિ થયેલ';
 
   @override
-  String get dealsVisitNoShow => 'No-show';
+  String get dealsVisitNoShow => 'ગેરહાજર';
 
   @override
-  String get dealsVisitCompleted => 'Completed';
+  String get dealsVisitCompleted => 'પૂર્ણ';
 
   @override
-  String get dealsVisitRescheduled => 'Rescheduled';
+  String get dealsVisitRescheduled => 'ફરી ગોઠવેલ';
 
   @override
-  String get dealsVisitProposed => 'Proposed';
+  String get dealsVisitProposed => 'સૂચવેલ';
 
   @override
   String dealsPrivacySafeMeetSpot(String spotType) {
-    return 'Curated SafeMeetSpot ($spotType)';
+    return 'પસંદ કરેલ SafeMeetSpot ($spotType)';
   }
 
   @override
-  String get dealsPrivacyRevealed =>
-      'Exact address revealed after confirmation';
+  String get dealsPrivacyRevealed => 'પુષ્ટિ પછી ચોક્કસ સરનામું દેખાશે';
 
   @override
   String get dealsPrivacyHidden =>
-      'Exact address hidden until visit is CONFIRMED';
+      'મુલાકાતની પુષ્ટિ ન થાય ત્યાં સુધી ચોક્કસ સરનામું છુપાયેલું રહેશે';
 
   @override
-  String get dealsVisitScheduleLabel => 'Visit schedule';
+  String get dealsVisitScheduleLabel => 'મુલાકાતનું સમયપત્રક';
 
   @override
-  String get dealsVisitScheduledTitle => 'Scheduled visit';
+  String get dealsVisitScheduledTitle => 'ગોઠવેલી મુલાકાત';
 
   @override
   String dealsVisitCancelReason(String reason) {
-    return 'Reason: $reason';
+    return 'કારણ: $reason';
   }
 
   @override
-  String get dealsVisitConfirm => 'Confirm visit';
+  String get dealsVisitConfirm => 'મુલાકાતની પુષ્ટિ કરો';
 
   @override
-  String get dealsVisitReschedule => 'Reschedule';
+  String get dealsVisitReschedule => 'ફરી ગોઠવો';
 
   @override
-  String get dealsVisitAddToCalendar => 'Add to calendar (.ics)';
+  String get dealsVisitAddToCalendar => 'કેલેન્ડરમાં ઉમેરો (.ics)';
 
   @override
-  String get dealsVisitShareSafety => 'Share safety trip';
+  String get dealsVisitShareSafety => 'સુરક્ષા ટ્રિપ શેર કરો';
 
   @override
-  String get exploreListView => 'List View';
+  String get exploreListView => 'યાદી દૃશ્ય';
 
   @override
-  String get exploreSearchThisArea => 'Search this area';
+  String get exploreSearchThisArea => 'આ વિસ્તારમાં શોધો';
 
   @override
-  String get exploreMoreFilters => 'More';
+  String get exploreMoreFilters => 'વધુ';
 
   @override
-  String get exploreAllSubCategories => 'All';
+  String get exploreAllSubCategories => 'બધા';
 
   @override
-  String get exploreMyLocation => 'My location';
+  String get exploreMyLocation => 'મારું સ્થાન';
 
   @override
-  String get exploreRadiusTitle => 'Search distance & area';
+  String get exploreRadiusTitle => 'શોધનું અંતર અને વિસ્તાર';
 
   @override
-  String get exploreApplyRadius => 'Apply';
+  String get exploreApplyRadius => 'લાગુ કરો';
 
   @override
   String exploreRadiusKm(int km) {
@@ -2180,65 +2191,68 @@ class AppLocalizationsGu extends AppLocalizations {
   }
 
   @override
-  String get exploreAllIndiaLabel => 'All India';
+  String get exploreAllIndiaLabel => 'સમગ્ર ભારત';
 
   @override
-  String get exploreStateScopeLabel => 'State';
+  String get exploreStateScopeLabel => 'રાજ્ય';
 
   @override
-  String get exploreSelectStateHint => 'Select state';
+  String get exploreSelectStateHint => 'રાજ્ય પસંદ કરો';
 
   @override
-  String get exploreHideBannerTooltip => 'Hide';
+  String get exploreHideBannerTooltip => 'છુપાવો';
 
   @override
-  String get exploreSearchAllIndia => 'Search All India';
+  String get exploreSearchAllIndia => 'સમગ્ર ભારતમાં શોધો';
 
   @override
   String exploreWidenToKm(int km) {
-    return 'Widen to $km km';
+    return '$km km સુધી વધારો';
   }
 
   @override
-  String get exploreOfflineCachedBanner => 'Offline — showing cached area';
+  String get exploreOfflineCachedBanner =>
+      'ઑફલાઇન — સાચવેલો વિસ્તાર બતાવી રહ્યા છીએ';
 
   @override
-  String get exploreEmptyTitle => 'No listings in this area right now';
+  String get exploreEmptyTitle => 'હાલમાં આ વિસ્તારમાં કોઈ લિસ્ટિંગ નથી';
 
   @override
-  String get exploreClearFilters => 'Clear filters';
+  String get exploreClearFilters => 'ફિલ્ટર સાફ કરો';
 
   @override
   String exploreListingsInView(int count) {
-    return '$count listings in view';
+    return 'દૃશ્યમાં $count લિસ્ટિંગ્સ';
   }
 
   @override
-  String get exploreExactPlotBoundary => 'Exact plot boundary';
+  String get exploreExactPlotBoundary => 'પ્લોટની ચોક્કસ સીમા';
 
   @override
-  String get exploreApproximatePrivacyRing => 'Approximate location';
+  String get exploreApproximatePrivacyRing => 'અંદાજિત સ્થાન';
 
   @override
-  String get exploreRetry => 'Retry';
+  String get exploreRetry => 'ફરી પ્રયાસ કરો';
 
   @override
-  String get exploreErrorLoadingMap => 'Could not update map results right now';
+  String get exploreErrorLoadingMap =>
+      'હાલમાં નકશાના પરિણામો અપડેટ કરી શકાયા નથી';
 
   @override
-  String get exploreTechnoparkFallbackHint => 'Showing Technopark area';
+  String get exploreTechnoparkFallbackHint =>
+      'Technopark વિસ્તાર બતાવી રહ્યા છીએ';
 
   @override
-  String get explorePriceVerdictGood => 'Good price';
+  String get explorePriceVerdictGood => 'સારી કિંમત';
 
   @override
-  String get explorePriceVerdictFair => 'Fair price';
+  String get explorePriceVerdictFair => 'યોગ્ય કિંમત';
 
   @override
-  String get explorePriceVerdictHigh => 'High price';
+  String get explorePriceVerdictHigh => 'વધુ કિંમત';
 
   @override
-  String get explorePriceVerdictUnknown => 'No estimate';
+  String get explorePriceVerdictUnknown => 'કોઈ અંદાજ નથી';
 
   @override
   String get exploreHeatmapUnitPerCent => '₹/cent';
@@ -2248,1633 +2262,1634 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get exploreGpsServiceDisabled =>
-      'Turn on device Location (GPS) to center on your position.';
+      'તમારા સ્થાન પર કેન્દ્રિત કરવા માટે ઉપકરણનું લોકેશન (GPS) ચાલુ કરો.';
 
   @override
   String get exploreGpsPermissionBlocked =>
-      'Allow Location permission to show listings near you.';
+      'તમારી નજીકના લિસ્ટિંગ્સ જોવા માટે લોકેશનની પરવાનગી આપો.';
 
   @override
-  String get exploreGpsAcquireFailed => 'Could not acquire GPS fix right now.';
+  String get exploreGpsAcquireFailed => 'હાલમાં GPS લોકેશન મેળવી શકાયું નથી.';
 
   @override
-  String get exploreSettings => 'Settings';
+  String get exploreSettings => 'સેટિંગ્સ';
 
   @override
   String get exploreSafeMeetSpotsEmpty =>
-      'Could not find safe meet spots for this location yet.';
+      'આ સ્થાન માટે હજી સુધી કોઈ SafeMeetSpot મળ્યા નથી.';
 
   @override
   String get exploreSafeMeetSpotsLoading =>
-      'Finding safe meet spots near your location with AI...';
+      'AI ની મદદથી તમારી નજીકના SafeMeetSpot શોધી રહ્યા છીએ...';
 
   @override
-  String get exploreLassoAreaApplied => 'Custom polygon area applied to search';
+  String get exploreLassoAreaApplied => 'શોધમાં કસ્ટમ પૉલિગૉન વિસ્તાર લાગુ થયો';
 
   @override
-  String get exploreClusterFree => 'Free';
+  String get exploreClusterFree => 'મફત';
 
   @override
-  String get exploreDistance => 'Distance';
+  String get exploreDistance => 'અંતર';
 
   @override
-  String get exploreHeatmap => 'Heatmap';
+  String get exploreHeatmap => 'હીટમૅપ';
 
   @override
-  String get exploreDrawArea => 'Draw area';
+  String get exploreDrawArea => 'વિસ્તાર દોરો';
 
   @override
   String get exploreSafeMeetSpot => 'SafeMeetSpot';
 
   @override
-  String get exploreAskAi => 'Ask AI';
+  String get exploreAskAi => 'AI ને પૂછો';
 
   @override
-  String get exploreZoomToPlot => 'Zoom to Plot';
+  String get exploreZoomToPlot => 'પ્લોટ પર ઝૂમ';
 
   @override
-  String get exploreZoomToAd => 'Zoom to Ad';
+  String get exploreZoomToAd => 'જાહેરાત પર ઝૂમ';
 
   @override
-  String get exploreZoomBack => 'Zoom Back';
+  String get exploreZoomBack => 'પાછા ઝૂમ';
 
   @override
-  String get exploreZoomInBannerTitle => 'Too many ads in this wide area';
+  String get exploreZoomInBannerTitle =>
+      'આ મોટા વિસ્તારમાં ઘણી બધી જાહેરાતો છે';
 
   @override
   String exploreZoomInBannerSubtitle(int shownCount, int totalCount) {
-    return 'Showing $shownCount of $totalCount listings. Zoom in to see all ads accurately.';
+    return '$totalCount માંથી $shownCount લિસ્ટિંગ્સ બતાવી રહ્યા છીએ. બધી જાહેરાતો ચોક્કસ જોવા માટે ઝૂમ ઇન કરો.';
   }
 
   @override
-  String get exploreDismiss => 'Dismiss';
+  String get exploreDismiss => 'બંધ કરો';
 
   @override
-  String get exploreZoomIn => 'Zoom in';
+  String get exploreZoomIn => 'ઝૂમ ઇન';
 
   @override
   String exploreViewAllInList(int totalCount) {
-    return 'View all ($totalCount)';
+    return 'બધા જુઓ ($totalCount)';
   }
 
   @override
-  String get exploreHeatmapTitle => 'Price heatmap';
+  String get exploreHeatmapTitle => 'કિંમત હીટમૅપ';
 
   @override
-  String get exploreHeatmapLow => 'Low';
+  String get exploreHeatmapLow => 'ઓછું';
 
   @override
-  String get exploreHeatmapHigh => 'High';
+  String get exploreHeatmapHigh => 'વધુ';
 
   @override
   String exploreHeatmapSuppressed(int suppressedCount, int threshold) {
-    return '$suppressedCount areas hidden for privacy (< $threshold comps)';
+    return 'ગોપનીયતા માટે $suppressedCount વિસ્તારો છુપાવેલા છે (< $threshold સરખામણીઓ)';
   }
 
   @override
   String exploreHeatmapThresholdNote(int threshold) {
-    return 'Shown only for cells with $threshold+ comps';
+    return 'ફક્ત $threshold+ સરખામણીઓ ધરાવતા સેલ્સ માટે બતાવેલ';
   }
 
   @override
-  String get exploreHeatmapHideOverlay => 'Hide overlay';
+  String get exploreHeatmapHideOverlay => 'ઓવરલે છુપાવો';
 
   @override
-  String get exploreHeatmapShowOverlay => 'Show overlay';
+  String get exploreHeatmapShowOverlay => 'ઓવરલે બતાવો';
 
   @override
   String exploreLassoStatusClosed(int count) {
-    return 'Area selected ($count points)';
+    return 'વિસ્તાર પસંદ થયો ($count બિંદુઓ)';
   }
 
   @override
   String exploreLassoStatusDrawing(int count) {
-    return 'Draw area on map ($count points)';
+    return 'નકશા પર વિસ્તાર દોરો ($count બિંદુઓ)';
   }
 
   @override
-  String get exploreLassoUndo => 'Undo';
+  String get exploreLassoUndo => 'પૂર્વવત્';
 
   @override
-  String get exploreLassoCloseShape => 'Close shape';
+  String get exploreLassoCloseShape => 'આકાર બંધ કરો';
 
   @override
-  String get exploreLassoClear => 'Clear';
+  String get exploreLassoClear => 'સાફ કરો';
 
   @override
-  String get exploreLassoSaveArea => 'Save this area';
+  String get exploreLassoSaveArea => 'આ વિસ્તાર સાચવો';
 
   @override
-  String get exploreSafeMeetSpotSemantics => 'Choose a SafeMeetSpot';
+  String get exploreSafeMeetSpotSemantics => 'SafeMeetSpot પસંદ કરો';
 
   @override
-  String get exploreSafeMeetSpotHeader => 'SafeMeetSpots near you';
+  String get exploreSafeMeetSpotHeader => 'તમારી નજીકના SafeMeetSpots';
 
   @override
   String get exploreSafeMeetSpotSubtitle =>
-      'Pick a well-lit public pin with CCTV or security presence.';
+      'CCTV અથવા સુરક્ષાની હાજરીવાળું પ્રકાશિત જાહેર સ્થળ પસંદ કરો.';
 
   @override
   String get exploreSafeMeetSpotFilterEmpty =>
-      'No SafeMeetSpots match this filter.';
+      'આ ફિલ્ટર સાથે કોઈ SafeMeetSpot મેળ ખાતું નથી.';
 
   @override
   String get exploreSafeMeetSpot24Hours => '24×7';
 
   @override
-  String get exploreOffMapArea => 'Off (Map area)';
+  String get exploreOffMapArea => 'બંધ (નકશા વિસ્તાર)';
 
   @override
-  String get listingTakenInAppBadge => 'Taken in Sell-Ox';
+  String get listingTakenInAppBadge => 'Sell-Ox માં લીધેલ';
 
   @override
-  String get listingNegotiable => 'Negotiable';
+  String get listingNegotiable => 'ભાવતાલ શક્ય';
 
   @override
-  String get listingOpenToExchange => 'Open to Exchange';
+  String get listingOpenToExchange => 'એક્સચેન્જ માટે ખુલ્લું';
 
   @override
   String get listingSoldBanner =>
-      'This item has been sold. Check similar listings below.';
+      'આ વસ્તુ વેચાઈ ગઈ છે. નીચે સમાન જાહેરાતો જુઓ.';
 
   @override
-  String get listingReservedBanner => 'This listing is currently reserved.';
+  String get listingReservedBanner => 'આ જાહેરાત હાલમાં આરક્ષિત છે.';
 
   @override
-  String get listingUnavailableTitle => 'This listing is no longer available';
+  String get listingUnavailableTitle => 'આ જાહેરાત હવે ઉપલબ્ધ નથી';
 
   @override
-  String get listingBrowseNearby => 'Browse Nearby';
+  String get listingBrowseNearby => 'આસપાસની જુઓ';
 
   @override
-  String get listingRetry => 'Retry';
+  String get listingRetry => 'ફરી પ્રયાસ કરો';
 
   @override
   String get listingApproxLocationCaption =>
-      'Approximate area — exact address hidden for seller safety';
+      'અંદાજિત વિસ્તાર — વેચનારની સુરક્ષા માટે ચોક્કસ સરનામું છુપાવેલ છે';
 
   @override
-  String get listingPlotBoundaryCaption => 'Plot boundary outline';
+  String get listingPlotBoundaryCaption => 'પ્લોટની સીમાની રૂપરેખા';
 
   @override
-  String get listingSpecificationsTitle => 'Specifications';
+  String get listingSpecificationsTitle => 'વિશિષ્ટતાઓ';
 
   @override
-  String get listingDescriptionTitle => 'Description';
+  String get listingDescriptionTitle => 'વિગત';
 
   @override
-  String get listingSimilarListingsTitle => 'Similar Listings';
+  String get listingSimilarListingsTitle => 'સમાન જાહેરાતો';
 
   @override
-  String get listingSellerCardTitle => 'Seller';
+  String get listingSellerCardTitle => 'વેચનાર';
 
   @override
-  String get listingViewProfile => 'View Profile';
+  String get listingViewProfile => 'પ્રોફાઇલ જુઓ';
 
   @override
-  String get listingChatWithSeller => 'Chat with Seller';
+  String get listingChatWithSeller => 'વેચનાર સાથે ચેટ કરો';
 
   @override
-  String get listingSave => 'Save';
+  String get listingSave => 'સાચવો';
 
   @override
-  String get listingSaved => 'Saved';
+  String get listingSaved => 'સાચવેલ';
 
   @override
-  String get listingReport => 'Report Listing';
+  String get listingReport => 'જાહેરાતની ફરિયાદ કરો';
 
   @override
-  String get listingReportSubmitted => 'Report submitted. Thank you.';
+  String get listingReportSubmitted => 'ફરિયાદ સબમિટ થઈ ગઈ. આભાર.';
 
   @override
-  String get listingCancel => 'Cancel';
+  String get listingCancel => 'રદ કરો';
 
   @override
-  String get listingSubmit => 'Submit';
+  String get listingSubmit => 'સબમિટ કરો';
 
   @override
-  String get listingDetailsOptional => 'Additional details (optional)';
+  String get listingDetailsOptional => 'વધારાની વિગતો (વૈકલ્પિક)';
 
   @override
-  String get listingAreaConverterTitle => 'Area & Unit Rate';
+  String get listingAreaConverterTitle => 'વિસ્તાર અને એકમ દર';
 
   @override
-  String get listingEmiEstimatorTitle => 'Estimated EMI Calculator';
+  String get listingEmiEstimatorTitle => 'અંદાજિત EMI કેલ્ક્યુલેટર';
 
   @override
-  String get listingEmiMonthlyLabel => 'Monthly EMI';
+  String get listingEmiMonthlyLabel => 'માસિક EMI';
 
   @override
-  String get listingDownPaymentLabel => 'Down payment';
+  String get listingDownPaymentLabel => 'ડાઉન પેમેન્ટ';
 
   @override
-  String get listingInterestRateLabel => 'Interest rate';
+  String get listingInterestRateLabel => 'વ્યાજ દર';
 
   @override
-  String get listingTenureLabel => 'Tenure';
+  String get listingTenureLabel => 'અવધિ';
 
   @override
-  String get listingGadgetCalloutsTitle => 'Key Spec Highlights';
+  String get listingGadgetCalloutsTitle => 'મુખ્ય વિશિષ્ટતાઓ';
 
   @override
-  String get listingBatteryHealth => 'Battery Health';
+  String get listingBatteryHealth => 'બેટરી હેલ્થ';
 
   @override
-  String get listingBillAvailable => 'Original Bill';
+  String get listingBillAvailable => 'મૂળ બિલ';
 
   @override
-  String get listingBoxAvailable => 'Original Box';
+  String get listingBoxAvailable => 'મૂળ બોક્સ';
 
   @override
-  String get listingWarrantyLabel => 'Warranty';
+  String get listingWarrantyLabel => 'વોરંટી';
 
   @override
-  String get listingPickupSizeLabel => 'Pickup Size';
+  String get listingPickupSizeLabel => 'પિકઅપ કદ';
 
   @override
-  String get listingReasonScam => 'Scam / Fraud';
+  String get listingReasonScam => 'છેતરપિંડી / ફ્રોડ';
 
   @override
-  String get listingReasonMisleading => 'Misleading details';
+  String get listingReasonMisleading => 'ગેરમાર્ગે દોરતી વિગતો';
 
   @override
-  String get listingReasonOffensive => 'Offensive content';
+  String get listingReasonOffensive => 'વાંધાજનક સામગ્રી';
 
   @override
-  String get listingReasonOther => 'Other';
+  String get listingReasonOther => 'અન્ય';
 
   @override
-  String get listingAskQuestionTitle => 'Ask a public question';
+  String get listingAskQuestionTitle => 'જાહેર પ્રશ્ન પૂછો';
 
   @override
   String get listingAskQuestionHint =>
-      'e.g., Is original bill or service history available?';
+      'દા.ત., શું મૂળ બિલ અથવા સર્વિસ ઇતિહાસ ઉપલબ્ધ છે?';
 
   @override
-  String get listingPostQuestion => 'Post question';
+  String get listingPostQuestion => 'પ્રશ્ન પોસ્ટ કરો';
 
   @override
-  String get listingYou => 'You';
+  String get listingYou => 'તમે';
 
   @override
-  String get listingReasonProhibitedItem => 'Prohibited item';
+  String get listingReasonProhibitedItem => 'પ્રતિબંધિત વસ્તુ';
 
   @override
-  String get listingReasonWrongCategory => 'Wrong category';
+  String get listingReasonWrongCategory => 'ખોટી શ્રેણી';
 
   @override
-  String get listingReasonDuplicate => 'Duplicate ad';
+  String get listingReasonDuplicate => 'ડુપ્લિકેટ જાહેરાત';
 
   @override
-  String get listingReasonAlreadySold => 'Already sold';
+  String get listingReasonAlreadySold => 'પહેલેથી વેચાઈ ગયું';
 
   @override
   String get listingReportSheetSubtitle =>
-      'Select a reason. Reported ads are immediately hidden from your feed.';
+      'એક કારણ પસંદ કરો. ફરિયાદ કરેલી જાહેરાતો તરત જ તમારા ફીડમાંથી છુપાવી દેવામાં આવે છે.';
 
   @override
   String get listingReportSubmitError =>
-      'Could not submit report right now. Please try again.';
+      'હમણાં ફરિયાદ સબમિટ કરી શકાઈ નથી. કૃપા કરીને ફરી પ્રયાસ કરો.';
 
   @override
-  String get listingReportSubmittedTitle => 'Report submitted';
+  String get listingReportSubmittedTitle => 'ફરિયાદ સબમિટ થઈ';
 
   @override
   String get listingReportSubmittedHiddenBody =>
-      'Report submitted — this ad has been hidden from your feed.';
+      'ફરિયાદ સબમિટ થઈ — આ જાહેરાત તમારા ફીડમાંથી છુપાવી દેવામાં આવી છે.';
 
   @override
   String get listingReportQuarantinedBody =>
-      'This ad has been temporarily suspended for safety review.';
+      'સુરક્ષા સમીક્ષા માટે આ જાહેરાતને અસ્થાયી રૂપે સ્થગિત કરવામાં આવી છે.';
 
   @override
-  String get listingBlockSellerError => 'Could not block seller right now.';
+  String get listingBlockSellerError => 'હમણાં વેચનારને બ્લોક કરી શકાયા નથી.';
 
   @override
-  String get listingBlockSeller => 'Block Seller';
+  String get listingBlockSeller => 'વેચનારને બ્લોક કરો';
 
   @override
-  String get listingDone => 'Done';
+  String get listingDone => 'પૂર્ણ';
 
   @override
   String get listingSellerBlockedSnackbar =>
-      'Seller blocked. You will no longer see their ads.';
+      'વેચનારને બ્લોક કર્યા છે. હવે તમને તેમની જાહેરાતો દેખાશે નહીં.';
 
   @override
   String get listingFallbackBandExplanation =>
-      'Estimated from comparable nearby listings.';
+      'આસપાસની સમાન જાહેરાતોના આધારે અંદાજિત.';
 
   @override
   String listingTotalPrice(String exactTotal) {
-    return 'Total Price: $exactTotal';
+    return 'કુલ કિંમત: $exactTotal';
   }
 
   @override
   String listingTotalPriceForQty(String exactTotal, String qty) {
-    return 'Total Price: $exactTotal for $qty';
+    return 'કુલ કિંમત: $qty માટે $exactTotal';
   }
 
   @override
-  String get listingAskAi => 'Ask AI';
+  String get listingAskAi => 'AI ને પૂછો';
 
   @override
   String listingSellerSoldCount(int count) {
-    return '$count sold';
+    return '$count વેચાયા';
   }
 
   @override
-  String get listingPhoneVerified => 'Phone Verified';
+  String get listingPhoneVerified => 'ફોન ચકાસાયેલ';
 
   @override
-  String get listingEmailVerified => 'Email Verified';
+  String get listingEmailVerified => 'ઈમેલ ચકાસાયેલ';
 
   @override
-  String get listingIdVerified => 'ID Verified';
+  String get listingIdVerified => 'ID ચકાસાયેલ';
 
   @override
-  String get listingVerifiedDealer => 'Verified Dealer';
+  String get listingVerifiedDealer => 'ચકાસાયેલ ડીલર';
 
   @override
-  String get listingVerified => 'Verified';
+  String get listingVerified => 'ચકાસાયેલ';
 
   @override
-  String get listingFairPriceWhy => 'Why?';
+  String get listingFairPriceWhy => 'શા માટે?';
 
   @override
-  String get listingFairPriceWhyTitle => 'How this price is estimated';
+  String get listingFairPriceWhyTitle =>
+      'આ કિંમતનો અંદાજ કેવી રીતે લગાવવામાં આવે છે';
 
   @override
   String listingFairPriceComparables(int count) {
-    return '$count comparables';
+    return '$count સમાન જાહેરાતો';
   }
 
   @override
   String listingFairPriceRadius(String radiusKm) {
-    return '$radiusKm km radius';
+    return '$radiusKm km ત્રિજ્યા';
   }
 
   @override
   String listingFairPriceWindow(int days) {
-    return 'Last $days days';
+    return 'છેલ્લા $days દિવસ';
   }
 
   @override
   String listingFairPriceMedian(String median) {
-    return 'Median: $median';
+    return 'મધ્યસ્થ: $median';
   }
 
   @override
-  String get listingGotIt => 'Got it';
+  String get listingGotIt => 'સમજાયું';
 
   @override
   String listingPriceHistoryTitle(int count) {
-    return 'Price history ($count)';
+    return 'કિંમત ઇતિહાસ ($count)';
   }
 
   @override
-  String get listingPriceEventListed => 'Listed';
+  String get listingPriceEventListed => 'સૂચિબદ્ધ';
 
   @override
-  String get listingPriceEventDropped => 'Price dropped';
+  String get listingPriceEventDropped => 'કિંમત ઘટી';
 
   @override
-  String get listingPriceEventRaised => 'Price raised';
+  String get listingPriceEventRaised => 'કિંમત વધી';
 
   @override
-  String get listingPriceEventRelisted => 'Relisted';
+  String get listingPriceEventRelisted => 'ફરી સૂચિબદ્ધ';
 
   @override
-  String get listingPriceEventStatusUpdated => 'Status updated';
+  String get listingPriceEventStatusUpdated => 'સ્થિતિ અપડેટ થઈ';
 
   @override
   String listingQaTitle(int count) {
-    return 'Public Q&A ($count)';
+    return 'જાહેર પ્રશ્નોત્તરી ($count)';
   }
 
   @override
   String get listingQaEmpty =>
-      'No questions yet. Ask the seller a public question.';
+      'હજી સુધી કોઈ પ્રશ્ન નથી. વેચનારને જાહેર પ્રશ્ન પૂછો.';
 
   @override
-  String get listingQaOwnerBadge => 'Owner';
+  String get listingQaOwnerBadge => 'માલિક';
 
   @override
-  String get listingQaAskButton => 'Ask a question';
+  String get listingQaAskButton => 'પ્રશ્ન પૂછો';
 
   @override
-  String get listingInspectedBadge => 'Inspected';
+  String get listingInspectedBadge => 'તપાસાયેલ';
 
   @override
   String listingInspectedScorePassed(String score) {
-    return '$score checkpoints passed';
+    return '$score ચેકપોઇન્ટ પાસ';
   }
 
   @override
   String listingInspectedPartnerDate(String partnerName, String date) {
-    return 'Partner: $partnerName • $date';
+    return 'ભાગીદાર: $partnerName • $date';
   }
 
   @override
-  String get listingViewInspectionReport => 'View inspection report';
+  String get listingViewInspectionReport => 'તપાસ અહેવાલ જુઓ';
 
   @override
-  String get meHubTitle => 'Me';
+  String get meHubTitle => 'હું';
 
   @override
-  String get meGuestTitle => 'Welcome to Sell-Ox';
+  String get meGuestTitle => 'Sell-Ox માં આપનું સ્વાગત છે';
 
   @override
   String get meGuestSubtitle =>
-      'Sign in to post listings, track price drops, and chat safely.';
+      'જાહેરાતો મૂકવા, ભાવ ઘટાડા ટ્રૅક કરવા અને સુરક્ષિત ચેટ કરવા સાઇન ઇન કરો.';
 
   @override
-  String get meSignInCta => 'Sign in / Create Account';
+  String get meSignInCta => 'સાઇન ઇન / એકાઉન્ટ બનાવો';
 
   @override
-  String get meEditProfile => 'Edit';
+  String get meEditProfile => 'ફેરફાર કરો';
 
   @override
-  String get meEditProfileTitle => 'Edit Profile';
+  String get meEditProfileTitle => 'પ્રોફાઇલ સંપાદિત કરો';
 
   @override
-  String get meDisplayNameLabel => 'Display Name';
+  String get meDisplayNameLabel => 'પ્રદર્શન નામ';
 
   @override
-  String get meSave => 'Save';
+  String get meSave => 'સાચવો';
 
   @override
-  String get meCancel => 'Cancel';
+  String get meCancel => 'રદ કરો';
 
   @override
-  String get meViewPublicProfile => 'View as buyers see';
+  String get meViewPublicProfile => 'ખરીદદારોને દેખાય તેમ જુઓ';
 
   @override
-  String get mePhoneVerified => 'Phone';
+  String get mePhoneVerified => 'ફોન';
 
   @override
-  String get meEmailVerified => 'Email';
+  String get meEmailVerified => 'ઇમેઇલ';
 
   @override
-  String get meIdVerified => 'ID Verified';
+  String get meIdVerified => 'ID ચકાસાયેલ';
 
   @override
   String get meProBadge => 'Pro';
 
   @override
-  String get meVerifyPhoneNudge => 'Verify mobile number to publish listings';
+  String get meVerifyPhoneNudge => 'જાહેરાતો પ્રકાશિત કરવા મોબાઇલ નંબર ચકાસો';
 
   @override
-  String get meStatActive => 'Active';
+  String get meStatActive => 'સક્રિય';
 
   @override
-  String get meStatSold => 'Sold';
+  String get meStatSold => 'વેચાયેલ';
 
   @override
-  String get meStatRating => 'Rating';
+  String get meStatRating => 'રેટિંગ';
 
   @override
-  String get meStatAvgReply => 'Avg Reply';
+  String get meStatAvgReply => 'સરેરાશ જવાબ';
 
   @override
-  String get meStatViews => 'Views';
+  String get meStatViews => 'વ્યૂઝ';
 
   @override
-  String get meStatChats => 'Chats';
+  String get meStatChats => 'ચેટ્સ';
 
   @override
   String meQuotaLabel(int used, int limit) {
-    return '$used of $limit active listings used';
+    return '$limit માંથી $used સક્રિય જાહેરાતો વપરાઈ';
   }
 
   @override
   String get meQuotaFull =>
-      'Active limit reached — mark an item sold or upgrade';
+      'સક્રિય મર્યાદા પૂર્ણ — કોઈ વસ્તુ વેચાયેલી માર્ક કરો અથવા અપગ્રેડ કરો';
 
   @override
   String meMcpConnected(int pats, int used, int limit) {
-    return 'MCP Online · $pats PATs · $used/$limit today';
+    return 'MCP ઓનલાઇન · $pats PATs · આજે $used/$limit';
   }
 
   @override
-  String get meMcpDisconnected => 'Tap to connect Claude or Gemini';
+  String get meMcpDisconnected => 'Claude અથવા Gemini કનેક્ટ કરવા ટૅપ કરો';
 
   @override
   String mePendingActions(int count) {
-    return '$count pending approval';
+    return '$count મંજૂરી બાકી';
   }
 
   @override
-  String get meTileListings => 'My Listings';
+  String get meTileListings => 'મારી જાહેરાતો';
 
   @override
-  String get meTileReferrals => 'Refer & Free Boosts';
+  String get meTileReferrals => 'રેફર કરો અને મફત બૂસ્ટ';
 
   @override
-  String get meTileSaved => 'Saved';
+  String get meTileSaved => 'સાચવેલ';
 
   @override
-  String get meTileAlerts => 'Alerts';
+  String get meTileAlerts => 'એલર્ટ્સ';
 
   @override
-  String get meTileAi => 'Connect Your AI';
+  String get meTileAi => 'તમારું AI કનેક્ટ કરો';
 
   @override
-  String get meTileVerification => 'Verification';
+  String get meTileVerification => 'ચકાસણી';
 
   @override
-  String get meTileNotifications => 'Notifications';
+  String get meTileNotifications => 'સૂચનાઓ';
 
   @override
-  String get meTileSettings => 'Settings';
+  String get meTileSettings => 'સેટિંગ્સ';
 
   @override
-  String get meTileAssistant => 'AI Assistant';
+  String get meTileAssistant => 'AI સહાયક';
 
   @override
-  String get meTileAgentApprovals => 'Agent Action Approvals';
+  String get meTileAgentApprovals => 'એજન્ટ ક્રિયા મંજૂરીઓ';
 
   @override
-  String get meReferralBannerTitle => 'Refer & Unlock Free Ad Boosts';
+  String get meReferralBannerTitle => 'રેફર કરો અને મફત જાહેરાત બૂસ્ટ મેળવો';
 
   @override
   String meReferralBannerSubtitle(int monthlyLimit, int boostCredits) {
-    return 'Monthly limit: $monthlyLimit ads (+5 per friend) · $boostCredits free 5-day boosts';
+    return 'માસિક મર્યાદા: $monthlyLimit જાહેરાતો (મિત્ર દીઠ +5) · $boostCredits મફત 5-દિવસના બૂસ્ટ';
   }
 
   @override
-  String get meMyListingsTitle => 'My Listings';
+  String get meMyListingsTitle => 'મારી જાહેરાતો';
 
   @override
-  String get meNewListing => 'New Listing';
+  String get meNewListing => 'નવી જાહેરાત';
 
   @override
-  String get meRetry => 'Retry';
+  String get meRetry => 'ફરી પ્રયાસ કરો';
 
   @override
-  String get meLoadError => 'Could not load listings';
+  String get meLoadError => 'જાહેરાતો લોડ થઈ શકી નહીં';
 
   @override
-  String get meActionFailed => 'Action failed. Please retry.';
+  String get meActionFailed => 'ક્રિયા નિષ્ફળ ગઈ. કૃપા કરીને ફરી પ્રયાસ કરો.';
 
   @override
-  String get meStatusActive => 'Active';
+  String get meStatusActive => 'સક્રિય';
 
   @override
-  String get meStatusDraft => 'Draft';
+  String get meStatusDraft => 'ડ્રાફ્ટ';
 
   @override
-  String get meStatusPendingReview => 'Pending Review';
+  String get meStatusPendingReview => 'સમીક્ષા બાકી';
 
   @override
-  String get meStatusPaused => 'Paused';
+  String get meStatusPaused => 'રોકેલ';
 
   @override
-  String get meStatusReserved => 'Reserved';
+  String get meStatusReserved => 'આરક્ષિત';
 
   @override
-  String get meStatusSold => 'Sold';
+  String get meStatusSold => 'વેચાયેલ';
 
   @override
-  String get meStatusExpired => 'Expired';
+  String get meStatusExpired => 'સમાપ્ત';
 
   @override
-  String get meStatusRemoved => 'Removed';
+  String get meStatusRemoved => 'દૂર કરેલ';
 
   @override
-  String get meStatusRejected => 'Rejected';
+  String get meStatusRejected => 'અસ્વીકૃત';
 
   @override
-  String get meStatusUnknown => 'Unknown';
+  String get meStatusUnknown => 'અજ્ઞાત';
 
   @override
-  String get meEmptyActive => 'No active listings yet';
+  String get meEmptyActive => 'હજુ સુધી કોઈ સક્રિય જાહેરાત નથી';
 
   @override
-  String get meEmptyDraft => 'No drafts saved';
+  String get meEmptyDraft => 'કોઈ ડ્રાફ્ટ સાચવેલ નથી';
 
   @override
-  String get meEmptyPendingReview => 'Nothing under review';
+  String get meEmptyPendingReview => 'સમીક્ષા હેઠળ કંઈ નથી';
 
   @override
-  String get meEmptyPaused => 'No paused listings';
+  String get meEmptyPaused => 'કોઈ રોકેલી જાહેરાત નથી';
 
   @override
-  String get meEmptyReserved => 'No reserved listings';
+  String get meEmptyReserved => 'કોઈ આરક્ષિત જાહેરાત નથી';
 
   @override
-  String get meEmptySold => 'Items you mark sold appear here';
+  String get meEmptySold => 'તમે વેચાયેલી માર્ક કરેલી વસ્તુઓ અહીં દેખાશે';
 
   @override
-  String get meEmptyExpired => 'No expired listings';
+  String get meEmptyExpired => 'કોઈ સમાપ્ત જાહેરાત નથી';
 
   @override
-  String get meEmptyDefault => 'No listings found';
+  String get meEmptyDefault => 'કોઈ જાહેરાત મળી નથી';
 
   @override
   String meExpiresInDays(int days) {
-    return 'Expires in ${days}d';
+    return '$days દિવસમાં સમાપ્ત';
   }
 
   @override
-  String get meActionEdit => 'Edit';
+  String get meActionEdit => 'ફેરફાર કરો';
 
   @override
-  String get meActionPublish => 'Publish';
+  String get meActionPublish => 'પ્રકાશિત કરો';
 
   @override
-  String get meActionPause => 'Pause';
+  String get meActionPause => 'રોકો';
 
   @override
-  String get meActionResume => 'Resume';
+  String get meActionResume => 'ફરી શરૂ કરો';
 
   @override
-  String get meActionReserve => 'Reserve';
+  String get meActionReserve => 'આરક્ષિત કરો';
 
   @override
-  String get meActionMarkSold => 'Mark Sold';
+  String get meActionMarkSold => 'વેચાયેલ માર્ક કરો';
 
   @override
-  String get meActionRenew => 'Renew';
+  String get meActionRenew => 'નવીકરણ કરો';
 
   @override
-  String get meActionRelist => 'Relist';
+  String get meActionRelist => 'ફરી મૂકો';
 
   @override
-  String get meActionReleaseReservation => 'Release reservation';
+  String get meActionReleaseReservation => 'આરક્ષણ છોડો';
 
   @override
-  String get meActionDuplicate => 'Duplicate';
+  String get meActionDuplicate => 'ડુપ્લિકેટ કરો';
 
   @override
-  String get meActionDelete => 'Delete';
+  String get meActionDelete => 'કાઢી નાખો';
 
   @override
-  String get meActionBoost => 'Boost';
+  String get meActionBoost => 'બૂસ્ટ કરો';
 
   @override
-  String get meMarkSoldTitle => 'Mark Listing as Sold';
+  String get meMarkSoldTitle => 'જાહેરાત વેચાયેલી તરીકે માર્ક કરો';
 
   @override
-  String get meSoldOutsideOption => 'Sold outside Sell-Ox';
+  String get meSoldOutsideOption => 'Sell-Ox ની બહાર વેચાઈ';
 
   @override
-  String get meSoldPriceLabel => 'Sold price (₹, optional)';
+  String get meSoldPriceLabel => 'વેચાણ ભાવ (₹, વૈકલ્પિક)';
 
   @override
-  String get meConfirmMarkSold => 'Confirm Sold';
+  String get meConfirmMarkSold => 'વેચાણની પુષ્ટિ કરો';
 
   @override
-  String get meDeleteTitle => 'Delete this listing?';
+  String get meDeleteTitle => 'આ જાહેરાત કાઢી નાખવી છે?';
 
   @override
-  String get meDeleteMessage =>
-      'This listing will be removed from search and map.';
+  String get meDeleteMessage => 'આ જાહેરાત શોધ અને નકશા પરથી દૂર કરવામાં આવશે.';
 
   @override
-  String get meBatchDraftsButton => 'Batch Drafts';
+  String get meBatchDraftsButton => 'બેચ ડ્રાફ્ટ્સ';
 
   @override
   String meReferralBoostActivated(int days, String title) {
-    return '🎉 $days-Day Free Referral Boost activated for $title!';
+    return '🎉 $title માટે $days-દિવસનું મફત રેફરલ બૂસ્ટ સક્રિય થયું!';
   }
 
   @override
   String get mePaidBoostComingSoon =>
-      'Paid boost checkout is coming soon — invite friends to unlock free boosts.';
+      'પેઇડ બૂસ્ટ ચેકઆઉટ ટૂંક સમયમાં આવી રહ્યું છે — મફત બૂસ્ટ મેળવવા મિત્રોને આમંત્રિત કરો.';
 
   @override
   String meBatchDraftsCreated(int count) {
-    return 'Created $count dealer drafts';
+    return '$count ડીલર ડ્રાફ્ટ્સ બનાવ્યા';
   }
 
   @override
   String meReferralCodeCopied(String code) {
-    return 'Referral code $code copied!';
+    return 'રેફરલ કોડ $code કૉપિ થયો!';
   }
 
   @override
   String get meReferralCodeInvalid =>
-      'Enter a valid referral code (e.g. SX-ABC123)';
+      'માન્ય રેફરલ કોડ દાખલ કરો (દા.ત. SX-ABC123)';
 
   @override
-  String get meReferralCodeApplied => 'Referral code applied successfully!';
+  String get meReferralCodeApplied => 'રેફરલ કોડ સફળતાપૂર્વક લાગુ થયો!';
 
   @override
-  String get meReferralCodeApplyError => 'Could not apply referral code.';
+  String get meReferralCodeApplyError => 'રેફરલ કોડ લાગુ થઈ શક્યો નહીં.';
 
   @override
-  String get meReferralLoadError => 'Could not load referral rewards';
+  String get meReferralLoadError => 'રેફરલ રિવોર્ડ્સ લોડ થઈ શક્યા નહીં';
 
   @override
-  String get meReferralMilestonesTitle => '3-Step Reward Milestones';
+  String get meReferralMilestonesTitle => '3-તબક્કાના રિવોર્ડ માઇલસ્ટોન';
 
   @override
-  String get meReferralRecentTitle => 'Recent Referrals';
+  String get meReferralRecentTitle => 'તાજેતરના રેફરલ્સ';
 
   @override
-  String get meReferralHeroTitle => 'Invite Friends & Unlock Free Boosts';
+  String get meReferralHeroTitle => 'મિત્રોને આમંત્રિત કરો અને મફત બૂસ્ટ મેળવો';
 
   @override
   String get meReferralHeroSubtitle =>
-      'When your friends join Sell-Ox and verify their phone, you get +5 ads/month for each friend (up to 255) and 3 free 5-day boosts for every 3rd friend!';
+      'જ્યારે તમારા મિત્રો Sell-Ox માં જોડાઈને ફોન ચકાસે છે, ત્યારે તમને દરેક મિત્ર દીઠ +5 જાહેરાતો/મહિને (255 સુધી) અને દર ત્રીજા મિત્ર પર 3 મફત 5-દિવસના બૂસ્ટ મળે છે!';
 
   @override
-  String get meReferralYourCodeLabel => 'YOUR REFERRAL CODE';
+  String get meReferralYourCodeLabel => 'તમારો રેફરલ કોડ';
 
   @override
-  String get meReferralCopyCode => 'Copy Code';
+  String get meReferralCopyCode => 'કોડ કૉપિ કરો';
 
   @override
-  String get meReferralShareInviteLink => 'Share Invite Link';
+  String get meReferralShareInviteLink => 'આમંત્રણ લિંક શેર કરો';
 
   @override
-  String get meReferralShareWhatsApp => 'Share via WhatsApp';
+  String get meReferralShareWhatsApp => 'WhatsApp પર શેર કરો';
 
   @override
-  String get meReferralLiveRewardsTitle => 'Your Live Rewards';
+  String get meReferralLiveRewardsTitle => 'તમારા લાઇવ રિવોર્ડ્સ';
 
   @override
-  String get meReferralMonthlyAdLimitLabel => 'Monthly Ad Limit';
+  String get meReferralMonthlyAdLimitLabel => 'માસિક જાહેરાત મર્યાદા';
 
   @override
   String meReferralMonthlyAdLimitValue(int limit) {
-    return '$limit / month';
+    return '$limit / મહિનો';
   }
 
   @override
   String meReferralBonusActiveUntil(int bonus, String expiry) {
-    return '+$bonus/mo bonus active until $expiry';
+    return '$expiry સુધી +$bonus/મહિને બોનસ સક્રિય';
   }
 
   @override
-  String get meReferralBaseLimitSubtitle => '5 ads / month + 5 per friend';
+  String get meReferralBaseLimitSubtitle => '5 જાહેરાતો / મહિનો + મિત્ર દીઠ 5';
 
   @override
   String meReferralFreeBoostCreditsLabel(int days) {
-    return 'Free $days-Day Boost Credits';
+    return 'મફત $days-દિવસના બૂસ્ટ ક્રેડિટ્સ';
   }
 
   @override
   String meReferralBoostCreditsAvailable(int count) {
-    return '$count available';
+    return '$count ઉપલબ્ધ';
   }
 
   @override
   String meReferralBoostCreditsTotal(int total) {
-    return 'Out of $total unlocked';
+    return 'કુલ $total અનલૉક થયામાંથી';
   }
 
   @override
-  String get meReferralVerifiedLabel => 'Verified Referrals';
+  String get meReferralVerifiedLabel => 'ચકાસાયેલ રેફરલ્સ';
 
   @override
   String meReferralJoinedCount(int count) {
-    return '$count joined';
+    return '$count જોડાયા';
   }
 
   @override
   String meReferralPendingVerification(int count) {
-    return '+$count pending phone verification';
+    return '+$count ફોન ચકાસણી બાકી';
   }
 
   @override
-  String get meReferralPhoneVerifiedFriends => 'Phone-verified friends';
+  String get meReferralPhoneVerifiedFriends => 'ફોન-ચકાસાયેલ મિત્રો';
 
   @override
-  String get meReferralClaimTitle => 'Claim a Friend\'s Referral Code';
+  String get meReferralClaimTitle => 'મિત્રનો રેફરલ કોડ ક્લેમ કરો';
 
   @override
   String get meReferralClaimSubtitle =>
-      'Enter the SX-XXXXXX invite code shared by your friend.';
+      'તમારા મિત્રએ શેર કરેલો SX-XXXXXX આમંત્રણ કોડ દાખલ કરો.';
 
   @override
-  String get meReferralCodeFieldLabel => 'Referral Code';
+  String get meReferralCodeFieldLabel => 'રેફરલ કોડ';
 
   @override
-  String get meReferralApplyCode => 'Apply Code';
+  String get meReferralApplyCode => 'કોડ લાગુ કરો';
 
   @override
   String meReferralReferredWith(String code) {
-    return 'Referred with code: $code';
+    return 'આ કોડથી રેફર: $code';
   }
 
   @override
-  String get meReferralMilestoneUnlocked => 'Unlocked ✓';
+  String get meReferralMilestoneUnlocked => 'અનલૉક ✓';
 
   @override
   String meReferralMilestoneInProgress(int current, int requiredCount) {
-    return 'In Progress ($current/$requiredCount)';
+    return 'પ્રગતિમાં ($current/$requiredCount)';
   }
 
   @override
-  String get meReferralMilestoneLocked => 'Locked';
+  String get meReferralMilestoneLocked => 'લૉક';
 
   @override
   String meReferralMilestoneStep(int tier) {
-    return 'Step $tier';
+    return 'તબક્કો $tier';
   }
 
   @override
   String meReferralActiveUntil(String expiry) {
-    return 'Active until $expiry';
+    return '$expiry સુધી સક્રિય';
   }
 
   @override
-  String get meReferralStatusVerified => 'Verified';
+  String get meReferralStatusVerified => 'ચકાસાયેલ';
 
   @override
-  String get meReferralStatusPendingPhone => 'Pending Phone';
+  String get meReferralStatusPendingPhone => 'ફોન બાકી';
 
   @override
-  String get meBoostPlan3d => '3-Day Boost';
+  String get meBoostPlan3d => '3-દિવસનું બૂસ્ટ';
 
   @override
-  String get meBoostPlan7d => '7-Day Boost';
+  String get meBoostPlan7d => '7-દિવસનું બૂસ્ટ';
 
   @override
-  String get meBoostPlanTop7d => 'Top Slot (7 Days)';
+  String get meBoostPlanTop7d => 'ટૉપ સ્લોટ (7 દિવસ)';
 
   @override
-  String get meComingSoon => 'Coming soon';
+  String get meComingSoon => 'ટૂંક સમયમાં';
 
   @override
   String mePromotedPageCapNotice(int maxPerPage) {
-    return 'Promoted listings are capped at <= $maxPerPage per page.';
+    return 'પ્રમોટેડ જાહેરાતો પેજ દીઠ <= $maxPerPage સુધી મર્યાદિત છે.';
   }
 
   @override
-  String get mePromoted => 'Promoted';
+  String get mePromoted => 'પ્રમોટેડ';
 
   @override
-  String get meBoostListing => 'Boost listing';
+  String get meBoostListing => 'જાહેરાત બૂસ્ટ કરો';
 
   @override
-  String get mePaidBoostCheckoutComingSoon =>
-      'Paid Boost Checkout · Coming soon';
+  String get mePaidBoostCheckoutComingSoon => 'પેઇડ બૂસ્ટ ચેકઆઉટ · ટૂંક સમયમાં';
 
   @override
   String mePriceDropTitle(String amount) {
-    return 'Lower price by $amount to reach more buyers';
+    return 'વધુ ખરીદદારો સુધી પહોંચવા ભાવ $amount ઘટાડો';
   }
 
   @override
   String mePriceDropSuggestedWithWatchers(String suggested, int watchers) {
-    return 'Suggested: $suggested • Notifies $watchers watchers.';
+    return 'સૂચવેલ: $suggested • $watchers જોનારાઓને સૂચિત કરે છે.';
   }
 
   @override
   String mePriceDropSuggested(String suggested) {
-    return 'Suggested price: $suggested';
+    return 'સૂચવેલ ભાવ: $suggested';
   }
 
   @override
-  String get mePriceDropApply => 'Apply price drop';
+  String get mePriceDropApply => 'ભાવ ઘટાડો લાગુ કરો';
 
   @override
-  String get mePriceDropDismiss => 'Dismiss';
+  String get mePriceDropDismiss => 'બંધ કરો';
 
   @override
   String meReferralBoostTitle(int days) {
-    return '$days-Day Free Referral Boost';
+    return '$days-દિવસનું મફત રેફરલ બૂસ્ટ';
   }
 
   @override
   String get meReferralBoostUnlockTitle =>
-      'Unlock 5 Free 5-Day Ad Boosts by Referring Friends!';
+      'મિત્રોને રેફર કરીને 5 મફત 5-દિવસના જાહેરાત બૂસ્ટ મેળવો!';
 
   @override
   String meReferralBoostFreeCreditSummary(int available) {
-    return 'FREE · Uses 1 Boost Credit · $available left';
+    return 'મફત · 1 બૂસ્ટ ક્રેડિટ વપરાશે · $available બાકી';
   }
 
   @override
   String meReferralBoostFreeCreditDesc(int days) {
-    return 'Your ad gets the gold Promoted badge & top placement in browse and search for $days full days.';
+    return 'તમારી જાહેરાતને $days પૂર્ણ દિવસો માટે ગોલ્ડ પ્રમોટેડ બેજ અને બ્રાઉઝ તથા શોધમાં ટોચનું સ્થાન મળે છે.';
   }
 
   @override
   String meReferralBoostActivate(int days) {
-    return 'Activate $days-Day Free Boost';
+    return '$days-દિવસનું મફત બૂસ્ટ સક્રિય કરો';
   }
 
   @override
   String get meReferralBoostNoCreditsDesc =>
-      'Refer 3 verified friends to unlock 5 free 5-day Promoted boosts with top local visibility.';
+      'ટોચની સ્થાનિક દૃશ્યતા સાથે 5 મફત 5-દિવસના પ્રમોટેડ બૂસ્ટ મેળવવા 3 ચકાસાયેલ મિત્રોને રેફર કરો.';
 
   @override
   String meReferralBoostProgress(int count) {
-    return '$count / 3 friends referred';
+    return '$count / 3 મિત્રો રેફર કર્યા';
   }
 
   @override
-  String get meReferralBoostShareNow => 'Share Invite Link Now';
+  String get meReferralBoostShareNow => 'આમંત્રણ લિંક હમણાં શેર કરો';
 
   @override
-  String get meReferralBoostViewMilestones => 'View Referral Milestones';
+  String get meReferralBoostViewMilestones => 'રેફરલ માઇલસ્ટોન જુઓ';
 
   @override
   String get meReferralBoostPaidPlansLabel =>
-      'Paid boost plans (3-day / 7-day / Top Slot)';
+      'પેઇડ બૂસ્ટ પ્લાન્સ (3-દિવસ / 7-દિવસ / ટૉપ સ્લોટ)';
 
   @override
-  String get meBatchQueueSemantics => 'Dealer batch draft review queue';
+  String get meBatchQueueSemantics => 'ડીલર બેચ ડ્રાફ્ટ સમીક્ષા ક્યૂ';
 
   @override
-  String get meBatchQueueTitle => 'Batch draft queue';
+  String get meBatchQueueTitle => 'બેચ ડ્રાફ્ટ ક્યૂ';
 
   @override
   String meBatchQueueOverCap(int max, int total, int excess) {
-    return 'Batch import is capped at <= $max drafts per submission ($total loaded). Remove $excess to continue.';
+    return 'બેચ ઇમ્પોર્ટ સબમિશન દીઠ <= $max ડ્રાફ્ટ્સ સુધી મર્યાદિત છે ($total લોડ થયા). આગળ વધવા $excess દૂર કરો.';
   }
 
   @override
   String meBatchQueueSelected(int count) {
-    return '$count selected';
+    return '$count પસંદ કરેલ';
   }
 
   @override
-  String get meBatchQueueClearSelection => 'Clear selection';
+  String get meBatchQueueClearSelection => 'પસંદગી સાફ કરો';
 
   @override
-  String get meBatchQueueSelectAll => 'Select all valid';
+  String get meBatchQueueSelectAll => 'બધા માન્ય પસંદ કરો';
 
   @override
   String meBatchQueueMore(int count) {
-    return '+$count more drafts in queue';
+    return 'ક્યૂમાં વધુ +$count ડ્રાફ્ટ્સ';
   }
 
   @override
   String meBatchQueueCreate(int count) {
-    return 'Create $count drafts';
+    return '$count ડ્રાફ્ટ્સ બનાવો';
   }
 
   @override
-  String get meFunnelWindow7d => '7d';
+  String get meFunnelWindow7d => '7 દિવસ';
 
   @override
-  String get meFunnelWindow30d => '30d';
+  String get meFunnelWindow30d => '30 દિવસ';
 
   @override
-  String get meFunnelWindow90d => '90d';
+  String get meFunnelWindow90d => '90 દિવસ';
 
   @override
-  String get meFunnelStageViews => 'Views';
+  String get meFunnelStageViews => 'વ્યૂઝ';
 
   @override
-  String get meFunnelStageSaves => 'Saves';
+  String get meFunnelStageSaves => 'સેવ્સ';
 
   @override
-  String get meFunnelStageChats => 'Chats';
+  String get meFunnelStageChats => 'ચેટ્સ';
 
   @override
-  String get meFunnelStageOffers => 'Offers';
+  String get meFunnelStageOffers => 'ઓફર્સ';
 
   @override
-  String get meFunnelStageDeals => 'Deals';
+  String get meFunnelStageDeals => 'ડીલ્સ';
 
   @override
-  String get meFunnelSemantics => 'Seller funnel analytics';
+  String get meFunnelSemantics => 'વિક્રેતા ફનલ એનાલિટિક્સ';
 
   @override
-  String get meFunnelTitle => 'Seller funnel';
+  String get meFunnelTitle => 'વિક્રેતા ફનલ';
 
   @override
-  String get notifTitle => 'Notifications';
+  String get notifTitle => 'સૂચનાઓ';
 
   @override
-  String get notifMarkAllRead => 'Mark all read';
+  String get notifMarkAllRead => 'બધી વંચાયેલ ચિહ્નિત કરો';
 
   @override
-  String get notifFilterAll => 'All';
+  String get notifFilterAll => 'બધી';
 
   @override
-  String get notifFilterUnread => 'Unread only';
+  String get notifFilterUnread => 'માત્ર ન વંચાયેલ';
 
   @override
-  String get notifEmptyTitle => 'You are all caught up!';
+  String get notifEmptyTitle => 'તમે બધી સૂચનાઓ જોઈ લીધી છે!';
 
   @override
   String get notifEmptySubtitle =>
-      'Alerts for saved searches, offers, and chats appear here.';
+      'સાચવેલી શોધ, ઓફર અને ચેટ માટેના અલર્ટ અહીં દેખાય છે.';
 
   @override
-  String get notifLoadError => 'Could not refresh notifications';
+  String get notifLoadError => 'સૂચનાઓ રિફ્રેશ કરી શકાઈ નથી';
 
   @override
-  String get notifMarkAllError => 'Could not mark notifications as read';
+  String get notifMarkAllError => 'સૂચનાઓને વંચાયેલ તરીકે ચિહ્નિત કરી શકાઈ નથી';
 
   @override
-  String get notifRetry => 'Retry';
+  String get notifRetry => 'ફરી પ્રયાસ કરો';
 
   @override
-  String get notifActionOpenChat => 'Open chat';
+  String get notifActionOpenChat => 'ચેટ ખોલો';
 
   @override
-  String get notifActionViewOffer => 'View offer';
+  String get notifActionViewOffer => 'ઓફર જુઓ';
 
   @override
-  String get notifActionViewVisit => 'View visit';
+  String get notifActionViewVisit => 'મુલાકાત જુઓ';
 
   @override
-  String get notifActionReviewAction => 'Review action';
+  String get notifActionReviewAction => 'ક્રિયાની સમીક્ષા કરો';
 
   @override
-  String get notifActionViewListing => 'View listing';
+  String get notifActionViewListing => 'જાહેરાત જુઓ';
 
   @override
-  String get notifActionViewAlerts => 'View alerts';
+  String get notifActionViewAlerts => 'અલર્ટ જુઓ';
 
   @override
-  String get notifActionViewReview => 'View review';
+  String get notifActionViewReview => 'સમીક્ષા જુઓ';
 
   @override
-  String get notifActionSecuritySettings => 'Security settings';
+  String get notifActionSecuritySettings => 'સુરક્ષા સેટિંગ્સ';
 
   @override
-  String get notifActionViewDetails => 'View details';
+  String get notifActionViewDetails => 'વિગતો જુઓ';
 
   @override
   String savedTitle(int count) {
-    return 'Saved ($count)';
+    return 'સાચવેલ ($count)';
   }
 
   @override
-  String get savedCompareToggle => 'Compare';
+  String get savedCompareToggle => 'તુલના';
 
   @override
-  String get savedAlertsTooltip => 'Alerts';
+  String get savedAlertsTooltip => 'એલર્ટ';
 
   @override
-  String get savedToggleLayoutTooltip => 'Toggle layout';
+  String get savedToggleLayoutTooltip => 'લેઆઉટ બદલો';
 
   @override
-  String get savedCompareBanner => 'Pick 2–4 listings to compare side by side';
+  String get savedCompareBanner =>
+      'સાથે-સાથે તુલના કરવા માટે 2–4 લિસ્ટિંગ પસંદ કરો';
 
   @override
   String savedCompareCta(int count) {
-    return 'Compare ($count)';
+    return 'તુલના ($count)';
   }
 
   @override
-  String get savedCompareMaxToast => 'Max 4 listings can be compared';
+  String get savedCompareMaxToast =>
+      'વધુમાં વધુ 4 લિસ્ટિંગની તુલના કરી શકાય છે';
 
   @override
   String savedPriceDropSinceSaved(String formattedDrop, int pct) {
-    return '-$formattedDrop since saved (-$pct%)';
+    return 'સાચવ્યા પછી -$formattedDrop (-$pct%)';
   }
 
   @override
   String savedWasPrice(String formatted) {
-    return 'Was $formatted';
+    return 'પહેલા $formatted';
   }
 
   @override
-  String get savedStatusSold => 'SOLD';
+  String get savedStatusSold => 'વેચાઈ ગયું';
 
   @override
-  String get savedStatusExpired => 'EXPIRED';
+  String get savedStatusExpired => 'સમાપ્ત';
 
   @override
-  String get savedStatusRemoved => 'REMOVED';
+  String get savedStatusRemoved => 'દૂર કરેલ';
 
   @override
-  String get savedFindSimilar => 'Find Similar';
+  String get savedFindSimilar => 'આના જેવું શોધો';
 
   @override
-  String get savedRemove => 'Remove';
+  String get savedRemove => 'દૂર કરો';
 
   @override
-  String get savedRemovedToast => 'Removed from Saved';
+  String get savedRemovedToast => 'સાચવેલમાંથી દૂર કર્યું';
 
   @override
-  String get savedUndo => 'Undo';
+  String get savedUndo => 'પાછું લાવો';
 
   @override
-  String get savedUnwatchError => 'Could not update saved item';
+  String get savedUnwatchError => 'સાચવેલી વસ્તુ અપડેટ થઈ શકી નથી';
 
   @override
-  String get savedEmptyTitle => 'No saved items yet';
+  String get savedEmptyTitle => 'હજુ સુધી કોઈ વસ્તુ સાચવેલી નથી';
 
   @override
   String get savedEmptySubtitle =>
-      'Tap the heart on any listing to track price drops.';
+      'ભાવમાં ઘટાડો ટ્રેક કરવા માટે કોઈપણ લિસ્ટિંગ પર હાર્ટ પર ટેપ કરો.';
 
   @override
-  String get savedExploreNearby => 'Explore Nearby';
+  String get savedExploreNearby => 'નજીકમાં શોધો';
 
   @override
-  String get savedLoadError => 'Could not load saved items';
+  String get savedLoadError => 'સાચવેલી વસ્તુઓ લોડ થઈ શકી નથી';
 
   @override
-  String get savedRetry => 'Retry';
+  String get savedRetry => 'ફરી પ્રયાસ કરો';
 
   @override
   String savedPriceDropSemantic(String amount, int pct, String original) {
-    return 'Price dropped by $amount ($pct%), down from $original';
+    return 'ભાવ $original થી $amount ($pct%) ઘટ્યો';
   }
 
   @override
   String savedCustomAreaWithCount(int count) {
-    return 'Custom area ($count pts)';
+    return 'કસ્ટમ વિસ્તાર ($count બિંદુ)';
   }
 
   @override
-  String get savedCustomArea => 'Custom area';
+  String get savedCustomArea => 'કસ્ટમ વિસ્તાર';
 
   @override
-  String get searchHint => 'Try \"iPhone 14 under 45k in Bengaluru\"';
+  String get searchHint => '\"બેંગલુરુમાં 45k થી ઓછામાં iPhone 14\" અજમાવો';
 
   @override
-  String get searchRecentSearches => 'Recent searches';
+  String get searchRecentSearches => 'તાજેતરની શોધ';
 
   @override
-  String get searchClearAll => 'Clear all';
+  String get searchClearAll => 'બધું સાફ કરો';
 
   @override
-  String get searchNearbyLocalities => 'Nearby areas';
+  String get searchNearbyLocalities => 'નજીકના વિસ્તારો';
 
   @override
-  String get searchTryExamples => 'Try Manglish & Malayalam';
+  String get searchTryExamples => 'મંગ્લિશ અને મલયાલમ અજમાવો';
 
   @override
-  String get searchViewOnMap => 'View on Map';
+  String get searchViewOnMap => 'નકશા પર જુઓ';
 
   @override
-  String get searchOpenInBrowse => 'Open in Browse';
+  String get searchOpenInBrowse => 'બ્રાઉઝમાં ખોલો';
 
   @override
-  String get searchParsedFiltersLabel => 'Parsed filters';
+  String get searchParsedFiltersLabel => 'ઓળખાયેલા ફિલ્ટર્સ';
 
   @override
   String get searchParseFallbackNotice =>
-      'Smart parse unavailable — showing keyword matches';
+      'સ્માર્ટ પાર્સ ઉપલબ્ધ નથી — કીવર્ડ મેચ બતાવી રહ્યા છીએ';
 
   @override
-  String get searchEditPriceTitle => 'Edit max price';
+  String get searchEditPriceTitle => 'મહત્તમ કિંમત બદલો';
 
   @override
-  String get searchApply => 'Apply';
+  String get searchApply => 'લાગુ કરો';
 
   @override
-  String get searchRemoveLimit => 'Remove limit';
+  String get searchRemoveLimit => 'મર્યાદા દૂર કરો';
 
   @override
-  String get searchCancel => 'Cancel';
+  String get searchCancel => 'રદ કરો';
 
   @override
-  String get searchNoResultsTitle => 'No matching listings found';
+  String get searchNoResultsTitle => 'કોઈ મેળ ખાતી જાહેરાત મળી નથી';
 
   @override
   String get searchNoResultsSubtitle =>
-      'Try removing a filter chip or broadening your search terms.';
+      'કોઈ ફિલ્ટર ચિપ દૂર કરો અથવા વધુ સામાન્ય શબ્દોથી શોધો.';
 
   @override
-  String get searchErrorLoading => 'Could not load search results';
+  String get searchErrorLoading => 'શોધ પરિણામો લોડ થઈ શક્યા નથી';
 
   @override
-  String get searchRetry => 'Retry';
+  String get searchRetry => 'ફરી પ્રયાસ કરો';
 
   @override
   String searchResultsCount(int count) {
-    return '$count results';
+    return '$count પરિણામો';
   }
 
   @override
-  String get searchAreaSuggestion1 => 'Bengaluru';
+  String get searchAreaSuggestion1 => 'બેંગલુરુ';
 
   @override
-  String get searchAreaSuggestion2 => 'Mumbai';
+  String get searchAreaSuggestion2 => 'મુંબઈ';
 
   @override
-  String get searchAreaSuggestion3 => 'Delhi NCR';
+  String get searchAreaSuggestion3 => 'દિલ્હી NCR';
 
   @override
-  String get searchAreaSuggestion4 => 'Hyderabad';
+  String get searchAreaSuggestion4 => 'હૈદરાબાદ';
 
   @override
-  String get searchAreaSuggestion5 => 'Kochi';
+  String get searchAreaSuggestion5 => 'કોચ્ચિ';
 
   @override
   String searchVoiceSearchTitle(String localeTag) {
-    return 'Voice search ($localeTag)';
+    return 'વૉઇસ શોધ ($localeTag)';
   }
 
   @override
   String get searchVoiceHint =>
-      'Speak using keyboard mic or tap a quick phrase...';
+      'કીબોર્ડ માઇકથી બોલો અથવા ઝડપી વાક્ય પર ટૅપ કરો...';
 
   @override
-  String get searchVoiceSample1 => 'Activa under 60k in Bengaluru';
+  String get searchVoiceSample1 => 'બેંગલુરુમાં 60k થી ઓછામાં Activa';
 
   @override
-  String get searchVoiceSample2 => 'iPhone 14 under 45k Mumbai';
+  String get searchVoiceSample2 => 'મુંબઈમાં 45k થી ઓછામાં iPhone 14';
 
   @override
-  String get searchVoiceSample3 => '2 BHK rent in Kochi';
+  String get searchVoiceSample3 => 'કોચ્ચિમાં 2 BHK ભાડે';
 
   @override
-  String get searchActionLabel => 'Search';
+  String get searchActionLabel => 'શોધો';
 
   @override
-  String get searchPhotoSearchChip => 'Photo search';
+  String get searchPhotoSearchChip => 'ફોટો શોધ';
 
   @override
-  String get searchVisualAppBarTitle => 'Visual Image Search';
+  String get searchVisualAppBarTitle => 'વિઝ્યુઅલ ઇમેજ શોધ';
 
   @override
   String get searchVisualOfflineBanner =>
-      'Image search service unavailable — retry when online.';
+      'ઇમેજ શોધ સેવા ઉપલબ્ધ નથી — ઓનલાઇન થાઓ ત્યારે ફરી પ્રયાસ કરો.';
 
   @override
-  String get searchVisualTakePhoto => 'Take photo';
+  String get searchVisualTakePhoto => 'ફોટો લો';
 
   @override
-  String get searchVisualFromGallery => 'From gallery';
+  String get searchVisualFromGallery => 'ગેલેરીમાંથી';
 
   @override
-  String get searchVisualTrySamples => 'Try sample visual queries';
+  String get searchVisualTrySamples => 'નમૂના વિઝ્યુઅલ શોધ અજમાવો';
 
   @override
   String searchVisualMatchesTitle(int count) {
-    return 'Visual matches ($count)';
+    return 'વિઝ્યુઅલ મેચ ($count)';
   }
 
   @override
   String searchVisualSimilarityBadge(int percent) {
-    return '$percent% match';
+    return '$percent% મેચ';
   }
 
   @override
-  String get searchVisualEmptyTitle => 'No matching listings found nearby';
+  String get searchVisualEmptyTitle => 'નજીકમાં કોઈ મેળ ખાતી જાહેરાત મળી નથી';
 
   @override
   String get searchVisualEmptySubtitle =>
-      'Try another angle or browse all nearby categories.';
+      'બીજો એંગલ અજમાવો અથવા નજીકની બધી શ્રેણીઓ બ્રાઉઝ કરો.';
 
   @override
-  String get searchVisualBrowseNearby => 'Browse nearby';
+  String get searchVisualBrowseNearby => 'નજીકમાં બ્રાઉઝ કરો';
 
   @override
-  String get searchPhotoCardTitle => 'Search by photo';
+  String get searchPhotoCardTitle => 'ફોટો દ્વારા શોધો';
 
   @override
   String get searchPhotoIdleSubtitle =>
-      'Pick a photo to find similar items nearby';
+      'નજીકમાં સમાન વસ્તુઓ શોધવા ફોટો પસંદ કરો';
 
   @override
-  String get searchPhotoPickingSubtitle => 'Opening photo picker...';
+  String get searchPhotoPickingSubtitle => 'ફોટો પિકર ખૂલી રહ્યું છે...';
 
   @override
-  String get searchPhotoAnalyzingSubtitle => 'Analyzing image...';
+  String get searchPhotoAnalyzingSubtitle => 'છબીનું વિશ્લેષણ થઈ રહ્યું છે...';
 
   @override
   String searchPhotoMatchedCategory(String category) {
-    return 'Matched category: $category';
+    return 'મેળ ખાતી શ્રેણી: $category';
   }
 
   @override
-  String get searchPhotoReadySubtitle => 'Photo ready for matching';
+  String get searchPhotoReadySubtitle => 'ફોટો મેચિંગ માટે તૈયાર છે';
 
   @override
   String get searchPhotoErrorSubtitle =>
-      'Could not analyze photo. Please try again.';
+      'ફોટોનું વિશ્લેષણ થઈ શક્યું નથી. કૃપા કરીને ફરી પ્રયાસ કરો.';
 
   @override
-  String get searchPhotoClearTooltip => 'Clear photo';
+  String get searchPhotoClearTooltip => 'ફોટો સાફ કરો';
 
   @override
-  String get searchPhotoChooseButton => 'Choose photo';
+  String get searchPhotoChooseButton => 'ફોટો પસંદ કરો';
 
   @override
-  String get searchVoiceListening => 'Listening...';
+  String get searchVoiceListening => 'સાંભળી રહ્યા છીએ...';
 
   @override
-  String get searchVoiceSwitchLanguage => 'Switch voice language';
+  String get searchVoiceSwitchLanguage => 'વૉઇસ ભાષા બદલો';
 
   @override
-  String get sellTitle => 'Sell an Item';
+  String get sellTitle => 'વસ્તુ વેચો';
 
   @override
   String sellEditTitle(String code) {
-    return 'Edit $code';
+    return '$code સંપાદિત કરો';
   }
 
   @override
-  String get sellStepPhotos => 'Photos';
+  String get sellStepPhotos => 'ફોટા';
 
   @override
-  String get sellStepSpecs => 'Specs';
+  String get sellStepSpecs => 'વિગતો';
 
   @override
-  String get sellStepLocation => 'Location';
+  String get sellStepLocation => 'સ્થાન';
 
   @override
-  String get sellStepPrice => 'Price';
+  String get sellStepPrice => 'કિંમત';
 
   @override
-  String get sellStepReview => 'Review';
+  String get sellStepReview => 'સમીક્ષા';
 
   @override
-  String get sellPhoneGateTitle => 'Verify your phone first';
+  String get sellPhoneGateTitle => 'પહેલા તમારો ફોન ચકાસો';
 
   @override
   String get sellPhoneGateSubtitle =>
-      'To keep Sell-Ox safe, phone OTP verification is required before creating a listing.';
+      'Sell-Ox ને સુરક્ષિત રાખવા માટે, લિસ્ટિંગ બનાવતા પહેલા ફોન OTP ચકાસણી જરૂરી છે.';
 
   @override
-  String get sellVerifyNow => 'Verify phone now';
+  String get sellVerifyNow => 'હમણાં ફોન ચકાસો';
 
   @override
-  String get sellPickModeTitle => 'Choose a category mode';
+  String get sellPickModeTitle => 'કેટેગરી મોડ પસંદ કરો';
 
   @override
-  String get sellPickCategoryTitle => 'Select category';
+  String get sellPickCategoryTitle => 'કેટેગરી પસંદ કરો';
 
   @override
-  String get sellAddFromCamera => 'Camera';
+  String get sellAddFromCamera => 'કેમેરા';
 
   @override
-  String get sellAddFromGallery => 'Gallery';
+  String get sellAddFromGallery => 'ગેલેરી';
 
   @override
-  String get sellCoverBadge => 'Cover';
+  String get sellCoverBadge => 'કવર';
 
   @override
-  String get sellInAppBadge => 'In-app';
+  String get sellInAppBadge => 'એપમાં';
 
   @override
-  String get sellProcessingBadge => 'Processing...';
+  String get sellProcessingBadge => 'પ્રક્રિયા ચાલુ છે...';
 
   @override
-  String get sellFailedBadge => 'Failed';
+  String get sellFailedBadge => 'નિષ્ફળ';
 
   @override
-  String get sellWaitingForCategory => 'Uploads after you choose a category';
+  String get sellWaitingForCategory => 'કેટેગરી પસંદ કર્યા પછી અપલોડ થશે';
 
   @override
-  String get sellWaitingToUpload => 'Waiting to upload';
+  String get sellWaitingToUpload => 'અપલોડની રાહ જોઈ રહ્યું છે';
 
   @override
-  String get sellRetryUpload => 'Retry upload';
+  String get sellRetryUpload => 'ફરીથી અપલોડ કરો';
 
   @override
   String get sellPhotosInProgress =>
-      'Your photos are still being prepared. You can publish once they are ready.';
+      'તમારા ફોટા હજી તૈયાર થઈ રહ્યા છે. તે તૈયાર થતાં જ તમે પ્રકાશિત કરી શકો છો.';
 
   @override
   String get sellPhotoHint =>
-      'Add at least 1 photo (max 15). Drag tiles to reorder cover photo.';
+      'ઓછામાં ઓછો 1 ફોટો ઉમેરો (મહત્તમ 15). કવર ફોટોનો ક્રમ બદલવા ટાઇલ્સ ખેંચો.';
 
   @override
   String get sellCannotDeleteLastActivePhoto =>
-      'Cannot delete the final photo of an active listing.';
+      'સક્રિય લિસ્ટિંગનો છેલ્લો ફોટો કાઢી શકાતો નથી.';
 
   @override
-  String get sellListingTypeLabel => 'Listing type';
+  String get sellListingTypeLabel => 'લિસ્ટિંગનો પ્રકાર';
 
   @override
-  String get sellTypeSale => 'Sale';
+  String get sellTypeSale => 'વેચાણ';
 
   @override
-  String get sellTypeRent => 'Rent';
+  String get sellTypeRent => 'ભાડે';
 
   @override
-  String get sellTypeGiveaway => 'Giveaway';
+  String get sellTypeGiveaway => 'મફત આપવું';
 
   @override
-  String get sellConditionLabel => 'Condition';
+  String get sellConditionLabel => 'સ્થિતિ';
 
   @override
-  String get sellTitleLabel => 'Title *';
+  String get sellTitleLabel => 'શીર્ષક *';
 
   @override
-  String get sellTitleHint => 'e.g. Honda Activa 6G 2022';
+  String get sellTitleHint => 'દા.ત. Honda Activa 6G 2022';
 
   @override
-  String get sellDescriptionLabel => 'Description';
+  String get sellDescriptionLabel => 'વર્ણન';
 
   @override
-  String get sellDescriptionHint =>
-      'Include key details, age, and any defects.';
+  String get sellDescriptionHint => 'મુખ્ય વિગતો, ઉંમર અને કોઈપણ ખામીઓ જણાવો.';
 
   @override
-  String get sellLocalitySearchHint => 'Search locality across India';
+  String get sellLocalitySearchHint => 'સમગ્ર ભારતમાં વિસ્તાર શોધો';
 
   @override
-  String get sellUseGps => 'Use GPS';
+  String get sellUseGps => 'GPS વાપરો';
 
   @override
   String get sellOutsideServiceArea =>
-      'Please select a valid location within India. You can still save as draft.';
+      'કૃપા કરીને ભારતની અંદર માન્ય સ્થાન પસંદ કરો. તમે હજી પણ ડ્રાફ્ટ તરીકે સાચવી શકો છો.';
 
   @override
-  String get sellPrivacyLabel => 'Location privacy';
+  String get sellPrivacyLabel => 'સ્થાનની ગોપનીયતા';
 
   @override
-  String get sellPrecisionApproximate => 'Approximate (250–600m)';
+  String get sellPrecisionApproximate => 'આશરે (250–600m)';
 
   @override
   String get sellPrecisionApproximateDesc =>
-      'Recommended. Fuzzes exact pin by 250–600m and hides plot boundary.';
+      'ભલામણ કરેલ. ચોક્કસ પિનને 250–600m સુધી અસ્પષ્ટ રાખે છે અને પ્લોટની સીમા છુપાવે છે.';
 
   @override
-  String get sellPrecisionExact => 'Exact location';
+  String get sellPrecisionExact => 'ચોક્કસ સ્થાન';
 
   @override
   String get sellPrecisionExactWarning =>
-      'Warning: your exact pin and plot boundary will be visible publicly.';
+      'ચેતવણી: તમારો ચોક્કસ પિન અને પ્લોટની સીમા જાહેરમાં દેખાશે.';
 
   @override
-  String get sellBoundaryTitle => 'Plot boundary drawer';
+  String get sellBoundaryTitle => 'પ્લોટ સીમા ડ્રોઅર';
 
   @override
   String get sellBoundaryHint =>
-      'Tap corners on the map to outline the plot (min 3 vertices).';
+      'પ્લોટની રૂપરેખા બનાવવા નકશા પર ખૂણાઓ પર ટૅપ કરો (ઓછામાં ઓછા 3 શિરોબિંદુઓ).';
 
   @override
   String get sellBoundarySelfIntersectError =>
-      'Boundary lines cannot cross each other.';
+      'સીમાની રેખાઓ એકબીજાને ઓળંગી શકતી નથી.';
 
   @override
   String get sellBoundaryApproxWarning =>
-      'Plot boundaries are hidden publicly unless location precision is set to Exact.';
+      'સ્થાનની ચોકસાઈ \'ચોક્કસ\' પર સેટ ન હોય ત્યાં સુધી પ્લોટની સીમાઓ જાહેરમાં છુપાયેલી રહે છે.';
 
   @override
-  String get sellUndo => 'Undo';
+  String get sellUndo => 'પૂર્વવત્ કરો';
 
   @override
-  String get sellClear => 'Clear';
+  String get sellClear => 'સાફ કરો';
 
   @override
-  String get sellApplyArea => 'Apply area to listing';
+  String get sellApplyArea => 'લિસ્ટિંગમાં વિસ્તાર લાગુ કરો';
 
   @override
-  String get sellPriceLabel => 'Price (₹ INR) *';
+  String get sellPriceLabel => 'કિંમત (₹ INR) *';
 
   @override
-  String get sellItemPriceLabel => 'Item Price (₹ INR)';
+  String get sellItemPriceLabel => 'વસ્તુની કિંમત (₹ INR)';
 
   @override
-  String get sellItemPriceHelper => 'Full price for the item';
+  String get sellItemPriceHelper => 'વસ્તુની સંપૂર્ણ કિંમત';
 
   @override
-  String get sellMonthlyRentLabel => 'Monthly Rent (₹ / month)';
+  String get sellMonthlyRentLabel => 'માસિક ભાડું (₹ / મહિનો)';
 
   @override
-  String get sellTotalPlotPriceLabel => 'Total Plot Price (₹)';
+  String get sellTotalPlotPriceLabel => 'કુલ પ્લોટ કિંમત (₹)';
 
   @override
-  String get sellTotalLotPriceLabel => 'Total Lot Price (₹)';
+  String get sellTotalLotPriceLabel => 'કુલ લોટ કિંમત (₹)';
 
   @override
-  String get sellTotalPropertyPriceLabel => 'Total Property Price (₹)';
+  String get sellTotalPropertyPriceLabel => 'કુલ મિલકત કિંમત (₹)';
 
   @override
-  String get sellTotalPriceSegment => 'Total Price';
+  String get sellTotalPriceSegment => 'કુલ કિંમત';
 
   @override
   String sellPricePerUnitLabel(String unitTitle) {
-    return 'Price per $unitTitle (₹)';
+    return '$unitTitle દીઠ કિંમત (₹)';
   }
 
   @override
-  String get sellPlotAreaInlineLabel => 'Plot Area';
+  String get sellPlotAreaInlineLabel => 'પ્લોટ વિસ્તાર';
 
   @override
-  String get sellLotQuantityInlineLabel => 'Lot Quantity';
+  String get sellLotQuantityInlineLabel => 'લોટ જથ્થો';
 
   @override
-  String get sellUnitInlineLabel => 'Unit';
+  String get sellUnitInlineLabel => 'એકમ';
 
   @override
   String sellUseDrawnPlotAreaChip(String centsText) {
-    return 'Use drawn plot area ($centsText cents)';
+    return 'દોરેલ પ્લોટ વિસ્તાર વાપરો ($centsText cent)';
   }
 
   @override
   String sellEnterPlotAreaPrompt(String unitPlural) {
-    return 'Enter plot area in $unitPlural above to calculate total listing price.';
+    return 'કુલ લિસ્ટિંગ કિંમત ગણવા માટે ઉપર $unitPlural માં પ્લોટ વિસ્તાર દાખલ કરો.';
   }
 
   @override
   String get sellEnterLotQtyPrompt =>
-      'Enter lot quantity (2+) above to calculate total listing price.';
+      'કુલ લિસ્ટિંગ કિંમત ગણવા માટે ઉપર લોટ જથ્થો (2+) દાખલ કરો.';
 
   @override
-  String get sellPerUnitRateHeading => 'Per-Unit Rate';
+  String get sellPerUnitRateHeading => 'એકમ દીઠ દર';
 
   @override
-  String get sellTotalListingPriceHeading => 'Total Price';
+  String get sellTotalListingPriceHeading => 'કુલ કિંમત';
 
   @override
-  String get sellFreeGiveawayNote =>
-      'Giveaway listings are locked to ₹0 (Free).';
+  String get sellFreeGiveawayNote => 'મફત આપવાના લિસ્ટિંગ ₹0 (મફત) પર લૉક છે.';
 
   @override
   String get sellMissingZeroWarning =>
-      'This price looks much lower than similar listings. Did you miss a zero?';
+      'આ કિંમત સમાન લિસ્ટિંગ કરતાં ઘણી ઓછી લાગે છે. શું તમે શૂન્ય ભૂલી ગયા?';
 
   @override
-  String get sellNegotiableLabel => 'Price negotiable';
+  String get sellNegotiableLabel => 'કિંમતમાં ફેરફાર શક્ય';
 
   @override
-  String get sellExchangeLabel => 'Open to exchange';
+  String get sellExchangeLabel => 'બદલામાં આપવા તૈયાર';
 
   @override
-  String get sellReviewTitle => 'Ready to publish?';
+  String get sellReviewTitle => 'પ્રકાશિત કરવા તૈયાર છો?';
 
   @override
-  String get sellCheckPhotos => 'At least 1 ready photo';
+  String get sellCheckPhotos => 'ઓછામાં ઓછો 1 તૈયાર ફોટો';
 
   @override
-  String get sellCheckCategory => 'Category selected';
+  String get sellCheckCategory => 'કેટેગરી પસંદ કરેલ';
 
   @override
-  String get sellCheckTitle => 'Title (5+ characters)';
+  String get sellCheckTitle => 'શીર્ષક (5+ અક્ષરો)';
 
   @override
-  String get sellCheckPrice => 'Valid integer INR price';
+  String get sellCheckPrice => 'માન્ય પૂર્ણાંક INR કિંમત';
 
   @override
-  String get sellCheckArea => 'Valid location pin';
+  String get sellCheckArea => 'માન્ય સ્થાન પિન';
 
   @override
-  String get sellCheckBoundary => 'Valid boundary polygon';
+  String get sellCheckBoundary => 'માન્ય સીમા બહુકોણ';
 
   @override
   String get sellOfflineSavedHint =>
-      'Draft saved locally — will sync when online.';
+      'ડ્રાફ્ટ સ્થાનિક રીતે સાચવ્યો — ઓનલાઇન થતાં સિંક થશે.';
 
   @override
-  String get sellConnectToPublish => 'Connect to internet to publish';
+  String get sellConnectToPublish => 'પ્રકાશિત કરવા ઇન્ટરનેટ સાથે જોડાઓ';
 
   @override
-  String get sellBack => 'Back';
+  String get sellBack => 'પાછળ';
 
   @override
-  String get sellNext => 'Next';
+  String get sellNext => 'આગળ';
 
   @override
-  String get sellSaveDraft => 'Save Draft';
+  String get sellSaveDraft => 'ડ્રાફ્ટ સાચવો';
 
   @override
-  String get sellPublish => 'Publish Listing';
+  String get sellPublish => 'લિસ્ટિંગ પ્રકાશિત કરો';
 
   @override
-  String get sellSaveChanges => 'Save Changes';
+  String get sellSaveChanges => 'ફેરફારો સાચવો';
 
   @override
-  String get sellDiscardDraft => 'Discard Draft';
+  String get sellDiscardDraft => 'ડ્રાફ્ટ કાઢી નાખો';
 
   @override
-  String get sellSaveAndExit => 'Save Draft & Exit';
+  String get sellSaveAndExit => 'ડ્રાફ્ટ સાચવો અને બહાર નીકળો';
 
   @override
-  String get sellExitConfirmTitle => 'Save your draft before leaving?';
+  String get sellExitConfirmTitle =>
+      'બહાર નીકળતા પહેલા તમારો ડ્રાફ્ટ સાચવવો છે?';
 
   @override
-  String get sellPublishedTitle => 'Listing is live!';
+  String get sellPublishedTitle => 'લિસ્ટિંગ લાઇવ છે!';
 
   @override
-  String get sellPendingReviewTitle => 'Listing submitted for review';
+  String get sellPendingReviewTitle => 'લિસ્ટિંગ સમીક્ષા માટે સબમિટ થયું';
 
   @override
-  String get sellDone => 'Done';
+  String get sellDone => 'પૂર્ણ';
 
   @override
   String get sellVideoErrAlreadyAttached =>
-      'Only 1 short video can be attached per listing.';
+      'દરેક લિસ્ટિંગ સાથે ફક્ત 1 ટૂંકો વિડિયો જોડી શકાય છે.';
 
   @override
   String get sellVideoErrUnsupportedFormat =>
-      'Unsupported format. Use MP4, MOV, or WebM.';
+      'અસમર્થિત ફોર્મેટ. MP4, MOV અથવા WebM વાપરો.';
 
   @override
   String get sellVideoErrUnsupportedMime =>
-      'Unsupported MIME type. Use MP4, MOV, or WebM.';
+      'અસમર્થિત MIME પ્રકાર. MP4, MOV અથવા WebM વાપરો.';
 
   @override
   String get sellVideoErrInvalidDuration =>
-      'Video duration must be greater than 0 seconds.';
+      'વિડિયોનો સમયગાળો 0 સેકન્ડથી વધુ હોવો જોઈએ.';
 
   @override
   String get sellVideoErrTooLong =>
-      'Video must be 30 seconds or shorter. Paste a YouTube link for longer walkthroughs.';
+      'વિડિયો 30 સેકન્ડ કે તેથી ટૂંકો હોવો જોઈએ. લાંબા વિડિયો માટે YouTube લિંક પેસ્ટ કરો.';
 
   @override
-  String get sellVideoErrInvalidSize => 'Video file appears to be empty.';
+  String get sellVideoErrInvalidSize => 'વિડિયો ફાઇલ ખાલી લાગે છે.';
 
   @override
   String get sellVideoErrRawTooLarge =>
-      'Raw video must be 200 MB or smaller. Use a YouTube link for larger videos.';
+      'મૂળ વિડિયો 200 MB કે તેથી નાનો હોવો જોઈએ. મોટા વિડિયો માટે YouTube લિંક વાપરો.';
 
   @override
   String get sellVideoErrCompressedTooLarge =>
-      'Compressed video is still over 50 MB. Please trim it or use a YouTube link.';
+      'કમ્પ્રેસ્ડ વિડિયો હજી પણ 50 MB થી વધુ છે. કૃપા કરીને તેને ટ્રિમ કરો અથવા YouTube લિંક વાપરો.';
 
   @override
   String get sellVideoErrPickerUnavailable =>
-      'Video picker is unavailable on this device.';
+      'આ ઉપકરણ પર વિડિયો પિકર ઉપલબ્ધ નથી.';
 
   @override
   String get sellVoiceLangEn => 'English';
@@ -3883,739 +3898,743 @@ class AppLocalizationsGu extends AppLocalizations {
   String get sellVoiceLangMl => 'മലയാളം';
 
   @override
-  String get sellVoiceListening => 'Listening... Tap to stop';
+  String get sellVoiceListening => 'સાંભળી રહ્યું છે... રોકવા માટે ટૅપ કરો';
 
   @override
-  String get sellVoiceDictate => 'Dictate description';
+  String get sellVoiceDictate => 'બોલીને વર્ણન લખો';
 
   @override
-  String get sellHintNoPhotosTitle => 'Add at least 1 photo';
+  String get sellHintNoPhotosTitle => 'ઓછામાં ઓછો 1 ફોટો ઉમેરો';
 
   @override
   String get sellHintNoPhotosBody =>
-      'Listings require a clear cover photo before publishing.';
+      'પ્રકાશિત કરતા પહેલા લિસ્ટિંગ માટે સ્પષ્ટ કવર ફોટો જરૂરી છે.';
 
   @override
-  String get sellHintFewPhotosTitle => 'Add more angles for faster replies';
+  String get sellHintFewPhotosTitle => 'ઝડપી જવાબ માટે વધુ ખૂણાના ફોટા ઉમેરો';
 
   @override
   String get sellHintFewPhotosBody =>
-      'Listings with 3+ photos typically receive more buyer chats.';
+      '3+ ફોટાવાળા લિસ્ટિંગને સામાન્ય રીતે ખરીદદારો તરફથી વધુ ચેટ મળે છે.';
 
   @override
-  String get sellHintShortDescTitle => 'Expand your description';
+  String get sellHintShortDescTitle => 'તમારું વર્ણન વિસ્તૃત કરો';
 
   @override
   String get sellHintShortDescBody =>
-      'Mention age, condition, and included accessories or use voice input.';
+      'ઉંમર, સ્થિતિ અને સાથે આવતી એક્સેસરીઝ જણાવો અથવા વૉઇસ ઇનપુટ વાપરો.';
 
   @override
-  String get sellHintPriceMissingZeroTitle => 'Price looks unusually low';
+  String get sellHintPriceMissingZeroTitle => 'કિંમત અસામાન્ય રીતે ઓછી લાગે છે';
 
   @override
   String get sellHintPriceMissingZeroBody =>
-      'Double-check whether a zero is missing compared to similar local listings.';
+      'સમાન સ્થાનિક લિસ્ટિંગની સરખામણીમાં શૂન્ય રહી ગયું નથી ને તે ફરી ચકાસો.';
 
   @override
-  String get sellHintPriceAboveMarketTitle => 'Above typical local price';
+  String get sellHintPriceAboveMarketTitle => 'સામાન્ય સ્થાનિક કિંમત કરતાં વધુ';
 
   @override
   String get sellHintPriceAboveMarketBody =>
-      'Consider competitive pricing or mark the price as negotiable.';
+      'સ્પર્ધાત્મક કિંમત રાખવાનું વિચારો અથવા કિંમતને \'ફેરફાર શક્ય\' તરીકે ચિહ્નિત કરો.';
 
   @override
   String sellVoiceSheetTitle(String localeId) {
-    return 'Voice description ($localeId)';
+    return 'વૉઇસ વર્ણન ($localeId)';
   }
 
   @override
   String get sellVoiceSheetHint =>
-      'Use keyboard mic or type spoken highlights...';
+      'કીબોર્ડ માઇક વાપરો અથવા બોલેલા મુખ્ય મુદ્દાઓ ટાઇપ કરો...';
 
   @override
-  String get sellVoiceSheetAppend => 'Append to description';
+  String get sellVoiceSheetAppend => 'વર્ણનમાં ઉમેરો';
 
   @override
   String get sellGpsUnavailable =>
-      'Could not read live GPS — please check Location permission/GPS.';
+      'લાઇવ GPS વાંચી શકાયું નથી — કૃપા કરીને સ્થાન પરવાનગી/GPS ચકાસો.';
 
   @override
   String sellModeConflictMessage(String suggestedLabel, String currentLabel) {
-    return 'This looks like $suggestedLabel instead of $currentLabel.';
+    return 'આ $currentLabel ને બદલે $suggestedLabel જેવું લાગે છે.';
   }
 
   @override
   String sellModeConflictSwitch(String suggestedLabel) {
-    return 'Switch to $suggestedLabel';
+    return '$suggestedLabel પર બદલો';
   }
 
   @override
-  String get sellModeConflictKeep => 'Keep current';
+  String get sellModeConflictKeep => 'હાલનું રાખો';
 
   @override
   String get sellEnglishOnlyMessage =>
-      'Please write listing details in English. Buyers see them in their own language settings automatically.';
+      'કૃપા કરીને લિસ્ટિંગની વિગતો અંગ્રેજીમાં લખો. ખરીદદારો તેને આપમેળે તેમની ભાષામાં જોશે.';
 
   @override
   String sellAutoCalculatedSqft(String formatted) {
-    return 'Auto-calculated: $formatted sq.ft';
+    return 'આપમેળે ગણતરી: $formatted sqft';
   }
 
   @override
-  String get sellPrivacyShiftTitle => 'Privacy location shift (up to 3 km)';
+  String get sellPrivacyShiftTitle => 'ગોપનીયતા સ્થાન શિફ્ટ (3 km સુધી)';
 
   @override
   String get sellPrivacyShiftBody =>
-      'Hide your exact home by shifting the public pin up to 3 km to a nearby area. Your true anchor is never saved or shown to buyers.';
+      'જાહેર પિનને નજીકના વિસ્તારમાં 3 km સુધી ખસેડીને તમારું ચોક્કસ ઘર છુપાવો. તમારું સાચું સ્થાન ક્યારેય સાચવવામાં કે ખરીદદારોને બતાવવામાં આવતું નથી.';
 
   @override
-  String get sellPrivacyRadiusStandard => 'Standard (250–600m)';
+  String get sellPrivacyRadiusStandard => 'માનક (250–600m)';
 
   @override
-  String get sellPrivacyRadius1Km => 'Within 1 km';
+  String get sellPrivacyRadius1Km => '1 km ની અંદર';
 
   @override
-  String get sellPrivacyRadius3Km => 'Within 3 km';
+  String get sellPrivacyRadius3Km => '3 km ની અંદર';
 
   @override
   String sellPrivacyShiftStatus(String maxKm, String offsetKm) {
-    return 'Max radius: $maxKm km · Current shift: $offsetKm km';
+    return 'મહત્તમ ત્રિજ્યા: $maxKm km · હાલનો શિફ્ટ: $offsetKm km';
   }
 
   @override
-  String get sellAiDraftTitle => 'AI Photo Draft';
+  String get sellAiDraftTitle => 'AI ફોટો ડ્રાફ્ટ';
 
   @override
-  String get sellAiDraftCta => 'Auto-fill with AI';
+  String get sellAiDraftCta => 'AI થી આપમેળે ભરો';
 
   @override
-  String get sellAiDraftApplyAll => 'Apply all';
+  String get sellAiDraftApplyAll => 'બધું લાગુ કરો';
 
   @override
-  String get sellAiDraftPromptLabel => 'Add quick details for AI (optional)';
+  String get sellAiDraftPromptLabel => 'AI માટે ઝડપી વિગતો ઉમેરો (વૈકલ્પિક)';
 
   @override
   String get sellAiDraftPromptHint =>
-      'e.g. 10 cent plot 2L/cent · iPhone 14 Pro Max 256GB ₹35,000 · Dell i5 ₹30k';
+      'દા.ત. 10 cent plot 2L/cent · iPhone 14 Pro Max 256GB ₹35,000 · Dell i5 ₹30k';
 
   @override
   String get sellAiDraftIdleBody =>
-      'AI fills category, title, description, price & specs from your photos and notes.';
+      'AI તમારા ફોટા અને નોંધો પરથી કેટેગરી, શીર્ષક, વર્ણન, કિંમત અને વિગતો ભરે છે.';
 
   @override
-  String get sellAiDraftSubmitting => 'Submitting photos for AI analysis...';
+  String get sellAiDraftSubmitting =>
+      'AI વિશ્લેષણ માટે ફોટા સબમિટ થઈ રહ્યા છે...';
 
   @override
   String sellAiDraftPolling(int attempts) {
-    return 'Analyzing photos... (poll $attempts)';
+    return 'ફોટાનું વિશ્લેષણ ચાલુ છે... (પ્રયાસ $attempts)';
   }
 
   @override
-  String get sellAiDraftContinueManually => 'Continue manually';
+  String get sellAiDraftContinueManually => 'જાતે ચાલુ રાખો';
 
   @override
-  String get sellAiDraftContinueManuallyShort => 'Continue manually';
+  String get sellAiDraftContinueManuallyShort => 'જાતે ચાલુ રાખો';
 
   @override
   String sellAiDraftModeLockedWarning(String suggestedLabel) {
-    return 'Category is locked on published listings. Create a new listing to post in $suggestedLabel.';
+    return 'પ્રકાશિત લિસ્ટિંગ પર કેટેગરી લૉક હોય છે. $suggestedLabel માં પોસ્ટ કરવા નવું લિસ્ટિંગ બનાવો.';
   }
 
   @override
   String sellAiDraftModeMismatchWarning(
       String suggestedLabel, String currentLabel) {
-    return 'Looks like $suggestedLabel instead of $currentLabel. Tap \"Apply all\" to switch automatically.';
+    return 'આ $currentLabel ને બદલે $suggestedLabel જેવું લાગે છે. આપમેળે બદલવા માટે \"બધું લાગુ કરો\" પર ટૅપ કરો.';
   }
 
   @override
-  String get sellAiDraftRegenerate => 'Regenerate';
+  String get sellAiDraftRegenerate => 'ફરીથી બનાવો';
 
   @override
   String get sellAiDraftTimeout =>
-      'AI auto-fill timed out. Fill in details manually or retry.';
+      'AI ઓટો-ફિલનો સમય પૂરો થયો. વિગતો જાતે ભરો અથવા ફરી પ્રયાસ કરો.';
 
   @override
   String get sellAiDraftFailed =>
-      'AI auto-fill failed. Continue manually or retry.';
+      'AI ઓટો-ફિલ નિષ્ફળ ગયું. જાતે ચાલુ રાખો અથવા ફરી પ્રયાસ કરો.';
 
   @override
-  String get sellAiDraftRetry => 'Retry';
+  String get sellAiDraftRetry => 'ફરી પ્રયાસ કરો';
 
   @override
-  String get sellHintsBannerTitle => 'Before you publish';
+  String get sellHintsBannerTitle => 'પ્રકાશિત કરતા પહેલા';
 
   @override
   String sellBoundaryAreaLabel(String cents, int sqft) {
-    return '$cents cents · $sqft sq ft';
+    return '$cents cent · $sqft sqft';
   }
 
   @override
-  String get sellBoundaryFitPlot => 'Fit plot';
+  String get sellBoundaryFitPlot => 'પ્લોટ ફિટ કરો';
 
   @override
   String get sellVideoExternalUrlInvalid =>
-      'Enter a valid YouTube, Instagram Reel, or Facebook video link';
+      'માન્ય YouTube, Instagram Reel અથવા Facebook વિડિયો લિંક દાખલ કરો';
 
   @override
-  String get sellVideoTitle => 'Short video (optional)';
+  String get sellVideoTitle => 'ટૂંકો વિડિયો (વૈકલ્પિક)';
 
   @override
   String get sellVideoSubtitle =>
-      '<= 30s · auto-compressed <= 30 MB (max 50 MB)';
+      '<= 30s · આપમેળે કમ્પ્રેસ્ડ <= 30 MB (મહત્તમ 50 MB)';
 
   @override
-  String get sellVideoCancel => 'Cancel';
+  String get sellVideoCancel => 'રદ કરો';
 
   @override
-  String get sellVideoAttach => 'Attach';
+  String get sellVideoAttach => 'જોડો';
 
   @override
-  String get sellVideoRemoveTooltip => 'Remove video';
+  String get sellVideoRemoveTooltip => 'વિડિયો દૂર કરો';
 
   @override
   String sellVideoOptimizing(int percent, String tier) {
-    return 'Optimizing video for faster upload… $percent% ($tier)';
+    return 'ઝડપી અપલોડ માટે વિડિયો ઑપ્ટિમાઇઝ થઈ રહ્યો છે… $percent% ($tier)';
   }
 
   @override
   String get sellVideoExternalUrlLabel =>
-      'Or YouTube / Instagram / Facebook link';
+      'અથવા YouTube / Instagram / Facebook લિંક';
 
   @override
   String get sellVideoExternalUrlHelper =>
-      'Any video length allowed (optional)';
+      'કોઈપણ લંબાઈનો વિડિયો માન્ય છે (વૈકલ્પિક)';
 
   @override
   String sellerMemberSince(String dateLabel) {
-    return 'Member since $dateLabel';
+    return '$dateLabel થી સભ્ય';
   }
 
   @override
-  String get sellerActiveTab => 'Active Listings';
+  String get sellerActiveTab => 'સક્રિય જાહેરાતો';
 
   @override
-  String get sellerSoldTab => 'Sold';
+  String get sellerSoldTab => 'વેચાયેલ';
 
   @override
-  String get sellerSoldCountLabel => 'Sold';
+  String get sellerSoldCountLabel => 'વેચાયેલ';
 
   @override
-  String get sellerRatingLabel => 'Rating';
+  String get sellerRatingLabel => 'રેટિંગ';
 
   @override
-  String get sellerReportSeller => 'Report Seller';
+  String get sellerReportSeller => 'વેચનારની જાણ કરો';
 
   @override
-  String get sellerBlockSeller => 'Block Seller';
+  String get sellerBlockSeller => 'વેચનારને બ્લોક કરો';
 
   @override
-  String get sellerUnblockSeller => 'Unblock Seller';
+  String get sellerUnblockSeller => 'વેચનારને અનબ્લોક કરો';
 
   @override
-  String get sellerBlockedBanner => 'You blocked this seller.';
+  String get sellerBlockedBanner => 'તમે આ વેચનારને બ્લોક કર્યા છે.';
 
   @override
-  String get sellerReportSubmitted => 'Report submitted. Thank you.';
+  String get sellerReportSubmitted => 'રિપોર્ટ સબમિટ થયો. આભાર.';
 
   @override
-  String get sellerUnavailableTitle => 'This seller profile is unavailable';
+  String get sellerUnavailableTitle => 'આ વેચનારની પ્રોફાઇલ ઉપલબ્ધ નથી';
 
   @override
   String get sellerNoActiveListings =>
-      'No active listings from this seller right now.';
+      'હાલમાં આ વેચનારની કોઈ સક્રિય જાહેરાત નથી.';
 
   @override
-  String get sellerNoSoldListings => 'No sold listings yet.';
+  String get sellerNoSoldListings => 'હજુ સુધી કોઈ વેચાયેલી જાહેરાત નથી.';
 
   @override
-  String get sellerLoadMore => 'Load more';
+  String get sellerLoadMore => 'વધુ લોડ કરો';
 
   @override
-  String get sellerRetry => 'Retry';
+  String get sellerRetry => 'ફરી પ્રયાસ કરો';
 
   @override
-  String get sellerCancel => 'Cancel';
+  String get sellerCancel => 'રદ કરો';
 
   @override
-  String get sellerConfirm => 'Confirm';
+  String get sellerConfirm => 'પુષ્ટિ કરો';
 
   @override
   String get sellerBlockConfirmBody =>
-      'You will no longer see listings from this seller.';
+      'તમને હવે આ વેચનારની જાહેરાતો દેખાશે નહીં.';
 
   @override
-  String get sellerPhoneVerified => 'Phone Verified';
+  String get sellerPhoneVerified => 'ફોન ચકાસાયેલ';
 
   @override
-  String get sellerEmailVerified => 'Email Verified';
+  String get sellerEmailVerified => 'ઇમેઇલ ચકાસાયેલ';
 
   @override
-  String get sellerIdVerified => 'ID Verified';
+  String get sellerIdVerified => 'ID ચકાસાયેલ';
 
   @override
-  String get sellerRepliesWhenAvailable => 'Replies when available';
+  String get sellerRepliesWhenAvailable => 'ઉપલબ્ધ હોય ત્યારે જવાબ આપે છે';
 
   @override
-  String get sellerRepliesIn30Min => 'Usually replies in ~30 min';
+  String get sellerRepliesIn30Min => 'સામાન્ય રીતે ~30 મિનિટમાં જવાબ આપે છે';
 
   @override
-  String get sellerRepliesWithin2Hrs => 'Usually replies within 2 hrs';
+  String get sellerRepliesWithin2Hrs => 'સામાન્ય રીતે 2 કલાકમાં જવાબ આપે છે';
 
   @override
-  String get sellerRepliesWithinDay => 'Usually replies within a day';
+  String get sellerRepliesWithinDay => 'સામાન્ય રીતે એક દિવસમાં જવાબ આપે છે';
 
   @override
-  String get sellerDealerGstVerified => 'Verified Dealer (GST)';
+  String get sellerDealerGstVerified => 'ચકાસાયેલ ડીલર (GST)';
 
   @override
-  String get sellerReviewsTab => 'Reviews';
+  String get sellerReviewsTab => 'રિવ્યૂ';
 
   @override
-  String get sellerReviewsUnavailable => 'No verified reviews yet.';
+  String get sellerReviewsUnavailable => 'હજુ સુધી કોઈ ચકાસાયેલ રિવ્યૂ નથી.';
 
   @override
-  String get sellerNoVerifiedDealReviews => 'No verified deal reviews yet.';
+  String get sellerNoVerifiedDealReviews =>
+      'હજુ સુધી કોઈ ચકાસાયેલ ડીલ રિવ્યૂ નથી.';
 
   @override
-  String get sellerReviewTagPunctual => 'Punctual';
+  String get sellerReviewTagPunctual => 'સમયપાબંદ';
 
   @override
-  String get sellerReviewTagFairPrice => 'Fair price';
+  String get sellerReviewTagFairPrice => 'વાજબી કિંમત';
 
   @override
-  String get sellerReviewTagItemAsDescribed => 'As described';
+  String get sellerReviewTagItemAsDescribed => 'વર્ણન મુજબ';
 
   @override
-  String get sellerReviewTagResponsive => 'Responsive';
+  String get sellerReviewTagResponsive => 'ઝડપી પ્રતિસાદ';
 
   @override
-  String get sellerReviewTagPolite => 'Polite';
+  String get sellerReviewTagPolite => 'વિનમ્ર';
 
   @override
   String get sellerReviewPolicyWindowBadge =>
-      '14d submit window • 48h single-edit';
+      '14 દિવસ સબમિટ સમય • 48 કલાક એકવાર ફેરફાર';
 
   @override
   String sellerReviewComposerSemanticsLabel(String counterpartyName) {
-    return 'Write verified review for $counterpartyName';
+    return '$counterpartyName માટે ચકાસાયેલ રિવ્યૂ લખો';
   }
 
   @override
   String sellerReviewRateDealTitle(String counterpartyName) {
-    return 'Rate your deal with $counterpartyName';
+    return '$counterpartyName સાથેની તમારી ડીલને રેટ કરો';
   }
 
   @override
-  String get sellerReviewCommentHint => 'Share deal experience (optional)';
+  String get sellerReviewCommentHint => 'ડીલનો અનુભવ શેર કરો (વૈકલ્પિક)';
 
   @override
   String get sellerReviewWindowClosed =>
-      'The 14-day review submission window has closed.';
+      'રિવ્યૂ સબમિટ કરવાની 14 દિવસની સમયમર્યાદા પૂર્ણ થઈ ગઈ છે.';
 
   @override
-  String get sellerReviewSaveSingleEdit => 'Save single edit';
+  String get sellerReviewSaveSingleEdit => 'એકમાત્ર ફેરફાર સાચવો';
 
   @override
-  String get sellerReviewSubmitVerified => 'Submit verified review';
+  String get sellerReviewSubmitVerified => 'ચકાસાયેલ રિવ્યૂ સબમિટ કરો';
 
   @override
-  String get sellerReviewEditedBadge => 'Edited (1/1)';
+  String get sellerReviewEditedBadge => 'સંપાદિત (1/1)';
 
   @override
-  String get sellerReviewEditOpenBadge => '48h single-edit open';
+  String get sellerReviewEditOpenBadge => '48 કલાક એકવાર ફેરફાર ખુલ્લો';
 
   @override
-  String get sellerReviewVerifiedWindowBadge => '14d verified deal';
+  String get sellerReviewVerifiedWindowBadge => '14 દિવસ ચકાસાયેલ ડીલ';
 
   @override
-  String get sellerReviewVerifiedDealBadge => 'Verified Deal';
+  String get sellerReviewVerifiedDealBadge => 'ચકાસાયેલ ડીલ';
 
   @override
-  String get sellerReviewEditOnceButton => 'Edit once (48h)';
+  String get sellerReviewEditOnceButton => 'એકવાર ફેરફાર કરો (48 કલાક)';
 
   @override
-  String get settingsAppBarTitle => 'Settings';
+  String get settingsAppBarTitle => 'સેટિંગ્સ';
 
   @override
-  String get settingsSectionLanguage => 'Language & Region';
+  String get settingsSectionLanguage => 'ભાષા અને પ્રદેશ';
 
   @override
-  String get settingsSectionAppearance => 'Appearance & Data';
+  String get settingsSectionAppearance => 'દેખાવ અને ડેટા';
 
   @override
-  String get settingsThemeTitle => 'Theme';
+  String get settingsThemeTitle => 'થીમ';
 
   @override
-  String get settingsThemeSystem => 'System';
+  String get settingsThemeSystem => 'સિસ્ટમ';
 
   @override
-  String get settingsThemeLight => 'Light';
+  String get settingsThemeLight => 'લાઇટ';
 
   @override
-  String get settingsThemeDark => 'Dark';
+  String get settingsThemeDark => 'ડાર્ક';
 
   @override
-  String get settingsNightMapTitle => 'Night Map Mode';
+  String get settingsNightMapTitle => 'નાઇટ મેપ મોડ';
 
   @override
-  String get settingsNightMapAuto => 'Auto (6 PM–6 AM IST)';
+  String get settingsNightMapAuto => 'ઓટો (6 PM–6 AM IST)';
 
   @override
-  String get settingsNightMapDark => 'Always Dark';
+  String get settingsNightMapDark => 'હંમેશા ડાર્ક';
 
   @override
-  String get settingsNightMapMatch => 'Match App';
+  String get settingsNightMapMatch => 'એપ મુજબ';
 
   @override
-  String get settingsLowDataTitle => 'Low-Data Mode';
+  String get settingsLowDataTitle => 'લો-ડેટા મોડ';
 
   @override
   String get settingsLowDataSubtitle =>
-      'Use compact 320px images and disable prefetching';
+      'નાની 320px ઇમેજ વાપરો અને પ્રીફેચિંગ બંધ કરો';
 
   @override
-  String get settingsSectionPrivacy => 'Privacy & Safety';
+  String get settingsSectionPrivacy => 'ગોપનીયતા અને સુરક્ષા';
 
   @override
-  String get settingsLocationPrecisionTitle => 'Default Location Precision';
+  String get settingsLocationPrecisionTitle => 'ડિફોલ્ટ લોકેશન ચોકસાઈ';
 
   @override
-  String get settingsPrecisionApprox => 'Approximate (250–600m · Recommended)';
+  String get settingsPrecisionApprox => 'અંદાજિત (250–600m · ભલામણ કરેલ)';
 
   @override
-  String get settingsPrecisionExact => 'Exact pin';
+  String get settingsPrecisionExact => 'ચોક્કસ પિન';
 
   @override
-  String get settingsShowPhoneTitle => 'Show phone on approved deals';
+  String get settingsShowPhoneTitle => 'મંજૂર ડીલમાં ફોન નંબર બતાવો';
 
   @override
-  String get settingsBlockedUsersTitle => 'Blocked Users';
+  String get settingsBlockedUsersTitle => 'બ્લોક કરેલા યુઝર્સ';
 
   @override
-  String get settingsNoBlockedUsers => 'No blocked users.';
+  String get settingsNoBlockedUsers => 'કોઈ બ્લોક કરેલા યુઝર્સ નથી.';
 
   @override
-  String get settingsUnblock => 'Unblock';
+  String get settingsUnblock => 'અનબ્લોક કરો';
 
   @override
-  String get settingsSectionNotifications => 'Notifications & Quiet Hours';
+  String get settingsSectionNotifications => 'નોટિફિકેશન અને શાંત સમય';
 
   @override
-  String get settingsNotifNewMatch => 'New saved search matches';
+  String get settingsNotifNewMatch => 'સેવ કરેલી સર્ચના નવા મેચ';
 
   @override
-  String get settingsNotifPriceDrop => 'Price drops';
+  String get settingsNotifPriceDrop => 'ભાવમાં ઘટાડો';
 
   @override
-  String get settingsNotifMessages => 'Chat messages';
+  String get settingsNotifMessages => 'ચેટ મેસેજ';
 
   @override
-  String get settingsNotifOffers => 'Offers & visits';
+  String get settingsNotifOffers => 'ઓફર્સ અને મુલાકાતો';
 
   @override
-  String get settingsNotifMarketing => 'Tips & updates';
+  String get settingsNotifMarketing => 'ટિપ્સ અને અપડેટ્સ';
 
   @override
-  String get settingsQuietHoursTitle =>
-      'Quiet Hours (22:00–07:00 IST · Phase 2)';
+  String get settingsQuietHoursTitle => 'શાંત સમય (22:00–07:00 IST · તબક્કો 2)';
 
   @override
-  String get settingsSectionLegal => 'Legal & Grievance Officer';
+  String get settingsSectionLegal => 'કાનૂની અને ફરિયાદ અધિકારી';
 
   @override
-  String get settingsProhibitedTitle => 'Prohibited Items Policy';
+  String get settingsProhibitedTitle => 'પ્રતિબંધિત વસ્તુઓની નીતિ';
 
   @override
-  String get settingsGrievanceTitle => 'Grievance Officer (IT Rules 2021)';
+  String get settingsGrievanceTitle => 'ફરિયાદ અધિકારી (IT Rules 2021)';
 
   @override
-  String get settingsViewLegalDetails => 'View Legal & Policy';
+  String get settingsViewLegalDetails => 'કાનૂની માહિતી અને નીતિ જુઓ';
 
   @override
-  String get settingsSectionAccount => 'Your Data & Account';
+  String get settingsSectionAccount => 'તમારો ડેટા અને એકાઉન્ટ';
 
   @override
-  String get settingsExportDataTitle => 'Export My Data (DPDP)';
+  String get settingsExportDataTitle => 'મારો ડેટા એક્સપોર્ટ કરો (DPDP)';
 
   @override
   String get settingsExportQueued =>
-      'Data export requested (ready within 24 hours).';
+      'ડેટા એક્સપોર્ટની વિનંતી મળી (24 કલાકમાં તૈયાર થશે).';
 
   @override
-  String get settingsExportReady => 'Your data export is ready.';
+  String get settingsExportReady => 'તમારો ડેટા એક્સપોર્ટ તૈયાર છે.';
 
   @override
-  String get settingsLogoutTitle => 'Log Out';
+  String get settingsLogoutTitle => 'લોગ આઉટ';
 
   @override
-  String get settingsLogoutAllDevices => 'Sign out from all devices';
+  String get settingsLogoutAllDevices => 'બધા ડિવાઇસમાંથી સાઇન આઉટ કરો';
 
   @override
-  String get settingsDeleteAccountTitle => 'Delete Account';
+  String get settingsDeleteAccountTitle => 'એકાઉન્ટ ડિલીટ કરો';
 
   @override
   String get settingsDeleteAccountWarning =>
-      'Type DELETE in uppercase to confirm permanent erasure. This cannot be undone.';
+      'કાયમી ધોરણે ભૂંસી નાખવાની પુષ્ટિ કરવા માટે મોટા અક્ષરોમાં DELETE લખો. આ પૂર્વવત્ કરી શકાશે નહીં.';
 
   @override
-  String get settingsCancel => 'Cancel';
+  String get settingsCancel => 'રદ કરો';
 
   @override
-  String get settingsConfirmDelete => 'Permanently Delete';
+  String get settingsConfirmDelete => 'કાયમી ડિલીટ કરો';
 
   @override
-  String get settingsActiveDealConflictTitle => 'Active deal in progress';
+  String get settingsActiveDealConflictTitle => 'સક્રિય ડીલ ચાલુ છે';
 
   @override
-  String get settingsSectionSupportAbout => 'Support & About';
+  String get settingsSectionSupportAbout => 'સપોર્ટ અને વિશે';
 
   @override
-  String get settingsShareAppTitle => 'Share Sell-Ox';
+  String get settingsShareAppTitle => 'Sell-Ox શેર કરો';
 
   @override
-  String get settingsShareAppSubtitle =>
-      'Recommend the app to friends & neighbors';
+  String get settingsShareAppSubtitle => 'મિત્રો અને પડોશીઓને એપની ભલામણ કરો';
 
   @override
-  String get settingsShareSheetTitle => 'Share Sell-Ox';
+  String get settingsShareSheetTitle => 'Sell-Ox શેર કરો';
 
   @override
-  String get settingsShareButtonLabel => 'Share';
+  String get settingsShareButtonLabel => 'શેર કરો';
 
   @override
   String settingsShareMessageTemplate(String link) {
-    return 'Check out Sell-Ox — a map-first hyperlocal marketplace for Kerala! Buy & sell safely nearby: $link';
+    return 'Sell-Ox જુઓ — કેરળ માટે મેપ-ફર્સ્ટ હાઇપરલોકલ માર્કેટપ્લેસ! આસપાસ સુરક્ષિત રીતે ખરીદો અને વેચો: $link';
   }
 
   @override
-  String get settingsRateAppTitle => 'Rate us on Google Play';
+  String get settingsRateAppTitle => 'Google Play પર રેટ કરો';
 
   @override
-  String get settingsRateAppSubtitle => 'Support Sell-Ox with a quick review';
+  String get settingsRateAppSubtitle =>
+      'ટૂંકી સમીક્ષા આપીને Sell-Ox ને સપોર્ટ કરો';
 
   @override
-  String get settingsHelpFaqTitle => 'Help & FAQ';
+  String get settingsHelpFaqTitle => 'મદદ અને FAQ';
 
   @override
-  String get settingsHelpFaqSubtitle => 'Common questions and quick answers';
+  String get settingsHelpFaqSubtitle => 'સામાન્ય પ્રશ્નો અને ઝડપી જવાબો';
 
   @override
-  String get settingsHelpFooterPrompt => 'Still need help?';
+  String get settingsHelpFooterPrompt => 'હજુ પણ મદદ જોઈએ છે?';
 
   @override
-  String get settingsHelpFooterButton => 'Still need help? Send Feedback';
+  String get settingsHelpFooterButton => 'હજુ મદદ જોઈએ છે? પ્રતિસાદ મોકલો';
 
   @override
-  String get settingsHelpGrievanceLabel => 'Grievance Officer';
+  String get settingsHelpGrievanceLabel => 'ફરિયાદ અધિકારી';
 
   @override
-  String get settingsSendFeedbackTitle => 'Send Feedback';
+  String get settingsSendFeedbackTitle => 'પ્રતિસાદ મોકલો';
 
   @override
   String get settingsSendFeedbackSubtitle =>
-      'Share bugs, ideas, or praise with our team';
+      'અમારી ટીમ સાથે બગ, વિચારો અથવા પ્રશંસા શેર કરો';
 
   @override
-  String get settingsFeedbackCategoryLabel => 'Category';
+  String get settingsFeedbackCategoryLabel => 'શ્રેણી';
 
   @override
-  String get settingsFeedbackCategoryBug => 'Bug';
+  String get settingsFeedbackCategoryBug => 'બગ';
 
   @override
-  String get settingsFeedbackCategoryIdea => 'Idea';
+  String get settingsFeedbackCategoryIdea => 'વિચાર';
 
   @override
-  String get settingsFeedbackCategoryPraise => 'Praise';
+  String get settingsFeedbackCategoryPraise => 'પ્રશંસા';
 
   @override
-  String get settingsFeedbackCategoryOther => 'Other';
+  String get settingsFeedbackCategoryOther => 'અન્ય';
 
   @override
-  String get settingsFeedbackRatingLabel => 'Rating (optional)';
+  String get settingsFeedbackRatingLabel => 'રેટિંગ (વૈકલ્પિક)';
 
   @override
   String get settingsFeedbackMessageHint =>
-      'Tell us what you think (min 3 characters)...';
+      'તમારો અભિપ્રાય જણાવો (ઓછામાં ઓછા 3 અક્ષરો)...';
 
   @override
   String get settingsFeedbackMessageTooShort =>
-      'Please enter at least 3 characters.';
+      'કૃપા કરીને ઓછામાં ઓછા 3 અક્ષરો દાખલ કરો.';
 
   @override
-  String get settingsFeedbackSubmit => 'Submit Feedback';
+  String get settingsFeedbackSubmit => 'પ્રતિસાદ સબમિટ કરો';
 
   @override
-  String get settingsFeedbackSuccessTitle => 'Thanks! Feedback received.';
+  String get settingsFeedbackSuccessTitle => 'આભાર! પ્રતિસાદ મળી ગયો છે.';
 
   @override
   String get settingsFeedbackSuccessBody =>
-      'Our team will review it to make Sell-Ox better.';
+      'અમારી ટીમ Sell-Ox ને વધુ બહેતર બનાવવા તેની સમીક્ષા કરશે.';
 
   @override
   String get settingsFeedbackError =>
-      'Could not send feedback. Please try again.';
+      'પ્રતિસાદ મોકલી શકાયો નથી. કૃપા કરીને ફરી પ્રયાસ કરો.';
 
   @override
-  String get settingsFeedbackRateButton => 'Rate us on Google Play';
+  String get settingsFeedbackRateButton => 'Google Play પર રેટ કરો';
 
   @override
-  String get settingsFeedbackDone => 'Done';
+  String get settingsFeedbackDone => 'પૂર્ણ';
 
   @override
-  String get settingsConfirmExitTitle => 'Confirm before exiting';
+  String get settingsConfirmExitTitle => 'બહાર નીકળતા પહેલા પુષ્ટિ કરો';
 
   @override
   String get settingsConfirmExitSubtitle =>
-      'Show confirmation dialog when pressing back';
+      'બેક દબાવતી વખતે પુષ્ટિ ડાયલોગ બતાવો';
 
   @override
-  String get settingsAppVersionTitle => 'App version';
+  String get settingsAppVersionTitle => 'એપ વર્ઝન';
 
   @override
-  String get settingsExitDialogTitle => 'Exit Sell-Ox?';
+  String get settingsExitDialogTitle => 'Sell-Ox માંથી બહાર નીકળવું છે?';
 
   @override
-  String get settingsExitDialogBody => 'Do you want to exit the app?';
+  String get settingsExitDialogBody => 'શું તમે એપમાંથી બહાર નીકળવા માંગો છો?';
 
   @override
-  String get settingsExitDialogDontAskAgain => 'Don\'t ask again';
+  String get settingsExitDialogDontAskAgain => 'ફરીથી પૂછશો નહીં';
 
   @override
-  String get settingsExitDialogConfirm => 'Exit';
+  String get settingsExitDialogConfirm => 'બહાર નીકળો';
 
   @override
-  String get settingsMoreLanguages => 'More languages';
+  String get settingsMoreLanguages => 'વધુ ભાષાઓ';
 
   @override
-  String get settingsFaq1Q => '1. How do map pins and privacy offset work?';
+  String get settingsFaq1Q =>
+      '1. મેપ પિન અને ગોપનીયતા ઓફસેટ કેવી રીતે કામ કરે છે?';
 
   @override
   String get settingsFaq1A =>
-      'By default, listings use an approximate location offset (250–600m) so your exact home address stays private. You can adjust this default in Settings → Privacy & Safety or per listing.';
+      'ડિફોલ્ટ રૂપે, લિસ્ટિંગ અંદાજિત લોકેશન ઓફસેટ (250–600m) વાપરે છે જેથી તમારા ઘરનું ચોક્કસ સરનામું ખાનગી રહે. તમે સેટિંગ્સ → ગોપનીયતા અને સુરક્ષા અથવા દરેક લિસ્ટિંગમાં આ બદલી શકો છો.';
 
   @override
-  String get settingsFaq2Q => '2. How do I post an ad with AI photo draft?';
+  String get settingsFaq2Q =>
+      '2. AI ફોટો ડ્રાફ્ટ વડે જાહેરાત કેવી રીતે પોસ્ટ કરવી?';
 
   @override
   String get settingsFaq2A =>
-      'Tap the Sell tab, take or upload photos of your item, and tap AI Draft. Sell-Ox suggests a title, category, description, and price estimate which you can review before publishing.';
+      'વેચો ટેબ પર ટેપ કરો, તમારી વસ્તુના ફોટા લો અથવા અપલોડ કરો અને AI ડ્રાફ્ટ પર ટેપ કરો. Sell-Ox શીર્ષક, શ્રેણી, વર્ણન અને અંદાજિત ભાવ સૂચવે છે જેને તમે પ્રકાશિત કરતા પહેલા ચકાસી શકો છો.';
 
   @override
   String get settingsFaq3Q =>
-      '3. How do I chat, make an offer, or schedule a SafeMeetSpot visit?';
+      '3. ચેટ, ઓફર અથવા SafeMeetSpot મુલાકાત કેવી રીતે શેડ્યૂલ કરવી?';
 
   @override
   String get settingsFaq3A =>
-      'Open any listing and tap Chat. Inside the conversation you can send a structured price offer or schedule a visit at a nearby SafeMeetSpot public landmark.';
+      'કોઈપણ લિસ્ટિંગ ખોલો અને ચેટ પર ટેપ કરો. વાતચીતમાં તમે નિર્ધારિત ભાવની ઓફર મોકલી શકો છો અથવા નજીકના SafeMeetSpot જાહેર સ્થળ પર મુલાકાત શેડ્યૂલ કરી શકો છો.';
 
   @override
   String get settingsFaq4Q =>
-      '4. How do I verify my account (Phone / DigiLocker / Dealer)?';
+      '4. મારું એકાઉન્ટ (ફોન / DigiLocker / ડીલર) કેવી રીતે વેરિફાય કરવું?';
 
   @override
   String get settingsFaq4A =>
-      'Go to Me → Verification. Phone verification is required before posting ads. You can optionally verify your identity via DigiLocker or submit documents for a Dealer badge.';
+      'હું → વેરિફિકેશન પર જાઓ. જાહેરાત પોસ્ટ કરતા પહેલા ફોન વેરિફિકેશન જરૂરી છે. તમે વૈકલ્પિક રીતે DigiLocker દ્વારા ઓળખ વેરિફાય કરી શકો છો અથવા ડીલર બેજ માટે દસ્તાવેજો સબમિટ કરી શકો છો.';
 
   @override
-  String get settingsFaq5Q => '5. How do I report or block a user or listing?';
+  String get settingsFaq5Q =>
+      '5. યુઝર અથવા લિસ્ટિંગની ફરિયાદ અથવા બ્લોક કેવી રીતે કરવું?';
 
   @override
   String get settingsFaq5A =>
-      'Open the listing or chat thread menu (⋮) and choose Report or Block. You can view and unblock users anytime in Settings → Privacy & Safety → Blocked Users.';
+      'લિસ્ટિંગ અથવા ચેટ મેનુ (⋮) ખોલો અને રિપોર્ટ અથવા બ્લોક પસંદ કરો. તમે ગમે ત્યારે સેટિંગ્સ → ગોપનીયતા અને સુરક્ષા → બ્લોક કરેલા યુઝર્સમાં જઈને અનબ્લોક કરી શકો છો.';
 
   @override
   String get settingsFaq6Q =>
-      '6. How do I boost a listing with referral credits?';
+      '6. રેફરલ ક્રેડિટ વડે લિસ્ટિંગ બૂસ્ટ કેવી રીતે કરવું?';
 
   @override
   String get settingsFaq6A =>
-      'Share your invite code from Me → Refer & Free Boosts. When friends join and verify, you earn credits redeemable to boost your listings for higher map and feed visibility.';
+      'હું → રેફર અને ફ્રી બૂસ્ટ્સમાંથી તમારો ઇન્વાઇટ કોડ શેર કરો. જ્યારે મિત્રો જોડાય અને વેરિફાય કરે, ત્યારે તમને ક્રેડિટ મળે છે જેનાથી તમે તમારા લિસ્ટિંગ બૂસ્ટ કરી શકો છો.';
 
   @override
   String get settingsFaq7Q =>
-      '7. How do I export or delete my account and data?';
+      '7. મારું એકાઉન્ટ અને ડેટા એક્સપોર્ટ અથવા ડિલીટ કેવી રીતે કરવું?';
 
   @override
   String get settingsFaq7A =>
-      'Visit Settings → Your Data & Account. You can request a DPDP data export or permanently delete your account by typing DELETE (available once no active deals remain).';
+      'સેટિંગ્સ → તમારો ડેટા અને એકાઉન્ટ પર જાઓ. તમે DPDP ડેટા એક્સપોર્ટની વિનંતી કરી શકો છો અથવા DELETE લખીને તમારું એકાઉન્ટ કાયમી ડિલીટ કરી શકો છો (કોઈ સક્રિય ડીલ ન હોય ત્યારે ઉપલબ્ધ).';
 
   @override
-  String get settingsFaq8Q => '8. How do I switch the app language?';
+  String get settingsFaq8Q => '8. એપની ભાષા કેવી રીતે બદલવી?';
 
   @override
   String get settingsFaq8A =>
-      'Open Settings → Language & Region to switch instantly between English and Malayalam. More Indian languages are coming soon.';
+      'અંગ્રેજી અને મલયાલમ વચ્ચે તરત સ્વિચ કરવા માટે સેટિંગ્સ → ભાષા અને પ્રદેશ ખોલો. વધુ ભારતીય ભાષાઓ ટૂંક સમયમાં આવી રહી છે.';
 
   @override
   String get settingsFaq9Q =>
-      '9. What features are available for brokers and dealers?';
+      '9. બ્રોકર્સ અને ડીલર્સ માટે કઈ સુવિધાઓ ઉપલબ્ધ છે?';
 
   @override
   String get settingsFaq9A =>
-      'Verified dealers get higher active listing quotas, batch draft uploads from My Listings, a Dealer badge on their profile, and structured inventory management tools.';
+      'વેરિફાઇડ ડીલર્સને વધુ સક્રિય લિસ્ટિંગ ક્વોટા, મારા લિસ્ટિંગ્સમાંથી બેચ ડ્રાફ્ટ અપલોડ, પ્રોફાઇલ પર ડીલર બેજ અને ઇન્વેન્ટરી મેનેજમેન્ટ ટૂલ્સ મળે છે.';
 
   @override
-  String get settingsFaq10Q => '10. How do I contact the Grievance Officer?';
+  String get settingsFaq10Q => '10. ફરિયાદ અધિકારીનો સંપર્ક કેવી રીતે કરવો?';
 
   @override
   String settingsFaq10A(String email) {
-    return 'Under IT Rules 2021, you can email our Grievance Officer directly at $email. We acknowledge within 24 hours and resolve within 15 days.';
+    return 'IT Rules 2021 હેઠળ, તમે અમારા ફરિયાદ અધિકારીને સીધો $email પર ઈમેલ કરી શકો છો. અમે 24 કલાકમાં સ્વીકાર કરીએ છીએ અને 15 દિવસમાં ઉકેલ લાવીએ છીએ.';
   }
 
   @override
-  String get settingsQuietHoursIstTitle => 'Quiet hours (IST)';
+  String get settingsQuietHoursIstTitle => 'શાંત સમય (IST)';
 
   @override
-  String get settingsQuietHoursDisabled => 'Disabled';
+  String get settingsQuietHoursDisabled => 'બંધ છે';
 
   @override
   String settingsQuietHoursStartLabel(String time) {
-    return 'Start: $time';
+    return 'શરૂઆત: $time';
   }
 
   @override
   String settingsQuietHoursEndLabel(String time) {
-    return 'End: $time';
+    return 'સમાપ્તિ: $time';
   }
 
   @override
   String settingsQuietHoursBypassNotice(String alertCode) {
-    return '$alertCode notifications always bypass quiet hours.';
+    return '$alertCode નોટિફિકેશન હંમેશા શાંત સમયને બાયપાસ કરે છે.';
   }
 
   @override
-  String get settingsLowDataModeTileTitle => 'Low-Data mode';
+  String get settingsLowDataModeTileTitle => 'લો-ડેટા મોડ';
 
   @override
   String get settingsLowDataModeTileSubtitle =>
-      'Use compact thumb_320 image previews to save mobile data.';
+      'મોબાઇલ ડેટા બચાવવા માટે નાના thumb_320 ઇમેજ પ્રિવ્યૂ વાપરો.';
 
   @override
-  String get shellExitDialogTitle => 'Exit Sell-Ox?';
+  String get shellExitDialogTitle => 'Sell-Ox માંથી બહાર નીકળવું છે?';
 
   @override
-  String get shellExitDialogBody => 'Do you want to exit the app?';
+  String get shellExitDialogBody => 'શું તમે એપમાંથી બહાર નીકળવા માંગો છો?';
 
   @override
-  String get shellExitDialogDontAsk => 'Don\'t ask again';
+  String get shellExitDialogDontAsk => 'ફરીથી પૂછશો નહીં';
 
   @override
-  String get shellExitDialogCancel => 'Cancel';
+  String get shellExitDialogCancel => 'રદ કરો';
 
   @override
-  String get shellExitDialogConfirm => 'Exit';
+  String get shellExitDialogConfirm => 'બહાર નીકળો';
 
   @override
-  String get shellExitBackAgainHint => 'Press back again to exit';
+  String get shellExitBackAgainHint => 'બહાર નીકળવા માટે ફરીથી બેક દબાવો';
 
   @override
-  String get shellModePickerTitle => 'Choose Marketplace Mode';
+  String get shellModePickerTitle => 'માર્કેટપ્લેસ મોડ પસંદ કરો';
 
   @override
-  String get shellComingSoon => 'Coming Soon';
+  String get shellComingSoon => 'ટૂંક સમયમાં આવી રહ્યું છે';
 
   @override
-  String get shellComingSoonTag => 'Coming soon';
+  String get shellComingSoonTag => 'ટૂંક સમયમાં';
 
   @override
   String shellRadiusKmShort(int km) {
@@ -4624,373 +4643,373 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String shellModeTileSemantics(String title, String description, int km) {
-    return '$title, $description, default radius $km kilometres';
+    return '$title, $description, ડિફોલ્ટ ત્રિજ્યા $km કિલોમીટર';
   }
 
   @override
   String shellModeTileComingSoonSemantics(String title) {
-    return '$title, coming soon';
+    return '$title, ટૂંક સમયમાં આવી રહ્યું છે';
   }
 
   @override
   String shellCurrentModeSemantics(String modeLabel) {
-    return 'Current mode: $modeLabel. Tap to switch category mode';
+    return 'હાલનો મોડ: $modeLabel. કેટેગરી મોડ બદલવા ટૅપ કરો';
   }
 
   @override
-  String get shellAiAssistantLabel => 'Sell-Ox AI Assistant';
+  String get shellAiAssistantLabel => 'Sell-Ox AI આસિસ્ટન્ટ';
 
   @override
-  String get shellNotificationsLabel => 'Notifications';
+  String get shellNotificationsLabel => 'સૂચનાઓ';
 
   @override
   String shellNotificationsUnreadSemantics(int count) {
-    return 'Notifications, $count unread';
+    return 'સૂચનાઓ, $count વાંચવાની બાકી';
   }
 
   @override
   String shellNavTabSemantics(String label) {
-    return '$label tab';
+    return '$label ટૅબ';
   }
 
   @override
   String shellNavDealsUnreadSemantics(String label, int count) {
-    return '$label tab, $count unread messages';
+    return '$label ટૅબ, $count વાંચવાના બાકી સંદેશાઓ';
   }
 
   @override
   String shellNavMePendingSemantics(String label) {
-    return '$label tab, pending verification or action';
+    return '$label ટૅબ, ચકાસણી અથવા ક્રિયા બાકી છે';
   }
 
   @override
   String shellNavSellSemantics(String label) {
-    return 'Create listing ($label)';
+    return 'લિસ્ટિંગ બનાવો ($label)';
   }
 
   @override
-  String get shellFiltersTitle => 'Filters';
+  String get shellFiltersTitle => 'ફિલ્ટર્સ';
 
   @override
-  String get shellFiltersReset => 'Reset';
+  String get shellFiltersReset => 'રીસેટ કરો';
 
   @override
   String shellFiltersShowCount(int count) {
-    return 'Show $count Listings';
+    return '$count લિસ્ટિંગ બતાવો';
   }
 
   @override
-  String get shellFiltersApply => 'Apply Filters';
+  String get shellFiltersApply => 'ફિલ્ટર્સ લાગુ કરો';
 
   @override
-  String get shellFiltersEmpty => 'No additional filters for this category.';
+  String get shellFiltersEmpty => 'આ કેટેગરી માટે કોઈ વધારાના ફિલ્ટર્સ નથી.';
 
   @override
-  String get shellPlotAreaLabel => 'Plot Area';
+  String get shellPlotAreaLabel => 'પ્લોટ વિસ્તાર';
 
   @override
-  String get shellUnitCentsSuffix => ' (cents)';
+  String get shellUnitCentsSuffix => ' (cent)';
 
   @override
   String shellFilterYesPrefix(String label) {
-    return 'Yes · $label';
+    return 'હા · $label';
   }
 
   @override
-  String get shellFairPriceGreatCompact => 'Great';
+  String get shellFairPriceGreatCompact => 'શ્રેષ્ઠ';
 
   @override
-  String get shellFairPriceGreat => 'Great Deal';
+  String get shellFairPriceGreat => 'શ્રેષ્ઠ ડીલ';
 
   @override
-  String get shellFairPriceFairCompact => 'Fair';
+  String get shellFairPriceFairCompact => 'યોગ્ય';
 
   @override
-  String get shellFairPriceFair => 'Fair Price';
+  String get shellFairPriceFair => 'યોગ્ય કિંમત';
 
   @override
-  String get shellFairPriceHighCompact => 'High';
+  String get shellFairPriceHighCompact => 'ઊંચી';
 
   @override
-  String get shellFairPriceHigh => 'Slightly High';
+  String get shellFairPriceHigh => 'થોડી ઊંચી';
 
   @override
-  String get shellFairPriceOverpriced => 'Overpriced';
+  String get shellFairPriceOverpriced => 'વધુ પડતી કિંમત';
 
   @override
-  String get shellFairPriceUnknownCompact => 'No est.';
+  String get shellFairPriceUnknownCompact => 'અંદાજ નથી';
 
   @override
-  String get shellFairPriceUnknown => 'No Estimate';
+  String get shellFairPriceUnknown => 'કોઈ અંદાજ નથી';
 
   @override
   String shellFairPriceSemantic(String verdict) {
-    return 'Fair price verdict: $verdict';
+    return 'યોગ્ય કિંમતનો નિર્ણય: $verdict';
   }
 
   @override
-  String get shellForceUpdateTitle => 'Update Required';
+  String get shellForceUpdateTitle => 'અપડેટ જરૂરી છે';
 
   @override
   String get shellForceUpdateBody =>
-      'Please update Sell-Ox to the latest version on Google Play to continue using the app.';
+      'એપનો ઉપયોગ ચાલુ રાખવા માટે કૃપા કરીને Google Play પરથી Sell-Ox ને નવીનતમ સંસ્કરણ પર અપડેટ કરો.';
 
   @override
-  String get shellForceUpdateButton => 'Update on Google Play';
+  String get shellForceUpdateButton => 'Google Play પર અપડેટ કરો';
 
   @override
   String shellForceUpdateLatestVersion(String version) {
-    return 'Latest version: $version';
+    return 'નવીનતમ સંસ્કરણ: $version';
   }
 
   @override
   String shellListingTotalPrice(String price) {
-    return 'Total $price';
+    return 'કુલ $price';
   }
 
   @override
-  String get shellWatchlistRemove => 'Remove from watchlist';
+  String get shellWatchlistRemove => 'વૉચલિસ્ટમાંથી દૂર કરો';
 
   @override
-  String get shellWatchlistAdd => 'Save to watchlist';
+  String get shellWatchlistAdd => 'વૉચલિસ્ટમાં સાચવો';
 
   @override
-  String get shellListingReserved => 'Reserved';
+  String get shellListingReserved => 'આરક્ષિત';
 
   @override
   String shellOfflineUpdatedAge(String age) {
-    return 'Updated $age';
+    return '$age અપડેટ થયેલ';
   }
 
   @override
-  String get shellPricePinWithBoundary => 'with plot boundary';
+  String get shellPricePinWithBoundary => 'પ્લોટ સીમા સાથે';
 
   @override
-  String get shellPricePinPromoted => 'promoted';
+  String get shellPricePinPromoted => 'પ્રમોટેડ';
 
   @override
-  String get shellSafetyReport => 'Report';
+  String get shellSafetyReport => 'રિપોર્ટ કરો';
 
   @override
-  String get shellSafetyDismissTooltip => 'Dismiss warning';
+  String get shellSafetyDismissTooltip => 'ચેતવણી બંધ કરો';
 
   @override
-  String get shellSafetyPrefixInfo => 'Safety tip';
+  String get shellSafetyPrefixInfo => 'સુરક્ષા ટિપ';
 
   @override
-  String get shellSafetyPrefixWarning => 'Safety caution';
+  String get shellSafetyPrefixWarning => 'સુરક્ષા સાવચેતી';
 
   @override
-  String get shellSafetyPrefixDanger => 'Safety warning';
+  String get shellSafetyPrefixDanger => 'સુરક્ષા ચેતવણી';
 
   @override
-  String get shellSelectOptionPlaceholder => 'Select option';
+  String get shellSelectOptionPlaceholder => 'વિકલ્પ પસંદ કરો';
 
   @override
-  String get shellSelectDatePlaceholder => 'Select date';
+  String get shellSelectDatePlaceholder => 'તારીખ પસંદ કરો';
 
   @override
-  String get shellAiSuggestedBadge => 'AI suggested';
+  String get shellAiSuggestedBadge => 'AI સૂચિત';
 
   @override
-  String get shellSearchEllipsisHint => 'Search...';
+  String get shellSearchEllipsisHint => 'શોધો...';
 
   @override
-  String get shellReferralPrompt => 'Have a referral code?';
+  String get shellReferralPrompt => 'શું તમારી પાસે રેફરલ કોડ છે?';
 
   @override
-  String get shellReferralCodeLabel => 'Referral Code';
+  String get shellReferralCodeLabel => 'રેફરલ કોડ';
 
   @override
-  String get verificationAppBarTitle => 'Verification & Trust';
+  String get verificationAppBarTitle => 'ચકાસણી અને વિશ્વાસ';
 
   @override
   String get verificationRequiredForSellBanner =>
-      'Verify your mobile number once to publish listings and start chats.';
+      'લિસ્ટિંગ પ્રકાશિત કરવા અને ચેટ શરૂ કરવા માટે તમારો મોબાઇલ નંબર એકવાર ચકાસો.';
 
   @override
-  String get verificationTrustScoreTitle => 'Trust Score';
+  String get verificationTrustScoreTitle => 'ટ્રસ્ટ સ્કોર';
 
   @override
-  String get verificationUnlockedTitle => 'Unlocked Privileges';
+  String get verificationUnlockedTitle => 'અનલૉક કરેલ સુવિધાઓ';
 
   @override
   String get verificationUnlockedPhone =>
-      'Publish 20 listings · Start chats · Mint read-only PATs';
+      '20 લિસ્ટિંગ પ્રકાશિત કરો · ચેટ શરૂ કરો · રીડ-ઓન્લી PATs બનાવો';
 
   @override
   String get verificationUnlockedBasic =>
-      'Browse & save items (verify phone to sell & chat)';
+      'બ્રાઉઝ કરો અને સાચવો (વેચાણ અને ચેટ માટે ફોન ચકાસો)';
 
   @override
-  String get verificationPhoneTitle => 'Mobile Number';
+  String get verificationPhoneTitle => 'મોબાઇલ નંબર';
 
   @override
   String get verificationPhoneSubtitle =>
-      'Required for selling & messaging (OTP link for Google users)';
+      'વેચાણ અને મેસેજિંગ માટે જરૂરી (Google વપરાશકર્તાઓ માટે OTP લિંક)';
 
   @override
-  String get verificationVerifyPhoneCta => 'Verify Phone';
+  String get verificationVerifyPhoneCta => 'ફોન ચકાસો';
 
   @override
-  String get verificationEmailTitle => 'Email Address';
+  String get verificationEmailTitle => 'ઇમેઇલ સરનામું';
 
   @override
-  String get verificationEmailSubtitle => '+5 trust score & account recovery';
+  String get verificationEmailSubtitle => '+5 ટ્રસ્ટ સ્કોર અને એકાઉન્ટ રિકવરી';
 
   @override
-  String get verificationVerifyEmailCta => 'Verify Email via OTP';
+  String get verificationVerifyEmailCta => 'OTP દ્વારા ઇમેઇલ ચકાસો';
 
   @override
-  String get verificationGovtIdTitle => 'Government ID (KYC)';
+  String get verificationGovtIdTitle => 'સરકારી ઓળખપત્ર (KYC)';
 
   @override
   String get verificationGovtIdSubtitle =>
-      'DigiLocker / DL / Passport (+20 trust score). Raw IDs are never stored.';
+      'DigiLocker / DL / પાસપોર્ટ (+20 ટ્રસ્ટ સ્કોર). મૂળ ઓળખપત્ર ક્યારેય સાચવવામાં આવતું નથી.';
 
   @override
-  String get verificationDealerGstTitle => 'Dealer GST';
+  String get verificationDealerGstTitle => 'ડીલર GST';
 
   @override
   String get verificationDealerGstSubtitle =>
-      'Pro storefront badge & 200 active listing limit';
+      'પ્રો સ્ટોરફ્રન્ટ બેજ અને 200 સક્રિય લિસ્ટિંગ મર્યાદા';
 
   @override
-  String get verificationPhase3ComingSoon => 'Coming in Phase 3';
+  String get verificationPhase3ComingSoon => 'ફેઝ 3 માં આવી રહ્યું છે';
 
   @override
-  String get verificationStatusVerified => 'Verified';
+  String get verificationStatusVerified => 'ચકાસાયેલ';
 
   @override
-  String get verificationStatusPending => 'Pending';
+  String get verificationStatusPending => 'બાકી';
 
   @override
-  String get verificationStatusRejected => 'Rejected';
+  String get verificationStatusRejected => 'અસ્વીકૃત';
 
   @override
-  String get verificationStatusUnverified => 'Not verified';
+  String get verificationStatusUnverified => 'ચકાસાયેલ નથી';
 
   @override
-  String get verificationSendOtp => 'Send OTP';
+  String get verificationSendOtp => 'OTP મોકલો';
 
   @override
-  String get verificationVerifyOtp => 'Verify Code';
+  String get verificationVerifyOtp => 'કોડ ચકાસો';
 
   @override
-  String get verificationOtpHint => '6-digit OTP';
+  String get verificationOtpHint => '6-અંકનો OTP';
 
   @override
   String verificationResendIn(int sec) {
-    return 'Resend in ${sec}s';
+    return '${sec}s માં ફરીથી મોકલો';
   }
 
   @override
-  String get verificationResend => 'Resend OTP';
+  String get verificationResend => 'OTP ફરીથી મોકલો';
 
   @override
-  String get verificationEmailVerifiedSuccess => 'Email verified successfully!';
+  String get verificationEmailVerifiedSuccess => 'ઇમેઇલ સફળતાપૂર્વક ચકાસાયો!';
 
   @override
-  String get verificationPhoneVerifiedSuccess => 'Phone number verified!';
+  String get verificationPhoneVerifiedSuccess => 'ફોન નંબર ચકાસાયો!';
 
   @override
   String verificationRemainingAttempts(int count) {
-    return '$count attempts remaining';
+    return '$count પ્રયાસો બાકી';
   }
 
   @override
   String get verificationKycStartError =>
-      'Could not start KYC verification. Please try again.';
+      'KYC ચકાસણી શરૂ કરી શકાઈ નહીં. કૃપા કરીને ફરીથી પ્રયાસ કરો.';
 
   @override
   String get verificationKycBrowserError =>
-      'Unable to open verification browser. Please try again.';
+      'ચકાસણી બ્રાઉઝર ખોલી શકાયું નહીં. કૃપા કરીને ફરીથી પ્રયાસ કરો.';
 
   @override
   String get verificationManualReviewSubmitted =>
-      'Verification request submitted — under review. You\'ll be notified once approved.';
+      'ચકાસણી વિનંતી સબમિટ થઈ ગઈ — સમીક્ષા હેઠળ છે. મંજૂર થતાં તમને જાણ કરવામાં આવશે.';
 
   @override
   String get verificationDealerSubmitted =>
-      'Dealer verification submitted — under review.';
+      'ડીલર ચકાસણી સબમિટ થઈ — સમીક્ષા હેઠળ છે.';
 
   @override
-  String get verificationDealerResubmit => 'Resubmit';
+  String get verificationDealerResubmit => 'ફરીથી સબમિટ કરો';
 
   @override
-  String get verificationDealerVerifyCta => 'Verify as Dealer';
+  String get verificationDealerVerifyCta => 'ડીલર તરીકે ચકાસો';
 
   @override
-  String get verificationRetry => 'Retry';
+  String get verificationRetry => 'ફરીથી પ્રયાસ કરો';
 
   @override
-  String get verificationChangeEmail => 'Change email';
+  String get verificationChangeEmail => 'ઇમેઇલ બદલો';
 
   @override
-  String get verificationChangeNumber => 'Change number';
+  String get verificationChangeNumber => 'નંબર બદલો';
 
   @override
-  String get verificationDealerSheetTitle => 'Dealer GST / RERA Verification';
+  String get verificationDealerSheetTitle => 'ડીલર GST / RERA ચકાસણી';
 
   @override
   String get verificationDealerSheetSubtitle =>
-      'Submit your business details to unlock the Pro storefront badge and higher listing limits.';
+      'પ્રો સ્ટોરફ્રન્ટ બેજ અને વધુ લિસ્ટિંગ મર્યાદા અનલૉક કરવા તમારા વ્યવસાયની વિગતો સબમિટ કરો.';
 
   @override
-  String get verificationDealerBusinessNameLabel => 'Business Name *';
+  String get verificationDealerBusinessNameLabel => 'વ્યવસાયનું નામ *';
 
   @override
-  String get verificationDealerBusinessNameHint => 'e.g. Kochi Motors Pvt Ltd';
+  String get verificationDealerBusinessNameHint => 'દા.ત. Kochi Motors Pvt Ltd';
 
   @override
-  String get verificationDealerGstinLabel => 'GSTIN (Optional)';
+  String get verificationDealerGstinLabel => 'GSTIN (વૈકલ્પિક)';
 
   @override
   String get verificationDealerGstinHelper =>
-      '15-character GSTIN format (e.g. 22AAAAA0000A1Z5)';
+      '15-અક્ષરનું GSTIN ફોર્મેટ (દા.ત. 22AAAAA0000A1Z5)';
 
   @override
-  String get verificationDealerReraLabel => 'RERA Registration ID (Optional)';
+  String get verificationDealerReraLabel => 'RERA રજીસ્ટ્રેશન ID (વૈકલ્પિક)';
 
   @override
-  String get verificationDealerSubmitting => 'Submitting...';
+  String get verificationDealerSubmitting => 'સબમિટ થઈ રહ્યું છે...';
 
   @override
-  String get verificationDealerSubmitCta => 'Submit for Verification';
+  String get verificationDealerSubmitCta => 'ચકાસણી માટે સબમિટ કરો';
 
   @override
   String get verificationDocDigilocker => 'DigiLocker';
 
   @override
-  String get verificationDocDrivingLicense => 'Driving License';
+  String get verificationDocDrivingLicense => 'ડ્રાઇવિંગ લાઇસન્સ';
 
   @override
-  String get verificationDocPassport => 'Passport';
+  String get verificationDocPassport => 'પાસપોર્ટ';
 
   @override
-  String get verificationIdVerifiedBadge => 'ID Verified';
+  String get verificationIdVerifiedBadge => 'ID ચકાસાયેલ';
 
   @override
-  String get verificationGovtIdSemantic => 'Government ID KYC Verification';
+  String get verificationGovtIdSemantic => 'સરકારી ઓળખપત્ર KYC ચકાસણી';
 
   @override
-  String get verificationGovtIdCardTitle => 'Government ID KYC';
+  String get verificationGovtIdCardTitle => 'સરકારી ઓળખપત્ર KYC';
 
   @override
   String get verificationGovtIdCardPrivacy =>
-      'Sell-Ox never collects or stores raw Aadhaar or PAN numbers. Verification runs via an external tokenized KYC session.';
+      'Sell-Ox ક્યારેય મૂળ આધાર અથવા PAN નંબર એકત્રિત અથવા સાચવતું નથી. ચકાસણી બાહ્ય ટોકનાઇઝ્ડ KYC સત્ર દ્વારા થાય છે.';
 
   @override
-  String get verificationMaskedIdLabel => 'Masked ID';
+  String get verificationMaskedIdLabel => 'માસ્ક કરેલ ID';
 
   @override
-  String get verificationTokenRefLabel => 'Token ref';
+  String get verificationTokenRefLabel => 'ટોકન સંદર્ભ';
 
   @override
-  String get verificationResumeKycSession => 'Resume tokenized KYC session';
+  String get verificationResumeKycSession => 'ટોકનાઇઝ્ડ KYC સત્ર ફરી શરૂ કરો';
 
   @override
   String verificationVerifyViaDoc(String doc) {
-    return 'Verify via $doc';
+    return '$doc દ્વારા ચકાસો';
   }
 }

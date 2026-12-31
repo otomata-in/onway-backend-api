@@ -1,0 +1,21 @@
+{
+  "@@locale": "mr",
+  "notifTitle": "सूचना",
+  "notifMarkAllRead": "सर्व वाचलेल्या करा",
+  "notifFilterAll": "सर्व",
+  "notifFilterUnread": "फक्त न वाचलेल्या",
+  "notifEmptyTitle": "सर्व सूचना पाहिल्या गेल्या!",
+  "notifEmptySubtitle": "जतन केलेले शोध, ऑफर्स आणि चॅट्सचे अलर्ट्स येथे दिसतील.",
+  "notifLoadError": "सूचना रिफ्रेश करता आल्या नाहीत",
+  "notifMarkAllError": "सूचना वाचलेल्या म्हणून चिन्हांकित करता आल्या नाहीत",
+  "notifRetry": "पुन्हा प्रयत्न करा",
+  "notifActionOpenChat": "चॅट उघडा",
+  "notifActionViewOffer": "ऑफर पहा",
+  "notifActionViewVisit": "भेट पहा",
+  "notifActionReviewAction": "कृती तपासा",
+  "notifActionViewListing": "जाहिरात पहा",
+  "notifActionViewAlerts": "अलर्ट्स पहा",
+  "notifActionViewReview": "पुनरावलोकन पहा",
+  "notifActionSecuritySettings": "सुरक्षा सेटिंग्ज",
+  "notifActionViewDetails": "तपशील पहा"
+}

@@ -1,0 +1,271 @@
+{
+  "@@locale": "sat",
+  "sellTitle": "ᱡᱤᱱᱤᱥ ᱟᱹᱠᱷᱨᱤᱧ ᱢᱮ",
+  "sellEditTitle": "{code} ᱵᱚᱫᱚᱞ",
+  "@sellEditTitle": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "sellStepPhotos": "ᱯᱷᱚᱴᱚ",
+  "sellStepSpecs": "ᱵᱤᱥᱮᱥᱛᱟ",
+  "sellStepLocation": "ᱴᱷᱟᱶ",
+  "sellStepPrice": "ᱫᱟᱢ",
+  "sellStepReview": "ᱧᱮᱞ",
+  "sellPhoneGateTitle": "ᱞᱟᱦᱟᱨᱮ ᱯᱷᱚᱱ ᱯᱚᱨᱢᱟᱱ ᱢᱮ",
+  "sellPhoneGateSubtitle": "Sell-Ox ᱥᱩᱨᱚᱠᱷᱤᱛ ᱫᱚᱦᱚ ᱞᱟᱹᱜᱤᱫ ᱞᱤᱥᱴᱤᱝ ᱛᱮᱭᱟᱨ ᱞᱟᱦᱟᱨᱮ OTP ᱯᱚᱨᱢᱟᱱ ᱞᱟᱹᱠᱛᱤ᱾",
+  "sellVerifyNow": "ᱱᱤᱛ ᱯᱷᱚᱱ ᱯᱚᱨᱢᱟᱱ",
+  "sellPickModeTitle": "ᱵᱷᱟᱜ ᱢᱚᱰ ᱵᱟᱪᱷᱟᱣ ᱢᱮ",
+  "sellPickCategoryTitle": "ᱵᱷᱟᱜ ᱵᱟᱪᱷᱟᱣ ᱢᱮ",
+  "sellAddFromCamera": "ᱠᱮᱢᱮᱨᱟ",
+  "sellAddFromGallery": "ᱜᱮᱞᱮᱨᱤ",
+  "sellCoverBadge": "ᱠᱚᱵᱷᱚᱨ",
+  "sellInAppBadge": "ᱮᱯ ᱨᱮ",
+  "sellProcessingBadge": "ᱪᱟᱹᱞᱩ...",
+  "sellFailedBadge": "ᱵᱟᱝ ᱦᱩᱭ ᱞᱮᱱᱟ",
+  "sellWaitingForCategory": "ᱵᱷᱟᱜ ᱵᱟᱪᱷᱟᱣ ᱛᱟᱭᱚᱢ ᱟᱯᱞᱚᱰᱚᱜ-ᱟ",
+  "sellWaitingToUpload": "ᱟᱯᱞᱚᱰ ᱛᱟᱺᱜᱤ ᱨᱮ",
+  "sellRetryUpload": "ᱟᱨᱦᱚᱸ ᱟᱯᱞᱚᱰ",
+  "sellPhotosInProgress": "ᱯᱷᱚᱴᱚ ᱛᱮᱭᱟᱨᱚᱜ ᱠᱟᱱᱟ᱾ ᱛᱮᱭᱟᱨ ᱞᱮᱠᱷᱟᱱ ᱯᱚᱥᱴ ᱜᱟᱱᱚᱜ-ᱟ᱾",
+  "sellPhotoHint": "ᱠᱚᱢ 1 ᱯᱷᱚᱴᱚ ᱥᱮᱞᱮᱫ ᱢᱮ (ᱡᱟᱹᱥᱛᱤ 15)᱾ ᱠᱚᱵᱷᱚᱨ ᱵᱚᱫᱚᱞ ᱞᱟᱹᱜᱤᱫ ᱴᱟᱭᱤᱞ ᱴᱟᱱᱟᱣ ᱢᱮ᱾",
+  "sellCannotDeleteLastActivePhoto": "ᱪᱟᱹᱞᱩ ᱞᱤᱥᱴᱤᱝ ᱨᱮᱭᱟᱜ ᱢᱩᱪᱟᱹᱫ ᱯᱷᱚᱴᱚ ᱜᱤᱰᱤ ᱵᱟᱝ ᱜᱟᱱᱚᱜ-ᱟ᱾",
+  "sellListingTypeLabel": "ᱞᱤᱥᱴᱤᱝ ᱞᱮᱠᱟ",
+  "sellTypeSale": "ᱟᱹᱠᱷᱨᱤᱧ",
+  "sellTypeRent": "ᱵᱷᱟᱲᱟ",
+  "sellTypeGiveaway": "ᱯᱷᱨᱤ ᱮᱢ",
+  "sellConditionLabel": "ᱦᱟᱞᱚᱛ",
+  "sellTitleLabel": "ᱧᱩᱛᱩᱢ *",
+  "sellTitleHint": "ᱡᱮᱢᱚᱱ: Honda Activa 6G 2022",
+  "sellDescriptionLabel": "ᱵᱤᱵᱚᱨᱚᱱ",
+  "sellDescriptionHint": "ᱢᱩᱬ ᱵᱤᱥᱛᱟᱨ, ᱩᱢᱮᱨ ᱟᱨ ᱡᱟᱦᱟᱸᱱ ᱠᱷᱟᱨᱟᱯᱤ ᱚᱞ ᱢᱮ᱾",
+  "sellLocalitySearchHint": "ᱵᱷᱟᱨᱚᱛ ᱨᱮ ᱴᱚᱴᱷᱟ ᱥᱮᱸᱫᱽᱨᱟ",
+  "sellUseGps": "GPS ᱵᱮᱵᱷᱟᱨ",
+  "sellOutsideServiceArea": "ᱵᱷᱟᱨᱚᱛ ᱵᱷᱤᱛᱤᱨ ᱨᱮ ᱥᱚᱦᱤ ᱴᱷᱟᱶ ᱵᱟᱪᱷᱟᱣ ᱢᱮ᱾ ᱰᱨᱟᱯᱷᱴ ᱞᱮᱠᱟ ᱥᱟᱧᱪᱟᱣ ᱜᱟᱱᱚᱜ-ᱟ᱾",
+  "sellPrivacyLabel": "ᱴᱷᱟᱶ ᱜᱚᱯᱱᱤᱭᱚᱛᱟ",
+  "sellPrecisionApproximate": "ᱟᱸᱫᱟᱡᱽ (250–600m)",
+  "sellPrecisionApproximateDesc": "ᱥᱟᱞᱟᱦ᱾ ᱥᱚᱦᱤ ᱯᱤᱱ 250–600m ᱩᱠᱩ ᱟᱨ ᱡᱟᱜᱟ ᱥᱤᱢᱟᱹ ᱩᱠᱩ᱾",
+  "sellPrecisionExact": "ᱥᱚᱦᱤ ᱴᱷᱟᱶ",
+  "sellPrecisionExactWarning": "ᱪᱮᱛᱟᱣᱱᱤ: ᱟᱢᱟᱜ ᱥᱚᱦᱤ ᱯᱤᱱ ᱟᱨ ᱡᱟᱜᱟ ᱥᱤᱢᱟᱹ ᱥᱟᱨᱵᱚᱡᱚᱱᱤᱠ ᱧᱮᱞᱚᱜ-ᱟ᱾",
+  "sellBoundaryTitle": "ᱡᱟᱜᱟ ᱥᱤᱢᱟᱹ ᱟᱸᱠᱟᱣ",
+  "sellBoundaryHint": "ᱡᱟᱜᱟ ᱥᱤᱢᱟᱹ ᱞᱟᱹᱜᱤᱫ ᱢᱮᱯ ᱨᱮ ᱠᱚᱬ ᱚᱛᱟᱭ ᱢᱮ (ᱠᱚᱢ 3 ᱠᱚᱬ)᱾",
+  "sellBoundarySelfIntersectError": "ᱥᱤᱢᱟᱹ ᱨᱮᱠᱷᱟ ᱵᱟᱝ ᱠᱟᱴᱟᱣ ᱫᱟᱲᱮᱭᱟᱜ-ᱟ᱾",
+  "sellBoundaryApproxWarning": "ᱴᱷᱟᱶ ᱥᱚᱦᱤ ᱵᱟᱝ ᱞᱮᱠᱷᱟᱱ ᱡᱟᱜᱟ ᱥᱤᱢᱟᱹ ᱩᱠᱩ ᱛᱟᱦᱮᱸᱱᱟ᱾",
+  "sellUndo": "ᱨᱩᱣᱟᱹᱲ",
+  "sellClear": "ᱥᱟᱯᱷᱟ",
+  "sellApplyArea": "ᱴᱚᱴᱷᱟ ᱞᱤᱥᱴᱤᱝ ᱨᱮ ᱞᱟᱜᱩ",
+  "sellPriceLabel": "ᱫᱟᱢ (₹ INR) *",
+  "sellItemPriceLabel": "ᱡᱤᱱᱤᱥ ᱫᱟᱢ (₹ INR)",
+  "sellItemPriceHelper": "ᱡᱤᱱᱤᱥ ᱨᱮᱭᱟᱜ ᱯᱩᱨᱟᱹ ᱫᱟᱢ",
+  "sellMonthlyRentLabel": "ᱪᱟᱸᱫᱚᱠᱤᱭᱟᱹ ᱵᱷᱟᱲᱟ (₹ / ᱪᱟᱸᱫᱚ)",
+  "sellTotalPlotPriceLabel": "ᱜᱩᱴ ᱡᱟᱜᱟ ᱫᱟᱢ (₹)",
+  "sellTotalLotPriceLabel": "ᱜᱩᱴ ᱞᱚᱴ ᱫᱟᱢ (₹)",
+  "sellTotalPropertyPriceLabel": "ᱜᱩᱴ ᱥᱚᱢᱯᱚᱛᱤ ᱫᱟᱢ (₹)",
+  "sellTotalPriceSegment": "ᱜᱩᱴ ᱫᱟᱢ",
+  "sellPricePerUnitLabel": "{unitTitle} ᱯᱤᱪᱷᱟᱹ ᱫᱟᱢ (₹)",
+  "@sellPricePerUnitLabel": {
+    "placeholders": {
+      "unitTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "sellPlotAreaInlineLabel": "ᱡᱟᱜᱟ ᱴᱚᱴᱷᱟ",
+  "sellLotQuantityInlineLabel": "ᱞᱚᱴ ᱥᱚᱸᱠᱷᱭᱟ",
+  "sellUnitInlineLabel": "ᱤᱭᱩᱱᱤᱴ",
+  "sellUseDrawnPlotAreaChip": "ᱟᱸᱠᱟᱣ ᱡᱟᱜᱟ ({centsText} cent)",
+  "@sellUseDrawnPlotAreaChip": {
+    "placeholders": {
+      "centsText": {
+        "type": "String"
+      }
+    }
+  },
+  "sellEnterPlotAreaPrompt": "ᱜᱩᱴ ᱫᱟᱢ ᱦᱤᱥᱟᱹᱵ ᱞᱟᱹᱜᱤᱫ ᱪᱮᱛᱟᱱ ᱨᱮ {unitPlural} ᱚᱞ ᱢᱮ᱾",
+  "@sellEnterPlotAreaPrompt": {
+    "placeholders": {
+      "unitPlural": {
+        "type": "String"
+      }
+    }
+  },
+  "sellEnterLotQtyPrompt": "ᱜᱩᱴ ᱫᱟᱢ ᱦᱤᱥᱟᱹᱵ ᱞᱟᱹᱜᱤᱫ ᱞᱚᱴ ᱥᱚᱸᱠᱷᱭᱟ (2+) ᱚᱞ ᱢᱮ᱾",
+  "sellPerUnitRateHeading": "ᱤᱭᱩᱱᱤᱴ ᱫᱚᱨ",
+  "sellTotalListingPriceHeading": "ᱜᱩᱴ ᱫᱟᱢ",
+  "sellFreeGiveawayNote": "ᱯᱷᱨᱤ ᱮᱢ ᱞᱤᱥᱴᱤᱝ ₹0 (ᱯᱷᱨᱤ) ᱨᱮ ᱞᱚᱠ ᱛᱟᱦᱮᱸᱱᱟ᱾",
+  "sellMissingZeroWarning": "ᱱᱚᱣᱟ ᱫᱟᱢ ᱚᱱᱠᱟᱱ ᱞᱤᱥᱴᱤᱝ ᱠᱷᱚᱱ ᱟᱹᱰᱤ ᱠᱚᱢ ᱧᱮᱞᱚᱜ ᱠᱟᱱᱟ᱾ ᱢᱤᱫ ᱥᱩᱱ ᱵᱟᱢ ᱚᱞ ᱠᱮᱫᱟ?",
+  "sellNegotiableLabel": "ᱫᱟᱢ ᱠᱚᱢᱚᱜ",
+  "sellExchangeLabel": "ᱵᱚᱫᱚᱞ ᱜᱟᱱᱚᱜ",
+  "sellReviewTitle": "ᱯᱚᱥᱴ ᱞᱟᱹᱜᱤᱫ ᱛᱮᱭᱟᱨ?",
+  "sellCheckPhotos": "ᱠᱚᱢ 1 ᱛᱮᱭᱟᱨ ᱯᱷᱚᱴᱚ",
+  "sellCheckCategory": "ᱵᱷᱟᱜ ᱵᱟᱪᱷᱟᱣ ᱮᱱᱟ",
+  "sellCheckTitle": "ᱧᱩᱛᱩᱢ (5+ ᱚᱠᱷᱚᱨ)",
+  "sellCheckPrice": "ᱥᱚᱦᱤ INR ᱫᱟᱢ",
+  "sellCheckArea": "ᱥᱚᱦᱤ ᱴᱷᱟᱶ ᱯᱤᱱ",
+  "sellCheckBoundary": "ᱥᱚᱦᱤ ᱥᱤᱢᱟᱹ ᱪᱤᱛᱟᱹᱨ",
+  "sellOfflineSavedHint": "ᱰᱨᱟᱯᱷᱴ ᱥᱟᱧᱪᱟᱣ ᱮᱱᱟ — ᱚᱱᱞᱟᱭᱤᱱ ᱞᱮᱠᱷᱟᱱ ᱥᱤᱸᱠ ᱦᱩᱭᱩᱜ-ᱟ᱾",
+  "sellConnectToPublish": "ᱯᱚᱥᱴ ᱞᱟᱹᱜᱤᱫ ᱤᱱᱴᱚᱨᱱᱮᱴ ᱡᱚᱲᱟᱣ ᱢᱮ",
+  "sellBack": "ᱛᱟᱭᱚᱢ",
+  "sellNext": "ᱞᱟᱦᱟ",
+  "sellSaveDraft": "ᱰᱨᱟᱯᱷᱴ ᱥᱟᱧᱪᱟᱣ",
+  "sellPublish": "ᱞᱤᱥᱴᱤᱝ ᱯᱚᱥᱴ",
+  "sellSaveChanges": "ᱵᱚᱫᱚᱞ ᱥᱟᱧᱪᱟᱣ",
+  "sellDiscardDraft": "ᱰᱨᱟᱯᱷᱴ ᱜᱤᱰᱤ",
+  "sellSaveAndExit": "ᱥᱟᱧᱪᱟᱣ ᱟᱨ ᱚᱰᱚᱠ",
+  "sellExitConfirmTitle": "ᱚᱰᱚᱠᱚᱜ ᱞᱟᱦᱟᱨᱮ ᱰᱨᱟᱯᱷᱴ ᱥᱟᱧᱪᱟᱣ?",
+  "sellPublishedTitle": "ᱞᱤᱥᱴᱤᱝ ᱞᱟᱭᱤᱵᱷ ᱮᱱᱟ!",
+  "sellPendingReviewTitle": "ᱞᱤᱥᱴᱤᱝ ᱡᱟᱸᱪ ᱞᱟᱹᱜᱤᱫ ᱡᱚᱢᱟ ᱮᱱᱟ",
+  "sellDone": "ᱦᱩᱭ ᱮᱱᱟ",
+  "sellVideoErrAlreadyAttached": "ᱢᱤᱫ ᱞᱤᱥᱴᱤᱝ ᱨᱮ 1 ᱠᱷᱟᱴᱚ ᱵᱷᱤᱰᱤᱭᱚ ᱮᱥᱠᱟᱨ ᱡᱚᱲᱟᱣ ᱜᱟᱱᱚᱜ-ᱟ᱾",
+  "sellVideoErrUnsupportedFormat": "ᱵᱟᱝ ᱜᱚᱲᱚ ᱯᱷᱚᱨᱢᱮᱴ᱾ MP4, MOV, ᱥᱮ WebM ᱵᱮᱵᱷᱟᱨ ᱢᱮ᱾",
+  "sellVideoErrUnsupportedMime": "ᱵᱟᱝ ᱜᱚᱲᱚ MIME ᱞᱮᱠᱟ᱾ MP4, MOV, ᱥᱮ WebM ᱵᱮᱵᱷᱟᱨ ᱢᱮ᱾",
+  "sellVideoErrInvalidDuration": "ᱵᱷᱤᱰᱤᱭᱚ ᱚᱠᱛᱚ 0 ᱴᱤᱡ ᱠᱷᱚᱱ ᱡᱟᱹᱥᱛᱤ ᱞᱟᱹᱠᱛᱤ᱾",
+  "sellVideoErrTooLong": "ᱵᱷᱤᱰᱤᱭᱚ 30 ᱴᱤᱡ ᱥᱮ ᱠᱚᱢ ᱞᱟᱹᱠᱛᱤ᱾ ᱡᱤᱞᱤᱧ ᱵᱷᱤᱰᱤᱭᱚ ᱞᱟᱹᱜᱤᱫ YouTube ᱞᱤᱸᱠ ᱵᱮᱵᱷᱟᱨ ᱢᱮ᱾",
+  "sellVideoErrInvalidSize": "ᱵᱷᱤᱰᱤᱭᱚ ᱯᱷᱟᱭᱤᱞ ᱠᱷᱟᱹᱞᱤ ᱧᱮᱞᱚᱜ ᱠᱟᱱᱟ᱾",
+  "sellVideoErrRawTooLarge": "ᱵᱷᱤᱰᱤᱭᱚ 200 MB ᱥᱮ ᱠᱚᱢ ᱞᱟᱹᱠᱛᱤ᱾ ᱢᱟᱨᱟᱝ ᱵᱷᱤᱰᱤᱭᱚ ᱞᱟᱹᱜᱤᱫ YouTube ᱞᱤᱸᱠ ᱵᱮᱵᱷᱟᱨ ᱢᱮ᱾",
+  "sellVideoErrCompressedTooLarge": "ᱠᱚᱢᱯᱨᱮᱥ ᱵᱷᱤᱰᱤᱭᱚ 50 MB ᱠᱷᱚᱱ ᱡᱟᱹᱥᱛᱤ ᱜᱮᱭᱟ᱾ ᱠᱷᱟᱴᱚ ᱢᱮ ᱥᱮ YouTube ᱞᱤᱸᱠ ᱵᱮᱵᱷᱟᱨ ᱢᱮ᱾",
+  "sellVideoErrPickerUnavailable": "ᱱᱚᱣᱟ ᱰᱤᱵᱷᱟᱭᱤᱥ ᱨᱮ ᱵᱷᱤᱰᱤᱭᱚ ᱯᱤᱠᱚᱨ ᱵᱟᱹᱱᱩᱜ-ᱟ᱾",
+  "sellVoiceLangEn": "English",
+  "sellVoiceLangMl": "ᱢᱟᱞᱟᱭᱟᱞᱚᱢ",
+  "sellVoiceListening": "ᱟᱸᱡᱚᱢ ᱮᱫᱟ... ᱛᱤᱸᱜᱩ ᱞᱟᱹᱜᱤᱫ ᱚᱛᱟᱭ ᱢᱮ",
+  "sellVoiceDictate": "ᱨᱚᱲ ᱛᱮ ᱵᱤᱵᱚᱨᱚᱱ",
+  "sellHintNoPhotosTitle": "ᱠᱚᱢ 1 ᱯᱷᱚᱴᱚ ᱥᱮᱞᱮᱫ ᱢᱮ",
+  "sellHintNoPhotosBody": "ᱯᱚᱥᱴ ᱞᱟᱦᱟᱨᱮ ᱥᱟᱯᱷᱟ ᱠᱚᱵᱷᱚᱨ ᱯᱷᱚᱴᱚ ᱞᱟᱹᱠᱛᱤ᱾",
+  "sellHintFewPhotosTitle": "ᱞᱚᱜᱚᱱ ᱨᱚᱲ ᱨᱩᱣᱟᱹᱲ ᱞᱟᱹᱜᱤᱫ ᱵᱟᱹᱲᱛᱤ ᱯᱷᱚᱴᱚ",
+  "sellHintFewPhotosBody": "3+ ᱯᱷᱚᱴᱚ ᱞᱤᱥᱴᱤᱝ ᱨᱮ ᱡᱟᱹᱥᱛᱤ ᱠᱤᱨᱤᱧᱤᱭᱟᱹ ᱪᱟᱴ ᱧᱟᱢᱚᱜ-ᱟ᱾",
+  "sellHintShortDescTitle": "ᱵᱤᱵᱚᱨᱚᱱ ᱵᱟᱲᱦᱟᱣ ᱢᱮ",
+  "sellHintShortDescBody": "ᱩᱢᱮᱨ, ᱦᱟᱞᱚᱛ ᱟᱨ ᱥᱟᱢᱟᱱ ᱚᱞ ᱢᱮ ᱥᱮ ᱟᱲᱟᱝ ᱵᱮᱵᱷᱟᱨ ᱢᱮ᱾",
+  "sellHintPriceMissingZeroTitle": "ᱫᱟᱢ ᱟᱹᱰᱤ ᱠᱚᱢ ᱧᱮᱞᱚᱜ ᱠᱟᱱᱟ",
+  "sellHintPriceMissingZeroBody": "ᱥᱩᱨ ᱞᱤᱥᱴᱤᱝ ᱥᱟᱶ ᱛᱩᱞᱟᱹᱡᱚᱠᱷᱟ ᱠᱟᱛᱮ ᱥᱩᱱ ᱡᱟᱸᱪ ᱢᱮ᱾",
+  "sellHintPriceAboveMarketTitle": "ᱵᱟᱡᱟᱨ ᱫᱟᱢ ᱠᱷᱚᱱ ᱡᱟᱹᱥᱛᱤ",
+  "sellHintPriceAboveMarketBody": "ᱥᱚᱦᱤ ᱫᱟᱢ ᱫᱚᱦᱚ ᱢᱮ ᱥᱮ ᱫᱟᱢ ᱠᱚᱢᱚᱜ ᱪᱤᱱᱦᱟᱹ ᱢᱮ᱾",
+  "sellVoiceSheetTitle": "ᱟᱲᱟᱝ ᱵᱤᱵᱚᱨᱚᱱ ({localeId})",
+  "@sellVoiceSheetTitle": {
+    "placeholders": {
+      "localeId": {
+        "type": "String"
+      }
+    }
+  },
+  "sellVoiceSheetHint": "ᱠᱤᱵᱚᱨᱰ ᱢᱟᱭᱤᱠ ᱵᱮᱵᱷᱟᱨ ᱢᱮ ᱥᱮ ᱚᱞ ᱢᱮ...",
+  "sellVoiceSheetAppend": "ᱵᱤᱵᱚᱨᱚᱱ ᱨᱮ ᱥᱮᱞᱮᱫ",
+  "sellGpsUnavailable": "GPS ᱵᱟᱝ ᱯᱟᱲᱦᱟᱣ ᱫᱟᱲᱮᱭᱟᱫᱟ — ᱴᱷᱟᱶ ᱟᱱᱩᱢᱚᱛᱤ ᱡᱟᱸᱪ ᱢᱮ᱾",
+  "sellModeConflictMessage": "ᱱᱚᱣᱟ {currentLabel} ᱵᱚᱫᱚᱞ {suggestedLabel} ᱧᱮᱞᱚᱜ ᱠᱟᱱᱟ᱾",
+  "@sellModeConflictMessage": {
+    "placeholders": {
+      "suggestedLabel": {
+        "type": "String"
+      },
+      "currentLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "sellModeConflictSwitch": "{suggestedLabel} ᱨᱮ ᱵᱚᱫᱚᱞ",
+  "@sellModeConflictSwitch": {
+    "placeholders": {
+      "suggestedLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "sellModeConflictKeep": "ᱱᱤᱛᱚᱜ ᱫᱚᱦᱚ ᱢᱮ",
+  "sellEnglishOnlyMessage": "ᱞᱤᱥᱴᱤᱝ ᱵᱤᱥᱛᱟᱨ English ᱛᱮ ᱚᱞ ᱢᱮ᱾ ᱠᱤᱨᱤᱧᱤᱭᱟᱹ ᱟᱠᱚᱣᱟᱜ ᱯᱟᱹᱨᱥᱤ ᱛᱮ ᱠᱚ ᱧᱮᱞᱟ᱾",
+  "sellAutoCalculatedSqft": "ᱚᱴᱚ-ᱦᱤᱥᱟᱹᱵ: {formatted} sqft",
+  "@sellAutoCalculatedSqft": {
+    "placeholders": {
+      "formatted": {
+        "type": "String"
+      }
+    }
+  },
+  "sellPrivacyShiftTitle": "ᱜᱚᱯᱱᱤᱭᱚᱛᱟ ᱴᱷᱟᱶ ᱵᱚᱫᱚᱞ (3 KM ᱦᱟᱹᱵᱤᱡ)",
+  "sellPrivacyShiftBody": "ᱥᱟᱨᱵᱚᱡᱚᱱᱤᱠ ᱯᱤᱱ 3 KM ᱦᱟᱹᱵᱤᱡ ᱥᱩᱨ ᱴᱚᱴᱷᱟ ᱨᱮ ᱩᱪᱟᱹᱲ ᱠᱟᱛᱮ ᱚᱲᱟᱜ ᱩᱠᱩ ᱢᱮ᱾ ᱟᱥᱚᱞ ᱴᱷᱟᱶ ᱛᱤᱥ ᱦᱚᱸ ᱵᱟᱝ ᱥᱟᱧᱪᱟᱣᱚᱜ-ᱟ᱾",
+  "sellPrivacyRadiusStandard": "ᱥᱟᱫᱷᱟᱨᱚᱱ (250–600m)",
+  "sellPrivacyRadius1Km": "1 KM ᱵᱷᱤᱛᱤᱨ",
+  "sellPrivacyRadius3Km": "3 KM ᱵᱷᱤᱛᱤᱨ",
+  "sellPrivacyShiftStatus": "ᱡᱟᱹᱥᱛᱤ: {maxKm} KM · ᱱᱤᱛ ᱵᱚᱫᱚᱞ: {offsetKm} KM",
+  "@sellPrivacyShiftStatus": {
+    "placeholders": {
+      "maxKm": {
+        "type": "String"
+      },
+      "offsetKm": {
+        "type": "String"
+      }
+    }
+  },
+  "sellAiDraftTitle": "AI ᱯᱷᱚᱴᱚ ᱰᱨᱟᱯᱷᱴ",
+  "sellAiDraftCta": "AI ᱛᱮ ᱚᱴᱚ-ᱯᱷᱤᱞ",
+  "sellAiDraftApplyAll": "ᱡᱚᱛᱚ ᱞᱟᱜᱩ",
+  "sellAiDraftPromptLabel": "AI ᱞᱟᱹᱜᱤᱫ ᱠᱷᱟᱴᱚ ᱵᱤᱥᱛᱟᱨ (ᱵᱟᱪᱷᱟᱣ)",
+  "sellAiDraftPromptHint": "ᱡᱮᱢᱚᱱ: 10 cent ᱡᱟᱜᱟ 2L/cent · iPhone 14 Pro Max ₹35,000",
+  "sellAiDraftIdleBody": "AI ᱟᱢᱟᱜ ᱯᱷᱚᱴᱚ ᱟᱨ ᱱᱚᱴ ᱠᱷᱚᱱ ᱵᱷᱟᱜ, ᱧᱩᱛᱩᱢ, ᱵᱤᱵᱚᱨᱚᱱ ᱟᱨ ᱫᱟᱢ ᱯᱮᱨᱮᱡᱟ᱾",
+  "sellAiDraftSubmitting": "AI ᱡᱟᱸᱪ ᱞᱟᱹᱜᱤᱫ ᱯᱷᱚᱴᱚ ᱵᱷᱮᱡᱟᱜ ᱠᱟᱱᱟ...",
+  "sellAiDraftPolling": "ᱯᱷᱚᱴᱚ ᱡᱟᱸᱪ ᱦᱩᱭᱩᱜ ᱠᱟᱱᱟ... ({attempts})",
+  "@sellAiDraftPolling": {
+    "placeholders": {
+      "attempts": {
+        "type": "int"
+      }
+    }
+  },
+  "sellAiDraftContinueManually": "ᱱᱤᱡᱮ ᱛᱮ ᱪᱟᱹᱞᱩ ᱢᱮ",
+  "sellAiDraftContinueManuallyShort": "ᱱᱤᱡᱮ ᱛᱮ",
+  "sellAiDraftModeLockedWarning": "ᱯᱚᱥᱴ ᱞᱤᱥᱴᱤᱝ ᱨᱮ ᱵᱷᱟᱜ ᱞᱚᱠ ᱛᱟᱦᱮᱸᱱᱟ᱾ {suggestedLabel} ᱨᱮ ᱯᱚᱥᱴ ᱞᱟᱹᱜᱤᱫ ᱱᱟᱣᱟ ᱞᱤᱥᱴᱤᱝ ᱛᱮᱭᱟᱨ ᱢᱮ᱾",
+  "@sellAiDraftModeLockedWarning": {
+    "placeholders": {
+      "suggestedLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "sellAiDraftModeMismatchWarning": "{currentLabel} ᱵᱚᱫᱚᱞ {suggestedLabel} ᱧᱮᱞᱚᱜ ᱠᱟᱱᱟ᱾ ᱵᱚᱫᱚᱞ ᱞᱟᱹᱜᱤᱫ \"ᱡᱚᱛᱚ ᱞᱟᱜᱩ\" ᱚᱛᱟᱭ ᱢᱮ᱾",
+  "@sellAiDraftModeMismatchWarning": {
+    "placeholders": {
+      "suggestedLabel": {
+        "type": "String"
+      },
+      "currentLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "sellAiDraftRegenerate": "ᱟᱨᱦᱚᱸ ᱛᱮᱭᱟᱨ",
+  "sellAiDraftTimeout": "AI ᱚᱴᱚ-ᱯᱷᱤᱞ ᱚᱠᱛᱚ ᱪᱟᱵᱟ ᱮᱱᱟ᱾ ᱱᱤᱡᱮ ᱯᱮᱨᱮᱡ ᱢᱮ ᱥᱮ ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ ᱢᱮ᱾",
+  "sellAiDraftFailed": "AI ᱚᱴᱚ-ᱯᱷᱤᱞ ᱵᱟᱝ ᱦᱩᱭ ᱞᱮᱱᱟ᱾ ᱱᱤᱡᱮ ᱪᱟᱹᱞᱩ ᱢᱮ ᱥᱮ ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ ᱢᱮ᱾",
+  "sellAiDraftRetry": "ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ",
+  "sellHintsBannerTitle": "ᱯᱚᱥᱴ ᱞᱟᱦᱟᱨᱮ",
+  "sellBoundaryAreaLabel": "{cents} cent · {sqft} sqft",
+  "@sellBoundaryAreaLabel": {
+    "placeholders": {
+      "cents": {
+        "type": "String"
+      },
+      "sqft": {
+        "type": "int"
+      }
+    }
+  },
+  "sellBoundaryFitPlot": "ᱡᱟᱜᱟ ᱯᱷᱤᱴ",
+  "sellVideoExternalUrlInvalid": "ᱥᱚᱦᱤ YouTube, Instagram Reel, ᱥᱮ Facebook ᱵᱷᱤᱰᱤᱭᱚ ᱞᱤᱸᱠ ᱚᱞ ᱢᱮ",
+  "sellVideoTitle": "ᱠᱷᱟᱴᱚ ᱵᱷᱤᱰᱤᱭᱚ (ᱵᱟᱪᱷᱟᱣ)",
+  "sellVideoSubtitle": "<= 30s · ᱚᱴᱚ-ᱠᱚᱢᱯᱨᱮᱥ <= 30 MB (ᱡᱟᱹᱥᱛᱤ 50 MB)",
+  "sellVideoCancel": "ᱵᱟᱹᱛᱤᱞ",
+  "sellVideoAttach": "ᱡᱚᱲᱟᱣ",
+  "sellVideoRemoveTooltip": "ᱵᱷᱤᱰᱤᱭᱚ ᱚᱪᱚᱜ",
+  "sellVideoOptimizing": "ᱞᱚᱜᱚᱱ ᱟᱯᱞᱚᱰ ᱞᱟᱹᱜᱤᱫ ᱵᱷᱤᱰᱤᱭᱚ ᱛᱮᱭᱟᱨ… {percent}% ({tier})",
+  "@sellVideoOptimizing": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "tier": {
+        "type": "String"
+      }
+    }
+  },
+  "sellVideoExternalUrlLabel": "ᱥᱮ YouTube / Instagram / Facebook ᱞᱤᱸᱠ",
+  "sellVideoExternalUrlHelper": "ᱡᱟᱦᱟᱸᱱ ᱡᱤᱞᱤᱧ ᱵᱷᱤᱰᱤᱭᱚ (ᱵᱟᱪᱷᱟᱣ)"
+}

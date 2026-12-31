@@ -1,0 +1,75 @@
+{
+  "@@locale": "pa",
+  "shellExitDialogTitle": "Sell-Ox ਬੰਦ ਕਰਨਾ ਹੈ?",
+  "shellExitDialogBody": "ਕੀ ਤੁਸੀਂ ਐਪ ਤੋਂ ਬਾਹਰ ਨਿਕਲਣਾ ਚਾਹੁੰਦੇ ਹੋ?",
+  "shellExitDialogDontAsk": "ਦੁਬਾਰਾ ਨਾ ਪੁੱਛੋ",
+  "shellExitDialogCancel": "ਰੱਦ ਕਰੋ",
+  "shellExitDialogConfirm": "ਬਾਹਰ ਨਿਕਲੋ",
+  "shellExitBackAgainHint": "ਬਾਹਰ ਨਿਕਲਣ ਲਈ ਦੁਬਾਰਾ ਬੈਕ ਦਬਾਓ",
+
+  "shellModePickerTitle": "ਮਾਰਕੀਟਪਲੇਸ ਮੋਡ ਚੁਣੋ",
+  "shellComingSoon": "ਜਲਦੀ ਆ ਰਿਹਾ ਹੈ",
+  "shellComingSoonTag": "ਜਲਦੀ ਆ ਰਿਹਾ ਹੈ",
+  "shellRadiusKmShort": "{km} km",
+  "shellModeTileSemantics": "{title}, {description}, ਮੂਲ ਦਾਇਰਾ {km} ਕਿਲੋਮੀਟਰ",
+  "shellModeTileComingSoonSemantics": "{title}, ਜਲਦੀ ਆ ਰਿਹਾ ਹੈ",
+
+  "shellCurrentModeSemantics": "ਮੌਜੂਦਾ ਮੋਡ: {modeLabel}। ਸ਼੍ਰੇਣੀ ਮੋਡ ਬਦਲਣ ਲਈ ਟੈਪ ਕਰੋ",
+  "shellAiAssistantLabel": "Sell-Ox AI ਸਹਾਇਕ",
+  "shellNotificationsLabel": "ਸੂਚਨਾਵਾਂ",
+  "shellNotificationsUnreadSemantics": "ਸੂਚਨਾਵਾਂ, {count} ਅਣਪੜ੍ਹੀਆਂ",
+
+  "shellNavTabSemantics": "{label} ਟੈਬ",
+  "shellNavDealsUnreadSemantics": "{label} ਟੈਬ, {count} ਅਣਪੜ੍ਹੇ ਸੁਨੇਹੇ",
+  "shellNavMePendingSemantics": "{label} ਟੈਬ, ਤਸਦੀਕ ਜਾਂ ਕਾਰਵਾਈ ਬਾਕੀ ਹੈ",
+  "shellNavSellSemantics": "ਇਸ਼ਤਿਹਾਰ ਬਣਾਓ ({label})",
+
+  "shellFiltersTitle": "ਫ਼ਿਲਟਰ",
+  "shellFiltersReset": "ਰੀਸੈੱਟ",
+  "shellFiltersShowCount": "{count} ਇਸ਼ਤਿਹਾਰ ਵੇਖੋ",
+  "shellFiltersApply": "ਫ਼ਿਲਟਰ ਲਾਗੂ ਕਰੋ",
+  "shellFiltersEmpty": "ਇਸ ਸ਼੍ਰੇਣੀ ਲਈ ਕੋਈ ਵਾਧੂ ਫ਼ਿਲਟਰ ਨਹੀਂ ਹਨ।",
+  "shellPlotAreaLabel": "ਪਲਾਟ ਦਾ ਖੇਤਰਫਲ",
+  "shellUnitCentsSuffix": " (cent)",
+  "shellFilterYesPrefix": "ਹਾਂ · {label}",
+
+  "shellFairPriceGreatCompact": "ਵਧੀਆ",
+  "shellFairPriceGreat": "ਵਧੀਆ ਸੌਦਾ",
+  "shellFairPriceFairCompact": "ਠੀਕ",
+  "shellFairPriceFair": "ਠੀਕ ਕੀਮਤ",
+  "shellFairPriceHighCompact": "ਮਹਿੰਗਾ",
+  "shellFairPriceHigh": "ਥੋੜ੍ਹਾ ਮਹਿੰਗਾ",
+  "shellFairPriceOverpriced": "ਬਹੁਤ ਮਹਿੰਗਾ",
+  "shellFairPriceUnknownCompact": "ਅੰਦਾਜ਼ਾ ਨਹੀਂ",
+  "shellFairPriceUnknown": "ਕੋਈ ਅੰਦਾਜ਼ਾ ਨਹੀਂ",
+  "shellFairPriceSemantic": "ਸਹੀ ਕੀਮਤ ਦਾ ਨਤੀਜਾ: {verdict}",
+
+  "shellForceUpdateTitle": "ਅੱਪਡੇਟ ਲੋੜੀਂਦਾ ਹੈ",
+  "shellForceUpdateBody": "ਐਪ ਦੀ ਵਰਤੋਂ ਜਾਰੀ ਰੱਖਣ ਲਈ ਕਿਰਪਾ ਕਰਕੇ Google Play ਤੋਂ Sell-Ox ਨੂੰ ਨਵੇਂ ਵਰਜ਼ਨ 'ਤੇ ਅੱਪਡੇਟ ਕਰੋ।",
+  "shellForceUpdateButton": "Google Play 'ਤੇ ਅੱਪਡੇਟ ਕਰੋ",
+  "shellForceUpdateLatestVersion": "ਨਵਾਂ ਵਰਜ਼ਨ: {version}",
+
+  "shellListingTotalPrice": "ਕੁੱਲ {price}",
+  "shellWatchlistRemove": "ਵਾਚਲਿਸਟ ਵਿੱਚੋਂ ਹਟਾਓ",
+  "shellWatchlistAdd": "ਵਾਚਲਿਸਟ ਵਿੱਚ ਸੰਭਾਲੋ",
+  "shellListingReserved": "ਰਿਜ਼ਰਵ",
+
+  "shellOfflineUpdatedAge": "{age} ਅੱਪਡੇਟ ਹੋਇਆ",
+
+  "shellPricePinWithBoundary": "ਪਲਾਟ ਦੀ ਹੱਦ ਸਮੇਤ",
+  "shellPricePinPromoted": "ਪ੍ਰਮੋਟ ਕੀਤਾ",
+
+  "shellSafetyReport": "ਰਿਪੋਰਟ ਕਰੋ",
+  "shellSafetyDismissTooltip": "ਚੇਤਾਵਨੀ ਬੰਦ ਕਰੋ",
+  "shellSafetyPrefixInfo": "ਸੁਰੱਖਿਆ ਸਲਾਹ",
+  "shellSafetyPrefixWarning": "ਸੁਰੱਖਿਆ ਸਾਵਧਾਨੀ",
+  "shellSafetyPrefixDanger": "ਸੁਰੱਖਿਆ ਚੇਤਾਵਨੀ",
+
+  "shellSelectOptionPlaceholder": "ਵਿਕਲਪ ਚੁਣੋ",
+  "shellSelectDatePlaceholder": "ਤਾਰੀਖ਼ ਚੁਣੋ",
+  "shellAiSuggestedBadge": "AI ਸੁਝਾਅ",
+  "shellSearchEllipsisHint": "ਖੋਜੋ...",
+
+  "shellReferralPrompt": "ਕੀ ਤੁਹਾਡੇ ਕੋਲ ਰੈਫ਼ਰਲ ਕੋਡ ਹੈ?",
+  "shellReferralCodeLabel": "ਰੈਫ਼ਰਲ ਕੋਡ"
+}

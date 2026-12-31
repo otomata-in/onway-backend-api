@@ -1,0 +1,249 @@
+{
+  "@@locale": "ur",
+  "dealsTitle": "ڈیلز",
+  "dealsRoleAll": "سب",
+  "dealsRoleBuying": "خریداری",
+  "dealsRoleSelling": "فروخت",
+  "dealsStatusOpen": "کھلی",
+  "dealsStatusArchived": "محفوظ شدہ",
+  "dealsFilterByMode": "فلٹر: {modeLabel}",
+  "@dealsFilterByMode": {
+    "placeholders": {
+      "modeLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsPendingAgentBanner": "{count, plural, =1{1 زیر التوا AI منظوری} other{{count} زیر التوا AI منظوریاں}}",
+  "@dealsPendingAgentBanner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dealsReview": "جائزہ لیں",
+  "dealsEmptyAllTitle": "ابھی کوئی گفتگو نہیں",
+  "dealsEmptyAllSubtitle": "خریدنے یا بیچنے کے لیے کسی بھی قریبی لسٹنگ سے چیٹ شروع کریں۔",
+  "dealsEmptyBuying": "ابھی خریداری کی کوئی چیٹ نہیں",
+  "dealsEmptySelling": "ابھی فروخت کی کوئی چیٹ نہیں",
+  "dealsEmptyArchived": "کوئی محفوظ شدہ چیٹ نہیں",
+  "dealsExploreNearby": "قریبی دیکھیں",
+  "dealsArchivedToast": "گفتگو محفوظ کر دی گئی",
+  "dealsUndo": "واپس لیں",
+  "dealsArchive": "چیٹ محفوظ کریں",
+  "dealsBlockUser": "صارف کو بلاک کریں",
+  "dealsReport": "رپورٹ کریں",
+  "dealsMarkSold": "فروخت شدہ نشان زد کریں",
+  "dealsBlockedBanner": "اب آپ اس گفتگو میں پیغام نہیں بھیج سکتے۔",
+  "dealsBlockConfirmTitle": "کیا اس صارف کو بلاک کریں؟",
+  "dealsReportSubmitted": "رپورٹ جمع کر دی گئی۔ شکریہ۔",
+  "dealsCancel": "منسوخ کریں",
+  "dealsConfirm": "تصدیق کریں",
+  "dealsSubmit": "جمع کرائیں",
+  "dealsRetry": "دوبارہ کوشش کریں",
+  "dealsTapToRetry": "دوبارہ کوشش کے لیے ٹیپ کریں",
+  "dealsTypeMessageHint": "پیغام لکھیں...",
+  "dealsTypingLabel": "لکھ رہے ہیں...",
+  "dealsPhotoLabel": "تصویر",
+  "dealsStartSafelyPrompt": "Sell-Ox پر محفوظ طریقے سے گفتگو شروع کریں",
+  "dealsScamWarningDefault": "حفاظتی انتباہ: کبھی پیشگی رقم نہ دیں اور OTP یا ادائیگی کے QR شیئر نہ کریں۔",
+  "dealsLoadError": "گفتگو لوڈ نہیں ہو سکی",
+  "dealsReconnecting": "لائیو چیٹ دوبارہ جوڑی جا رہی ہے...",
+  "dealsQuickReplySeller1": "جی، ابھی دستیاب ہے!",
+  "dealsQuickReplySeller2": "آپ کب معائنہ کرنا چاہیں گے؟",
+  "dealsQuickReplySeller3": "تھوڑی بات چیت ہو سکتی ہے",
+  "dealsQuickReplySeller4": "قریبی عوامی مقام پر ملاقات ہو سکتی ہے",
+  "dealsQuickReplyBuyer1": "کیا یہ ابھی دستیاب ہے؟",
+  "dealsQuickReplyBuyer2": "آپ کی آخری قیمت کیا ہے؟",
+  "dealsQuickReplyBuyer3": "کیا ہم آج مل سکتے ہیں؟",
+  "dealsQuickReplyBuyer4": "کیا آپ مزید تصاویر شیئر کر سکتے ہیں؟",
+  "dealsAiApprovals": "AI منظوریاں",
+  "dealsFocusAddedToast": "اہم ڈیلز میں منتقل کر دیا گیا",
+  "dealsFocusRemovedToast": "اہم ڈیلز سے ہٹا دیا گیا",
+  "dealsOutOfFocusAddedToast": "کم توجہ والی ڈیلز میں منتقل کر دیا گیا",
+  "dealsOutOfFocusRemovedToast": "تمام گفتگو میں واپس لایا گیا",
+  "dealsAllConversations": "تمام گفتگو",
+  "dealsMainFocusHeaderCount": "اہم ڈیلز ({count})",
+  "@dealsMainFocusHeaderCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dealsMainFocusHeaderEmpty": "اہم ڈیلز · یہاں پن کرنے کے لیے کسی بھی چیٹ پر ☆ ٹیپ کریں",
+  "dealsOutOfFocusHeaderCount": "کم توجہ والی ڈیلز ({count})",
+  "@dealsOutOfFocusHeaderCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dealsMaskedCallReady": "محفوظ ریلے کال تیار ہے ({scheme}: ریلے)",
+  "@dealsMaskedCallReady": {
+    "placeholders": {
+      "scheme": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsOfferAmountLabel": "پیشکش کی رقم (INR)",
+  "dealsOfferNoteLabel": "تبادلے یا پک اپ کا نوٹ (اختیاری)",
+  "dealsNoSafeMeetSpots": "اس مقام کے لیے ابھی محفوظ ملاقات کی جگہیں نہیں مل سکیں۔",
+  "dealsFindingSafeMeetSpots": "AI کے ساتھ آپ کے مقام کے قریب محفوظ ملاقات کی جگہیں تلاش کی جا رہی ہیں...",
+  "dealsSuggestedNearListing": "لسٹنگ کے علاقے کے قریب تجویز کردہ: {locality}",
+  "@dealsSuggestedNearListing": {
+    "placeholders": {
+      "locality": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsSuggestedNearYou": "آپ کے قریب تجویز کردہ: {locality}",
+  "@dealsSuggestedNearYou": {
+    "placeholders": {
+      "locality": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsMeetingNotesLabel": "ملاقات کے نوٹس (اختیاری)",
+  "dealsProposeSafeMeetVisit": "SafeMeetSpot ملاقات تجویز کریں",
+  "dealsIdVerified": "شناخت تصدیق شدہ",
+  "dealsVerifiedDealer": "تصدیق شدہ ڈیلر",
+  "dealsPhoneVerified": "فون تصدیق شدہ",
+  "dealsMakeOffer": "پیشکش کریں",
+  "dealsScheduleVisit": "ملاقات طے کریں",
+  "dealsStageToggle": "ڈیل کا مرحلہ",
+  "dealsIcsCopied": "کیلنڈر دعوت (.ics) کلپ بورڈ پر کاپی ہو گئی",
+  "dealsSafetySummaryCopied": "حفاظتی سفر کا خلاصہ شیئر کرنے کے لیے کاپی ہو گیا",
+  "dealsOfferAccepted": "قبول شدہ",
+  "dealsOfferDeclined": "مسترد شدہ",
+  "dealsOfferWithdrawn": "واپس لی گئی",
+  "dealsOfferExpired": "ختم شدہ",
+  "dealsOfferExpiresInHm": "{hours} گھنٹے {minutes} منٹ میں ختم",
+  "@dealsOfferExpiresInHm": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "dealsOfferExpiresInM": "{minutes} منٹ میں ختم",
+  "@dealsOfferExpiresInM": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "dealsScamBannerTitle": "محفوظ رہیں — کبھی پیشگی ادائیگی نہ کریں",
+  "dealsScamBannerBody": "کبھی UPI پیشگی نہ بھیجیں، رقم وصول کرنے کے لیے ادائیگی کا QR اسکین نہ کریں، اور OTP کوڈ شیئر نہ کریں۔",
+  "dealsSpotPoliceAid": "پولیس امدادی چوکی",
+  "dealsSpotMetro": "میٹرو اسٹیشن",
+  "dealsSpotMall": "شاپنگ مال",
+  "dealsSpotTechparkGate": "ٹیک پارک گیٹ",
+  "dealsSpotFuelStation": "پیٹرول پمپ",
+  "dealsSpotPublicLandmark": "عوامی مقام",
+  "dealsDistanceMeters": "{meters} میٹر",
+  "@dealsDistanceMeters": {
+    "placeholders": {
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
+  "dealsDistanceKm": "{km} km",
+  "@dealsDistanceKm": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsSafetyTripSummary": "Sell-Ox حفاظتی سفر کا خلاصہ\n• چیز: {listingTitle}\n• ملاقات: {counterpartyName}\n• وقت: {formattedIst}\n• مقام: {location}{spotTag}\n• حیثیت: {status}\nحفاظتی یاد دہانی: عوامی/CCTV جگہوں پر ملیں۔ کبھی UPI پیشگی نہ دیں اور نہ OTP شیئر کریں۔",
+  "@dealsSafetyTripSummary": {
+    "placeholders": {
+      "listingTitle": {
+        "type": "String"
+      },
+      "counterpartyName": {
+        "type": "String"
+      },
+      "formattedIst": {
+        "type": "String"
+      },
+      "location": {
+        "type": "String"
+      },
+      "spotTag": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsTimelineInquiry": "معلومات",
+  "dealsTimelineNegotiating": "بات چیت",
+  "dealsTimelineVisitScheduled": "ملاقات طے",
+  "dealsTimelineAgreed": "طے شدہ",
+  "dealsTimelineCompleted": "مکمل",
+  "dealsChatOnly": "صرف چیٹ",
+  "dealsMaskedCall": "محفوظ کال",
+  "dealsCallsDisabledSemantics": "کالز بند ہیں — صرف چیٹ موڈ",
+  "dealsMaskedCallSemantics": "رازداری سے محفوظ کال کریں",
+  "dealsSafetyWarningLabel": "حفاظتی انتباہ",
+  "dealsProgressStageSemantics": "ڈیل کی پیش رفت کا مرحلہ: {stage}",
+  "@dealsProgressStageSemantics": {
+    "placeholders": {
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsTimelineTitle": "ڈیل ٹائم لائن",
+  "dealsCancelled": "منسوخ شدہ",
+  "dealsOfferDraft": "مسودہ پیشکش",
+  "dealsOfferYours": "آپ کی پیشکش",
+  "dealsOfferReceived": "موصول شدہ پیشکش",
+  "dealsOfferSend": "پیشکش بھیجیں",
+  "dealsOfferAccept": "قبول کریں",
+  "dealsOfferCounter": "جوابی پیشکش",
+  "dealsOfferDecline": "مسترد کریں",
+  "dealsOfferWithdraw": "واپس لیں",
+  "dealsVisitConfirmed": "تصدیق شدہ",
+  "dealsVisitNoShow": "حاضر نہیں ہوئے",
+  "dealsVisitCompleted": "مکمل",
+  "dealsVisitRescheduled": "دوبارہ طے شدہ",
+  "dealsVisitProposed": "تجویز کردہ",
+  "dealsPrivacySafeMeetSpot": "منتخب SafeMeetSpot ({spotType})",
+  "@dealsPrivacySafeMeetSpot": {
+    "placeholders": {
+      "spotType": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsPrivacyRevealed": "تصدیق کے بعد مکمل پتہ ظاہر کیا جاتا ہے",
+  "dealsPrivacyHidden": "ملاقات کی تصدیق تک مکمل پتہ چھپا رہتا ہے",
+  "dealsVisitScheduleLabel": "ملاقات کا شیڈول",
+  "dealsVisitScheduledTitle": "طے شدہ ملاقات",
+  "dealsVisitCancelReason": "وجہ: {reason}",
+  "@dealsVisitCancelReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsVisitConfirm": "ملاقات کی تصدیق کریں",
+  "dealsVisitReschedule": "وقت تبدیل کریں",
+  "dealsVisitAddToCalendar": "کیلنڈر میں شامل کریں (.ics)",
+  "dealsVisitShareSafety": "حفاظتی سفر شیئر کریں"
+}

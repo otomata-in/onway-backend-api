@@ -1,0 +1,21 @@
+{
+  "@@locale": "bn",
+  "notifTitle": "বিজ্ঞপ্তি",
+  "notifMarkAllRead": "সব পড়া হয়েছে চিহ্নিত করুন",
+  "notifFilterAll": "সব",
+  "notifFilterUnread": "শুধু অপঠিত",
+  "notifEmptyTitle": "আপনার সব বিজ্ঞপ্তি দেখা হয়ে গেছে!",
+  "notifEmptySubtitle": "সংরক্ষিত অনুসন্ধান, অফার এবং চ্যাটের অ্যালার্ট এখানে দেখা যায়।",
+  "notifLoadError": "বিজ্ঞপ্তি রিফ্রেশ করা যায়নি",
+  "notifMarkAllError": "বিজ্ঞপ্তিগুলো পড়া হয়েছে চিহ্নিত করা যায়নি",
+  "notifRetry": "আবার চেষ্টা করুন",
+  "notifActionOpenChat": "চ্যাট খুলুন",
+  "notifActionViewOffer": "অফার দেখুন",
+  "notifActionViewVisit": "ভিজিট দেখুন",
+  "notifActionReviewAction": "অ্যাকশন পর্যালোচনা করুন",
+  "notifActionViewListing": "লিস্টিং দেখুন",
+  "notifActionViewAlerts": "অ্যালার্ট দেখুন",
+  "notifActionViewReview": "রিভিউ দেখুন",
+  "notifActionSecuritySettings": "নিরাপত্তা সেটিংস",
+  "notifActionViewDetails": "বিস্তারিত দেখুন"
+}

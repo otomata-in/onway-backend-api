@@ -1,0 +1,21 @@
+{
+  "@@locale": "kn",
+  "notifTitle": "ಅಧಿಸೂಚನೆಗಳು",
+  "notifMarkAllRead": "ಎಲ್ಲಾ ಓದಿದಂತೆ ಗುರುತಿಸಿ",
+  "notifFilterAll": "ಎಲ್ಲಾ",
+  "notifFilterUnread": "ಓದದವು ಮಾತ್ರ",
+  "notifEmptyTitle": "ನೀವು ಎಲ್ಲಾ ಅಧಿಸೂಚನೆಗಳನ್ನು ನೋಡಿದ್ದೀರಿ!",
+  "notifEmptySubtitle": "ಉಳಿಸಿದ ಹುಡುಕಾಟಗಳು, ಆಫರ್‌ಗಳು ಮತ್ತು ಚಾಟ್‌ಗಳ ಎಚ್ಚರಿಕೆಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.",
+  "notifLoadError": "ಅಧಿಸೂಚನೆಗಳನ್ನು ನವೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ",
+  "notifMarkAllError": "ಅಧಿಸೂಚನೆಗಳನ್ನು ಓದಿದಂತೆ ಗುರುತಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ",
+  "notifRetry": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+  "notifActionOpenChat": "ಚಾಟ್ ತೆರೆಯಿರಿ",
+  "notifActionViewOffer": "ಆಫರ್ ನೋಡಿ",
+  "notifActionViewVisit": "ಭೇಟಿ ನೋಡಿ",
+  "notifActionReviewAction": "ಕ್ರಿಯೆ ಪರಿಶೀಲಿಸಿ",
+  "notifActionViewListing": "ಜಾಹೀರಾತು ನೋಡಿ",
+  "notifActionViewAlerts": "ಎಚ್ಚರಿಕೆಗಳನ್ನು ನೋಡಿ",
+  "notifActionViewReview": "ವಿಮರ್ಶೆ ನೋಡಿ",
+  "notifActionSecuritySettings": "ಭದ್ರತಾ ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
+  "notifActionViewDetails": "ವಿವರಗಳನ್ನು ನೋಡಿ"
+}

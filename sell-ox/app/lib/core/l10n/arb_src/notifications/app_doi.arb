@@ -1,0 +1,21 @@
+{
+  "@@locale": "doi",
+  "notifTitle": "सूचनां",
+  "notifMarkAllRead": "सारे पढ़े करो",
+  "notifFilterAll": "सब्भ",
+  "notifFilterUnread": "सिर्फ अनपढ़े",
+  "notifEmptyTitle": "सब्भ अपडेट पढ़े जा चुके न!",
+  "notifEmptySubtitle": "सेव कीती खोजां, ऑफरां ते चैट दे अलर्ट इत्थै दिखदे न।",
+  "notifLoadError": "सूचनां ताज़ा नेईं होई सकियां",
+  "notifMarkAllError": "सूचनां पर पढ़े दा निशान नेईं लग्गी सकेआ",
+  "notifRetry": "दोबारा कोशश करो",
+  "notifActionOpenChat": "चैट खोलो",
+  "notifActionViewOffer": "ऑफर दिक्खो",
+  "notifActionViewVisit": "मुलाकात दिक्खो",
+  "notifActionReviewAction": "कार्रवाई दिक्खो",
+  "notifActionViewListing": "लिस्टिंग दिक्खो",
+  "notifActionViewAlerts": "अलर्ट दिक्खो",
+  "notifActionViewReview": "रिव्यू दिक्खो",
+  "notifActionSecuritySettings": "सुरक्षा सैटिंगां",
+  "notifActionViewDetails": "वेरवा दिक्खो"
+}

@@ -1,0 +1,21 @@
+{
+  "@@locale": "ne",
+  "notifTitle": "सूचनाहरू",
+  "notifMarkAllRead": "सबै पढेको मान्नुहोस्",
+  "notifFilterAll": "सबै",
+  "notifFilterUnread": "नपढेका मात्र",
+  "notifEmptyTitle": "तपाईंले सबै सूचना हेरिसक्नुभयो!",
+  "notifEmptySubtitle": "सुरक्षित खोज, अफर र च्याटका अलर्टहरू यहाँ देखिनेछन्।",
+  "notifLoadError": "सूचनाहरू रिफ्रेस गर्न सकिएन",
+  "notifMarkAllError": "सूचनाहरू पढेको भनी चिन्ह लगाउन सकिएन",
+  "notifRetry": "पुनः प्रयास गर्नुहोस्",
+  "notifActionOpenChat": "च्याट खोल्नुहोस्",
+  "notifActionViewOffer": "अफर हेर्नुहोस्",
+  "notifActionViewVisit": "भेट हेर्नुहोस्",
+  "notifActionReviewAction": "कार्य समीक्षा गर्नुहोस्",
+  "notifActionViewListing": "लिस्टिङ हेर्नुहोस्",
+  "notifActionViewAlerts": "अलर्टहरू हेर्नुहोस्",
+  "notifActionViewReview": "समीक्षा हेर्नुहोस्",
+  "notifActionSecuritySettings": "सुरक्षा सेटिङहरू",
+  "notifActionViewDetails": "विवरण हेर्नुहोस्"
+}

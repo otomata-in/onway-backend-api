@@ -1,0 +1,79 @@
+{
+  "@@locale": "sat",
+  "savedTitle": "ᱥᱟᱧᱪᱟᱣ ᱟᱠᱟᱱ ({count})",
+  "@savedTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "savedCompareToggle": "ᱛᱩᱞᱟᱹᱡᱚᱠᱷᱟ",
+  "savedAlertsTooltip": "ᱮᱞᱚᱨᱴ",
+  "savedToggleLayoutTooltip": "ᱞᱮᱟᱣᱩᱴ ᱵᱚᱫᱚᱞ",
+  "savedCompareBanner": "ᱥᱟᱢᱱᱟ-ᱥᱟᱢᱱᱤ ᱛᱩᱞᱟᱹᱡᱚᱠᱷᱟ ᱞᱟᱹᱜᱤᱫ 2–4 ᱞᱤᱥᱴᱤᱝ ᱵᱟᱪᱷᱟᱣ ᱢᱮ",
+  "savedCompareCta": "ᱛᱩᱞᱟᱹ ({count})",
+  "@savedCompareCta": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "savedCompareMaxToast": "ᱡᱟᱹᱥᱛᱤ 4 ᱞᱤᱥᱴᱤᱝ ᱛᱩᱞᱟᱹᱡᱚᱠᱷᱟ ᱜᱟᱱᱚᱜ-ᱟ",
+  "savedPriceDropSinceSaved": "ᱥᱟᱧᱪᱟᱣ ᱛᱟᱭᱚᱢ -{formattedDrop} (-{pct}%)",
+  "@savedPriceDropSinceSaved": {
+    "placeholders": {
+      "formattedDrop": {
+        "type": "String"
+      },
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
+  "savedWasPrice": "ᱞᱟᱦᱟᱨᱮ {formatted}",
+  "@savedWasPrice": {
+    "placeholders": {
+      "formatted": {
+        "type": "String"
+      }
+    }
+  },
+  "savedStatusSold": "ᱟᱹᱠᱷᱨᱤᱧ ᱮᱱᱟ",
+  "savedStatusExpired": "ᱚᱠᱛᱚ ᱪᱟᱵᱟ",
+  "savedStatusRemoved": "ᱚᱪᱚᱜ ᱮᱱᱟ",
+  "savedFindSimilar": "ᱚᱱᱠᱟᱱ ᱥᱮᱸᱫᱽᱨᱟ",
+  "savedRemove": "ᱚᱪᱚᱜ ᱢᱮ",
+  "savedRemovedToast": "ᱥᱟᱧᱪᱟᱣ ᱠᱷᱚᱱ ᱚᱪᱚᱜ ᱮᱱᱟ",
+  "savedUndo": "ᱨᱩᱣᱟᱹᱲ ᱢᱮ",
+  "savedUnwatchError": "ᱥᱟᱧᱪᱟᱣ ᱡᱤᱱᱤᱥ ᱟᱯᱰᱮᱴ ᱵᱟᱝ ᱦᱩᱭ ᱫᱟᱲᱮᱭᱟᱫᱟ",
+  "savedEmptyTitle": "ᱱᱤᱛᱚᱜ ᱚᱠᱟ ᱥᱟᱧᱪᱟᱣ ᱡᱤᱱᱤᱥ ᱵᱟᱹᱱᱩᱜ-ᱟ",
+  "savedEmptySubtitle": "ᱫᱟᱢ ᱠᱚᱢᱚᱜ ᱧᱮᱞ ᱞᱟᱹᱜᱤᱫ ᱡᱟᱦᱟᱸᱱ ᱞᱤᱥᱴᱤᱝ ᱨᱮ ᱢᱚᱱ ᱪᱤᱱᱦᱟᱹ ᱚᱛᱟᱭ ᱢᱮ᱾",
+  "savedExploreNearby": "ᱥᱩᱨ ᱨᱮ ᱧᱮᱞ ᱢᱮ",
+  "savedLoadError": "ᱥᱟᱧᱪᱟᱣ ᱡᱤᱱᱤᱥ ᱞᱚᱰ ᱵᱟᱝ ᱦᱩᱭ ᱫᱟᱲᱮᱭᱟᱫᱟ",
+  "savedRetry": "ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ ᱢᱮ",
+  "savedPriceDropSemantic": "ᱫᱟᱢ {amount} ({pct}%) ᱠᱚᱢ ᱮᱱᱟ, {original} ᱠᱷᱚᱱ ᱠᱚᱢ",
+  "@savedPriceDropSemantic": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "pct": {
+        "type": "int"
+      },
+      "original": {
+        "type": "String"
+      }
+    }
+  },
+  "savedCustomAreaWithCount": "ᱱᱤᱡᱮᱨᱟᱜ ᱴᱚᱴᱷᱟ ({count} ᱴᱩᱰᱟᱹᱜ)",
+  "@savedCustomAreaWithCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "savedCustomArea": "ᱱᱤᱡᱮᱨᱟᱜ ᱴᱚᱴᱷᱟ"
+}

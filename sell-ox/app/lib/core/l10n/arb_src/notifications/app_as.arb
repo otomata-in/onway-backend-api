@@ -1,0 +1,21 @@
+{
+  "@@locale": "as",
+  "notifTitle": "জাননীসমূহ",
+  "notifMarkAllRead": "সকলো পঢ়া বুলি চিহ্নিত কৰক",
+  "notifFilterAll": "সকলো",
+  "notifFilterUnread": "কেৱল নপঢ়া",
+  "notifEmptyTitle": "সকলো চাই শেষ হ'ল!",
+  "notifEmptySubtitle": "সংৰক্ষিত সন্ধান, অফাৰ আৰু চেটৰ সতৰ্কবাৰ্তাসমূহ ইয়াত দেখা যাব।",
+  "notifLoadError": "জাননীসমূহ সতেজ কৰিব পৰা নগ'ল",
+  "notifMarkAllError": "জাননীসমূহ পঢ়া বুলি চিহ্নিত কৰিব পৰা নগ'ল",
+  "notifRetry": "পুনৰ চেষ্টা কৰক",
+  "notifActionOpenChat": "চেট খোলক",
+  "notifActionViewOffer": "অফাৰ চাওক",
+  "notifActionViewVisit": "ভিজিট চাওক",
+  "notifActionReviewAction": "কাৰ্য পৰ্যালোচনা কৰক",
+  "notifActionViewListing": "তালিকা চাওক",
+  "notifActionViewAlerts": "সতৰ্কবাৰ্তা চাওক",
+  "notifActionViewReview": "পৰ্যালোচনা চাওক",
+  "notifActionSecuritySettings": "সুৰক্ষা ছেটিংছ",
+  "notifActionViewDetails": "বিৱৰণ চাওক"
+}

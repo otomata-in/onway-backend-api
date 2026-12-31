@@ -1,0 +1,75 @@
+{
+  "@@locale": "te",
+  "shellExitDialogTitle": "Sell-Ox నుండి నిష్క్రమించాలా?",
+  "shellExitDialogBody": "మీరు యాప్ నుండి నిష్క్రమించాలనుకుంటున్నారా?",
+  "shellExitDialogDontAsk": "మళ్లీ అడగవద్దు",
+  "shellExitDialogCancel": "రద్దు",
+  "shellExitDialogConfirm": "నిష్క్రమించు",
+  "shellExitBackAgainHint": "నిష్క్రమించడానికి మళ్లీ వెనుకకు నొక్కండి",
+
+  "shellModePickerTitle": "మార్కెట్‌ప్లేస్ మోడ్ ఎంచుకోండి",
+  "shellComingSoon": "త్వరలో వస్తోంది",
+  "shellComingSoonTag": "త్వరలో వస్తోంది",
+  "shellRadiusKmShort": "{km} KM",
+  "shellModeTileSemantics": "{title}, {description}, డిఫాల్ట్ పరిధి {km} KM",
+  "shellModeTileComingSoonSemantics": "{title}, త్వరలో వస్తోంది",
+
+  "shellCurrentModeSemantics": "ప్రస్తుత మోడ్: {modeLabel}. వర్గ మోడ్ మార్చడానికి నొక్కండి",
+  "shellAiAssistantLabel": "Sell-Ox AI అసిస్టెంట్",
+  "shellNotificationsLabel": "నోటిఫికేషన్‌లు",
+  "shellNotificationsUnreadSemantics": "నోటిఫికేషన్‌లు, {count} చదవనివి",
+
+  "shellNavTabSemantics": "{label} ట్యాబ్",
+  "shellNavDealsUnreadSemantics": "{label} ట్యాబ్, {count} చదవని సందేశాలు",
+  "shellNavMePendingSemantics": "{label} ట్యాబ్, పెండింగ్ ధృవీకరణ లేదా చర్య",
+  "shellNavSellSemantics": "లిస్టింగ్ సృష్టించండి ({label})",
+
+  "shellFiltersTitle": "ఫిల్టర్లు",
+  "shellFiltersReset": "రీసెట్",
+  "shellFiltersShowCount": "{count} లిస్టింగ్‌లను చూపించు",
+  "shellFiltersApply": "ఫిల్టర్లను వర్తింపజేయండి",
+  "shellFiltersEmpty": "ఈ వర్గానికి అదనపు ఫిల్టర్లు లేవు.",
+  "shellPlotAreaLabel": "ప్లాట్ వైశాల్యం",
+  "shellUnitCentsSuffix": " (centలు)",
+  "shellFilterYesPrefix": "అవును · {label}",
+
+  "shellFairPriceGreatCompact": "అద్భుతం",
+  "shellFairPriceGreat": "అద్భుతమైన డీల్",
+  "shellFairPriceFairCompact": "సరైనది",
+  "shellFairPriceFair": "సరైన ధర",
+  "shellFairPriceHighCompact": "ఎక్కువ",
+  "shellFairPriceHigh": "కొంచెం ఎక్కువ",
+  "shellFairPriceOverpriced": "చాలా ఎక్కువ ధర",
+  "shellFairPriceUnknownCompact": "అంచనా లేదు",
+  "shellFairPriceUnknown": "అంచనా లేదు",
+  "shellFairPriceSemantic": "సరైన ధర అంచనా: {verdict}",
+
+  "shellForceUpdateTitle": "అప్‌డేట్ అవసరం",
+  "shellForceUpdateBody": "యాప్‌ను ఉపయోగించడం కొనసాగించడానికి దయచేసి Google Play లో Sell-Ox ను తాజా వెర్షన్‌కు అప్‌డేట్ చేయండి.",
+  "shellForceUpdateButton": "Google Play లో అప్‌డేట్",
+  "shellForceUpdateLatestVersion": "తాజా వెర్షన్: {version}",
+
+  "shellListingTotalPrice": "మొత్తం {price}",
+  "shellWatchlistRemove": "వాచ్‌లిస్ట్ నుండి తీసివేయండి",
+  "shellWatchlistAdd": "వాచ్‌లిస్ట్‌లో సేవ్ చేయండి",
+  "shellListingReserved": "రిజర్వ్ చేయబడింది",
+
+  "shellOfflineUpdatedAge": "{age} క్రితం అప్‌డేట్",
+
+  "shellPricePinWithBoundary": "ప్లాట్ సరిహద్దుతో",
+  "shellPricePinPromoted": "ప్రమోటెడ్",
+
+  "shellSafetyReport": "రిపోర్ట్",
+  "shellSafetyDismissTooltip": "హెచ్చరికను తీసివేయండి",
+  "shellSafetyPrefixInfo": "భద్రతా చిట్కా",
+  "shellSafetyPrefixWarning": "భద్రతా జాగ్రత్త",
+  "shellSafetyPrefixDanger": "భద్రతా హెచ్చరిక",
+
+  "shellSelectOptionPlaceholder": "ఎంపికను ఎంచుకోండి",
+  "shellSelectDatePlaceholder": "తేదీని ఎంచుకోండి",
+  "shellAiSuggestedBadge": "AI సూచించింది",
+  "shellSearchEllipsisHint": "వెతకండి...",
+
+  "shellReferralPrompt": "రెఫరల్ కోడ్ ఉందా?",
+  "shellReferralCodeLabel": "రెఫరల్ కోడ్"
+}

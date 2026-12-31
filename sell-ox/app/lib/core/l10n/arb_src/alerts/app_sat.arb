@@ -1,0 +1,69 @@
+{
+  "@@locale": "sat",
+  "alertsTitle": "ᱥᱟᱧᱪᱟᱣ ᱥᱮᱸᱫᱽᱨᱟ ᱟᱨ ᱮᱞᱚᱨᱴ",
+  "alertsSettingsTooltip": "ᱮᱞᱚᱨᱴ ᱥᱮᱴᱤᱝᱥ",
+  "alertsQuotaLabel": "{limit} ᱠᱷᱚᱱ {used} ᱮᱞᱚᱨᱴ ᱵᱮᱵᱷᱟᱨ ᱟᱠᱟᱱᱟ",
+  "@alertsQuotaLabel": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "alertsQuotaReached": "ᱮᱞᱚᱨᱴ ᱥᱤᱢᱟᱹ ᱯᱩᱨᱟᱹᱣ ᱮᱱᱟ — ᱵᱟᱝ ᱵᱮᱵᱷᱟᱨ ᱥᱮᱸᱫᱽᱨᱟ ᱜᱤᱰᱤ ᱢᱮ ᱥᱮ ᱟᱯᱜᱽᱨᱮᱰ ᱢᱮ",
+  "alertsRadiusBadge": "{radius} KM ᱥᱟᱺᱜᱤᱧ",
+  "@alertsRadiusBadge": {
+    "placeholders": {
+      "radius": {
+        "type": "String"
+      }
+    }
+  },
+  "alertsPolygonBadge": "ᱟᱸᱠᱟᱣ ᱴᱚᱴᱷᱟ",
+  "alertsNewMatches": "{count} ᱱᱟᱣᱟ",
+  "@alertsNewMatches": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alertsPausedLabel": "ᱛᱷᱟᱢ ᱟᱠᱟᱱᱟ",
+  "alertsFrequencyInstant": "ᱛᱩᱨᱚᱱᱛ",
+  "alertsFrequencyDaily": "ᱫᱤᱱᱟᱹᱢ",
+  "alertsFrequencyWeekly": "ᱦᱟᱯᱛᱟᱠᱤᱭᱟᱹ",
+  "alertsFrequencyOff": "ᱵᱚᱸᱫᱽ",
+  "alertsFrequencyUnknown": "ᱵᱟᱝ ᱵᱟᱰᱟᱭ",
+  "alertsFrequencyInstantDesc": "ᱢᱮᱪ ᱧᱟᱢ ᱥᱟᱶᱛᱮ ᱤᱛᱞᱟᱹ ᱧᱟᱢ ᱢᱮ᱾",
+  "alertsFrequencyDailyDesc": "ᱫᱤᱱ ᱨᱮ ᱢᱤᱫ ᱥᱟᱨ ᱤᱛᱞᱟᱹ᱾",
+  "alertsFrequencyWeeklyDesc": "ᱦᱟᱯᱛᱟ ᱨᱮ ᱢᱤᱫ ᱥᱟᱨ ᱤᱛᱞᱟᱹ᱾",
+  "alertsFrequencyOffDesc": "ᱛᱷᱟᱢ ᱟᱠᱟᱱᱟ — ᱚᱠᱟ ᱤᱛᱞᱟᱹ ᱵᱟᱝ ᱵᱷᱮᱡᱟᱜ-ᱟ᱾",
+  "alertsViewMatches": "ᱢᱮᱪ ᱧᱮᱞ ᱢᱮ",
+  "alertsShowOnMap": "ᱢᱮᱯ",
+  "alertsRename": "ᱧᱩᱛᱩᱢ ᱵᱚᱫᱚᱞ",
+  "alertsRenameTitle": "ᱮᱞᱚᱨᱴ ᱧᱩᱛᱩᱢ ᱵᱚᱫᱚᱞ",
+  "alertsNameFieldLabel": "ᱮᱞᱚᱨᱴ ᱧᱩᱛᱩᱢ",
+  "alertsDelete": "ᱜᱤᱰᱤ ᱢᱮ",
+  "alertsDeleteTitle": "ᱥᱟᱧᱪᱟᱣ ᱥᱮᱸᱫᱽᱨᱟ ᱜᱤᱰᱤᱭᱟ?",
+  "alertsDeleteMessage": "ᱱᱚᱣᱟ ᱥᱮᱸᱫᱽᱨᱟ ᱞᱟᱹᱜᱤᱫ ᱮᱞᱚᱨᱴ ᱧᱟᱢ ᱵᱚᱸᱫᱽ ᱩᱛᱟᱹᱨᱚᱜ-ᱟ᱾",
+  "alertsSave": "ᱥᱟᱧᱪᱟᱣ",
+  "alertsCancel": "ᱵᱟᱹᱛᱤᱞ",
+  "alertsEmptyTitle": "ᱚᱠᱟ ᱥᱟᱧᱪᱟᱣ ᱥᱮᱸᱫᱽᱨᱟ ᱮᱞᱚᱨᱴ ᱵᱟᱹᱱᱩᱜ-ᱟ",
+  "alertsEmptySubtitle": "ᱛᱩᱨᱚᱱᱛ ᱮᱞᱚᱨᱴ ᱧᱟᱢ ᱞᱟᱹᱜᱤᱫ ᱧᱮᱞ ᱥᱮ ᱵᱽᱨᱟᱣᱩᱡᱽ ᱨᱮ ᱯᱷᱤᱞᱴᱚᱨ ᱠᱟᱛᱮ ᱥᱮᱸᱫᱽᱨᱟ ᱥᱟᱧᱪᱟᱣ ᱚᱛᱟᱭ ᱢᱮ᱾",
+  "alertsExploreMap": "ᱢᱮᱯ ᱧᱮᱞ ᱢᱮ",
+  "alertsLoadError": "ᱥᱟᱧᱪᱟᱣ ᱥᱮᱸᱫᱽᱨᱟ ᱞᱚᱰ ᱵᱟᱝ ᱦᱩᱭ ᱫᱟᱲᱮᱭᱟᱫᱟ",
+  "alertsUpdateError": "ᱮᱞᱚᱨᱴ ᱟᱯᱰᱮᱴ ᱵᱟᱝ ᱦᱩᱭ ᱫᱟᱲᱮᱭᱟᱫᱟ",
+  "alertsRetry": "ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ ᱢᱮ",
+  "alertsPolygonPreviewSemanticWithCount": "ᱴᱚᱴᱷᱟ ᱧᱮᱞ ({count} ᱠᱚᱬ)",
+  "@alertsPolygonPreviewSemanticWithCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alertsPolygonPreviewSemantic": "ᱴᱚᱴᱷᱟ ᱧᱮᱞ"
+}

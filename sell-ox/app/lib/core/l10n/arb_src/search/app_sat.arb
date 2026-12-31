@@ -1,0 +1,89 @@
+{
+  "@@locale": "sat",
+  "searchHint": "ᱪᱮᱥᱴᱟ ᱢᱮ \"ᱵᱮᱸᱜᱟᱞᱩᱨᱩ ᱨᱮ 45k ᱠᱚᱢ iPhone 14\"",
+  "searchRecentSearches": "ᱱᱤᱛ ᱥᱮᱸᱫᱽᱨᱟ",
+  "searchClearAll": "ᱡᱚᱛᱚ ᱥᱟᱯᱷᱟ",
+  "searchNearbyLocalities": "ᱥᱩᱨ ᱴᱚᱴᱷᱟᱠᱚ",
+  "searchTryExamples": "ᱱᱚᱣᱟ ᱪᱮᱥᱴᱟ ᱢᱮ",
+  "searchViewOnMap": "ᱢᱮᱯ ᱨᱮ ᱧᱮᱞ ᱢᱮ",
+  "searchOpenInBrowse": "ᱵᱽᱨᱟᱣᱩᱡᱽ ᱨᱮ ᱡᱷᱤᱡ ᱢᱮ",
+  "searchParsedFiltersLabel": "ᱵᱟᱪᱷᱟᱣ ᱯᱷᱤᱞᱴᱚᱨ",
+  "searchParseFallbackNotice": "ᱥᱢᱟᱨᱴ ᱯᱟᱨᱥ ᱵᱟᱹᱱᱩᱜ-ᱟ — ᱥᱟᱵᱟᱫ ᱢᱮᱪ ᱩᱫᱩᱜ ᱠᱟᱱᱟ",
+  "searchEditPriceTitle": "ᱡᱟᱹᱥᱛᱤ ᱫᱟᱢ ᱵᱚᱫᱚᱞ",
+  "searchApply": "ᱞᱟᱜᱩ ᱢᱮ",
+  "searchRemoveLimit": "ᱥᱤᱢᱟᱹ ᱚᱪᱚᱜ ᱢᱮ",
+  "searchCancel": "ᱵᱟᱹᱛᱤᱞ",
+  "searchNoResultsTitle": "ᱚᱠᱟ ᱢᱮᱪ ᱞᱤᱥᱴᱤᱝ ᱵᱟᱝ ᱧᱟᱢ ᱮᱱᱟ",
+  "searchNoResultsSubtitle": "ᱢᱤᱫ ᱯᱷᱤᱞᱴᱚᱨ ᱪᱤᱯ ᱚᱪᱚᱜ ᱢᱮ ᱥᱮ ᱥᱮᱸᱫᱽᱨᱟ ᱵᱟᱲᱦᱟᱣ ᱢᱮ᱾",
+  "searchErrorLoading": "ᱥᱮᱸᱫᱽᱨᱟ ᱚᱨᱡᱚ ᱞᱚᱰ ᱵᱟᱝ ᱦᱩᱭ ᱫᱟᱲᱮᱭᱟᱫᱟ",
+  "searchRetry": "ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ ᱢᱮ",
+  "searchResultsCount": "{count} ᱚᱨᱡᱚ",
+  "@searchResultsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchAreaSuggestion1": "ᱵᱮᱸᱜᱟᱞᱩᱨᱩ",
+  "searchAreaSuggestion2": "ᱢᱩᱢᱵᱟᱭ",
+  "searchAreaSuggestion3": "ᱫᱤᱞᱞᱤ NCR",
+  "searchAreaSuggestion4": "ᱦᱟᱭᱫᱽᱨᱟᱵᱟᱫ",
+  "searchAreaSuggestion5": "ᱠᱚᱪᱤ",
+  "searchVoiceSearchTitle": "ᱟᱲᱟᱝ ᱥᱮᱸᱫᱽᱨᱟ ({localeTag})",
+  "@searchVoiceSearchTitle": {
+    "placeholders": {
+      "localeTag": {
+        "type": "String"
+      }
+    }
+  },
+  "searchVoiceHint": "ᱠᱤᱵᱚᱨᱰ ᱢᱟᱭᱤᱠ ᱛᱮ ᱨᱚᱲ ᱢᱮ ᱥᱮ ᱞᱚᱜᱚᱱ ᱠᱟᱛᱷᱟ ᱚᱛᱟᱭ ᱢᱮ...",
+  "searchVoiceSample1": "ᱵᱮᱸᱜᱟᱞᱩᱨᱩ ᱨᱮ 60k ᱠᱚᱢ Activa",
+  "searchVoiceSample2": "ᱢᱩᱢᱵᱟᱭ ᱨᱮ 45k ᱠᱚᱢ iPhone 14",
+  "searchVoiceSample3": "ᱠᱚᱪᱤ ᱨᱮ 2 BHK ᱵᱷᱟᱲᱟ",
+  "searchActionLabel": "ᱥᱮᱸᱫᱽᱨᱟ",
+  "searchPhotoSearchChip": "ᱯᱷᱚᱴᱚ ᱥᱮᱸᱫᱽᱨᱟ",
+  "searchVisualAppBarTitle": "ᱯᱷᱚᱴᱚ ᱛᱮ ᱥᱮᱸᱫᱽᱨᱟ",
+  "searchVisualOfflineBanner": "ᱯᱷᱚᱴᱚ ᱥᱮᱸᱫᱽᱨᱟ ᱥᱮᱵᱟ ᱵᱟᱹᱱᱩᱜ-ᱟ — ᱚᱱᱞᱟᱭᱤᱱ ᱦᱩᱭ ᱞᱮᱠᱷᱟᱱ ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ ᱢᱮ᱾",
+  "searchVisualTakePhoto": "ᱯᱷᱚᱴᱚ ᱛᱩᱞᱟᱹᱣ ᱢᱮ",
+  "searchVisualFromGallery": "ᱜᱮᱞᱮᱨᱤ ᱠᱷᱚᱱ",
+  "searchVisualTrySamples": "ᱱᱚᱢᱩᱱᱟ ᱯᱷᱚᱴᱚ ᱥᱮᱸᱫᱽᱨᱟ ᱪᱮᱥᱴᱟ ᱢᱮ",
+  "searchVisualMatchesTitle": "ᱯᱷᱚᱴᱚ ᱢᱮᱪ ({count})",
+  "@searchVisualMatchesTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchVisualSimilarityBadge": "{percent}% ᱢᱮᱪ",
+  "@searchVisualSimilarityBadge": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "searchVisualEmptyTitle": "ᱥᱩᱨ ᱨᱮ ᱚᱠᱟ ᱢᱮᱪ ᱞᱤᱥᱴᱤᱝ ᱵᱟᱝ ᱧᱟᱢ ᱮᱱᱟ",
+  "searchVisualEmptySubtitle": "ᱮᱴᱟᱜ ᱯᱟᱦᱴᱟ ᱠᱷᱚᱱ ᱪᱮᱥᱴᱟ ᱢᱮ ᱥᱮ ᱥᱩᱨ ᱵᱷᱟᱜᱠᱚ ᱧᱮᱞ ᱢᱮ᱾",
+  "searchVisualBrowseNearby": "ᱥᱩᱨ ᱨᱮ ᱧᱮᱞ ᱢᱮ",
+  "searchPhotoCardTitle": "ᱯᱷᱚᱴᱚ ᱛᱮ ᱥᱮᱸᱫᱽᱨᱟ",
+  "searchPhotoIdleSubtitle": "ᱥᱩᱨ ᱨᱮ ᱚᱱᱠᱟᱱ ᱡᱤᱱᱤᱥ ᱧᱟᱢ ᱞᱟᱹᱜᱤᱫ ᱯᱷᱚᱴᱚ ᱵᱟᱪᱷᱟᱣ ᱢᱮ",
+  "searchPhotoPickingSubtitle": "ᱯᱷᱚᱴᱚ ᱵᱟᱪᱷᱟᱣ ᱡᱷᱤᱡᱚᱜ ᱠᱟᱱᱟ...",
+  "searchPhotoAnalyzingSubtitle": "ᱯᱷᱚᱴᱚ ᱡᱟᱸᱪ ᱦᱩᱭᱩᱜ ᱠᱟᱱᱟ...",
+  "searchPhotoMatchedCategory": "ᱢᱮᱪ ᱵᱷᱟᱜ: {category}",
+  "@searchPhotoMatchedCategory": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "searchPhotoReadySubtitle": "ᱢᱮᱪ ᱞᱟᱹᱜᱤᱫ ᱯᱷᱚᱴᱚ ᱛᱮᱭᱟᱨ",
+  "searchPhotoErrorSubtitle": "ᱯᱷᱚᱴᱚ ᱡᱟᱸᱪ ᱵᱟᱝ ᱦᱩᱭ ᱫᱟᱲᱮᱭᱟᱫᱟ᱾ ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ ᱢᱮ᱾",
+  "searchPhotoClearTooltip": "ᱯᱷᱚᱴᱚ ᱥᱟᱯᱷᱟ",
+  "searchPhotoChooseButton": "ᱯᱷᱚᱴᱚ ᱵᱟᱪᱷᱟᱣ",
+  "searchVoiceListening": "ᱟᱸᱡᱚᱢ ᱮᱫᱟ...",
+  "searchVoiceSwitchLanguage": "ᱟᱲᱟᱝ ᱯᱟᱹᱨᱥᱤ ᱵᱚᱫᱚᱞ"
+}

@@ -1,3 +1,531 @@
 {
-  "@@locale": "sat"
+  "@@locale": "sat",
+  "appTitle": "Sell-Ox",
+  "@appTitle": {
+    "description": "Canonical brand display name"
+  },
+  "appTagline": "ᱥᱩᱨ ᱨᱮᱭᱟᱜ ᱢᱮᱯ-ᱯᱷᱚᱨᱥᱴ ᱵᱟᱡᱟᱨ",
+  "@appTagline": {
+    "description": "Short brand tagline"
+  },
+  "languageEnglish": "English",
+  "languageMalayalam": "ᱢᱟᱞᱟᱭᱟᱞᱚᱢ",
+  "navExplore": "ᱧᱮᱞ",
+  "navBrowse": "ᱵᱽᱨᱟᱣᱩᱡᱽ",
+  "navSell": "ᱟᱹᱠᱷᱨᱤᱧ",
+  "navDeals": "ᱰᱤᱞ",
+  "navMe": "ᱤᱧ",
+  "modeAll": "ᱡᱚᱛᱚ ᱡᱤᱱᱤᱥ",
+  "modeRealEstate": "ᱡᱟᱜᱟ-ᱚᱲᱟᱜ",
+  "modeMotors": "ᱢᱚᱴᱚᱨᱥ",
+  "modeGadgets": "ᱢᱚᱵᱟᱭᱤᱞ ᱟᱨ ᱜᱮᱡᱮᱴ",
+  "modeAppliances": "ᱚᱲᱟᱜ ᱥᱟᱢᱟᱱ",
+  "modeFurniture": "ᱯᱷᱚᱨᱱᱤᱪᱚᱨ ᱟᱨ ᱚᱲᱟᱜ",
+  "modeFashion": "ᱯᱷᱮᱥᱚᱱ",
+  "modeHobbies": "ᱥᱚᱠ, ᱯᱚᱛᱚᱵ ᱟᱨ ᱠᱷᱮᱞ",
+  "modePets": "ᱯᱚᱥᱩ ᱟᱨ ᱥᱟᱢᱟᱱ",
+  "modeCommercial": "ᱵᱮᱯᱟᱨ ᱟᱨ ᱤᱱᱰᱚᱥᱴᱨᱤ",
+  "modeFree": "ᱯᱷᱨᱤ ᱟᱨ ᱮᱢ",
+  "actionRetry": "ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ",
+  "actionCancel": "ᱵᱟᱹᱛᱤᱞ",
+  "actionConfirm": "ᱯᱟᱹᱠᱟᱹ",
+  "actionSave": "ᱥᱟᱧᱪᱟᱣ",
+  "actionApply": "ᱞᱟᱜᱩ",
+  "actionReset": "ᱡᱚᱛᱚ ᱨᱤᱥᱮᱴ",
+  "actionClose": "ᱵᱚᱸᱫᱽ",
+  "actionBack": "ᱛᱟᱭᱚᱢ",
+  "actionNext": "ᱞᱟᱦᱟ",
+  "actionContinue": "ᱪᱟᱹᱞᱩ",
+  "actionSearch": "ᱥᱮᱸᱫᱽᱨᱟ",
+  "actionFilter": "ᱯᱷᱤᱞᱴᱚᱨ",
+  "actionSort": "ᱥᱟᱡᱟᱣ",
+  "actionShare": "ᱥᱮᱭᱟᱨ",
+  "actionReport": "ᱨᱤᱯᱚᱨᱴ",
+  "actionApprove": "ᱢᱟᱱᱡᱩᱨ",
+  "actionReject": "ᱨᱚᱫᱽ",
+  "actionListView": "ᱛᱟᱞᱤᱠᱟ ᱧᱮᱞ",
+  "actionMapView": "ᱢᱮᱯ ᱧᱮᱞ",
+  "searchPlaceholder": "ᱥᱮᱸᱫᱽᱨᱟ 'activa kazhakootam'",
+  "searchThisArea": "ᱱᱚᱣᱟ ᱴᱚᱴᱷᱟ ᱥᱮᱸᱫᱽᱨᱟ",
+  "verdictGreatDeal": "ᱥᱚᱨᱮᱥ ᱰᱤᱞ",
+  "verdictFairPrice": "ᱥᱚᱦᱤ ᱫᱟᱢ",
+  "verdictAboveMarket": "ᱵᱟᱡᱟᱨ ᱠᱷᱚᱱ ᱡᱟᱹᱥᱛᱤ",
+  "verdictOverpriced": "ᱟᱹᱰᱤ ᱡᱟᱹᱥᱛᱤ ᱫᱟᱢ",
+  "verdictUnknown": "ᱟᱸᱫᱟᱡᱽ ᱵᱟᱹᱱᱩᱜ",
+  "badgePromoted": "ᱯᱨᱚᱢᱚᱴ",
+  "badgeVerified": "ᱯᱚᱨᱢᱟᱱ",
+  "badgeTakenInApp": "Sell-Ox ᱨᱮ ᱦᱟᱛᱟᱣ ᱯᱷᱚᱴᱚ",
+  "badgeNegotiable": "ᱫᱟᱢ ᱠᱚᱢᱚᱜ",
+  "priceFree": "ᱯᱷᱨᱤ",
+  "pricePerMonthSuffix": "/ᱪᱟᱸᱫᱚ",
+  "pricePerCentSuffix": "/cent",
+  "pricePerSqftSuffix": "/sqft",
+  "pricePerAcreSuffix": "/acre",
+  "distanceMeters": "{meters} m",
+  "@distanceMeters": {
+    "placeholders": {
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
+  "distanceKilometers": "{km} KM",
+  "@distanceKilometers": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "radiusKilometersLabel": "{km} KM ᱥᱟᱺᱜᱤᱧ",
+  "@radiusKilometersLabel": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "approximateAreaHint": "ᱟᱸᱫᱟᱡᱽ ᱴᱚᱴᱷᱟ (~{meters} m)",
+  "@approximateAreaHint": {
+    "placeholders": {
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
+  "listingsInViewCount": "{count, plural, =0{ᱧᱮᱞ ᱨᱮ ᱚᱠᱟ ᱞᱤᱥᱴᱤᱝ ᱵᱟᱹᱱᱩᱜ-ᱟ} =1{ᱧᱮᱞ ᱨᱮ 1 ᱞᱤᱥᱴᱤᱝ} other{ᱧᱮᱞ ᱨᱮ {count} ᱞᱤᱥᱴᱤᱝ}}",
+  "@listingsInViewCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeJustNow": "ᱱᱤᱛ ᱜᱮ",
+  "timeMinutesAgo": "{minutes} ᱴᱤᱯᱤᱡ ᱞᱟᱦᱟ",
+  "@timeMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursAgo": "{hours} ᱴᱟᱲᱟᱝ ᱞᱟᱦᱟ",
+  "@timeHoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "timeDaysAgo": "{days} ᱫᱤᱱ ᱞᱟᱦᱟ",
+  "@timeDaysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "statusOfflineBanner": "ᱟᱢ ᱚᱯᱷᱞᱟᱭᱤᱱ ᱢᱮᱱᱟᱢᱟ᱾ ᱠᱮᱥ ᱞᱤᱥᱴᱤᱝ ᱩᱫᱩᱜ ᱠᱟᱱᱟ᱾",
+  "errorGeneric": "ᱠᱤᱪᱷᱩ ᱵᱷᱩᱞ ᱮᱱᱟ᱾ ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ ᱢᱮ᱾",
+  "errorNetwork": "ᱡᱚᱲᱟᱣ ᱵᱟᱝ ᱦᱩᱭ ᱫᱟᱲᱮᱭᱟᱫᱟ᱾ ᱤᱱᱴᱚᱨᱱᱮᱴ ᱡᱟᱸᱪ ᱢᱮ᱾",
+  "errorUnauthorized": "ᱪᱟᱹᱞᱩ ᱞᱟᱹᱜᱤᱫ ᱥᱟᱭᱤᱱ ᱤᱱ ᱢᱮ᱾",
+  "errorNotFound": "ᱱᱮᱦᱚᱨ ᱡᱤᱱᱤᱥ ᱵᱟᱝ ᱧᱟᱢ ᱮᱱᱟ᱾",
+  "errorRateLimited": "ᱟᱹᱰᱤ ᱵᱟᱹᱲᱛᱤ ᱱᱮᱦᱚᱨ᱾ ᱠᱟᱹᱴᱤᱡ ᱛᱟᱺᱜᱤ ᱢᱮ᱾",
+  "splashContinueOffline": "ᱚᱯᱷᱞᱟᱭᱤᱱ ᱪᱟᱹᱞᱩ",
+  "splashContinueAsGuest": "ᱜᱮᱥᱴ ᱞᱮᱠᱟ ᱪᱟᱹᱞᱩ",
+  "splashTakingLonger": "ᱡᱚᱲᱟᱣ ᱨᱮ ᱚᱠᱛᱚ ᱞᱟᱜᱟᱜ ᱠᱟᱱᱟ",
+  "forceUpdateTitle": "ᱟᱯᱰᱮᱴ ᱞᱟᱹᱠᱛᱤ",
+  "forceUpdateBody": "ᱥᱩᱨᱚᱠᱷᱤᱛ ᱵᱮᱵᱷᱟᱨ ᱞᱟᱹᱜᱤᱫ Sell-Ox ᱨᱮᱭᱟᱜ ᱱᱟᱣᱟ ᱵᱷᱚᱨᱥᱚᱱ ᱞᱟᱹᱠᱛᱤ᱾",
+  "forceUpdateButton": "ᱮᱯ ᱟᱯᱰᱮᱴ",
+  "suspendedTitle": "ᱮᱠᱟᱣᱩᱱᱴ ᱵᱚᱸᱫᱽ ᱮᱱᱟ",
+  "suspendedBody": "ᱟᱢᱟᱜ ᱮᱠᱟᱣᱩᱱᱴ ᱠᱤᱪᱷᱩ ᱚᱠᱛᱚ ᱵᱚᱸᱫᱽ ᱮᱱᱟ᱾ ᱵᱷᱩᱞ ᱢᱚᱱᱮ ᱞᱮᱠᱷᱟᱱ ᱚᱵᱷᱤᱡᱚᱜ ᱚᱯᱷᱤᱥᱚᱨ ᱥᱟᱶ ᱥᱚᱢᱯᱚᱨᱠ ᱢᱮ᱾",
+  "suspendedContactGrievance": "ᱚᱵᱷᱤᱡᱚᱜ ᱚᱯᱷᱤᱥᱚᱨ ᱥᱚᱢᱯᱚᱨᱠ",
+  "suspendedBackToGuest": "ᱜᱮᱥᱴ ᱞᱮᱠᱟ ᱧᱮᱞ",
+  "onboardingSkip": "ᱟᱲᱟᱜ",
+  "onboardingLanguageTitle": "ᱟᱢᱟᱜ ᱯᱟᱹᱨᱥᱤ ᱵᱟᱪᱷᱟᱣ ᱢᱮ",
+  "onboardingLanguageSubtitle": "ᱱᱚᱣᱟ ᱥᱮᱴᱤᱝᱥ ᱨᱮ ᱡᱟᱦᱟᱸ ᱛᱤᱥ ᱵᱚᱫᱚᱞ ᱜᱟᱱᱚᱜ-ᱟ᱾",
+  "onboardingLocationTitle": "ᱥᱩᱨ ᱨᱮ ᱞᱤᱥᱴᱤᱝ ᱧᱟᱢ ᱢᱮ",
+  "onboardingLocationSubtitle": "5–15 KM ᱵᱷᱤᱛᱤᱨ ᱨᱮ ᱞᱤᱥᱴᱤᱝ ᱩᱫᱩᱜᱚᱜ-ᱟ᱾ ᱛᱟᱭᱚᱢ ᱠᱷᱚᱱ ᱴᱨᱮᱠ ᱵᱟᱝ ᱦᱩᱭᱩᱜ-ᱟ᱾",
+  "onboardingAllowLocation": "ᱴᱷᱟᱶ ᱟᱱᱩᱢᱚᱛᱤ",
+  "onboardingUseDefaultArea": "ᱥᱟᱫᱷᱟᱨᱚᱱ ᱥᱚᱦᱚᱨ (ᱵᱮᱸᱜᱟᱞᱩᱨᱩ)",
+  "onboardingLocalitySearchHint": "ᱥᱚᱦᱚᱨ ᱥᱮ ᱴᱚᱴᱷᱟ ᱥᱮᱸᱫᱽᱨᱟ (ᱡᱮᱢᱚᱱ: ᱵᱮᱸᱜᱟᱞᱩᱨᱩ, ᱠᱚᱪᱤ)",
+  "onboardingLocationDenied": "ᱴᱷᱟᱶ ᱟᱱᱩᱢᱚᱛᱤ ᱵᱟᱝ ᱧᱟᱢ ᱮᱱᱟ᱾ ᱞᱟᱛᱟᱨ ᱨᱮ ᱥᱚᱦᱚᱨ ᱵᱟᱪᱷᱟᱣ ᱢᱮ᱾",
+  "onboardingLocationOpenSettings": "ᱮᱯ ᱥᱮᱴᱤᱝᱥ ᱡᱷᱤᱡ",
+  "onboardingLocationOffline": "ᱚᱯᱷᱞᱟᱭᱤᱱ — ᱞᱚᱜᱚᱱ ᱴᱚᱴᱷᱟ ᱩᱫᱩᱜ ᱠᱟᱱᱟ",
+  "onboardingLocationEmpty": "ᱚᱠᱟ ᱢᱮᱪ ᱴᱚᱴᱷᱟ ᱵᱟᱝ ᱧᱟᱢ ᱮᱱᱟ᱾",
+  "onboardingModesTitle": "ᱛᱮᱦᱮᱧ ᱪᱮᱫ ᱮᱢ ᱥᱮᱸᱫᱽᱨᱟᱭᱮᱫᱟ?",
+  "onboardingModesSubtitle": "ᱦᱚᱢ ᱥᱠᱨᱤᱱ ᱥᱟᱡᱟᱣ ᱞᱟᱹᱜᱤᱫ ᱢᱤᱫ ᱥᱮ ᱵᱟᱹᱲᱛᱤ ᱵᱷᱟᱜ ᱵᱟᱪᱷᱟᱣ ᱢᱮ᱾",
+  "onboardingAiTitle": "AI ᱜᱚᱲᱚᱭᱤᱡ ᱡᱚᱲᱟᱣ ᱢᱮ",
+  "onboardingAiSubtitle": "MCP ᱛᱮ Claude, Gemini, ChatGPT, ᱥᱮ Cursor ᱠᱷᱚᱱ ᱞᱤᱥᱴᱤᱝ ᱥᱮᱸᱫᱽᱨᱟ ᱟᱨ ᱫᱟᱢ ᱛᱩᱞᱟᱹᱡᱚᱠᱷᱟ ᱢᱮ᱾",
+  "onboardingSignInConnectAi": "ᱥᱟᱭᱤᱱ ᱤᱱ ᱟᱨ AI ᱡᱚᱲᱟᱣ",
+  "onboardingStartExploring": "ᱧᱮᱞ ᱮᱛᱚᱦᱚᱵ",
+  "authSignInTitle": "Sell-Ox ᱨᱮ ᱥᱟᱭᱤᱱ ᱤᱱ",
+  "authSignInSubtitle": "ᱪᱟᱹᱞᱩ ᱞᱟᱹᱜᱤᱫ ᱯᱷᱚᱱ ᱱᱚᱢᱵᱚᱨ ᱥᱮ Google ᱛᱮ ᱯᱚᱨᱢᱟᱱ ᱢᱮ᱾",
+  "authReasonDeals": "ᱱᱚᱢᱵᱚᱨ ᱵᱟᱝ ᱥᱮᱭᱟᱨ ᱠᱟᱛᱮ ᱥᱩᱨᱚᱠᱷᱤᱛ ᱪᱟᱴ ᱞᱟᱹᱜᱤᱫ ᱥᱟᱭᱤᱱ ᱤᱱ ᱢᱮ᱾",
+  "authReasonSell": "ᱞᱤᱥᱴᱤᱝ ᱯᱚᱥᱴ ᱞᱟᱹᱜᱤᱫ ᱱᱚᱢᱵᱚᱨ ᱯᱚᱨᱢᱟᱱ ᱢᱮ᱾",
+  "authReasonDefault": "ᱥᱟᱧᱪᱟᱣ, ᱪᱟᱴ ᱟᱨ ᱚᱯᱷᱚᱨ ᱞᱟᱹᱜᱤᱫ ᱥᱟᱭᱤᱱ ᱤᱱ ᱢᱮ᱾",
+  "authMobileNumberLabel": "ᱢᱚᱵᱟᱭᱤᱞ ᱱᱚᱢᱵᱚᱨ",
+  "authMobileNumberHint": "10-ᱚᱝᱠ ᱢᱚᱵᱟᱭᱤᱞ ᱱᱚᱢᱵᱚᱨ",
+  "authMobileNumberInvalid": "ᱥᱚᱦᱤ ᱢᱚᱵᱟᱭᱤᱞ ᱱᱚᱢᱵᱚᱨ ᱚᱞ ᱢᱮ᱾",
+  "authSendOtp": "6-ᱚᱝᱠ OTP ᱵᱷᱮᱡᱟ",
+  "authSendingOtp": "ᱠᱚᱰ ᱵᱷᱮᱡᱟᱜ ᱠᱟᱱᱟ...",
+  "authOr": "ᱥᱮ",
+  "authContinueWithGoogle": "Google ᱛᱮ ᱪᱟᱹᱞᱩ",
+  "authGoogleUnavailable": "ᱱᱚᱣᱟ ᱵᱤᱞᱰ ᱨᱮ Google Sign-In ᱵᱟᱹᱱᱩᱜ-ᱟ᱾",
+  "authDpdpNotice": "ᱪᱟᱹᱞᱩ ᱞᱮᱠᱷᱟᱱ ᱟᱢ Sell-Ox ᱥᱚᱨᱛ ᱟᱨ ᱜᱚᱯᱱᱤᱭᱚᱛᱟ ᱱᱤᱛᱤ (DPDP Act) ᱮᱢ ᱢᱟᱱᱟᱣᱟ᱾",
+  "authOtpTitle": "ᱱᱚᱢᱵᱚᱨ ᱯᱚᱨᱢᱟᱱ ᱢᱮ",
+  "authOtpSentTo": "{phone} ᱨᱮ ᱵᱷᱮᱡᱟ 6-ᱚᱝᱠ ᱠᱚᱰ ᱚᱞ ᱢᱮ",
+  "@authOtpSentTo": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "authOtpVerifyButton": "ᱯᱚᱨᱢᱟᱱ ᱟᱨ ᱪᱟᱹᱞᱩ",
+  "authOtpVerifying": "ᱯᱚᱨᱢᱟᱱ ᱦᱩᱭᱩᱜ ᱠᱟᱱᱟ...",
+  "authOtpResendIn": "{seconds}s ᱨᱮ OTP ᱟᱨᱦᱚᱸ ᱵᱷᱮᱡᱟ",
+  "@authOtpResendIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "authOtpResendButton": "OTP ᱟᱨᱦᱚᱸ ᱵᱷᱮᱡᱟ",
+  "authOtpExpiresIn": "{time} ᱨᱮ ᱠᱚᱰ ᱪᱟᱵᱟᱜ-ᱟ",
+  "@authOtpExpiresIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "authOtpExpired": "OTP ᱚᱠᱛᱚ ᱪᱟᱵᱟ ᱮᱱᱟ᱾ ᱱᱟᱣᱟ ᱠᱚᱰ ᱱᱮᱦᱚᱨ ᱢᱮ᱾",
+  "authOtpInvalid": "ᱵᱷᱩᱞ ᱠᱚᱰ᱾ ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ ᱢᱮ᱾",
+  "authOtpInvalidAttempts": "ᱵᱷᱩᱞ ᱠᱚᱰ᱾ {remaining} ᱪᱮᱥᱴᱟ ᱥᱟᱨᱮᱡ᱾",
+  "@authOtpInvalidAttempts": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      }
+    }
+  },
+  "authOtpTooManyAttempts": "ᱟᱹᱰᱤ ᱵᱟᱹᱲᱛᱤ OTP ᱪᱮᱥᱴᱟ᱾ {seconds}s ᱛᱟᱭᱚᱢ ᱪᱮᱥᱴᱟ ᱢᱮ ᱥᱮ Google ᱵᱮᱵᱷᱟᱨ ᱢᱮ᱾",
+  "@authOtpTooManyAttempts": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "authUseGoogleInstead": "Google Sign-In ᱵᱮᱵᱷᱟᱨ ᱢᱮ",
+  "authNoInternet": "ᱤᱱᱴᱚᱨᱱᱮᱴ ᱵᱟᱹᱱᱩᱜ-ᱟ᱾ ᱥᱟᱭᱤᱱ ᱤᱱ ᱞᱟᱹᱜᱤᱫ ᱡᱚᱲᱟᱣ ᱢᱮ᱾",
+  "placeholderComingSoon": "ᱱᱚᱣᱟ ᱯᱷᱮᱡᱽ ᱨᱮ ᱞᱚᱜᱚᱱ ᱦᱤᱡᱩᱜ ᱠᱟᱱᱟ᱾",
+  "navExploreSemantic": "ᱧᱮᱞ ᱢᱮᱯ ᱴᱮᱵᱽ",
+  "navBrowseSemantic": "ᱵᱽᱨᱟᱣᱩᱡᱽ ᱛᱟᱞᱤᱠᱟ ᱴᱮᱵᱽ",
+  "navSellSemantic": "ᱞᱤᱥᱴᱤᱝ ᱛᱮᱭᱟᱨ (ᱟᱹᱠᱷᱨᱤᱧ)",
+  "navDealsSemantic": "ᱰᱤᱞ ᱴᱮᱵᱽ",
+  "navMeSemantic": "ᱤᱧ ᱯᱨᱚᱯᱷᱟᱭᱤᱞ ᱴᱮᱵᱽ",
+  "actionEdit": "ᱵᱚᱫᱚᱞ",
+  "actionDelete": "ᱜᱤᱰᱤ",
+  "actionViewAll": "ᱡᱚᱛᱚ ᱧᱮᱞ",
+  "actionChat": "ᱪᱟᱴ",
+  "actionMakeOffer": "ᱚᱯᱷᱚᱨ ᱵᱷᱮᱡᱟ",
+  "actionClear": "ᱥᱟᱯᱷᱟ",
+  "actionDone": "ᱦᱩᱭ ᱮᱱᱟ",
+  "actionCopy": "ᱠᱚᱯᱤ",
+  "actionCopied": "ᱠᱚᱯᱤ ᱮᱱᱟ",
+  "actionSignIn": "ᱥᱟᱭᱤᱱ ᱤᱱ",
+  "actionSignOut": "ᱥᱟᱭᱤᱱ ᱟᱣᱩᱴ",
+  "statusLoading": "ᱞᱚᱰ ᱦᱩᱭᱩᱜ ᱠᱟᱱᱟ...",
+  "statusEmpty": "ᱱᱤᱛᱚᱜ ᱩᱫᱩᱜ ᱞᱟᱹᱜᱤᱫ ᱪᱮᱫ ᱦᱚᱸ ᱵᱟᱹᱱᱩᱜ-ᱟ",
+  "statusOfflineShort": "ᱚᱯᱷᱞᱟᱭᱤᱱ",
+  "statusDraft": "ᱰᱨᱟᱯᱷᱴ",
+  "statusSold": "ᱟᱹᱠᱷᱨᱤᱧ ᱮᱱᱟ",
+  "statusReserved": "ᱨᱤᱡᱚᱨᱵᱷ",
+  "statusExpired": "ᱚᱠᱛᱚ ᱪᱟᱵᱟ",
+  "dealsUnreadCount": "{count, plural, =0{ᱚᱠᱟ ᱵᱟᱝ ᱯᱟᱲᱦᱟᱣ ᱠᱷᱚᱵᱚᱨ ᱵᱟᱹᱱᱩᱜ-ᱟ} =1{1 ᱵᱟᱝ ᱯᱟᱲᱦᱟᱣ ᱠᱷᱚᱵᱚᱨ} other{{count} ᱵᱟᱝ ᱯᱟᱲᱦᱟᱣ ᱠᱷᱚᱵᱚᱨ}}",
+  "@dealsUnreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pendingActionsCount": "{count, plural, =0{ᱚᱠᱟ ᱛᱟᱺᱜᱤ ᱢᱟᱱᱡᱩᱨ ᱵᱟᱹᱱᱩᱜ-ᱟ} =1{1 ᱛᱟᱺᱜᱤ ᱢᱟᱱᱡᱩᱨ} other{{count} ᱛᱟᱺᱜᱤ ᱢᱟᱱᱡᱩᱨ}}",
+  "@pendingActionsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "photosCount": "{count, plural, =0{ᱚᱠᱟ ᱯᱷᱚᱴᱚ ᱵᱟᱹᱱᱩᱜ-ᱟ} =1{1 ᱯᱷᱚᱴᱚ} other{{count} ᱯᱷᱚᱴᱚ}}",
+  "@photosCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agentActionsTitle": "AI ᱠᱟᱹᱢᱤ ᱢᱟᱱᱡᱩᱨ",
+  "agentActionsSubtitle": "ᱡᱚᱲᱟᱣ AI ᱜᱚᱲᱚᱭᱤᱡ ᱱᱮᱦᱚᱨ ᱟᱠᱟᱫ ᱠᱟᱹᱢᱤ ᱧᱮᱞ ᱟᱨ ᱢᱟᱱᱡᱩᱨ ᱢᱮ᱾",
+  "assistantTitle": "Sell-Ox ᱜᱚᱲᱚᱭᱤᱡ",
+  "assistantSubtitle": "ᱞᱤᱥᱴᱤᱝ ᱥᱮᱸᱫᱽᱨᱟ, ᱫᱟᱢ ᱛᱩᱞᱟᱹᱡᱚᱠᱷᱟ ᱥᱮ ᱮᱞᱚᱨᱴ ᱞᱟᱹᱜᱤᱫ ᱠᱩᱞᱤᱭ ᱢᱮ᱾",
+  "searchImageTitle": "ᱯᱷᱚᱴᱚ ᱥᱮᱸᱫᱽᱨᱟ",
+  "searchImageSubtitle": "ᱥᱩᱨ ᱨᱮ ᱚᱱᱠᱟᱱ ᱞᱤᱥᱴᱤᱝ ᱧᱟᱢ ᱞᱟᱹᱜᱤᱫ ᱯᱷᱚᱴᱚ ᱵᱟᱪᱷᱟᱣ ᱢᱮ᱾",
+  "sellVerifyPhonePrompt": "ᱞᱤᱥᱴᱤᱝ ᱯᱚᱥᱴ ᱞᱟᱦᱟᱨᱮ ᱯᱷᱚᱱ ᱱᱚᱢᱵᱚᱨ ᱯᱚᱨᱢᱟᱱ ᱢᱮ᱾",
+  "offerTitle": "ᱚᱯᱷᱚᱨ",
+  "offerSendTitle": "ᱚᱯᱷᱚᱨ ᱵᱷᱮᱡᱟ",
+  "offerCounterTitle": "ᱯᱟᱞᱴᱟ ᱚᱯᱷᱚᱨ",
+  "offerAmountLabel": "ᱚᱯᱷᱚᱨ ᱴᱟᱠᱟ (₹)",
+  "offerAmountHint": "ᱟᱢᱟᱜ ᱚᱯᱷᱚᱨ ᱫᱟᱢ ᱚᱞ ᱢᱮ",
+  "offerAmountInvalid": "ᱥᱚᱦᱤ ᱚᱯᱷᱚᱨ ᱴᱟᱠᱟ ᱚᱞ ᱢᱮ᱾",
+  "offerMessageHint": "ᱟᱹᱠᱷᱨᱤᱧᱤᱡ ᱞᱟᱹᱜᱤᱫ ᱱᱚᱴ (ᱵᱟᱪᱷᱟᱣ)",
+  "offerSubmitButton": "ᱚᱯᱷᱚᱨ ᱵᱷᱮᱡᱟ",
+  "offerCounterButton": "ᱯᱟᱞᱴᱟ",
+  "offerAcceptButton": "ᱚᱯᱷᱚᱨ ᱢᱟᱱᱡᱩᱨ",
+  "offerRejectButton": "ᱚᱯᱷᱚᱨ ᱨᱚᱫᱽ",
+  "offerWithdrawButton": "ᱚᱯᱷᱚᱨ ᱨᱩᱣᱟᱹᱲ",
+  "offerStatusPending": "ᱛᱟᱺᱜᱤ ᱨᱮ",
+  "offerStatusAccepted": "ᱢᱟᱱᱡᱩᱨ",
+  "offerStatusRejected": "ᱨᱚᱫᱽ",
+  "offerStatusCountered": "ᱯᱟᱞᱴᱟ",
+  "offerStatusWithdrawn": "ᱨᱩᱣᱟᱹᱲ",
+  "offerStatusExpired": "ᱚᱠᱛᱚ ᱪᱟᱵᱟ",
+  "offerExpiresIn": "{time} ᱨᱮ ᱚᱯᱷᱚᱨ ᱪᱟᱵᱟᱜ-ᱟ",
+  "@offerExpiresIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "offerSentConfirmation": "ᱟᱹᱠᱷᱨᱤᱧᱤᱡ ᱴᱷᱮᱱ ᱚᱯᱷᱚᱨ ᱵᱷᱮᱡᱟ ᱮᱱᱟ᱾",
+  "offerAcceptedConfirmation": "ᱚᱯᱷᱚᱨ ᱢᱟᱱᱡᱩᱨ ᱮᱱᱟ᱾ ᱪᱟᱴ ᱨᱮ ᱥᱩᱨᱚᱠᱷᱤᱛ ᱯᱤᱠᱟᱯ ᱴᱷᱟᱹᱣᱠᱟᱹ ᱢᱮ᱾",
+  "offerEmptyState": "ᱱᱤᱛᱚᱜ ᱚᱠᱟ ᱚᱯᱷᱚᱨ ᱵᱟᱹᱱᱩᱜ-ᱟ᱾",
+  "fairPriceTitle": "ᱥᱚᱦᱤ ᱫᱟᱢ ᱟᱸᱫᱟᱡᱽ",
+  "fairPriceRangeLabel": "ᱥᱟᱫᱷᱟᱨᱚᱱ ᱥᱤᱢᱟᱹ: {low} – {high}",
+  "@fairPriceRangeLabel": {
+    "placeholders": {
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "fairPriceMedianLabel": "ᱵᱟᱡᱟᱨ ᱢᱟᱫᱷᱭᱚᱢ: {median}",
+  "@fairPriceMedianLabel": {
+    "placeholders": {
+      "median": {
+        "type": "String"
+      }
+    }
+  },
+  "fairPriceIqrLabel": "IQR (P25–P75): {p25} – {p75}",
+  "@fairPriceIqrLabel": {
+    "placeholders": {
+      "p25": {
+        "type": "String"
+      },
+      "p75": {
+        "type": "String"
+      }
+    }
+  },
+  "fairPriceComparableCount": "{count, plural, =0{ᱚᱠᱟ ᱛᱩᱞᱟᱹ ᱞᱤᱥᱴᱤᱝ ᱵᱟᱹᱱᱩᱜ-ᱟ} =1{1 ᱛᱩᱞᱟᱹ ᱞᱤᱥᱴᱤᱝ ᱞᱮᱠᱟᱛᱮ} other{{count} ᱛᱩᱞᱟᱹ ᱞᱤᱥᱴᱤᱝ ᱞᱮᱠᱟᱛᱮ}}",
+  "@fairPriceComparableCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fairPriceInsufficientData": "ᱵᱷᱚᱨᱥᱟ ᱟᱸᱫᱟᱡᱽ ᱞᱟᱹᱜᱤᱫ ᱥᱩᱨ ᱨᱮ ᱯᱩᱨᱟᱹ ᱰᱮᱴᱟ ᱵᱟᱹᱱᱩᱜ-ᱟ᱾",
+  "fairPriceDisclaimer": "ᱟᱸᱫᱟᱡᱽ ᱥᱩᱨ ᱨᱮᱭᱟᱜ ᱚᱱᱠᱟᱱ ᱞᱤᱥᱴᱤᱝ ᱞᱮᱠᱟᱛᱮ ᱠᱟᱱᱟ ᱟᱨ ᱦᱟᱞᱚᱛ ᱞᱮᱠᱟᱛᱮ ᱵᱷᱮᱜᱟᱨ ᱫᱟᱲᱮᱭᱟᱜ-ᱟ᱾",
+  "fairPriceBelowMedianPercent": "ᱵᱟᱡᱟᱨ ᱠᱷᱚᱱ {percent}% ᱠᱚᱢ",
+  "@fairPriceBelowMedianPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "fairPriceAboveMedianPercent": "ᱵᱟᱡᱟᱨ ᱠᱷᱚᱱ {percent}% ᱡᱟᱹᱥᱛᱤ",
+  "@fairPriceAboveMedianPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantInputHint": "ᱡᱟᱦᱟᱸᱱᱟᱜ ᱠᱩᱞᱤᱭ ᱢᱮ...",
+  "assistantSendSemantic": "ᱜᱚᱲᱚᱭᱤᱡ ᱴᱷᱮᱱ ᱠᱷᱚᱵᱚᱨ ᱵᱷᱮᱡᱟ",
+  "assistantThinking": "ᱩᱭᱦᱟᱹᱨ ᱮᱫᱟ...",
+  "assistantClearChat": "ᱪᱟᱴ ᱥᱟᱯᱷᱟ",
+  "assistantError": "ᱜᱚᱲᱚᱭᱤᱡ ᱱᱤᱛᱚᱜ ᱛᱮᱞᱟ ᱵᱟᱝ ᱮᱢ ᱫᱟᱲᱮᱭᱟᱫᱟ᱾ ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ ᱢᱮ᱾",
+  "assistantWelcome": "ᱡᱚᱦᱟᱨ! ᱤᱧ ᱥᱩᱨ ᱞᱤᱥᱴᱤᱝ ᱥᱮᱸᱫᱽᱨᱟ, ᱥᱚᱦᱤ ᱫᱟᱢ ᱡᱟᱸᱪ ᱟᱨ ᱮᱞᱚᱨᱴ ᱥᱮᱴ ᱫᱟᱲᱮᱭᱟᱜ-ᱟ᱾",
+  "assistantSuggestionNearby": "ᱥᱩᱨ ᱨᱮ ᱥᱠᱩᱴᱚᱨ ᱥᱮᱸᱫᱽᱨᱟ",
+  "assistantSuggestionFairPrice": "ᱱᱚᱣᱟ ᱫᱟᱢ ᱥᱚᱦᱤ ᱜᱮᱭᱟ?",
+  "assistantSuggestionAlert": "ᱫᱟᱢ ᱠᱚᱢ ᱞᱮᱠᱷᱟᱱ ᱤᱛᱞᱟᱹ",
+  "assistantResultsCount": "{count, plural, =0{ᱚᱠᱟ ᱢᱮᱪ ᱞᱤᱥᱴᱤᱝ ᱵᱟᱝ ᱧᱟᱢ ᱮᱱᱟ} =1{1 ᱢᱮᱪ ᱞᱤᱥᱴᱤᱝ ᱧᱟᱢ ᱮᱱᱟ} other{{count} ᱢᱮᱪ ᱞᱤᱥᱴᱤᱝ ᱧᱟᱢ ᱮᱱᱟ}}",
+  "@assistantResultsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agentActionStatusPending": "ᱢᱟᱱᱡᱩᱨ ᱛᱟᱺᱜᱤ",
+  "agentActionStatusApproved": "ᱢᱟᱱᱡᱩᱨ",
+  "agentActionStatusRejected": "ᱨᱚᱫᱽ",
+  "agentActionStatusExpired": "ᱚᱠᱛᱚ ᱪᱟᱵᱟ",
+  "agentActionStatusExecuted": "ᱯᱩᱨᱟᱹᱣ",
+  "agentActionConfirmApprove": "ᱱᱚᱣᱟ AI ᱠᱟᱹᱢᱤ ᱢᱟᱱᱡᱩᱨ?",
+  "agentActionConfirmReject": "ᱱᱚᱣᱟ AI ᱠᱟᱹᱢᱤ ᱨᱚᱫᱽ?",
+  "agentActionEmpty": "ᱢᱟᱱᱡᱩᱨ ᱞᱟᱹᱜᱤᱫ ᱚᱠᱟ AI ᱠᱟᱹᱢᱤ ᱵᱟᱹᱱᱩᱜ-ᱟ᱾",
+  "agentActionRequestedBy": "{clientName} ᱱᱮᱦᱚᱨ",
+  "@agentActionRequestedBy": {
+    "placeholders": {
+      "clientName": {
+        "type": "String"
+      }
+    }
+  },
+  "agentActionExpiresIn": "{time} ᱨᱮ ᱪᱟᱵᱟᱜ-ᱟ",
+  "@agentActionExpiresIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "agentActionHitlNotice": "AI ᱜᱚᱲᱚᱭᱤᱡ ᱨᱮᱭᱟᱜ ᱚᱞ ᱠᱟᱹᱢᱤ ᱥᱚᱵᱽ ᱚᱠᱛᱚ ᱟᱢᱟᱜ ᱢᱟᱱᱡᱩᱨ ᱞᱟᱹᱠᱛᱤ᱾",
+  "boostTitle": "ᱞᱤᱥᱴᱤᱝ ᱵᱩᱥᱴ",
+  "boostSubtitle": "ᱯᱨᱚᱢᱚᱴ ᱴᱷᱟᱶ ᱛᱮ ᱥᱩᱨ ᱨᱮ ᱵᱟᱹᱲᱛᱤ ᱠᱤᱨᱤᱧᱤᱭᱟᱹ ᱴᱷᱮᱱ ᱥᱮᱴᱮᱨ ᱢᱮ᱾",
+  "boostPlan3Days": "3-ᱫᱤᱱ ᱵᱩᱥᱴ",
+  "boostPlan7Days": "7-ᱫᱤᱱ ᱵᱩᱥᱴ",
+  "boostPlanTop7Days": "ᱪᱮᱛᱟᱱ ᱴᱷᱟᱶ (7 ᱫᱤᱱ)",
+  "boostCheckoutCta": "ᱯᱮᱢᱮᱱᱴ ᱨᱮ ᱪᱟᱹᱞᱩ",
+  "boostActiveLabel": "ᱵᱩᱥᱴ ᱪᱟᱹᱞᱩ",
+  "boostExpiresOn": "{date} ᱨᱮ ᱵᱩᱥᱴ ᱪᱟᱵᱟᱜ-ᱟ",
+  "@boostExpiresOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "boostFairnessCapNote": "ᱥᱟᱦᱴᱟ ᱨᱮ ᱡᱟᱹᱥᱛᱤ 2 ᱯᱨᱚᱢᱚᱴ ᱞᱤᱥᱴᱤᱝ᱾",
+  "nudgePriceDropTitle": "ᱥᱟᱞᱟᱦ ᱫᱟᱢ ᱠᱚᱢ",
+  "nudgePriceDropBody": "ᱵᱟᱹᱲᱛᱤ ᱠᱤᱨᱤᱧᱤᱭᱟᱹ ᱞᱟᱹᱜᱤᱫ ᱫᱟᱢ {suggestedPrice} ᱠᱚᱢ ᱢᱮ᱾",
+  "@nudgePriceDropBody": {
+    "placeholders": {
+      "suggestedPrice": {
+        "type": "String"
+      }
+    }
+  },
+  "nudgePriceDropApply": "ᱫᱟᱢ ᱞᱟᱜᱩ",
+  "nudgePriceDropDismiss": "ᱚᱪᱚᱜ ᱢᱮ",
+  "scamShieldTitle": "ᱴᱷᱚᱜ ᱥᱩᱨᱚᱠᱷᱭᱟ ᱪᱮᱛᱟᱣᱱᱤ",
+  "scamShieldBannerBody": "Sell-Ox ᱨᱮ ᱥᱩᱨᱚᱠᱷᱤᱛ ᱛᱟᱦᱮᱸᱱ ᱢᱮ᱾ ᱡᱤᱱᱤᱥ ᱧᱮᱞ ᱞᱟᱦᱟᱨᱮ ᱴᱟᱠᱟ ᱥᱮ OTP ᱟᱞᱚᱢ ᱮᱢᱟ᱾",
+  "scamShieldOffPlatformPayment": "ᱮᱯ ᱵᱟᱦᱨᱮ ᱯᱮᱢᱮᱱᱴ ᱥᱮ ᱥᱚᱸᱫᱮᱦ ᱞᱤᱸᱠ ᱠᱷᱚᱱ ᱥᱟᱵᱽᱫᱷᱟᱱ ᱛᱟᱦᱮᱸᱱ ᱢᱮ᱾",
+  "scamShieldOtpWarning": "ᱛᱤᱥ ᱦᱚᱸ OTP, UPI PIN, ᱥᱮ ᱵᱮᱸᱠ ᱵᱤᱥᱛᱟᱨ ᱟᱞᱚᱢ ᱥᱮᱭᱟᱨᱟ᱾",
+  "scamShieldAdvanceWarning": "ᱵᱟᱝ ᱯᱚᱨᱢᱟᱱ ᱡᱤᱱᱤᱥ ᱞᱟᱹᱜᱤᱫ ᱞᱟᱦᱟ ᱴᱟᱠᱟ ᱟᱞᱚᱢ ᱵᱷᱮᱡᱟ᱾",
+  "scamShieldReportButton": "ᱥᱚᱸᱫᱮᱦ ᱠᱟᱹᱢᱤ ᱨᱤᱯᱚᱨᱴ",
+  "scamShieldSafetyTipsButton": "ᱥᱩᱨᱚᱠᱷᱭᱟ ᱥᱟᱞᱟᱦ",
+  "scamShieldDismissButton": "ᱵᱩᱡᱷᱟᱹᱣ ᱮᱱᱟ",
+  "quietHoursTitle": "ᱛᱷᱤᱨ ᱚᱠᱛᱚ",
+  "quietHoursSubtitle": "ᱡᱤᱨᱟᱹᱣ ᱚᱠᱛᱚ ᱨᱮ ᱤᱛᱞᱟᱹ ᱛᱷᱤᱨ ᱫᱚᱦᱚ ᱢᱮ᱾",
+  "quietHoursToggleLabel": "ᱛᱷᱤᱨ ᱚᱠᱛᱚ ᱪᱟᱹᱞᱩ",
+  "quietHoursStartLabel": "ᱮᱛᱚᱦᱚᱵ ᱚᱠᱛᱚ",
+  "quietHoursEndLabel": "ᱢᱩᱪᱟᱹᱫ ᱚᱠᱛᱚ",
+  "quietHoursActiveHint": "{time} ᱦᱟᱹᱵᱤᱡ ᱤᱛᱞᱟᱹ ᱛᱷᱤᱨ ᱢᱮᱱᱟᱜ-ᱟ",
+  "@quietHoursActiveHint": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "quietHoursSaved": "ᱛᱷᱤᱨ ᱚᱠᱛᱚ ᱟᱯᱰᱮᱴ ᱮᱱᱟ᱾",
+  "lowDataModeTitle": "ᱠᱚᱢ-ᱰᱮᱴᱟ ᱢᱚᱰ",
+  "lowDataModeSubtitle": "ᱠᱚᱢ ᱥᱯᱤᱰ ᱨᱮ ᱢᱚᱵᱟᱭᱤᱞ ᱰᱮᱴᱟ ᱵᱟᱧᱪᱟᱣ ᱢᱮ᱾",
+  "lowDataModeToggleLabel": "ᱠᱚᱢ-ᱰᱮᱴᱟ ᱢᱚᱰ ᱪᱟᱹᱞᱩ",
+  "lowDataModeDescription": "ᱠᱟᱹᱴᱤᱡ ᱯᱷᱚᱴᱚ ᱞᱚᱰᱟ, ᱵᱷᱤᱰᱤᱭᱚ ᱚᱴᱚᱯᱞᱮ ᱵᱚᱸᱫᱽ, ᱟᱨ ᱢᱮᱯ ᱴᱟᱭᱤᱞ ᱥᱟᱧᱪᱟᱣᱟ᱾",
+  "oauthClientsTitle": "ᱡᱚᱲᱟᱣ AI ᱜᱚᱲᱚᱭᱤᱡ",
+  "oauthClientsSubtitle": "Sell-Ox ᱥᱟᱶ ᱡᱚᱲᱟᱣ ᱵᱟᱦᱨᱮ ᱮᱯ ᱥᱟᱢᱵᱷᱟᱣ ᱢᱮ᱾",
+  "oauthClientsEmpty": "ᱱᱤᱛᱚᱜ ᱚᱠᱟ AI ᱜᱚᱲᱚᱭᱤᱡ ᱡᱚᱲᱟᱣ ᱵᱟᱹᱱᱩᱜ-ᱟ᱾",
+  "oauthClientDisconnect": "ᱰᱤᱥᱠᱚᱱᱮᱠᱴ",
+  "oauthClientDisconnectConfirm": "{clientName} ᱰᱤᱥᱠᱚᱱᱮᱠᱴ? ᱱᱚᱣᱟ ᱛᱩᱨᱚᱱᱛ ᱵᱚᱸᱫᱽ ᱩᱛᱟᱹᱨᱚᱜ-ᱟ᱾",
+  "@oauthClientDisconnectConfirm": {
+    "placeholders": {
+      "clientName": {
+        "type": "String"
+      }
+    }
+  },
+  "oauthClientLastUsed": "ᱢᱩᱪᱟᱹᱫ ᱵᱮᱵᱷᱟᱨ {time}",
+  "@oauthClientLastUsed": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "oauthScopeWriteBadge": "ᱚᱞ ᱟᱱᱩᱢᱚᱛᱤ",
+  "oauthScopeListingsWrite": "ᱞᱤᱥᱴᱤᱝ ᱰᱨᱟᱯᱷᱴ ᱟᱨ ᱵᱚᱫᱚᱞ",
+  "oauthScopeOffersWrite": "ᱚᱯᱷᱚᱨ ᱛᱮᱭᱟᱨ",
+  "oauthScopeAlertsWrite": "ᱮᱞᱚᱨᱴ ᱥᱟᱢᱵᱷᱟᱣ",
+  "videoTitle": "ᱠᱷᱟᱴᱚ ᱵᱷᱤᱰᱤᱭᱚ",
+  "videoAddButton": "ᱠᱷᱟᱴᱚ ᱵᱷᱤᱰᱤᱭᱚ ᱥᱮᱞᱮᱫ",
+  "videoRecordButton": "ᱵᱷᱤᱰᱤᱭᱚ ᱨᱮᱠᱚᱨᱰ",
+  "videoPickButton": "ᱜᱮᱞᱮᱨᱤ ᱠᱷᱚᱱ ᱵᱟᱪᱷᱟᱣ",
+  "videoDurationLimitHint": "{seconds}s ᱦᱟᱹᱵᱤᱡ ᱠᱷᱟᱴᱚ ᱵᱷᱤᱰᱤᱭᱚ",
+  "@videoDurationLimitHint": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "videoUploading": "ᱵᱷᱤᱰᱤᱭᱚ ᱟᱯᱞᱚᱰ ᱦᱩᱭᱩᱜ ᱠᱟᱱᱟ...",
+  "videoProcessing": "ᱵᱷᱤᱰᱤᱭᱚ ᱛᱮᱭᱟᱨ ᱦᱩᱭᱩᱜ ᱠᱟᱱᱟ...",
+  "videoReady": "ᱵᱷᱤᱰᱤᱭᱚ ᱛᱮᱭᱟᱨ",
+  "videoRemoveButton": "ᱵᱷᱤᱰᱤᱭᱚ ᱚᱪᱚᱜ",
+  "videoPlaySemantic": "ᱵᱷᱤᱰᱤᱭᱚ ᱪᱟᱹᱞᱩ",
+  "videoPauseSemantic": "ᱵᱷᱤᱰᱤᱭᱚ ᱛᱷᱟᱢ",
+  "videoMuteSemantic": "ᱟᱲᱟᱝ ᱵᱚᱸᱫᱽ",
+  "videoUnmuteSemantic": "ᱟᱲᱟᱝ ᱪᱟᱹᱞᱩ",
+  "videoErrorTooLong": "ᱵᱷᱤᱰᱤᱭᱚ {seconds} ᱴᱤᱡ ᱥᱮ ᱠᱚᱢ ᱞᱟᱹᱠᱛᱤ᱾",
+  "@videoErrorTooLong": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "videoErrorUploadFailed": "ᱵᱷᱤᱰᱤᱭᱚ ᱟᱯᱞᱚᱰ ᱵᱟᱝ ᱦᱩᱭ ᱞᱮᱱᱟ᱾ ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ ᱢᱮ᱾",
+  "languagePickerTitle": "ᱯᱟᱹᱨᱥᱤ ᱵᱟᱪᱷᱟᱣ ᱢᱮ",
+  "languageSearchHint": "ᱯᱟᱹᱨᱥᱤ ᱥᱮᱸᱫᱽᱨᱟ",
+  "languageBetaBadge": "Beta",
+  "languageListingNote": "ᱞᱤᱥᱴᱤᱝ English ᱛᱮ ᱚᱞᱚᱜ-ᱟ᱾ ᱵᱷᱟᱜ ᱟᱨ ᱞᱮᱵᱚᱞ ᱟᱢᱟᱜ ᱯᱟᱹᱨᱥᱤ ᱛᱮ ᱧᱮᱞᱚᱜ-ᱟ᱾",
+  "languageComingSoonHeader": "ᱞᱚᱜᱚᱱ ᱦᱤᱡᱩᱜ ᱠᱟᱱᱟ",
+  "languageFallbackNotice": "{language} ᱞᱚᱜᱚᱱ ᱦᱤᱡᱩᱜ ᱠᱟᱱᱟ — ᱱᱤᱛᱚᱜ {fallback} ᱩᱫᱩᱜ ᱠᱟᱱᱟ᱾",
+  "@languageFallbackNotice": {
+    "description": "One-time snackbar shown when a previously saved hidden language falls back on startup.",
+    "placeholders": {
+      "language": {
+        "type": "String"
+      },
+      "fallback": {
+        "type": "String"
+      }
+    }
+  }
 }

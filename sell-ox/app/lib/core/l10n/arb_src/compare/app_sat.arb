@@ -1,0 +1,35 @@
+{
+  "@@locale": "sat",
+  "compareTitleWithCount": "ᱛᱩᱞᱟᱹᱡᱚᱠᱷᱟ ({count} / 4)",
+  "@compareTitleWithCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "compareMetricHeader": "ᱢᱟᱯ",
+  "compareDiffOnlyLabel": "ᱵᱷᱮᱜᱟᱨ ᱮᱥᱠᱟᱨ ᱧᱮᱞ ᱚᱪᱚᱭ",
+  "compareCrossModeWarning": "ᱵᱷᱮᱜᱟᱨ ᱢᱚᱰ ᱨᱮᱭᱟᱜ ᱡᱤᱱᱤᱥ ᱛᱩᱞᱟᱹᱡᱚᱠᱷᱟ ᱦᱩᱭᱩᱜ ᱠᱟᱱᱟ — ᱥᱟᱡᱷᱟ ᱫᱟᱢ, ᱥᱟᱺᱜᱤᱧ ᱟᱨ ᱵᱷᱚᱨᱥᱟ ᱢᱟᱯ ᱩᱫᱩᱜ ᱠᱟᱱᱟ᱾",
+  "compareMaxFourToast": "ᱢᱤᱫ ᱫᱷᱟᱣ ᱨᱮ ᱡᱟᱹᱥᱛᱤ 4 ᱡᱤᱱᱤᱥ ᱛᱩᱞᱟᱹᱡᱚᱠᱷᱟ ᱜᱟᱱᱚᱜ-ᱟ",
+  "compareCrossModeToast": "ᱵᱷᱮᱜᱟᱨ ᱢᱚᱰ ᱠᱷᱚᱱ ᱡᱤᱱᱤᱥ ᱥᱮᱞᱮᱫ ᱮᱱᱟ",
+  "compareCopyAiPrompt": "AI ᱯᱨᱚᱢᱯᱴ ᱠᱚᱯᱤ",
+  "comparePromptCopied": "Claude / ChatGPT ᱞᱟᱹᱜᱤᱫ ᱯᱨᱚᱢᱯᱴ ᱠᱚᱯᱤ ᱮᱱᱟ",
+  "compareClearTray": "ᱥᱟᱯᱷᱟ",
+  "compareEmptyTitle": "ᱥᱟᱢᱱᱟ-ᱥᱟᱢᱱᱤ ᱛᱩᱞᱟᱹᱡᱚᱠᱷᱟ ᱞᱟᱹᱜᱤᱫ 2 ᱠᱷᱚᱱ 4 ᱞᱤᱥᱴᱤᱝ ᱵᱟᱪᱷᱟᱣ ᱢᱮ",
+  "compareEmptySubtitle": "ᱱᱚᱸᱰᱮ ᱥᱮᱞᱮᱫ ᱞᱟᱹᱜᱤᱫ ᱡᱟᱦᱟᱸᱱ ᱞᱤᱥᱴᱤᱝ ᱨᱮ ᱛᱩᱞᱟᱹᱡᱚᱠᱷᱟ ᱟᱭᱠᱚᱱ ᱚᱛᱟᱭ ᱢᱮ᱾",
+  "compareBrowseListings": "ᱞᱤᱥᱴᱤᱝ ᱧᱮᱞ ᱢᱮ",
+  "compareRetry": "ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ ᱢᱮ",
+  "compareLoadError": "ᱛᱩᱞᱟᱹᱡᱚᱠᱷᱟ ᱛᱟᱞᱤᱠᱟ ᱞᱚᱰ ᱵᱟᱝ ᱦᱩᱭ ᱫᱟᱲᱮᱭᱟᱫᱟ",
+  "compareRowPrice": "ᱫᱟᱢ",
+  "compareRowPricePerCent": "₹ / cent",
+  "compareRowPricePerSqft": "₹ / sqft",
+  "compareRowPricePerKm": "₹ / KM",
+  "compareRowDistance": "ᱥᱟᱺᱜᱤᱧ",
+  "compareRowCondition": "ᱦᱟᱞᱚᱛ",
+  "compareRowLocality": "ᱴᱚᱴᱷᱟ",
+  "compareRowSeller": "ᱟᱹᱠᱷᱨᱤᱧᱤᱡ",
+  "compareRowVerdict": "ᱥᱚᱦᱤ ᱫᱟᱢ",
+  "compareBestBadge": "ᱥᱚᱨᱮᱥ",
+  "compareSoldBadge": "ᱟᱹᱠᱷᱨᱤᱧ ᱮᱱᱟ"
+}

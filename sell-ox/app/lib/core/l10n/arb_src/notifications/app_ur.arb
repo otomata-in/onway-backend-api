@@ -1,0 +1,21 @@
+{
+  "@@locale": "ur",
+  "notifTitle": "اطلاعات",
+  "notifMarkAllRead": "سب پڑھے ہوئے نشان زد کریں",
+  "notifFilterAll": "سب",
+  "notifFilterUnread": "صرف نہ پڑھے ہوئے",
+  "notifEmptyTitle": "آپ نے تمام اطلاعات دیکھ لی ہیں!",
+  "notifEmptySubtitle": "محفوظ شدہ تلاشوں، پیشکشوں اور چیٹس کے الرٹس یہاں نظر آتے ہیں۔",
+  "notifLoadError": "اطلاعات تازہ نہیں ہو سکیں",
+  "notifMarkAllError": "اطلاعات کو پڑھا ہوا نشان زد نہیں کیا جا سکا",
+  "notifRetry": "دوبارہ کوشش کریں",
+  "notifActionOpenChat": "چیٹ کھولیں",
+  "notifActionViewOffer": "پیشکش دیکھیں",
+  "notifActionViewVisit": "ملاقات دیکھیں",
+  "notifActionReviewAction": "کارروائی کا جائزہ لیں",
+  "notifActionViewListing": "اشتہار دیکھیں",
+  "notifActionViewAlerts": "الرٹس دیکھیں",
+  "notifActionViewReview": "جائزہ دیکھیں",
+  "notifActionSecuritySettings": "سیکیورٹی سیٹنگز",
+  "notifActionViewDetails": "تفصیلات دیکھیں"
+}

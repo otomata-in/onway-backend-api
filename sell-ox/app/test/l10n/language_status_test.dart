@@ -8,17 +8,18 @@ import 'package:sellox/core/l10n/sellox_languages.dart';
 import 'package:sellox/features/settings/presentation/widgets/language_picker_sheet.dart';
 
 void main() {
-  group('SellOxLanguages availability gating', () {
-    test('only en and ml are available; remaining 21 are coming soon', () {
-      final availableCodes = SellOxLanguages.available.map((l) => l.code).toList();
-      expect(availableCodes, containsAll(<String>['en', 'ml']));
-      expect(availableCodes.length, 2);
-      expect(SellOxLanguages.comingSoon.length, 21);
+  group('SellOxLanguages availability gating (all 23 at 100%)', () {
+    test('all 23 languages are available; en/ml are full and 21 are beta', () {
+      expect(SellOxLanguages.available.length, 23);
+      expect(SellOxLanguages.comingSoon, isEmpty);
       expect(SellOxLanguages.byCode('en')?.status, LanguageStatus.full);
       expect(SellOxLanguages.byCode('ml')?.status, LanguageStatus.full);
-      expect(SellOxLanguages.byCode('hi')?.status, LanguageStatus.hidden);
-      expect(kL10nKeyCount['en'], kL10nTemplateKeyCount);
-      expect(kL10nKeyCount['ml'], kL10nTemplateKeyCount);
+      for (final lang in SellOxLanguages.all) {
+        expect(kL10nKeyCount[lang.code], kL10nTemplateKeyCount, reason: lang.code);
+        if (lang.code != 'en' && lang.code != 'ml') {
+          expect(lang.status, LanguageStatus.beta, reason: lang.code);
+        }
+      }
     });
 
     test('Manipuri uses Meetei Mayek script', () {
@@ -28,41 +29,21 @@ void main() {
       expect(mni.nativeName, 'ꯃꯤꯇꯩꯂꯣꯟ');
     });
 
-    test('startup fallback switches hidden language to en (or ml on ml device)', () {
-      final enFallback = SellOxLocales.resolveStartupLocale(
-        persistedCode: 'hi',
-        deviceLocale: const Locale('en', 'IN'),
-      );
-      expect(enFallback.locale.languageCode, 'en');
-      expect(enFallback.fallbackFromCode, 'hi');
-
-      final mlFallback = SellOxLocales.resolveStartupLocale(
-        persistedCode: 'hi',
-        deviceLocale: const Locale('ml', 'IN'),
-      );
-      expect(mlFallback.locale.languageCode, 'ml');
-      expect(mlFallback.fallbackFromCode, 'hi');
-
-      final valid = SellOxLocales.resolveStartupLocale(
-        persistedCode: 'ml',
-        deviceLocale: const Locale('en', 'IN'),
-      );
-      expect(valid.locale.languageCode, 'ml');
-      expect(valid.fallbackFromCode, isNull);
-    });
-
-    test('LocaleNotifier refuses hidden locales', () async {
+    test('LocaleNotifier accepts all 23 available locales and ignores unknown codes', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
       await container.read(localeProvider.notifier).setLocale(const Locale('hi'));
-      expect(container.read(localeProvider).languageCode, 'en');
+      expect(container.read(localeProvider).languageCode, 'hi');
 
-      await container.read(localeProvider.notifier).setLocale(const Locale('ml'));
-      expect(container.read(localeProvider).languageCode, 'ml');
+      await container.read(localeProvider.notifier).setLocale(const Locale('sat'));
+      expect(container.read(localeProvider).languageCode, 'sat');
+
+      await container.read(localeProvider.notifier).setLocale(const Locale('xx'));
+      expect(container.read(localeProvider).languageCode, 'sat');
     });
 
-    testWidgets('LanguagePickerSheet disables coming soon languages', (tester) async {
+    testWidgets('LanguagePickerSheet enables beta languages with no coming soon section', (tester) async {
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(
@@ -76,7 +57,7 @@ void main() {
 
       expect(
         find.byKey(const ValueKey<String>('language_coming_soon_header')),
-        findsOneWidget,
+        findsNothing,
       );
 
       final enTile = tester.widget<ListTile>(
@@ -84,12 +65,11 @@ void main() {
       );
       expect(enTile.enabled, isTrue);
 
-      final hiFinder = find.byKey(const ValueKey<String>('language_option_hi'));
-      expect(hiFinder, findsOneWidget);
-      final hiTile = tester.widget<ListTile>(hiFinder);
-      expect(hiTile.enabled, isFalse);
-      expect(hiTile.onTap, isNull);
+      final hiTile = tester.widget<ListTile>(
+        find.byKey(const ValueKey<String>('language_option_hi')),
+      );
+      expect(hiTile.enabled, isTrue);
+      expect(hiTile.onTap, isNotNull);
     });
   });
 }
-

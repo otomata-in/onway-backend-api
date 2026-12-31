@@ -1,0 +1,173 @@
+{
+  "@@locale": "sat",
+  "listingTakenInAppBadge": "Sell-Ox ᱨᱮ ᱦᱟᱛᱟᱣ",
+  "listingNegotiable": "ᱫᱟᱢ ᱠᱚᱢᱚᱜ",
+  "listingOpenToExchange": "ᱵᱚᱫᱚᱞ ᱜᱟᱱᱚᱜ",
+  "listingSoldBanner": "ᱱᱚᱣᱟ ᱡᱤᱱᱤᱥ ᱟᱹᱠᱷᱨᱤᱧ ᱮᱱᱟ᱾ ᱞᱟᱛᱟᱨ ᱨᱮ ᱚᱱᱠᱟᱱ ᱞᱤᱥᱴᱤᱝ ᱧᱮᱞ ᱢᱮ᱾",
+  "listingReservedBanner": "ᱱᱚᱣᱟ ᱞᱤᱥᱴᱤᱝ ᱱᱤᱛᱚᱜ ᱨᱤᱡᱚᱨᱵᱷ ᱟᱠᱟᱱᱟ᱾",
+  "listingUnavailableTitle": "ᱱᱚᱣᱟ ᱞᱤᱥᱴᱤᱝ ᱟᱨ ᱵᱟᱝ ᱧᱟᱢᱚᱜ ᱠᱟᱱᱟ",
+  "listingBrowseNearby": "ᱥᱩᱨ ᱨᱮ ᱧᱮᱞ ᱢᱮ",
+  "listingRetry": "ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ ᱢᱮ",
+  "listingApproxLocationCaption": "ᱟᱸᱫᱟᱡᱽ ᱴᱚᱴᱷᱟ — ᱟᱹᱠᱷᱨᱤᱧᱤᱡ ᱥᱩᱨᱚᱠᱷᱭᱟ ᱞᱟᱹᱜᱤᱫ ᱥᱚᱦᱤ ᱴᱷᱤᱠᱟᱹᱱᱟ ᱩᱠᱩ",
+  "listingPlotBoundaryCaption": "ᱡᱟᱜᱟ ᱥᱤᱢᱟᱹ ᱪᱤᱛᱟᱹᱨ",
+  "listingSpecificationsTitle": "ᱵᱤᱥᱮᱥᱛᱟᱠᱚ",
+  "listingDescriptionTitle": "ᱵᱤᱵᱚᱨᱚᱱ",
+  "listingSimilarListingsTitle": "ᱚᱱᱠᱟᱱ ᱞᱤᱥᱴᱤᱝ",
+  "listingSellerCardTitle": "ᱟᱹᱠᱷᱨᱤᱧᱤᱡ",
+  "listingViewProfile": "ᱯᱨᱚᱯᱷᱟᱭᱤᱞ ᱧᱮᱞ",
+  "listingChatWithSeller": "ᱟᱹᱠᱷᱨᱤᱧᱤᱡ ᱥᱟᱶ ᱪᱟᱴ",
+  "listingSave": "ᱥᱟᱧᱪᱟᱣ",
+  "listingSaved": "ᱥᱟᱧᱪᱟᱣ ᱮᱱᱟ",
+  "listingReport": "ᱞᱤᱥᱴᱤᱝ ᱨᱤᱯᱚᱨᱴ",
+  "listingReportSubmitted": "ᱨᱤᱯᱚᱨᱴ ᱡᱚᱢᱟ ᱮᱱᱟ᱾ ᱥᱟᱨᱦᱟᱣ᱾",
+  "listingCancel": "ᱵᱟᱹᱛᱤᱞ",
+  "listingSubmit": "ᱡᱚᱢᱟ ᱢᱮ",
+  "listingDetailsOptional": "ᱵᱟᱹᱲᱛᱤ ᱵᱤᱥᱛᱟᱨ (ᱵᱟᱪᱷᱟᱣ)",
+  "listingAreaConverterTitle": "ᱴᱚᱴᱷᱟ ᱟᱨ ᱫᱚᱨ",
+  "listingEmiEstimatorTitle": "EMI ᱦᱤᱥᱟᱹᱵ",
+  "listingEmiMonthlyLabel": "ᱪᱟᱸᱫᱚᱠᱤᱭᱟᱹ EMI",
+  "listingDownPaymentLabel": "ᱰᱟᱣᱩᱱ ᱯᱮᱢᱮᱱᱴ",
+  "listingInterestRateLabel": "ᱥᱩᱫᱽ ᱫᱚᱨ",
+  "listingTenureLabel": "ᱚᱠᱛᱚ",
+  "listingGadgetCalloutsTitle": "ᱢᱩᱬ ᱵᱤᱥᱮᱥᱛᱟ",
+  "listingBatteryHealth": "ᱵᱮᱴᱮᱨᱤ ᱦᱟᱞᱚᱛ",
+  "listingBillAvailable": "ᱟᱥᱚᱞ ᱵᱤᱞ",
+  "listingBoxAvailable": "ᱟᱥᱚᱞ ᱵᱚᱠᱥ",
+  "listingWarrantyLabel": "ᱣᱟᱨᱮᱱᱴᱤ",
+  "listingPickupSizeLabel": "ᱯᱤᱠᱟᱯ ᱢᱟᱯ",
+  "listingReasonScam": "ᱴᱷᱚᱜ / ᱫᱷᱚᱠᱟ",
+  "listingReasonMisleading": "ᱵᱷᱩᱞ ᱛᱚᱛᱷᱭᱚ",
+  "listingReasonOffensive": "ᱵᱟᱹᱲᱤᱡ ᱡᱤᱱᱤᱥ",
+  "listingReasonOther": "ᱮᱴᱟᱜ",
+  "listingAskQuestionTitle": "ᱥᱟᱨᱵᱚᱡᱚᱱᱤᱠ ᱠᱩᱠᱞᱤ ᱠᱩᱞᱤ",
+  "listingAskQuestionHint": "ᱡᱮᱢᱚᱱ: ᱟᱥᱚᱞ ᱵᱤᱞ ᱥᱮ ᱥᱚᱨᱵᱷᱤᱥ ᱨᱮᱠᱚᱨᱰ ᱢᱮᱱᱟᱜ-ᱟ?",
+  "listingPostQuestion": "ᱠᱩᱠᱞᱤ ᱯᱚᱥᱴ",
+  "listingYou": "ᱟᱢ",
+  "listingReasonProhibitedItem": "ᱢᱟᱱᱟ ᱡᱤᱱᱤᱥ",
+  "listingReasonWrongCategory": "ᱵᱷᱩᱞ ᱵᱷᱟᱜ",
+  "listingReasonDuplicate": "ᱱᱚᱠᱚᱞ ᱮᱰ",
+  "listingReasonAlreadySold": "ᱟᱹᱠᱷᱨᱤᱧ ᱪᱟᱵᱟ ᱟᱠᱟᱱᱟ",
+  "listingReportSheetSubtitle": "ᱢᱤᱫ ᱠᱟᱨᱚᱱ ᱵᱟᱪᱷᱟᱣ ᱢᱮ᱾ ᱨᱤᱯᱚᱨᱴ ᱮᱰ ᱛᱩᱨᱚᱱᱛ ᱟᱢᱟᱜ ᱯᱷᱤᱰ ᱠᱷᱚᱱ ᱩᱠᱩᱜ-ᱟ᱾",
+  "listingReportSubmitError": "ᱱᱤᱛᱚᱜ ᱨᱤᱯᱚᱨᱴ ᱡᱚᱢᱟ ᱵᱟᱝ ᱦᱩᱭ ᱫᱟᱲᱮᱭᱟᱫᱟ᱾ ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ ᱢᱮ᱾",
+  "listingReportSubmittedTitle": "ᱨᱤᱯᱚᱨᱴ ᱡᱚᱢᱟ ᱮᱱᱟ",
+  "listingReportSubmittedHiddenBody": "ᱨᱤᱯᱚᱨᱴ ᱡᱚᱢᱟ ᱮᱱᱟ — ᱱᱚᱣᱟ ᱮᱰ ᱟᱢᱟᱜ ᱯᱷᱤᱰ ᱠᱷᱚᱱ ᱩᱠᱩ ᱮᱱᱟ᱾",
+  "listingReportQuarantinedBody": "ᱥᱩᱨᱚᱠᱷᱭᱟ ᱡᱟᱸᱪ ᱞᱟᱹᱜᱤᱫ ᱱᱚᱣᱟ ᱮᱰ ᱠᱤᱪᱷᱩ ᱚᱠᱛᱚ ᱵᱚᱸᱫᱽ ᱮᱱᱟ᱾",
+  "listingBlockSellerError": "ᱱᱤᱛᱚᱜ ᱟᱹᱠᱷᱨᱤᱧᱤᱡ ᱵᱽᱞᱚᱠ ᱵᱟᱝ ᱦᱩᱭ ᱫᱟᱲᱮᱭᱟᱫᱟ᱾",
+  "listingBlockSeller": "ᱟᱹᱠᱷᱨᱤᱧᱤᱡ ᱵᱽᱞᱚᱠ ᱢᱮ",
+  "listingDone": "ᱦᱩᱭ ᱮᱱᱟ",
+  "listingSellerBlockedSnackbar": "ᱟᱹᱠᱷᱨᱤᱧᱤᱡ ᱵᱽᱞᱚᱠ ᱮᱱᱟ᱾ ᱱᱩᱭᱟᱜ ᱮᱰ ᱟᱨ ᱵᱟᱢ ᱧᱮᱞᱟ᱾",
+  "listingFallbackBandExplanation": "ᱥᱩᱨ ᱨᱮᱭᱟᱜ ᱚᱱᱠᱟᱱ ᱞᱤᱥᱴᱤᱝ ᱠᱷᱚᱱ ᱟᱸᱫᱟᱡᱽ᱾",
+  "listingTotalPrice": "ᱜᱩᱴ ᱫᱟᱢ: {exactTotal}",
+  "@listingTotalPrice": {
+    "placeholders": {
+      "exactTotal": {
+        "type": "String"
+      }
+    }
+  },
+  "listingTotalPriceForQty": "ᱜᱩᱴ ᱫᱟᱢ: {qty} ᱞᱟᱹᱜᱤᱫ {exactTotal}",
+  "@listingTotalPriceForQty": {
+    "placeholders": {
+      "exactTotal": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "listingAskAi": "AI ᱠᱩᱞᱤ",
+  "listingSellerSoldCount": "{count} ᱟᱹᱠᱷᱨᱤᱧ",
+  "@listingSellerSoldCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listingPhoneVerified": "ᱯᱷᱚᱱ ᱯᱚᱨᱢᱟᱱ",
+  "listingEmailVerified": "ᱤᱢᱮᱞ ᱯᱚᱨᱢᱟᱱ",
+  "listingIdVerified": "ID ᱯᱚᱨᱢᱟᱱ",
+  "listingVerifiedDealer": "ᱯᱚᱨᱢᱟᱱ ᱰᱤᱞᱚᱨ",
+  "listingVerified": "ᱯᱚᱨᱢᱟᱱ",
+  "listingFairPriceWhy": "ᱪᱮᱫᱟᱜ?",
+  "listingFairPriceWhyTitle": "ᱱᱚᱣᱟ ᱫᱟᱢ ᱪᱮᱫ ᱞᱮᱠᱟ ᱟᱸᱫᱟᱡᱽ ᱮᱱᱟ",
+  "listingFairPriceComparables": "{count} ᱛᱩᱞᱟᱹᱡᱚᱠᱷᱟ",
+  "@listingFairPriceComparables": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listingFairPriceRadius": "{radiusKm} KM ᱥᱟᱺᱜᱤᱧ",
+  "@listingFairPriceRadius": {
+    "placeholders": {
+      "radiusKm": {
+        "type": "String"
+      }
+    }
+  },
+  "listingFairPriceWindow": "ᱢᱩᱪᱟᱹᱫ {days} ᱫᱤᱱ",
+  "@listingFairPriceWindow": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "listingFairPriceMedian": "ᱢᱟᱫᱷᱭᱚᱢ: {median}",
+  "@listingFairPriceMedian": {
+    "placeholders": {
+      "median": {
+        "type": "String"
+      }
+    }
+  },
+  "listingGotIt": "ᱵᱩᱡᱷᱟᱹᱣ ᱮᱱᱟ",
+  "listingPriceHistoryTitle": "ᱫᱟᱢ ᱱᱟᱜᱟᱢ ({count})",
+  "@listingPriceHistoryTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listingPriceEventListed": "ᱞᱤᱥᱴ ᱮᱱᱟ",
+  "listingPriceEventDropped": "ᱫᱟᱢ ᱠᱚᱢ ᱮᱱᱟ",
+  "listingPriceEventRaised": "ᱫᱟᱢ ᱵᱟᱲᱦᱟᱣ ᱮᱱᱟ",
+  "listingPriceEventRelisted": "ᱟᱨᱦᱚᱸ ᱞᱤᱥᱴ ᱮᱱᱟ",
+  "listingPriceEventStatusUpdated": "ᱦᱟᱞᱚᱛ ᱟᱯᱰᱮᱴ",
+  "listingQaTitle": "ᱥᱟᱨᱵᱚᱡᱚᱱᱤᱠ Q&A ({count})",
+  "@listingQaTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listingQaEmpty": "ᱱᱤᱛᱚᱜ ᱚᱠᱟ ᱠᱩᱠᱞᱤ ᱵᱟᱹᱱᱩᱜ-ᱟ᱾ ᱟᱹᱠᱷᱨᱤᱧᱤᱡ ᱥᱟᱨᱵᱚᱡᱚᱱᱤᱠ ᱠᱩᱠᱞᱤ ᱠᱩᱞᱤᱭ ᱢᱮ᱾",
+  "listingQaOwnerBadge": "ᱢᱟᱹᱞᱤᱠ",
+  "listingQaAskButton": "ᱠᱩᱠᱞᱤ ᱠᱩᱞᱤ",
+  "listingInspectedBadge": "ᱡᱟᱸᱪ ᱟᱠᱟᱱ",
+  "listingInspectedScorePassed": "{score} ᱡᱟᱸᱪ ᱯᱟᱥ",
+  "@listingInspectedScorePassed": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "listingInspectedPartnerDate": "ᱥᱟᱹᱜᱟᱹᱭ: {partnerName} • {date}",
+  "@listingInspectedPartnerDate": {
+    "placeholders": {
+      "partnerName": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "listingViewInspectionReport": "ᱡᱟᱸᱪ ᱨᱤᱯᱚᱨᱴ ᱧᱮᱞ ᱢᱮ"
+}

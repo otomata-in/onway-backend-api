@@ -1,0 +1,21 @@
+{
+  "@@locale": "or",
+  "notifTitle": "ସୂଚନାଗୁଡ଼ିକ",
+  "notifMarkAllRead": "ସବୁ ପଢ଼ା ହୋଇଥିବା ଚିହ୍ନଟ କରନ୍ତୁ",
+  "notifFilterAll": "ସବୁ",
+  "notifFilterUnread": "କେବଳ ଅପଠିତ",
+  "notifEmptyTitle": "ଆପଣ ସବୁ ସୂଚନା ଦେଖିସାରିଛନ୍ତି!",
+  "notifEmptySubtitle": "ସେଭ୍ ସର୍ଚ୍ଚ, ଅଫର୍ ଓ ଚାଟ୍ ପାଇଁ ସତର୍କତା ଏଠାରେ ଦେଖାଯିବ।",
+  "notifLoadError": "ସୂଚନାଗୁଡ଼ିକ ରିଫ୍ରେସ୍ କରିହେଲା ନାହିଁ",
+  "notifMarkAllError": "ସୂଚନାଗୁଡ଼ିକ ପଢ଼ା ହୋଇଥିବା ଚିହ୍ନଟ କରିହେଲା ନାହିଁ",
+  "notifRetry": "ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ",
+  "notifActionOpenChat": "ଚାଟ୍ ଖୋଲନ୍ତୁ",
+  "notifActionViewOffer": "ଅଫର୍ ଦେଖନ୍ତୁ",
+  "notifActionViewVisit": "ଭିଜିଟ୍ ଦେଖନ୍ତୁ",
+  "notifActionReviewAction": "କାର୍ଯ୍ୟ ସମୀକ୍ଷା କରନ୍ତୁ",
+  "notifActionViewListing": "ବିଜ୍ଞାପନ ଦେଖନ୍ତୁ",
+  "notifActionViewAlerts": "ସତର୍କତା ଦେଖନ୍ତୁ",
+  "notifActionViewReview": "ସମୀକ୍ଷା ଦେଖନ୍ତୁ",
+  "notifActionSecuritySettings": "ସୁରକ୍ଷା ସେଟିଂସ୍",
+  "notifActionViewDetails": "ବିବରଣୀ ଦେଖନ୍ତୁ"
+}

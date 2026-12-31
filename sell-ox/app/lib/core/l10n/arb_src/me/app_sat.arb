@@ -1,0 +1,419 @@
+{
+  "@@locale": "sat",
+  "meHubTitle": "ᱤᱧ",
+  "meGuestTitle": "Sell-Ox ᱨᱮ ᱥᱟᱹᱜᱩᱱ ᱫᱟᱨᱟᱢ",
+  "meGuestSubtitle": "ᱞᱤᱥᱴᱤᱝ ᱯᱚᱥᱴ, ᱫᱟᱢ ᱠᱚᱢ ᱧᱮᱞ ᱟᱨ ᱥᱩᱨᱚᱠᱷᱤᱛ ᱪᱟᱴ ᱞᱟᱹᱜᱤᱫ ᱥᱟᱭᱤᱱ ᱤᱱ ᱢᱮ᱾",
+  "meSignInCta": "ᱥᱟᱭᱤᱱ ᱤᱱ / ᱮᱠᱟᱣᱩᱱᱴ ᱛᱮᱭᱟᱨ",
+  "meEditProfile": "ᱵᱚᱫᱚᱞ",
+  "meEditProfileTitle": "ᱯᱨᱚᱯᱷᱟᱭᱤᱞ ᱵᱚᱫᱚᱞ",
+  "meDisplayNameLabel": "ᱧᱩᱛᱩᱢ",
+  "meSave": "ᱥᱟᱧᱪᱟᱣ",
+  "meCancel": "ᱵᱟᱹᱛᱤᱞ",
+  "meViewPublicProfile": "ᱠᱤᱨᱤᱧᱤᱭᱟᱹ ᱧᱮᱞ ᱞᱮᱠᱟ",
+  "mePhoneVerified": "ᱯᱷᱚᱱ",
+  "meEmailVerified": "ᱤᱢᱮᱞ",
+  "meIdVerified": "ID ᱯᱚᱨᱢᱟᱱ",
+  "meProBadge": "ᱯᱨᱚ",
+  "meVerifyPhoneNudge": "ᱞᱤᱥᱴᱤᱝ ᱯᱚᱥᱴ ᱞᱟᱹᱜᱤᱫ ᱢᱚᱵᱟᱭᱤᱞ ᱱᱚᱢᱵᱚᱨ ᱯᱚᱨᱢᱟᱱ ᱢᱮ",
+  "meStatActive": "ᱪᱟᱹᱞᱩ",
+  "meStatSold": "ᱟᱹᱠᱷᱨᱤᱧ",
+  "meStatRating": "ᱨᱮᱴᱤᱝ",
+  "meStatAvgReply": "ᱨᱚᱲ ᱨᱩᱣᱟᱹᱲ",
+  "meStatViews": "ᱧᱮᱞ",
+  "meStatChats": "ᱪᱟᱴ",
+  "meQuotaLabel": "{limit} ᱠᱷᱚᱱ {used} ᱪᱟᱹᱞᱩ ᱞᱤᱥᱴᱤᱝ",
+  "@meQuotaLabel": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "meQuotaFull": "ᱪᱟᱹᱞᱩ ᱥᱤᱢᱟᱹ ᱯᱩᱨᱟᱹᱣ — ᱟᱹᱠᱷᱨᱤᱧ ᱪᱤᱱᱦᱟᱹ ᱢᱮ ᱥᱮ ᱟᱯᱜᱽᱨᱮᱰ ᱢᱮ",
+  "meMcpConnected": "MCP ᱚᱱᱞᱟᱭᱤᱱ · {pats} PAT · ᱛᱮᱦᱮᱧ {used}/{limit}",
+  "@meMcpConnected": {
+    "placeholders": {
+      "pats": {
+        "type": "int"
+      },
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "meMcpDisconnected": "Claude ᱥᱮ Gemini ᱡᱚᱲᱟᱣ ᱞᱟᱹᱜᱤᱫ ᱚᱛᱟᱭ ᱢᱮ",
+  "mePendingActions": "{count} ᱢᱟᱱᱡᱩᱨ ᱛᱟᱺᱜᱤ ᱨᱮ",
+  "@mePendingActions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meTileListings": "ᱤᱧᱟᱜ ᱞᱤᱥᱴᱤᱝ",
+  "meTileReferrals": "ᱨᱮᱯᱷᱮᱨ ᱟᱨ ᱯᱷᱨᱤ ᱵᱩᱥᱴ",
+  "meTileSaved": "ᱥᱟᱧᱪᱟᱣ",
+  "meTileAlerts": "ᱮᱞᱚᱨᱴ",
+  "meTileAi": "AI ᱡᱚᱲᱟᱣ ᱢᱮ",
+  "meTileVerification": "ᱯᱚᱨᱢᱟᱱ",
+  "meTileNotifications": "ᱤᱛᱞᱟᱹᱠᱚ",
+  "meTileSettings": "ᱥᱮᱴᱤᱝᱥ",
+  "meTileAssistant": "AI ᱜᱚᱲᱚᱭᱤᱡ",
+  "meTileAgentApprovals": "ᱮᱡᱮᱱᱴ ᱠᱟᱹᱢᱤ ᱢᱟᱱᱡᱩᱨ",
+  "meReferralBannerTitle": "ᱨᱮᱯᱷᱮᱨ ᱟᱨ ᱯᱷᱨᱤ ᱵᱩᱥᱴ ᱡᱷᱤᱡ ᱢᱮ",
+  "meReferralBannerSubtitle": "ᱪᱟᱸᱫᱚ ᱥᱤᱢᱟᱹ: {monthlyLimit} ᱮᱰ (+5 ᱯᱤᱪᱷᱟᱹ) · {boostCredits} ᱯᱷᱨᱤ 5-ᱫᱤᱱ ᱵᱩᱥᱴ",
+  "@meReferralBannerSubtitle": {
+    "placeholders": {
+      "monthlyLimit": {
+        "type": "int"
+      },
+      "boostCredits": {
+        "type": "int"
+      }
+    }
+  },
+  "meMyListingsTitle": "ᱤᱧᱟᱜ ᱞᱤᱥᱴᱤᱝ",
+  "meNewListing": "ᱱᱟᱣᱟ ᱞᱤᱥᱴᱤᱝ",
+  "meRetry": "ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ",
+  "meLoadError": "ᱞᱤᱥᱴᱤᱝ ᱞᱚᱰ ᱵᱟᱝ ᱦᱩᱭ ᱫᱟᱲᱮᱭᱟᱫᱟ",
+  "meActionFailed": "ᱠᱟᱹᱢᱤ ᱵᱟᱝ ᱦᱩᱭ ᱞᱮᱱᱟ᱾ ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ ᱢᱮ᱾",
+  "meStatusActive": "ᱪᱟᱹᱞᱩ",
+  "meStatusDraft": "ᱰᱨᱟᱯᱷᱴ",
+  "meStatusPendingReview": "ᱡᱟᱸᱪ ᱛᱟᱺᱜᱤ",
+  "meStatusPaused": "ᱛᱷᱟᱢ",
+  "meStatusReserved": "ᱨᱤᱡᱚᱨᱵᱷ",
+  "meStatusSold": "ᱟᱹᱠᱷᱨᱤᱧ ᱮᱱᱟ",
+  "meStatusExpired": "ᱚᱠᱛᱚ ᱪᱟᱵᱟ",
+  "meStatusRemoved": "ᱚᱪᱚᱜ ᱮᱱᱟ",
+  "meStatusRejected": "ᱨᱚᱫᱽ ᱮᱱᱟ",
+  "meStatusUnknown": "ᱵᱟᱝ ᱵᱟᱰᱟᱭ",
+  "meEmptyActive": "ᱱᱤᱛᱚᱜ ᱚᱠᱟ ᱪᱟᱹᱞᱩ ᱞᱤᱥᱴᱤᱝ ᱵᱟᱹᱱᱩᱜ-ᱟ",
+  "meEmptyDraft": "ᱚᱠᱟ ᱰᱨᱟᱯᱷᱴ ᱵᱟᱝ ᱥᱟᱧᱪᱟᱣ",
+  "meEmptyPendingReview": "ᱡᱟᱸᱪ ᱨᱮ ᱪᱮᱫ ᱦᱚᱸ ᱵᱟᱹᱱᱩᱜ-ᱟ",
+  "meEmptyPaused": "ᱚᱠᱟ ᱛᱷᱟᱢ ᱞᱤᱥᱴᱤᱝ ᱵᱟᱹᱱᱩᱜ-ᱟ",
+  "meEmptyReserved": "ᱚᱠᱟ ᱨᱤᱡᱚᱨᱵᱷ ᱞᱤᱥᱴᱤᱝ ᱵᱟᱹᱱᱩᱜ-ᱟ",
+  "meEmptySold": "ᱟᱹᱠᱷᱨᱤᱧ ᱪᱤᱱᱦᱟᱹ ᱡᱤᱱᱤᱥ ᱱᱚᱸᱰᱮ ᱧᱮᱞᱚᱜ-ᱟ",
+  "meEmptyExpired": "ᱚᱠᱟ ᱚᱠᱛᱚ ᱪᱟᱵᱟ ᱞᱤᱥᱴᱤᱝ ᱵᱟᱹᱱᱩᱜ-ᱟ",
+  "meEmptyDefault": "ᱚᱠᱟ ᱞᱤᱥᱴᱤᱝ ᱵᱟᱝ ᱧᱟᱢ ᱮᱱᱟ",
+  "meExpiresInDays": "{days} ᱫᱤᱱ ᱨᱮ ᱪᱟᱵᱟᱜ-ᱟ",
+  "@meExpiresInDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "meActionEdit": "ᱵᱚᱫᱚᱞ",
+  "meActionPublish": "ᱯᱚᱥᱴ",
+  "meActionPause": "ᱛᱷᱟᱢ",
+  "meActionResume": "ᱪᱟᱹᱞᱩ",
+  "meActionReserve": "ᱨᱤᱡᱚᱨᱵᱷ",
+  "meActionMarkSold": "ᱟᱹᱠᱷᱨᱤᱧ ᱪᱤᱱᱦᱟᱹ",
+  "meActionRenew": "ᱱᱟᱣᱟ",
+  "meActionRelist": "ᱟᱨᱦᱚᱸ ᱞᱤᱥᱴ",
+  "meActionReleaseReservation": "ᱨᱤᱡᱚᱨᱵᱷ ᱚᱪᱚᱜ",
+  "meActionDuplicate": "ᱱᱚᱠᱚᱞ",
+  "meActionDelete": "ᱜᱤᱰᱤ",
+  "meActionBoost": "ᱵᱩᱥᱴ",
+  "meMarkSoldTitle": "ᱟᱹᱠᱷᱨᱤᱧ ᱞᱮᱠᱟ ᱪᱤᱱᱦᱟᱹ",
+  "meSoldOutsideOption": "Sell-Ox ᱵᱟᱦᱨᱮ ᱟᱹᱠᱷᱨᱤᱧ",
+  "meSoldPriceLabel": "ᱟᱹᱠᱷᱨᱤᱧ ᱫᱟᱢ (₹, ᱵᱟᱪᱷᱟᱣ)",
+  "meConfirmMarkSold": "ᱟᱹᱠᱷᱨᱤᱧ ᱯᱟᱹᱠᱟᱹ",
+  "meDeleteTitle": "ᱱᱚᱣᱟ ᱞᱤᱥᱴᱤᱝ ᱜᱤᱰᱤ?",
+  "meDeleteMessage": "ᱱᱚᱣᱟ ᱞᱤᱥᱴᱤᱝ ᱥᱮᱸᱫᱽᱨᱟ ᱟᱨ ᱢᱮᱯ ᱠᱷᱚᱱ ᱚᱪᱚᱜᱚᱜ-ᱟ᱾",
+  "meBatchDraftsButton": "ᱵᱮᱪ ᱰᱨᱟᱯᱷᱴ",
+  "meReferralBoostActivated": "🎉 {title} ᱞᱟᱹᱜᱤᱫ {days}-ᱫᱤᱱ ᱯᱷᱨᱤ ᱵᱩᱥᱴ ᱪᱟᱹᱞᱩ ᱮᱱᱟ!",
+  "@meReferralBoostActivated": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "mePaidBoostComingSoon": "ᱴᱟᱠᱟ ᱵᱩᱥᱴ ᱞᱚᱜᱚᱱ ᱦᱤᱡᱩᱜ ᱠᱟᱱᱟ — ᱯᱷᱨᱤ ᱵᱩᱥᱴ ᱞᱟᱹᱜᱤᱫ ᱜᱟᱛᱮ ᱠᱚ ᱱᱮᱣᱛᱟ ᱠᱚᱢ᱾",
+  "meBatchDraftsCreated": "{count} ᱰᱤᱞᱚᱨ ᱰᱨᱟᱯᱷᱴ ᱛᱮᱭᱟᱨ ᱮᱱᱟ",
+  "@meBatchDraftsCreated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralCodeCopied": "ᱨᱮᱯᱷᱮᱨᱟᱞ ᱠᱚᱰ {code} ᱠᱚᱯᱤ ᱮᱱᱟ!",
+  "@meReferralCodeCopied": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "meReferralCodeInvalid": "ᱥᱚᱦᱤ ᱨᱮᱯᱷᱮᱨᱟᱞ ᱠᱚᱰ ᱚᱞ ᱢᱮ (ᱡᱮᱢᱚᱱ: SX-ABC123)",
+  "meReferralCodeApplied": "ᱨᱮᱯᱷᱮᱨᱟᱞ ᱠᱚᱰ ᱥᱚᱯᱷᱚᱞ ᱞᱟᱜᱩ ᱮᱱᱟ!",
+  "meReferralCodeApplyError": "ᱨᱮᱯᱷᱮᱨᱟᱞ ᱠᱚᱰ ᱞᱟᱜᱩ ᱵᱟᱝ ᱦᱩᱭ ᱫᱟᱲᱮᱭᱟᱫᱟ᱾",
+  "meReferralLoadError": "ᱨᱮᱯᱷᱮᱨᱟᱞ ᱤᱱᱟᱢ ᱞᱚᱰ ᱵᱟᱝ ᱦᱩᱭ ᱫᱟᱲᱮᱭᱟᱫᱟ",
+  "meReferralMilestonesTitle": "3-ᱛᱷᱚᱠ ᱤᱱᱟᱢ ᱢᱟᱭᱤᱞᱥᱴᱚᱱ",
+  "meReferralRecentTitle": "ᱱᱤᱛ ᱨᱮᱯᱷᱮᱨᱟᱞ",
+  "meReferralHeroTitle": "ᱜᱟᱛᱮ ᱱᱮᱣᱛᱟ ᱟᱨ ᱯᱷᱨᱤ ᱵᱩᱥᱴ ᱡᱷᱤᱡ ᱢᱮ",
+  "meReferralHeroSubtitle": "ᱜᱟᱛᱮ ᱠᱚ Sell-Ox ᱨᱮ ᱯᱷᱚᱱ ᱯᱚᱨᱢᱟᱱ ᱞᱮᱠᱷᱟᱱ +5 ᱮᱰ/ᱪᱟᱸᱫᱚ (255 ᱦᱟᱹᱵᱤᱡ) ᱟᱨ 3 ᱯᱷᱨᱤ 5-ᱫᱤᱱ ᱵᱩᱥᱴ ᱧᱟᱢᱚᱜ-ᱟ!",
+  "meReferralYourCodeLabel": "ᱟᱢᱟᱜ ᱨᱮᱯᱷᱮᱨᱟᱞ ᱠᱚᱰ",
+  "meReferralCopyCode": "ᱠᱚᱰ ᱠᱚᱯᱤ",
+  "meReferralShareInviteLink": "ᱤᱱᱵᱷᱟᱭᱤᱴ ᱞᱤᱸᱠ ᱥᱮᱭᱟᱨ",
+  "meReferralShareWhatsApp": "WhatsApp ᱨᱮ ᱥᱮᱭᱟᱨ",
+  "meReferralLiveRewardsTitle": "ᱟᱢᱟᱜ ᱞᱟᱭᱤᱵᱷ ᱤᱱᱟᱢ",
+  "meReferralMonthlyAdLimitLabel": "ᱪᱟᱸᱫᱚ ᱮᱰ ᱥᱤᱢᱟᱹ",
+  "meReferralMonthlyAdLimitValue": "{limit} / ᱪᱟᱸᱫᱚ",
+  "@meReferralMonthlyAdLimitValue": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralBonusActiveUntil": "{expiry} ᱦᱟᱹᱵᱤᱡ +{bonus}/ᱪᱟᱸᱫᱚ ᱵᱚᱱᱚᱥ",
+  "@meReferralBonusActiveUntil": {
+    "placeholders": {
+      "bonus": {
+        "type": "int"
+      },
+      "expiry": {
+        "type": "String"
+      }
+    }
+  },
+  "meReferralBaseLimitSubtitle": "5 ᱮᱰ / ᱪᱟᱸᱫᱚ + 5 ᱯᱤᱪᱷᱟᱹ",
+  "meReferralFreeBoostCreditsLabel": "ᱯᱷᱨᱤ {days}-ᱫᱤᱱ ᱵᱩᱥᱴ ᱠᱨᱮᱰᱤᱴ",
+  "@meReferralFreeBoostCreditsLabel": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralBoostCreditsAvailable": "{count} ᱢᱮᱱᱟᱜ-ᱟ",
+  "@meReferralBoostCreditsAvailable": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralBoostCreditsTotal": "ᱡᱷᱤᱡ {total} ᱠᱷᱚᱱ",
+  "@meReferralBoostCreditsTotal": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralVerifiedLabel": "ᱯᱚᱨᱢᱟᱱ ᱨᱮᱯᱷᱮᱨᱟᱞ",
+  "meReferralJoinedCount": "{count} ᱥᱮᱞᱮᱫ",
+  "@meReferralJoinedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralPendingVerification": "+{count} ᱯᱷᱚᱱ ᱯᱚᱨᱢᱟᱱ ᱛᱟᱺᱜᱤ",
+  "@meReferralPendingVerification": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralPhoneVerifiedFriends": "ᱯᱷᱚᱱ-ᱯᱚᱨᱢᱟᱱ ᱜᱟᱛᱮ",
+  "meReferralClaimTitle": "ᱜᱟᱛᱮᱭᱟᱜ ᱨᱮᱯᱷᱮᱨᱟᱞ ᱠᱚᱰ ᱵᱮᱵᱷᱟᱨ",
+  "meReferralClaimSubtitle": "ᱜᱟᱛᱮ ᱥᱮᱭᱟᱨ ᱟᱠᱟᱫ SX-XXXXXX ᱠᱚᱰ ᱚᱞ ᱢᱮ᱾",
+  "meReferralCodeFieldLabel": "ᱨᱮᱯᱷᱮᱨᱟᱞ ᱠᱚᱰ",
+  "meReferralApplyCode": "ᱠᱚᱰ ᱞᱟᱜᱩ",
+  "meReferralReferredWith": "ᱨᱮᱯᱷᱮᱨ ᱠᱚᱰ: {code}",
+  "@meReferralReferredWith": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "meReferralMilestoneUnlocked": "ᱡᱷᱤᱡ ᱮᱱᱟ ✓",
+  "meReferralMilestoneInProgress": "ᱪᱟᱹᱞᱩ ({current}/{requiredCount})",
+  "@meReferralMilestoneInProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "requiredCount": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralMilestoneLocked": "ᱞᱚᱠ",
+  "meReferralMilestoneStep": "ᱛᱷᱚᱠ {tier}",
+  "@meReferralMilestoneStep": {
+    "placeholders": {
+      "tier": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralActiveUntil": "{expiry} ᱦᱟᱹᱵᱤᱡ ᱪᱟᱹᱞᱩ",
+  "@meReferralActiveUntil": {
+    "placeholders": {
+      "expiry": {
+        "type": "String"
+      }
+    }
+  },
+  "meReferralStatusVerified": "ᱯᱚᱨᱢᱟᱱ",
+  "meReferralStatusPendingPhone": "ᱯᱷᱚᱱ ᱛᱟᱺᱜᱤ",
+  "meBoostPlan3d": "3-ᱫᱤᱱ ᱵᱩᱥᱴ",
+  "meBoostPlan7d": "7-ᱫᱤᱱ ᱵᱩᱥᱴ",
+  "meBoostPlanTop7d": "ᱪᱮᱛᱟᱱ ᱴᱷᱟᱶ (7 ᱫᱤᱱ)",
+  "meComingSoon": "ᱞᱚᱜᱚᱱ ᱦᱤᱡᱩᱜ ᱠᱟᱱᱟ",
+  "mePromotedPageCapNotice": "ᱯᱨᱚᱢᱚᱴ ᱞᱤᱥᱴᱤᱝ ᱥᱟᱦᱴᱟ ᱨᱮ <= {maxPerPage} ᱥᱤᱢᱟᱹ᱾",
+  "@mePromotedPageCapNotice": {
+    "placeholders": {
+      "maxPerPage": {
+        "type": "int"
+      }
+    }
+  },
+  "mePromoted": "ᱯᱨᱚᱢᱚᱴ",
+  "meBoostListing": "ᱞᱤᱥᱴᱤᱝ ᱵᱩᱥᱴ",
+  "mePaidBoostCheckoutComingSoon": "ᱴᱟᱠᱟ ᱵᱩᱥᱴ · ᱞᱚᱜᱚᱱ ᱦᱤᱡᱩᱜ ᱠᱟᱱᱟ",
+  "mePriceDropTitle": "ᱵᱟᱹᱲᱛᱤ ᱠᱤᱨᱤᱧᱤᱭᱟᱹ ᱞᱟᱹᱜᱤᱫ {amount} ᱠᱚᱢ ᱢᱮ",
+  "@mePriceDropTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "mePriceDropSuggestedWithWatchers": "ᱥᱟᱞᱟᱦ: {suggested} • {watchers} ᱧᱮᱞᱤᱭᱟᱹ ᱤᱛᱞᱟᱹ᱾",
+  "@mePriceDropSuggestedWithWatchers": {
+    "placeholders": {
+      "suggested": {
+        "type": "String"
+      },
+      "watchers": {
+        "type": "int"
+      }
+    }
+  },
+  "mePriceDropSuggested": "ᱥᱟᱞᱟᱦ ᱫᱟᱢ: {suggested}",
+  "@mePriceDropSuggested": {
+    "placeholders": {
+      "suggested": {
+        "type": "String"
+      }
+    }
+  },
+  "mePriceDropApply": "ᱫᱟᱢ ᱠᱚᱢ ᱞᱟᱜᱩ",
+  "mePriceDropDismiss": "ᱚᱪᱚᱜ ᱢᱮ",
+  "meReferralBoostTitle": "{days}-ᱫᱤᱱ ᱯᱷᱨᱤ ᱵᱩᱥᱴ",
+  "@meReferralBoostTitle": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralBoostUnlockTitle": "ᱜᱟᱛᱮ ᱱᱮᱣᱛᱟ ᱠᱟᱛᱮ 5 ᱯᱷᱨᱤ 5-ᱫᱤᱱ ᱵᱩᱥᱴ ᱡᱷᱤᱡ ᱢᱮ!",
+  "meReferralBoostFreeCreditSummary": "ᱯᱷᱨᱤ · 1 ᱵᱩᱥᱴ ᱠᱨᱮᱰᱤᱴ · {available} ᱥᱟᱨᱮᱡ",
+  "@meReferralBoostFreeCreditSummary": {
+    "placeholders": {
+      "available": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralBoostFreeCreditDesc": "ᱟᱢᱟᱜ ᱮᱰ {days} ᱫᱤᱱ ᱞᱟᱹᱜᱤᱫ ᱯᱨᱚᱢᱚᱴ ᱵᱮᱡᱽ ᱟᱨ ᱪᱮᱛᱟᱱ ᱴᱷᱟᱶ ᱧᱟᱢᱟ᱾",
+  "@meReferralBoostFreeCreditDesc": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralBoostActivate": "{days}-ᱫᱤᱱ ᱯᱷᱨᱤ ᱵᱩᱥᱴ ᱪᱟᱹᱞᱩ",
+  "@meReferralBoostActivate": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralBoostNoCreditsDesc": "5 ᱯᱷᱨᱤ 5-ᱫᱤᱱ ᱵᱩᱥᱴ ᱞᱟᱹᱜᱤᱫ 3 ᱯᱚᱨᱢᱟᱱ ᱜᱟᱛᱮ ᱱᱮᱣᱛᱟ ᱠᱚᱢ᱾",
+  "meReferralBoostProgress": "{count} / 3 ᱜᱟᱛᱮ ᱱᱮᱣᱛᱟ",
+  "@meReferralBoostProgress": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralBoostShareNow": "ᱱᱤᱛ ᱤᱱᱵᱷᱟᱭᱤᱴ ᱞᱤᱸᱠ ᱥᱮᱭᱟᱨ",
+  "meReferralBoostViewMilestones": "ᱨᱮᱯᱷᱮᱨᱟᱞ ᱢᱟᱭᱤᱞᱥᱴᱚᱱ ᱧᱮᱞ",
+  "meReferralBoostPaidPlansLabel": "ᱴᱟᱠᱟ ᱵᱩᱥᱴ ᱯᱞᱟᱱ (3-ᱫᱤᱱ / 7-ᱫᱤᱱ / ᱪᱮᱛᱟᱱ ᱴᱷᱟᱶ)",
+  "meBatchQueueSemantics": "ᱰᱤᱞᱚᱨ ᱵᱮᱪ ᱰᱨᱟᱯᱷᱴ ᱡᱟᱸᱪ",
+  "meBatchQueueTitle": "ᱵᱮᱪ ᱰᱨᱟᱯᱷᱴ ᱛᱟᱞᱤᱠᱟ",
+  "meBatchQueueOverCap": "ᱵᱮᱪ ᱤᱢᱯᱚᱨᱴ ᱥᱤᱢᱟᱹ <= {max} ({total} ᱞᱚᱰ)᱾ ᱪᱟᱹᱞᱩ ᱞᱟᱹᱜᱤᱫ {excess} ᱚᱪᱚᱜ ᱢᱮ᱾",
+  "@meBatchQueueOverCap": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "excess": {
+        "type": "int"
+      }
+    }
+  },
+  "meBatchQueueSelected": "{count} ᱵᱟᱪᱷᱟᱣ",
+  "@meBatchQueueSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meBatchQueueClearSelection": "ᱵᱟᱪᱷᱟᱣ ᱥᱟᱯᱷᱟ",
+  "meBatchQueueSelectAll": "ᱡᱚᱛᱚ ᱥᱚᱦᱤ ᱵᱟᱪᱷᱟᱣ",
+  "meBatchQueueMore": "+{count} ᱵᱟᱹᱲᱛᱤ ᱰᱨᱟᱯᱷᱴ",
+  "@meBatchQueueMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meBatchQueueCreate": "{count} ᱰᱨᱟᱯᱷᱴ ᱛᱮᱭᱟᱨ",
+  "@meBatchQueueCreate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meFunnelWindow7d": "7d",
+  "meFunnelWindow30d": "30d",
+  "meFunnelWindow90d": "90d",
+  "meFunnelStageViews": "ᱧᱮᱞ",
+  "meFunnelStageSaves": "ᱥᱟᱧᱪᱟᱣ",
+  "meFunnelStageChats": "ᱪᱟᱴ",
+  "meFunnelStageOffers": "ᱚᱯᱷᱚᱨ",
+  "meFunnelStageDeals": "ᱰᱤᱞ",
+  "meFunnelSemantics": "ᱟᱹᱠᱷᱨᱤᱧᱤᱡ ᱯᱷᱚᱱᱮᱞ ᱵᱤᱥᱛᱟᱨ",
+  "meFunnelTitle": "ᱟᱹᱠᱷᱨᱤᱧᱤᱡ ᱯᱷᱚᱱᱮᱞ"
+}

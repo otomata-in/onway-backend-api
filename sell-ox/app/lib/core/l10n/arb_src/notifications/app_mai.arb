@@ -1,0 +1,21 @@
+{
+  "@@locale": "mai",
+  "notifTitle": "सूचनासभ",
+  "notifMarkAllRead": "सभ पढ़ल चिन्हित करू",
+  "notifFilterAll": "सभ",
+  "notifFilterUnread": "केवल अपठित",
+  "notifEmptyTitle": "अहाँ सभ किछु देख चुकल छी!",
+  "notifEmptySubtitle": "सहेजल खोज, ऑफर आ चैट लेल अलर्ट एतय देखाएत।",
+  "notifLoadError": "सूचनासभ रिफ्रेश नहि भ सकल",
+  "notifMarkAllError": "सूचनासभ पढ़ल चिन्हित नहि भ सकल",
+  "notifRetry": "फेर प्रयास करू",
+  "notifActionOpenChat": "चैट खोलू",
+  "notifActionViewOffer": "ऑफर देखू",
+  "notifActionViewVisit": "विजिट देखू",
+  "notifActionReviewAction": "कार्रवाई देखू",
+  "notifActionViewListing": "लिस्टिंग देखू",
+  "notifActionViewAlerts": "अलर्ट देखू",
+  "notifActionViewReview": "समीक्षा देखू",
+  "notifActionSecuritySettings": "सुरक्षा सेटिंग्स",
+  "notifActionViewDetails": "विवरण देखू"
+}

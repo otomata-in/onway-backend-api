@@ -1,0 +1,21 @@
+{
+  "@@locale": "mni",
+  "notifTitle": "ꯅꯣꯇꯤꯐꯤꯀꯦꯁꯟꯁꯤꯡ",
+  "notifMarkAllRead": "ꯄꯨꯝꯅꯃꯛ ꯄꯥꯔꯦ ꯍꯥꯏꯅ ꯃꯥꯔ꯭ꯛ ꯇꯧꯕ",
+  "notifFilterAll": "ꯄꯨꯝꯅꯃꯛ",
+  "notifFilterUnread": "ꯄꯥꯗ꯭ꯔꯤꯕ ꯈꯛꯇ",
+  "notifEmptyTitle": "ꯅꯍꯥꯛ ꯄꯨꯝꯅꯃꯛ ꯌꯦꯡꯂꯦ!",
+  "notifEmptySubtitle": "ꯁꯦꯚ ꯇꯧꯔꯕ ꯊꯤꯕ, ꯑꯣꯐꯔ, ꯑꯃꯁꯨꯡ ꯆꯦꯠꯀꯤ ꯑꯂꯥꯔ꯭ꯠꯁꯤꯡ ꯃꯐꯝ ꯑꯁꯤꯗ ꯎꯠꯂꯤ꯫",
+  "notifLoadError": "ꯅꯣꯇꯤꯐꯤꯀꯦꯁꯟꯁꯤꯡ ꯔꯤꯐ꯭ꯔꯦꯁ ꯇꯧꯕ ꯉꯝꯈꯤꯗꯦ",
+  "notifMarkAllError": "ꯅꯣꯇꯤꯐꯤꯀꯦꯁꯟꯁꯤꯡ ꯄꯥꯔꯦ ꯍꯥꯏꯅ ꯃꯥꯔ꯭ꯛ ꯇꯧꯕ ꯉꯝꯈꯤꯗꯦ",
+  "notifRetry": "ꯑꯃꯨꯛ ꯍꯣꯠꯅꯕ",
+  "notifActionOpenChat": "ꯆꯦꯠ ꯍꯥꯡꯗꯣꯛꯄ",
+  "notifActionViewOffer": "ꯑꯣꯐꯔ ꯌꯦꯡꯕ",
+  "notifActionViewVisit": "ꯚꯤꯖꯤꯠ ꯌꯦꯡꯕ",
+  "notifActionReviewAction": "ꯊꯕꯛ ꯌꯦꯡꯁꯤꯟꯕ",
+  "notifActionViewListing": "ꯂꯤꯁ꯭ꯇꯤꯡ ꯌꯦꯡꯕ",
+  "notifActionViewAlerts": "ꯑꯂꯥꯔ꯭ꯠꯁꯤꯡ ꯌꯦꯡꯕ",
+  "notifActionViewReview": "ꯔꯤꯚ꯭ꯌꯨ ꯌꯦꯡꯕ",
+  "notifActionSecuritySettings": "ꯉꯥꯛ-ꯁꯦꯟꯕꯒꯤ ꯁꯦꯇꯤꯡꯁ",
+  "notifActionViewDetails": "ꯃꯔꯤꯛ ꯆꯨꯝꯅ ꯌꯦꯡꯕ"
+}

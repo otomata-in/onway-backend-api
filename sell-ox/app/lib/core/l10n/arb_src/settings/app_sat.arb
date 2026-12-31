@@ -1,0 +1,145 @@
+{
+  "@@locale": "sat",
+  "settingsAppBarTitle": "ᱥᱮᱴᱤᱝᱥ",
+  "settingsSectionLanguage": "ᱯᱟᱹᱨᱥᱤ ᱟᱨ ᱴᱚᱴᱷᱟ",
+  "settingsSectionAppearance": "ᱧᱮᱞ ᱟᱨ ᱰᱮᱴᱟ",
+  "settingsThemeTitle": "ᱛᱷᱤᱢ",
+  "settingsThemeSystem": "ᱥᱤᱥᱴᱚᱢ",
+  "settingsThemeLight": "ᱢᱟᱨᱥᱟᱞ",
+  "settingsThemeDark": "ᱧᱩᱛ",
+  "settingsNightMapTitle": "ᱧᱤᱫᱟᱹ ᱢᱮᱯ ᱢᱚᱰ",
+  "settingsNightMapAuto": "ᱚᱴᱚ (6 PM–6 AM IST)",
+  "settingsNightMapDark": "ᱥᱚᱵᱽ ᱚᱠᱛᱚ ᱧᱩᱛ",
+  "settingsNightMapMatch": "ᱮᱯ ᱞᱮᱠᱟ",
+  "settingsLowDataTitle": "ᱠᱚᱢ-ᱰᱮᱴᱟ ᱢᱚᱰ",
+  "settingsLowDataSubtitle": "320px ᱠᱟᱹᱴᱤᱡ ᱯᱷᱚᱴᱚ ᱵᱮᱵᱷᱟᱨ ᱟᱨ ᱯᱨᱤᱯᱷᱮᱪ ᱵᱚᱸᱫᱽ",
+  "settingsSectionPrivacy": "ᱜᱚᱯᱱᱤᱭᱚᱛᱟ ᱟᱨ ᱥᱩᱨᱚᱠᱷᱭᱟ",
+  "settingsLocationPrecisionTitle": "ᱴᱷᱟᱶ ᱥᱚᱦᱤᱛᱟ",
+  "settingsPrecisionApprox": "ᱟᱸᱫᱟᱡᱽ (250–600m · ᱥᱟᱞᱟᱦ)",
+  "settingsPrecisionExact": "ᱥᱚᱦᱤ ᱯᱤᱱ",
+  "settingsShowPhoneTitle": "ᱢᱟᱱᱡᱩᱨ ᱰᱤᱞ ᱨᱮ ᱯᱷᱚᱱ ᱩᱫᱩᱜ",
+  "settingsBlockedUsersTitle": "ᱵᱽᱞᱚᱠ ᱵᱮᱵᱷᱟᱨᱤᱭᱟᱹ",
+  "settingsNoBlockedUsers": "ᱚᱠᱟ ᱵᱽᱞᱚᱠ ᱵᱮᱵᱷᱟᱨᱤᱭᱟᱹ ᱵᱟᱹᱱᱩᱜ ᱠᱚᱣᱟ᱾",
+  "settingsUnblock": "ᱵᱽᱞᱚᱠ ᱚᱪᱚᱜ",
+  "settingsSectionNotifications": "ᱤᱛᱞᱟᱹ ᱟᱨ ᱛᱷᱤᱨ ᱚᱠᱛᱚ",
+  "settingsNotifNewMatch": "ᱱᱟᱣᱟ ᱥᱟᱧᱪᱟᱣ ᱥᱮᱸᱫᱽᱨᱟ ᱢᱮᱪ",
+  "settingsNotifPriceDrop": "ᱫᱟᱢ ᱠᱚᱢ",
+  "settingsNotifMessages": "ᱪᱟᱴ ᱠᱷᱚᱵᱚᱨ",
+  "settingsNotifOffers": "ᱚᱯᱷᱚᱨ ᱟᱨ ᱧᱟᱯᱟᱢ",
+  "settingsNotifMarketing": "ᱥᱟᱞᱟᱦ ᱟᱨ ᱟᱯᱰᱮᱴ",
+  "settingsQuietHoursTitle": "ᱛᱷᱤᱨ ᱚᱠᱛᱚ (22:00–07:00 IST · ᱯᱷᱮᱡᱽ 2)",
+  "settingsSectionLegal": "ᱠᱟᱱᱩᱱᱤ ᱟᱨ ᱚᱵᱷᱤᱡᱚᱜ ᱚᱯᱷᱤᱥᱚᱨ",
+  "settingsProhibitedTitle": "ᱢᱟᱱᱟ ᱡᱤᱱᱤᱥ ᱱᱤᱛᱤ",
+  "settingsGrievanceTitle": "ᱚᱵᱷᱤᱡᱚᱜ ᱚᱯᱷᱤᱥᱚᱨ (IT Rules 2021)",
+  "settingsViewLegalDetails": "ᱠᱟᱱᱩᱱᱤ ᱟᱨ ᱱᱤᱛᱤ ᱧᱮᱞ",
+  "settingsSectionAccount": "ᱟᱢᱟᱜ ᱰᱮᱴᱟ ᱟᱨ ᱮᱠᱟᱣᱩᱱᱴ",
+  "settingsExportDataTitle": "ᱤᱧᱟᱜ ᱰᱮᱴᱟ ᱮᱠᱥᱯᱚᱨᱴ (DPDP)",
+  "settingsExportQueued": "ᱰᱮᱴᱟ ᱮᱠᱥᱯᱚᱨᱴ ᱱᱮᱦᱚᱨ ᱮᱱᱟ (24 ᱴᱟᱲᱟᱝ ᱵᱷᱤᱛᱤᱨ ᱨᱮ ᱛᱮᱭᱟᱨ)᱾",
+  "settingsExportReady": "ᱟᱢᱟᱜ ᱰᱮᱴᱟ ᱮᱠᱥᱯᱚᱨᱴ ᱛᱮᱭᱟᱨ ᱮᱱᱟ᱾",
+  "settingsLogoutTitle": "ᱞᱚᱜᱽ ᱟᱣᱩᱴ",
+  "settingsLogoutAllDevices": "ᱡᱚᱛᱚ ᱰᱤᱵᱷᱟᱭᱤᱥ ᱠᱷᱚᱱ ᱥᱟᱭᱤᱱ ᱟᱣᱩᱴ",
+  "settingsDeleteAccountTitle": "ᱮᱠᱟᱣᱩᱱᱴ ᱜᱤᱰᱤ",
+  "settingsDeleteAccountWarning": "ᱡᱟᱭᱡᱩᱜᱽ ᱜᱤᱰᱤ ᱯᱟᱹᱠᱟᱹ ᱞᱟᱹᱜᱤᱫ ᱢᱟᱨᱟᱝ ᱚᱠᱷᱚᱨ ᱛᱮ DELETE ᱚᱞ ᱢᱮ᱾ ᱱᱚᱣᱟ ᱵᱟᱝ ᱨᱩᱣᱟᱹᱲᱚᱜ-ᱟ᱾",
+  "settingsCancel": "ᱵᱟᱹᱛᱤᱞ",
+  "settingsConfirmDelete": "ᱡᱟᱭᱡᱩᱜᱽ ᱜᱤᱰᱤ",
+  "settingsActiveDealConflictTitle": "ᱪᱟᱹᱞᱩ ᱰᱤᱞ ᱢᱮᱱᱟᱜ-ᱟ",
+  "settingsSectionSupportAbout": "ᱜᱚᱲᱚ ᱟᱨ ᱵᱟᱵᱚᱛ",
+  "settingsShareAppTitle": "Sell-Ox ᱥᱮᱭᱟᱨ ᱢᱮ",
+  "settingsShareAppSubtitle": "ᱜᱟᱛᱮ ᱟᱨ ᱯᱚᱲᱚᱥᱤ ᱠᱚ ᱮᱯ ᱥᱟᱞᱟᱦ ᱢᱮ",
+  "settingsShareSheetTitle": "Sell-Ox ᱥᱮᱭᱟᱨ ᱢᱮ",
+  "settingsShareButtonLabel": "ᱥᱮᱭᱟᱨ",
+  "settingsShareMessageTemplate": "Sell-Ox ᱧᱮᱞ ᱢᱮ — ᱥᱩᱨ ᱨᱮ ᱥᱩᱨᱚᱠᱷᱤᱛ ᱠᱤᱨᱤᱧ ᱟᱨ ᱟᱹᱠᱷᱨᱤᱧ ᱞᱟᱹᱜᱤᱫ ᱢᱮᱯ-ᱯᱷᱚᱨᱥᱴ ᱵᱟᱡᱟᱨ: {link}",
+  "@settingsShareMessageTemplate": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsRateAppTitle": "Google Play ᱨᱮ ᱨᱮᱴ ᱢᱮ",
+  "settingsRateAppSubtitle": "ᱢᱤᱫ ᱨᱤᱵᱷᱤᱭᱩ ᱛᱮ Sell-Ox ᱜᱚᱲᱚ ᱢᱮ",
+  "settingsHelpFaqTitle": "ᱜᱚᱲᱚ ᱟᱨ FAQ",
+  "settingsHelpFaqSubtitle": "ᱥᱟᱫᱷᱟᱨᱚᱱ ᱠᱩᱠᱞᱤ ᱟᱨ ᱛᱮᱞᱟ",
+  "settingsHelpFooterPrompt": "ᱟᱨᱦᱚᱸ ᱜᱚᱲᱚ ᱞᱟᱹᱠᱛᱤ?",
+  "settingsHelpFooterButton": "ᱟᱨᱦᱚᱸ ᱜᱚᱲᱚ ᱞᱟᱹᱠᱛᱤ? ᱥᱟᱞᱟᱦ ᱵᱷᱮᱡᱟ",
+  "settingsHelpGrievanceLabel": "ᱚᱵᱷᱤᱡᱚᱜ ᱚᱯᱷᱤᱥᱚᱨ",
+  "settingsSendFeedbackTitle": "ᱥᱟᱞᱟᱦ ᱵᱷᱮᱡᱟ",
+  "settingsSendFeedbackSubtitle": "ᱵᱚᱜᱽ, ᱩᱭᱦᱟᱹᱨ ᱥᱮ ᱥᱟᱨᱦᱟᱣ ᱵᱷᱮᱡᱟ ᱢᱮ",
+  "settingsFeedbackCategoryLabel": "ᱵᱷᱟᱜ",
+  "settingsFeedbackCategoryBug": "ᱵᱚᱜᱽ",
+  "settingsFeedbackCategoryIdea": "ᱩᱭᱦᱟᱹᱨ",
+  "settingsFeedbackCategoryPraise": "ᱥᱟᱨᱦᱟᱣ",
+  "settingsFeedbackCategoryOther": "ᱮᱴᱟᱜ",
+  "settingsFeedbackRatingLabel": "ᱨᱮᱴᱤᱝ (ᱵᱟᱪᱷᱟᱣ)",
+  "settingsFeedbackMessageHint": "ᱟᱢᱟᱜ ᱠᱟᱛᱷᱟ ᱚᱞ ᱢᱮ (ᱠᱚᱢ 3 ᱚᱠᱷᱚᱨ)...",
+  "settingsFeedbackMessageTooShort": "ᱠᱚᱢ 3 ᱚᱠᱷᱚᱨ ᱚᱞ ᱢᱮ᱾",
+  "settingsFeedbackSubmit": "ᱥᱟᱞᱟᱦ ᱡᱚᱢᱟ",
+  "settingsFeedbackSuccessTitle": "ᱥᱟᱨᱦᱟᱣ! ᱥᱟᱞᱟᱦ ᱧᱟᱢ ᱮᱱᱟ᱾",
+  "settingsFeedbackSuccessBody": "Sell-Ox ᱱᱟᱯᱟᱭ ᱞᱟᱹᱜᱤᱫ ᱟᱞᱮ ᱱᱚᱣᱟ ᱞᱮ ᱧᱮᱞᱟ᱾",
+  "settingsFeedbackError": "ᱥᱟᱞᱟᱦ ᱵᱷᱮᱡᱟ ᱵᱟᱝ ᱦᱩᱭ ᱫᱟᱲᱮᱭᱟᱫᱟ᱾ ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ ᱢᱮ᱾",
+  "settingsFeedbackRateButton": "Google Play ᱨᱮ ᱨᱮᱴ ᱢᱮ",
+  "settingsFeedbackDone": "ᱦᱩᱭ ᱮᱱᱟ",
+  "settingsConfirmExitTitle": "ᱚᱰᱚᱠᱚᱜ ᱞᱟᱦᱟᱨᱮ ᱯᱟᱹᱠᱟᱹ",
+  "settingsConfirmExitSubtitle": "ᱵᱮᱠ ᱚᱛᱟ ᱞᱮᱠᱷᱟᱱ ᱯᱟᱹᱠᱟᱹ ᱠᱩᱠᱞᱤ ᱩᱫᱩᱜ ᱢᱮ",
+  "settingsAppVersionTitle": "ᱮᱯ ᱵᱷᱚᱨᱥᱚᱱ",
+  "settingsExitDialogTitle": "Sell-Ox ᱠᱷᱚᱱ ᱚᱰᱚᱠᱚᱜ-ᱟ?",
+  "settingsExitDialogBody": "ᱟᱢ ᱮᱯ ᱠᱷᱚᱱ ᱚᱰᱚᱠ ᱥᱟᱱᱟᱢ ᱠᱟᱱᱟ?",
+  "settingsExitDialogDontAskAgain": "ᱟᱨᱦᱚᱸ ᱟᱞᱚᱢ ᱠᱩᱞᱤᱭᱟ",
+  "settingsExitDialogConfirm": "ᱚᱰᱚᱠᱚᱜ ᱢᱮ",
+  "settingsMoreLanguages": "ᱵᱟᱹᱲᱛᱤ ᱯᱟᱹᱨᱥᱤᱠᱚ",
+  "settingsFaq1Q": "1. ᱢᱮᱯ ᱯᱤᱱ ᱟᱨ ᱜᱚᱯᱱᱤᱭᱚᱛᱟ ᱪᱮᱫ ᱞᱮᱠᱟ ᱠᱟᱹᱢᱤᱭᱟ?",
+  "settingsFaq1A": "ᱥᱟᱫᱷᱟᱨᱚᱱ ᱛᱮ ᱞᱤᱥᱴᱤᱝ ᱟᱸᱫᱟᱡᱽ ᱴᱷᱟᱶ (250–600m) ᱩᱫᱩᱜᱟ ᱡᱮᱢᱚᱱ ᱟᱢᱟᱜ ᱚᱲᱟᱜ ᱴᱷᱤᱠᱟᱹᱱᱟ ᱩᱠᱩ ᱛᱟᱦᱮᱸᱱ᱾ ᱱᱚᱣᱟ ᱥᱮᱴᱤᱝᱥ → ᱜᱚᱯᱱᱤᱭᱚᱛᱟ ᱨᱮ ᱵᱚᱫᱚᱞ ᱜᱟᱱᱚᱜ-ᱟ᱾",
+  "settingsFaq2Q": "2. AI ᱯᱷᱚᱴᱚ ᱰᱨᱟᱯᱷᱴ ᱛᱮ ᱮᱰ ᱪᱮᱫ ᱞᱮᱠᱟ ᱯᱚᱥᱴ?",
+  "settingsFaq2A": "ᱟᱹᱠᱷᱨᱤᱧ ᱴᱮᱵᱽ ᱚᱛᱟᱭ ᱢᱮ, ᱯᱷᱚᱴᱚ ᱟᱯᱞᱚᱰ ᱢᱮ ᱟᱨ AI ᱰᱨᱟᱯᱷᱴ ᱚᱛᱟᱭ ᱢᱮ᱾ Sell-Ox ᱧᱩᱛᱩᱢ, ᱵᱷᱟᱜ, ᱵᱤᱵᱚᱨᱚᱱ ᱟᱨ ᱫᱟᱢ ᱥᱟᱞᱟᱦ ᱮᱢᱚᱜ-ᱟ᱾",
+  "settingsFaq3Q": "3. ᱪᱟᱴ, ᱚᱯᱷᱚᱨ ᱥᱮ SafeMeetSpot ᱧᱟᱯᱟᱢ ᱪᱮᱫ ᱞᱮᱠᱟ?",
+  "settingsFaq3A": "ᱡᱟᱦᱟᱸᱱ ᱞᱤᱥᱴᱤᱝ ᱡᱷᱤᱡ ᱠᱟᱛᱮ ᱪᱟᱴ ᱚᱛᱟᱭ ᱢᱮ᱾ ᱚᱸᱰᱮ ᱠᱷᱚᱱ ᱚᱯᱷᱚᱨ ᱵᱷᱮᱡᱟ ᱥᱮ SafeMeetSpot ᱧᱟᱯᱟᱢ ᱴᱷᱟᱹᱣᱠᱟᱹ ᱜᱟᱱᱚᱜ-ᱟ᱾",
+  "settingsFaq4Q": "4. ᱮᱠᱟᱣᱩᱱᱴ (ᱯᱷᱚᱱ / DigiLocker / ᱰᱤᱞᱚᱨ) ᱪᱮᱫ ᱞᱮᱠᱟ ᱯᱚᱨᱢᱟᱱ?",
+  "settingsFaq4A": "ᱤᱧ → ᱯᱚᱨᱢᱟᱱ ᱨᱮ ᱪᱟᱞᱟᱜ ᱢᱮ᱾ ᱮᱰ ᱯᱚᱥᱴ ᱞᱟᱹᱜᱤᱫ ᱯᱷᱚᱱ ᱯᱚᱨᱢᱟᱱ ᱞᱟᱹᱠᱛᱤ᱾ DigiLocker ᱛᱮ ᱯᱚᱨᱤᱪᱚᱭ ᱯᱚᱨᱢᱟᱱ ᱜᱟᱱᱚᱜ-ᱟ᱾",
+  "settingsFaq5Q": "5. ᱵᱮᱵᱷᱟᱨᱤᱭᱟᱹ ᱥᱮ ᱞᱤᱥᱴᱤᱝ ᱪᱮᱫ ᱞᱮᱠᱟ ᱨᱤᱯᱚᱨᱴ ᱥᱮ ᱵᱽᱞᱚᱠ?",
+  "settingsFaq5A": "ᱞᱤᱥᱴᱤᱝ ᱥᱮ ᱪᱟᱴ ᱢᱮᱱᱩ (⋮) ᱡᱷᱤᱡ ᱠᱟᱛᱮ ᱨᱤᱯᱚᱨᱴ ᱥᱮ ᱵᱽᱞᱚᱠ ᱵᱟᱪᱷᱟᱣ ᱢᱮ᱾ ᱥᱮᱴᱤᱝᱥ → ᱜᱚᱯᱱᱤᱭᱚᱛᱟ → ᱵᱽᱞᱚᱠ ᱵᱮᱵᱷᱟᱨᱤᱭᱟᱹ ᱨᱮ ᱵᱽᱞᱚᱠ ᱚᱪᱚᱜ ᱜᱟᱱᱚᱜ-ᱟ᱾",
+  "settingsFaq6Q": "6. ᱨᱮᱯᱷᱮᱨᱟᱞ ᱠᱨᱮᱰᱤᱴ ᱛᱮ ᱞᱤᱥᱴᱤᱝ ᱪᱮᱫ ᱞᱮᱠᱟ ᱵᱩᱥᱴ?",
+  "settingsFaq6A": "ᱤᱧ → ᱨᱮᱯᱷᱮᱨ ᱟᱨ ᱯᱷᱨᱤ ᱵᱩᱥᱴ ᱠᱷᱚᱱ ᱤᱱᱵᱷᱟᱭᱤᱴ ᱠᱚᱰ ᱥᱮᱭᱟᱨ ᱢᱮ᱾ ᱜᱟᱛᱮ ᱠᱚ ᱯᱚᱨᱢᱟᱱ ᱞᱮᱠᱷᱟᱱ ᱯᱷᱨᱤ ᱵᱩᱥᱴ ᱠᱨᱮᱰᱤᱴ ᱧᱟᱢᱚᱜ-ᱟ᱾",
+  "settingsFaq7Q": "7. ᱮᱠᱟᱣᱩᱱᱴ ᱰᱮᱴᱟ ᱪᱮᱫ ᱞᱮᱠᱟ ᱮᱠᱥᱯᱚᱨᱴ ᱥᱮ ᱜᱤᱰᱤ?",
+  "settingsFaq7A": "ᱥᱮᱴᱤᱝᱥ → ᱟᱢᱟᱜ ᱰᱮᱴᱟ ᱟᱨ ᱮᱠᱟᱣᱩᱱᱴ ᱨᱮ ᱪᱟᱞᱟᱜ ᱢᱮ᱾ DPDP ᱰᱮᱴᱟ ᱮᱠᱥᱯᱚᱨᱴ ᱥᱮ DELETE ᱚᱞ ᱠᱟᱛᱮ ᱮᱠᱟᱣᱩᱱᱴ ᱜᱤᱰᱤ ᱜᱟᱱᱚᱜ-ᱟ᱾",
+  "settingsFaq8Q": "8. ᱮᱯ ᱯᱟᱹᱨᱥᱤ ᱪᱮᱫ ᱞᱮᱠᱟ ᱵᱚᱫᱚᱞ?",
+  "settingsFaq8A": "ᱥᱮᱴᱤᱝᱥ → ᱯᱟᱹᱨᱥᱤ ᱟᱨ ᱴᱚᱴᱷᱟ ᱡᱷᱤᱡ ᱠᱟᱛᱮ ᱛᱩᱨᱚᱱᱛ ᱯᱟᱹᱨᱥᱤ ᱵᱚᱫᱚᱞ ᱢᱮ᱾",
+  "settingsFaq9Q": "9. ᱵᱨᱚᱠᱚᱨ ᱟᱨ ᱰᱤᱞᱚᱨ ᱞᱟᱹᱜᱤᱫ ᱪᱮᱫ ᱥᱩᱵᱤᱫᱷᱟ ᱢᱮᱱᱟᱜ-ᱟ?",
+  "settingsFaq9A": "ᱯᱚᱨᱢᱟᱱ ᱰᱤᱞᱚᱨ ᱡᱟᱹᱥᱛᱤ ᱞᱤᱥᱴᱤᱝ ᱥᱤᱢᱟᱹ, ᱵᱮᱪ ᱰᱨᱟᱯᱷᱴ ᱟᱯᱞᱚᱰ, ᱰᱤᱞᱚᱨ ᱵᱮᱡᱽ ᱟᱨ ᱤᱱᱵᱷᱮᱱᱴᱚᱨᱤ ᱴᱩᱞ ᱠᱚ ᱧᱟᱢᱟ᱾",
+  "settingsFaq10Q": "10. ᱚᱵᱷᱤᱡᱚᱜ ᱚᱯᱷᱤᱥᱚᱨ ᱥᱟᱶ ᱪᱮᱫ ᱞᱮᱠᱟ ᱥᱚᱢᱯᱚᱨᱠ?",
+  "settingsFaq10A": "IT Rules 2021 ᱞᱮᱠᱟᱛᱮ {email} ᱨᱮ ᱤᱢᱮᱞ ᱢᱮ᱾ 24 ᱴᱟᱲᱟᱝ ᱨᱮ ᱤᱛᱞᱟᱹ ᱟᱨ 15 ᱫᱤᱱ ᱨᱮ ᱥᱚᱢᱟᱫᱷᱟᱱ᱾",
+  "@settingsFaq10A": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsQuietHoursIstTitle": "ᱛᱷᱤᱨ ᱚᱠᱛᱚ (IST)",
+  "settingsQuietHoursDisabled": "ᱵᱚᱸᱫᱽ",
+  "settingsQuietHoursStartLabel": "ᱮᱛᱚᱦᱚᱵ: {time}",
+  "@settingsQuietHoursStartLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsQuietHoursEndLabel": "ᱢᱩᱪᱟᱹᱫ: {time}",
+  "@settingsQuietHoursEndLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsQuietHoursBypassNotice": "{alertCode} ᱤᱛᱞᱟᱹ ᱥᱚᱵᱽ ᱚᱠᱛᱚ ᱛᱷᱤᱨ ᱚᱠᱛᱚ ᱯᱟᱨᱚᱢᱟ᱾",
+  "@settingsQuietHoursBypassNotice": {
+    "placeholders": {
+      "alertCode": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLowDataModeTileTitle": "ᱠᱚᱢ-ᱰᱮᱴᱟ ᱢᱚᱰ",
+  "settingsLowDataModeTileSubtitle": "ᱢᱚᱵᱟᱭᱤᱞ ᱰᱮᱴᱟ ᱵᱟᱧᱪᱟᱣ ᱞᱟᱹᱜᱤᱫ thumb_320 ᱠᱟᱹᱴᱤᱡ ᱯᱷᱚᱴᱚ ᱵᱮᱵᱷᱟᱨ ᱢᱮ᱾"
+}

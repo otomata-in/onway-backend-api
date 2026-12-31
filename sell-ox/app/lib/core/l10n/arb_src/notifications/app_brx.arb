@@ -1,0 +1,21 @@
+{
+  "@@locale": "brx",
+  "notifTitle": "मिथिहोनायफोर",
+  "notifMarkAllRead": "गासैबो फरायबाय सिन हो",
+  "notifFilterAll": "गासैबो",
+  "notifFilterUnread": "फरायैल'",
+  "notifEmptyTitle": "नोंथाङा गासैबो नायखाबाय!",
+  "notifEmptySubtitle": "दोनथुमनाय नागिरनाय, अफार आरो चाटनि मिथिहोनायफोरा बेयाव नुजागोन।",
+  "notifLoadError": "मिथिहोनायफोरखौ आपडेट खालामनो हायाखै",
+  "notifMarkAllError": "मिथिहोनायफोरखौ फरायबाय होनना सिन होनो हायाखै",
+  "notifRetry": "फिन नाजा",
+  "notifActionOpenChat": "चाट खेव",
+  "notifActionViewOffer": "अफार नाय",
+  "notifActionViewVisit": "नायफैनाय नाय",
+  "notifActionReviewAction": "हाबाफारि नाय",
+  "notifActionViewListing": "लिस्टिं नाय",
+  "notifActionViewAlerts": "सांग्रांथि नाय",
+  "notifActionViewReview": "रिभिउ नाय",
+  "notifActionSecuritySettings": "रैखाथि सेटिंफोर",
+  "notifActionViewDetails": "गुवारै नाय"
+}

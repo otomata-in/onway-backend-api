@@ -1,0 +1,21 @@
+{
+  "@@locale": "sd",
+  "notifTitle": "اطلاع",
+  "notifMarkAllRead": "سڀ پڙهيل نشان لڳايو",
+  "notifFilterAll": "سڀ",
+  "notifFilterUnread": "صرف نه پڙهيل",
+  "notifEmptyTitle": "توهان سڀ اطلاع ڏسي ورتا آهن!",
+  "notifEmptySubtitle": "محفوظ ڳولا، آفرن ۽ چيٽن جا الرٽ هتي نظر اچن ٿا.",
+  "notifLoadError": "اطلاع تازا نه ٿي سگهيا",
+  "notifMarkAllError": "اطلاع پڙهيل طور نشان نه ٿي سگهيا",
+  "notifRetry": "ٻيهر ڪوشش ڪريو",
+  "notifActionOpenChat": "چيٽ کوليو",
+  "notifActionViewOffer": "آفر ڏسو",
+  "notifActionViewVisit": "ملاقات ڏسو",
+  "notifActionReviewAction": "ڪارروائي جو جائزو وٺو",
+  "notifActionViewListing": "فهرست ڏسو",
+  "notifActionViewAlerts": "الرٽ ڏسو",
+  "notifActionViewReview": "جائزو ڏسو",
+  "notifActionSecuritySettings": "سيڪيورٽي سيٽنگون",
+  "notifActionViewDetails": "تفصيل ڏسو"
+}

@@ -1,0 +1,177 @@
+{
+  "@@locale": "sat",
+  "shellExitDialogTitle": "Sell-Ox ᱠᱷᱚᱱ ᱚᱰᱚᱠᱚᱜ-ᱟ?",
+  "shellExitDialogBody": "ᱟᱢ ᱮᱯ ᱠᱷᱚᱱ ᱚᱰᱚᱠ ᱥᱟᱱᱟᱢ ᱠᱟᱱᱟ?",
+  "shellExitDialogDontAsk": "ᱟᱨᱦᱚᱸ ᱟᱞᱚᱢ ᱠᱩᱞᱤᱭᱟ",
+  "shellExitDialogCancel": "ᱵᱟᱹᱛᱤᱞ",
+  "shellExitDialogConfirm": "ᱚᱰᱚᱠᱚᱜ ᱢᱮ",
+  "shellExitBackAgainHint": "ᱚᱰᱚᱠᱚᱜ ᱞᱟᱹᱜᱤᱫ ᱟᱨᱦᱚᱸ ᱵᱮᱠ ᱚᱛᱟᱭ ᱢᱮ",
+  "shellModePickerTitle": "ᱵᱟᱡᱟᱨ ᱢᱚᱰ ᱵᱟᱪᱷᱟᱣ ᱢᱮ",
+  "shellComingSoon": "ᱞᱚᱜᱚᱱ ᱦᱤᱡᱩᱜ ᱠᱟᱱᱟ",
+  "shellComingSoonTag": "ᱞᱚᱜᱚᱱ ᱦᱤᱡᱩᱜ ᱠᱟᱱᱟ",
+  "shellRadiusKmShort": "{km} KM",
+  "@shellRadiusKmShort": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "shellModeTileSemantics": "{title}, {description}, ᱥᱟᱺᱜᱤᱧ {km} KM",
+  "@shellModeTileSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "description": {
+        "type": "String"
+      },
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "shellModeTileComingSoonSemantics": "{title}, ᱞᱚᱜᱚᱱ ᱦᱤᱡᱩᱜ ᱠᱟᱱᱟ",
+  "@shellModeTileComingSoonSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "shellCurrentModeSemantics": "ᱱᱤᱛᱚᱜ ᱢᱚᱰ: {modeLabel}᱾ ᱵᱷᱟᱜ ᱢᱚᱰ ᱵᱚᱫᱚᱞ ᱞᱟᱹᱜᱤᱫ ᱚᱛᱟᱭ ᱢᱮ",
+  "@shellCurrentModeSemantics": {
+    "placeholders": {
+      "modeLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "shellAiAssistantLabel": "Sell-Ox AI ᱜᱚᱲᱚᱭᱤᱡ",
+  "shellNotificationsLabel": "ᱤᱛᱞᱟᱹᱠᱚ",
+  "shellNotificationsUnreadSemantics": "ᱤᱛᱞᱟᱹᱠᱚ, {count} ᱵᱟᱝ ᱯᱟᱲᱦᱟᱣ",
+  "@shellNotificationsUnreadSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellNavTabSemantics": "{label} ᱴᱮᱵᱽ",
+  "@shellNavTabSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "shellNavDealsUnreadSemantics": "{label} ᱴᱮᱵᱽ, {count} ᱵᱟᱝ ᱯᱟᱲᱦᱟᱣ ᱠᱷᱚᱵᱚᱨ",
+  "@shellNavDealsUnreadSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellNavMePendingSemantics": "{label} ᱴᱮᱵᱽ, ᱛᱟᱺᱜᱤ ᱯᱚᱨᱢᱟᱱ ᱥᱮ ᱠᱟᱹᱢᱤ",
+  "@shellNavMePendingSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "shellNavSellSemantics": "ᱞᱤᱥᱴᱤᱝ ᱛᱮᱭᱟᱨ ({label})",
+  "@shellNavSellSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "shellFiltersTitle": "ᱯᱷᱤᱞᱴᱚᱨ",
+  "shellFiltersReset": "ᱨᱤᱥᱮᱴ",
+  "shellFiltersShowCount": "{count} ᱞᱤᱥᱴᱤᱝ ᱩᱫᱩᱜ ᱢᱮ",
+  "@shellFiltersShowCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellFiltersApply": "ᱯᱷᱤᱞᱴᱚᱨ ᱞᱟᱜᱩ ᱢᱮ",
+  "shellFiltersEmpty": "ᱱᱚᱣᱟ ᱵᱷᱟᱜ ᱞᱟᱹᱜᱤᱫ ᱵᱟᱹᱲᱛᱤ ᱯᱷᱤᱞᱴᱚᱨ ᱵᱟᱹᱱᱩᱜ-ᱟ᱾",
+  "shellPlotAreaLabel": "ᱡᱟᱜᱟ ᱴᱚᱴᱷᱟ",
+  "shellUnitCentsSuffix": " (cent)",
+  "shellFilterYesPrefix": "ᱦᱚᱸ · {label}",
+  "@shellFilterYesPrefix": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "shellFairPriceGreatCompact": "ᱥᱚᱨᱮᱥ",
+  "shellFairPriceGreat": "ᱥᱚᱨᱮᱥ ᱰᱤᱞ",
+  "shellFairPriceFairCompact": "ᱥᱚᱦᱤ",
+  "shellFairPriceFair": "ᱥᱚᱦᱤ ᱫᱟᱢ",
+  "shellFairPriceHighCompact": "ᱵᱟᱹᱲᱛᱤ",
+  "shellFairPriceHigh": "ᱠᱟᱹᱴᱤᱡ ᱵᱟᱹᱲᱛᱤ",
+  "shellFairPriceOverpriced": "ᱟᱹᱰᱤ ᱵᱟᱹᱲᱛᱤ ᱫᱟᱢ",
+  "shellFairPriceUnknownCompact": "ᱟᱸᱫᱟᱡᱽ ᱵᱟᱹᱱᱩᱜ",
+  "shellFairPriceUnknown": "ᱚᱠᱟ ᱟᱸᱫᱟᱡᱽ ᱵᱟᱹᱱᱩᱜ",
+  "shellFairPriceSemantic": "ᱥᱚᱦᱤ ᱫᱟᱢ ᱯᱷᱟᱭᱥᱟᱞᱟ: {verdict}",
+  "@shellFairPriceSemantic": {
+    "placeholders": {
+      "verdict": {
+        "type": "String"
+      }
+    }
+  },
+  "shellForceUpdateTitle": "ᱟᱯᱰᱮᱴ ᱞᱟᱹᱠᱛᱤ",
+  "shellForceUpdateBody": "ᱮᱯ ᱵᱮᱵᱷᱟᱨ ᱪᱟᱹᱞᱩ ᱫᱚᱦᱚ ᱞᱟᱹᱜᱤᱫ Google Play ᱠᱷᱚᱱ Sell-Ox ᱟᱯᱰᱮᱴ ᱢᱮ᱾",
+  "shellForceUpdateButton": "Google Play ᱨᱮ ᱟᱯᱰᱮᱴ",
+  "shellForceUpdateLatestVersion": "ᱱᱟᱣᱟ ᱵᱷᱚᱨᱥᱚᱱ: {version}",
+  "@shellForceUpdateLatestVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "shellListingTotalPrice": "ᱜᱩᱴ {price}",
+  "@shellListingTotalPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "shellWatchlistRemove": "ᱥᱟᱧᱪᱟᱣ ᱠᱷᱚᱱ ᱚᱪᱚᱜ ᱢᱮ",
+  "shellWatchlistAdd": "ᱥᱟᱧᱪᱟᱣ ᱨᱮ ᱫᱚᱦᱚ ᱢᱮ",
+  "shellListingReserved": "ᱨᱤᱡᱚᱨᱵᱷ ᱟᱠᱟᱱᱟ",
+  "shellOfflineUpdatedAge": "ᱟᱯᱰᱮᱴ {age}",
+  "@shellOfflineUpdatedAge": {
+    "placeholders": {
+      "age": {
+        "type": "String"
+      }
+    }
+  },
+  "shellPricePinWithBoundary": "ᱡᱟᱜᱟ ᱥᱤᱢᱟᱹ ᱥᱟᱶ",
+  "shellPricePinPromoted": "ᱯᱨᱚᱢᱚᱴ ᱟᱠᱟᱱ",
+  "shellSafetyReport": "ᱨᱤᱯᱚᱨᱴ",
+  "shellSafetyDismissTooltip": "ᱪᱮᱛᱟᱣᱱᱤ ᱚᱪᱚᱜ ᱢᱮ",
+  "shellSafetyPrefixInfo": "ᱥᱩᱨᱚᱠᱷᱭᱟ ᱥᱟᱞᱟᱦ",
+  "shellSafetyPrefixWarning": "ᱥᱩᱨᱚᱠᱷᱭᱟ ᱥᱟᱵᱽᱫᱷᱟᱱ",
+  "shellSafetyPrefixDanger": "ᱥᱩᱨᱚᱠᱷᱭᱟ ᱪᱮᱛᱟᱣᱱᱤ",
+  "shellSelectOptionPlaceholder": "ᱵᱟᱪᱷᱟᱣ ᱢᱮ",
+  "shellSelectDatePlaceholder": "ᱢᱟᱹᱦᱤᱛ ᱵᱟᱪᱷᱟᱣ ᱢᱮ",
+  "shellAiSuggestedBadge": "AI ᱥᱟᱞᱟᱦ",
+  "shellSearchEllipsisHint": "ᱥᱮᱸᱫᱽᱨᱟ...",
+  "shellReferralPrompt": "ᱨᱮᱯᱷᱮᱨᱟᱞ ᱠᱚᱰ ᱢᱮᱱᱟᱜ-ᱟ?",
+  "shellReferralCodeLabel": "ᱨᱮᱯᱷᱮᱨᱟᱞ ᱠᱚᱰ"
+}

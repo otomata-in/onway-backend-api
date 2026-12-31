@@ -1,0 +1,114 @@
+{
+  "@@locale": "sat",
+  "aiConnectAppBarTitle": "ᱟᱢᱟᱜ AI ᱡᱚᱲᱟᱣ ᱢᱮ (MCP)",
+  "aiConnectHeroHeadline": "Claude, Gemini, ChatGPT ᱥᱮ Cursor ᱵᱷᱤᱛᱤᱨ ᱨᱮ Sell-Ox ᱵᱮᱵᱷᱟᱨ ᱢᱮ",
+  "aiConnectHeroSubhead": "Technopark ᱥᱩᱨ ᱡᱟᱜᱟ ᱵᱟᱵᱚᱛ AI ᱠᱩᱞᱤᱭ ᱢᱮ, ᱵᱟᱭᱤᱠ ᱛᱩᱞᱟᱹᱡᱚᱠᱷᱟ ᱢᱮ, ᱥᱮ ᱥᱚᱦᱤ ᱫᱟᱢ ᱧᱮᱞ ᱢᱮ᱾",
+  "aiConnectTryAskingTitle": "AI ᱠᱩᱞᱤ ᱪᱮᱥᱴᱟ ᱢᱮ",
+  "aiConnectCopiedToast": "ᱠᱞᱤᱯᱵᱚᱨᱰ ᱨᱮ ᱠᱚᱯᱤ ᱮᱱᱟ",
+  "aiConnectServerOnline": "ᱥᱟᱨᱵᱷᱚᱨ ᱚᱱᱞᱟᱭᱤᱱ",
+  "aiConnectServerOffline": "ᱥᱟᱨᱵᱷᱚᱨ ᱚᱯᱷᱞᱟᱭᱤᱱ",
+  "aiConnectCopyUrl": "URL ᱠᱚᱯᱤ",
+  "aiConnectDailyCalls": "ᱛᱮᱦᱮᱧ {used} / {limit} ᱠᱚᱞ ({tier})",
+  "@aiConnectDailyCalls": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      },
+      "tier": {
+        "type": "String"
+      }
+    }
+  },
+  "aiConnectResetsAtIst": "ᱫᱤᱱᱟᱹᱢ 05:30 AM IST ᱨᱮ ᱨᱤᱥᱮᱴ",
+  "aiConnectShowOnceTitle": "ᱱᱚᱣᱟ ᱴᱚᱠᱮᱱ ᱱᱤᱛ ᱠᱚᱯᱤ ᱢᱮ — ᱟᱨᱦᱚᱸ ᱵᱟᱝ ᱩᱫᱩᱜᱚᱜ-ᱟ",
+  "aiConnectShowOnceBody": "ᱥᱩᱨᱚᱠᱷᱭᱟ ᱞᱟᱹᱜᱤᱫ Sell-Ox ᱮᱥᱠᱟᱨ SHA-256 ᱦᱮᱥ ᱥᱟᱧᱪᱟᱣᱟ᱾",
+  "aiConnectCopyToken": "ᱴᱚᱠᱮᱱ ᱠᱚᱯᱤ",
+  "aiConnectDismiss": "ᱚᱪᱚᱜ ᱢᱮ",
+  "aiConnectConfigSnippetsTitle": "1-ᱴᱮᱯ ᱠᱞᱟᱭᱤᱱᱴ ᱠᱚᱱᱯᱷᱤᱜ",
+  "aiConnectCopyConfig": "ᱠᱚᱱᱯᱷᱤᱜ ᱠᱚᱯᱤ",
+  "aiConnectPatSectionTitle": "ᱱᱤᱡᱮᱨᱟᱜ ᱴᱚᱠᱮᱱ (PAT)",
+  "aiConnectGeneratePat": "PAT ᱛᱮᱭᱟᱨ",
+  "aiConnectNoTokensYet": "ᱱᱤᱛᱚᱜ ᱚᱠᱟ ᱴᱚᱠᱮᱱ ᱵᱟᱹᱱᱩᱜ-ᱟ᱾ AI ᱡᱚᱲᱟᱣ ᱞᱟᱹᱜᱤᱫ PAT ᱛᱮᱭᱟᱨ ᱢᱮ᱾",
+  "aiConnectRevoke": "ᱚᱪᱚᱜ ᱢᱮ",
+  "aiConnectRevokeAllTitle": "ᱡᱚᱛᱚ AI ᱡᱚᱲᱟᱣ ᱚᱪᱚᱜ",
+  "aiConnectRevokeAllSubtitle": "ᱡᱚᱛᱚ AI ᱠᱞᱟᱭᱤᱱᱴ ᱠᱷᱚᱱ ᱪᱟᱹᱞᱩ PAT ᱴᱚᱠᱮᱱ ᱛᱩᱨᱚᱱᱛ ᱵᱚᱸᱫᱽ ᱢᱮ᱾",
+  "aiConnectRevokeAllConfirmTitle": "ᱡᱚᱛᱚ AI ᱴᱚᱠᱮᱱ ᱚᱪᱚᱜ-ᱟ?",
+  "aiConnectRevokeAllConfirmBody": "ᱡᱚᱛᱚ ᱡᱚᱲᱟᱣ AI ᱠᱞᱟᱭᱤᱱᱴ ᱛᱩᱨᱚᱱᱛ ᱵᱚᱸᱫᱽ ᱩᱛᱟᱹᱨᱚᱜ-ᱟ (401 UNAUTHORIZED)᱾",
+  "aiConnectCancel": "ᱵᱟᱹᱛᱤᱞ",
+  "aiConnectConfirm": "ᱯᱟᱹᱠᱟᱹ ᱢᱮ",
+  "aiConnectAuditTitle": "MCP ᱚᱰᱤᱴ ᱞᱚᱜᱽ",
+  "aiConnectAuditEmpty": "ᱱᱤᱛᱚᱜ ᱚᱠᱟ AI ᱠᱟᱹᱢᱤ ᱵᱟᱹᱱᱩᱜ-ᱟ — ᱪᱮᱛᱟᱱ ᱠᱷᱚᱱ ᱠᱚᱱᱯᱷᱤᱜ ᱠᱚᱯᱤ ᱠᱟᱛᱮ AI ᱠᱩᱞᱤᱭ ᱢᱮ!",
+  "aiConnectLoadMore": "ᱟᱨᱦᱚᱸ ᱞᱚᱰ ᱢᱮ",
+  "aiConnectCreatePatTitle": "PAT ᱛᱮᱭᱟᱨ ᱢᱮ",
+  "aiConnectTokenLabel": "ᱴᱚᱠᱮᱱ ᱧᱩᱛᱩᱢ",
+  "aiConnectTokenLabelHint": "ᱡᱮᱢᱚᱱ: Claude Desktop Home",
+  "aiConnectScopesLabel": "ᱥᱠᱚᱯ (ᱯᱷᱮᱡᱽ 1 ᱯᱟᱲᱦᱟᱣ ᱮᱥᱠᱟᱨ)",
+  "aiConnectPhase2Badge": "ᱯᱷᱮᱡᱽ 2",
+  "aiConnectExpiryLabel": "ᱚᱠᱛᱚ ᱥᱤᱢᱟᱹ",
+  "aiConnectDaysLabel": "{days} ᱫᱤᱱ",
+  "@aiConnectDaysLabel": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "aiConnectAllTools": "ᱡᱚᱛᱚ",
+  "aiConnectNeverUsed": "ᱛᱤᱥ ᱦᱚᱸ ᱵᱟᱝ ᱵᱮᱵᱷᱟᱨ",
+  "aiConnectRefresh": "ᱨᱤᱯᱷᱨᱮᱥ",
+  "aiConnectConnectedOauthTitle": "ᱡᱚᱲᱟᱣ OAuth 2.1 ᱠᱞᱟᱭᱤᱱᱴ",
+  "aiConnectScopeListingsReadLabel": "ᱞᱤᱥᱴᱤᱝ ᱯᱟᱲᱦᱟᱣ",
+  "aiConnectScopeListingsReadDesc": "ᱥᱟᱨᱵᱚᱡᱚᱱᱤᱠ ᱞᱤᱥᱴᱤᱝ ᱥᱮᱸᱫᱽᱨᱟ, ᱧᱮᱞ ᱟᱨ ᱛᱩᱞᱟᱹᱡᱚᱠᱷᱟ᱾",
+  "aiConnectScopeMarketReadLabel": "ᱵᱟᱡᱟᱨ ᱛᱚᱛᱷᱭᱚ ᱯᱟᱲᱦᱟᱣ",
+  "aiConnectScopeMarketReadDesc": "ᱥᱚᱦᱤ ᱫᱟᱢ, ᱴᱚᱴᱷᱟ ᱫᱟᱢ ᱟᱨ ᱫᱟᱢ ᱴᱨᱮᱱᱰ᱾",
+  "aiConnectScopeAccountReadLabel": "ᱤᱧᱟᱜ ᱮᱠᱟᱣᱩᱱᱴ ᱯᱟᱲᱦᱟᱣ",
+  "aiConnectScopeAccountReadDesc": "ᱥᱟᱧᱪᱟᱣ ᱡᱤᱱᱤᱥ, ᱮᱞᱚᱨᱴ ᱟᱨ ᱞᱤᱥᱴᱤᱝ ᱥᱟᱨ ᱧᱮᱞ ᱢᱮ᱾",
+  "aiConnectScopeListingsWriteLabel": "ᱞᱤᱥᱴᱤᱝ ᱚᱞ",
+  "aiConnectScopeListingsWriteDesc": "ᱞᱤᱥᱴᱤᱝ ᱛᱮᱭᱟᱨ, ᱟᱯᱰᱮᱴ, ᱯᱚᱥᱴ ᱥᱮ ᱟᱹᱠᱷᱨᱤᱧ ᱪᱤᱱᱦᱟᱹ (HITL ᱢᱟᱱᱡᱩᱨ)᱾",
+  "aiConnectScopeAlertsWriteLabel": "ᱮᱞᱚᱨᱴ ᱥᱟᱢᱵᱷᱟᱣ",
+  "aiConnectScopeAlertsWriteDesc": "ᱥᱟᱧᱪᱟᱣ ᱥᱮᱸᱫᱽᱨᱟ ᱟᱨ ᱣᱟᱪᱞᱤᱥᱴ ᱛᱮᱭᱟᱨ ᱥᱮ ᱛᱷᱟᱢ᱾",
+  "aiConnectScopeOffersWriteLabel": "ᱚᱯᱷᱚᱨ ᱵᱷᱮᱡᱟ",
+  "aiConnectScopeOffersWriteDesc": "ᱟᱢᱟᱜ ᱢᱟᱱᱡᱩᱨ ᱛᱟᱭᱚᱢ ᱚᱯᱷᱚᱨ ᱵᱷᱮᱡᱟ᱾",
+  "aiConnectStarterPlotsTitle": "ᱥᱚᱨᱮᱥ ᱡᱟᱜᱟ",
+  "aiConnectStarterPlotsPrompt": "Technopark Kazhakkoottam 5 KM ᱵᱷᱤᱛᱤᱨ ᱨᱮ ₹60 ᱞᱟᱠᱷ ᱠᱚᱢ ᱥᱚᱨᱮᱥ ᱡᱟᱜᱟ ᱥᱮᱸᱫᱽᱨᱟ ᱠᱟᱛᱮ cent ᱫᱟᱢ ᱛᱩᱞᱟᱹᱡᱚᱠᱷᱟᱭ ᱢᱮ᱾",
+  "aiConnectStarterScooterTitle": "ᱥᱠᱩᱴᱚᱨ ᱫᱟᱢ ᱡᱟᱸᱪ",
+  "aiConnectStarterScooterPrompt": "Thiruvananthapuram ᱨᱮ ₹55,000 ᱠᱚᱢ Honda Activa ᱞᱤᱥᱴᱤᱝ ᱛᱩᱞᱟᱹᱡᱚᱠᱷᱟ ᱠᱟᱛᱮ ᱥᱚᱨᱮᱥ ᱰᱤᱞ ᱩᱫᱩᱜ ᱢᱮ᱾",
+  "aiConnectStarterLaptopTitle": "ᱥᱩᱨ ᱨᱮ ᱞᱮᱯᱴᱚᱯ ᱰᱤᱞ",
+  "aiConnectStarterLaptopPrompt": "Pattom ᱥᱮ Kowdiar ᱥᱩᱨ ᱨᱮ 16 GB RAM ₹45,000 ᱠᱚᱢ ᱯᱚᱨᱢᱟᱱ ᱞᱮᱯᱴᱚᱯ ᱛᱟᱞᱤᱠᱟ ᱩᱫᱩᱜ ᱢᱮ᱾",
+  "aiConnectOauthEmpty": "ᱱᱤᱛᱚᱜ ᱚᱠᱟ OAuth 2.1 ᱠᱞᱟᱭᱤᱱᱴ ᱡᱚᱲᱟᱣ ᱵᱟᱹᱱᱩᱜ-ᱟ᱾",
+  "aiConnectOauthDisconnect": "ᱰᱤᱥᱠᱚᱱᱮᱠᱴ",
+  "aiConnectOauthWriteNotice": "ᱚᱞ ᱥᱠᱚᱯ ᱞᱟᱹᱜᱤᱫ ᱟᱢᱟᱜ HITL ᱢᱟᱱᱡᱩᱨ ᱞᱟᱹᱠᱛᱤ᱾",
+  "aiConnectRuleAlwaysAskTitle": "ᱥᱚᱵᱽ ᱚᱠᱛᱚ ᱠᱩᱞᱤ (ALWAYS_ASK)",
+  "aiConnectRuleAlwaysAskDesc": "ᱡᱚᱛᱚ ᱚᱞ ᱠᱟᱹᱢᱤ ᱞᱟᱹᱜᱤᱫ HITL ᱢᱟᱱᱡᱩᱨ ᱛᱟᱺᱜᱤ ᱛᱮᱭᱟᱨᱚᱜ-ᱟ᱾",
+  "aiConnectRuleAllowLowRiskTitle": "ᱠᱚᱢ ᱡᱷᱩᱠᱤ ᱠᱟᱹᱢᱤ (ALLOW_LOW_RISK)",
+  "aiConnectRuleAllowLowRiskDesc": "RENEW_LISTING ᱟᱨ ASK_QUESTION ᱟᱯᱱᱟᱨ ᱛᱮ ᱢᱟᱱᱡᱩᱨ; ᱢᱟᱨᱟᱝ ᱠᱟᱹᱢᱤ ᱨᱮ ᱢᱟᱱᱡᱩᱨ ᱞᱟᱹᱠᱛᱤ᱾",
+  "aiConnectRuleNeverAllowTitle": "ᱛᱤᱥ ᱦᱚᱸ ᱚᱞ ᱵᱟᱝ (NEVER_ALLOW)",
+  "aiConnectRuleNeverAllowDesc": "ᱱᱚᱣᱟ MCP ᱠᱞᱟᱭᱤᱱᱴ ᱠᱷᱚᱱ ᱡᱚᱛᱚ ᱚᱞ ᱠᱟᱹᱢᱤ ᱵᱚᱸᱫᱽ (ᱯᱟᱲᱦᱟᱣ ᱮᱥᱠᱟᱨ)᱾",
+  "aiConnectPolicySemanticLabel": "{clientName} ᱞᱟᱹᱜᱤᱫ MCP ᱢᱟᱱᱡᱩᱨ ᱱᱤᱛᱤ",
+  "@aiConnectPolicySemanticLabel": {
+    "placeholders": {
+      "clientName": {
+        "type": "String"
+      }
+    }
+  },
+  "aiConnectPolicyHeader": "{clientName} — MCP ᱢᱟᱱᱡᱩᱨ ᱱᱤᱛᱤ",
+  "@aiConnectPolicyHeader": {
+    "placeholders": {
+      "clientName": {
+        "type": "String"
+      }
+    }
+  },
+  "aiConnectPolicyNeverAllowWarning": "ᱪᱮᱛᱟᱣᱱᱤ (NEVER_ALLOW): {clientName} ᱠᱷᱚᱱ ᱡᱚᱛᱚ ᱚᱞ ᱠᱟᱹᱢᱤ HITL ᱵᱮᱜᱚᱨ ᱛᱩᱨᱚᱱᱛ ᱨᱚᱫᱽ ᱩᱛᱟᱹᱨᱚᱜ-ᱟ᱾",
+  "@aiConnectPolicyNeverAllowWarning": {
+    "placeholders": {
+      "clientName": {
+        "type": "String"
+      }
+    }
+  }
+}

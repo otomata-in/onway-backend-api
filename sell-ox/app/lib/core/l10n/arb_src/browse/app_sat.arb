@@ -1,0 +1,72 @@
+{
+  "@@locale": "sat",
+  "browseFilters": "ᱯᱷᱤᱞᱴᱚᱨ",
+  "browseSort": "ᱥᱟᱡᱟᱣ",
+  "browseMapView": "ᱢᱮᱯ",
+  "browseResetAll": "ᱡᱚᱛᱚ ᱨᱤᱥᱮᱴ",
+  "browseAllCategories": "ᱡᱚᱛᱚ",
+  "browseGridTooltip": "ᱜᱽᱨᱤᱰ ᱧᱮᱞ",
+  "browseListTooltip": "ᱛᱟᱞᱤᱠᱟ ᱧᱮᱞ",
+  "browseEmptyTitle": "ᱱᱚᱣᱟ ᱯᱷᱤᱞᱴᱚᱨ ᱞᱟᱹᱜᱤᱫ ᱚᱠᱟ ᱢᱮᱪ ᱵᱟᱹᱱᱩᱜ-ᱟ",
+  "browseEmptySubtitle": "ᱱᱤᱛᱚᱜ {radiusKm} KM ᱵᱷᱤᱛᱤᱨ ᱨᱮ ᱚᱠᱟ ᱞᱤᱥᱴᱤᱝ ᱵᱟᱝ ᱧᱟᱢ ᱮᱱᱟ᱾",
+  "@browseEmptySubtitle": {
+    "placeholders": {
+      "radiusKm": {
+        "type": "int"
+      }
+    }
+  },
+  "browseEmptySubtitleForArea": "ᱱᱤᱛᱚᱜ {areaLabel} ᱨᱮ ᱚᱠᱟ ᱞᱤᱥᱴᱤᱝ ᱵᱟᱝ ᱧᱟᱢ ᱮᱱᱟ᱾",
+  "@browseEmptySubtitleForArea": {
+    "placeholders": {
+      "areaLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "browseAllIndiaLabel": "ᱜᱚᱴᱟ ᱵᱷᱟᱨᱚᱛ",
+  "browseWidenRadius": "ᱴᱚᱴᱷᱟ ᱵᱟᱲᱦᱟᱣ ᱢᱮ",
+  "browseClearFilters": "ᱯᱷᱤᱞᱴᱚᱨ ᱥᱟᱯᱷᱟ",
+  "browseRetry": "ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ ᱢᱮ",
+  "browseRetryLoadMore": "ᱟᱨᱦᱚᱸ ᱞᱚᱰ ᱪᱮᱥᱴᱟ ᱢᱮ",
+  "browseEndOfFeed": "ᱟᱢ ᱡᱚᱛᱚ ᱢᱮᱪ ᱞᱤᱥᱴᱤᱝ ᱮᱢ ᱧᱮᱞ ᱠᱮᱫᱟ",
+  "browseOfflineBanner": "ᱚᱯᱷᱞᱟᱭᱤᱱ — ᱠᱮᱥ ᱞᱤᱥᱴᱤᱝ ᱩᱫᱩᱜ ᱠᱟᱱᱟ",
+  "browseErrorLoading": "ᱱᱤᱛᱚᱜ ᱞᱤᱥᱴᱤᱝ ᱞᱚᱰ ᱵᱟᱝ ᱦᱩᱭ ᱫᱟᱲᱮᱭᱟᱫᱟ",
+  "browseSelectCategoryHint": "ᱰᱟᱭᱱᱟᱢᱤᱠ ᱯᱷᱤᱞᱴᱚᱨ ᱞᱟᱹᱜᱤᱫ ᱩᱯ-ᱵᱷᱟᱜ ᱵᱟᱪᱷᱟᱣ ᱢᱮ",
+  "browseResultsCount": "{count} ᱚᱨᱡᱚ",
+  "@browseResultsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "browseSortNewest": "ᱱᱟᱣᱟ",
+  "browseSortNearest": "ᱥᱩᱨ",
+  "browseSortPriceAsc": "ᱫᱟᱢ: ᱠᱚᱢ ᱠᱷᱚᱱ ᱡᱟᱹᱥᱛᱤ",
+  "browseSortPriceDesc": "ᱫᱟᱢ: ᱡᱟᱹᱥᱛᱤ ᱠᱷᱚᱱ ᱠᱚᱢ",
+  "browseSortRelevance": "ᱢᱮᱪ ᱞᱮᱠᱟ",
+  "browseSortBestValue": "ᱥᱚᱨᱮᱥ ᱫᱟᱢ",
+  "browseSortMostSaved": "ᱡᱟᱹᱥᱛᱤ ᱥᱟᱧᱪᱟᱣ",
+  "browseSortSubtitleBestValue": "ᱥᱚᱦᱤ ᱫᱟᱢ, ᱥᱟᱺᱜᱤᱧ ᱟᱨ ᱵᱷᱚᱨᱥᱟ ᱞᱮᱠᱟᱛᱮ",
+  "browseSortSubtitleNewest": "ᱱᱟᱣᱟ ᱯᱚᱥᱴ ᱞᱟᱦᱟᱨᱮ",
+  "browseSortSubtitleNearest": "ᱥᱩᱨ ᱞᱤᱥᱴᱤᱝ ᱞᱟᱦᱟᱨᱮ",
+  "browseSortSubtitlePriceAsc": "ᱠᱚᱢ ᱫᱟᱢ ᱞᱟᱦᱟᱨᱮ",
+  "browseSortSubtitlePriceDesc": "ᱡᱟᱹᱥᱛᱤ ᱫᱟᱢ ᱞᱟᱦᱟᱨᱮ",
+  "browseSortSubtitleRelevance": "ᱥᱚᱨᱮᱥ ᱥᱟᱵᱟᱫ ᱢᱮᱪ ᱞᱟᱦᱟᱨᱮ",
+  "browseSortSubtitleMostSaved": "ᱠᱤᱨᱤᱧᱤᱭᱟᱹ ᱡᱟᱹᱥᱛᱤ ᱥᱟᱧᱪᱟᱣ",
+  "browseRailRecentlyViewed": "ᱱᱤᱛ ᱧᱮᱞ ᱟᱠᱟᱱ",
+  "browseRailBecauseYouSaved": "ᱟᱢ ᱥᱟᱧᱪᱟᱣ ᱟᱠᱟᱫ ᱠᱷᱟᱹᱛᱤᱨ",
+  "browseReset": "ᱨᱤᱥᱮᱴ",
+  "browseDistanceAndArea": "ᱥᱟᱺᱜᱤᱧ ᱟᱨ ᱴᱚᱴᱷᱟ",
+  "browseOffAnyArea": "ᱵᱚᱸᱫᱽ (ᱡᱟᱦᱟᱸᱱ ᱴᱚᱴᱷᱟ)",
+  "browseListingType": "ᱞᱤᱥᱴᱤᱝ ᱞᱮᱠᱟ",
+  "browseListingTypeSale": "ᱟᱹᱠᱷᱨᱤᱧ",
+  "browseListingTypeRent": "ᱵᱷᱟᱲᱟ",
+  "browseListingTypeFree": "ᱯᱷᱨᱤ",
+  "browseCondition": "ᱦᱟᱞᱚᱛ",
+  "browseByCategory": "ᱵᱷᱟᱜ ᱞᱮᱠᱟᱛᱮ ᱧᱮᱞ",
+  "browsePickSubCategoryHint": "ᱵᱤᱥᱮᱥ ᱯᱷᱤᱞᱴᱚᱨ ᱞᱟᱹᱜᱤᱫ ᱩᱯ-ᱵᱷᱟᱜ ᱵᱟᱪᱷᱟᱣ ᱢᱮ",
+  "browseApplyFilters": "ᱯᱷᱤᱞᱴᱚᱨ ᱞᱟᱜᱩ ᱢᱮ",
+  "browseDistance": "ᱥᱟᱺᱜᱤᱧ"
+}

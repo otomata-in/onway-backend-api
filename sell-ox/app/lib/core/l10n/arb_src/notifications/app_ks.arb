@@ -1,0 +1,21 @@
+{
+  "@@locale": "ks",
+  "notifTitle": "اطلاعات",
+  "notifMarkAllRead": "سٲری پٔرِتھ نشان",
+  "notifFilterAll": "سٲری",
+  "notifFilterUnread": "صِرِف نہ پٔرِتھ",
+  "notifEmptyTitle": "تُہۍ چھِو سٲری اپڈیٹ وُچھِتھ!",
+  "notifEmptySubtitle": "محفوظ تلاشَن، پیشکشَن، تہٕ چیٹَن ہِنٛد الرٹ یِہَن ییتہِ۔",
+  "notifLoadError": "اطلاعات ریفریش گَژھَن مَنٛز مسئلہ",
+  "notifMarkAllError": "اطلاعات پٔرِتھ نشان کَرنَس مَنٛز مسئلہ",
+  "notifRetry": "دُبارٕ کوشِش",
+  "notifActionOpenChat": "چیٹ کھوٗلِو",
+  "notifActionViewOffer": "پیشکش وُچھِو",
+  "notifActionViewVisit": "ملاقات وُچھِو",
+  "notifActionReviewAction": "کارروٲیی وُچھِو",
+  "notifActionViewListing": "لسٹنگ وُچھِو",
+  "notifActionViewAlerts": "الرٹ وُچھِو",
+  "notifActionViewReview": "جائزٕ وُچھِو",
+  "notifActionSecuritySettings": "حفاظتی سیٹنگ",
+  "notifActionViewDetails": "تفصیل وُچھِو"
+}

@@ -1,0 +1,21 @@
+{
+  "@@locale": "sat",
+  "notifTitle": "ᱤᱛᱞᱟᱹᱠᱚ",
+  "notifMarkAllRead": "ᱡᱚᱛᱚ ᱯᱟᱲᱦᱟᱣ ᱞᱮᱠᱟ ᱪᱤᱱᱦᱟᱹ",
+  "notifFilterAll": "ᱡᱚᱛᱚ",
+  "notifFilterUnread": "ᱵᱟᱝ ᱯᱟᱲᱦᱟᱣ ᱮᱥᱠᱟᱨ",
+  "notifEmptyTitle": "ᱡᱚᱛᱚ ᱤᱛᱞᱟᱹᱢ ᱧᱮᱞ ᱪᱟᱵᱟ ᱠᱮᱫᱟ!",
+  "notifEmptySubtitle": "ᱥᱟᱧᱪᱟᱣ ᱥᱮᱸᱫᱽᱨᱟ, ᱚᱯᱷᱚᱨ ᱟᱨ ᱪᱟᱴ ᱨᱮᱭᱟᱜ ᱮᱞᱚᱨᱴ ᱱᱚᱸᱰᱮ ᱧᱮᱞᱚᱜ-ᱟ᱾",
+  "notifLoadError": "ᱤᱛᱞᱟᱹᱠᱚ ᱨᱤᱯᱷᱨᱮᱥ ᱵᱟᱝ ᱦᱩᱭ ᱫᱟᱲᱮᱭᱟᱫᱟ",
+  "notifMarkAllError": "ᱤᱛᱞᱟᱹᱠᱚ ᱯᱟᱲᱦᱟᱣ ᱞᱮᱠᱟ ᱪᱤᱱᱦᱟᱹ ᱵᱟᱝ ᱦᱩᱭ ᱫᱟᱲᱮᱭᱟᱫᱟ",
+  "notifRetry": "ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ ᱢᱮ",
+  "notifActionOpenChat": "ᱪᱟᱴ ᱡᱷᱤᱡ ᱢᱮ",
+  "notifActionViewOffer": "ᱚᱯᱷᱚᱨ ᱧᱮᱞ ᱢᱮ",
+  "notifActionViewVisit": "ᱧᱟᱯᱟᱢ ᱧᱮᱞ ᱢᱮ",
+  "notifActionReviewAction": "ᱠᱟᱹᱢᱤ ᱧᱮᱞ ᱢᱮ",
+  "notifActionViewListing": "ᱞᱤᱥᱴᱤᱝ ᱧᱮᱞ ᱢᱮ",
+  "notifActionViewAlerts": "ᱮᱞᱚᱨᱴ ᱧᱮᱞ ᱢᱮ",
+  "notifActionViewReview": "ᱨᱤᱵᱷᱤᱭᱩ ᱧᱮᱞ ᱢᱮ",
+  "notifActionSecuritySettings": "ᱥᱩᱨᱚᱠᱷᱭᱟ ᱥᱮᱴᱤᱝᱥ",
+  "notifActionViewDetails": "ᱵᱤᱥᱛᱟᱨ ᱧᱮᱞ ᱢᱮ"
+}

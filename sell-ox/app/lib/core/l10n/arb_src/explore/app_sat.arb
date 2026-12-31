@@ -1,0 +1,141 @@
+{
+  "@@locale": "sat",
+  "exploreListView": "ᱛᱟᱞᱤᱠᱟ ᱧᱮᱞ",
+  "exploreSearchThisArea": "ᱱᱚᱣᱟ ᱴᱚᱴᱷᱟ ᱥᱮᱸᱫᱽᱨᱟ",
+  "exploreMoreFilters": "ᱵᱟᱹᱲᱛᱤ",
+  "exploreAllSubCategories": "ᱡᱚᱛᱚ",
+  "exploreMyLocation": "ᱤᱧᱟᱜ ᱴᱷᱟᱶ",
+  "exploreRadiusTitle": "ᱥᱮᱸᱫᱽᱨᱟ ᱥᱟᱺᱜᱤᱧ ᱟᱨ ᱴᱚᱴᱷᱟ",
+  "exploreApplyRadius": "ᱞᱟᱜᱩ ᱢᱮ",
+  "exploreRadiusKm": "{km} KM",
+  "@exploreRadiusKm": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreAllIndiaLabel": "ᱜᱚᱴᱟ ᱵᱷᱟᱨᱚᱛ",
+  "exploreStateScopeLabel": "ᱯᱚᱱᱚᱛ",
+  "exploreSelectStateHint": "ᱯᱚᱱᱚᱛ ᱵᱟᱪᱷᱟᱣ ᱢᱮ",
+  "exploreHideBannerTooltip": "ᱩᱠᱩ",
+  "exploreSearchAllIndia": "ᱜᱚᱴᱟ ᱵᱷᱟᱨᱚᱛ ᱥᱮᱸᱫᱽᱨᱟ",
+  "exploreWidenToKm": "{km} KM ᱦᱟᱹᱵᱤᱡ ᱵᱟᱲᱦᱟᱣ",
+  "@exploreWidenToKm": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreOfflineCachedBanner": "ᱚᱯᱷᱞᱟᱭᱤᱱ — ᱠᱮᱥ ᱴᱚᱴᱷᱟ ᱩᱫᱩᱜ ᱠᱟᱱᱟ",
+  "exploreEmptyTitle": "ᱱᱤᱛᱚᱜ ᱱᱚᱣᱟ ᱴᱚᱴᱷᱟ ᱨᱮ ᱚᱠᱟ ᱞᱤᱥᱴᱤᱝ ᱵᱟᱹᱱᱩᱜ-ᱟ",
+  "exploreClearFilters": "ᱯᱷᱤᱞᱴᱚᱨ ᱥᱟᱯᱷᱟ",
+  "exploreListingsInView": "ᱧᱮᱞ ᱨᱮ {count} ᱞᱤᱥᱴᱤᱝ",
+  "@exploreListingsInView": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreExactPlotBoundary": "ᱥᱚᱦᱤ ᱡᱟᱜᱟ ᱥᱤᱢᱟᱹ",
+  "exploreApproximatePrivacyRing": "ᱟᱸᱫᱟᱡᱽ ᱴᱷᱟᱶ",
+  "exploreRetry": "ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ ᱢᱮ",
+  "exploreErrorLoadingMap": "ᱱᱤᱛᱚᱜ ᱢᱮᱯ ᱚᱨᱡᱚ ᱟᱯᱰᱮᱴ ᱵᱟᱝ ᱦᱩᱭ ᱫᱟᱲᱮᱭᱟᱫᱟ",
+  "exploreTechnoparkFallbackHint": "Technopark ᱴᱚᱴᱷᱟ ᱩᱫᱩᱜ ᱠᱟᱱᱟ",
+  "explorePriceVerdictGood": "ᱱᱟᱯᱟᱭ ᱫᱟᱢ",
+  "explorePriceVerdictFair": "ᱥᱚᱦᱤ ᱫᱟᱢ",
+  "explorePriceVerdictHigh": "ᱵᱟᱹᱲᱛᱤ ᱫᱟᱢ",
+  "explorePriceVerdictUnknown": "ᱟᱸᱫᱟᱡᱽ ᱵᱟᱹᱱᱩᱜ",
+  "exploreHeatmapUnitPerCent": "₹/cent",
+  "exploreHeatmapUnitPerSqft": "₹/sqft",
+  "exploreGpsServiceDisabled": "ᱟᱢᱟᱜ ᱴᱷᱟᱶ ᱧᱮᱞ ᱞᱟᱹᱜᱤᱫ ᱰᱤᱵᱷᱟᱭᱤᱥ GPS ᱪᱟᱹᱞᱩ ᱢᱮ᱾",
+  "exploreGpsPermissionBlocked": "ᱥᱩᱨ ᱞᱤᱥᱴᱤᱝ ᱩᱫᱩᱜ ᱞᱟᱹᱜᱤᱫ ᱴᱷᱟᱶ ᱟᱱᱩᱢᱚᱛᱤ ᱮᱢᱚᱜ ᱢᱮ᱾",
+  "exploreGpsAcquireFailed": "ᱱᱤᱛᱚᱜ GPS ᱴᱷᱟᱶ ᱵᱟᱝ ᱧᱟᱢ ᱫᱟᱲᱮᱭᱟᱫᱟ᱾",
+  "exploreSettings": "ᱥᱮᱴᱤᱝᱥ",
+  "exploreSafeMeetSpotsEmpty": "ᱱᱚᱣᱟ ᱴᱷᱟᱶ ᱞᱟᱹᱜᱤᱫ SafeMeetSpot ᱱᱤᱛᱚᱜ ᱵᱟᱝ ᱧᱟᱢ ᱮᱱᱟ᱾",
+  "exploreSafeMeetSpotsLoading": "AI ᱛᱮ ᱥᱩᱨ ᱨᱮ SafeMeetSpot ᱥᱮᱸᱫᱽᱨᱟ ᱦᱩᱭᱩᱜ ᱠᱟᱱᱟ...",
+  "exploreLassoAreaApplied": "ᱱᱤᱡᱮᱨᱟᱜ ᱴᱚᱴᱷᱟ ᱥᱮᱸᱫᱽᱨᱟ ᱨᱮ ᱞᱟᱜᱩ ᱮᱱᱟ",
+  "exploreClusterFree": "ᱯᱷᱨᱤ",
+  "exploreDistance": "ᱥᱟᱺᱜᱤᱧ",
+  "exploreHeatmap": "ᱦᱤᱴᱢᱮᱯ",
+  "exploreDrawArea": "ᱴᱚᱴᱷᱟ ᱟᱸᱠᱟᱣ",
+  "exploreSafeMeetSpot": "SafeMeetSpot",
+  "exploreAskAi": "AI ᱠᱩᱞᱤ",
+  "exploreZoomToPlot": "ᱡᱟᱜᱟ ᱡᱩᱢ",
+  "exploreZoomToAd": "ᱞᱤᱥᱴᱤᱝ ᱡᱩᱢ",
+  "exploreZoomBack": "ᱡᱩᱢ ᱨᱩᱣᱟᱹᱲ",
+  "exploreZoomInBannerTitle": "ᱱᱚᱣᱟ ᱢᱟᱨᱟᱝ ᱴᱚᱴᱷᱟ ᱨᱮ ᱟᱹᱰᱤ ᱵᱟᱹᱲᱛᱤ ᱮᱰ ᱢᱮᱱᱟᱜ-ᱟ",
+  "exploreZoomInBannerSubtitle": "{totalCount} ᱠᱷᱚᱱ {shownCount} ᱞᱤᱥᱴᱤᱝ ᱩᱫᱩᱜ ᱠᱟᱱᱟ᱾ ᱡᱚᱛᱚ ᱧᱮᱞ ᱞᱟᱹᱜᱤᱫ ᱡᱩᱢ ᱤᱱ ᱢᱮ᱾",
+  "@exploreZoomInBannerSubtitle": {
+    "placeholders": {
+      "shownCount": {
+        "type": "int"
+      },
+      "totalCount": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreDismiss": "ᱚᱪᱚᱜ ᱢᱮ",
+  "exploreZoomIn": "ᱡᱩᱢ ᱤᱱ",
+  "exploreViewAllInList": "ᱡᱚᱛᱚ ᱧᱮᱞ ({totalCount})",
+  "@exploreViewAllInList": {
+    "placeholders": {
+      "totalCount": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreHeatmapTitle": "ᱫᱟᱢ ᱦᱤᱴᱢᱮᱯ",
+  "exploreHeatmapLow": "ᱠᱚᱢ",
+  "exploreHeatmapHigh": "ᱵᱟᱹᱲᱛᱤ",
+  "exploreHeatmapSuppressed": "ᱜᱚᱯᱱᱤᱭᱚᱛᱟ ᱞᱟᱹᱜᱤᱫ {suppressedCount} ᱴᱚᱴᱷᱟ ᱩᱠᱩ (< {threshold} ᱛᱩᱞᱟᱹ)",
+  "@exploreHeatmapSuppressed": {
+    "placeholders": {
+      "suppressedCount": {
+        "type": "int"
+      },
+      "threshold": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreHeatmapThresholdNote": "{threshold}+ ᱛᱩᱞᱟᱹ ᱴᱚᱴᱷᱟ ᱮᱥᱠᱟᱨ ᱩᱫᱩᱜ ᱠᱟᱱᱟ",
+  "@exploreHeatmapThresholdNote": {
+    "placeholders": {
+      "threshold": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreHeatmapHideOverlay": "ᱚᱵᱷᱚᱨᱞᱮ ᱩᱠᱩ",
+  "exploreHeatmapShowOverlay": "ᱚᱵᱷᱚᱨᱞᱮ ᱩᱫᱩᱜ",
+  "exploreLassoStatusClosed": "ᱴᱚᱴᱷᱟ ᱵᱟᱪᱷᱟᱣ ᱮᱱᱟ ({count} ᱴᱩᱰᱟᱹᱜ)",
+  "@exploreLassoStatusClosed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreLassoStatusDrawing": "ᱢᱮᱯ ᱨᱮ ᱴᱚᱴᱷᱟ ᱟᱸᱠᱟᱣ ᱢᱮ ({count} ᱴᱩᱰᱟᱹᱜ)",
+  "@exploreLassoStatusDrawing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreLassoUndo": "ᱨᱩᱣᱟᱹᱲ",
+  "exploreLassoCloseShape": "ᱟᱠᱟᱨ ᱵᱚᱸᱫᱽ",
+  "exploreLassoClear": "ᱥᱟᱯᱷᱟ",
+  "exploreLassoSaveArea": "ᱱᱚᱣᱟ ᱴᱚᱴᱷᱟ ᱥᱟᱧᱪᱟᱣ",
+  "exploreSafeMeetSpotSemantics": "SafeMeetSpot ᱵᱟᱪᱷᱟᱣ ᱢᱮ",
+  "exploreSafeMeetSpotHeader": "ᱥᱩᱨ ᱨᱮ SafeMeetSpots",
+  "exploreSafeMeetSpotSubtitle": "CCTV ᱥᱮ ᱥᱩᱨᱚᱠᱷᱭᱟ ᱢᱮᱱᱟᱜ ᱢᱟᱨᱥᱟᱞ ᱥᱟᱨᱵᱚᱡᱚᱱᱤᱠ ᱴᱷᱟᱶ ᱵᱟᱪᱷᱟᱣ ᱢᱮ᱾",
+  "exploreSafeMeetSpotFilterEmpty": "ᱱᱚᱣᱟ ᱯᱷᱤᱞᱴᱚᱨ ᱨᱮ ᱚᱠᱟ SafeMeetSpot ᱵᱟᱝ ᱢᱮᱪ ᱮᱱᱟ᱾",
+  "exploreSafeMeetSpot24Hours": "24×7",
+  "exploreOffMapArea": "ᱵᱚᱸᱫᱽ (ᱢᱮᱯ ᱴᱚᱴᱷᱟ)"
+}

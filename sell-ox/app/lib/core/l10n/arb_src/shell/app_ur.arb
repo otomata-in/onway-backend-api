@@ -1,0 +1,75 @@
+{
+  "@@locale": "ur",
+  "shellExitDialogTitle": "Sell-Ox بند کریں؟",
+  "shellExitDialogBody": "کیا آپ ایپ بند کرنا چاہتے ہیں؟",
+  "shellExitDialogDontAsk": "دوبارہ نہ پوچھیں",
+  "shellExitDialogCancel": "منسوخ کریں",
+  "shellExitDialogConfirm": "بند کریں",
+  "shellExitBackAgainHint": "بند کرنے کے لیے دوبارہ بیک دبائیں",
+
+  "shellModePickerTitle": "مارکیٹ پلیس موڈ منتخب کریں",
+  "shellComingSoon": "جلد آ رہا ہے",
+  "shellComingSoonTag": "جلد آ رہا ہے",
+  "shellRadiusKmShort": "{km} km",
+  "shellModeTileSemantics": "{title}، {description}، ڈیفالٹ دائرہ {km} کلومیٹر",
+  "shellModeTileComingSoonSemantics": "{title}، جلد آ رہا ہے",
+
+  "shellCurrentModeSemantics": "موجودہ موڈ: {modeLabel}۔ کیٹیگری موڈ تبدیل کرنے کے لیے ٹیپ کریں",
+  "shellAiAssistantLabel": "Sell-Ox AI اسسٹنٹ",
+  "shellNotificationsLabel": "اطلاعات",
+  "shellNotificationsUnreadSemantics": "اطلاعات، {count} غیر پڑھی ہوئی",
+
+  "shellNavTabSemantics": "{label} ٹیب",
+  "shellNavDealsUnreadSemantics": "{label} ٹیب، {count} غیر پڑھے ہوئے پیغامات",
+  "shellNavMePendingSemantics": "{label} ٹیب، تصدیق یا کارروائی زیرِ التوا ہے",
+  "shellNavSellSemantics": "لسٹنگ بنائیں ({label})",
+
+  "shellFiltersTitle": "فلٹرز",
+  "shellFiltersReset": "ری سیٹ",
+  "shellFiltersShowCount": "{count} لسٹنگز دکھائیں",
+  "shellFiltersApply": "فلٹرز لاگو کریں",
+  "shellFiltersEmpty": "اس کیٹیگری کے لیے کوئی اضافی فلٹرز نہیں ہیں۔",
+  "shellPlotAreaLabel": "پلاٹ کا رقبہ",
+  "shellUnitCentsSuffix": " (cent)",
+  "shellFilterYesPrefix": "ہاں · {label}",
+
+  "shellFairPriceGreatCompact": "بہترین",
+  "shellFairPriceGreat": "بہترین ڈیل",
+  "shellFairPriceFairCompact": "مناسب",
+  "shellFairPriceFair": "مناسب قیمت",
+  "shellFairPriceHighCompact": "زیادہ",
+  "shellFairPriceHigh": "تھوڑی زیادہ",
+  "shellFairPriceOverpriced": "بہت زیادہ قیمت",
+  "shellFairPriceUnknownCompact": "کوئی تخمینہ نہیں",
+  "shellFairPriceUnknown": "کوئی تخمینہ دستیاب نہیں",
+  "shellFairPriceSemantic": "مناسب قیمت کا اندازہ: {verdict}",
+
+  "shellForceUpdateTitle": "اپ ڈیٹ ضروری ہے",
+  "shellForceUpdateBody": "ایپ کا استعمال جاری رکھنے کے لیے براہِ کرم Google Play پر Sell-Ox کو تازہ ترین ورژن میں اپ ڈیٹ کریں۔",
+  "shellForceUpdateButton": "Google Play پر اپ ڈیٹ کریں",
+  "shellForceUpdateLatestVersion": "تازہ ترین ورژن: {version}",
+
+  "shellListingTotalPrice": "کل {price}",
+  "shellWatchlistRemove": "واچ لسٹ سے ہٹائیں",
+  "shellWatchlistAdd": "واچ لسٹ میں محفوظ کریں",
+  "shellListingReserved": "محفوظ شدہ",
+
+  "shellOfflineUpdatedAge": "{age} پہلے اپ ڈیٹ کیا گیا",
+
+  "shellPricePinWithBoundary": "پلاٹ کی حدود کے ساتھ",
+  "shellPricePinPromoted": "پروموٹ شدہ",
+
+  "shellSafetyReport": "رپورٹ کریں",
+  "shellSafetyDismissTooltip": "انتباہ بند کریں",
+  "shellSafetyPrefixInfo": "حفاظتی مشورہ",
+  "shellSafetyPrefixWarning": "حفاظتی احتیاط",
+  "shellSafetyPrefixDanger": "حفاظتی انتباہ",
+
+  "shellSelectOptionPlaceholder": "آپشن منتخب کریں",
+  "shellSelectDatePlaceholder": "تاریخ منتخب کریں",
+  "shellAiSuggestedBadge": "AI کی تجویز",
+  "shellSearchEllipsisHint": "تلاش کریں...",
+
+  "shellReferralPrompt": "کیا آپ کے پاس ریفرل کوڈ ہے؟",
+  "shellReferralCodeLabel": "ریفرل کوڈ"
+}

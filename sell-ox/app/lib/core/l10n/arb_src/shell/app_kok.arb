@@ -1,0 +1,75 @@
+{
+  "@@locale": "kok",
+  "shellExitDialogTitle": "Sell-Ox बंद करचें?",
+  "shellExitDialogBody": "तुमकां अॅप बंद करपाचें आसा?",
+  "shellExitDialogDontAsk": "परत विचारूं नाका",
+  "shellExitDialogCancel": "रद्द करात",
+  "shellExitDialogConfirm": "बंद करात",
+  "shellExitBackAgainHint": "बंद करपाक परत फाटीं दाबात",
+
+  "shellModePickerTitle": "मार्केटप्लेस मोड निवडात",
+  "shellComingSoon": "रोखडेंच येता",
+  "shellComingSoonTag": "रोखडेंच येता",
+  "shellRadiusKmShort": "{km} km",
+  "shellModeTileSemantics": "{title}, {description}, मूळ अंतर {km} किलोमीटर",
+  "shellModeTileComingSoonSemantics": "{title}, रोखडेंच येता",
+
+  "shellCurrentModeSemantics": "सद्याचो मोड: {modeLabel}. श्रेणी मोड बदलपाक टॅप करात",
+  "shellAiAssistantLabel": "Sell-Ox AI सहाय्यक",
+  "shellNotificationsLabel": "सूचना",
+  "shellNotificationsUnreadSemantics": "सूचना, {count} वाचूक नाशिल्ल्यो",
+
+  "shellNavTabSemantics": "{label} टॅब",
+  "shellNavDealsUnreadSemantics": "{label} टॅब, {count} वाचूक नाशिल्ले संदेश",
+  "shellNavMePendingSemantics": "{label} टॅब, प्रलंबित सत्यापन वा कृती",
+  "shellNavSellSemantics": "यादी तयार करात ({label})",
+
+  "shellFiltersTitle": "फिल्टर्स",
+  "shellFiltersReset": "रिसेट करात",
+  "shellFiltersShowCount": "{count} याद्यो दाखयात",
+  "shellFiltersApply": "फिल्टर्स लागात",
+  "shellFiltersEmpty": "ह्या श्रेणी खातीर हेर फिल्टर्स नात.",
+  "shellPlotAreaLabel": "प्लॉट क्षेत्रफळ",
+  "shellUnitCentsSuffix": " (cents)",
+  "shellFilterYesPrefix": "हय · {label}",
+
+  "shellFairPriceGreatCompact": "बरी",
+  "shellFairPriceGreat": "उत्तम सौदो",
+  "shellFairPriceFairCompact": "योग्य",
+  "shellFairPriceFair": "योग्य मोल",
+  "shellFairPriceHighCompact": "अधिक",
+  "shellFairPriceHigh": "थोडें अधिक",
+  "shellFairPriceOverpriced": "चड म्हाग",
+  "shellFairPriceUnknownCompact": "अंदाज ना",
+  "shellFairPriceUnknown": "अंदाज ना",
+  "shellFairPriceSemantic": "योग्य मोल निर्णय: {verdict}",
+
+  "shellForceUpdateTitle": "अपडेट गरजेचें",
+  "shellForceUpdateBody": "अॅप वापरप चालू दवरपाक कृपा करून Google Play चेर Sell-Ox ताजें वर्जन अपडेट करात.",
+  "shellForceUpdateButton": "Google Play चेर अपडेट करात",
+  "shellForceUpdateLatestVersion": "ताजें वर्जन: {version}",
+
+  "shellListingTotalPrice": "एकूण {price}",
+  "shellWatchlistRemove": "वॉचलिस्टावेल्यान काडात",
+  "shellWatchlistAdd": "वॉचलिस्टांत जतन करात",
+  "shellListingReserved": "राखीव",
+
+  "shellOfflineUpdatedAge": "{age} अपडेट केल्लें",
+
+  "shellPricePinWithBoundary": "प्लॉट सीमे सयत",
+  "shellPricePinPromoted": "प्रमोट केल्लें",
+
+  "shellSafetyReport": "तक्रार करात",
+  "shellSafetyDismissTooltip": "ताकीद बंद करात",
+  "shellSafetyPrefixInfo": "सुरक्षा टीप",
+  "shellSafetyPrefixWarning": "सुरक्षा सावधगिरी",
+  "shellSafetyPrefixDanger": "सुरक्षा ताकीद",
+
+  "shellSelectOptionPlaceholder": "पर्याय निवडात",
+  "shellSelectDatePlaceholder": "तारीख निवडात",
+  "shellAiSuggestedBadge": "AI न सुचयल्लें",
+  "shellSearchEllipsisHint": "सोदात...",
+
+  "shellReferralPrompt": "तुमचे कडेन रेफरल कोड आसा?",
+  "shellReferralCodeLabel": "रेफरल कोड"
+}

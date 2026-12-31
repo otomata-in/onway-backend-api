@@ -12,7 +12,7 @@ class AppLocalizationsMni extends AppLocalizations {
   String get appTitle => 'Sell-Ox';
 
   @override
-  String get appTagline => 'Hyperlocal map-first marketplace';
+  String get appTagline => 'ꯍꯥꯏꯄꯔꯂꯣꯀꯦꯜ ꯃꯦꯞ-ꯐꯔ꯭ꯁ꯭ꯠ ꯃꯥꯔꯀꯦꯠꯄ꯭ꯂꯦꯁ';
 
   @override
   String get languageEnglish => 'English';
@@ -21,149 +21,148 @@ class AppLocalizationsMni extends AppLocalizations {
   String get languageMalayalam => 'മലയാളം';
 
   @override
-  String get navExplore => 'Explore';
+  String get navExplore => 'ꯊꯤꯕ';
 
   @override
-  String get navBrowse => 'Browse';
+  String get navBrowse => 'ꯌꯦꯡꯕ';
 
   @override
-  String get navSell => 'Sell';
+  String get navSell => 'ꯌꯣꯟꯕ';
 
   @override
-  String get navDeals => 'Deals';
+  String get navDeals => 'ꯗꯤꯜꯁ';
 
   @override
-  String get navMe => 'Me';
+  String get navMe => 'ꯑꯩ';
 
   @override
-  String get modeAll => 'All Items';
+  String get modeAll => 'ꯄꯣꯠꯂꯝ ꯄꯨꯝꯅꯃꯛ';
 
   @override
-  String get modeRealEstate => 'Real Estate';
+  String get modeRealEstate => 'ꯂꯝ-ꯌꯨꯝ';
 
   @override
-  String get modeMotors => 'Motors';
+  String get modeMotors => 'ꯃꯣꯇꯔꯁ';
 
   @override
-  String get modeGadgets => 'Mobiles & Gadgets';
+  String get modeGadgets => 'ꯃꯣꯕꯥꯏꯜ ꯑꯃꯁꯨꯡ ꯒꯦꯖꯦꯠꯁ';
 
   @override
-  String get modeAppliances => 'Home Appliances';
+  String get modeAppliances => 'ꯌꯨꯝꯒꯤ ꯄꯣꯠꯂꯝ';
 
   @override
-  String get modeFurniture => 'Furniture & Home';
+  String get modeFurniture => 'ꯐꯔꯅꯤꯆꯔ ꯑꯃꯁꯨꯡ ꯌꯨꯝ';
 
   @override
-  String get modeFashion => 'Fashion & Lifestyle';
+  String get modeFashion => 'ꯐꯦꯁꯟ ꯑꯃꯁꯨꯡ ꯂꯥꯏꯐꯁ꯭ꯇꯥꯏꯜ';
 
   @override
-  String get modeHobbies => 'Hobbies, Books & Sports';
+  String get modeHobbies => 'ꯍꯣꯕꯤ, ꯂꯥꯏꯔꯤꯛ ꯑꯃꯁꯨꯡ ꯁꯥꯟꯅꯕ';
 
   @override
-  String get modePets => 'Pets & Supplies';
+  String get modePets => 'ꯌꯨꯝꯒꯤ ꯁꯥ ꯑꯃꯁꯨꯡ ꯄꯣꯠꯂꯝ';
 
   @override
-  String get modeCommercial => 'Commercial & Industrial';
+  String get modeCommercial => 'ꯂꯂꯣꯟ-ꯏꯇꯤꯛ ꯑꯃꯁꯨꯡ ꯏꯟꯗꯁ꯭ꯇ꯭ꯔꯤꯌꯦꯜ';
 
   @override
-  String get modeFree => 'Free & Giveaway';
+  String get modeFree => 'ꯂꯦꯝꯅ ꯄꯤꯕ';
 
   @override
-  String get actionRetry => 'Retry';
+  String get actionRetry => 'ꯑꯃꯨꯛ ꯍꯣꯠꯅꯕ';
 
   @override
-  String get actionCancel => 'Cancel';
+  String get actionCancel => 'ꯇꯣꯛꯄ';
 
   @override
-  String get actionConfirm => 'Confirm';
+  String get actionConfirm => 'ꯀꯟꯐꯔ꯭ꯝ';
 
   @override
-  String get actionSave => 'Save';
+  String get actionSave => 'ꯁꯦꯚ';
 
   @override
-  String get actionApply => 'Apply';
+  String get actionApply => 'ꯑꯦꯄ꯭ꯂꯥꯏ';
 
   @override
-  String get actionReset => 'Reset All';
+  String get actionReset => 'ꯄꯨꯝꯅꯃꯛ ꯔꯤꯁꯦꯠ';
 
   @override
-  String get actionClose => 'Close';
+  String get actionClose => 'ꯊꯤꯡꯕ';
 
   @override
-  String get actionBack => 'Back';
+  String get actionBack => 'ꯃꯇꯨꯡ';
 
   @override
-  String get actionNext => 'Next';
+  String get actionNext => 'ꯃꯊꯪ';
 
   @override
-  String get actionContinue => 'Continue';
+  String get actionContinue => 'ꯃꯈꯥ ꯆꯠꯊꯕ';
 
   @override
-  String get actionSearch => 'Search';
+  String get actionSearch => 'ꯊꯤꯕ';
 
   @override
-  String get actionFilter => 'Filters';
+  String get actionFilter => 'ꯐꯤꯜꯇꯔꯁ';
 
   @override
-  String get actionSort => 'Sort';
+  String get actionSort => 'ꯃꯊꯪ-ꯃꯅꯥꯎ';
 
   @override
-  String get actionShare => 'Share';
+  String get actionShare => 'ꯁꯦꯌꯔ';
 
   @override
-  String get actionReport => 'Report';
+  String get actionReport => 'ꯔꯤꯄꯣꯔ꯭ꯠ';
 
   @override
-  String get actionApprove => 'Approve';
+  String get actionApprove => 'ꯑꯌꯥꯕ ꯄꯤꯕ';
 
   @override
-  String get actionReject => 'Reject';
+  String get actionReject => 'ꯌꯥꯗꯕ';
 
   @override
-  String get actionListView => 'List View';
+  String get actionListView => 'ꯂꯤꯁ꯭ꯠ ꯚ꯭ꯌꯨ';
 
   @override
-  String get actionMapView => 'Map View';
+  String get actionMapView => 'ꯃꯦꯞ ꯚ꯭ꯌꯨ';
 
   @override
-  String get searchPlaceholder =>
-      'Search \'activa kazhakootam\' or \'വീട് കഴക്കൂട്ടം\'';
+  String get searchPlaceholder => '\'activa imphal\' ꯅꯠꯇ꯭ꯔꯒ \'ꯌꯨꯝ ꯏꯝꯐꯥꯜ\' ꯊꯤꯕ';
 
   @override
-  String get searchThisArea => 'Search this area';
+  String get searchThisArea => 'ꯃꯐꯝ ꯑꯁꯤꯗ ꯊꯤꯕ';
 
   @override
-  String get verdictGreatDeal => 'Great Deal';
+  String get verdictGreatDeal => 'ꯌꯥꯝꯅ ꯐꯕ ꯗꯤꯜ';
 
   @override
-  String get verdictFairPrice => 'Fair Price';
+  String get verdictFairPrice => 'ꯆꯨꯝꯕ ꯃꯃꯜ';
 
   @override
-  String get verdictAboveMarket => 'Above Market';
+  String get verdictAboveMarket => 'ꯃꯥꯔꯀꯦꯠꯇꯒꯤ ꯍꯦꯟꯕ';
 
   @override
-  String get verdictOverpriced => 'Overpriced';
+  String get verdictOverpriced => 'ꯃꯃꯜ ꯍꯦꯟꯃꯟꯕ';
 
   @override
-  String get verdictUnknown => 'No Estimate';
+  String get verdictUnknown => 'ꯑꯦꯁ꯭ꯇꯤꯃꯦꯠ ꯂꯩꯇꯦ';
 
   @override
-  String get badgePromoted => 'Promoted';
+  String get badgePromoted => 'ꯄ꯭ꯔꯣꯃꯣꯠ ꯇꯧꯔꯕ';
 
   @override
-  String get badgeVerified => 'Verified';
+  String get badgeVerified => 'ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯔꯕ';
 
   @override
-  String get badgeTakenInApp => 'Photo taken in Sell-Ox';
+  String get badgeTakenInApp => 'Sell-Ox ꯗ ꯀꯥꯞꯄ ꯐꯣꯇꯣ';
 
   @override
-  String get badgeNegotiable => 'Negotiable';
+  String get badgeNegotiable => 'ꯃꯃꯜ ꯇꯥꯟꯅꯕ ꯌꯥꯕ';
 
   @override
-  String get priceFree => 'Free';
+  String get priceFree => 'ꯂꯦꯝꯅ';
 
   @override
-  String get pricePerMonthSuffix => '/mo';
+  String get pricePerMonthSuffix => '/ꯊꯥ';
 
   @override
   String get pricePerCentSuffix => '/cent';
@@ -186,12 +185,12 @@ class AppLocalizationsMni extends AppLocalizations {
 
   @override
   String radiusKilometersLabel(int km) {
-    return '$km km radius';
+    return '$km km ꯔꯦꯗꯤꯌꯁ';
   }
 
   @override
   String approximateAreaHint(int meters) {
-    return 'Approximate area (~$meters m)';
+    return 'ꯆꯥꯎꯔꯥꯛꯄ ꯃꯐꯝ (~$meters m)';
   }
 
   @override
@@ -199,319 +198,319 @@ class AppLocalizationsMni extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count listings in view',
-      one: '1 listing in view',
-      zero: 'No listings in view',
+      other: 'ꯎꯕ ꯂꯤꯁ꯭ꯇꯤꯡ $count ꯂꯩ',
+      one: 'ꯎꯕ ꯂꯤꯁ꯭ꯇꯤꯡ 1 ꯂꯩ',
+      zero: 'ꯎꯕ ꯂꯤꯁ꯭ꯇꯤꯡ ꯂꯩꯇꯦ',
     );
     return '$_temp0';
   }
 
   @override
-  String get timeJustNow => 'Just now';
+  String get timeJustNow => 'ꯍꯧꯖꯤꯛꯇ';
 
   @override
   String timeMinutesAgo(int minutes) {
-    return '${minutes}m ago';
+    return '${minutes}m ꯃꯃꯥꯡꯗ';
   }
 
   @override
   String timeHoursAgo(int hours) {
-    return '${hours}h ago';
+    return '${hours}h ꯃꯃꯥꯡꯗ';
   }
 
   @override
   String timeDaysAgo(int days) {
-    return '${days}d ago';
+    return '${days}d ꯃꯃꯥꯡꯗ';
   }
 
   @override
-  String get statusOfflineBanner => 'You are offline. Showing cached listings.';
+  String get statusOfflineBanner =>
+      'ꯅꯍꯥꯛ ꯑꯣꯐꯂꯥꯏꯟ ꯑꯣꯏꯔꯤ. ꯀꯦꯁ ꯇꯧꯔꯕ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ ꯎꯠꯂꯤ.';
 
   @override
-  String get errorGeneric => 'Something went wrong. Please try again.';
+  String get errorGeneric => 'ꯀꯔꯤꯒꯨꯝꯕ ꯑꯁꯣꯏꯕ ꯑꯃ ꯊꯣꯛꯂꯦ. ꯆꯥꯟꯕꯤꯗꯨꯅ ꯑꯃꯨꯛ ꯍꯣꯠꯅꯕꯤꯌꯨ.';
 
   @override
-  String get errorNetwork =>
-      'Unable to connect. Check your internet connection.';
+  String get errorNetwork => 'ꯀꯅꯦꯛ ꯇꯧꯕ ꯉꯝꯗꯦ. ꯅꯍꯥꯛꯀꯤ ꯏꯟꯇꯔꯅꯦꯠ ꯀꯅꯦꯛꯁꯟ ꯆꯦꯛ ꯇꯧꯕꯤꯌꯨ.';
 
   @override
-  String get errorUnauthorized => 'Please sign in to continue.';
+  String get errorUnauthorized => 'ꯃꯈꯥ ꯆꯠꯊꯅꯕ ꯆꯥꯟꯕꯤꯗꯨꯅ ꯁꯥꯏꯟ ꯏꯟ ꯇꯧꯕꯤꯌꯨ.';
 
   @override
-  String get errorNotFound => 'The requested item could not be found.';
+  String get errorNotFound => 'ꯍꯥꯏꯖꯔꯤꯕ ꯄꯣꯠꯂꯝ ꯑꯗꯨ ꯐꯪꯗꯦ.';
 
   @override
-  String get errorRateLimited => 'Too many requests. Please wait a moment.';
+  String get errorRateLimited => 'ꯔꯤꯀ꯭ꯋꯦꯁ꯭ꯠ ꯌꯥꯝꯃꯟꯂꯦ. ꯆꯥꯟꯕꯤꯗꯨꯅ ꯈꯤꯇꯪ ꯉꯥꯏꯕꯤꯌꯨ.';
 
   @override
-  String get splashContinueOffline => 'Continue Offline';
+  String get splashContinueOffline => 'ꯑꯣꯐꯂꯥꯏꯟ ꯃꯈꯥ ꯆꯠꯊꯕ';
 
   @override
-  String get splashContinueAsGuest => 'Continue as Guest';
+  String get splashContinueAsGuest => 'ꯒꯦꯁ꯭ꯠ ꯑꯣꯏꯅ ꯃꯈꯥ ꯆꯠꯊꯕ';
 
   @override
-  String get splashTakingLonger => 'Taking longer than usual to connect';
+  String get splashTakingLonger => 'ꯀꯅꯦꯛ ꯇꯧꯕꯗ ꯃꯍꯧꯁꯥꯗꯒꯤ ꯃꯇꯝ ꯍꯦꯟꯅ ꯆꯪꯂꯤ';
 
   @override
-  String get forceUpdateTitle => 'Update required';
+  String get forceUpdateTitle => 'ꯑꯞꯗꯦꯠ ꯇꯧꯕ ꯃꯊꯧ ꯇꯥꯏ';
 
   @override
   String get forceUpdateBody =>
-      'A newer version of Sell-Ox is required to keep using the marketplace safely.';
+      'ꯃꯥꯔꯀꯦꯠꯄ꯭ꯂꯦꯁ ꯑꯁꯤ ꯁꯦꯐ ꯑꯣꯏꯅ ꯃꯈꯥ ꯇꯥꯅ ꯁꯤꯖꯤꯟꯅꯅꯕ Sell-Ox ꯀꯤ ꯑꯅꯧꯕ ꯚꯔꯖꯟ ꯑꯃ ꯃꯊꯧ ꯇꯥꯏ.';
 
   @override
-  String get forceUpdateButton => 'Update App';
+  String get forceUpdateButton => 'ꯑꯦꯞ ꯑꯞꯗꯦꯠ ꯇꯧꯕ';
 
   @override
-  String get suspendedTitle => 'Account suspended';
+  String get suspendedTitle => 'ꯑꯦꯀꯥꯎꯟ꯭ꯠ ꯁꯁ꯭ꯄꯦꯟ꯭ꯗ ꯇꯧꯔꯦ';
 
   @override
   String get suspendedBody =>
-      'Your account has been temporarily suspended. Contact our Grievance Officer if you believe this is a mistake.';
+      'ꯅꯍꯥꯛꯀꯤ ꯑꯦꯀꯥꯎꯟ꯭ꯠ ꯃꯇꯝ ꯈꯔꯒꯤ ꯑꯣꯏꯅ ꯁꯁ꯭ꯄꯦꯟ꯭ꯗ ꯇꯧꯔꯦ. ꯃꯁꯤ ꯑꯁꯣꯏꯕꯅꯤ ꯍꯥꯏꯅ ꯈꯜꯂꯕꯗꯤ ꯑꯩꯈꯣꯏꯒꯤ ꯒ꯭ꯔꯤꯚꯦꯟ꯭ꯁ ꯑꯣꯐꯤꯁꯔꯗ ꯄꯥꯎ ꯐꯥꯎꯕꯤꯌꯨ.';
 
   @override
-  String get suspendedContactGrievance => 'Contact Grievance Officer';
+  String get suspendedContactGrievance => 'ꯒ꯭ꯔꯤꯚꯦꯟ꯭ꯁ ꯑꯣꯐꯤꯁꯔꯗ ꯄꯥꯎ ꯐꯥꯎꯕ';
 
   @override
-  String get suspendedBackToGuest => 'Browse as Guest';
+  String get suspendedBackToGuest => 'ꯒꯦꯁ꯭ꯠ ꯑꯣꯏꯅ ꯌꯦꯡꯕ';
 
   @override
-  String get onboardingSkip => 'Skip';
+  String get onboardingSkip => 'ꯁ꯭ꯀꯤꯞ';
 
   @override
-  String get onboardingLanguageTitle => 'Choose your language';
+  String get onboardingLanguageTitle => 'ꯅꯍꯥꯛꯀꯤ ꯂꯣꯟ ꯈꯟꯕꯤꯌꯨ';
 
   @override
   String get onboardingLanguageSubtitle =>
-      'You can change this anytime in Settings.';
+      'ꯃꯁꯤ ꯃꯇꯝ ꯑꯃꯍꯦꯛꯇꯗ ꯁꯦꯇꯤꯡꯁꯇ ꯍꯣꯡꯗꯣꯛꯄ ꯌꯥꯏ.';
 
   @override
-  String get onboardingLocationTitle => 'Find listings near you';
+  String get onboardingLocationTitle => 'ꯅꯍꯥꯛꯀꯤ ꯃꯅꯥꯛꯇ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ ꯊꯤꯕꯤꯌꯨ';
 
   @override
   String get onboardingLocationSubtitle =>
-      'Foreground-only location shows listings within 5–15 km around you. Never tracked in the background.';
+      'ꯐꯣꯔꯒ꯭ꯔꯥꯎꯟ꯭ꯗ-ꯈꯛꯇꯒꯤ ꯂꯣꯀꯦꯁꯟꯅ ꯅꯍꯥꯛꯀꯤ ꯑꯀꯣꯏꯕ 5–15 km ꯃꯅꯨꯡꯒꯤ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ ꯎꯠꯂꯤ. ꯕꯦꯛꯒ꯭ꯔꯥꯎꯟ꯭ꯗꯗ ꯀꯩꯗꯧꯉꯩꯗꯁꯨ ꯇ꯭ꯔꯦꯛ ꯇꯧꯗꯦ.';
 
   @override
-  String get onboardingAllowLocation => 'Allow Location';
+  String get onboardingAllowLocation => 'ꯂꯣꯀꯦꯁꯟ ꯑꯌꯥꯕ ꯄꯤꯕ';
 
   @override
-  String get onboardingUseDefaultArea => 'Use Default City (Bengaluru)';
+  String get onboardingUseDefaultArea => 'ꯗꯤꯐꯣꯜ꯭ꯠ ꯁꯍꯔ (Bengaluru) ꯁꯤꯖꯤꯟꯅꯕ';
 
   @override
   String get onboardingLocalitySearchHint =>
-      'Search city or area (e.g. Bengaluru, Kochi)';
+      'ꯁꯍꯔ ꯅꯠꯇ꯭ꯔꯒ ꯃꯐꯝ ꯊꯤꯕ (ꯈꯨꯗꯝ: Bengaluru, Kochi)';
 
   @override
   String get onboardingLocationDenied =>
-      'Location permission not granted. Pick your city below or continue with default area.';
+      'ꯂꯣꯀꯦꯁꯟ ꯄꯔꯃꯤꯁꯟ ꯄꯤꯗꯦ. ꯃꯈꯥꯗ ꯅꯍꯥꯛꯀꯤ ꯁꯍꯔ ꯈꯟꯕꯤꯌꯨ ꯅꯠꯇ꯭ꯔꯒ ꯗꯤꯐꯣꯜ꯭ꯠ ꯃꯐꯝ ꯁꯤꯖꯤꯟꯅꯗꯨꯅ ꯃꯈꯥ ꯆꯠꯊꯕꯤꯌꯨ.';
 
   @override
-  String get onboardingLocationOpenSettings => 'Open App Settings';
+  String get onboardingLocationOpenSettings => 'ꯑꯦꯞ ꯁꯦꯇꯤꯡꯁ ꯍꯥꯡꯗꯣꯛꯄ';
 
   @override
-  String get onboardingLocationOffline => 'Offline — quick Kerala areas shown';
+  String get onboardingLocationOffline =>
+      'ꯑꯣꯐꯂꯥꯏꯟ — ꯀꯦꯔꯂꯥꯒꯤ ꯊꯨꯅ ꯈꯟꯕ ꯌꯥꯕ ꯃꯐꯝꯁꯤꯡ ꯎꯠꯂꯤ';
 
   @override
   String get onboardingLocationEmpty =>
-      'No matching area found. Try \'Bengaluru\', \'Mumbai\', or \'Kochi\'.';
+      'ꯆꯥꯟꯅꯕ ꯃꯐꯝ ꯐꯪꯗꯦ. \'Bengaluru\', \'Mumbai\', ꯅꯠꯇ꯭ꯔꯒ \'Kochi\' ꯍꯣꯠꯅꯕꯤꯌꯨ.';
 
   @override
-  String get onboardingModesTitle => 'What are you looking for today?';
+  String get onboardingModesTitle => 'ꯉꯁꯤ ꯅꯍꯥꯛꯅ ꯀꯔꯤ ꯊꯤꯔꯤ?';
 
   @override
   String get onboardingModesSubtitle =>
-      'Pick one or more categories to personalize your home screen.';
+      'ꯅꯍꯥꯛꯀꯤ ꯍꯣꯝ ꯁ꯭ꯀ꯭ꯔꯤꯟ ꯄꯔꯁꯣꯅꯦꯂꯥꯏꯖ ꯇꯧꯅꯕ ꯀꯦꯇꯦꯒꯣꯔꯤ ꯑꯃ ꯅꯠꯇ꯭ꯔꯒ ꯍꯦꯟꯅ ꯈꯟꯕꯤꯌꯨ.';
 
   @override
-  String get onboardingAiTitle => 'Connect your AI assistant';
+  String get onboardingAiTitle => 'ꯅꯍꯥꯛꯀꯤ AI ꯑꯦꯁꯤꯁ꯭ꯇꯦꯟ꯭ꯠ ꯀꯅꯦꯛ ꯇꯧꯕꯤꯌꯨ';
 
   @override
   String get onboardingAiSubtitle =>
-      'Search listings, compare prices, and get alerts from Claude, Gemini, ChatGPT, or Cursor via MCP.';
+      'MCP ꯒꯤ ꯈꯨꯠꯊꯥꯡꯗ Claude, Gemini, ChatGPT, ꯅꯠꯇ꯭ꯔꯒ Cursor ꯗꯒꯤ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ ꯊꯤꯕ, ꯃꯃꯜ ꯆꯥꯡꯗꯝꯅꯕ ꯑꯃꯁꯨꯡ ꯑꯦꯂꯔ꯭ꯠꯁ ꯐꯪꯕ ꯌꯥꯏ.';
 
   @override
-  String get onboardingSignInConnectAi => 'Sign in & Connect AI';
+  String get onboardingSignInConnectAi => 'ꯁꯥꯏꯟ ꯏꯟ ꯇꯧꯗꯨꯅ AI ꯀꯅꯦꯛ ꯇꯧꯕ';
 
   @override
-  String get onboardingStartExploring => 'Start Exploring';
+  String get onboardingStartExploring => 'ꯊꯤꯕ ꯍꯧꯕ';
 
   @override
-  String get authSignInTitle => 'Sign in to Sell-Ox';
+  String get authSignInTitle => 'Sell-Ox ꯇ ꯁꯥꯏꯟ ꯏꯟ ꯇꯧꯕ';
 
   @override
   String get authSignInSubtitle =>
-      'Verify with your phone number or Google to continue.';
+      'ꯃꯈꯥ ꯆꯠꯊꯅꯕ ꯅꯍꯥꯛꯀꯤ ꯐꯣꯟ ꯅꯝꯕꯔ ꯅꯠꯇ꯭ꯔꯒ Google ꯅ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯕꯤꯌꯨ.';
 
   @override
   String get authReasonDeals =>
-      'Sign in to chat safely without sharing your number.';
+      'ꯅꯍꯥꯛꯀꯤ ꯅꯝꯕꯔ ꯄꯤꯗꯅ ꯁꯦꯐ ꯑꯣꯏꯅ ꯆꯦꯠ ꯇꯧꯅꯕ ꯁꯥꯏꯟ ꯏꯟ ꯇꯧꯕꯤꯌꯨ.';
 
   @override
-  String get authReasonSell => 'Verify your number to post listings.';
+  String get authReasonSell => 'ꯂꯤꯁ꯭ꯇꯤꯡ ꯄꯣꯁ꯭ꯠ ꯇꯧꯅꯕ ꯅꯍꯥꯛꯀꯤ ꯅꯝꯕꯔ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯕꯤꯌꯨ.';
 
   @override
   String get authReasonDefault =>
-      'Sign in to save items, chat, and make offers.';
+      'ꯄꯣꯠꯂꯝꯁꯤꯡ ꯁꯦꯚ ꯇꯧꯅꯕ, ꯆꯦꯠ ꯇꯧꯅꯕ ꯑꯃꯁꯨꯡ ꯑꯣꯐꯔ ꯄꯤꯅꯕ ꯁꯥꯏꯟ ꯏꯟ ꯇꯧꯕꯤꯌꯨ.';
 
   @override
-  String get authMobileNumberLabel => 'Mobile number';
+  String get authMobileNumberLabel => 'ꯃꯣꯕꯥꯏꯜ ꯅꯝꯕꯔ';
 
   @override
-  String get authMobileNumberHint => '10-digit mobile number';
+  String get authMobileNumberHint => '10-digit ꯃꯣꯕꯥꯏꯜ ꯅꯝꯕꯔ';
 
   @override
-  String get authMobileNumberInvalid => 'Enter a valid mobile number.';
+  String get authMobileNumberInvalid => 'ꯆꯨꯝꯕ ꯃꯣꯕꯥꯏꯜ ꯅꯝꯕꯔ ꯑꯃ ꯏꯕꯤꯌꯨ.';
 
   @override
-  String get authSendOtp => 'Send 6-Digit OTP';
+  String get authSendOtp => '6-Digit OTP ꯊꯥꯕ';
 
   @override
-  String get authSendingOtp => 'Sending code...';
+  String get authSendingOtp => 'ꯀꯣꯗ ꯊꯥꯔꯤ...';
 
   @override
-  String get authOr => 'OR';
+  String get authOr => 'ꯅꯠꯇ꯭ꯔꯒ';
 
   @override
-  String get authContinueWithGoogle => 'Continue with Google';
+  String get authContinueWithGoogle => 'Google ꯒ ꯃꯈꯥ ꯆꯠꯊꯕ';
 
   @override
-  String get authGoogleUnavailable =>
-      'Google Sign-In is not configured on this build.';
+  String get authGoogleUnavailable => 'ꯕꯤꯜ꯭ꯗ ꯑꯁꯤꯗ Google Sign-In ꯀꯟꯐꯤꯒꯔ ꯇꯧꯗꯦ.';
 
   @override
   String get authDpdpNotice =>
-      'By continuing, you agree to Sell-Ox Terms & Privacy Policy (DPDP Act compliant).';
+      'ꯃꯈꯥ ꯆꯠꯊꯕꯅ, ꯅꯍꯥꯛꯅ Sell-Ox ꯀꯤ Terms & Privacy Policy (DPDP Act ꯆꯠꯅꯕ) ꯌꯥꯔꯦ ꯍꯥꯏꯅ ꯂꯧꯏ.';
 
   @override
-  String get authOtpTitle => 'Verify your number';
+  String get authOtpTitle => 'ꯅꯍꯥꯛꯀꯤ ꯅꯝꯕꯔ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯕꯤꯌꯨ';
 
   @override
   String authOtpSentTo(String phone) {
-    return 'Enter the 6-digit code sent to $phone';
+    return '$phone ꯗ ꯊꯥꯔꯀꯄ 6-digit ꯀꯣꯗ ꯑꯗꯨ ꯏꯕꯤꯌꯨ';
   }
 
   @override
-  String get authOtpVerifyButton => 'Verify & Continue';
+  String get authOtpVerifyButton => 'ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯗꯨꯅ ꯃꯈꯥ ꯆꯠꯊꯕ';
 
   @override
-  String get authOtpVerifying => 'Verifying...';
+  String get authOtpVerifying => 'ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯔꯤ...';
 
   @override
   String authOtpResendIn(int seconds) {
-    return 'Resend OTP in ${seconds}s';
+    return '${seconds}s ꯃꯇꯨꯡꯗ OTP ꯑꯃꯨꯛ ꯊꯥꯕ';
   }
 
   @override
-  String get authOtpResendButton => 'Resend OTP';
+  String get authOtpResendButton => 'OTP ꯑꯃꯨꯛ ꯊꯥꯕ';
 
   @override
   String authOtpExpiresIn(String time) {
-    return 'Code expires in $time';
+    return 'ꯀꯣꯗ $time ꯗ ꯂꯣꯏꯒꯅꯤ';
   }
 
   @override
-  String get authOtpExpired => 'OTP expired. Please request a new code.';
+  String get authOtpExpired => 'OTP ꯃꯇꯝ ꯂꯣꯏꯔꯦ. ꯆꯥꯟꯕꯤꯗꯨꯅ ꯑꯅꯧꯕ ꯀꯣꯗ ꯑꯃ ꯍꯥꯏꯖꯕꯤꯌꯨ.';
 
   @override
-  String get authOtpInvalid => 'Incorrect code. Please try again.';
+  String get authOtpInvalid => 'ꯀꯣꯗ ꯆꯨꯝꯗꯦ. ꯆꯥꯟꯕꯤꯗꯨꯅ ꯑꯃꯨꯛ ꯍꯣꯠꯅꯕꯤꯌꯨ.';
 
   @override
   String authOtpInvalidAttempts(int remaining) {
-    return 'Incorrect code. $remaining attempts left.';
+    return 'ꯀꯣꯗ ꯆꯨꯝꯗꯦ. ꯍꯣꯠꯅꯕ ꯌꯥꯕ $remaining ꯉꯥꯏꯔꯤ.';
   }
 
   @override
   String authOtpTooManyAttempts(int seconds) {
-    return 'Too many OTP attempts. Try again in ${seconds}s or use Google.';
+    return 'OTP ꯍꯣꯠꯅꯕ ꯌꯥꯝꯃꯟꯂꯦ. ${seconds}s ꯃꯇꯨꯡꯗ ꯑꯃꯨꯛ ꯍꯣꯠꯅꯕꯤꯌꯨ ꯅꯠꯇ꯭ꯔꯒ Google ꯁꯤꯖꯤꯟꯅꯕꯤꯌꯨ.';
   }
 
   @override
-  String get authUseGoogleInstead => 'Use Google Sign-In instead';
+  String get authUseGoogleInstead => 'ꯃꯁꯤꯒꯤ ꯃꯍꯨꯠꯇ Google Sign-In ꯁꯤꯖꯤꯟꯅꯕ';
 
   @override
-  String get authNoInternet => 'No internet connection. Connect to sign in.';
+  String get authNoInternet => 'ꯏꯟꯇꯔꯅꯦꯠ ꯀꯅꯦꯛꯁꯟ ꯂꯩꯇꯦ. ꯁꯥꯏꯟ ꯏꯟ ꯇꯧꯅꯕ ꯀꯅꯦꯛ ꯇꯧꯕꯤꯌꯨ.';
 
   @override
-  String get placeholderComingSoon => 'Coming soon in this phase.';
+  String get placeholderComingSoon => 'ꯐꯦꯖ ꯑꯁꯤꯗ ꯊꯨꯅ ꯂꯥꯛꯀꯅꯤ.';
 
   @override
-  String get navExploreSemantic => 'Explore map tab';
+  String get navExploreSemantic => 'ꯃꯦꯞ ꯊꯤꯕ ꯇꯦꯕ';
 
   @override
-  String get navBrowseSemantic => 'Browse list tab';
+  String get navBrowseSemantic => 'ꯂꯤꯁ꯭ꯠ ꯌꯦꯡꯕ ꯇꯦꯕ';
 
   @override
-  String get navSellSemantic => 'Create listing (Sell)';
+  String get navSellSemantic => 'ꯂꯤꯁ꯭ꯇꯤꯡ ꯁꯦꯝꯕ (ꯌꯣꯟꯕ)';
 
   @override
-  String get navDealsSemantic => 'Deals tab';
+  String get navDealsSemantic => 'ꯗꯤꯜꯁ ꯇꯦꯕ';
 
   @override
-  String get navMeSemantic => 'Me profile tab';
+  String get navMeSemantic => 'ꯑꯩꯒꯤ ꯄ꯭ꯔꯣꯐꯥꯏꯜ ꯇꯦꯕ';
 
   @override
-  String get actionEdit => 'Edit';
+  String get actionEdit => 'ꯁꯦꯝꯗꯣꯛꯄ';
 
   @override
-  String get actionDelete => 'Delete';
+  String get actionDelete => 'ꯃꯨꯠꯊꯠꯄ';
 
   @override
-  String get actionViewAll => 'View all';
+  String get actionViewAll => 'ꯄꯨꯝꯅꯃꯛ ꯌꯦꯡꯕ';
 
   @override
-  String get actionChat => 'Chat';
+  String get actionChat => 'ꯆꯦꯠ';
 
   @override
-  String get actionMakeOffer => 'Make Offer';
+  String get actionMakeOffer => 'ꯑꯣꯐꯔ ꯄꯤꯕ';
 
   @override
-  String get actionClear => 'Clear';
+  String get actionClear => 'ꯁꯦꯡꯗꯣꯛꯄ';
 
   @override
-  String get actionDone => 'Done';
+  String get actionDone => 'ꯂꯣꯏꯔꯦ';
 
   @override
-  String get actionCopy => 'Copy';
+  String get actionCopy => 'ꯀꯣꯄꯤ';
 
   @override
-  String get actionCopied => 'Copied';
+  String get actionCopied => 'ꯀꯣꯄꯤ ꯇꯧꯔꯦ';
 
   @override
-  String get actionSignIn => 'Sign in';
+  String get actionSignIn => 'ꯁꯥꯏꯟ ꯏꯟ';
 
   @override
-  String get actionSignOut => 'Sign out';
+  String get actionSignOut => 'ꯁꯥꯏꯟ ꯑꯥꯎꯠ';
 
   @override
-  String get statusLoading => 'Loading...';
+  String get statusLoading => 'ꯂꯣꯗ ꯇꯧꯔꯤ...';
 
   @override
-  String get statusEmpty => 'Nothing to show yet';
+  String get statusEmpty => 'ꯍꯧꯖꯤꯛ ꯎꯠꯅꯕ ꯀꯔꯤꯁꯨ ꯂꯩꯇꯦ';
 
   @override
-  String get statusOfflineShort => 'Offline';
+  String get statusOfflineShort => 'ꯑꯣꯐꯂꯥꯏꯟ';
 
   @override
-  String get statusDraft => 'Draft';
+  String get statusDraft => 'ꯗ꯭ꯔꯥꯐ꯭ꯠ';
 
   @override
-  String get statusSold => 'Sold';
+  String get statusSold => 'ꯌꯣꯟꯈ꯭ꯔꯦ';
 
   @override
-  String get statusReserved => 'Reserved';
+  String get statusReserved => 'ꯔꯤꯖꯔ꯭ꯚ ꯇꯧꯔꯕ';
 
   @override
-  String get statusExpired => 'Expired';
+  String get statusExpired => 'ꯃꯇꯝ ꯂꯣꯏꯔꯕ';
 
   @override
   String dealsUnreadCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count unread messages',
-      one: '1 unread message',
-      zero: 'No unread messages',
+      other: 'ꯄꯥꯗ꯭ꯔꯤꯕ ꯃꯦꯁꯦꯖ $count ꯂꯩ',
+      one: 'ꯄꯥꯗ꯭ꯔꯤꯕ ꯃꯦꯁꯦꯖ 1 ꯂꯩ',
+      zero: 'ꯄꯥꯗ꯭ꯔꯤꯕ ꯃꯦꯁꯦꯖ ꯂꯩꯇꯦ',
     );
     return '$_temp0';
   }
@@ -521,9 +520,9 @@ class AppLocalizationsMni extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count pending approvals',
-      one: '1 pending approval',
-      zero: 'No pending approvals',
+      other: 'ꯉꯥꯏꯔꯤꯕ ꯑꯌꯥꯕ $count ꯂꯩ',
+      one: 'ꯉꯥꯏꯔꯤꯕ ꯑꯌꯥꯕ 1 ꯂꯩ',
+      zero: 'ꯉꯥꯏꯔꯤꯕ ꯑꯌꯥꯕ ꯂꯩꯇꯦ',
     );
     return '$_temp0';
   }
@@ -533,118 +532,118 @@ class AppLocalizationsMni extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count photos',
-      one: '1 photo',
-      zero: 'No photos',
+      other: 'ꯐꯣꯇꯣ $count',
+      one: 'ꯐꯣꯇꯣ 1',
+      zero: 'ꯐꯣꯇꯣ ꯂꯩꯇꯦ',
     );
     return '$_temp0';
   }
 
   @override
-  String get agentActionsTitle => 'AI Action Approvals';
+  String get agentActionsTitle => 'AI ꯑꯦꯛꯁꯟ ꯑꯌꯥꯕꯁꯤꯡ';
 
   @override
   String get agentActionsSubtitle =>
-      'Review and approve actions requested by your connected AI assistant.';
+      'ꯅꯍꯥꯛꯀꯤ ꯀꯅꯦꯛ ꯇꯧꯔꯕ AI ꯑꯦꯁꯤꯁ꯭ꯇꯦꯟ꯭ꯠꯅ ꯍꯥꯏꯖꯔꯀꯄ ꯑꯦꯛꯁꯟꯁꯤꯡ ꯌꯦꯡꯁꯤꯟꯗꯨꯅ ꯑꯌꯥꯕ ꯄꯤꯕꯤꯌꯨ.';
 
   @override
-  String get assistantTitle => 'Sell-Ox Assistant';
+  String get assistantTitle => 'Sell-Ox ꯑꯦꯁꯤꯁ꯭ꯇꯦꯟ꯭ꯠ';
 
   @override
   String get assistantSubtitle =>
-      'Ask in English or Malayalam to find listings, compare prices, or set alerts.';
+      'ꯂꯤꯁ꯭ꯇꯤꯡ ꯊꯤꯅꯕ, ꯃꯃꯜ ꯆꯥꯡꯗꯝꯅꯅꯕ, ꯅꯠꯇ꯭ꯔꯒ ꯑꯦꯂꯔ꯭ꯠ ꯁꯦꯠ ꯇꯧꯅꯕ English ꯅꯠꯇ꯭ꯔꯒ ꯃꯂꯌꯥꯂꯝꯗ ꯍꯪꯕꯤꯌꯨ.';
 
   @override
-  String get searchImageTitle => 'Visual Search';
+  String get searchImageTitle => 'ꯚꯤꯖꯨꯑꯦꯜ ꯁꯔ꯭ꯆ';
 
   @override
   String get searchImageSubtitle =>
-      'Take or pick a photo to find similar listings nearby.';
+      'ꯃꯅꯥꯛꯇ ꯂꯩꯕ ꯃꯥꯟꯅꯕ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ ꯊꯤꯅꯕ ꯐꯣꯇꯣ ꯀꯥꯞꯄꯤꯌꯨ ꯅꯠꯇ꯭ꯔꯒ ꯈꯟꯕꯤꯌꯨ.';
 
   @override
   String get sellVerifyPhonePrompt =>
-      'Verify your phone number before posting a listing.';
+      'ꯂꯤꯁ꯭ꯇꯤꯡ ꯄꯣꯁ꯭ꯠ ꯇꯧꯗ꯭ꯔꯤꯉꯩꯗ ꯅꯍꯥꯛꯀꯤ ꯐꯣꯟ ꯅꯝꯕꯔ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯕꯤꯌꯨ.';
 
   @override
-  String get offerTitle => 'Offers';
+  String get offerTitle => 'ꯑꯣꯐꯔꯁꯤꯡ';
 
   @override
-  String get offerSendTitle => 'Make an Offer';
+  String get offerSendTitle => 'ꯑꯣꯐꯔ ꯑꯃ ꯄꯤꯕ';
 
   @override
-  String get offerCounterTitle => 'Counter Offer';
+  String get offerCounterTitle => 'ꯀꯥꯎꯟꯇꯔ ꯑꯣꯐꯔ';
 
   @override
-  String get offerAmountLabel => 'Offer amount (₹)';
+  String get offerAmountLabel => 'ꯑꯣꯐꯔ ꯁꯦꯟꯐꯝ (₹)';
 
   @override
-  String get offerAmountHint => 'Enter your offer price';
+  String get offerAmountHint => 'ꯅꯍꯥꯛꯀꯤ ꯑꯣꯐꯔ ꯃꯃꯜ ꯏꯕꯤꯌꯨ';
 
   @override
-  String get offerAmountInvalid => 'Enter a valid offer amount.';
+  String get offerAmountInvalid => 'ꯆꯨꯝꯕ ꯑꯣꯐꯔ ꯁꯦꯟꯐꯝ ꯑꯃ ꯏꯕꯤꯌꯨ.';
 
   @override
-  String get offerMessageHint => 'Optional note for the seller';
+  String get offerMessageHint => 'ꯌꯣꯟꯕ ꯃꯤꯒꯤꯗꯃꯛ ꯑꯣꯞꯁꯅꯦꯜ ꯅꯣꯠ';
 
   @override
-  String get offerSubmitButton => 'Send Offer';
+  String get offerSubmitButton => 'ꯑꯣꯐꯔ ꯊꯥꯕ';
 
   @override
-  String get offerCounterButton => 'Counter';
+  String get offerCounterButton => 'ꯀꯥꯎꯟꯇꯔ';
 
   @override
-  String get offerAcceptButton => 'Accept Offer';
+  String get offerAcceptButton => 'ꯑꯣꯐꯔ ꯌꯥꯕ';
 
   @override
-  String get offerRejectButton => 'Decline Offer';
+  String get offerRejectButton => 'ꯑꯣꯐꯔ ꯌꯥꯗꯕ';
 
   @override
-  String get offerWithdrawButton => 'Withdraw Offer';
+  String get offerWithdrawButton => 'ꯑꯣꯐꯔ ꯂꯧꯊꯣꯛꯄ';
 
   @override
-  String get offerStatusPending => 'Pending';
+  String get offerStatusPending => 'ꯉꯥꯏꯔꯤ';
 
   @override
-  String get offerStatusAccepted => 'Accepted';
+  String get offerStatusAccepted => 'ꯌꯥꯔꯦ';
 
   @override
-  String get offerStatusRejected => 'Declined';
+  String get offerStatusRejected => 'ꯌꯥꯗ꯭ꯔꯦ';
 
   @override
-  String get offerStatusCountered => 'Countered';
+  String get offerStatusCountered => 'ꯀꯥꯎꯟꯇꯔ ꯇꯧꯔꯦ';
 
   @override
-  String get offerStatusWithdrawn => 'Withdrawn';
+  String get offerStatusWithdrawn => 'ꯂꯧꯊꯣꯛꯈ꯭ꯔꯦ';
 
   @override
-  String get offerStatusExpired => 'Expired';
+  String get offerStatusExpired => 'ꯃꯇꯝ ꯂꯣꯏꯔꯦ';
 
   @override
   String offerExpiresIn(String time) {
-    return 'Offer expires in $time';
+    return 'ꯑꯣꯐꯔ $time ꯗ ꯂꯣꯏꯒꯅꯤ';
   }
 
   @override
-  String get offerSentConfirmation => 'Offer sent to the seller.';
+  String get offerSentConfirmation => 'ꯑꯣꯐꯔ ꯌꯣꯟꯕ ꯃꯤꯗ ꯊꯥꯔꯦ.';
 
   @override
   String get offerAcceptedConfirmation =>
-      'Offer accepted. Coordinate pickup safely in chat.';
+      'ꯑꯣꯐꯔ ꯌꯥꯔꯦ. ꯆꯦꯠꯇ ꯁꯦꯐ ꯑꯣꯏꯅ ꯄꯤꯛ-ꯑꯞ ꯀꯣꯑꯣꯔꯗꯤꯅꯦꯠ ꯇꯧꯕꯤꯌꯨ.';
 
   @override
-  String get offerEmptyState => 'No offers yet.';
+  String get offerEmptyState => 'ꯍꯧꯖꯤꯛ ꯑꯣꯐꯔ ꯂꯩꯇꯦ.';
 
   @override
-  String get fairPriceTitle => 'Fair-Price Estimate';
+  String get fairPriceTitle => 'ꯆꯨꯝꯕ-ꯃꯃꯜ ꯑꯦꯁ꯭ꯇꯤꯃꯦꯠ';
 
   @override
   String fairPriceRangeLabel(String low, String high) {
-    return 'Typical range: $low – $high';
+    return 'ꯃꯍꯧꯁꯥꯒꯤ ꯔꯦꯟ꯭ꯖ: $low – $high';
   }
 
   @override
   String fairPriceMedianLabel(String median) {
-    return 'Market median: $median';
+    return 'ꯃꯥꯔꯀꯦꯠ ꯃꯤꯗꯤꯌꯟ: $median';
   }
 
   @override
@@ -657,1054 +656,1057 @@ class AppLocalizationsMni extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Based on $count comparable listings',
-      one: 'Based on 1 comparable listing',
-      zero: 'No comparable listings',
+      other: 'ꯆꯥꯡꯗꯝꯅꯕ ꯌꯥꯕ ꯂꯤꯁ꯭ꯇꯤꯡ $count ꯗ ꯌꯨꯝꯐꯝ ꯑꯣꯏ',
+      one: 'ꯆꯥꯡꯗꯝꯅꯕ ꯌꯥꯕ ꯂꯤꯁ꯭ꯇꯤꯡ 1 ꯗ ꯌꯨꯝꯐꯝ ꯑꯣꯏ',
+      zero: 'ꯆꯥꯡꯗꯝꯅꯕ ꯌꯥꯕ ꯂꯤꯁ꯭ꯇꯤꯡ ꯂꯩꯇꯦ',
     );
     return '$_temp0';
   }
 
   @override
   String get fairPriceInsufficientData =>
-      'Not enough nearby data for a reliable estimate.';
+      'ꯊꯥꯖꯕ ꯌꯥꯕ ꯑꯦꯁ꯭ꯇꯤꯃꯦꯠ ꯑꯃꯒꯤꯗꯃꯛ ꯃꯅꯥꯛꯇ ꯃꯇꯤꯛ ꯆꯥꯕ ꯗꯥꯇꯥ ꯂꯩꯇꯦ.';
 
   @override
   String get fairPriceDisclaimer =>
-      'Estimates are based on recent similar listings nearby and may vary by condition.';
+      'ꯑꯦꯁ꯭ꯇꯤꯃꯦꯠꯁꯤꯡ ꯑꯁꯤ ꯃꯅꯥꯛꯇ ꯍꯧꯖꯤꯛ ꯊꯥꯔꯀꯄ ꯃꯥꯟꯅꯕ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡꯗ ꯌꯨꯝꯐꯝ ꯑꯣꯏ ꯑꯃꯁꯨꯡ ꯐꯤꯚꯝ ꯃꯇꯨꯡ ꯏꯟꯅ ꯈꯦꯠꯅꯕ ꯌꯥꯏ.';
 
   @override
   String fairPriceBelowMedianPercent(int percent) {
-    return '$percent% below market median';
+    return 'ꯃꯥꯔꯀꯦꯠ ꯃꯤꯗꯤꯌꯟꯗꯒꯤ $percent% ꯇꯥꯕ';
   }
 
   @override
   String fairPriceAboveMedianPercent(int percent) {
-    return '$percent% above market median';
+    return 'ꯃꯥꯔꯀꯦꯠ ꯃꯤꯗꯤꯌꯟꯗꯒꯤ $percent% ꯍꯦꯟꯕ';
   }
 
   @override
-  String get assistantInputHint => 'Ask anything in English or Malayalam...';
+  String get assistantInputHint => 'English ꯅꯠꯇ꯭ꯔꯒ ꯃꯂꯌꯥꯂꯝꯗ ꯀꯔꯤꯒꯨꯝꯕ ꯍꯪꯕꯤꯌꯨ...';
 
   @override
-  String get assistantSendSemantic => 'Send message to assistant';
+  String get assistantSendSemantic => 'ꯑꯦꯁꯤꯁ꯭ꯇꯦꯟ꯭ꯠꯇ ꯃꯦꯁꯦꯖ ꯊꯥꯕ';
 
   @override
-  String get assistantThinking => 'Thinking...';
+  String get assistantThinking => 'ꯈꯜꯂꯤ...';
 
   @override
-  String get assistantClearChat => 'Clear chat';
+  String get assistantClearChat => 'ꯆꯦꯠ ꯁꯦꯡꯗꯣꯛꯄ';
 
   @override
   String get assistantError =>
-      'Assistant could not respond right now. Please try again.';
+      'ꯑꯦꯁꯤꯁ꯭ꯇꯦꯟ꯭ꯠ ꯍꯧꯖꯤꯛ ꯄꯥꯎꯈꯨꯝ ꯄꯤꯕ ꯉꯝꯗꯦ. ꯆꯥꯟꯕꯤꯗꯨꯅ ꯑꯃꯨꯛ ꯍꯣꯠꯅꯕꯤꯌꯨ.';
 
   @override
   String get assistantWelcome =>
-      'Hi! I can search nearby listings, check fair prices, or set alerts for you.';
+      'ꯍꯥꯏ! ꯑꯩꯅ ꯅꯍꯥꯛꯀꯤꯗꯃꯛ ꯃꯅꯥꯛꯀꯤ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ ꯊꯤꯕ, ꯆꯨꯝꯕ ꯃꯃꯜ ꯆꯦꯛ ꯇꯧꯕ, ꯅꯠꯇ꯭ꯔꯒ ꯑꯦꯂꯔ꯭ꯠ ꯁꯦꯠ ꯇꯧꯕ ꯌꯥꯏ.';
 
   @override
-  String get assistantSuggestionNearby => 'Find scooters nearby';
+  String get assistantSuggestionNearby => 'ꯃꯅꯥꯛꯇ ꯁ꯭ꯀꯨꯇꯔ ꯊꯤꯕ';
 
   @override
-  String get assistantSuggestionFairPrice => 'Is this price fair?';
+  String get assistantSuggestionFairPrice => 'ꯃꯃꯜ ꯑꯁꯤ ꯆꯨꯝꯕ꯭ꯔꯥ?';
 
   @override
-  String get assistantSuggestionAlert => 'Alert me when prices drop';
+  String get assistantSuggestionAlert => 'ꯃꯃꯜ ꯍꯟꯊꯔꯛꯄꯗ ꯑꯩꯉꯣꯟꯗ ꯑꯦꯂꯔ꯭ꯠ ꯄꯤꯕꯤꯌꯨ';
 
   @override
   String assistantResultsCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Found $count matching listings',
-      one: 'Found 1 matching listing',
-      zero: 'No matching listings found',
+      other: 'ꯆꯥꯟꯅꯕ ꯂꯤꯁ꯭ꯇꯤꯡ $count ꯐꯪꯂꯦ',
+      one: 'ꯆꯥꯟꯅꯕ ꯂꯤꯁ꯭ꯇꯤꯡ 1 ꯐꯪꯂꯦ',
+      zero: 'ꯆꯥꯟꯅꯕ ꯂꯤꯁ꯭ꯇꯤꯡ ꯐꯪꯗꯦ',
     );
     return '$_temp0';
   }
 
   @override
-  String get agentActionStatusPending => 'Awaiting approval';
+  String get agentActionStatusPending => 'ꯑꯌꯥꯕ ꯉꯥꯏꯔꯤ';
 
   @override
-  String get agentActionStatusApproved => 'Approved';
+  String get agentActionStatusApproved => 'ꯑꯌꯥꯕ ꯄꯤꯔꯦ';
 
   @override
-  String get agentActionStatusRejected => 'Rejected';
+  String get agentActionStatusRejected => 'ꯌꯥꯗ꯭ꯔꯦ';
 
   @override
-  String get agentActionStatusExpired => 'Expired';
+  String get agentActionStatusExpired => 'ꯃꯇꯝ ꯂꯣꯏꯔꯦ';
 
   @override
-  String get agentActionStatusExecuted => 'Completed';
+  String get agentActionStatusExecuted => 'ꯂꯣꯏꯁꯤꯜꯂꯦ';
 
   @override
-  String get agentActionConfirmApprove => 'Approve this AI action?';
+  String get agentActionConfirmApprove => 'AI ꯑꯦꯛꯁꯟ ꯑꯁꯤ ꯑꯌꯥꯕ ꯄꯤꯒꯗ꯭ꯔꯥ?';
 
   @override
-  String get agentActionConfirmReject => 'Reject this AI action?';
+  String get agentActionConfirmReject => 'AI ꯑꯦꯛꯁꯟ ꯑꯁꯤ ꯌꯥꯗꯕ ꯇꯧꯒꯗ꯭ꯔꯥ?';
 
   @override
-  String get agentActionEmpty => 'No AI actions waiting for your approval.';
+  String get agentActionEmpty => 'ꯅꯍꯥꯛꯀꯤ ꯑꯌꯥꯕ ꯉꯥꯏꯔꯤꯕ AI ꯑꯦꯛꯁꯟ ꯂꯩꯇꯦ.';
 
   @override
   String agentActionRequestedBy(String clientName) {
-    return 'Requested by $clientName';
+    return '$clientName ꯅ ꯍꯥꯏꯖꯔꯀꯄ';
   }
 
   @override
   String agentActionExpiresIn(String time) {
-    return 'Expires in $time';
+    return '$time ꯗ ꯂꯣꯏꯒꯅꯤ';
   }
 
   @override
   String get agentActionHitlNotice =>
-      'Write actions from connected AI assistants always require your manual approval.';
+      'ꯀꯅꯦꯛ ꯇꯧꯔꯕ AI ꯑꯦꯁꯤꯁ꯭ꯇꯦꯟ꯭ꯠꯁꯤꯡꯗꯒꯤ ꯂꯥꯛꯄ ꯏꯕ-ꯁꯦꯝꯕꯒꯤ ꯑꯦꯛꯁꯟꯁꯤꯡꯗ ꯃꯇꯝ ꯄꯨꯝꯅꯃꯛꯇ ꯅꯍꯥꯛꯀꯤ ꯃꯦꯅꯨꯑꯦꯜ ꯑꯌꯥꯕ ꯃꯊꯧ ꯇꯥꯏ.';
 
   @override
-  String get boostTitle => 'Boost Listing';
+  String get boostTitle => 'ꯂꯤꯁ꯭ꯇꯤꯡ ꯕꯨꯁ꯭ꯠ ꯇꯧꯕ';
 
   @override
   String get boostSubtitle =>
-      'Reach more buyers nearby with promoted placement.';
+      'ꯄ꯭ꯔꯣꯃꯣꯠ ꯇꯧꯔꯕ ꯄ꯭ꯂꯦꯁꯃꯦꯟ꯭ꯠꯀ ꯂꯣꯏꯅꯅ ꯃꯅꯥꯛꯀꯤ ꯂꯩꯕ ꯃꯤ ꯍꯦꯟꯅ ꯌꯧꯍꯟꯕꯤꯌꯨ.';
 
   @override
-  String get boostPlan3Days => '3-Day Boost';
+  String get boostPlan3Days => '3-ꯅꯨꯃꯤꯠ ꯕꯨꯁ꯭ꯠ';
 
   @override
-  String get boostPlan7Days => '7-Day Boost';
+  String get boostPlan7Days => '7-ꯅꯨꯃꯤꯠ ꯕꯨꯁ꯭ꯠ';
 
   @override
-  String get boostPlanTop7Days => 'Top Slot (7 Days)';
+  String get boostPlanTop7Days => 'ꯇꯣꯞ ꯁ꯭ꯂꯣꯠ (7 ꯅꯨꯃꯤꯠ)';
 
   @override
-  String get boostCheckoutCta => 'Continue to Payment';
+  String get boostCheckoutCta => 'ꯄꯦꯃꯦꯟ꯭ꯠꯇ ꯃꯈꯥ ꯆꯠꯊꯕ';
 
   @override
-  String get boostActiveLabel => 'Boost active';
+  String get boostActiveLabel => 'ꯕꯨꯁ꯭ꯠ ꯆꯠꯂꯤ';
 
   @override
   String boostExpiresOn(String date) {
-    return 'Boost ends $date';
+    return 'ꯕꯨꯁ꯭ꯠ $date ꯗ ꯂꯣꯏꯒꯅꯤ';
   }
 
   @override
   String get boostFairnessCapNote =>
-      'Fairness cap: at most 2 promoted listings per page.';
+      'ꯐꯦꯌꯔꯅꯦꯁ ꯀꯦꯞ: ꯄꯦꯖ ꯑꯃꯗ ꯄ꯭ꯔꯣꯃꯣꯠ ꯇꯧꯔꯕ ꯂꯤꯁ꯭ꯇꯤꯡ ꯈ꯭ꯋꯥꯏꯗꯒꯤ ꯌꯥꯝꯕ 2.';
 
   @override
-  String get nudgePriceDropTitle => 'Suggested Price Drop';
+  String get nudgePriceDropTitle => 'ꯁꯖꯦꯁ꯭ꯠ ꯇꯧꯔꯕ ꯃꯃꯜ ꯍꯟꯊꯕ';
 
   @override
   String nudgePriceDropBody(String suggestedPrice) {
-    return 'Lower your price to $suggestedPrice to attract more nearby buyers.';
+    return 'ꯃꯅꯥꯛꯀꯤ ꯂꯩꯕ ꯃꯤ ꯍꯦꯟꯅ ꯆꯤꯡꯁꯤꯟꯅꯕ ꯅꯍꯥꯛꯀꯤ ꯃꯃꯜ $suggestedPrice ꯗ ꯍꯟꯊꯕꯤꯌꯨ.';
   }
 
   @override
-  String get nudgePriceDropApply => 'Apply Price';
+  String get nudgePriceDropApply => 'ꯃꯃꯜ ꯑꯦꯄ꯭ꯂꯥꯏ ꯇꯧꯕ';
 
   @override
-  String get nudgePriceDropDismiss => 'Dismiss';
+  String get nudgePriceDropDismiss => 'ꯇꯣꯛꯄ';
 
   @override
-  String get scamShieldTitle => 'Scam Shield Warning';
+  String get scamShieldTitle => 'ꯁ꯭ꯀꯦꯝ ꯁꯤꯜ꯭ꯗ ꯆꯦꯛꯁꯤꯟꯋꯥ';
 
   @override
   String get scamShieldBannerBody =>
-      'Stay safe on Sell-Ox. Never pay in advance or share OTPs before seeing the item.';
+      'Sell-Ox ꯇ ꯁꯦꯐ ꯑꯣꯏꯅ ꯂꯩꯕꯤꯌꯨ. ꯄꯣꯠꯂꯝ ꯎꯗ꯭ꯔꯤꯉꯩꯗ ꯀꯩꯗꯧꯉꯩꯗꯁꯨ ꯃꯃꯥꯡꯗ ꯁꯦꯜ ꯄꯤꯒꯅꯨ ꯅꯠꯇ꯭ꯔꯒ OTP ꯁꯦꯌꯔ ꯇꯧꯒꯅꯨ.';
 
   @override
   String get scamShieldOffPlatformPayment =>
-      'Be cautious of requests to pay outside the app or via suspicious links.';
+      'ꯑꯦꯞꯀꯤ ꯃꯄꯥꯟꯗ ꯅꯠꯇ꯭ꯔꯒ ꯆꯤꯡꯅꯕ ꯌꯥꯕ ꯂꯤꯡ꯭ꯛꯁꯤꯡꯒꯤ ꯈꯨꯠꯊꯥꯡꯗ ꯁꯦꯜ ꯄꯤꯅꯕ ꯍꯥꯏꯖꯕꯗ ꯆꯦꯛꯁꯤꯟꯕꯤꯌꯨ.';
 
   @override
   String get scamShieldOtpWarning =>
-      'Never share your OTP, UPI PIN, or bank details with anyone.';
+      'ꯅꯍꯥꯛꯀꯤ OTP, UPI PIN, ꯅꯠꯇ꯭ꯔꯒ ꯕꯦꯡ꯭ꯛ ꯗꯤꯇꯦꯜꯁ ꯀꯅꯥꯗꯁꯨ ꯀꯩꯗꯧꯉꯩꯗꯁꯨ ꯁꯦꯌꯔ ꯇꯧꯒꯅꯨ.';
 
   @override
   String get scamShieldAdvanceWarning =>
-      'Avoid sending advance deposits or courier fees for unverified items.';
+      'ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯗ꯭ꯔꯤꯕ ꯄꯣꯠꯂꯝꯁꯤꯡꯒꯤꯗꯃꯛ ꯑꯦꯗꯚꯥꯟ꯭ꯁ ꯗꯤꯄꯣꯖꯤꯠ ꯅꯠꯇ꯭ꯔꯒ ꯀꯨꯔꯤꯌꯔ ꯐꯤ ꯊꯥꯕ ꯊꯤꯡꯕꯤꯌꯨ.';
 
   @override
-  String get scamShieldReportButton => 'Report Suspicious Activity';
+  String get scamShieldReportButton => 'ꯆꯤꯡꯅꯕ ꯌꯥꯕ ꯊꯕꯛ ꯔꯤꯄꯣꯔ꯭ꯠ ꯇꯧꯕ';
 
   @override
-  String get scamShieldSafetyTipsButton => 'Safety Tips';
+  String get scamShieldSafetyTipsButton => 'ꯁꯦꯐꯇꯤ ꯇꯤꯞꯁ';
 
   @override
-  String get scamShieldDismissButton => 'Got it';
+  String get scamShieldDismissButton => 'ꯈꯪꯂꯦ';
 
   @override
-  String get quietHoursTitle => 'Quiet Hours';
+  String get quietHoursTitle => 'ꯀ꯭ꯋꯥꯏꯑꯦꯠ ꯑꯥꯋꯔꯁ';
 
   @override
   String get quietHoursSubtitle =>
-      'Mute non-urgent notifications while you rest.';
+      'ꯅꯍꯥꯛꯅ ꯄꯣꯊꯥꯔꯤꯉꯩꯗ ꯑꯔꯨꯕ ꯅꯠꯇꯕ ꯅꯣꯇꯤꯐꯤꯀꯦꯁꯟꯁꯤꯡ ꯃ꯭ꯌꯨꯠ ꯇꯧꯕꯤꯌꯨ.';
 
   @override
-  String get quietHoursToggleLabel => 'Enable Quiet Hours';
+  String get quietHoursToggleLabel => 'ꯀ꯭ꯋꯥꯏꯑꯦꯠ ꯑꯥꯋꯔꯁ ꯍꯧꯍꯟꯕ';
 
   @override
-  String get quietHoursStartLabel => 'Start time';
+  String get quietHoursStartLabel => 'ꯍꯧꯕ ꯃꯇꯝ';
 
   @override
-  String get quietHoursEndLabel => 'End time';
+  String get quietHoursEndLabel => 'ꯂꯣꯏꯕ ꯃꯇꯝ';
 
   @override
   String quietHoursActiveHint(String time) {
-    return 'Notifications are muted until $time';
+    return '$time ꯐꯥꯎꯕ ꯅꯣꯇꯤꯐꯤꯀꯦꯁꯟꯁꯤꯡ ꯃ꯭ꯌꯨꯠ ꯇꯧꯔꯤ';
   }
 
   @override
-  String get quietHoursSaved => 'Quiet Hours updated.';
+  String get quietHoursSaved => 'ꯀ꯭ꯋꯥꯏꯑꯦꯠ ꯑꯥꯋꯔꯁ ꯑꯞꯗꯦꯠ ꯇꯧꯔꯦ.';
 
   @override
-  String get lowDataModeTitle => 'Low-Data Mode';
+  String get lowDataModeTitle => 'ꯂꯣ-ꯗꯥꯇꯥ ꯃꯣꯗ';
 
   @override
   String get lowDataModeSubtitle =>
-      'Reduce mobile data usage on slower connections.';
+      'ꯇꯞꯄ ꯀꯅꯦꯛꯁꯟꯁꯤꯡꯗ ꯃꯣꯕꯥꯏꯜ ꯗꯥꯇꯥ ꯁꯤꯖꯤꯟꯅꯕ ꯍꯟꯊꯍꯟꯕꯤꯌꯨ.';
 
   @override
-  String get lowDataModeToggleLabel => 'Enable Low-Data Mode';
+  String get lowDataModeToggleLabel => 'ꯂꯣ-ꯗꯥꯇꯥ ꯃꯣꯗ ꯍꯧꯍꯟꯕ';
 
   @override
   String get lowDataModeDescription =>
-      'Loads lower-resolution photos, disables video autoplay, and caches map tiles longer.';
+      'ꯂꯣ-ꯔꯤꯖꯣꯂ꯭ꯌꯨꯁꯟ ꯐꯣꯇꯣꯁꯤꯡ ꯂꯣꯗ ꯇꯧꯏ, ꯚꯤꯗꯤꯑꯣ ꯑꯣꯇꯣꯄ꯭ꯂꯦ ꯊꯤꯡꯏ, ꯑꯃꯁꯨꯡ ꯃꯦꯞ ꯇꯥꯏꯜꯁ ꯍꯦꯟꯅ ꯀꯨꯏꯅ ꯀꯦꯁ ꯇꯧꯏ.';
 
   @override
-  String get oauthClientsTitle => 'Connected AI Assistants';
+  String get oauthClientsTitle => 'ꯀꯅꯦꯛ ꯇꯧꯔꯕ AI ꯑꯦꯁꯤꯁ꯭ꯇꯦꯟ꯭ꯠꯁꯤꯡ';
 
   @override
   String get oauthClientsSubtitle =>
-      'Manage external apps connected to your Sell-Ox account.';
+      'ꯅꯍꯥꯛꯀꯤ Sell-Ox ꯑꯦꯀꯥꯎꯟ꯭ꯠꯇ ꯀꯅꯦꯛ ꯇꯧꯔꯕ ꯃꯄꯥꯟꯒꯤ ꯑꯦꯞꯁꯤꯡ ꯃꯦꯅꯦꯖ ꯇꯧꯕꯤꯌꯨ.';
 
   @override
-  String get oauthClientsEmpty => 'No AI assistants connected yet.';
+  String get oauthClientsEmpty => 'ꯍꯧꯖꯤꯛ ꯀꯅꯦꯛ ꯇꯧꯔꯕ AI ꯑꯦꯁꯤꯁ꯭ꯇꯦꯟ꯭ꯠ ꯂꯩꯇꯦ.';
 
   @override
-  String get oauthClientDisconnect => 'Disconnect';
+  String get oauthClientDisconnect => 'ꯗꯤꯁꯀꯅꯦꯛ ꯇꯧꯕ';
 
   @override
   String oauthClientDisconnectConfirm(String clientName) {
-    return 'Disconnect $clientName? It will immediately lose access to your account.';
+    return '$clientName ꯗꯤꯁꯀꯅꯦꯛ ꯇꯧꯒꯗ꯭ꯔꯥ? ꯃꯁꯤꯅ ꯈꯨꯗꯛꯇ ꯅꯍꯥꯛꯀꯤ ꯑꯦꯀꯥꯎꯟ꯭ꯠꯀꯤ ꯑꯦꯛꯁꯦꯁ ꯃꯥꯡꯒꯅꯤ.';
   }
 
   @override
   String oauthClientLastUsed(String time) {
-    return 'Last used $time';
+    return 'ꯑꯔꯣꯏꯕ ꯁꯤꯖꯤꯟꯅꯈꯤꯕ $time';
   }
 
   @override
-  String get oauthScopeWriteBadge => 'Write access';
+  String get oauthScopeWriteBadge => 'ꯏꯕꯒꯤ ꯑꯦꯛꯁꯦꯁ';
 
   @override
-  String get oauthScopeListingsWrite => 'Draft & edit listings';
+  String get oauthScopeListingsWrite => 'ꯂꯤꯁ꯭ꯇꯤꯡ ꯗ꯭ꯔꯥꯐ꯭ꯠ ꯑꯃꯁꯨꯡ ꯁꯦꯝꯗꯣꯛꯄ';
 
   @override
-  String get oauthScopeOffersWrite => 'Prepare offers';
+  String get oauthScopeOffersWrite => 'ꯑꯣꯐꯔꯁꯤꯡ ꯁꯦꯝ-ꯁꯥꯕ';
 
   @override
-  String get oauthScopeAlertsWrite => 'Manage alerts';
+  String get oauthScopeAlertsWrite => 'ꯑꯦꯂꯔ꯭ꯠꯁ ꯃꯦꯅꯦꯖ ꯇꯧꯕ';
 
   @override
-  String get videoTitle => 'Short Video';
+  String get videoTitle => 'ꯑꯇꯦꯟꯕ ꯚꯤꯗꯤꯑꯣ';
 
   @override
-  String get videoAddButton => 'Add Short Video';
+  String get videoAddButton => 'ꯑꯇꯦꯟꯕ ꯚꯤꯗꯤꯑꯣ ꯍꯥꯞꯄ';
 
   @override
-  String get videoRecordButton => 'Record Video';
+  String get videoRecordButton => 'ꯚꯤꯗꯤꯑꯣ ꯔꯤꯀꯣꯔ꯭ꯗ ꯇꯧꯕ';
 
   @override
-  String get videoPickButton => 'Choose from Gallery';
+  String get videoPickButton => 'ꯒꯦꯂꯦꯔꯤꯗꯒꯤ ꯈꯟꯕ';
 
   @override
   String videoDurationLimitHint(int seconds) {
-    return 'Up to ${seconds}s short video';
+    return '${seconds}s ꯐꯥꯎꯕꯒꯤ ꯑꯇꯦꯟꯕ ꯚꯤꯗꯤꯑꯣ';
   }
 
   @override
-  String get videoUploading => 'Uploading video...';
+  String get videoUploading => 'ꯚꯤꯗꯤꯑꯣ ꯑꯞꯂꯣꯗ ꯇꯧꯔꯤ...';
 
   @override
-  String get videoProcessing => 'Processing video...';
+  String get videoProcessing => 'ꯚꯤꯗꯤꯑꯣ ꯄ꯭ꯔꯣꯁꯦꯁ ꯇꯧꯔꯤ...';
 
   @override
-  String get videoReady => 'Video ready';
+  String get videoReady => 'ꯚꯤꯗꯤꯑꯣ ꯁꯦꯝ-ꯁꯥꯔꯦ';
 
   @override
-  String get videoRemoveButton => 'Remove Video';
+  String get videoRemoveButton => 'ꯚꯤꯗꯤꯑꯣ ꯂꯧꯊꯣꯛꯄ';
 
   @override
-  String get videoPlaySemantic => 'Play video';
+  String get videoPlaySemantic => 'ꯚꯤꯗꯤꯑꯣ ꯄ꯭ꯂꯦ ꯇꯧꯕ';
 
   @override
-  String get videoPauseSemantic => 'Pause video';
+  String get videoPauseSemantic => 'ꯚꯤꯗꯤꯑꯣ ꯄꯣꯖ ꯇꯧꯕ';
 
   @override
-  String get videoMuteSemantic => 'Mute video';
+  String get videoMuteSemantic => 'ꯚꯤꯗꯤꯑꯣ ꯃ꯭ꯌꯨꯠ ꯇꯧꯕ';
 
   @override
-  String get videoUnmuteSemantic => 'Unmute video';
+  String get videoUnmuteSemantic => 'ꯚꯤꯗꯤꯑꯣ ꯑꯟꯃ꯭ꯌꯨꯠ ꯇꯧꯕ';
 
   @override
   String videoErrorTooLong(int seconds) {
-    return 'Video must be $seconds seconds or shorter.';
+    return 'ꯚꯤꯗꯤꯑꯣ $seconds ꯁꯦꯀꯦꯟ꯭ꯗ ꯅꯠꯇ꯭ꯔꯒ ꯃꯁꯤꯗꯒꯤ ꯇꯦꯟꯒꯗꯕꯅꯤ.';
   }
 
   @override
-  String get videoErrorUploadFailed => 'Video upload failed. Please try again.';
+  String get videoErrorUploadFailed =>
+      'ꯚꯤꯗꯤꯑꯣ ꯑꯞꯂꯣꯗ ꯃꯥꯏ ꯄꯥꯛꯇ꯭ꯔꯦ. ꯆꯥꯟꯕꯤꯗꯨꯅ ꯑꯃꯨꯛ ꯍꯣꯠꯅꯕꯤꯌꯨ.';
 
   @override
-  String get languagePickerTitle => 'Choose language';
+  String get languagePickerTitle => 'ꯂꯣꯟ ꯈꯟꯕꯤꯌꯨ';
 
   @override
-  String get languageSearchHint => 'Search language';
+  String get languageSearchHint => 'ꯂꯣꯟ ꯊꯤꯕ';
 
   @override
   String get languageBetaBadge => 'Beta';
 
   @override
   String get languageListingNote =>
-      'Listings are written in English. Categories and labels follow your language.';
+      'ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ English ꯇ ꯏꯔꯤ. ꯀꯦꯇꯦꯒꯣꯔꯤꯁꯤꯡ ꯑꯃꯁꯨꯡ ꯂꯦꯕꯦꯜꯁꯤꯡ ꯅꯍꯥꯛꯀꯤ ꯂꯣꯟ ꯏꯜꯂꯤ.';
 
   @override
-  String get languageComingSoonHeader => 'Coming soon';
+  String get languageComingSoonHeader => 'ꯊꯨꯅ ꯂꯥꯛꯀꯅꯤ';
 
   @override
   String languageFallbackNotice(String language, String fallback) {
-    return '$language is coming soon — showing $fallback for now.';
+    return '$language ꯊꯨꯅ ꯂꯥꯛꯀꯅꯤ — ꯍꯧꯖꯤꯛ $fallback ꯎꯠꯂꯤ.';
   }
 
   @override
-  String get agentActionsAppBarTitle => 'Agent Action Inbox';
+  String get agentActionsAppBarTitle => 'ꯑꯦꯖꯦꯟ꯭ꯠ ꯑꯦꯛꯁꯟ ꯏꯟꯕꯣꯛ꯭ꯁ';
 
   @override
-  String get agentActionsAll => 'All';
+  String get agentActionsAll => 'ꯄꯨꯝꯅꯃꯛ';
 
   @override
-  String get agentActionsPending => 'Pending';
+  String get agentActionsPending => 'ꯉꯥꯏꯔꯤ';
 
   @override
-  String get agentActionsApproved => 'Approved';
+  String get agentActionsApproved => 'ꯑꯌꯥꯕ ꯄꯤꯔꯦ';
 
   @override
-  String get agentActionsRejected => 'Rejected';
+  String get agentActionsRejected => 'ꯌꯥꯗ꯭ꯔꯦ';
 
   @override
-  String get agentActionsExpired => 'Expired';
+  String get agentActionsExpired => 'ꯃꯇꯝ ꯍꯦꯟꯈ꯭ꯔꯦ';
 
   @override
   String get agentActionsEmptyState =>
-      'No agent actions awaiting approval right now.';
+      'ꯍꯧꯖꯤꯛ ꯑꯌꯥꯕ ꯉꯥꯏꯔꯤꯕ ꯑꯦꯖꯦꯟ꯭ꯠ ꯑꯦꯛꯁꯟ ꯑꯃꯠꯇ ꯂꯩꯇꯦ꯫';
 
   @override
-  String get agentActionsApprove => 'Approve';
+  String get agentActionsApprove => 'ꯑꯌꯥꯕ ꯄꯤꯎ';
 
   @override
-  String get agentActionsEditAndApprove => 'Edit & Approve';
+  String get agentActionsEditAndApprove => 'ꯁꯦꯝꯗꯣꯛ ꯑꯃꯁꯨꯡ ꯑꯌꯥꯕ ꯄꯤꯎ';
 
   @override
-  String get agentActionsReject => 'Reject';
+  String get agentActionsReject => 'ꯌꯥꯗꯦ';
 
   @override
-  String get agentActionsCancel => 'Cancel';
+  String get agentActionsCancel => 'ꯀꯦꯟꯁꯦꯜ';
 
   @override
-  String get agentActionsRefresh => 'Refresh';
+  String get agentActionsRefresh => 'ꯔꯤꯐ꯭ꯔꯦꯁ';
 
   @override
-  String get agentActionsDismiss => 'Dismiss';
+  String get agentActionsDismiss => 'ꯂꯧꯊꯣꯛꯎ';
 
   @override
   String get agentActionsStaleBannerTitle =>
-      'Action state changed (409 Conflict)';
+      'ꯑꯦꯛꯁꯟ ꯐꯤꯚꯝ ꯍꯣꯡꯈ꯭ꯔꯦ (409 Conflict)';
 
   @override
-  String get agentActionsEditDialogTitle => 'Review & edit before approving';
+  String get agentActionsEditDialogTitle =>
+      'ꯑꯌꯥꯕ ꯄꯤꯗ꯭ꯔꯤꯉꯩꯗ ꯌꯦꯡꯁꯤꯜꯂꯨ ꯑꯃꯁꯨꯡ ꯁꯦꯝꯗꯣꯛꯎ';
 
   @override
-  String get agentActionsProposedChanges => 'Proposed changes';
+  String get agentActionsProposedChanges => 'ꯍꯧꯗꯣꯛꯂꯤꯕ ꯑꯍꯣꯡꯕꯁꯤꯡ';
 
   @override
-  String get agentActionsInvalidAmount => 'Enter a valid positive INR amount';
+  String get agentActionsInvalidAmount => 'ꯑꯆꯨꯝꯕ ꯄꯣꯖꯤꯇꯤꯚ INR ꯁꯦꯟꯐꯝ ꯑꯃ ꯍꯥꯞꯆꯤꯜꯂꯨ';
 
   @override
-  String get agentActionsBefore => 'Before';
+  String get agentActionsBefore => 'ꯃꯃꯥꯡꯗ';
 
   @override
-  String get agentActionsAfter => 'After';
+  String get agentActionsAfter => 'ꯃꯇꯨꯡꯗ';
 
   @override
   String agentActionsPendingBadge(int count) {
-    return '$count pending';
+    return '$count ꯉꯥꯏꯔꯤ';
   }
 
   @override
-  String get agentActionsCountdownExpired => 'Expired';
+  String get agentActionsCountdownExpired => 'ꯃꯇꯝ ꯍꯦꯟꯈ꯭ꯔꯦ';
 
   @override
   String agentActionsCountdownHoursMinutes(int hours, int minutes) {
-    return '${hours}h ${minutes}m left';
+    return '${hours}h ${minutes}m ꯂꯦꯝꯍꯧꯔꯤ';
   }
 
   @override
   String agentActionsCountdownMinutesSeconds(int minutes, String seconds) {
-    return '${minutes}m ${seconds}s left';
+    return '${minutes}m ${seconds}s ꯂꯦꯝꯍꯧꯔꯤ';
   }
 
   @override
   String agentActionsCountdownSeconds(int seconds) {
-    return '${seconds}s left';
+    return '${seconds}s ꯂꯦꯝꯍꯧꯔꯤ';
   }
 
   @override
-  String get aiConnectAppBarTitle => 'Connect Your AI (MCP)';
+  String get aiConnectAppBarTitle => 'ꯅꯍꯥꯛꯀꯤ AI (MCP) ꯁꯝꯅꯍꯜꯂꯨ';
 
   @override
   String get aiConnectHeroHeadline =>
-      'Use Sell-Ox inside Claude, Gemini, ChatGPT or Cursor';
+      'Claude, Gemini, ChatGPT ꯅꯠꯇ꯭ꯔꯒ Cursor ꯃꯅꯨꯡꯗ Sell-Ox ꯁꯤꯖꯤꯟꯅꯧ';
 
   @override
   String get aiConnectHeroSubhead =>
-      'Ask your AI about plots near Technopark, compare bikes, or check fair prices in real time.';
+      'Technopark ꯃꯅꯥꯛꯀꯤ ꯄ꯭ꯂꯣꯠꯁꯤꯡꯒꯤ ꯃꯇꯥꯡꯗ AI ꯗ ꯍꯪꯕꯤꯌꯨ, ꯕꯥꯏꯛꯁꯤꯡ ꯆꯥꯡꯗꯝꯅꯧ, ꯅꯠꯇ꯭ꯔꯒ ꯆꯨꯝꯕ ꯃꯃꯜ ꯔꯤꯌꯦꯜ ꯇꯥꯏꯝꯗ ꯌꯦꯡꯕꯤꯌꯨ꯫';
 
   @override
-  String get aiConnectTryAskingTitle => 'Try asking your AI';
+  String get aiConnectTryAskingTitle => 'ꯅꯍꯥꯛꯀꯤ AI ꯗ ꯍꯪꯅꯕ ꯍꯣꯠꯅꯧ';
 
   @override
-  String get aiConnectCopiedToast => 'Copied to clipboard';
+  String get aiConnectCopiedToast => 'ꯀ꯭ꯂꯤꯞꯕꯣꯔ꯭ꯗꯇ ꯀꯣꯄꯤ ꯇꯧꯔꯦ';
 
   @override
-  String get aiConnectServerOnline => 'Server Online';
+  String get aiConnectServerOnline => 'ꯁꯔꯚꯔ ꯑꯣꯟꯂꯥꯏꯟ';
 
   @override
-  String get aiConnectServerOffline => 'Server Offline';
+  String get aiConnectServerOffline => 'ꯁꯔꯚꯔ ꯑꯣꯐꯂꯥꯏꯟ';
 
   @override
-  String get aiConnectCopyUrl => 'Copy URL';
+  String get aiConnectCopyUrl => 'URL ꯀꯣꯄꯤ ꯇꯧ';
 
   @override
   String aiConnectDailyCalls(int used, int limit, String tier) {
-    return '$used / $limit calls today ($tier)';
+    return 'ꯉꯁꯤ $used / $limit ꯀꯣꯜ ($tier)';
   }
 
   @override
-  String get aiConnectResetsAtIst => 'Resets daily at 05:30 AM IST';
+  String get aiConnectResetsAtIst => 'ꯅꯨꯃꯤꯠ ꯈꯨꯗꯤꯡꯒꯤ 05:30 AM IST ꯗ ꯔꯤꯁꯦꯠ ꯇꯧꯏ';
 
   @override
   String get aiConnectShowOnceTitle =>
-      'Copy this token now — it won\'t be shown again';
+      'ꯍꯧꯖꯤꯛ ꯇꯣꯀꯦꯟ ꯑꯁꯤ ꯀꯣꯄꯤ ꯇꯧ — ꯑꯃꯨꯛ ꯍꯟꯅ ꯎꯠꯂꯔꯣꯏ';
 
   @override
   String get aiConnectShowOnceBody =>
-      'For your security, Sell-Ox stores only a one-way SHA-256 hash.';
+      'ꯅꯍꯥꯛꯀꯤ ꯁꯦꯀ꯭ꯌꯨꯔꯤꯇꯤꯒꯤꯗꯃꯛ, Sell-Ox ꯅ ꯃꯥꯏꯀꯩ ꯑꯃꯈꯛꯇꯒꯤ SHA-256 ꯍꯦꯁ ꯈꯛꯇꯃꯛ ꯊꯝꯃꯤ꯫';
 
   @override
-  String get aiConnectCopyToken => 'Copy Token';
+  String get aiConnectCopyToken => 'ꯇꯣꯀꯦꯟ ꯀꯣꯄꯤ ꯇꯧ';
 
   @override
-  String get aiConnectDismiss => 'Dismiss';
+  String get aiConnectDismiss => 'ꯂꯧꯊꯣꯛꯎ';
 
   @override
-  String get aiConnectConfigSnippetsTitle => '1-Tap Client Config Snippets';
+  String get aiConnectConfigSnippetsTitle => '1-ꯇꯦꯞ ꯀ꯭ꯂꯥꯏꯟꯠ ꯀꯣꯟꯐꯤꯒ ꯁ꯭ꯅꯤꯄꯦꯠꯁꯤꯡ';
 
   @override
-  String get aiConnectCopyConfig => 'Copy Config';
+  String get aiConnectCopyConfig => 'ꯀꯣꯟꯐꯤꯒ ꯀꯣꯄꯤ ꯇꯧ';
 
   @override
-  String get aiConnectPatSectionTitle => 'Personal Access Tokens (PAT)';
+  String get aiConnectPatSectionTitle => 'ꯄꯔꯁꯣꯅꯦꯜ ꯑꯦꯛꯁꯦꯁ ꯇꯣꯀꯦꯟꯁꯤꯡ (PAT)';
 
   @override
-  String get aiConnectGeneratePat => 'Generate PAT';
+  String get aiConnectGeneratePat => 'PAT ꯁꯦꯝꯃꯨ';
 
   @override
   String get aiConnectNoTokensYet =>
-      'No tokens yet. Generate a read-only PAT to connect your AI client.';
+      'ꯍꯧꯖꯤꯛ ꯐꯥꯎꯕ ꯇꯣꯀꯦꯟ ꯂꯩꯇ꯭ꯔꯤ꯫ ꯅꯍꯥꯛꯀꯤ AI ꯀ꯭ꯂꯥꯏꯟꯠ ꯁꯝꯅꯅꯕ ꯄꯥꯕꯈꯛꯇꯒꯤ PAT ꯑꯃ ꯁꯦꯝꯕꯤꯌꯨ꯫';
 
   @override
-  String get aiConnectRevoke => 'Revoke';
+  String get aiConnectRevoke => 'ꯀꯛꯊꯠꯂꯨ';
 
   @override
-  String get aiConnectRevokeAllTitle => 'Revoke All AI Access';
+  String get aiConnectRevokeAllTitle => 'AI ꯑꯦꯛꯁꯦꯁ ꯄꯨꯝꯅꯃꯛ ꯀꯛꯊꯠꯂꯨ';
 
   @override
   String get aiConnectRevokeAllSubtitle =>
-      'Immediately invalidate all active PAT tokens across every AI client.';
+      'AI ꯀ꯭ꯂꯥꯏꯟꯠ ꯈꯨꯗꯤꯡꯃꯛꯇ ꯑꯦꯛꯇꯤꯚ ꯑꯣꯏꯔꯤꯕ PAT ꯇꯣꯀꯦꯟ ꯄꯨꯝꯅꯃꯛ ꯈꯨꯗꯛꯇ ꯃꯥꯡꯍꯜꯂꯨ꯫';
 
   @override
-  String get aiConnectRevokeAllConfirmTitle => 'Revoke ALL AI tokens?';
+  String get aiConnectRevokeAllConfirmTitle => 'AI ꯇꯣꯀꯦꯟ ꯄꯨꯝꯅꯃꯛ ꯀꯛꯊꯠꯀꯗ꯭ꯔ?';
 
   @override
   String get aiConnectRevokeAllConfirmBody =>
-      'Every connected AI client will immediately lose access (401 UNAUTHORIZED).';
+      'ꯁꯝꯅꯔꯤꯕ AI ꯀ꯭ꯂꯥꯏꯟꯠ ꯈꯨꯗꯤꯡꯃꯛ ꯈꯨꯗꯛꯇ ꯑꯦꯛꯁꯦꯁ ꯃꯥꯡꯒꯅꯤ (401 UNAUTHORIZED)꯫';
 
   @override
-  String get aiConnectCancel => 'Cancel';
+  String get aiConnectCancel => 'ꯇꯣꯛꯎ';
 
   @override
-  String get aiConnectConfirm => 'Confirm';
+  String get aiConnectConfirm => 'ꯆꯨꯝꯍꯜꯂꯨ';
 
   @override
-  String get aiConnectAuditTitle => 'MCP Audit Log';
+  String get aiConnectAuditTitle => 'MCP ꯑꯣꯗꯤꯠ ꯂꯣꯒ';
 
   @override
   String get aiConnectAuditEmpty =>
-      'No AI tool activity yet — copy a config above and ask your AI about Sell-Ox!';
+      'ꯍꯧꯖꯤꯛ ꯐꯥꯎꯕ AI ꯇꯨꯜ ꯊꯕꯛ ꯂꯩꯇ꯭ꯔꯤ — ꯃꯊꯛꯀꯤ ꯀꯣꯟꯐꯤꯒ ꯑꯃ ꯀꯣꯄꯤ ꯇꯧꯔꯒ Sell-Ox ꯒꯤ ꯃꯇꯥꯡꯗ AI ꯗ ꯍꯪꯕꯤꯌꯨ!';
 
   @override
-  String get aiConnectLoadMore => 'Load more';
+  String get aiConnectLoadMore => 'ꯍꯦꯟꯅ ꯂꯣꯗ ꯇꯧ';
 
   @override
-  String get aiConnectCreatePatTitle => 'Create Personal Access Token';
+  String get aiConnectCreatePatTitle => 'ꯄꯔꯁꯣꯅꯦꯜ ꯑꯦꯛꯁꯦꯁ ꯇꯣꯀꯦꯟ ꯁꯦꯝꯃꯨ';
 
   @override
-  String get aiConnectTokenLabel => 'Token label';
+  String get aiConnectTokenLabel => 'ꯇꯣꯀꯦꯟ ꯂꯦꯕꯦꯜ';
 
   @override
-  String get aiConnectTokenLabelHint => 'e.g. Claude Desktop Home';
+  String get aiConnectTokenLabelHint => 'ꯈꯨꯗꯝ: Claude Desktop Home';
 
   @override
-  String get aiConnectScopesLabel => 'Scopes (Phase 1 read-only)';
+  String get aiConnectScopesLabel => 'ꯁ꯭ꯀꯣꯞꯁꯤꯡ (Phase 1 ꯄꯥꯕꯈꯛꯇ)';
 
   @override
   String get aiConnectPhase2Badge => 'Phase 2';
 
   @override
-  String get aiConnectExpiryLabel => 'Expiry';
+  String get aiConnectExpiryLabel => 'ꯂꯣꯏꯕ ꯃꯇꯝ';
 
   @override
   String aiConnectDaysLabel(int days) {
-    return '$days days';
+    return 'ꯅꯨꯃꯤꯠ $days';
   }
 
   @override
-  String get aiConnectAllTools => 'All';
+  String get aiConnectAllTools => 'ꯄꯨꯝꯅꯃꯛ';
 
   @override
-  String get aiConnectNeverUsed => 'Never used';
+  String get aiConnectNeverUsed => 'ꯀꯩꯗꯧꯉꯩꯗꯁꯨ ꯁꯤꯖꯤꯟꯅꯗ꯭ꯔꯤ';
 
   @override
-  String get aiConnectRefresh => 'Refresh';
+  String get aiConnectRefresh => 'ꯔꯤꯐ꯭ꯔꯦꯁ';
 
   @override
-  String get aiConnectConnectedOauthTitle => 'Connected OAuth 2.1 Clients';
+  String get aiConnectConnectedOauthTitle => 'ꯁꯝꯅꯔꯤꯕ OAuth 2.1 ꯀ꯭ꯂꯥꯏꯟꯠꯁꯤꯡ';
 
   @override
-  String get aiConnectScopeListingsReadLabel => 'Read Listings';
+  String get aiConnectScopeListingsReadLabel => 'ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ ꯄꯥꯕ';
 
   @override
   String get aiConnectScopeListingsReadDesc =>
-      'Search, browse, compare, and inspect public listings.';
+      'ꯃꯤꯌꯥꯝꯒꯤ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ ꯊꯤꯕ, ꯌꯦꯡꯕ, ꯆꯥꯡꯗꯝꯅꯕ ꯑꯃꯁꯨꯡ ꯀꯨꯞꯅ ꯌꯦꯡꯕ꯫';
 
   @override
-  String get aiConnectScopeMarketReadLabel => 'Read Market Stats';
+  String get aiConnectScopeMarketReadLabel => 'ꯃꯥꯔꯀꯦꯠ ꯁ꯭ꯇꯦꯠꯁ ꯄꯥꯕ';
 
   @override
   String get aiConnectScopeMarketReadDesc =>
-      'Fair-price bands, locality medians, and price trends.';
+      'ꯆꯨꯝꯕ ꯃꯃꯜ ꯕꯦꯟꯗ, ꯃꯐꯝꯒꯤ ꯃꯦꯗꯤꯌꯥꯟ ꯑꯃꯁꯨꯡ ꯃꯃꯜ ꯇ꯭ꯔꯦꯟꯗꯁꯤꯡ꯫';
 
   @override
-  String get aiConnectScopeAccountReadLabel => 'Read My Account';
+  String get aiConnectScopeAccountReadLabel => 'ꯑꯩꯒꯤ ꯑꯦꯀꯥꯎꯟꯠ ꯄꯥꯕ';
 
   @override
   String get aiConnectScopeAccountReadDesc =>
-      'View your own saved items, alerts, and listing summaries.';
+      'ꯅꯍꯥꯛꯀꯤ ꯁꯦꯚ ꯇꯧꯔꯕ ꯄꯣꯠꯁꯤꯡ, ꯑꯦꯂꯥꯔ꯭ꯠꯁꯤꯡ ꯑꯃꯁꯨꯡ ꯂꯤꯁ꯭ꯇꯤꯡ ꯁꯝꯃꯔꯤꯁꯤꯡ ꯌꯦꯡꯕ꯫';
 
   @override
-  String get aiConnectScopeListingsWriteLabel => 'Write Listings';
+  String get aiConnectScopeListingsWriteLabel => 'ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ ꯏꯕ';
 
   @override
   String get aiConnectScopeListingsWriteDesc =>
-      'Draft, update, publish, or mark listings sold (HITL approval).';
+      'ꯂꯤꯁ꯭ꯇꯤꯡ ꯗ꯭ꯔꯥꯐ꯭ꯠ ꯇꯧꯕ, ꯑꯞꯗꯦꯠ ꯇꯧꯕ, ꯄꯕ꯭ꯂꯤꯁ ꯇꯧꯕ ꯅꯠꯇ꯭ꯔꯒ ꯌꯣꯟꯈ꯭ꯔꯦ ꯍꯥꯏꯅ ꯃꯥꯔ꯭ꯛ ꯇꯧꯕ (HITL ꯑꯌꯥꯕ)꯫';
 
   @override
-  String get aiConnectScopeAlertsWriteLabel => 'Manage Alerts';
+  String get aiConnectScopeAlertsWriteLabel => 'ꯑꯦꯂꯥꯔ꯭ꯠꯁꯤꯡ ꯃꯦꯅꯦꯖ ꯇꯧ';
 
   @override
   String get aiConnectScopeAlertsWriteDesc =>
-      'Create or pause saved searches and watchlist items.';
+      'ꯁꯦꯚ ꯇꯧꯔꯕ ꯊꯤꯕꯁꯤꯡ ꯑꯃꯁꯨꯡ ꯋꯥꯆꯂꯤꯁ꯭ꯠ ꯄꯣꯠꯁꯤꯡ ꯁꯦꯝꯕ ꯅꯠꯇ꯭ꯔꯒ ꯂꯦꯞꯍꯟꯕ꯫';
 
   @override
-  String get aiConnectScopeOffersWriteLabel => 'Send Offers';
+  String get aiConnectScopeOffersWriteLabel => 'ꯑꯣꯐꯔꯁꯤꯡ ꯊꯥꯕ';
 
   @override
   String get aiConnectScopeOffersWriteDesc =>
-      'Propose offers after your explicit approval.';
+      'ꯅꯍꯥꯛꯀꯤ ꯃꯌꯦꯛ ꯁꯦꯡꯕ ꯑꯌꯥꯕ ꯃꯇꯨꯡꯗ ꯑꯣꯐꯔꯁꯤꯡ ꯍꯥꯏꯖꯕ꯫';
 
   @override
-  String get aiConnectStarterPlotsTitle => 'Best-value plots';
+  String get aiConnectStarterPlotsTitle => 'ꯈ꯭ꯋꯥꯏꯗꯒꯤ ꯐꯕ ꯄ꯭ꯂꯣꯠꯁꯤꯡ';
 
   @override
   String get aiConnectStarterPlotsPrompt =>
-      'Find best-value residential plots within 5 km of Technopark Kazhakkoottam under ₹60 Lakhs and compare price per cent.';
+      'Technopark Kazhakkoottam ꯗꯒꯤ 5 km ꯃꯅꯨꯡꯗ ₹60 ꯂꯥꯈ ꯃꯈꯥꯒꯤ ꯈ꯭ꯋꯥꯏꯗꯒꯤ ꯐꯕ ꯂꯩꯐꯝ ꯄ꯭ꯂꯣꯠꯁꯤꯡ ꯊꯤꯕꯤꯌꯨ ꯑꯃꯁꯨꯡ cent ꯑꯃꯒꯤ ꯃꯃꯜ ꯆꯥꯡꯗꯝꯅꯧ꯫';
 
   @override
-  String get aiConnectStarterScooterTitle => 'Scooter price check';
+  String get aiConnectStarterScooterTitle => 'ꯁ꯭ꯀꯨꯇꯔ ꯃꯃꯜ ꯌꯦꯡꯕ';
 
   @override
   String get aiConnectStarterScooterPrompt =>
-      'Compare Honda Activa listings in Thiruvananthapuram under ₹55,000 and highlight any great deals.';
+      'Thiruvananthapuram ꯗ ₹55,000 ꯃꯈꯥꯒꯤ Honda Activa ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ ꯆꯥꯡꯗꯝꯅꯧ ꯑꯃꯁꯨꯡ ꯐꯕ ꯗꯤꯜꯁꯤꯡ ꯎꯠꯄꯤꯌꯨ꯫';
 
   @override
-  String get aiConnectStarterLaptopTitle => 'Laptop deals nearby';
+  String get aiConnectStarterLaptopTitle => 'ꯃꯅꯥꯛꯀꯤ ꯂꯦꯞꯇꯣꯞ ꯗꯤꯜꯁꯤꯡ';
 
   @override
   String get aiConnectStarterLaptopPrompt =>
-      'List verified laptops with 16 GB RAM under ₹45,000 near Pattom or Kowdiar.';
+      'Pattom ꯅꯠꯇ꯭ꯔꯒ Kowdiar ꯃꯅꯥꯛꯇ ₹45,000 ꯃꯈꯥꯒꯤ 16 GB RAM ꯂꯩꯕ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯔꯕ ꯂꯦꯞꯇꯣꯞꯁꯤꯡ ꯂꯤꯁ꯭ꯠ ꯇꯧꯕꯤꯌꯨ꯫';
 
   @override
-  String get aiConnectOauthEmpty => 'No connected OAuth 2.1 clients yet.';
+  String get aiConnectOauthEmpty =>
+      'ꯍꯧꯖꯤꯛ ꯐꯥꯎꯕ ꯁꯝꯅꯔꯤꯕ OAuth 2.1 ꯀ꯭ꯂꯥꯏꯟꯠ ꯂꯩꯇ꯭ꯔꯤ꯫';
 
   @override
-  String get aiConnectOauthDisconnect => 'Disconnect';
+  String get aiConnectOauthDisconnect => 'ꯁꯝꯅꯕ ꯀꯛꯊꯠꯂꯨ';
 
   @override
   String get aiConnectOauthWriteNotice =>
-      'Write scopes require your explicit HITL approval.';
+      'ꯏꯕꯒꯤ ꯁ꯭ꯀꯣꯞꯁꯤꯡꯗ ꯅꯍꯥꯛꯀꯤ ꯃꯌꯦꯛ ꯁꯦꯡꯕ HITL ꯑꯌꯥꯕ ꯃꯊꯧ ꯇꯥꯏ꯫';
 
   @override
-  String get aiConnectRuleAlwaysAskTitle => 'Always ask (ALWAYS_ASK)';
+  String get aiConnectRuleAlwaysAskTitle => 'ꯃꯇꯝ ꯄꯨꯝꯅꯃꯛ ꯍꯪꯉꯨ (ALWAYS_ASK)';
 
   @override
   String get aiConnectRuleAlwaysAskDesc =>
-      'Every write tool call creates a pending HITL proposal for your review.';
+      'ꯏꯕꯒꯤ ꯇꯨꯜ ꯀꯣꯜ ꯈꯨꯗꯤꯡꯃꯛꯅ ꯅꯍꯥꯛꯅ ꯌꯦꯡꯅꯕ ꯄꯦꯟꯗꯤꯡ HITL ꯄ꯭ꯔꯣꯄꯣꯖꯦꯜ ꯑꯃ ꯁꯦꯝꯃꯤ꯫';
 
   @override
   String get aiConnectRuleAllowLowRiskTitle =>
-      'Allow low-risk actions (ALLOW_LOW_RISK)';
+      'ꯑꯅꯦꯝꯕ ꯔꯤꯁ꯭ꯛ ꯊꯕꯛ ꯌꯥꯕ (ALLOW_LOW_RISK)';
 
   @override
   String get aiConnectRuleAllowLowRiskDesc =>
-      'Auto-approves RENEW_LISTING & ASK_QUESTION; high-impact writes still require approval.';
+      'RENEW_LISTING & ASK_QUESTION ꯃꯁꯥꯃꯛꯅ ꯑꯌꯥꯕ ꯄꯤ; ꯑꯆꯧꯕ ꯏꯕꯒꯤ ꯊꯕꯛꯁꯤꯡꯗ ꯍꯧꯖꯤꯛꯁꯨ ꯑꯌꯥꯕ ꯃꯊꯧ ꯇꯥꯏ꯫';
 
   @override
-  String get aiConnectRuleNeverAllowTitle => 'Never allow writes (NEVER_ALLOW)';
+  String get aiConnectRuleNeverAllowTitle => 'ꯏꯕ ꯀꯩꯗꯧꯉꯩꯗꯁꯨ ꯌꯥꯗꯕ (NEVER_ALLOW)';
 
   @override
   String get aiConnectRuleNeverAllowDesc =>
-      'Blocks all write/mutation tool calls from this MCP client (read-only access).';
+      'MCP ꯀ꯭ꯂꯥꯏꯟꯠ ꯑꯁꯤꯗꯒꯤ ꯏꯕ/ꯍꯣꯡꯗꯣꯛꯄ ꯇꯨꯜ ꯀꯣꯜ ꯄꯨꯝꯅꯃꯛ ꯊꯤꯡꯏ (ꯄꯥꯕꯈꯛꯇꯒꯤ ꯑꯦꯛꯁꯦꯁ)꯫';
 
   @override
   String aiConnectPolicySemanticLabel(String clientName) {
-    return 'MCP approval policy for $clientName';
+    return '$clientName ꯒꯤ MCP ꯑꯌꯥꯕ ꯄꯣꯂꯤꯁꯤ';
   }
 
   @override
   String aiConnectPolicyHeader(String clientName) {
-    return '$clientName — MCP approval policy';
+    return '$clientName — MCP ꯑꯌꯥꯕ ꯄꯣꯂꯤꯁꯤ';
   }
 
   @override
   String aiConnectPolicyNeverAllowWarning(String clientName) {
-    return 'Warning (NEVER_ALLOW): All write and mutation tool calls from $clientName will be rejected immediately without queuing HITL proposals.';
+    return 'ꯆꯦꯛꯁꯤꯟꯋꯥ (NEVER_ALLOW): $clientName ꯗꯒꯤ ꯏꯕ ꯑꯃꯁꯨꯡ ꯍꯣꯡꯗꯣꯛꯄ ꯇꯨꯜ ꯀꯣꯜ ꯄꯨꯝꯅꯃꯛ HITL ꯄ꯭ꯔꯣꯄꯣꯖꯦꯜ ꯊꯝꯗꯅ ꯈꯨꯗꯛꯇ ꯌꯥꯔꯣꯏ꯫';
   }
 
   @override
-  String get alertsTitle => 'Saved Searches & Alerts';
+  String get alertsTitle => 'ꯁꯦꯚ ꯇꯧꯈ꯭ꯔꯕ ꯊꯤꯕꯁꯤꯡ ꯑꯃꯁꯨꯡ ꯑꯦꯂꯥꯔ꯭ꯠꯁꯤꯡ';
 
   @override
-  String get alertsSettingsTooltip => 'Alert preferences';
+  String get alertsSettingsTooltip => 'ꯑꯦꯂꯥꯔ꯭ꯠ ꯄ꯭ꯔꯤꯐꯔꯦꯟꯁꯁꯤꯡ';
 
   @override
   String alertsQuotaLabel(int used, int limit) {
-    return '$used of $limit alerts used';
+    return 'ꯑꯦꯂꯥꯔ꯭ꯠ $limit ꯒꯤ ꯃꯅꯨꯡꯗ $used ꯁꯤꯖꯤꯟꯅꯈ꯭ꯔꯦ';
   }
 
   @override
   String get alertsQuotaReached =>
-      'Alert limit reached — delete an unused search or upgrade';
+      'ꯑꯦꯂꯥꯔ꯭ꯠ ꯂꯤꯃꯤꯠ ꯌꯧꯔꯦ — ꯁꯤꯖꯤꯟꯅꯗꯕ ꯊꯤꯕ ꯑꯃ ꯂꯧꯊꯣꯛꯎ ꯅꯠꯇ꯭ꯔꯒ ꯑꯞꯒ꯭ꯔꯦꯗ ꯇꯧ';
 
   @override
   String alertsRadiusBadge(String radius) {
-    return '$radius km radius';
+    return '$radius km ꯔꯦꯗꯤꯌꯁ';
   }
 
   @override
-  String get alertsPolygonBadge => 'Drawn area';
+  String get alertsPolygonBadge => 'ꯌꯦꯛꯈ꯭ꯔꯕ ꯃꯐꯝ';
 
   @override
   String alertsNewMatches(int count) {
-    return '$count new';
+    return '$count ꯑꯅꯧꯕ';
   }
 
   @override
-  String get alertsPausedLabel => 'Paused';
+  String get alertsPausedLabel => 'ꯂꯦꯞꯍꯟꯈ꯭ꯔꯕ';
 
   @override
-  String get alertsFrequencyInstant => 'Instant';
+  String get alertsFrequencyInstant => 'ꯈꯨꯗꯛꯇ';
 
   @override
-  String get alertsFrequencyDaily => 'Daily';
+  String get alertsFrequencyDaily => 'ꯅꯨꯃꯤꯠ ꯈꯨꯗꯤꯡ';
 
   @override
-  String get alertsFrequencyWeekly => 'Weekly';
+  String get alertsFrequencyWeekly => 'ꯆꯌꯣꯜ ꯈꯨꯗꯤꯡ';
 
   @override
-  String get alertsFrequencyOff => 'Off';
+  String get alertsFrequencyOff => 'ꯊꯤꯡ';
 
   @override
-  String get alertsFrequencyUnknown => 'Unknown';
+  String get alertsFrequencyUnknown => 'ꯈꯪꯗꯕ';
 
   @override
-  String get alertsFrequencyInstantDesc => 'Notify as soon as matches appear.';
+  String get alertsFrequencyInstantDesc => 'ꯃꯦꯆ ꯂꯥꯛꯄꯒ ꯈꯨꯗꯛꯇ ꯅꯣꯇꯤꯐꯥꯏ ꯇꯧ꯫';
 
   @override
-  String get alertsFrequencyDailyDesc => 'One summary digest each day.';
+  String get alertsFrequencyDailyDesc => 'ꯅꯨꯃꯤꯠ ꯈꯨꯗꯤꯡ ꯁꯝꯃꯔꯤ ꯗꯥꯏꯖꯦꯁ꯭ꯠ ꯑꯃ꯫';
 
   @override
-  String get alertsFrequencyWeeklyDesc => 'One summary digest each week.';
+  String get alertsFrequencyWeeklyDesc => 'ꯆꯌꯣꯜ ꯈꯨꯗꯤꯡ ꯁꯝꯃꯔꯤ ꯗꯥꯏꯖꯦꯁ꯭ꯠ ꯑꯃ꯫';
 
   @override
-  String get alertsFrequencyOffDesc => 'Paused — no notifications sent.';
+  String get alertsFrequencyOffDesc => 'ꯂꯦꯞꯍꯟꯈ꯭ꯔꯦ — ꯅꯣꯇꯤꯐꯤꯀꯦꯁꯟ ꯊꯥꯗꯦ꯫';
 
   @override
-  String get alertsViewMatches => 'View Matches';
+  String get alertsViewMatches => 'ꯃꯦꯆꯁꯤꯡ ꯌꯦꯡ';
 
   @override
-  String get alertsShowOnMap => 'Map';
+  String get alertsShowOnMap => 'ꯃꯦꯞ';
 
   @override
-  String get alertsRename => 'Rename';
+  String get alertsRename => 'ꯃꯤꯡ ꯍꯣꯡ';
 
   @override
-  String get alertsRenameTitle => 'Rename Alert';
+  String get alertsRenameTitle => 'ꯑꯦꯂꯥꯔ꯭ꯠ ꯃꯤꯡ ꯍꯣꯡ';
 
   @override
-  String get alertsNameFieldLabel => 'Alert name';
+  String get alertsNameFieldLabel => 'ꯑꯦꯂꯥꯔ꯭ꯠ ꯃꯤꯡ';
 
   @override
-  String get alertsDelete => 'Delete';
+  String get alertsDelete => 'ꯂꯧꯊꯣꯛ';
 
   @override
-  String get alertsDeleteTitle => 'Delete saved search?';
+  String get alertsDeleteTitle => 'ꯁꯦꯚ ꯇꯧꯈ꯭ꯔꯕ ꯊꯤꯕ ꯂꯧꯊꯣꯛꯀꯗ꯭ꯔ?';
 
   @override
-  String get alertsDeleteMessage =>
-      'You will stop receiving alerts for this search.';
+  String get alertsDeleteMessage => 'ꯅꯍꯥꯛꯅ ꯊꯤꯕ ꯑꯁꯤꯒꯤ ꯑꯦꯂꯥꯔ꯭ꯠꯁꯤꯡ ꯐꯪꯕ ꯂꯦꯞꯀꯅꯤ꯫';
 
   @override
-  String get alertsSave => 'Save';
+  String get alertsSave => 'ꯁꯦꯚ ꯇꯧ';
 
   @override
-  String get alertsCancel => 'Cancel';
+  String get alertsCancel => 'ꯀꯦꯟꯁꯦꯜ ꯇꯧ';
 
   @override
-  String get alertsEmptyTitle => 'No saved search alerts';
+  String get alertsEmptyTitle => 'ꯁꯦꯚ ꯇꯧꯈ꯭ꯔꯕ ꯊꯤꯕ ꯑꯦꯂꯥꯔ꯭ꯠ ꯂꯩꯇꯦ';
 
   @override
   String get alertsEmptySubtitle =>
-      'Filter in Explore or Browse and tap Save Search to get instant alerts.';
+      'ꯈꯨꯗꯛꯇ ꯑꯦꯂꯥꯔ꯭ꯠ ꯐꯪꯅꯕ Explore ꯅꯠꯇ꯭ꯔꯒ Browse ꯗ ꯐꯤꯜꯇꯔ ꯇꯧ ꯑꯃꯁꯨꯡ \'Save Search\' ꯇ ꯇꯦꯞ ꯇꯧ꯫';
 
   @override
-  String get alertsExploreMap => 'Explore Map';
+  String get alertsExploreMap => 'ꯃꯦꯞ ꯌꯦꯡ';
 
   @override
-  String get alertsLoadError => 'Could not load saved searches';
+  String get alertsLoadError => 'ꯁꯦꯚ ꯇꯧꯈ꯭ꯔꯕ ꯊꯤꯕꯁꯤꯡ ꯂꯣꯗ ꯇꯧꯕ ꯉꯝꯗꯦ';
 
   @override
-  String get alertsUpdateError => 'Could not update alert';
+  String get alertsUpdateError => 'ꯑꯦꯂꯥꯔ꯭ꯠ ꯑꯞꯗꯦꯠ ꯇꯧꯕ ꯉꯝꯗꯦ';
 
   @override
-  String get alertsRetry => 'Retry';
+  String get alertsRetry => 'ꯑꯃꯨꯛ ꯍꯣꯠꯅꯧ';
 
   @override
   String alertsPolygonPreviewSemanticWithCount(int count) {
-    return 'Polygon area preview ($count vertices)';
+    return 'ꯄꯣꯂꯤꯒꯣꯟ ꯃꯐꯝ ꯄ꯭ꯔꯤꯚ꯭ꯌꯨ (ꯚꯔ꯭ꯇꯦꯛꯁ $count)';
   }
 
   @override
-  String get alertsPolygonPreviewSemantic => 'Area preview';
+  String get alertsPolygonPreviewSemantic => 'ꯃꯐꯝ ꯄ꯭ꯔꯤꯚ꯭ꯌꯨ';
 
   @override
-  String get assistantAppBarTitle => 'Sell-Ox AI Assistant';
+  String get assistantAppBarTitle => 'Sell-Ox AI ꯑꯦꯁꯤꯁ꯭ꯇꯦꯟ꯭ꯠ';
 
   @override
   String get assistantComposerHint =>
-      'Ask about listings, fair prices, or offers...';
+      'ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ, ꯆꯨꯝꯅ ꯃꯃꯜꯁꯤꯡ, ꯅꯠꯇ꯭ꯔꯒ ꯑꯣꯐꯔꯁꯤꯡꯒꯤ ꯃꯇꯥꯡꯗ ꯍꯪꯎ...';
 
   @override
-  String get assistantSend => 'Send';
+  String get assistantSend => 'ꯊꯥ';
 
   @override
-  String get assistantStop => 'Stop';
+  String get assistantStop => 'ꯂꯦꯞ';
 
   @override
-  String get assistantAskAiTitle => 'Ask AI';
+  String get assistantAskAiTitle => 'AI ꯗ ꯍꯪꯎ';
 
   @override
-  String get assistantAskAiSubtitle =>
-      'Aware of your active mode, location, and language.';
+  String get assistantAskAiSubtitle => 'ꯅꯍꯥꯛꯀꯤ ꯑꯦꯛꯇꯤꯚ ꯃꯣꯗ, ꯃꯐꯝ, ꯑꯃꯁꯨꯡ ꯂꯣꯜ ꯈꯪꯏ꯫';
 
   @override
-  String get assistantListingContextPrefix => 'Listing:';
+  String get assistantListingContextPrefix => 'ꯂꯤꯁ꯭ꯇꯤꯡ:';
 
   @override
-  String get assistantClearScope => 'Clear';
+  String get assistantClearScope => 'ꯁꯦꯡꯗꯣꯛ';
 
   @override
-  String get assistantApprovalRequired => 'Approval required';
+  String get assistantApprovalRequired => 'ꯑꯌꯥꯕ ꯃꯊꯧ ꯇꯥꯏ';
 
   @override
-  String get assistantApprove => 'Approve';
+  String get assistantApprove => 'ꯑꯌꯥꯕ ꯄꯤ';
 
   @override
-  String get assistantReject => 'Reject';
+  String get assistantReject => 'ꯌꯥꯗꯦ';
 
   @override
-  String get assistantApproved => 'Approved';
+  String get assistantApproved => 'ꯑꯌꯥꯕ ꯄꯤꯈ꯭ꯔꯦ';
 
   @override
-  String get assistantRejected => 'Rejected';
+  String get assistantRejected => 'ꯌꯥꯗꯕ ꯇꯧꯈ꯭ꯔꯦ';
 
   @override
-  String get assistantToolRunning => 'Running...';
+  String get assistantToolRunning => 'ꯆꯠꯊꯔꯤ...';
 
   @override
-  String get assistantToolDone => 'Done';
+  String get assistantToolDone => 'ꯂꯣꯏꯔꯦ';
 
   @override
-  String get assistantToolFailed => 'Failed';
+  String get assistantToolFailed => 'ꯃꯥꯏ ꯄꯥꯛꯇꯦ';
 
   @override
-  String get assistantViewListing => 'View';
+  String get assistantViewListing => 'ꯌꯦꯡ';
 
   @override
-  String get assistantRetry => 'Retry';
+  String get assistantRetry => 'ꯑꯃꯨꯛ ꯍꯣꯠꯅꯧ';
 
   @override
-  String get assistantStreaming => 'Thinking...';
+  String get assistantStreaming => 'ꯈꯟꯂꯤ...';
 
   @override
-  String get assistantSendOfferLabel => 'Send offer';
+  String get assistantSendOfferLabel => 'ꯑꯣꯐꯔ ꯊꯥ';
 
   @override
-  String get assistantAskSellerLabel => 'Ask seller question';
+  String get assistantAskSellerLabel => 'ꯌꯣꯟꯕꯗ ꯋꯥꯍꯪ ꯍꯪ';
 
   @override
-  String get assistantDefaultFairDealsLabel => 'Fair deals nearby';
+  String get assistantDefaultFairDealsLabel => 'ꯅꯛꯄꯗ ꯆꯨꯝꯅ ꯗꯤꯜꯁꯤꯡ';
 
   @override
   String get assistantDefaultFairDealsPrompt =>
-      'Show me great-deal listings near me right now.';
+      'ꯍꯧꯖꯤꯛ ꯑꯩꯒꯤ ꯃꯅꯥꯛꯇ ꯂꯩꯕ ꯐꯕ ꯗꯤꯜ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ ꯎꯠꯄꯤꯌꯨ꯫';
 
   @override
-  String get assistantDefaultCompareLabel => 'Compare top options';
+  String get assistantDefaultCompareLabel => 'ꯃꯀꯣꯛ ꯑꯣꯏꯕ ꯑꯣꯞꯁꯟꯁꯤꯡ ꯆꯥꯡꯗꯝꯅꯧ';
 
   @override
   String get assistantDefaultComparePrompt =>
-      'Compare the top 3 listings in this mode by price and value.';
+      'ꯃꯣꯗ ꯑꯁꯤꯗ ꯃꯃꯜ ꯑꯃꯁꯨꯡ ꯚꯦꯂ꯭ꯌꯨꯒꯤ ꯃꯇꯨꯡ ꯏꯟꯅ ꯃꯀꯣꯛ 3 ꯂꯤꯁ꯭ꯇꯤꯡ ꯆꯥꯡꯗꯝꯅꯧ꯫';
 
   @override
-  String get assistantDefaultDraftOfferLabel => 'Draft an offer';
+  String get assistantDefaultDraftOfferLabel => 'ꯑꯣꯐꯔ ꯑꯃ ꯗ꯭ꯔꯥꯐ꯭ꯠ ꯇꯧ';
 
   @override
   String get assistantDefaultDraftOfferPrompt =>
-      'Help me prepare a fair offer for a listing I like.';
+      'ꯑꯩꯅ ꯄꯥꯝꯕ ꯂꯤꯁ꯭ꯇꯤꯡ ꯑꯃꯒꯤꯗꯃꯛ ꯆꯨꯝꯅ ꯑꯣꯐꯔ ꯑꯃ ꯁꯦꯝꯕꯗ ꯃꯇꯦꯡ ꯄꯥꯡꯕꯤꯌꯨ꯫';
 
   @override
-  String get browseFilters => 'Filters';
+  String get browseFilters => 'ꯐꯤꯜꯇꯔꯁꯤꯡ';
 
   @override
-  String get browseSort => 'Sort';
+  String get browseSort => 'ꯃꯊꯪ-ꯃꯅꯥꯎ';
 
   @override
-  String get browseMapView => 'Map';
+  String get browseMapView => 'ꯃꯦꯞ';
 
   @override
-  String get browseResetAll => 'Reset all';
+  String get browseResetAll => 'ꯄꯨꯝꯅꯃꯛ ꯔꯤꯁꯦꯠ ꯇꯧ';
 
   @override
-  String get browseAllCategories => 'All';
+  String get browseAllCategories => 'ꯄꯨꯝꯅꯃꯛ';
 
   @override
-  String get browseGridTooltip => 'Grid view';
+  String get browseGridTooltip => 'ꯒ꯭ꯔꯤꯗ ꯚꯤꯎ';
 
   @override
-  String get browseListTooltip => 'List view';
+  String get browseListTooltip => 'ꯂꯤꯁ꯭ꯠ ꯚꯤꯎ';
 
   @override
-  String get browseEmptyTitle => 'No matches for these filters';
+  String get browseEmptyTitle => 'ꯐꯤꯜꯇꯔꯁꯤꯡ ꯑꯁꯤꯒ ꯆꯨꯅꯕ ꯑꯃꯠꯇ ꯐꯪꯗ꯭ꯔꯦ';
 
   @override
   String browseEmptySubtitle(int radiusKm) {
-    return 'No listings found within $radiusKm km right now.';
+    return 'ꯍꯧꯖꯤꯛ $radiusKm KM ꯃꯅꯨꯡꯗ ꯂꯤꯁ꯭ꯇꯤꯡ ꯑꯃꯠꯇ ꯐꯪꯗ꯭ꯔꯦ꯫';
   }
 
   @override
   String browseEmptySubtitleForArea(String areaLabel) {
-    return 'No listings found in $areaLabel right now.';
+    return 'ꯍꯧꯖꯤꯛ $areaLabel ꯗ ꯂꯤꯁ꯭ꯇꯤꯡ ꯑꯃꯠꯇ ꯐꯪꯗ꯭ꯔꯦ꯫';
   }
 
   @override
-  String get browseAllIndiaLabel => 'All India';
+  String get browseAllIndiaLabel => 'ꯚꯥꯔꯠ ꯄꯨꯝꯕ';
 
   @override
-  String get browseWidenRadius => 'Widen area';
+  String get browseWidenRadius => 'ꯃꯐꯝ ꯄꯥꯛꯊꯣꯛꯎ';
 
   @override
-  String get browseClearFilters => 'Clear filters';
+  String get browseClearFilters => 'ꯐꯤꯜꯇꯔꯁꯤꯡ ꯀ꯭ꯂꯤꯌꯔ ꯇꯧ';
 
   @override
-  String get browseRetry => 'Retry';
+  String get browseRetry => 'ꯑꯃꯨꯛ ꯍꯣꯠꯅꯧ';
 
   @override
-  String get browseRetryLoadMore => 'Retry loading more';
+  String get browseRetryLoadMore => 'ꯍꯦꯟꯅ ꯂꯣꯗ ꯇꯧꯅꯕ ꯑꯃꯨꯛ ꯍꯣꯠꯅꯧ';
 
   @override
-  String get browseEndOfFeed => 'You have seen all matching listings';
+  String get browseEndOfFeed => 'ꯑꯗꯣꯝꯅ ꯆꯨꯅꯕ ꯂꯤꯁ꯭ꯇꯤꯡ ꯄꯨꯝꯅꯃꯛ ꯌꯦꯡꯂꯦ';
 
   @override
-  String get browseOfflineBanner => 'Offline — showing cached listings';
+  String get browseOfflineBanner => 'ꯑꯣꯐꯂꯥꯏꯟ — ꯀꯦꯁ ꯇꯧꯔꯕ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ ꯎꯠꯂꯤ';
 
   @override
-  String get browseErrorLoading => 'Could not load listings right now';
+  String get browseErrorLoading => 'ꯍꯧꯖꯤꯛ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ ꯂꯣꯗ ꯇꯧꯕ ꯉꯝꯈꯤꯗꯦ';
 
   @override
   String get browseSelectCategoryHint =>
-      'Pick a sub-category for dynamic schema filters';
+      'ꯗꯥꯏꯅꯥꯃꯤꯛ ꯁ꯭ꯀꯤꯃꯥ ꯐꯤꯜꯇꯔꯁꯤꯡꯒꯤꯗꯃꯛ ꯁꯕ-ꯀꯦꯇꯦꯒꯣꯔꯤ ꯑꯃ ꯈꯜꯂꯨ';
 
   @override
   String browseResultsCount(int count) {
-    return '$count results';
+    return 'ꯐꯜ $count';
   }
 
   @override
-  String get browseSortNewest => 'Newest';
+  String get browseSortNewest => 'ꯈ꯭ꯋꯥꯏꯗꯒꯤ ꯑꯅꯧꯕ';
 
   @override
-  String get browseSortNearest => 'Nearest';
+  String get browseSortNearest => 'ꯈ꯭ꯋꯥꯏꯗꯒꯤ ꯅꯛꯄ';
 
   @override
-  String get browseSortPriceAsc => 'Price: Low to High';
+  String get browseSortPriceAsc => 'ꯃꯃꯜ: ꯅꯦꯝꯕꯗꯒꯤ ꯋꯥꯡꯕ';
 
   @override
-  String get browseSortPriceDesc => 'Price: High to Low';
+  String get browseSortPriceDesc => 'ꯃꯃꯜ: ꯋꯥꯡꯕꯗꯒꯤ ꯅꯦꯝꯕ';
 
   @override
-  String get browseSortRelevance => 'Relevance';
+  String get browseSortRelevance => 'ꯃꯔꯤ ꯂꯩꯅꯕ';
 
   @override
-  String get browseSortBestValue => 'Best Value';
+  String get browseSortBestValue => 'ꯈ꯭ꯋꯥꯏꯗꯒꯤ ꯐꯕ ꯚꯦꯂ꯭ꯌꯨ';
 
   @override
-  String get browseSortMostSaved => 'Most Saved';
+  String get browseSortMostSaved => 'ꯈ꯭ꯋꯥꯏꯗꯒꯤ ꯌꯥꯝꯅ ꯁꯦꯚ ꯇꯧꯔꯕ';
 
   @override
   String get browseSortSubtitleBestValue =>
-      'Balanced by fair-price verdict, distance, and trust';
+      'ꯑꯆꯨꯝꯕ ꯃꯃꯜ, ꯑꯔꯥꯞꯄ ꯑꯃꯁꯨꯡ ꯊꯥꯖꯕꯒꯤ ꯃꯇꯨꯡ ꯏꯟꯅ ꯕꯦꯂꯦꯟ꯭ꯁ ꯇꯧꯔꯕ';
 
   @override
-  String get browseSortSubtitleNewest => 'Most recently posted first';
+  String get browseSortSubtitleNewest => 'ꯈ꯭ꯋꯥꯏꯗꯒꯤ ꯍꯧꯖꯤꯛ ꯄꯣꯁ꯭ꯠ ꯇꯧꯔꯕꯁꯤꯡ ꯍꯥꯟꯅ';
 
   @override
-  String get browseSortSubtitleNearest => 'Closest listings first';
+  String get browseSortSubtitleNearest => 'ꯈ꯭ꯋꯥꯏꯗꯒꯤ ꯅꯛꯄ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ ꯍꯥꯟꯅ';
 
   @override
-  String get browseSortSubtitlePriceAsc => 'Lowest price first';
+  String get browseSortSubtitlePriceAsc => 'ꯈ꯭ꯋꯥꯏꯗꯒꯤ ꯅꯦꯝꯕ ꯃꯃꯜ ꯍꯥꯟꯅ';
 
   @override
-  String get browseSortSubtitlePriceDesc => 'Highest price first';
+  String get browseSortSubtitlePriceDesc => 'ꯈ꯭ꯋꯥꯏꯗꯒꯤ ꯋꯥꯡꯕ ꯃꯃꯜ ꯍꯥꯟꯅ';
 
   @override
-  String get browseSortSubtitleRelevance => 'Best keyword match first';
+  String get browseSortSubtitleRelevance => 'ꯈ꯭ꯋꯥꯏꯗꯒꯤ ꯐꯕ ꯀꯤꯋꯥꯔ꯭ꯗ ꯃꯦꯆ ꯍꯥꯟꯅ';
 
   @override
-  String get browseSortSubtitleMostSaved => 'Most saved by buyers';
+  String get browseSortSubtitleMostSaved => 'ꯂꯩꯕꯁꯤꯡꯅ ꯈ꯭ꯋꯥꯏꯗꯒꯤ ꯌꯥꯝꯅ ꯁꯦꯚ ꯇꯧꯔꯕ';
 
   @override
-  String get browseRailRecentlyViewed => 'Recently viewed';
+  String get browseRailRecentlyViewed => 'ꯍꯧꯖꯤꯛ ꯌꯦꯡꯈꯤꯕ';
 
   @override
-  String get browseRailBecauseYouSaved => 'Because you saved';
+  String get browseRailBecauseYouSaved => 'ꯑꯗꯣꯝꯅ ꯁꯦꯚ ꯇꯧꯈꯤꯕꯒꯤ ꯃꯔꯝꯅ';
 
   @override
-  String get browseReset => 'Reset';
+  String get browseReset => 'ꯔꯤꯁꯦꯠ';
 
   @override
-  String get browseDistanceAndArea => 'Distance & Area';
+  String get browseDistanceAndArea => 'ꯑꯔꯥꯞꯄ ꯑꯃꯁꯨꯡ ꯃꯐꯝ';
 
   @override
-  String get browseOffAnyArea => 'Off (Any area)';
+  String get browseOffAnyArea => 'ꯑꯣꯐ (ꯃꯐꯝ ꯑꯃꯍꯦꯛꯇ)';
 
   @override
-  String get browseListingType => 'Listing type';
+  String get browseListingType => 'ꯂꯤꯁ꯭ꯇꯤꯡ ꯃꯈꯜ';
 
   @override
-  String get browseListingTypeSale => 'Sale';
+  String get browseListingTypeSale => 'ꯌꯣꯟꯕ';
 
   @override
-  String get browseListingTypeRent => 'Rent';
+  String get browseListingTypeRent => 'ꯚꯥꯔꯥ';
 
   @override
-  String get browseListingTypeFree => 'Free';
+  String get browseListingTypeFree => 'ꯂꯦꯝꯅ';
 
   @override
-  String get browseCondition => 'Condition';
+  String get browseCondition => 'ꯐꯤꯚꯝ';
 
   @override
-  String get browseByCategory => 'Browse by category';
+  String get browseByCategory => 'ꯀꯦꯇꯦꯒꯣꯔꯤ ꯃꯇꯨꯡ ꯏꯟꯅ ꯌꯦꯡꯕ';
 
   @override
   String get browsePickSubCategoryHint =>
-      'Pick a sub-category for more specific filters';
+      'ꯍꯦꯟꯅ ꯑꯀꯛꯅꯕ ꯐꯤꯜꯇꯔꯁꯤꯡꯒꯤꯗꯃꯛ ꯁꯕ-ꯀꯦꯇꯦꯒꯣꯔꯤ ꯑꯃ ꯈꯜꯂꯨ';
 
   @override
-  String get browseApplyFilters => 'Apply filters';
+  String get browseApplyFilters => 'ꯐꯤꯜꯇꯔꯁꯤꯡ ꯁꯤꯖꯤꯟꯅꯧ';
 
   @override
-  String get browseDistance => 'Distance';
+  String get browseDistance => 'ꯑꯔꯥꯞꯄ';
 
   @override
   String compareTitleWithCount(int count) {
-    return 'Compare ($count / 4)';
+    return 'ꯆꯥꯡꯗꯝꯅꯧ ($count / 4)';
   }
 
   @override
-  String get compareMetricHeader => 'Metric';
+  String get compareMetricHeader => 'ꯃꯦꯇ꯭ꯔꯤꯛ';
 
   @override
-  String get compareDiffOnlyLabel => 'Highlight differences only';
+  String get compareDiffOnlyLabel => 'ꯈꯦꯠꯅꯕꯁꯤꯡ ꯈꯛꯇꯃꯛ ꯇꯥꯛꯎ';
 
   @override
   String get compareCrossModeWarning =>
-      'Comparing items across different modes — showing shared price, distance & trust metrics.';
+      'ꯇꯣꯉꯥꯟ-ꯇꯣꯉꯥꯟꯕꯥ ꯃꯣꯗꯀꯤ ꯄꯣꯠꯁꯤꯡ ꯆꯥꯡꯗꯝꯅꯔꯤ — ꯀꯣꯃꯟ ꯑꯣꯏꯕꯥ ꯃꯃꯜ, ꯑꯔꯥꯞꯄꯥ ꯑꯃꯁꯨꯡ ꯊꯥꯖꯕꯒꯤ ꯃꯦꯇ꯭ꯔꯤꯛꯁꯤꯡ ꯎꯠꯂꯤ꯫';
 
   @override
-  String get compareMaxFourToast => 'Maximum 4 items can be compared at once';
+  String get compareMaxFourToast =>
+      'ꯃꯇꯝ ꯑꯃꯗꯥ ꯈ꯭ꯋꯥꯏꯗꯒꯤ ꯌꯥꯝꯕꯗꯥ ꯄꯣꯠ 4 ꯆꯥꯡꯗꯝꯅꯕꯥ ꯌꯥꯏ';
 
   @override
-  String get compareCrossModeToast => 'Added item from a different mode';
+  String get compareCrossModeToast => 'ꯇꯣꯉꯥꯟꯕꯥ ꯃꯣꯗꯇꯒꯤ ꯄꯣꯠ ꯍꯥꯞꯆꯤꯟꯈ꯭ꯔꯦ';
 
   @override
-  String get compareCopyAiPrompt => 'Copy AI Prompt';
+  String get compareCopyAiPrompt => 'AI ꯄ꯭ꯔꯣꯝꯞꯠ ꯀꯣꯄꯤ ꯇꯧ';
 
   @override
-  String get comparePromptCopied => 'Prompt copied for Claude / ChatGPT';
+  String get comparePromptCopied =>
+      'Claude / ChatGPT ꯒꯤꯗꯃꯛ ꯄ꯭ꯔꯣꯝꯞꯠ ꯀꯣꯄꯤ ꯇꯧꯈ꯭ꯔꯦ';
 
   @override
-  String get compareClearTray => 'Clear';
+  String get compareClearTray => 'ꯁꯦꯡꯗꯣꯛꯎ';
 
   @override
   String get compareEmptyTitle =>
-      'Select 2 to 4 listings to compare side by side';
+      'ꯃꯅꯥꯛ-ꯃꯅꯥꯛꯇꯥ ꯆꯥꯡꯗꯝꯅꯅꯕꯥ ꯂꯤꯁ꯭ꯇꯤꯡ 2 ꯗꯒꯤ 4 ꯐꯥꯎꯕꯥ ꯈꯜꯂꯨ';
 
   @override
   String get compareEmptySubtitle =>
-      'Tap the compare icon on any listing to add it here.';
+      'ꯃꯐꯝ ꯑꯁꯤꯗꯥ ꯍꯥꯞꯆꯤꯟꯅꯕꯥ ꯂꯤꯁ꯭ꯇꯤꯡ ꯑꯃꯍꯦꯛꯇꯗꯥ ꯆꯥꯡꯗꯝꯅꯕꯒꯤ ꯑꯥꯏꯀꯣꯟ ꯇꯦꯞ ꯇꯧꯕꯤꯌꯨ꯫';
 
   @override
-  String get compareBrowseListings => 'Browse Listings';
+  String get compareBrowseListings => 'ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ ꯌꯦꯡꯎ';
 
   @override
-  String get compareRetry => 'Retry';
+  String get compareRetry => 'ꯑꯃꯨꯛ ꯍꯣꯠꯅꯧ';
 
   @override
-  String get compareLoadError => 'Could not load comparison matrix';
+  String get compareLoadError => 'ꯆꯥꯡꯗꯝꯅꯕꯒꯤ ꯃꯦꯇ꯭ꯔꯤꯛꯁ ꯂꯣꯗ ꯇꯧꯕꯥ ꯉꯝꯗ꯭ꯔꯦ';
 
   @override
-  String get compareRowPrice => 'Price';
+  String get compareRowPrice => 'ꯃꯃꯜ';
 
   @override
   String get compareRowPricePerCent => '₹ / cent';
@@ -1716,47 +1718,47 @@ class AppLocalizationsMni extends AppLocalizations {
   String get compareRowPricePerKm => '₹ / km';
 
   @override
-  String get compareRowDistance => 'Distance';
+  String get compareRowDistance => 'ꯑꯔꯥꯞꯄꯥ';
 
   @override
-  String get compareRowCondition => 'Condition';
+  String get compareRowCondition => 'ꯐꯤꯚꯝ';
 
   @override
-  String get compareRowLocality => 'Locality';
+  String get compareRowLocality => 'ꯃꯐꯝ';
 
   @override
-  String get compareRowSeller => 'Seller';
+  String get compareRowSeller => 'ꯌꯣꯟꯕꯥ';
 
   @override
-  String get compareRowVerdict => 'Fair Price';
+  String get compareRowVerdict => 'ꯆꯨꯝꯕꯥ ꯃꯃꯜ';
 
   @override
-  String get compareBestBadge => 'Best';
+  String get compareBestBadge => 'ꯈ꯭ꯋꯥꯏꯗꯒꯤ ꯐꯕꯥ';
 
   @override
-  String get compareSoldBadge => 'Sold';
+  String get compareSoldBadge => 'ꯌꯣꯟꯈ꯭ꯔꯦ';
 
   @override
-  String get dealsTitle => 'Deals';
+  String get dealsTitle => 'ꯗꯤꯜꯁ';
 
   @override
-  String get dealsRoleAll => 'All';
+  String get dealsRoleAll => 'ꯄꯨꯝꯅꯃꯛ';
 
   @override
-  String get dealsRoleBuying => 'Buying';
+  String get dealsRoleBuying => 'ꯂꯩꯕ';
 
   @override
-  String get dealsRoleSelling => 'Selling';
+  String get dealsRoleSelling => 'ꯌꯣꯟꯕ';
 
   @override
-  String get dealsStatusOpen => 'Open';
+  String get dealsStatusOpen => 'ꯍꯥꯡꯕ';
 
   @override
-  String get dealsStatusArchived => 'Archived';
+  String get dealsStatusArchived => 'ꯑꯥꯔꯀꯥꯏꯚ ꯇꯧꯔꯕ';
 
   @override
   String dealsFilterByMode(String modeLabel) {
-    return 'Filter: $modeLabel';
+    return 'ꯐꯤꯜꯇꯔ: $modeLabel';
   }
 
   @override
@@ -1764,261 +1766,260 @@ class AppLocalizationsMni extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count pending AI approvals',
-      one: '1 pending AI approval',
+      other: 'AI ꯑꯌꯥꯕ $count ꯉꯥꯏꯔꯤ',
+      one: 'AI ꯑꯌꯥꯕ 1 ꯉꯥꯏꯔꯤ',
     );
     return '$_temp0';
   }
 
   @override
-  String get dealsReview => 'Review';
+  String get dealsReview => 'ꯌꯦꯡꯁꯤꯟꯕ';
 
   @override
-  String get dealsEmptyAllTitle => 'No conversations yet';
+  String get dealsEmptyAllTitle => 'ꯍꯧꯖꯤꯛ ꯐꯥꯎꯕ ꯋꯥꯔꯤ ꯁꯥꯅꯕ ꯂꯩꯇ꯭ꯔꯤ';
 
   @override
   String get dealsEmptyAllSubtitle =>
-      'Start a chat from any nearby listing to buy or sell.';
+      'ꯂꯩꯅꯕ ꯅꯠꯇ꯭ꯔꯒ ꯌꯣꯟꯅꯕ ꯅꯛꯄ ꯂꯤꯁ꯭ꯇꯤꯡ ꯑꯃꯗꯒꯤ ꯆꯦꯠ ꯍꯧꯕꯤꯌꯨ꯫';
 
   @override
-  String get dealsEmptyBuying => 'No buying chats yet';
+  String get dealsEmptyBuying => 'ꯍꯧꯖꯤꯛ ꯐꯥꯎꯕ ꯂꯩꯕꯒꯤ ꯆꯦꯠ ꯂꯩꯇ꯭ꯔꯤ';
 
   @override
-  String get dealsEmptySelling => 'No selling chats yet';
+  String get dealsEmptySelling => 'ꯍꯧꯖꯤꯛ ꯐꯥꯎꯕ ꯌꯣꯟꯕꯒꯤ ꯆꯦꯠ ꯂꯩꯇ꯭ꯔꯤ';
 
   @override
-  String get dealsEmptyArchived => 'No archived chats';
+  String get dealsEmptyArchived => 'ꯑꯥꯔꯀꯥꯏꯚ ꯇꯧꯔꯕ ꯆꯦꯠ ꯂꯩꯇꯦ';
 
   @override
-  String get dealsExploreNearby => 'Explore Nearby';
+  String get dealsExploreNearby => 'ꯅꯛꯄꯗ ꯌꯦꯡꯕ';
 
   @override
-  String get dealsArchivedToast => 'Conversation archived';
+  String get dealsArchivedToast => 'ꯋꯥꯔꯤ ꯁꯥꯅꯕ ꯑꯥꯔꯀꯥꯏꯚ ꯇꯧꯔꯦ';
 
   @override
-  String get dealsUndo => 'Undo';
+  String get dealsUndo => 'ꯍꯟꯗꯣꯛꯄ';
 
   @override
-  String get dealsArchive => 'Archive chat';
+  String get dealsArchive => 'ꯆꯦꯠ ꯑꯥꯔꯀꯥꯏꯚ ꯇꯧꯕ';
 
   @override
-  String get dealsBlockUser => 'Block user';
+  String get dealsBlockUser => 'ꯌꯨꯖꯔ ꯕ꯭ꯂꯣꯛ ꯇꯧꯕ';
 
   @override
-  String get dealsReport => 'Report';
+  String get dealsReport => 'ꯔꯤꯄꯣꯔ꯭ꯠ';
 
   @override
-  String get dealsMarkSold => 'Mark Sold';
+  String get dealsMarkSold => 'ꯌꯣꯜꯂꯦ ꯍꯥꯏꯅ ꯃꯥꯔ꯭ꯛ ꯇꯧꯕ';
 
   @override
-  String get dealsBlockedBanner =>
-      'You can no longer message in this conversation.';
+  String get dealsBlockedBanner => 'ꯅꯍꯥꯛ ꯋꯥꯔꯤ ꯁꯥꯅꯕ ꯑꯁꯤꯗ ꯃꯦꯁꯦꯖ ꯊꯥꯕ ꯌꯥꯔꯔꯣꯏ꯫';
 
   @override
-  String get dealsBlockConfirmTitle => 'Block this user?';
+  String get dealsBlockConfirmTitle => 'ꯌꯨꯖꯔ ꯑꯁꯤ ꯕ꯭ꯂꯣꯛ ꯇꯧꯒꯗ꯭ꯔꯥ?';
 
   @override
-  String get dealsReportSubmitted => 'Report submitted. Thank you.';
+  String get dealsReportSubmitted => 'ꯔꯤꯄꯣꯔ꯭ꯠ ꯊꯥꯖꯤꯟꯈ꯭ꯔꯦ꯫ ꯊꯥꯒꯠꯆꯔꯤ꯫';
 
   @override
-  String get dealsCancel => 'Cancel';
+  String get dealsCancel => 'ꯇꯣꯛꯄ';
 
   @override
-  String get dealsConfirm => 'Confirm';
+  String get dealsConfirm => 'ꯀꯟꯐꯔ꯭ꯝ';
 
   @override
-  String get dealsSubmit => 'Submit';
+  String get dealsSubmit => 'ꯊꯥꯖꯤꯟꯕ';
 
   @override
-  String get dealsRetry => 'Retry';
+  String get dealsRetry => 'ꯑꯃꯨꯛ ꯍꯣꯠꯅꯕ';
 
   @override
-  String get dealsTapToRetry => 'Tap to retry';
+  String get dealsTapToRetry => 'ꯑꯃꯨꯛ ꯍꯣꯠꯅꯅꯕ ꯇꯦꯞ ꯇꯧꯕꯤꯌꯨ';
 
   @override
-  String get dealsTypeMessageHint => 'Type a message...';
+  String get dealsTypeMessageHint => 'ꯃꯦꯁꯦꯖ ꯑꯃ ꯏꯕꯤꯌꯨ...';
 
   @override
-  String get dealsTypingLabel => 'typing...';
+  String get dealsTypingLabel => 'ꯏꯔꯤ...';
 
   @override
-  String get dealsPhotoLabel => 'Photo';
+  String get dealsPhotoLabel => 'ꯐꯣꯇꯣ';
 
   @override
-  String get dealsStartSafelyPrompt =>
-      'Start the conversation safely in Sell-Ox';
+  String get dealsStartSafelyPrompt => 'Sell-Ox ꯗ ꯁꯦꯐ ꯑꯣꯏꯅ ꯋꯥꯔꯤ ꯁꯥꯅꯕ ꯍꯧꯕꯤꯌꯨ';
 
   @override
   String get dealsScamWarningDefault =>
-      'Safety warning: never pay an advance or share OTPs/payment QRs.';
+      'ꯁꯦꯐꯇꯤ ꯆꯦꯛꯁꯤꯟꯋꯥ: ꯀꯩꯗꯧꯉꯩꯗꯁꯨ ꯑꯦꯗꯚꯥꯟꯁ ꯄꯤꯒꯅꯨ ꯅꯠꯇ꯭ꯔꯒ OTP/ꯄꯦꯃꯦꯟꯠ QR ꯁꯦꯌꯔ ꯇꯧꯒꯅꯨ꯫';
 
   @override
-  String get dealsLoadError => 'Could not load conversations';
+  String get dealsLoadError => 'ꯋꯥꯔꯤ ꯁꯥꯅꯕꯁꯤꯡ ꯂꯣꯗ ꯇꯧꯕ ꯉꯝꯈꯤꯗꯦ';
 
   @override
-  String get dealsReconnecting => 'Reconnecting live chat...';
+  String get dealsReconnecting => 'ꯂꯥꯏꯚ ꯆꯦꯠ ꯑꯃꯨꯛ ꯁꯝꯅꯔꯤ...';
 
   @override
-  String get dealsQuickReplySeller1 => 'Yes, still available!';
+  String get dealsQuickReplySeller1 => 'ꯍꯣꯏ, ꯍꯧꯖꯤꯛꯁꯨ ꯐꯪꯂꯤ!';
 
   @override
-  String get dealsQuickReplySeller2 => 'When would you like to inspect?';
+  String get dealsQuickReplySeller2 => 'ꯅꯍꯥꯛ ꯀꯗꯥꯏ ꯃꯇꯝꯗ ꯌꯦꯡꯕ ꯄꯥꯝꯕꯤ?';
 
   @override
-  String get dealsQuickReplySeller3 => 'Slightly negotiable';
+  String get dealsQuickReplySeller3 => 'ꯈꯔ ꯋꯥꯔꯤ ꯁꯥꯅꯕ ꯌꯥꯏ';
 
   @override
-  String get dealsQuickReplySeller4 => 'Can meet at a public spot nearby';
+  String get dealsQuickReplySeller4 => 'ꯅꯛꯄ ꯃꯤꯌꯥꯝꯒꯤ ꯃꯐꯝ ꯑꯃꯗ ꯎꯅꯕ ꯌꯥꯏ';
 
   @override
-  String get dealsQuickReplyBuyer1 => 'Is this still available?';
+  String get dealsQuickReplyBuyer1 => 'ꯃꯁꯤ ꯍꯧꯖꯤꯛꯁꯨ ꯐꯪꯂꯤꯕ꯭ꯔꯥ?';
 
   @override
-  String get dealsQuickReplyBuyer2 => 'What is your best price?';
+  String get dealsQuickReplyBuyer2 => 'ꯅꯍꯥꯛꯀꯤ ꯈ꯭ꯋꯥꯏꯗꯒꯤ ꯐꯕ ꯃꯃꯜ ꯀꯌꯥꯅꯣ?';
 
   @override
-  String get dealsQuickReplyBuyer3 => 'Can we meet today?';
+  String get dealsQuickReplyBuyer3 => 'ꯑꯩꯈꯣꯏ ꯉꯁꯤ ꯎꯅꯕ ꯌꯥꯒꯗ꯭ꯔꯥ?';
 
   @override
-  String get dealsQuickReplyBuyer4 => 'Can you share more photos?';
+  String get dealsQuickReplyBuyer4 => 'ꯅꯍꯥꯛ ꯍꯦꯟꯅ ꯐꯣꯇꯣ ꯁꯦꯌꯔ ꯇꯧꯕ ꯉꯝꯒꯗ꯭ꯔꯥ?';
 
   @override
-  String get dealsAiApprovals => 'AI Approvals';
+  String get dealsAiApprovals => 'AI ꯑꯌꯥꯕꯁꯤꯡ';
 
   @override
-  String get dealsFocusAddedToast => 'Moved to Main Focus Deals';
+  String get dealsFocusAddedToast => 'ꯃꯦꯟ ꯐꯣꯀꯁ ꯗꯤꯜꯁꯇ ꯍꯣꯡꯗꯣꯛꯈ꯭ꯔꯦ';
 
   @override
-  String get dealsFocusRemovedToast => 'Removed from Main Focus Deals';
+  String get dealsFocusRemovedToast => 'ꯃꯦꯟ ꯐꯣꯀꯁ ꯗꯤꯜꯁꯇꯒꯤ ꯂꯧꯊꯣꯛꯈ꯭ꯔꯦ';
 
   @override
-  String get dealsOutOfFocusAddedToast => 'Moved to Out-of-Focus Deals';
+  String get dealsOutOfFocusAddedToast => 'ꯑꯥꯎꯠ-ꯑꯣꯐ-ꯐꯣꯀꯁ ꯗꯤꯜꯁꯇ ꯍꯣꯡꯗꯣꯛꯈ꯭ꯔꯦ';
 
   @override
-  String get dealsOutOfFocusRemovedToast => 'Restored to All Conversations';
+  String get dealsOutOfFocusRemovedToast => 'ꯋꯥꯔꯤ ꯁꯥꯅꯕ ꯄꯨꯝꯅꯃꯛꯇ ꯍꯟꯖꯤꯜꯍꯟꯈ꯭ꯔꯦ';
 
   @override
-  String get dealsAllConversations => 'All Conversations';
+  String get dealsAllConversations => 'ꯋꯥꯔꯤ ꯁꯥꯅꯕ ꯄꯨꯝꯅꯃꯛ';
 
   @override
   String dealsMainFocusHeaderCount(int count) {
-    return 'Main Focus Deals ($count)';
+    return 'ꯃꯦꯟ ꯐꯣꯀꯁ ꯗꯤꯜꯁ ($count)';
   }
 
   @override
   String get dealsMainFocusHeaderEmpty =>
-      'Main Focus Deals · Tap ☆ on any chat to pin here';
+      'ꯃꯦꯟ ꯐꯣꯀꯁ ꯗꯤꯜꯁ · ꯃꯐꯝ ꯑꯁꯤꯗ ꯄꯤꯟ ꯇꯧꯅꯕ ꯆꯦꯠ ꯑꯃꯍꯦꯛꯇꯗ ☆ ꯇꯦꯞ ꯇꯧꯕꯤꯌꯨ';
 
   @override
   String dealsOutOfFocusHeaderCount(int count) {
-    return 'Out-of-Focus Deals ($count)';
+    return 'ꯑꯥꯎꯠ-ꯑꯣꯐ-ꯐꯣꯀꯁ ꯗꯤꯜꯁ ($count)';
   }
 
   @override
   String dealsMaskedCallReady(String scheme) {
-    return 'Masked relay call bridge ready ($scheme: relay)';
+    return 'ꯃꯥꯁ꯭ꯛ ꯇꯧꯔꯕ ꯔꯤꯂꯦ ꯀꯣꯜ ꯕ꯭ꯔꯤꯖ ꯁꯦꯝ ꯁꯥꯔꯦ ($scheme: ꯔꯤꯂꯦ)';
   }
 
   @override
-  String get dealsOfferAmountLabel => 'Offer amount (INR)';
+  String get dealsOfferAmountLabel => 'ꯑꯣꯐꯔ ꯁꯦꯟꯐꯝ (INR)';
 
   @override
-  String get dealsOfferNoteLabel => 'Exchange or pickup note (optional)';
+  String get dealsOfferNoteLabel => 'ꯑꯦꯛꯁꯆꯦꯟꯖ ꯅꯠꯇ꯭ꯔꯒ ꯄꯤꯛꯑꯞ ꯅꯣꯠ (ꯑꯣꯞꯁꯅꯦꯜ)';
 
   @override
   String get dealsNoSafeMeetSpots =>
-      'Could not find safe meet spots for this location yet.';
+      'ꯍꯧꯖꯤꯛ ꯐꯥꯎꯕ ꯃꯐꯝ ꯑꯁꯤꯒꯤ ꯁꯦꯐ ꯃꯤꯠ ꯁ꯭ꯄꯣꯠ ꯐꯪꯗ꯭ꯔꯤ꯫';
 
   @override
   String get dealsFindingSafeMeetSpots =>
-      'Finding safe meet spots near your location with AI...';
+      'AI ꯒ ꯂꯣꯏꯅꯅ ꯅꯍꯥꯛꯀꯤ ꯃꯐꯝ ꯅꯛꯄꯗ ꯁꯦꯐ ꯃꯤꯠ ꯁ꯭ꯄꯣꯠ ꯊꯤꯔꯤ...';
 
   @override
   String dealsSuggestedNearListing(String locality) {
-    return 'Suggested near listing area: $locality';
+    return 'ꯂꯤꯁ꯭ꯇꯤꯡ ꯃꯐꯝ ꯅꯛꯄꯗ ꯁꯖꯦꯁ꯭ꯠ ꯇꯧꯔꯕ: $locality';
   }
 
   @override
   String dealsSuggestedNearYou(String locality) {
-    return 'Suggested near you: $locality';
+    return 'ꯅꯍꯥꯛ ꯅꯛꯄꯗ ꯁꯖꯦꯁ꯭ꯠ ꯇꯧꯔꯕ: $locality';
   }
 
   @override
-  String get dealsMeetingNotesLabel => 'Meeting notes (optional)';
+  String get dealsMeetingNotesLabel => 'ꯃꯤꯇꯤꯡ ꯅꯣꯠꯁ (ꯑꯣꯞꯁꯅꯦꯜ)';
 
   @override
-  String get dealsProposeSafeMeetVisit => 'Propose SafeMeetSpot visit';
+  String get dealsProposeSafeMeetVisit => 'SafeMeetSpot ꯚꯤꯖꯤꯠ ꯄ꯭ꯔꯄꯣꯖ ꯇꯧꯕ';
 
   @override
-  String get dealsIdVerified => 'ID Verified';
+  String get dealsIdVerified => 'ID ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯔꯕ';
 
   @override
-  String get dealsVerifiedDealer => 'Verified Dealer';
+  String get dealsVerifiedDealer => 'ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯔꯕ ꯗꯤꯂꯔ';
 
   @override
-  String get dealsPhoneVerified => 'Phone Verified';
+  String get dealsPhoneVerified => 'ꯐꯣꯟ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯔꯕ';
 
   @override
-  String get dealsMakeOffer => 'Make Offer';
+  String get dealsMakeOffer => 'ꯑꯣꯐꯔ ꯄꯤꯕ';
 
   @override
-  String get dealsScheduleVisit => 'Schedule Visit';
+  String get dealsScheduleVisit => 'ꯚꯤꯖꯤꯠ ꯁꯦꯗ꯭ꯌꯨꯜ ꯇꯧꯕ';
 
   @override
-  String get dealsStageToggle => 'Deal stage';
+  String get dealsStageToggle => 'ꯗꯤꯜ ꯁ꯭ꯇꯦꯖ';
 
   @override
-  String get dealsIcsCopied => 'Calendar invite (.ics) copied to clipboard';
+  String get dealsIcsCopied => 'ꯀꯦꯂꯦꯟꯗꯔ ꯏꯟꯚꯥꯏꯠ (.ics) ꯀ꯭ꯂꯤꯞꯕꯣꯔ꯭ꯗꯇ ꯀꯣꯄꯤ ꯇꯧꯔꯦ';
 
   @override
-  String get dealsSafetySummaryCopied => 'Safety trip summary copied to share';
+  String get dealsSafetySummaryCopied => 'ꯁꯦꯌꯔ ꯇꯧꯅꯕ ꯁꯦꯐꯇꯤ ꯇ꯭ꯔꯤꯞ ꯁꯃꯔꯤ ꯀꯣꯄꯤ ꯇꯧꯔꯦ';
 
   @override
-  String get dealsOfferAccepted => 'Accepted';
+  String get dealsOfferAccepted => 'ꯌꯥꯔꯦ';
 
   @override
-  String get dealsOfferDeclined => 'Declined';
+  String get dealsOfferDeclined => 'ꯌꯥꯈꯤꯗꯦ';
 
   @override
-  String get dealsOfferWithdrawn => 'Withdrawn';
+  String get dealsOfferWithdrawn => 'ꯂꯧꯊꯣꯛꯈ꯭ꯔꯦ';
 
   @override
-  String get dealsOfferExpired => 'Expired';
+  String get dealsOfferExpired => 'ꯃꯇꯝ ꯂꯣꯏꯈ꯭ꯔꯦ';
 
   @override
   String dealsOfferExpiresInHm(int hours, int minutes) {
-    return 'Expires in ${hours}h ${minutes}m';
+    return '${hours}h ${minutes}m ꯗ ꯃꯇꯝ ꯂꯣꯏꯒꯅꯤ';
   }
 
   @override
   String dealsOfferExpiresInM(int minutes) {
-    return 'Expires in ${minutes}m';
+    return '${minutes}m ꯗ ꯃꯇꯝ ꯂꯣꯏꯒꯅꯤ';
   }
 
   @override
-  String get dealsScamBannerTitle => 'Stay safe — never pay in advance';
+  String get dealsScamBannerTitle =>
+      'ꯁꯦꯐ ꯑꯣꯏꯅ ꯂꯩꯕꯤꯌꯨ — ꯀꯩꯗꯧꯉꯩꯗꯁꯨ ꯑꯦꯗꯚꯥꯟꯁ ꯄꯤꯒꯅꯨ';
 
   @override
   String get dealsScamBannerBody =>
-      'Never send UPI advances, scan payment QRs to receive money, or share OTP codes.';
+      'ꯀꯩꯗꯧꯉꯩꯗꯁꯨ UPI ꯑꯦꯗꯚꯥꯟꯁ ꯊꯥꯒꯅꯨ, ꯁꯦꯜ ꯐꯪꯅꯕ ꯄꯦꯃꯦꯟꯠ QR ꯁ꯭ꯀꯦꯟ ꯇꯧꯒꯅꯨ, ꯅꯠꯇ꯭ꯔꯒ OTP ꯀꯣꯗ ꯁꯦꯌꯔ ꯇꯧꯒꯅꯨ꯫';
 
   @override
-  String get dealsSpotPoliceAid => 'Police Aid Post';
+  String get dealsSpotPoliceAid => 'ꯄꯨꯂꯤꯁ ꯑꯦꯗ ꯄꯣꯁ꯭ꯠ';
 
   @override
-  String get dealsSpotMetro => 'Metro Station';
+  String get dealsSpotMetro => 'ꯃꯦꯇ꯭ꯔꯣ ꯁ꯭ꯇꯦꯁꯟ';
 
   @override
-  String get dealsSpotMall => 'Shopping Mall';
+  String get dealsSpotMall => 'ꯁꯣꯄꯤꯡ ꯃꯣꯜ';
 
   @override
-  String get dealsSpotTechparkGate => 'Techpark Gate';
+  String get dealsSpotTechparkGate => 'ꯇꯦꯛꯄꯥꯔ꯭ꯛ ꯒꯦꯠ';
 
   @override
-  String get dealsSpotFuelStation => 'Fuel Station';
+  String get dealsSpotFuelStation => 'ꯐ꯭ꯌꯨꯑꯦꯜ ꯁ꯭ꯇꯦꯁꯟ';
 
   @override
-  String get dealsSpotPublicLandmark => 'Public Landmark';
+  String get dealsSpotPublicLandmark => 'ꯃꯤꯌꯥꯝꯒꯤ ꯂꯦꯟꯗꯃꯥꯔ꯭ꯛ';
 
   @override
   String dealsDistanceMeters(int meters) {
@@ -2033,146 +2034,144 @@ class AppLocalizationsMni extends AppLocalizations {
   @override
   String dealsSafetyTripSummary(String listingTitle, String counterpartyName,
       String formattedIst, String location, String spotTag, String status) {
-    return 'Sell-Ox Safety Trip Summary\n• Item: $listingTitle\n• Meeting with: $counterpartyName\n• Time: $formattedIst\n• Location: $location$spotTag\n• Status: $status\nSafety reminder: Meet in public/CCTV areas. Never pay UPI advances or share OTPs.';
+    return 'Sell-Ox ꯁꯦꯐꯇꯤ ꯇ꯭ꯔꯤꯞ ꯁꯃꯔꯤ\n• ꯄꯣꯠ: $listingTitle\n• ꯎꯅꯒꯗꯕ ꯃꯤ: $counterpartyName\n• ꯃꯇꯝ: $formattedIst\n• ꯃꯐꯝ: $location$spotTag\n• ꯐꯤꯚꯝ: $status\nꯁꯦꯐꯇꯤ ꯅꯤꯡꯁꯤꯡꯍꯟꯕ: ꯃꯤꯌꯥꯝꯒꯤ/CCTV ꯃꯐꯝꯗ ꯎꯅꯕꯤꯌꯨ꯫ ꯀꯩꯗꯧꯉꯩꯗꯁꯨ UPI ꯑꯦꯗꯚꯥꯟꯁ ꯄꯤꯒꯅꯨ ꯅꯠꯇ꯭ꯔꯒ OTP ꯁꯦꯌꯔ ꯇꯧꯒꯅꯨ꯫';
   }
 
   @override
-  String get dealsTimelineInquiry => 'Inquiry';
+  String get dealsTimelineInquiry => 'ꯍꯪꯕ';
 
   @override
-  String get dealsTimelineNegotiating => 'Negotiating';
+  String get dealsTimelineNegotiating => 'ꯋꯥꯔꯤ ꯁꯥꯅꯔꯤ';
 
   @override
-  String get dealsTimelineVisitScheduled => 'Visit Scheduled';
+  String get dealsTimelineVisitScheduled => 'ꯚꯤꯖꯤꯠ ꯁꯦꯗ꯭ꯌꯨꯜ ꯇꯧꯔꯦ';
 
   @override
-  String get dealsTimelineAgreed => 'Agreed';
+  String get dealsTimelineAgreed => 'ꯌꯥꯅꯔꯦ';
 
   @override
-  String get dealsTimelineCompleted => 'Completed';
+  String get dealsTimelineCompleted => 'ꯂꯣꯏꯔꯦ';
 
   @override
-  String get dealsChatOnly => 'Chat only';
+  String get dealsChatOnly => 'ꯆꯦꯠ ꯈꯛꯇ';
 
   @override
-  String get dealsMaskedCall => 'Masked Call';
+  String get dealsMaskedCall => 'ꯃꯥꯁ꯭ꯛ ꯀꯣꯜ';
 
   @override
-  String get dealsCallsDisabledSemantics => 'Calls disabled — chat only mode';
+  String get dealsCallsDisabledSemantics => 'ꯀꯣꯜ ꯊꯤꯡꯂꯦ — ꯆꯦꯠ ꯈꯛꯇꯒꯤ ꯃꯣꯗ';
 
   @override
-  String get dealsMaskedCallSemantics =>
-      'Place a privacy-protected masked call';
+  String get dealsMaskedCallSemantics => 'ꯄ꯭ꯔꯥꯏꯚꯦꯁꯤ ꯉꯥꯛꯄ ꯃꯥꯁ꯭ꯛ ꯀꯣꯜ ꯑꯃ ꯇꯧꯕ';
 
   @override
-  String get dealsSafetyWarningLabel => 'Safety warning';
+  String get dealsSafetyWarningLabel => 'ꯁꯦꯐꯇꯤ ꯆꯦꯛꯁꯤꯟꯋꯥ';
 
   @override
   String dealsProgressStageSemantics(String stage) {
-    return 'Deal progress stage: $stage';
+    return 'ꯗꯤꯜ ꯄ꯭ꯔꯣꯒ꯭ꯔꯦꯁ ꯁ꯭ꯇꯦꯖ: $stage';
   }
 
   @override
-  String get dealsTimelineTitle => 'Deal timeline';
+  String get dealsTimelineTitle => 'ꯗꯤꯜ ꯇꯥꯏꯝꯂꯥꯏꯟ';
 
   @override
-  String get dealsCancelled => 'Cancelled';
+  String get dealsCancelled => 'ꯇꯣꯛꯈ꯭ꯔꯦ';
 
   @override
-  String get dealsOfferDraft => 'Draft Offer';
+  String get dealsOfferDraft => 'ꯗ꯭ꯔꯥꯐ꯭ꯠ ꯑꯣꯐꯔ';
 
   @override
-  String get dealsOfferYours => 'Your Offer';
+  String get dealsOfferYours => 'ꯅꯍꯥꯛꯀꯤ ꯑꯣꯐꯔ';
 
   @override
-  String get dealsOfferReceived => 'Received Offer';
+  String get dealsOfferReceived => 'ꯐꯪꯂꯕ ꯑꯣꯐꯔ';
 
   @override
-  String get dealsOfferSend => 'Send Offer';
+  String get dealsOfferSend => 'ꯑꯣꯐꯔ ꯊꯥꯕ';
 
   @override
-  String get dealsOfferAccept => 'Accept';
+  String get dealsOfferAccept => 'ꯌꯥꯕ';
 
   @override
-  String get dealsOfferCounter => 'Counter';
+  String get dealsOfferCounter => 'ꯀꯥꯎꯟꯇꯔ';
 
   @override
-  String get dealsOfferDecline => 'Decline';
+  String get dealsOfferDecline => 'ꯌꯥꯗꯕ';
 
   @override
-  String get dealsOfferWithdraw => 'Withdraw';
+  String get dealsOfferWithdraw => 'ꯂꯧꯊꯣꯛꯄ';
 
   @override
-  String get dealsVisitConfirmed => 'Confirmed';
+  String get dealsVisitConfirmed => 'ꯀꯟꯐꯔ꯭ꯝ ꯇꯧꯔꯦ';
 
   @override
-  String get dealsVisitNoShow => 'No-show';
+  String get dealsVisitNoShow => 'ꯂꯥꯛꯈꯤꯗꯦ';
 
   @override
-  String get dealsVisitCompleted => 'Completed';
+  String get dealsVisitCompleted => 'ꯂꯣꯏꯔꯦ';
 
   @override
-  String get dealsVisitRescheduled => 'Rescheduled';
+  String get dealsVisitRescheduled => 'ꯑꯃꯨꯛ ꯁꯦꯗ꯭ꯌꯨꯜ ꯇꯧꯔꯦ';
 
   @override
-  String get dealsVisitProposed => 'Proposed';
+  String get dealsVisitProposed => 'ꯄ꯭ꯔꯄꯣꯖ ꯇꯧꯔꯦ';
 
   @override
   String dealsPrivacySafeMeetSpot(String spotType) {
-    return 'Curated SafeMeetSpot ($spotType)';
+    return 'ꯈꯟꯒꯠꯂꯕ SafeMeetSpot ($spotType)';
   }
 
   @override
-  String get dealsPrivacyRevealed =>
-      'Exact address revealed after confirmation';
+  String get dealsPrivacyRevealed => 'ꯀꯟꯐꯔ꯭ꯝ ꯇꯧꯔꯕ ꯃꯇꯨꯡꯗ ꯑꯆꯨꯝꯕ ꯑꯦꯗ꯭ꯔꯦꯁ ꯎꯠꯀꯅꯤ';
 
   @override
   String get dealsPrivacyHidden =>
-      'Exact address hidden until visit is CONFIRMED';
+      'ꯚꯤꯖꯤꯠ ꯀꯟꯐꯔ꯭ꯝ ꯇꯧꯗ꯭ꯔꯤꯐꯥꯎꯕ ꯑꯆꯨꯝꯕ ꯑꯦꯗ꯭ꯔꯦꯁ ꯂꯣꯠꯇꯨꯅ ꯊꯝꯒꯅꯤ';
 
   @override
-  String get dealsVisitScheduleLabel => 'Visit schedule';
+  String get dealsVisitScheduleLabel => 'ꯚꯤꯖꯤꯠ ꯁꯦꯗ꯭ꯌꯨꯜ';
 
   @override
-  String get dealsVisitScheduledTitle => 'Scheduled visit';
+  String get dealsVisitScheduledTitle => 'ꯁꯦꯗ꯭ꯌꯨꯜ ꯇꯧꯔꯕ ꯚꯤꯖꯤꯠ';
 
   @override
   String dealsVisitCancelReason(String reason) {
-    return 'Reason: $reason';
+    return 'ꯃꯔꯝ: $reason';
   }
 
   @override
-  String get dealsVisitConfirm => 'Confirm visit';
+  String get dealsVisitConfirm => 'ꯚꯤꯖꯤꯠ ꯀꯟꯐꯔ꯭ꯝ ꯇꯧꯕ';
 
   @override
-  String get dealsVisitReschedule => 'Reschedule';
+  String get dealsVisitReschedule => 'ꯑꯃꯨꯛ ꯁꯦꯗ꯭ꯌꯨꯜ ꯇꯧꯕ';
 
   @override
-  String get dealsVisitAddToCalendar => 'Add to calendar (.ics)';
+  String get dealsVisitAddToCalendar => 'ꯀꯦꯂꯦꯟꯗꯔꯗ ꯍꯥꯞꯄ (.ics)';
 
   @override
-  String get dealsVisitShareSafety => 'Share safety trip';
+  String get dealsVisitShareSafety => 'ꯁꯦꯐꯇꯤ ꯇ꯭ꯔꯤꯞ ꯁꯦꯌꯔ ꯇꯧꯕ';
 
   @override
-  String get exploreListView => 'List View';
+  String get exploreListView => 'ꯂꯤꯁ꯭ꯠ ꯚ꯭ꯌꯨ';
 
   @override
-  String get exploreSearchThisArea => 'Search this area';
+  String get exploreSearchThisArea => 'ꯃꯐꯝ ꯑꯁꯤꯗ ꯊꯤꯕꯤꯌꯨ';
 
   @override
-  String get exploreMoreFilters => 'More';
+  String get exploreMoreFilters => 'ꯍꯦꯟꯅ';
 
   @override
-  String get exploreAllSubCategories => 'All';
+  String get exploreAllSubCategories => 'ꯄꯨꯝꯅꯃꯛ';
 
   @override
-  String get exploreMyLocation => 'My location';
+  String get exploreMyLocation => 'ꯑꯩꯒꯤ ꯃꯐꯝ';
 
   @override
-  String get exploreRadiusTitle => 'Search distance & area';
+  String get exploreRadiusTitle => 'ꯊꯤꯕꯒꯤ ꯂꯥꯞꯄ ꯑꯃꯁꯨꯡ ꯃꯐꯝ';
 
   @override
-  String get exploreApplyRadius => 'Apply';
+  String get exploreApplyRadius => 'ꯆꯠꯅꯍꯜꯂꯨ';
 
   @override
   String exploreRadiusKm(int km) {
@@ -2180,65 +2179,65 @@ class AppLocalizationsMni extends AppLocalizations {
   }
 
   @override
-  String get exploreAllIndiaLabel => 'All India';
+  String get exploreAllIndiaLabel => 'ꯏꯟꯗꯤꯌꯥ ꯄꯨꯝꯕ';
 
   @override
-  String get exploreStateScopeLabel => 'State';
+  String get exploreStateScopeLabel => 'ꯁ꯭ꯇꯦꯠ';
 
   @override
-  String get exploreSelectStateHint => 'Select state';
+  String get exploreSelectStateHint => 'ꯁ꯭ꯇꯦꯠ ꯈꯟꯕꯤꯌꯨ';
 
   @override
-  String get exploreHideBannerTooltip => 'Hide';
+  String get exploreHideBannerTooltip => 'ꯂꯣꯠꯁꯤꯟꯂꯨ';
 
   @override
-  String get exploreSearchAllIndia => 'Search All India';
+  String get exploreSearchAllIndia => 'ꯏꯟꯗꯤꯌꯥ ꯄꯨꯝꯕꯗ ꯊꯤꯕꯤꯌꯨ';
 
   @override
   String exploreWidenToKm(int km) {
-    return 'Widen to $km km';
+    return '$km km ꯐꯥꯎꯕ ꯄꯥꯛꯊꯣꯛꯍꯜꯂꯨ';
   }
 
   @override
-  String get exploreOfflineCachedBanner => 'Offline — showing cached area';
+  String get exploreOfflineCachedBanner => 'ꯑꯣꯐꯂꯥꯏꯟ — ꯀꯦꯁ ꯇꯧꯔꯕ ꯃꯐꯝ ꯎꯠꯂꯤ';
 
   @override
-  String get exploreEmptyTitle => 'No listings in this area right now';
+  String get exploreEmptyTitle => 'ꯍꯧꯖꯤꯛ ꯃꯐꯝ ꯑꯁꯤꯗ ꯂꯤꯁ꯭ꯇꯤꯡ ꯑꯃꯠꯇ ꯂꯩꯇꯦ';
 
   @override
-  String get exploreClearFilters => 'Clear filters';
+  String get exploreClearFilters => 'ꯐꯤꯜꯇꯔꯁꯤꯡ ꯁꯦꯡꯗꯣꯛꯎ';
 
   @override
   String exploreListingsInView(int count) {
-    return '$count listings in view';
+    return 'ꯎꯕ ꯐꯪꯕ ꯂꯤꯁ꯭ꯇꯤꯡ $count';
   }
 
   @override
-  String get exploreExactPlotBoundary => 'Exact plot boundary';
+  String get exploreExactPlotBoundary => 'ꯑꯆꯨꯝꯕ ꯄ꯭ꯂꯣꯠꯀꯤ ꯉꯝꯈꯩ';
 
   @override
-  String get exploreApproximatePrivacyRing => 'Approximate location';
+  String get exploreApproximatePrivacyRing => 'ꯑꯅꯛꯄ ꯃꯐꯝ';
 
   @override
-  String get exploreRetry => 'Retry';
+  String get exploreRetry => 'ꯑꯃꯨꯛ ꯍꯣꯠꯅꯕꯤꯌꯨ';
 
   @override
-  String get exploreErrorLoadingMap => 'Could not update map results right now';
+  String get exploreErrorLoadingMap => 'ꯍꯧꯖꯤꯛ ꯃꯦꯞꯀꯤ ꯔꯤꯖꯜꯠ ꯑꯞꯗꯦꯠ ꯇꯧꯕ ꯉꯝꯗꯦ';
 
   @override
-  String get exploreTechnoparkFallbackHint => 'Showing Technopark area';
+  String get exploreTechnoparkFallbackHint => 'Technopark ꯃꯐꯝ ꯎꯠꯂꯤ';
 
   @override
-  String get explorePriceVerdictGood => 'Good price';
+  String get explorePriceVerdictGood => 'ꯑꯐꯕ ꯃꯃꯜ';
 
   @override
-  String get explorePriceVerdictFair => 'Fair price';
+  String get explorePriceVerdictFair => 'ꯆꯨꯝꯕ ꯃꯃꯜ';
 
   @override
-  String get explorePriceVerdictHigh => 'High price';
+  String get explorePriceVerdictHigh => 'ꯋꯥꯡꯕ ꯃꯃꯜ';
 
   @override
-  String get explorePriceVerdictUnknown => 'No estimate';
+  String get explorePriceVerdictUnknown => 'ꯑꯅꯨꯃꯥꯟ ꯂꯩꯇꯦ';
 
   @override
   String get exploreHeatmapUnitPerCent => '₹/cent';
@@ -2248,1633 +2247,1634 @@ class AppLocalizationsMni extends AppLocalizations {
 
   @override
   String get exploreGpsServiceDisabled =>
-      'Turn on device Location (GPS) to center on your position.';
+      'ꯅꯍꯥꯛꯀꯤ ꯃꯐꯝꯗ ꯀꯦꯟꯗ꯭ꯔ ꯇꯧꯅꯕ ꯗꯤꯚꯥꯏꯁꯀꯤ ꯂꯣꯀꯦꯁꯟ (GPS) ꯍꯥꯡꯗꯣꯛꯄꯤꯌꯨ.';
 
   @override
   String get exploreGpsPermissionBlocked =>
-      'Allow Location permission to show listings near you.';
+      'ꯅꯍꯥꯛꯀꯤ ꯃꯅꯥꯛꯇ ꯂꯩꯕ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ ꯎꯠꯅꯕ ꯂꯣꯀꯦꯁꯟ ꯑꯌꯥꯕ ꯄꯤꯕꯤꯌꯨ.';
 
   @override
-  String get exploreGpsAcquireFailed => 'Could not acquire GPS fix right now.';
+  String get exploreGpsAcquireFailed => 'ꯍꯧꯖꯤꯛ GPS ꯐꯪꯕ ꯉꯝꯗꯦ.';
 
   @override
-  String get exploreSettings => 'Settings';
+  String get exploreSettings => 'ꯁꯦꯇꯤꯡꯁ';
 
   @override
   String get exploreSafeMeetSpotsEmpty =>
-      'Could not find safe meet spots for this location yet.';
+      'ꯃꯐꯝ ꯑꯁꯤꯒꯤ ꯑꯣꯏꯅ ꯍꯧꯖꯤꯛ ꯐꯥꯎꯕ SafeMeetSpot ꯐꯪꯗ꯭ꯔꯤ.';
 
   @override
   String get exploreSafeMeetSpotsLoading =>
-      'Finding safe meet spots near your location with AI...';
+      'AI ꯒ ꯂꯣꯌꯅꯅ ꯅꯍꯥꯛꯀꯤ ꯃꯅꯥꯛꯇ ꯂꯩꯕ SafeMeetSpot ꯊꯤꯔꯤ...';
 
   @override
-  String get exploreLassoAreaApplied => 'Custom polygon area applied to search';
+  String get exploreLassoAreaApplied => 'ꯊꯤꯕꯗ ꯀꯁ꯭ꯇꯝ ꯄꯣꯂꯤꯒꯣꯟ ꯃꯐꯝ ꯆꯠꯅꯍꯜꯂꯦ';
 
   @override
-  String get exploreClusterFree => 'Free';
+  String get exploreClusterFree => 'ꯂꯦꯝꯅ';
 
   @override
-  String get exploreDistance => 'Distance';
+  String get exploreDistance => 'ꯂꯥꯞꯄ';
 
   @override
-  String get exploreHeatmap => 'Heatmap';
+  String get exploreHeatmap => 'ꯍꯤꯠꯃꯦꯞ';
 
   @override
-  String get exploreDrawArea => 'Draw area';
+  String get exploreDrawArea => 'ꯃꯐꯝ ꯌꯦꯛꯎ';
 
   @override
   String get exploreSafeMeetSpot => 'SafeMeetSpot';
 
   @override
-  String get exploreAskAi => 'Ask AI';
+  String get exploreAskAi => 'AI ꯗ ꯍꯪꯕꯤꯌꯨ';
 
   @override
-  String get exploreZoomToPlot => 'Zoom to Plot';
+  String get exploreZoomToPlot => 'ꯄ꯭ꯂꯣꯠꯇ ꯖꯨꯝ ꯇꯧ';
 
   @override
-  String get exploreZoomToAd => 'Zoom to Ad';
+  String get exploreZoomToAd => 'ꯑꯦꯗꯇ ꯖꯨꯝ ꯇꯧ';
 
   @override
-  String get exploreZoomBack => 'Zoom Back';
+  String get exploreZoomBack => 'ꯍꯜꯂꯛꯄ ꯖꯨꯝ';
 
   @override
-  String get exploreZoomInBannerTitle => 'Too many ads in this wide area';
+  String get exploreZoomInBannerTitle => 'ꯄꯥꯛꯂꯕ ꯃꯐꯝ ꯑꯁꯤꯗ ꯑꯦꯗ ꯌꯥꯝꯅ ꯂꯩ';
 
   @override
   String exploreZoomInBannerSubtitle(int shownCount, int totalCount) {
-    return 'Showing $shownCount of $totalCount listings. Zoom in to see all ads accurately.';
+    return 'ꯂꯤꯁ꯭ꯇꯤꯡ $totalCount ꯒꯤ ꯃꯅꯨꯡꯗ $shownCount ꯎꯠꯂꯤ. ꯑꯦꯗ ꯄꯨꯝꯅꯃꯛ ꯆꯨꯝꯅ ꯎꯅꯕ ꯖꯨꯝ ꯏꯟ ꯇꯧꯕꯤꯌꯨ.';
   }
 
   @override
-  String get exploreDismiss => 'Dismiss';
+  String get exploreDismiss => 'ꯊꯥꯗꯣꯛꯎ';
 
   @override
-  String get exploreZoomIn => 'Zoom in';
+  String get exploreZoomIn => 'ꯖꯨꯝ ꯏꯟ';
 
   @override
   String exploreViewAllInList(int totalCount) {
-    return 'View all ($totalCount)';
+    return 'ꯄꯨꯝꯅꯃꯛ ꯌꯦꯡꯕꯤꯌꯨ ($totalCount)';
   }
 
   @override
-  String get exploreHeatmapTitle => 'Price heatmap';
+  String get exploreHeatmapTitle => 'ꯃꯃꯜꯒꯤ ꯍꯤꯠꯃꯦꯞ';
 
   @override
-  String get exploreHeatmapLow => 'Low';
+  String get exploreHeatmapLow => 'ꯅꯦꯝꯕ';
 
   @override
-  String get exploreHeatmapHigh => 'High';
+  String get exploreHeatmapHigh => 'ꯋꯥꯡꯕ';
 
   @override
   String exploreHeatmapSuppressed(int suppressedCount, int threshold) {
-    return '$suppressedCount areas hidden for privacy (< $threshold comps)';
+    return 'ꯄ꯭ꯔꯥꯏꯚꯦꯁꯤꯒꯤꯗꯃꯛ ꯃꯐꯝ $suppressedCount ꯂꯣꯠꯁꯤꯜꯂꯦ (ꯆꯥꯡꯗꯝꯅꯕ < $threshold)';
   }
 
   @override
   String exploreHeatmapThresholdNote(int threshold) {
-    return 'Shown only for cells with $threshold+ comps';
+    return 'ꯆꯥꯡꯗꯝꯅꯕ $threshold+ ꯂꯩꯕ ꯁꯦꯜꯁꯤꯡ ꯈꯛꯇ ꯎꯠꯂꯤ';
   }
 
   @override
-  String get exploreHeatmapHideOverlay => 'Hide overlay';
+  String get exploreHeatmapHideOverlay => 'ꯑꯣꯚꯔꯂꯦ ꯂꯣꯠꯁꯤꯟꯂꯨ';
 
   @override
-  String get exploreHeatmapShowOverlay => 'Show overlay';
+  String get exploreHeatmapShowOverlay => 'ꯑꯣꯚꯔꯂꯦ ꯎꯠꯂꯨ';
 
   @override
   String exploreLassoStatusClosed(int count) {
-    return 'Area selected ($count points)';
+    return 'ꯃꯐꯝ ꯈꯜꯂꯦ (ꯄꯣꯏꯟꯠ $count)';
   }
 
   @override
   String exploreLassoStatusDrawing(int count) {
-    return 'Draw area on map ($count points)';
+    return 'ꯃꯦꯞꯇ ꯃꯐꯝ ꯌꯦꯛꯎ (ꯄꯣꯏꯟꯠ $count)';
   }
 
   @override
-  String get exploreLassoUndo => 'Undo';
+  String get exploreLassoUndo => 'ꯍꯜꯂꯛꯎ';
 
   @override
-  String get exploreLassoCloseShape => 'Close shape';
+  String get exploreLassoCloseShape => 'ꯃꯑꯣꯡ ꯊꯤꯡꯖꯤꯜꯂꯨ';
 
   @override
-  String get exploreLassoClear => 'Clear';
+  String get exploreLassoClear => 'ꯁꯦꯡꯗꯣꯛꯎ';
 
   @override
-  String get exploreLassoSaveArea => 'Save this area';
+  String get exploreLassoSaveArea => 'ꯃꯐꯝ ꯑꯁꯤ ꯁꯦꯚ ꯇꯧ';
 
   @override
-  String get exploreSafeMeetSpotSemantics => 'Choose a SafeMeetSpot';
+  String get exploreSafeMeetSpotSemantics => 'SafeMeetSpot ꯑꯃ ꯈꯟꯕꯤꯌꯨ';
 
   @override
-  String get exploreSafeMeetSpotHeader => 'SafeMeetSpots near you';
+  String get exploreSafeMeetSpotHeader => 'ꯅꯍꯥꯛꯀꯤ ꯃꯅꯥꯛꯇ ꯂꯩꯕ SafeMeetSpot';
 
   @override
   String get exploreSafeMeetSpotSubtitle =>
-      'Pick a well-lit public pin with CCTV or security presence.';
+      'CCTV ꯅꯠꯇ꯭ꯔꯒ ꯁꯦꯀ꯭ꯌꯨꯔꯤꯇꯤ ꯂꯩꯕ ꯃꯉꯥꯜ ꯐꯕ ꯃꯤꯌꯥꯝꯒꯤ ꯃꯐꯝ ꯑꯃ ꯈꯟꯕꯤꯌꯨ.';
 
   @override
   String get exploreSafeMeetSpotFilterEmpty =>
-      'No SafeMeetSpots match this filter.';
+      'ꯐꯤꯜꯇꯔ ꯑꯁꯤꯒ ꯆꯥꯅꯕ SafeMeetSpot ꯑꯃꯠꯇ ꯂꯩꯇꯦ.';
 
   @override
   String get exploreSafeMeetSpot24Hours => '24×7';
 
   @override
-  String get exploreOffMapArea => 'Off (Map area)';
+  String get exploreOffMapArea => 'ꯑꯣꯐ (ꯃꯦꯞ ꯃꯐꯝ)';
 
   @override
-  String get listingTakenInAppBadge => 'Taken in Sell-Ox';
+  String get listingTakenInAppBadge => 'Sell-Ox ꯇꯥ ꯂꯧꯕꯥ';
 
   @override
-  String get listingNegotiable => 'Negotiable';
+  String get listingNegotiable => 'ꯋꯥꯔꯤ ꯁꯥꯅꯕꯥ ꯌꯥꯕꯥ';
 
   @override
-  String get listingOpenToExchange => 'Open to Exchange';
+  String get listingOpenToExchange => 'ꯍꯣꯡꯗꯣꯛ-ꯍꯣꯡꯖꯤꯟ ꯇꯧꯕꯥ ꯌꯥꯕꯥ';
 
   @override
   String get listingSoldBanner =>
-      'This item has been sold. Check similar listings below.';
+      'ꯄꯣꯠ ꯑꯁꯤ ꯌꯣꯟꯈ꯭ꯔꯦ꯫ ꯃꯈꯥꯗꯥ ꯃꯥꯟꯅꯕꯥ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ ꯌꯦꯡꯕꯤꯌꯨ꯫';
 
   @override
-  String get listingReservedBanner => 'This listing is currently reserved.';
+  String get listingReservedBanner => 'ꯂꯤꯁ꯭ꯇꯤꯡ ꯑꯁꯤ ꯍꯧꯖꯤꯛ ꯔꯤꯖꯔꯚ ꯇꯧꯔꯤ꯫';
 
   @override
-  String get listingUnavailableTitle => 'This listing is no longer available';
+  String get listingUnavailableTitle => 'ꯂꯤꯁ꯭ꯇꯤꯡ ꯑꯁꯤ ꯍꯧꯖꯤꯛ ꯐꯪꯗ꯭ꯔꯦ';
 
   @override
-  String get listingBrowseNearby => 'Browse Nearby';
+  String get listingBrowseNearby => 'ꯃꯅꯥꯛꯇꯥ ꯌꯦꯡꯎ';
 
   @override
-  String get listingRetry => 'Retry';
+  String get listingRetry => 'ꯑꯃꯨꯛ ꯍꯣꯠꯅꯧ';
 
   @override
   String get listingApproxLocationCaption =>
-      'Approximate area — exact address hidden for seller safety';
+      'ꯑꯅꯛꯄꯥ ꯃꯐꯝ — ꯌꯣꯟꯕꯥ ꯃꯤꯑꯣꯏꯒꯤ ꯉꯥꯛ-ꯁꯦꯟꯅꯕꯒꯤꯗꯃꯛ ꯑꯆꯨꯝꯕꯥ ꯂꯩꯐꯝ ꯂꯣꯠꯂꯤ';
 
   @override
-  String get listingPlotBoundaryCaption => 'Plot boundary outline';
+  String get listingPlotBoundaryCaption => 'ꯄ꯭ꯂꯣꯠꯀꯤ ꯉꯝꯈꯩꯒꯤ ꯃꯑꯣꯡ';
 
   @override
-  String get listingSpecificationsTitle => 'Specifications';
+  String get listingSpecificationsTitle => 'ꯃꯆꯥꯛꯁꯤꯡ';
 
   @override
-  String get listingDescriptionTitle => 'Description';
+  String get listingDescriptionTitle => 'ꯁꯟꯗꯣꯛꯅꯥ ꯇꯥꯛꯄꯥ';
 
   @override
-  String get listingSimilarListingsTitle => 'Similar Listings';
+  String get listingSimilarListingsTitle => 'ꯃꯥꯟꯅꯕꯥ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ';
 
   @override
-  String get listingSellerCardTitle => 'Seller';
+  String get listingSellerCardTitle => 'ꯌꯣꯟꯕꯥ ꯃꯤꯑꯣꯏ';
 
   @override
-  String get listingViewProfile => 'View Profile';
+  String get listingViewProfile => 'ꯄ꯭ꯔꯣꯐꯥꯏꯜ ꯌꯦꯡꯎ';
 
   @override
-  String get listingChatWithSeller => 'Chat with Seller';
+  String get listingChatWithSeller => 'ꯌꯣꯟꯕꯒꯥ ꯋꯥꯔꯤ ꯁꯥꯅꯧ';
 
   @override
-  String get listingSave => 'Save';
+  String get listingSave => 'ꯁꯦꯚ ꯇꯧ';
 
   @override
-  String get listingSaved => 'Saved';
+  String get listingSaved => 'ꯁꯦꯚ ꯇꯧꯔꯦ';
 
   @override
-  String get listingReport => 'Report Listing';
+  String get listingReport => 'ꯂꯤꯁ꯭ꯇꯤꯡ ꯔꯤꯄꯣꯔ꯭ꯠ ꯇꯧ';
 
   @override
-  String get listingReportSubmitted => 'Report submitted. Thank you.';
+  String get listingReportSubmitted => 'ꯔꯤꯄꯣꯔ꯭ꯠ ꯊꯥꯖꯤꯟꯈ꯭ꯔꯦ꯫ ꯊꯥꯒꯠꯆꯔꯤ꯫';
 
   @override
-  String get listingCancel => 'Cancel';
+  String get listingCancel => 'ꯀꯦꯟꯁꯦꯜ';
 
   @override
-  String get listingSubmit => 'Submit';
+  String get listingSubmit => 'ꯊꯥꯖꯤꯜꯂꯨ';
 
   @override
-  String get listingDetailsOptional => 'Additional details (optional)';
+  String get listingDetailsOptional => 'ꯑꯍꯦꯟꯕꯥ ꯑꯀꯨꯞꯄꯥ ꯃꯔꯣꯜ (ꯑꯣꯞꯁꯅꯦꯜ)';
 
   @override
-  String get listingAreaConverterTitle => 'Area & Unit Rate';
+  String get listingAreaConverterTitle => 'ꯄꯥꯛ-ꯆꯥꯎꯕꯥ ꯑꯃꯁꯨꯡ ꯌꯨꯅꯤꯠ ꯃꯃꯜ';
 
   @override
-  String get listingEmiEstimatorTitle => 'Estimated EMI Calculator';
+  String get listingEmiEstimatorTitle => 'EMI ꯄꯥꯕꯥ ꯀꯦꯜꯀꯨꯂꯦꯇꯔ';
 
   @override
-  String get listingEmiMonthlyLabel => 'Monthly EMI';
+  String get listingEmiMonthlyLabel => 'ꯊꯥꯒꯤ EMI';
 
   @override
-  String get listingDownPaymentLabel => 'Down payment';
+  String get listingDownPaymentLabel => 'ꯗꯥꯎꯟ ꯄꯦꯃꯦꯟꯠ';
 
   @override
-  String get listingInterestRateLabel => 'Interest rate';
+  String get listingInterestRateLabel => 'ꯁꯦꯟꯗꯣꯏꯒꯤ ꯆꯥꯡ';
 
   @override
-  String get listingTenureLabel => 'Tenure';
+  String get listingTenureLabel => 'ꯃꯇꯝ';
 
   @override
-  String get listingGadgetCalloutsTitle => 'Key Spec Highlights';
+  String get listingGadgetCalloutsTitle => 'ꯃꯔꯨꯑꯣꯏꯕꯥ ꯐꯤꯆꯔꯁꯤꯡ';
 
   @override
-  String get listingBatteryHealth => 'Battery Health';
+  String get listingBatteryHealth => 'ꯕꯦꯇꯔꯤꯒꯤ ꯐꯤꯚꯝ';
 
   @override
-  String get listingBillAvailable => 'Original Bill';
+  String get listingBillAvailable => 'ꯑꯣꯔꯤꯖꯤꯅꯦꯜ ꯕꯤꯜ';
 
   @override
-  String get listingBoxAvailable => 'Original Box';
+  String get listingBoxAvailable => 'ꯑꯣꯔꯤꯖꯤꯅꯦꯜ ꯕꯣꯛꯁ';
 
   @override
-  String get listingWarrantyLabel => 'Warranty';
+  String get listingWarrantyLabel => 'ꯋꯥꯔꯦꯟꯇꯤ';
 
   @override
-  String get listingPickupSizeLabel => 'Pickup Size';
+  String get listingPickupSizeLabel => 'ꯂꯧꯕꯥ ꯌꯥꯕꯥ ꯆꯥꯡ';
 
   @override
-  String get listingReasonScam => 'Scam / Fraud';
+  String get listingReasonScam => 'ꯁ꯭ꯀꯦꯝ / ꯂꯥꯟꯅꯥ ꯂꯃꯖꯤꯡꯕꯥ';
 
   @override
-  String get listingReasonMisleading => 'Misleading details';
+  String get listingReasonMisleading => 'ꯂꯥꯟꯅꯥ ꯇꯥꯛꯄꯥ ꯃꯔꯣꯜ';
 
   @override
-  String get listingReasonOffensive => 'Offensive content';
+  String get listingReasonOffensive => 'ꯐꯠꯇꯕꯥ ꯋꯥꯍꯩ-ꯋꯥꯇꯥ';
 
   @override
-  String get listingReasonOther => 'Other';
+  String get listingReasonOther => 'ꯑꯇꯩ';
 
   @override
-  String get listingAskQuestionTitle => 'Ask a public question';
+  String get listingAskQuestionTitle => 'ꯃꯤꯌꯥꯝꯒꯤ ꯋꯥꯍꯪ ꯑꯃꯥ ꯍꯪꯎ';
 
   @override
   String get listingAskQuestionHint =>
-      'e.g., Is original bill or service history available?';
+      'ꯈꯨꯗꯝ: ꯑꯣꯔꯤꯖꯤꯅꯦꯜ ꯕꯤꯜ ꯅꯠꯇ꯭ꯔꯒꯥ ꯁꯔꯚꯤꯁ ꯍꯤꯁ꯭ꯇꯣꯔꯤ ꯂꯩꯕ꯭ꯔꯥ?';
 
   @override
-  String get listingPostQuestion => 'Post question';
+  String get listingPostQuestion => 'ꯋꯥꯍꯪ ꯊꯥꯒꯠꯂꯨ';
 
   @override
-  String get listingYou => 'You';
+  String get listingYou => 'ꯅꯍꯥꯛ';
 
   @override
-  String get listingReasonProhibitedItem => 'Prohibited item';
+  String get listingReasonProhibitedItem => 'ꯊꯤꯡꯂꯕꯥ ꯄꯣꯠ';
 
   @override
-  String get listingReasonWrongCategory => 'Wrong category';
+  String get listingReasonWrongCategory => 'ꯂꯥꯟꯕꯥ ꯀꯦꯇꯦꯒꯣꯔꯤ';
 
   @override
-  String get listingReasonDuplicate => 'Duplicate ad';
+  String get listingReasonDuplicate => 'ꯗꯨꯞꯂꯤꯀꯦꯠ ꯑꯦꯗ';
 
   @override
-  String get listingReasonAlreadySold => 'Already sold';
+  String get listingReasonAlreadySold => 'ꯍꯥꯟꯅꯥ ꯌꯣꯟꯈ꯭ꯔꯕꯥ';
 
   @override
   String get listingReportSheetSubtitle =>
-      'Select a reason. Reported ads are immediately hidden from your feed.';
+      'ꯃꯔꯝ ꯑꯃꯥ ꯈꯜꯂꯨ꯫ ꯔꯤꯄꯣꯔ꯭ꯠ ꯇꯧꯔꯕꯥ ꯑꯦꯗꯁꯤꯡ ꯅꯍꯥꯛꯀꯤ ꯐꯤꯗꯇꯒꯤ ꯈꯨꯗꯛꯇꯥ ꯂꯣꯠꯀꯅꯤ꯫';
 
   @override
   String get listingReportSubmitError =>
-      'Could not submit report right now. Please try again.';
+      'ꯍꯧꯖꯤꯛ ꯔꯤꯄꯣꯔ꯭ꯠ ꯊꯥꯖꯤꯟꯕꯥ ꯉꯝꯗ꯭ꯔꯦ꯫ ꯆꯥꯟꯕꯤꯗꯨꯅꯥ ꯑꯃꯨꯛ ꯍꯣꯠꯅꯕꯤꯌꯨ꯫';
 
   @override
-  String get listingReportSubmittedTitle => 'Report submitted';
+  String get listingReportSubmittedTitle => 'ꯔꯤꯄꯣꯔ꯭ꯠ ꯊꯥꯖꯤꯟꯈ꯭ꯔꯦ';
 
   @override
   String get listingReportSubmittedHiddenBody =>
-      'Report submitted — this ad has been hidden from your feed.';
+      'ꯔꯤꯄꯣꯔ꯭ꯠ ꯊꯥꯖꯤꯟꯈ꯭ꯔꯦ — ꯑꯦꯗ ꯑꯁꯤ ꯅꯍꯥꯛꯀꯤ ꯐꯤꯗꯇꯒꯤ ꯂꯣꯠꯈ꯭ꯔꯦ꯫';
 
   @override
   String get listingReportQuarantinedBody =>
-      'This ad has been temporarily suspended for safety review.';
+      'ꯑꯦꯗ ꯑꯁꯤ ꯉꯥꯛ-ꯁꯦꯟꯅꯕꯥ ꯌꯦꯡꯁꯤꯟꯅꯕꯒꯤꯗꯃꯛ ꯃꯇꯝ ꯈꯔꯒꯤ ꯑꯣꯏꯅꯥ ꯊꯤꯡꯖꯤꯟꯈ꯭ꯔꯦ꯫';
 
   @override
-  String get listingBlockSellerError => 'Could not block seller right now.';
+  String get listingBlockSellerError =>
+      'ꯍꯧꯖꯤꯛ ꯌꯣꯟꯕꯥ ꯃꯤꯑꯣꯏ ꯑꯁꯤ ꯕ꯭ꯂꯣꯛ ꯇꯧꯕꯥ ꯉꯝꯗ꯭ꯔꯦ꯫';
 
   @override
-  String get listingBlockSeller => 'Block Seller';
+  String get listingBlockSeller => 'ꯌꯣꯟꯕꯥ ꯕ꯭ꯂꯣꯛ ꯇꯧ';
 
   @override
-  String get listingDone => 'Done';
+  String get listingDone => 'ꯂꯣꯏꯔꯦ';
 
   @override
   String get listingSellerBlockedSnackbar =>
-      'Seller blocked. You will no longer see their ads.';
+      'ꯌꯣꯟꯕꯥ ꯃꯤꯑꯣꯏ ꯕ꯭ꯂꯣꯛ ꯇꯧꯈ꯭ꯔꯦ꯫ ꯃꯍꯥꯛꯀꯤ ꯑꯦꯗꯁꯤꯡ ꯑꯃꯨꯛ ꯎꯔꯔꯣꯏ꯫';
 
   @override
   String get listingFallbackBandExplanation =>
-      'Estimated from comparable nearby listings.';
+      'ꯃꯅꯥꯛꯀꯤ ꯃꯥꯟꯅꯕꯥ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡꯗꯒꯤ ꯄꯥꯕꯥ ꯃꯃꯜ꯫';
 
   @override
   String listingTotalPrice(String exactTotal) {
-    return 'Total Price: $exactTotal';
+    return 'ꯄꯨꯟꯅꯥ ꯃꯃꯜ: $exactTotal';
   }
 
   @override
   String listingTotalPriceForQty(String exactTotal, String qty) {
-    return 'Total Price: $exactTotal for $qty';
+    return '$qty ꯒꯤ ꯄꯨꯟꯅꯥ ꯃꯃꯜ: $exactTotal';
   }
 
   @override
-  String get listingAskAi => 'Ask AI';
+  String get listingAskAi => 'AI ꯗꯥ ꯍꯪꯎ';
 
   @override
   String listingSellerSoldCount(int count) {
-    return '$count sold';
+    return '$count ꯌꯣꯟꯈ꯭ꯔꯦ';
   }
 
   @override
-  String get listingPhoneVerified => 'Phone Verified';
+  String get listingPhoneVerified => 'ꯐꯣꯟ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯔꯕꯥ';
 
   @override
-  String get listingEmailVerified => 'Email Verified';
+  String get listingEmailVerified => 'ꯏꯃꯦꯜ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯔꯕꯥ';
 
   @override
-  String get listingIdVerified => 'ID Verified';
+  String get listingIdVerified => 'ID ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯔꯕꯥ';
 
   @override
-  String get listingVerifiedDealer => 'Verified Dealer';
+  String get listingVerifiedDealer => 'ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯔꯕꯥ ꯗꯤꯂꯔ';
 
   @override
-  String get listingVerified => 'Verified';
+  String get listingVerified => 'ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯔꯕꯥ';
 
   @override
-  String get listingFairPriceWhy => 'Why?';
+  String get listingFairPriceWhy => 'ꯀꯔꯤꯒꯤ?';
 
   @override
-  String get listingFairPriceWhyTitle => 'How this price is estimated';
+  String get listingFairPriceWhyTitle => 'ꯃꯃꯜ ꯑꯁꯤ ꯀꯔꯝꯅꯥ ꯄꯥꯕꯅꯣ';
 
   @override
   String listingFairPriceComparables(int count) {
-    return '$count comparables';
+    return 'ꯃꯥꯟꯅꯕꯥ $count';
   }
 
   @override
   String listingFairPriceRadius(String radiusKm) {
-    return '$radiusKm km radius';
+    return '$radiusKm km ꯀꯣꯏꯁꯤꯟꯕꯥ';
   }
 
   @override
   String listingFairPriceWindow(int days) {
-    return 'Last $days days';
+    return 'ꯍꯧꯈꯤꯕꯥ ꯅꯨꯃꯤꯠ $days';
   }
 
   @override
   String listingFairPriceMedian(String median) {
-    return 'Median: $median';
+    return 'ꯃꯌꯥꯏꯒꯤ ꯃꯃꯜ: $median';
   }
 
   @override
-  String get listingGotIt => 'Got it';
+  String get listingGotIt => 'ꯈꯪꯂꯦ';
 
   @override
   String listingPriceHistoryTitle(int count) {
-    return 'Price history ($count)';
+    return 'ꯃꯃꯜꯒꯤ ꯍꯤꯁ꯭ꯇꯣꯔꯤ ($count)';
   }
 
   @override
-  String get listingPriceEventListed => 'Listed';
+  String get listingPriceEventListed => 'ꯂꯤꯁ꯭ꯠ ꯇꯧꯔꯕꯥ';
 
   @override
-  String get listingPriceEventDropped => 'Price dropped';
+  String get listingPriceEventDropped => 'ꯃꯃꯜ ꯍꯟꯊꯈ꯭ꯔꯦ';
 
   @override
-  String get listingPriceEventRaised => 'Price raised';
+  String get listingPriceEventRaised => 'ꯃꯃꯜ ꯍꯦꯟꯒꯠꯈ꯭ꯔꯦ';
 
   @override
-  String get listingPriceEventRelisted => 'Relisted';
+  String get listingPriceEventRelisted => 'ꯑꯃꯨꯛ ꯂꯤꯁ꯭ꯠ ꯇꯧꯔꯕꯥ';
 
   @override
-  String get listingPriceEventStatusUpdated => 'Status updated';
+  String get listingPriceEventStatusUpdated => 'ꯁ꯭ꯇꯦꯇꯁ ꯑꯞꯗꯦꯠ ꯇꯧꯔꯕꯥ';
 
   @override
   String listingQaTitle(int count) {
-    return 'Public Q&A ($count)';
+    return 'ꯃꯤꯌꯥꯝꯒꯤ Q&A ($count)';
   }
 
   @override
   String get listingQaEmpty =>
-      'No questions yet. Ask the seller a public question.';
+      'ꯍꯧꯖꯤꯛ ꯐꯥꯎꯕꯥ ꯋꯥꯍꯪ ꯑꯃꯠꯇꯥ ꯂꯩꯇ꯭ꯔꯤ꯫ ꯌꯣꯟꯕꯥ ꯃꯤꯑꯣꯏꯗꯥ ꯋꯥꯍꯪ ꯑꯃꯥ ꯍꯪꯕꯤꯌꯨ꯫';
 
   @override
-  String get listingQaOwnerBadge => 'Owner';
+  String get listingQaOwnerBadge => 'ꯃꯄꯨ';
 
   @override
-  String get listingQaAskButton => 'Ask a question';
+  String get listingQaAskButton => 'ꯋꯥꯍꯪ ꯑꯃꯥ ꯍꯪꯎ';
 
   @override
-  String get listingInspectedBadge => 'Inspected';
+  String get listingInspectedBadge => 'ꯌꯦꯡꯁꯤꯟꯂꯕꯥ';
 
   @override
   String listingInspectedScorePassed(String score) {
-    return '$score checkpoints passed';
+    return 'ꯆꯦꯛꯄꯣꯏꯟꯠ $score ꯄꯥꯁ ꯇꯧꯔꯦ';
   }
 
   @override
   String listingInspectedPartnerDate(String partnerName, String date) {
-    return 'Partner: $partnerName • $date';
+    return 'ꯄꯥꯔ꯭ꯇꯅꯔ: $partnerName • $date';
   }
 
   @override
-  String get listingViewInspectionReport => 'View inspection report';
+  String get listingViewInspectionReport => 'ꯌꯦꯡꯁꯤꯟꯕꯒꯤ ꯔꯤꯄꯣꯔ꯭ꯠ ꯌꯦꯡꯎ';
 
   @override
-  String get meHubTitle => 'Me';
+  String get meHubTitle => 'ꯑꯩ';
 
   @override
-  String get meGuestTitle => 'Welcome to Sell-Ox';
+  String get meGuestTitle => 'Sell-Ox ꯗ ꯇꯔꯥꯝꯅ ꯑꯣꯛꯆꯔꯤ';
 
   @override
   String get meGuestSubtitle =>
-      'Sign in to post listings, track price drops, and chat safely.';
+      'ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ ꯊꯥꯒꯠꯅꯕ, ꯃꯃꯜ ꯍꯟꯊꯔꯛꯄ ꯌꯦꯡꯅꯕ, ꯑꯃꯁꯨꯡ ꯁꯥꯐꯅ ꯋꯥꯔꯤ ꯁꯥꯅꯅꯕ ꯁꯥꯏꯟ ꯏꯟ ꯇꯧꯕꯤꯌꯨ꯫';
 
   @override
-  String get meSignInCta => 'Sign in / Create Account';
+  String get meSignInCta => 'ꯁꯥꯏꯟ ꯏꯟ / ꯑꯦꯀꯥꯎꯟꯠ ꯁꯦꯝꯕꯤꯌꯨ';
 
   @override
-  String get meEditProfile => 'Edit';
+  String get meEditProfile => 'ꯁꯦꯝꯗꯣꯛꯄ';
 
   @override
-  String get meEditProfileTitle => 'Edit Profile';
+  String get meEditProfileTitle => 'ꯄ꯭ꯔꯣꯐꯥꯏꯜ ꯁꯦꯝꯗꯣꯛꯄ';
 
   @override
-  String get meDisplayNameLabel => 'Display Name';
+  String get meDisplayNameLabel => 'ꯎꯠꯀꯗꯕ ꯃꯃꯤꯡ';
 
   @override
-  String get meSave => 'Save';
+  String get meSave => 'ꯁꯦꯚ ꯇꯧ';
 
   @override
-  String get meCancel => 'Cancel';
+  String get meCancel => 'ꯀꯦꯟꯁꯦꯜ';
 
   @override
-  String get meViewPublicProfile => 'View as buyers see';
+  String get meViewPublicProfile => 'ꯂꯩꯒꯗꯕꯁꯤꯡꯅ ꯎꯕꯒꯨꯝ ꯌꯦꯡꯕ';
 
   @override
-  String get mePhoneVerified => 'Phone';
+  String get mePhoneVerified => 'ꯐꯣꯟ';
 
   @override
-  String get meEmailVerified => 'Email';
+  String get meEmailVerified => 'ꯏꯃꯦꯜ';
 
   @override
-  String get meIdVerified => 'ID Verified';
+  String get meIdVerified => 'ID ꯆꯨꯝꯅ ꯈꯪꯗꯣꯛꯂꯕ';
 
   @override
   String get meProBadge => 'Pro';
 
   @override
-  String get meVerifyPhoneNudge => 'Verify mobile number to publish listings';
+  String get meVerifyPhoneNudge =>
+      'ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ ꯐꯣꯡꯅꯕ ꯃꯣꯕꯥꯏꯜ ꯅꯝꯕꯔ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯕꯤꯌꯨ';
 
   @override
-  String get meStatActive => 'Active';
+  String get meStatActive => 'ꯆꯠꯊꯔꯤꯕ';
 
   @override
-  String get meStatSold => 'Sold';
+  String get meStatSold => 'ꯌꯣꯟꯈ꯭ꯔꯕ';
 
   @override
-  String get meStatRating => 'Rating';
+  String get meStatRating => 'ꯔꯦꯇꯤꯡ';
 
   @override
-  String get meStatAvgReply => 'Avg Reply';
+  String get meStatAvgReply => 'ꯆꯥꯡꯆꯠ ꯄꯥꯎꯈꯨꯝ';
 
   @override
-  String get meStatViews => 'Views';
+  String get meStatViews => 'ꯌꯦꯡꯕꯁꯤꯡ';
 
   @override
-  String get meStatChats => 'Chats';
+  String get meStatChats => 'ꯆꯦꯠꯁꯤꯡ';
 
   @override
   String meQuotaLabel(int used, int limit) {
-    return '$used of $limit active listings used';
+    return 'ꯆꯠꯊꯔꯤꯕ ꯂꯤꯁ꯭ꯇꯤꯡ $limit ꯒꯤ ꯃꯅꯨꯡꯗ $used ꯁꯤꯖꯤꯟꯅꯔꯦ';
   }
 
   @override
   String get meQuotaFull =>
-      'Active limit reached — mark an item sold or upgrade';
+      'ꯆꯠꯊꯔꯤꯕ ꯂꯤꯃꯤꯠ ꯌꯧꯔꯦ — ꯄꯣꯠ ꯑꯃ ꯌꯣꯟꯈ꯭ꯔꯕ ꯍꯥꯏꯅ ꯃꯥꯔ꯭ꯛ ꯇꯧꯕꯤꯌꯨ ꯅꯠꯇ꯭ꯔꯒ ꯑꯞꯒ꯭ꯔꯦꯗ ꯇꯧꯕꯤꯌꯨ';
 
   @override
   String meMcpConnected(int pats, int used, int limit) {
-    return 'MCP Online · $pats PATs · $used/$limit today';
+    return 'MCP ꯑꯣꯟꯂꯥꯏꯟ · $pats PATs · ꯉꯁꯤ $used/$limit';
   }
 
   @override
-  String get meMcpDisconnected => 'Tap to connect Claude or Gemini';
+  String get meMcpDisconnected => 'Claude ꯅꯠꯇ꯭ꯔꯒ Gemini ꯁꯝꯅꯅꯕ ꯇꯦꯞ ꯇꯧꯕꯤꯌꯨ';
 
   @override
   String mePendingActions(int count) {
-    return '$count pending approval';
+    return 'ꯑꯌꯥꯕ ꯉꯥꯏꯔꯤꯕ $count';
   }
 
   @override
-  String get meTileListings => 'My Listings';
+  String get meTileListings => 'ꯑꯩꯒꯤ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ';
 
   @override
-  String get meTileReferrals => 'Refer & Free Boosts';
+  String get meTileReferrals => 'ꯔꯦꯐꯔ ꯑꯃꯁꯨꯡ ꯂꯦꯝꯅ ꯕꯨꯁ꯭ꯠ';
 
   @override
-  String get meTileSaved => 'Saved';
+  String get meTileSaved => 'ꯁꯦꯚ ꯇꯧꯔꯕ';
 
   @override
-  String get meTileAlerts => 'Alerts';
+  String get meTileAlerts => 'ꯑꯦꯂꯥꯔ꯭ꯠꯁꯤꯡ';
 
   @override
-  String get meTileAi => 'Connect Your AI';
+  String get meTileAi => 'ꯑꯗꯣꯝꯒꯤ AI ꯁꯝꯅꯍꯜꯂꯨ';
 
   @override
-  String get meTileVerification => 'Verification';
+  String get meTileVerification => 'ꯚꯦꯔꯤꯐꯤꯀꯦꯁꯟ';
 
   @override
-  String get meTileNotifications => 'Notifications';
+  String get meTileNotifications => 'ꯅꯣꯇꯤꯐꯤꯀꯦꯁꯟꯁꯤꯡ';
 
   @override
-  String get meTileSettings => 'Settings';
+  String get meTileSettings => 'ꯁꯦꯇꯤꯡꯁꯤꯡ';
 
   @override
-  String get meTileAssistant => 'AI Assistant';
+  String get meTileAssistant => 'AI ꯃꯇꯦꯡ ꯄꯥꯡꯕ';
 
   @override
-  String get meTileAgentApprovals => 'Agent Action Approvals';
+  String get meTileAgentApprovals => 'ꯑꯦꯖꯦꯟꯠ ꯊꯕꯛ ꯑꯌꯥꯕꯁꯤꯡ';
 
   @override
-  String get meReferralBannerTitle => 'Refer & Unlock Free Ad Boosts';
+  String get meReferralBannerTitle => 'ꯔꯦꯐꯔ ꯇꯧꯕꯤꯌꯨ ꯑꯃꯁꯨꯡ ꯂꯦꯝꯅ ꯑꯦꯗ ꯕꯨꯁ꯭ꯠ ꯐꯪꯕꯤꯌꯨ';
 
   @override
   String meReferralBannerSubtitle(int monthlyLimit, int boostCredits) {
-    return 'Monthly limit: $monthlyLimit ads (+5 per friend) · $boostCredits free 5-day boosts';
+    return 'ꯊꯥꯒꯤ ꯂꯤꯃꯤꯠ: ꯑꯦꯗ $monthlyLimit (ꯃꯔꯨꯞ ꯑꯃꯗ +5) · ꯅꯨꯃꯤꯠ 5 ꯒꯤ ꯂꯦꯝꯅ ꯕꯨꯁ꯭ꯠ $boostCredits';
   }
 
   @override
-  String get meMyListingsTitle => 'My Listings';
+  String get meMyListingsTitle => 'ꯑꯩꯒꯤ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ';
 
   @override
-  String get meNewListing => 'New Listing';
+  String get meNewListing => 'ꯑꯅꯧꯕ ꯂꯤꯁ꯭ꯇꯤꯡ';
 
   @override
-  String get meRetry => 'Retry';
+  String get meRetry => 'ꯑꯃꯨꯛ ꯍꯣꯠꯅꯕ';
 
   @override
-  String get meLoadError => 'Could not load listings';
+  String get meLoadError => 'ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ ꯂꯣꯗ ꯇꯧꯕ ꯉꯝꯗ꯭ꯔꯦ';
 
   @override
-  String get meActionFailed => 'Action failed. Please retry.';
+  String get meActionFailed => 'ꯊꯕꯛ ꯃꯥꯏ ꯄꯥꯛꯇ꯭ꯔꯦ꯫ ꯆꯥꯟꯕꯤꯗꯨꯅ ꯑꯃꯨꯛ ꯍꯣꯠꯅꯕꯤꯌꯨ꯫';
 
   @override
-  String get meStatusActive => 'Active';
+  String get meStatusActive => 'ꯆꯠꯊꯔꯤꯕ';
 
   @override
-  String get meStatusDraft => 'Draft';
+  String get meStatusDraft => 'ꯗ꯭ꯔꯥꯐ꯭ꯠ';
 
   @override
-  String get meStatusPendingReview => 'Pending Review';
+  String get meStatusPendingReview => 'ꯌꯦꯡꯁꯤꯟꯕ ꯉꯥꯏꯔꯤ';
 
   @override
-  String get meStatusPaused => 'Paused';
+  String get meStatusPaused => 'ꯂꯦꯞꯍꯟꯂꯕ';
 
   @override
-  String get meStatusReserved => 'Reserved';
+  String get meStatusReserved => 'ꯔꯤꯖꯥꯔ꯭ꯚ ꯇꯧꯔꯕ';
 
   @override
-  String get meStatusSold => 'Sold';
+  String get meStatusSold => 'ꯌꯣꯟꯈ꯭ꯔꯕ';
 
   @override
-  String get meStatusExpired => 'Expired';
+  String get meStatusExpired => 'ꯃꯇꯝ ꯂꯣꯏꯔꯕ';
 
   @override
-  String get meStatusRemoved => 'Removed';
+  String get meStatusRemoved => 'ꯂꯧꯊꯣꯛꯈ꯭ꯔꯕ';
 
   @override
-  String get meStatusRejected => 'Rejected';
+  String get meStatusRejected => 'ꯌꯥꯗ꯭ꯔꯕ';
 
   @override
-  String get meStatusUnknown => 'Unknown';
+  String get meStatusUnknown => 'ꯈꯪꯗꯕ';
 
   @override
-  String get meEmptyActive => 'No active listings yet';
+  String get meEmptyActive => 'ꯍꯧꯖꯤꯛ ꯐꯥꯎꯕ ꯆꯠꯊꯔꯤꯕ ꯂꯤꯁ꯭ꯇꯤꯡ ꯂꯩꯇꯦ';
 
   @override
-  String get meEmptyDraft => 'No drafts saved';
+  String get meEmptyDraft => 'ꯁꯦꯚ ꯇꯧꯔꯕ ꯗ꯭ꯔꯥꯐ꯭ꯠ ꯂꯩꯇꯦ';
 
   @override
-  String get meEmptyPendingReview => 'Nothing under review';
+  String get meEmptyPendingReview => 'ꯌꯦꯡꯁꯤꯟꯕ ꯉꯥꯏꯔꯤꯕ ꯀꯔꯤꯁꯨ ꯂꯩꯇꯦ';
 
   @override
-  String get meEmptyPaused => 'No paused listings';
+  String get meEmptyPaused => 'ꯂꯦꯞꯍꯟꯂꯕ ꯂꯤꯁ꯭ꯇꯤꯡ ꯂꯩꯇꯦ';
 
   @override
-  String get meEmptyReserved => 'No reserved listings';
+  String get meEmptyReserved => 'ꯔꯤꯖꯥꯔ꯭ꯚ ꯇꯧꯔꯕ ꯂꯤꯁ꯭ꯇꯤꯡ ꯂꯩꯇꯦ';
 
   @override
-  String get meEmptySold => 'Items you mark sold appear here';
+  String get meEmptySold => 'ꯑꯗꯣꯝꯅ ꯌꯣꯟꯈ꯭ꯔꯕ ꯍꯥꯏꯅ ꯃꯥꯔ꯭ꯛ ꯇꯧꯕ ꯄꯣꯠꯁꯤꯡ ꯃꯐꯝ ꯑꯁꯤꯗ ꯎꯒꯅꯤ';
 
   @override
-  String get meEmptyExpired => 'No expired listings';
+  String get meEmptyExpired => 'ꯃꯇꯝ ꯂꯣꯏꯔꯕ ꯂꯤꯁ꯭ꯇꯤꯡ ꯂꯩꯇꯦ';
 
   @override
-  String get meEmptyDefault => 'No listings found';
+  String get meEmptyDefault => 'ꯂꯤꯁ꯭ꯇꯤꯡ ꯑꯃꯠꯇ ꯐꯪꯗ꯭ꯔꯦ';
 
   @override
   String meExpiresInDays(int days) {
-    return 'Expires in ${days}d';
+    return 'ꯅꯨꯃꯤꯠ $days ꯗ ꯃꯇꯝ ꯂꯣꯏꯒꯅꯤ';
   }
 
   @override
-  String get meActionEdit => 'Edit';
+  String get meActionEdit => 'ꯁꯦꯝꯗꯣꯛꯄ';
 
   @override
-  String get meActionPublish => 'Publish';
+  String get meActionPublish => 'ꯐꯣꯡꯕ';
 
   @override
-  String get meActionPause => 'Pause';
+  String get meActionPause => 'ꯂꯦꯞꯍꯟꯕ';
 
   @override
-  String get meActionResume => 'Resume';
+  String get meActionResume => 'ꯑꯃꯨꯛ ꯍꯧꯕ';
 
   @override
-  String get meActionReserve => 'Reserve';
+  String get meActionReserve => 'ꯔꯤꯖꯥꯔ꯭ꯚ ꯇꯧꯕ';
 
   @override
-  String get meActionMarkSold => 'Mark Sold';
+  String get meActionMarkSold => 'ꯌꯣꯟꯈ꯭ꯔꯕ ꯃꯥꯔ꯭ꯛ ꯇꯧ';
 
   @override
-  String get meActionRenew => 'Renew';
+  String get meActionRenew => 'ꯑꯅꯧꯕ ꯁꯦꯝꯕ';
 
   @override
-  String get meActionRelist => 'Relist';
+  String get meActionRelist => 'ꯑꯃꯨꯛ ꯂꯤꯁ꯭ꯠ ꯇꯧ';
 
   @override
-  String get meActionReleaseReservation => 'Release reservation';
+  String get meActionReleaseReservation => 'ꯔꯤꯖꯥꯔ꯭ꯚ ꯊꯥꯗꯣꯛꯄ';
 
   @override
-  String get meActionDuplicate => 'Duplicate';
+  String get meActionDuplicate => 'ꯀꯣꯄꯤ ꯁꯦꯝꯕ';
 
   @override
-  String get meActionDelete => 'Delete';
+  String get meActionDelete => 'ꯃꯨꯠꯊꯠꯄ';
 
   @override
-  String get meActionBoost => 'Boost';
+  String get meActionBoost => 'ꯕꯨꯁ꯭ꯠ';
 
   @override
-  String get meMarkSoldTitle => 'Mark Listing as Sold';
+  String get meMarkSoldTitle => 'ꯂꯤꯁ꯭ꯇꯤꯡ ꯌꯣꯟꯈ꯭ꯔꯕ ꯍꯥꯏꯅ ꯃꯥꯔ꯭ꯛ ꯇꯧ';
 
   @override
-  String get meSoldOutsideOption => 'Sold outside Sell-Ox';
+  String get meSoldOutsideOption => 'Sell-Ox ꯒꯤ ꯃꯄꯥꯟꯗ ꯌꯣꯟꯈ꯭ꯔꯦ';
 
   @override
-  String get meSoldPriceLabel => 'Sold price (₹, optional)';
+  String get meSoldPriceLabel => 'ꯌꯣꯟꯈꯤꯕ ꯃꯃꯜ (₹, ꯑꯣꯞꯁꯅꯦꯜ)';
 
   @override
-  String get meConfirmMarkSold => 'Confirm Sold';
+  String get meConfirmMarkSold => 'ꯌꯣꯟꯈ꯭ꯔꯕ ꯀꯟꯐꯥꯔ꯭ꯝ ꯇꯧ';
 
   @override
-  String get meDeleteTitle => 'Delete this listing?';
+  String get meDeleteTitle => 'ꯂꯤꯁ꯭ꯇꯤꯡ ꯑꯁꯤ ꯃꯨꯠꯊꯠꯀꯗ꯭ꯔ?';
 
   @override
-  String get meDeleteMessage =>
-      'This listing will be removed from search and map.';
+  String get meDeleteMessage => 'ꯂꯤꯁ꯭ꯇꯤꯡ ꯑꯁꯤ ꯊꯤꯕ ꯑꯃꯁꯨꯡ ꯃꯦꯞꯇꯒꯤ ꯂꯧꯊꯣꯛꯀꯅꯤ꯫';
 
   @override
-  String get meBatchDraftsButton => 'Batch Drafts';
+  String get meBatchDraftsButton => 'ꯕꯦꯆ ꯗ꯭ꯔꯥꯐ꯭ꯠꯁꯤꯡ';
 
   @override
   String meReferralBoostActivated(int days, String title) {
-    return '🎉 $days-Day Free Referral Boost activated for $title!';
+    return '🎉 $title ꯒꯤꯗꯃꯛ ꯅꯨꯃꯤꯠ $days ꯒꯤ ꯂꯦꯝꯅ ꯔꯦꯐꯔꯦꯜ ꯕꯨꯁ꯭ꯠ ꯍꯧꯔꯦ!';
   }
 
   @override
   String get mePaidBoostComingSoon =>
-      'Paid boost checkout is coming soon — invite friends to unlock free boosts.';
+      'ꯄꯩꯁꯥ ꯄꯤꯕ ꯕꯨꯁ꯭ꯠ ꯆꯦꯛꯑꯥꯎꯠ ꯊꯨꯅ ꯂꯥꯛꯀꯅꯤ — ꯂꯦꯝꯅ ꯕꯨꯁ꯭ꯠ ꯐꯪꯅꯕ ꯃꯔꯨꯞꯁꯤꯡ ꯀꯧꯕꯤꯌꯨ꯫';
 
   @override
   String meBatchDraftsCreated(int count) {
-    return 'Created $count dealer drafts';
+    return 'ꯗꯤꯂꯔ ꯗ꯭ꯔꯥꯐ꯭ꯠ $count ꯁꯦꯝꯂꯦ';
   }
 
   @override
   String meReferralCodeCopied(String code) {
-    return 'Referral code $code copied!';
+    return 'ꯔꯦꯐꯔꯦꯜ ꯀꯣꯗ $code ꯀꯣꯄꯤ ꯇꯧꯔꯦ!';
   }
 
   @override
   String get meReferralCodeInvalid =>
-      'Enter a valid referral code (e.g. SX-ABC123)';
+      'ꯆꯨꯝꯕ ꯔꯦꯐꯔꯦꯜ ꯀꯣꯗ ꯑꯃ ꯍꯥꯞꯄꯤꯌꯨ (ꯈꯨꯗꯝ: SX-ABC123)';
 
   @override
-  String get meReferralCodeApplied => 'Referral code applied successfully!';
+  String get meReferralCodeApplied => 'ꯔꯦꯐꯔꯦꯜ ꯀꯣꯗ ꯃꯥꯏ ꯄꯥꯛꯅ ꯁꯤꯖꯤꯟꯅꯔꯦ!';
 
   @override
-  String get meReferralCodeApplyError => 'Could not apply referral code.';
+  String get meReferralCodeApplyError => 'ꯔꯦꯐꯔꯦꯜ ꯀꯣꯗ ꯁꯤꯖꯤꯟꯅꯕ ꯉꯝꯗ꯭ꯔꯦ꯫';
 
   @override
-  String get meReferralLoadError => 'Could not load referral rewards';
+  String get meReferralLoadError => 'ꯔꯦꯐꯔꯦꯜ ꯃꯅꯥꯁꯤꯡ ꯂꯣꯗ ꯇꯧꯕ ꯉꯝꯗ꯭ꯔꯦ';
 
   @override
-  String get meReferralMilestonesTitle => '3-Step Reward Milestones';
+  String get meReferralMilestonesTitle => 'ꯈꯣꯡꯊꯥꯡ 3 ꯒꯤ ꯃꯅꯥ ꯃꯥꯏꯜꯁ꯭ꯇꯣꯟ';
 
   @override
-  String get meReferralRecentTitle => 'Recent Referrals';
+  String get meReferralRecentTitle => 'ꯍꯧꯖꯤꯛꯀꯤ ꯔꯦꯐꯔꯦꯜꯁꯤꯡ';
 
   @override
-  String get meReferralHeroTitle => 'Invite Friends & Unlock Free Boosts';
+  String get meReferralHeroTitle => 'ꯃꯔꯨꯞꯁꯤꯡ ꯀꯧꯕꯤꯌꯨ ꯑꯃꯁꯨꯡ ꯂꯦꯝꯅ ꯕꯨꯁ꯭ꯠ ꯐꯪꯕꯤꯌꯨ';
 
   @override
   String get meReferralHeroSubtitle =>
-      'When your friends join Sell-Ox and verify their phone, you get +5 ads/month for each friend (up to 255) and 3 free 5-day boosts for every 3rd friend!';
+      'ꯑꯗꯣꯝꯒꯤ ꯃꯔꯨꯞꯁꯤꯡꯅ Sell-Ox ꯗ ꯌꯥꯎꯔꯒ ꯐꯣꯟ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯔꯕꯗ, ꯃꯔꯨꯞ ꯑꯃꯗ ꯊꯥ ꯑꯃꯗ +5 ꯑꯦꯗ (255 ꯐꯥꯎꯕ) ꯑꯃꯁꯨꯡ ꯃꯔꯨꯞ 3 ꯈꯨꯗꯤꯡꯗ ꯅꯨꯃꯤꯠ 5 ꯒꯤ ꯂꯦꯝꯅ ꯕꯨꯁ꯭ꯠ 3 ꯐꯪꯒꯅꯤ!';
 
   @override
-  String get meReferralYourCodeLabel => 'YOUR REFERRAL CODE';
+  String get meReferralYourCodeLabel => 'ꯑꯗꯣꯝꯒꯤ ꯔꯦꯐꯔꯦꯜ ꯀꯣꯗ';
 
   @override
-  String get meReferralCopyCode => 'Copy Code';
+  String get meReferralCopyCode => 'ꯀꯣꯗ ꯀꯣꯄꯤ ꯇꯧ';
 
   @override
-  String get meReferralShareInviteLink => 'Share Invite Link';
+  String get meReferralShareInviteLink => 'ꯏꯟꯚꯥꯏꯠ ꯂꯤꯡꯛ ꯁꯦꯌꯥꯔ ꯇꯧ';
 
   @override
-  String get meReferralShareWhatsApp => 'Share via WhatsApp';
+  String get meReferralShareWhatsApp => 'WhatsApp ꯇ ꯁꯦꯌꯥꯔ ꯇꯧ';
 
   @override
-  String get meReferralLiveRewardsTitle => 'Your Live Rewards';
+  String get meReferralLiveRewardsTitle => 'ꯑꯗꯣꯝꯒꯤ ꯍꯧꯖꯤꯛꯀꯤ ꯃꯅꯥꯁꯤꯡ';
 
   @override
-  String get meReferralMonthlyAdLimitLabel => 'Monthly Ad Limit';
+  String get meReferralMonthlyAdLimitLabel => 'ꯊꯥꯒꯤ ꯑꯦꯗ ꯂꯤꯃꯤꯠ';
 
   @override
   String meReferralMonthlyAdLimitValue(int limit) {
-    return '$limit / month';
+    return '$limit / ꯊꯥ';
   }
 
   @override
   String meReferralBonusActiveUntil(int bonus, String expiry) {
-    return '+$bonus/mo bonus active until $expiry';
+    return '$expiry ꯐꯥꯎꯕ +$bonus/ꯊꯥ ꯕꯣꯅꯁ ꯆꯠꯊꯔꯤ';
   }
 
   @override
-  String get meReferralBaseLimitSubtitle => '5 ads / month + 5 per friend';
+  String get meReferralBaseLimitSubtitle => 'ꯊꯥ ꯑꯃꯗ ꯑꯦꯗ 5 + ꯃꯔꯨꯞ ꯑꯃꯗ 5';
 
   @override
   String meReferralFreeBoostCreditsLabel(int days) {
-    return 'Free $days-Day Boost Credits';
+    return 'ꯅꯨꯃꯤꯠ $days ꯒꯤ ꯂꯦꯝꯅ ꯕꯨꯁ꯭ꯠ ꯀ꯭ꯔꯦꯗꯤꯠ';
   }
 
   @override
   String meReferralBoostCreditsAvailable(int count) {
-    return '$count available';
+    return '$count ꯐꯪꯂꯤ';
   }
 
   @override
   String meReferralBoostCreditsTotal(int total) {
-    return 'Out of $total unlocked';
+    return 'ꯑꯟꯂꯣꯛ ꯇꯧꯔꯕ $total ꯒꯤ ꯃꯅꯨꯡꯗ';
   }
 
   @override
-  String get meReferralVerifiedLabel => 'Verified Referrals';
+  String get meReferralVerifiedLabel => 'ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯔꯕ ꯔꯦꯐꯔꯦꯜꯁꯤꯡ';
 
   @override
   String meReferralJoinedCount(int count) {
-    return '$count joined';
+    return '$count ꯌꯥꯎꯔꯦ';
   }
 
   @override
   String meReferralPendingVerification(int count) {
-    return '+$count pending phone verification';
+    return 'ꯐꯣꯟ ꯚꯦꯔꯤꯐꯤꯀꯦꯁꯟ ꯉꯥꯏꯔꯤꯕ +$count';
   }
 
   @override
-  String get meReferralPhoneVerifiedFriends => 'Phone-verified friends';
+  String get meReferralPhoneVerifiedFriends => 'ꯐꯣꯟ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯔꯕ ꯃꯔꯨꯞꯁꯤꯡ';
 
   @override
-  String get meReferralClaimTitle => 'Claim a Friend\'s Referral Code';
+  String get meReferralClaimTitle => 'ꯃꯔꯨꯞꯀꯤ ꯔꯦꯐꯔꯦꯜ ꯀꯣꯗ ꯀ꯭ꯂꯦꯝ ꯇꯧ';
 
   @override
   String get meReferralClaimSubtitle =>
-      'Enter the SX-XXXXXX invite code shared by your friend.';
+      'ꯑꯗꯣꯝꯒꯤ ꯃꯔꯨꯞꯅ ꯁꯦꯌꯥꯔ ꯇꯧꯔꯛꯄ SX-XXXXXX ꯏꯟꯚꯥꯏꯠ ꯀꯣꯗ ꯍꯥꯞꯄꯤꯌꯨ꯫';
 
   @override
-  String get meReferralCodeFieldLabel => 'Referral Code';
+  String get meReferralCodeFieldLabel => 'ꯔꯦꯐꯔꯦꯜ ꯀꯣꯗ';
 
   @override
-  String get meReferralApplyCode => 'Apply Code';
+  String get meReferralApplyCode => 'ꯀꯣꯗ ꯁꯤꯖꯤꯟꯅꯧ';
 
   @override
   String meReferralReferredWith(String code) {
-    return 'Referred with code: $code';
+    return 'ꯀꯣꯗ ꯑꯁꯤꯅ ꯔꯦꯐꯔ ꯇꯧꯔꯕ: $code';
   }
 
   @override
-  String get meReferralMilestoneUnlocked => 'Unlocked ✓';
+  String get meReferralMilestoneUnlocked => 'ꯑꯟꯂꯣꯛ ꯇꯧꯔꯦ ✓';
 
   @override
   String meReferralMilestoneInProgress(int current, int requiredCount) {
-    return 'In Progress ($current/$requiredCount)';
+    return 'ꯆꯠꯊꯔꯤ ($current/$requiredCount)';
   }
 
   @override
-  String get meReferralMilestoneLocked => 'Locked';
+  String get meReferralMilestoneLocked => 'ꯂꯣꯛ ꯇꯧꯔꯕ';
 
   @override
   String meReferralMilestoneStep(int tier) {
-    return 'Step $tier';
+    return 'ꯈꯣꯡꯊꯥꯡ $tier';
   }
 
   @override
   String meReferralActiveUntil(String expiry) {
-    return 'Active until $expiry';
+    return '$expiry ꯐꯥꯎꯕ ꯆꯠꯊꯔꯤ';
   }
 
   @override
-  String get meReferralStatusVerified => 'Verified';
+  String get meReferralStatusVerified => 'ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯔꯕ';
 
   @override
-  String get meReferralStatusPendingPhone => 'Pending Phone';
+  String get meReferralStatusPendingPhone => 'ꯐꯣꯟ ꯉꯥꯏꯔꯤ';
 
   @override
-  String get meBoostPlan3d => '3-Day Boost';
+  String get meBoostPlan3d => 'ꯅꯨꯃꯤꯠ 3 ꯒꯤ ꯕꯨꯁ꯭ꯠ';
 
   @override
-  String get meBoostPlan7d => '7-Day Boost';
+  String get meBoostPlan7d => 'ꯅꯨꯃꯤꯠ 7 ꯒꯤ ꯕꯨꯁ꯭ꯠ';
 
   @override
-  String get meBoostPlanTop7d => 'Top Slot (7 Days)';
+  String get meBoostPlanTop7d => 'ꯃꯊꯛꯀꯤ ꯁ꯭ꯂꯣꯠ (ꯅꯨꯃꯤꯠ 7)';
 
   @override
-  String get meComingSoon => 'Coming soon';
+  String get meComingSoon => 'ꯊꯨꯅ ꯂꯥꯛꯀꯅꯤ';
 
   @override
   String mePromotedPageCapNotice(int maxPerPage) {
-    return 'Promoted listings are capped at <= $maxPerPage per page.';
+    return 'ꯄ꯭ꯔꯣꯃꯣꯠ ꯇꯧꯔꯕ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ ꯄꯦꯖ ꯑꯃꯗ <= $maxPerPage ꯗ ꯂꯤꯃꯤꯠ ꯇꯧꯏ꯫';
   }
 
   @override
-  String get mePromoted => 'Promoted';
+  String get mePromoted => 'ꯄ꯭ꯔꯣꯃꯣꯠ ꯇꯧꯔꯕ';
 
   @override
-  String get meBoostListing => 'Boost listing';
+  String get meBoostListing => 'ꯂꯤꯁ꯭ꯇꯤꯡ ꯕꯨꯁ꯭ꯠ ꯇꯧ';
 
   @override
   String get mePaidBoostCheckoutComingSoon =>
-      'Paid Boost Checkout · Coming soon';
+      'ꯄꯩꯁꯥ ꯄꯤꯕ ꯕꯨꯁ꯭ꯠ ꯆꯦꯛꯑꯥꯎꯠ · ꯊꯨꯅ ꯂꯥꯛꯀꯅꯤ';
 
   @override
   String mePriceDropTitle(String amount) {
-    return 'Lower price by $amount to reach more buyers';
+    return 'ꯍꯦꯟꯅ ꯂꯩꯒꯗꯕꯁꯤꯡ ꯌꯧꯅꯕ ꯃꯃꯜ $amount ꯍꯟꯊꯍꯜꯂꯨ';
   }
 
   @override
   String mePriceDropSuggestedWithWatchers(String suggested, int watchers) {
-    return 'Suggested: $suggested • Notifies $watchers watchers.';
+    return 'ꯍꯥꯏꯔꯤꯕ ꯃꯃꯜ: $suggested • ꯌꯦꯡꯂꯤꯕ $watchers ꯗ ꯈꯪꯍꯟꯒꯅꯤ꯫';
   }
 
   @override
   String mePriceDropSuggested(String suggested) {
-    return 'Suggested price: $suggested';
+    return 'ꯍꯥꯏꯔꯤꯕ ꯃꯃꯜ: $suggested';
   }
 
   @override
-  String get mePriceDropApply => 'Apply price drop';
+  String get mePriceDropApply => 'ꯃꯃꯜ ꯍꯟꯊꯕ ꯁꯤꯖꯤꯟꯅꯧ';
 
   @override
-  String get mePriceDropDismiss => 'Dismiss';
+  String get mePriceDropDismiss => 'ꯂꯧꯊꯣꯛꯄ';
 
   @override
   String meReferralBoostTitle(int days) {
-    return '$days-Day Free Referral Boost';
+    return 'ꯅꯨꯃꯤꯠ $days ꯒꯤ ꯂꯦꯝꯅ ꯔꯦꯐꯔꯦꯜ ꯕꯨꯁ꯭ꯠ';
   }
 
   @override
   String get meReferralBoostUnlockTitle =>
-      'Unlock 5 Free 5-Day Ad Boosts by Referring Friends!';
+      'ꯃꯔꯨꯞꯁꯤꯡ ꯔꯦꯐꯔ ꯇꯧꯗꯨꯅ ꯅꯨꯃꯤꯠ 5 ꯒꯤ ꯂꯦꯝꯅ ꯑꯦꯗ ꯕꯨꯁ꯭ꯠ 5 ꯐꯪꯕꯤꯌꯨ!';
 
   @override
   String meReferralBoostFreeCreditSummary(int available) {
-    return 'FREE · Uses 1 Boost Credit · $available left';
+    return 'ꯂꯦꯝꯅ · ꯕꯨꯁ꯭ꯠ ꯀ꯭ꯔꯦꯗꯤꯠ 1 ꯁꯤꯖꯤꯟꯅꯩ · $available ꯂꯩꯍꯧꯔꯤ';
   }
 
   @override
   String meReferralBoostFreeCreditDesc(int days) {
-    return 'Your ad gets the gold Promoted badge & top placement in browse and search for $days full days.';
+    return 'ꯑꯗꯣꯝꯒꯤ ꯑꯦꯗꯅ ꯅꯨꯃꯤꯠ $days ꯆꯨꯞꯄ ꯁꯅꯥꯒꯤ ꯄ꯭ꯔꯣꯃꯣꯠ ꯇꯧꯔꯕ ꯕꯦꯖ ꯑꯃꯁꯨꯡ ꯕ꯭ꯔꯥꯎꯖ ꯑꯃꯁꯨꯡ ꯊꯤꯕꯗ ꯃꯊꯛꯀꯤ ꯃꯐꯝ ꯐꯪꯒꯅꯤ꯫';
   }
 
   @override
   String meReferralBoostActivate(int days) {
-    return 'Activate $days-Day Free Boost';
+    return 'ꯅꯨꯃꯤꯠ $days ꯒꯤ ꯂꯦꯝꯅ ꯕꯨꯁ꯭ꯠ ꯍꯧ';
   }
 
   @override
   String get meReferralBoostNoCreditsDesc =>
-      'Refer 3 verified friends to unlock 5 free 5-day Promoted boosts with top local visibility.';
+      'ꯃꯐꯝ ꯑꯁꯤꯗ ꯃꯊꯛꯇ ꯎꯅꯕ ꯅꯨꯃꯤꯠ 5 ꯒꯤ ꯂꯦꯝꯅ ꯄ꯭ꯔꯣꯃꯣꯠ ꯇꯧꯔꯕ ꯕꯨꯁ꯭ꯠ 5 ꯐꯪꯅꯕ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯔꯕ ꯃꯔꯨꯞ 3 ꯔꯦꯐꯔ ꯇꯧꯕꯤꯌꯨ꯫';
 
   @override
   String meReferralBoostProgress(int count) {
-    return '$count / 3 friends referred';
+    return 'ꯃꯔꯨꯞ $count / 3 ꯔꯦꯐꯔ ꯇꯧꯔꯦ';
   }
 
   @override
-  String get meReferralBoostShareNow => 'Share Invite Link Now';
+  String get meReferralBoostShareNow => 'ꯍꯧꯖꯤꯛ ꯏꯟꯚꯥꯏꯠ ꯂꯤꯡꯛ ꯁꯦꯌꯥꯔ ꯇꯧ';
 
   @override
-  String get meReferralBoostViewMilestones => 'View Referral Milestones';
+  String get meReferralBoostViewMilestones => 'ꯔꯦꯐꯔꯦꯜ ꯃꯥꯏꯜꯁ꯭ꯇꯣꯟ ꯌꯦꯡ';
 
   @override
   String get meReferralBoostPaidPlansLabel =>
-      'Paid boost plans (3-day / 7-day / Top Slot)';
+      'ꯄꯩꯁꯥ ꯄꯤꯕ ꯕꯨꯁ꯭ꯠ ꯄ꯭ꯂꯥꯟꯁꯤꯡ (ꯅꯨꯃꯤꯠ 3 / ꯅꯨꯃꯤꯠ 7 / ꯃꯊꯛꯀꯤ ꯁ꯭ꯂꯣꯠ)';
 
   @override
-  String get meBatchQueueSemantics => 'Dealer batch draft review queue';
+  String get meBatchQueueSemantics => 'ꯗꯤꯂꯔ ꯕꯦꯆ ꯗ꯭ꯔꯥꯐ꯭ꯠ ꯌꯦꯡꯁꯤꯟꯕ ꯀ꯭ꯌꯨ';
 
   @override
-  String get meBatchQueueTitle => 'Batch draft queue';
+  String get meBatchQueueTitle => 'ꯕꯦꯆ ꯗ꯭ꯔꯥꯐ꯭ꯠ ꯀ꯭ꯌꯨ';
 
   @override
   String meBatchQueueOverCap(int max, int total, int excess) {
-    return 'Batch import is capped at <= $max drafts per submission ($total loaded). Remove $excess to continue.';
+    return 'ꯕꯦꯆ ꯏꯝꯄꯣꯔ꯭ꯠ ꯑꯁꯤ ꯊꯥꯕ ꯑꯃꯗ ꯗ꯭ꯔꯥꯐ꯭ꯠ <= $max ꯗ ꯂꯤꯃꯤꯠ ꯇꯧꯏ ($total ꯂꯣꯗ ꯇꯧꯔꯦ)꯫ ꯃꯈꯥ ꯆꯠꯊꯅꯕ $excess ꯂꯧꯊꯣꯛꯄꯤꯌꯨ꯫';
   }
 
   @override
   String meBatchQueueSelected(int count) {
-    return '$count selected';
+    return '$count ꯈꯟꯂꯦ';
   }
 
   @override
-  String get meBatchQueueClearSelection => 'Clear selection';
+  String get meBatchQueueClearSelection => 'ꯈꯟꯕ ꯂꯧꯊꯣꯛꯄ';
 
   @override
-  String get meBatchQueueSelectAll => 'Select all valid';
+  String get meBatchQueueSelectAll => 'ꯆꯨꯝꯕ ꯄꯨꯝꯅꯃꯛ ꯈꯜꯂꯨ';
 
   @override
   String meBatchQueueMore(int count) {
-    return '+$count more drafts in queue';
+    return 'ꯀ꯭ꯌꯨꯗ ꯑꯇꯩ ꯗ꯭ꯔꯥꯐ꯭ꯠ +$count ꯂꯩ';
   }
 
   @override
   String meBatchQueueCreate(int count) {
-    return 'Create $count drafts';
+    return 'ꯗ꯭ꯔꯥꯐ꯭ꯠ $count ꯁꯦꯝ';
   }
 
   @override
-  String get meFunnelWindow7d => '7d';
+  String get meFunnelWindow7d => 'ꯅꯨꯃꯤꯠ 7';
 
   @override
-  String get meFunnelWindow30d => '30d';
+  String get meFunnelWindow30d => 'ꯅꯨꯃꯤꯠ 30';
 
   @override
-  String get meFunnelWindow90d => '90d';
+  String get meFunnelWindow90d => 'ꯅꯨꯃꯤꯠ 90';
 
   @override
-  String get meFunnelStageViews => 'Views';
+  String get meFunnelStageViews => 'ꯌꯦꯡꯕꯁꯤꯡ';
 
   @override
-  String get meFunnelStageSaves => 'Saves';
+  String get meFunnelStageSaves => 'ꯁꯦꯚꯁꯤꯡ';
 
   @override
-  String get meFunnelStageChats => 'Chats';
+  String get meFunnelStageChats => 'ꯆꯦꯠꯁꯤꯡ';
 
   @override
-  String get meFunnelStageOffers => 'Offers';
+  String get meFunnelStageOffers => 'ꯑꯣꯐꯔꯁꯤꯡ';
 
   @override
-  String get meFunnelStageDeals => 'Deals';
+  String get meFunnelStageDeals => 'ꯗꯤꯜꯁꯤꯡ';
 
   @override
-  String get meFunnelSemantics => 'Seller funnel analytics';
+  String get meFunnelSemantics => 'ꯌꯣꯟꯕꯒꯤ ꯐꯅꯦꯜ ꯑꯦꯅꯥꯂꯥꯏꯇꯤꯛꯁ';
 
   @override
-  String get meFunnelTitle => 'Seller funnel';
+  String get meFunnelTitle => 'ꯌꯣꯟꯕꯒꯤ ꯐꯅꯦꯜ';
 
   @override
-  String get notifTitle => 'Notifications';
+  String get notifTitle => 'ꯅꯣꯇꯤꯐꯤꯀꯦꯁꯟꯁꯤꯡ';
 
   @override
-  String get notifMarkAllRead => 'Mark all read';
+  String get notifMarkAllRead => 'ꯄꯨꯝꯅꯃꯛ ꯄꯥꯔꯦ ꯍꯥꯏꯅ ꯃꯥꯔ꯭ꯛ ꯇꯧꯕ';
 
   @override
-  String get notifFilterAll => 'All';
+  String get notifFilterAll => 'ꯄꯨꯝꯅꯃꯛ';
 
   @override
-  String get notifFilterUnread => 'Unread only';
+  String get notifFilterUnread => 'ꯄꯥꯗ꯭ꯔꯤꯕ ꯈꯛꯇ';
 
   @override
-  String get notifEmptyTitle => 'You are all caught up!';
+  String get notifEmptyTitle => 'ꯅꯍꯥꯛ ꯄꯨꯝꯅꯃꯛ ꯌꯦꯡꯂꯦ!';
 
   @override
   String get notifEmptySubtitle =>
-      'Alerts for saved searches, offers, and chats appear here.';
+      'ꯁꯦꯚ ꯇꯧꯔꯕ ꯊꯤꯕ, ꯑꯣꯐꯔ, ꯑꯃꯁꯨꯡ ꯆꯦꯠꯀꯤ ꯑꯂꯥꯔ꯭ꯠꯁꯤꯡ ꯃꯐꯝ ꯑꯁꯤꯗ ꯎꯠꯂꯤ꯫';
 
   @override
-  String get notifLoadError => 'Could not refresh notifications';
+  String get notifLoadError => 'ꯅꯣꯇꯤꯐꯤꯀꯦꯁꯟꯁꯤꯡ ꯔꯤꯐ꯭ꯔꯦꯁ ꯇꯧꯕ ꯉꯝꯈꯤꯗꯦ';
 
   @override
-  String get notifMarkAllError => 'Could not mark notifications as read';
+  String get notifMarkAllError => 'ꯅꯣꯇꯤꯐꯤꯀꯦꯁꯟꯁꯤꯡ ꯄꯥꯔꯦ ꯍꯥꯏꯅ ꯃꯥꯔ꯭ꯛ ꯇꯧꯕ ꯉꯝꯈꯤꯗꯦ';
 
   @override
-  String get notifRetry => 'Retry';
+  String get notifRetry => 'ꯑꯃꯨꯛ ꯍꯣꯠꯅꯕ';
 
   @override
-  String get notifActionOpenChat => 'Open chat';
+  String get notifActionOpenChat => 'ꯆꯦꯠ ꯍꯥꯡꯗꯣꯛꯄ';
 
   @override
-  String get notifActionViewOffer => 'View offer';
+  String get notifActionViewOffer => 'ꯑꯣꯐꯔ ꯌꯦꯡꯕ';
 
   @override
-  String get notifActionViewVisit => 'View visit';
+  String get notifActionViewVisit => 'ꯚꯤꯖꯤꯠ ꯌꯦꯡꯕ';
 
   @override
-  String get notifActionReviewAction => 'Review action';
+  String get notifActionReviewAction => 'ꯊꯕꯛ ꯌꯦꯡꯁꯤꯟꯕ';
 
   @override
-  String get notifActionViewListing => 'View listing';
+  String get notifActionViewListing => 'ꯂꯤꯁ꯭ꯇꯤꯡ ꯌꯦꯡꯕ';
 
   @override
-  String get notifActionViewAlerts => 'View alerts';
+  String get notifActionViewAlerts => 'ꯑꯂꯥꯔ꯭ꯠꯁꯤꯡ ꯌꯦꯡꯕ';
 
   @override
-  String get notifActionViewReview => 'View review';
+  String get notifActionViewReview => 'ꯔꯤꯚ꯭ꯌꯨ ꯌꯦꯡꯕ';
 
   @override
-  String get notifActionSecuritySettings => 'Security settings';
+  String get notifActionSecuritySettings => 'ꯉꯥꯛ-ꯁꯦꯟꯕꯒꯤ ꯁꯦꯇꯤꯡꯁ';
 
   @override
-  String get notifActionViewDetails => 'View details';
+  String get notifActionViewDetails => 'ꯃꯔꯤꯛ ꯆꯨꯝꯅ ꯌꯦꯡꯕ';
 
   @override
   String savedTitle(int count) {
-    return 'Saved ($count)';
+    return 'ꯁꯦꯚ ꯇꯧꯔꯕꯥ ($count)';
   }
 
   @override
-  String get savedCompareToggle => 'Compare';
+  String get savedCompareToggle => 'ꯆꯥꯡꯗꯝꯅꯧ';
 
   @override
-  String get savedAlertsTooltip => 'Alerts';
+  String get savedAlertsTooltip => 'ꯑꯦꯂꯔ꯭ꯠꯁꯤꯡ';
 
   @override
-  String get savedToggleLayoutTooltip => 'Toggle layout';
+  String get savedToggleLayoutTooltip => 'ꯂꯦꯑꯥꯎꯠ ꯍꯣꯡꯗꯣꯛꯎ';
 
   @override
-  String get savedCompareBanner => 'Pick 2–4 listings to compare side by side';
+  String get savedCompareBanner => 'ꯃꯅꯥꯛ-ꯃꯅꯥꯛꯇꯥ ꯆꯥꯡꯗꯝꯅꯅꯕꯥ ꯂꯤꯁ꯭ꯇꯤꯡ 2–4 ꯈꯜꯂꯨ';
 
   @override
   String savedCompareCta(int count) {
-    return 'Compare ($count)';
+    return 'ꯆꯥꯡꯗꯝꯅꯧ ($count)';
   }
 
   @override
-  String get savedCompareMaxToast => 'Max 4 listings can be compared';
+  String get savedCompareMaxToast => 'ꯈ꯭ꯋꯥꯏꯗꯒꯤ ꯌꯥꯝꯕꯗꯥ ꯂꯤꯁ꯭ꯇꯤꯡ 4 ꯆꯥꯡꯗꯝꯅꯕꯥ ꯌꯥꯏ';
 
   @override
   String savedPriceDropSinceSaved(String formattedDrop, int pct) {
-    return '-$formattedDrop since saved (-$pct%)';
+    return 'ꯁꯦꯚ ꯇꯧꯔꯕꯥ ꯃꯇꯨꯡꯗꯥ -$formattedDrop (-$pct%)';
   }
 
   @override
   String savedWasPrice(String formatted) {
-    return 'Was $formatted';
+    return 'ꯃꯃꯥꯡꯗꯥ $formatted';
   }
 
   @override
-  String get savedStatusSold => 'SOLD';
+  String get savedStatusSold => 'ꯌꯣꯟꯈ꯭ꯔꯦ';
 
   @override
-  String get savedStatusExpired => 'EXPIRED';
+  String get savedStatusExpired => 'ꯃꯇꯝ ꯂꯣꯏꯈ꯭ꯔꯦ';
 
   @override
-  String get savedStatusRemoved => 'REMOVED';
+  String get savedStatusRemoved => 'ꯂꯧꯊꯣꯛꯈ꯭ꯔꯦ';
 
   @override
-  String get savedFindSimilar => 'Find Similar';
+  String get savedFindSimilar => 'ꯃꯥꯟꯅꯕꯥ ꯊꯤꯌꯨ';
 
   @override
-  String get savedRemove => 'Remove';
+  String get savedRemove => 'ꯂꯧꯊꯣꯛꯎ';
 
   @override
-  String get savedRemovedToast => 'Removed from Saved';
+  String get savedRemovedToast => 'ꯁꯦꯚ ꯇꯧꯔꯕꯗꯒꯤ ꯂꯧꯊꯣꯛꯈ꯭ꯔꯦ';
 
   @override
-  String get savedUndo => 'Undo';
+  String get savedUndo => 'ꯍꯜꯂꯛꯎ';
 
   @override
-  String get savedUnwatchError => 'Could not update saved item';
+  String get savedUnwatchError => 'ꯁꯦꯚ ꯇꯧꯔꯕꯥ ꯄꯣꯠ ꯑꯞꯗꯦꯠ ꯇꯧꯕꯥ ꯉꯝꯗ꯭ꯔꯦ';
 
   @override
-  String get savedEmptyTitle => 'No saved items yet';
+  String get savedEmptyTitle => 'ꯍꯧꯖꯤꯛ ꯁꯦꯚ ꯇꯧꯔꯕꯥ ꯄꯣꯠ ꯂꯩꯇ꯭ꯔꯤ';
 
   @override
   String get savedEmptySubtitle =>
-      'Tap the heart on any listing to track price drops.';
+      'ꯃꯃꯜ ꯍꯟꯊꯕꯥ ꯈꯪꯅꯕꯥ ꯂꯤꯁ꯭ꯇꯤꯡ ꯑꯃꯍꯦꯛꯇꯗꯥ ꯍꯥꯔ꯭ꯠ ꯇꯦꯞ ꯇꯧꯕꯤꯌꯨ꯫';
 
   @override
-  String get savedExploreNearby => 'Explore Nearby';
+  String get savedExploreNearby => 'ꯃꯅꯥꯛꯇꯥ ꯊꯤꯌꯨ';
 
   @override
-  String get savedLoadError => 'Could not load saved items';
+  String get savedLoadError => 'ꯁꯦꯚ ꯇꯧꯔꯕꯥ ꯄꯣꯠꯁꯤꯡ ꯂꯣꯗ ꯇꯧꯕꯥ ꯉꯝꯗ꯭ꯔꯦ';
 
   @override
-  String get savedRetry => 'Retry';
+  String get savedRetry => 'ꯑꯃꯨꯛ ꯍꯣꯠꯅꯧ';
 
   @override
   String savedPriceDropSemantic(String amount, int pct, String original) {
-    return 'Price dropped by $amount ($pct%), down from $original';
+    return 'ꯃꯃꯜ $original ꯗꯒꯤ $amount ($pct%) ꯍꯟꯊꯈ꯭ꯔꯦ';
   }
 
   @override
   String savedCustomAreaWithCount(int count) {
-    return 'Custom area ($count pts)';
+    return 'ꯀꯁ꯭ꯇꯝ ꯃꯐꯝ (ꯄꯣꯏꯟꯠ $count)';
   }
 
   @override
-  String get savedCustomArea => 'Custom area';
+  String get savedCustomArea => 'ꯀꯁ꯭ꯇꯝ ꯃꯐꯝ';
 
   @override
-  String get searchHint => 'Try \"iPhone 14 under 45k in Bengaluru\"';
+  String get searchHint =>
+      '\"Bengaluru ꯗ 45k ꯒꯤ ꯃꯈꯥꯗ iPhone 14\" ꯍꯥꯌꯅ ꯍꯣꯠꯅꯕꯤꯌꯨ';
 
   @override
-  String get searchRecentSearches => 'Recent searches';
+  String get searchRecentSearches => 'ꯍꯧꯖꯤꯛ ꯊꯤꯈꯤꯕꯁꯤꯡ';
 
   @override
-  String get searchClearAll => 'Clear all';
+  String get searchClearAll => 'ꯄꯨꯝꯅꯃꯛ ꯁꯦꯡꯗꯣꯛꯎ';
 
   @override
-  String get searchNearbyLocalities => 'Nearby areas';
+  String get searchNearbyLocalities => 'ꯃꯅꯥꯛꯀꯤ ꯃꯐꯝꯁꯤꯡ';
 
   @override
-  String get searchTryExamples => 'Try Manglish & Malayalam';
+  String get searchTryExamples => 'ꯃꯦꯡꯂꯤꯁ ꯑꯃꯁꯨꯡ ꯃꯂꯌꯥꯂꯝ ꯍꯣꯠꯅꯕꯤꯌꯨ';
 
   @override
-  String get searchViewOnMap => 'View on Map';
+  String get searchViewOnMap => 'ꯃꯦꯞꯇ ꯌꯦꯡꯕꯤꯌꯨ';
 
   @override
-  String get searchOpenInBrowse => 'Open in Browse';
+  String get searchOpenInBrowse => 'ꯕ꯭ꯔꯥꯎꯖꯇ ꯍꯥꯡꯗꯣꯛꯎ';
 
   @override
-  String get searchParsedFiltersLabel => 'Parsed filters';
+  String get searchParsedFiltersLabel => 'ꯈꯥꯌꯗꯣꯛꯂꯕ ꯐꯤꯜꯇꯔꯁꯤꯡ';
 
   @override
   String get searchParseFallbackNotice =>
-      'Smart parse unavailable — showing keyword matches';
+      'ꯁ꯭ꯃꯥꯔꯠ ꯄꯥꯔꯁ ꯐꯪꯗꯦ — ꯀꯤꯋꯔ꯭ꯗꯀ ꯆꯥꯅꯕ ꯎꯠꯂꯤ';
 
   @override
-  String get searchEditPriceTitle => 'Edit max price';
+  String get searchEditPriceTitle => 'ꯈ꯭ꯋꯥꯏꯗꯒꯤ ꯋꯥꯡꯕ ꯃꯃꯜ ꯁꯦꯝꯗꯣꯛꯎ';
 
   @override
-  String get searchApply => 'Apply';
+  String get searchApply => 'ꯆꯠꯅꯍꯜꯂꯨ';
 
   @override
-  String get searchRemoveLimit => 'Remove limit';
+  String get searchRemoveLimit => 'ꯉꯝꯈꯩ ꯂꯧꯊꯣꯛꯎ';
 
   @override
-  String get searchCancel => 'Cancel';
+  String get searchCancel => 'ꯀꯦꯟꯁꯦꯜ';
 
   @override
-  String get searchNoResultsTitle => 'No matching listings found';
+  String get searchNoResultsTitle => 'ꯆꯥꯅꯕ ꯂꯤꯁ꯭ꯇꯤꯡ ꯑꯃꯠꯇ ꯐꯪꯗꯦ';
 
   @override
   String get searchNoResultsSubtitle =>
-      'Try removing a filter chip or broadening your search terms.';
+      'ꯐꯤꯜꯇꯔ ꯆꯤꯞ ꯑꯃ ꯂꯧꯊꯣꯛꯅꯕ ꯅꯠꯇ꯭ꯔꯒ ꯊꯤꯕꯒꯤ ꯋꯥꯍꯩꯁꯤꯡ ꯄꯥꯛꯊꯣꯛꯍꯟꯅꯕ ꯍꯣꯠꯅꯕꯤꯌꯨ.';
 
   @override
-  String get searchErrorLoading => 'Could not load search results';
+  String get searchErrorLoading => 'ꯊꯤꯕꯒꯤ ꯔꯤꯖꯜꯠ ꯂꯣꯗ ꯇꯧꯕ ꯉꯝꯗꯦ';
 
   @override
-  String get searchRetry => 'Retry';
+  String get searchRetry => 'ꯑꯃꯨꯛ ꯍꯣꯠꯅꯕꯤꯌꯨ';
 
   @override
   String searchResultsCount(int count) {
-    return '$count results';
+    return 'ꯔꯤꯖꯜꯠ $count';
   }
 
   @override
-  String get searchAreaSuggestion1 => 'Bengaluru';
+  String get searchAreaSuggestion1 => 'ꯕꯦꯡꯒꯂꯨꯔꯨ';
 
   @override
-  String get searchAreaSuggestion2 => 'Mumbai';
+  String get searchAreaSuggestion2 => 'ꯃꯨꯝꯕꯥꯏ';
 
   @override
-  String get searchAreaSuggestion3 => 'Delhi NCR';
+  String get searchAreaSuggestion3 => 'ꯗꯤꯜꯂꯤ NCR';
 
   @override
-  String get searchAreaSuggestion4 => 'Hyderabad';
+  String get searchAreaSuggestion4 => 'ꯍꯥꯏꯗ꯭ꯔꯥꯕꯥꯗ';
 
   @override
-  String get searchAreaSuggestion5 => 'Kochi';
+  String get searchAreaSuggestion5 => 'ꯀꯣꯆꯤ';
 
   @override
   String searchVoiceSearchTitle(String localeTag) {
-    return 'Voice search ($localeTag)';
+    return 'ꯚꯣꯏꯁ ꯁꯔ꯭ꯆ ($localeTag)';
   }
 
   @override
   String get searchVoiceHint =>
-      'Speak using keyboard mic or tap a quick phrase...';
+      'ꯀꯤꯕꯣꯔ꯭ꯗ ꯃꯥꯏꯛ ꯁꯤꯖꯤꯟꯅꯗꯨꯅ ꯉꯥꯡꯕꯤꯌꯨ ꯅꯠꯇ꯭ꯔꯒ ꯊꯨꯕ ꯋꯥꯍꯩ ꯑꯃ ꯇꯦꯞ ꯇꯧꯕꯤꯌꯨ...';
 
   @override
-  String get searchVoiceSample1 => 'Activa under 60k in Bengaluru';
+  String get searchVoiceSample1 => 'Bengaluru ꯗ 60k ꯒꯤ ꯃꯈꯥꯗ Activa';
 
   @override
-  String get searchVoiceSample2 => 'iPhone 14 under 45k Mumbai';
+  String get searchVoiceSample2 => 'Mumbai ꯗ 45k ꯒꯤ ꯃꯈꯥꯗ iPhone 14';
 
   @override
-  String get searchVoiceSample3 => '2 BHK rent in Kochi';
+  String get searchVoiceSample3 => 'Kochi ꯗ 2 BHK ꯚꯥꯔꯥ';
 
   @override
-  String get searchActionLabel => 'Search';
+  String get searchActionLabel => 'ꯊꯤꯕꯤꯌꯨ';
 
   @override
-  String get searchPhotoSearchChip => 'Photo search';
+  String get searchPhotoSearchChip => 'ꯐꯣꯇꯣ ꯁꯔ꯭ꯆ';
 
   @override
-  String get searchVisualAppBarTitle => 'Visual Image Search';
+  String get searchVisualAppBarTitle => 'ꯚꯤꯖꯨꯑꯦꯜ ꯏꯃꯦꯖ ꯁꯔ꯭ꯆ';
 
   @override
   String get searchVisualOfflineBanner =>
-      'Image search service unavailable — retry when online.';
+      'ꯏꯃꯦꯖ ꯁꯔ꯭ꯆ ꯁꯔꯚꯤꯁ ꯐꯪꯗꯦ — ꯑꯣꯟꯂꯥꯏꯟ ꯑꯣꯏꯔꯀꯄꯗ ꯑꯃꯨꯛ ꯍꯣꯠꯅꯕꯤꯌꯨ.';
 
   @override
-  String get searchVisualTakePhoto => 'Take photo';
+  String get searchVisualTakePhoto => 'ꯐꯣꯇꯣ ꯀꯥꯞꯄꯤꯌꯨ';
 
   @override
-  String get searchVisualFromGallery => 'From gallery';
+  String get searchVisualFromGallery => 'ꯒꯦꯜꯂꯔꯤꯗꯒꯤ';
 
   @override
-  String get searchVisualTrySamples => 'Try sample visual queries';
+  String get searchVisualTrySamples => 'ꯚꯤꯖꯨꯑꯦꯜ ꯊꯤꯕꯒꯤ ꯈꯨꯗꯝꯁꯤꯡ ꯍꯣꯠꯅꯕꯤꯌꯨ';
 
   @override
   String searchVisualMatchesTitle(int count) {
-    return 'Visual matches ($count)';
+    return 'ꯚꯤꯖꯨꯑꯦꯜ ꯃꯦꯆ ($count)';
   }
 
   @override
   String searchVisualSimilarityBadge(int percent) {
-    return '$percent% match';
+    return '$percent% ꯆꯥꯅꯩ';
   }
 
   @override
-  String get searchVisualEmptyTitle => 'No matching listings found nearby';
+  String get searchVisualEmptyTitle => 'ꯃꯅꯥꯛꯇ ꯆꯥꯅꯕ ꯂꯤꯁ꯭ꯇꯤꯡ ꯑꯃꯠꯇ ꯐꯪꯗꯦ';
 
   @override
   String get searchVisualEmptySubtitle =>
-      'Try another angle or browse all nearby categories.';
+      'ꯑꯇꯣꯞꯄ ꯃꯥꯏꯀꯩꯗꯒꯤ ꯍꯣꯠꯅꯕꯤꯌꯨ ꯅꯠꯇ꯭ꯔꯒ ꯃꯅꯥꯛꯀꯤ ꯀꯦꯇꯦꯒꯣꯔꯤ ꯄꯨꯝꯅꯃꯛ ꯌꯦꯡꯕꯤꯌꯨ.';
 
   @override
-  String get searchVisualBrowseNearby => 'Browse nearby';
+  String get searchVisualBrowseNearby => 'ꯃꯅꯥꯛꯇ ꯌꯦꯡꯕꯤꯌꯨ';
 
   @override
-  String get searchPhotoCardTitle => 'Search by photo';
+  String get searchPhotoCardTitle => 'ꯐꯣꯇꯣꯅ ꯊꯤꯕꯤꯌꯨ';
 
   @override
   String get searchPhotoIdleSubtitle =>
-      'Pick a photo to find similar items nearby';
+      'ꯃꯅꯥꯛꯇ ꯃꯥꯟꯅꯕ ꯄꯣꯠꯁꯤꯡ ꯐꯪꯅꯕ ꯐꯣꯇꯣ ꯑꯃ ꯈꯟꯕꯤꯌꯨ';
 
   @override
-  String get searchPhotoPickingSubtitle => 'Opening photo picker...';
+  String get searchPhotoPickingSubtitle => 'ꯐꯣꯇꯣ ꯄꯤꯀꯔ ꯍꯥꯡꯗꯣꯛꯂꯤ...';
 
   @override
-  String get searchPhotoAnalyzingSubtitle => 'Analyzing image...';
+  String get searchPhotoAnalyzingSubtitle => 'ꯏꯃꯦꯖ ꯅꯩꯅꯔꯤ...';
 
   @override
   String searchPhotoMatchedCategory(String category) {
-    return 'Matched category: $category';
+    return 'ꯆꯥꯅꯕ ꯀꯦꯇꯦꯒꯣꯔꯤ: $category';
   }
 
   @override
-  String get searchPhotoReadySubtitle => 'Photo ready for matching';
+  String get searchPhotoReadySubtitle => 'ꯆꯥꯅꯍꯟꯅꯕ ꯐꯣꯇꯣ ꯁꯦꯝ ꯁꯥꯔꯦ';
 
   @override
   String get searchPhotoErrorSubtitle =>
-      'Could not analyze photo. Please try again.';
+      'ꯐꯣꯇꯣ ꯅꯩꯅꯕ ꯉꯝꯗꯦ. ꯆꯥꯟꯕꯤꯗꯨꯅ ꯑꯃꯨꯛ ꯍꯣꯠꯅꯕꯤꯌꯨ.';
 
   @override
-  String get searchPhotoClearTooltip => 'Clear photo';
+  String get searchPhotoClearTooltip => 'ꯐꯣꯇꯣ ꯁꯦꯡꯗꯣꯛꯎ';
 
   @override
-  String get searchPhotoChooseButton => 'Choose photo';
+  String get searchPhotoChooseButton => 'ꯐꯣꯇꯣ ꯈꯟꯕꯤꯌꯨ';
 
   @override
-  String get searchVoiceListening => 'Listening...';
+  String get searchVoiceListening => 'ꯇꯥꯔꯤ...';
 
   @override
-  String get searchVoiceSwitchLanguage => 'Switch voice language';
+  String get searchVoiceSwitchLanguage => 'ꯚꯣꯏꯁ ꯂꯣꯟ ꯍꯣꯡꯗꯣꯛꯎ';
 
   @override
-  String get sellTitle => 'Sell an Item';
+  String get sellTitle => 'ꯄꯣꯠ ꯑꯃ ꯌꯣꯟꯕ';
 
   @override
   String sellEditTitle(String code) {
-    return 'Edit $code';
+    return '$code ꯁꯦꯝꯒꯠꯄ';
   }
 
   @override
-  String get sellStepPhotos => 'Photos';
+  String get sellStepPhotos => 'ꯐꯣꯇꯣꯁꯤꯡ';
 
   @override
-  String get sellStepSpecs => 'Specs';
+  String get sellStepSpecs => 'ꯃꯆꯥꯛꯁꯤꯡ';
 
   @override
-  String get sellStepLocation => 'Location';
+  String get sellStepLocation => 'ꯃꯐꯝ';
 
   @override
-  String get sellStepPrice => 'Price';
+  String get sellStepPrice => 'ꯃꯃꯜ';
 
   @override
-  String get sellStepReview => 'Review';
+  String get sellStepReview => 'ꯌꯦꯡꯁꯤꯟꯕ';
 
   @override
-  String get sellPhoneGateTitle => 'Verify your phone first';
+  String get sellPhoneGateTitle => 'ꯑꯍꯥꯟꯕꯗ ꯑꯗꯣꯝꯒꯤ ꯐꯣꯟ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯕꯤꯌꯨ';
 
   @override
   String get sellPhoneGateSubtitle =>
-      'To keep Sell-Ox safe, phone OTP verification is required before creating a listing.';
+      'Sell-Ox ꯁꯥꯐꯅ ꯊꯝꯅꯕ, ꯂꯤꯁ꯭ꯇꯤꯡ ꯑꯃ ꯁꯦꯝꯗ꯭ꯔꯤꯉꯩꯗ ꯐꯣꯟ OTP ꯚꯦꯔꯤꯐꯤꯀꯦꯁꯟ ꯇꯧꯕ ꯃꯊꯧ ꯇꯥꯏ.';
 
   @override
-  String get sellVerifyNow => 'Verify phone now';
+  String get sellVerifyNow => 'ꯍꯧꯖꯤꯛ ꯐꯣꯟ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯕ';
 
   @override
-  String get sellPickModeTitle => 'Choose a category mode';
+  String get sellPickModeTitle => 'ꯀꯦꯇꯦꯒꯣꯔꯤ ꯃꯣꯗ ꯑꯃ ꯈꯟꯕ';
 
   @override
-  String get sellPickCategoryTitle => 'Select category';
+  String get sellPickCategoryTitle => 'ꯀꯦꯇꯦꯒꯣꯔꯤ ꯈꯟꯕ';
 
   @override
-  String get sellAddFromCamera => 'Camera';
+  String get sellAddFromCamera => 'ꯀꯦꯃꯦꯔꯥ';
 
   @override
-  String get sellAddFromGallery => 'Gallery';
+  String get sellAddFromGallery => 'ꯒꯦꯂꯦꯔꯤ';
 
   @override
-  String get sellCoverBadge => 'Cover';
+  String get sellCoverBadge => 'ꯀꯚꯔ';
 
   @override
-  String get sellInAppBadge => 'In-app';
+  String get sellInAppBadge => 'ꯑꯦꯞ ꯃꯅꯨꯡꯗ';
 
   @override
-  String get sellProcessingBadge => 'Processing...';
+  String get sellProcessingBadge => 'ꯊꯕꯛ ꯆꯠꯊꯔꯤ...';
 
   @override
-  String get sellFailedBadge => 'Failed';
+  String get sellFailedBadge => 'ꯃꯥꯏ ꯄꯥꯛꯈꯤꯗꯦ';
 
   @override
-  String get sellWaitingForCategory => 'Uploads after you choose a category';
+  String get sellWaitingForCategory =>
+      'ꯑꯗꯣꯝꯅ ꯀꯦꯇꯦꯒꯣꯔꯤ ꯑꯃ ꯈꯜꯂꯕ ꯃꯇꯨꯡꯗ ꯑꯞꯂꯣꯗ ꯇꯧꯒꯅꯤ';
 
   @override
-  String get sellWaitingToUpload => 'Waiting to upload';
+  String get sellWaitingToUpload => 'ꯑꯞꯂꯣꯗ ꯇꯧꯅꯕ ꯉꯥꯏꯔꯤ';
 
   @override
-  String get sellRetryUpload => 'Retry upload';
+  String get sellRetryUpload => 'ꯍꯟꯖꯤꯟꯅ ꯑꯞꯂꯣꯗ ꯇꯧꯕ';
 
   @override
   String get sellPhotosInProgress =>
-      'Your photos are still being prepared. You can publish once they are ready.';
+      'ꯑꯗꯣꯝꯒꯤ ꯐꯣꯇꯣꯁꯤꯡ ꯍꯧꯖꯤꯛ ꯁꯦꯝ-ꯁꯥꯔꯤ. ꯁꯦꯝ ꯂꯣꯏꯔꯕ ꯃꯇꯨꯡꯗ ꯐꯣꯡꯗꯣꯛꯄ ꯌꯥꯒꯅꯤ.';
 
   @override
   String get sellPhotoHint =>
-      'Add at least 1 photo (max 15). Drag tiles to reorder cover photo.';
+      'ꯌꯥꯝꯗ꯭ꯔꯕꯗ ꯐꯣꯇꯣ 1 ꯍꯥꯞꯆꯤꯜꯂꯨ (ꯌꯥꯝꯂꯕꯗ 15). ꯀꯚꯔ ꯐꯣꯇꯣ ꯑꯣꯟꯊꯣꯛꯅꯕ ꯇꯥꯏꯜꯁꯤꯡ ꯆꯤꯡꯗꯨꯅ ꯊꯝꯕꯤꯌꯨ.';
 
   @override
   String get sellCannotDeleteLastActivePhoto =>
-      'Cannot delete the final photo of an active listing.';
+      'ꯑꯦꯛꯇꯤꯚ ꯂꯤꯁ꯭ꯇꯤꯡ ꯑꯃꯒꯤ ꯑꯔꯣꯏꯕ ꯐꯣꯇꯣ ꯀꯛꯊꯠꯄ ꯌꯥꯗꯦ.';
 
   @override
-  String get sellListingTypeLabel => 'Listing type';
+  String get sellListingTypeLabel => 'ꯂꯤꯁ꯭ꯇꯤꯡ ꯃꯈꯜ';
 
   @override
-  String get sellTypeSale => 'Sale';
+  String get sellTypeSale => 'ꯌꯣꯟꯕ';
 
   @override
-  String get sellTypeRent => 'Rent';
+  String get sellTypeRent => 'ꯚꯥꯔꯥ';
 
   @override
-  String get sellTypeGiveaway => 'Giveaway';
+  String get sellTypeGiveaway => 'ꯑꯔꯦꯝꯕ';
 
   @override
-  String get sellConditionLabel => 'Condition';
+  String get sellConditionLabel => 'ꯐꯤꯕꯝ';
 
   @override
-  String get sellTitleLabel => 'Title *';
+  String get sellTitleLabel => 'ꯃꯤꯡ *';
 
   @override
-  String get sellTitleHint => 'e.g. Honda Activa 6G 2022';
+  String get sellTitleHint => 'ꯈꯨꯗꯝ: Honda Activa 6G 2022';
 
   @override
-  String get sellDescriptionLabel => 'Description';
+  String get sellDescriptionLabel => 'ꯁꯟꯗꯣꯛꯅ ꯇꯥꯛꯄ';
 
   @override
   String get sellDescriptionHint =>
-      'Include key details, age, and any defects.';
+      'ꯃꯔꯨꯑꯣꯏꯕ ꯋꯥꯐꯝꯁꯤꯡ, ꯆꯍꯤ ꯑꯃꯁꯨꯡ ꯑꯁꯣꯏꯕ ꯂꯩꯔꯕꯗꯤ ꯍꯥꯞꯆꯤꯜꯂꯨ.';
 
   @override
-  String get sellLocalitySearchHint => 'Search locality across India';
+  String get sellLocalitySearchHint => 'ꯏꯟꯗꯤꯌꯥ ꯄꯨꯝꯕꯗ ꯃꯐꯝ ꯊꯤꯕ';
 
   @override
-  String get sellUseGps => 'Use GPS';
+  String get sellUseGps => 'GPS ꯁꯤꯖꯤꯟꯅꯕ';
 
   @override
   String get sellOutsideServiceArea =>
-      'Please select a valid location within India. You can still save as draft.';
+      'ꯏꯟꯗꯤꯌꯥꯒꯤ ꯃꯅꯨꯡꯗ ꯆꯨꯝꯕ ꯃꯐꯝ ꯑꯃ ꯈꯟꯕꯤꯌꯨ. ꯑꯗꯣꯝ ꯗ꯭ꯔꯥꯐ꯭ꯠ ꯑꯣꯏꯅ ꯊꯝꯕ ꯌꯥꯏ.';
 
   @override
-  String get sellPrivacyLabel => 'Location privacy';
+  String get sellPrivacyLabel => 'ꯃꯐꯝꯒꯤ ꯄ꯭ꯔꯥꯏꯚꯦꯁꯤ';
 
   @override
-  String get sellPrecisionApproximate => 'Approximate (250–600m)';
+  String get sellPrecisionApproximate => 'ꯑꯅꯥꯛꯄ (250–600m)';
 
   @override
   String get sellPrecisionApproximateDesc =>
-      'Recommended. Fuzzes exact pin by 250–600m and hides plot boundary.';
+      'ꯔꯤꯀꯃꯦꯟꯗ ꯇꯧꯔꯕ. ꯑꯆꯨꯝꯕ ꯄꯤꯟ 250–600m ꯂꯥꯞꯊꯣꯛꯍꯜꯂꯤ ꯑꯃꯁꯨꯡ ꯂꯝꯒꯤ ꯉꯝꯈꯩ ꯂꯣꯠꯂꯤ.';
 
   @override
-  String get sellPrecisionExact => 'Exact location';
+  String get sellPrecisionExact => 'ꯑꯆꯨꯝꯕ ꯃꯐꯝ';
 
   @override
   String get sellPrecisionExactWarning =>
-      'Warning: your exact pin and plot boundary will be visible publicly.';
+      'ꯆꯦꯛꯁꯤꯟꯋꯥ: ꯑꯗꯣꯝꯒꯤ ꯑꯆꯨꯝꯕ ꯄꯤꯟ ꯑꯃꯁꯨꯡ ꯂꯝꯒꯤ ꯉꯝꯈꯩ ꯃꯤꯌꯥꯝꯗ ꯎꯒꯅꯤ.';
 
   @override
-  String get sellBoundaryTitle => 'Plot boundary drawer';
+  String get sellBoundaryTitle => 'ꯂꯝꯒꯤ ꯉꯝꯈꯩ ꯌꯦꯛꯄ';
 
   @override
   String get sellBoundaryHint =>
-      'Tap corners on the map to outline the plot (min 3 vertices).';
+      'ꯂꯝꯒꯤ ꯉꯝꯈꯩ ꯌꯦꯛꯅꯕ ꯃꯦꯞꯇ ꯀꯣꯔꯅꯔꯁꯤꯡ ꯇꯦꯞ ꯇꯧꯕꯤꯌꯨ (ꯌꯥꯝꯗ꯭ꯔꯕꯗ ꯀꯣꯟ 3).';
 
   @override
   String get sellBoundarySelfIntersectError =>
-      'Boundary lines cannot cross each other.';
+      'ꯉꯝꯈꯩꯒꯤ ꯂꯥꯏꯟꯁꯤꯡ ꯑꯃꯒ ꯑꯃꯒ ꯀꯛꯅꯕ ꯌꯥꯗꯦ.';
 
   @override
   String get sellBoundaryApproxWarning =>
-      'Plot boundaries are hidden publicly unless location precision is set to Exact.';
+      'ꯃꯐꯝꯒꯤ ꯑꯆꯨꯝꯕ ꯑꯁꯤ \'ꯑꯆꯨꯝꯕ ꯃꯐꯝ\' ꯍꯥꯏꯅ ꯁꯦꯠ ꯇꯧꯗ꯭ꯔꯤꯕ ꯐꯥꯎꯕ ꯂꯝꯒꯤ ꯉꯝꯈꯩ ꯃꯤꯌꯥꯝꯗ ꯂꯣꯠꯂꯤ.';
 
   @override
-  String get sellUndo => 'Undo';
+  String get sellUndo => 'ꯍꯟꯗꯣꯛꯄ';
 
   @override
-  String get sellClear => 'Clear';
+  String get sellClear => 'ꯁꯦꯡꯗꯣꯛꯄ';
 
   @override
-  String get sellApplyArea => 'Apply area to listing';
+  String get sellApplyArea => 'ꯄꯥꯛ-ꯆꯥꯎꯕ ꯂꯤꯁ꯭ꯇꯤꯡꯗ ꯍꯥꯞꯄ';
 
   @override
-  String get sellPriceLabel => 'Price (₹ INR) *';
+  String get sellPriceLabel => 'ꯃꯃꯜ (₹ INR) *';
 
   @override
-  String get sellItemPriceLabel => 'Item Price (₹ INR)';
+  String get sellItemPriceLabel => 'ꯄꯣꯠꯀꯤ ꯃꯃꯜ (₹ INR)';
 
   @override
-  String get sellItemPriceHelper => 'Full price for the item';
+  String get sellItemPriceHelper => 'ꯄꯣꯠ ꯑꯁꯤꯒꯤ ꯃꯄꯨꯡ ꯐꯥꯕ ꯃꯃꯜ';
 
   @override
-  String get sellMonthlyRentLabel => 'Monthly Rent (₹ / month)';
+  String get sellMonthlyRentLabel => 'ꯊꯥꯒꯤ ꯚꯥꯔꯥ (₹ / ꯊꯥ)';
 
   @override
-  String get sellTotalPlotPriceLabel => 'Total Plot Price (₹)';
+  String get sellTotalPlotPriceLabel => 'ꯄꯨꯟꯅ ꯂꯝꯒꯤ ꯃꯃꯜ (₹)';
 
   @override
-  String get sellTotalLotPriceLabel => 'Total Lot Price (₹)';
+  String get sellTotalLotPriceLabel => 'ꯄꯨꯟꯅ ꯂꯣꯠꯀꯤ ꯃꯃꯜ (₹)';
 
   @override
-  String get sellTotalPropertyPriceLabel => 'Total Property Price (₹)';
+  String get sellTotalPropertyPriceLabel => 'ꯄꯨꯟꯅ ꯄ꯭ꯔꯣꯄꯔꯇꯤꯒꯤ ꯃꯃꯜ (₹)';
 
   @override
-  String get sellTotalPriceSegment => 'Total Price';
+  String get sellTotalPriceSegment => 'ꯄꯨꯟꯅ ꯃꯃꯜ';
 
   @override
   String sellPricePerUnitLabel(String unitTitle) {
-    return 'Price per $unitTitle (₹)';
+    return '$unitTitle ꯑꯃꯗ ꯃꯃꯜ (₹)';
   }
 
   @override
-  String get sellPlotAreaInlineLabel => 'Plot Area';
+  String get sellPlotAreaInlineLabel => 'ꯂꯝꯒꯤ ꯄꯥꯛ-ꯆꯥꯎꯕ';
 
   @override
-  String get sellLotQuantityInlineLabel => 'Lot Quantity';
+  String get sellLotQuantityInlineLabel => 'ꯂꯣꯠꯀꯤ ꯃꯁꯤꯡ';
 
   @override
-  String get sellUnitInlineLabel => 'Unit';
+  String get sellUnitInlineLabel => 'ꯌꯨꯅꯤꯠ';
 
   @override
   String sellUseDrawnPlotAreaChip(String centsText) {
-    return 'Use drawn plot area ($centsText cents)';
+    return 'ꯌꯦꯛꯂꯕ ꯂꯝꯒꯤ ꯄꯥꯛ-ꯆꯥꯎꯕ ꯁꯤꯖꯤꯟꯅꯕ ($centsText cents)';
   }
 
   @override
   String sellEnterPlotAreaPrompt(String unitPlural) {
-    return 'Enter plot area in $unitPlural above to calculate total listing price.';
+    return 'ꯄꯨꯟꯅ ꯂꯤꯁ꯭ꯇꯤꯡ ꯃꯃꯜ ꯍꯤꯁꯥꯞ ꯇꯧꯅꯕ ꯃꯊꯛꯇ $unitPlural ꯗ ꯂꯝꯒꯤ ꯄꯥꯛ-ꯆꯥꯎꯕ ꯍꯥꯞꯆꯤꯜꯂꯨ.';
   }
 
   @override
   String get sellEnterLotQtyPrompt =>
-      'Enter lot quantity (2+) above to calculate total listing price.';
+      'ꯄꯨꯟꯅ ꯂꯤꯁ꯭ꯇꯤꯡ ꯃꯃꯜ ꯍꯤꯁꯥꯞ ꯇꯧꯅꯕ ꯃꯊꯛꯇ ꯂꯣꯠꯀꯤ ꯃꯁꯤꯡ (2+) ꯍꯥꯞꯆꯤꯜꯂꯨ.';
 
   @override
-  String get sellPerUnitRateHeading => 'Per-Unit Rate';
+  String get sellPerUnitRateHeading => 'ꯌꯨꯅꯤꯠ ꯑꯃꯒꯤ ꯃꯃꯜ';
 
   @override
-  String get sellTotalListingPriceHeading => 'Total Price';
+  String get sellTotalListingPriceHeading => 'ꯄꯨꯟꯅ ꯃꯃꯜ';
 
   @override
-  String get sellFreeGiveawayNote =>
-      'Giveaway listings are locked to ₹0 (Free).';
+  String get sellFreeGiveawayNote => 'ꯑꯔꯦꯝꯕ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ ₹0 (ꯑꯔꯦꯝꯕ) ꯗ ꯂꯣꯛ ꯇꯧꯔꯤ.';
 
   @override
   String get sellMissingZeroWarning =>
-      'This price looks much lower than similar listings. Did you miss a zero?';
+      'ꯃꯃꯜ ꯑꯁꯤ ꯃꯥꯟꯅꯕ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡꯗꯒꯤ ꯌꯥꯝꯅ ꯍꯟꯊꯅ ꯎꯏ. ꯁꯨꯟꯌ (0) ꯑꯃ ꯀꯥꯎꯈꯤꯕ꯭ꯔ?';
 
   @override
-  String get sellNegotiableLabel => 'Price negotiable';
+  String get sellNegotiableLabel => 'ꯃꯃꯜ ꯋꯥꯔꯤ ꯁꯥꯅꯕ ꯌꯥꯏ';
 
   @override
-  String get sellExchangeLabel => 'Open to exchange';
+  String get sellExchangeLabel => 'ꯑꯣꯟꯊꯣꯛ-ꯑꯣꯟꯁꯤꯟ ꯇꯧꯕ ꯌꯥꯏ';
 
   @override
-  String get sellReviewTitle => 'Ready to publish?';
+  String get sellReviewTitle => 'ꯐꯣꯡꯗꯣꯛꯅꯕ ꯁꯦꯝ-ꯁꯥꯔꯦ?';
 
   @override
-  String get sellCheckPhotos => 'At least 1 ready photo';
+  String get sellCheckPhotos => 'ꯌꯥꯝꯗ꯭ꯔꯕꯗ ꯁꯦꯝ-ꯁꯥꯔꯕ ꯐꯣꯇꯣ 1';
 
   @override
-  String get sellCheckCategory => 'Category selected';
+  String get sellCheckCategory => 'ꯀꯦꯇꯦꯒꯣꯔꯤ ꯈꯜꯂꯦ';
 
   @override
-  String get sellCheckTitle => 'Title (5+ characters)';
+  String get sellCheckTitle => 'ꯃꯤꯡ (ꯃꯌꯦꯛ 5+)';
 
   @override
-  String get sellCheckPrice => 'Valid integer INR price';
+  String get sellCheckPrice => 'ꯆꯨꯝꯕ ꯃꯄꯨꯡ ꯐꯥꯕ INR ꯃꯃꯜ';
 
   @override
-  String get sellCheckArea => 'Valid location pin';
+  String get sellCheckArea => 'ꯆꯨꯝꯕ ꯃꯐꯝꯒꯤ ꯄꯤꯟ';
 
   @override
-  String get sellCheckBoundary => 'Valid boundary polygon';
+  String get sellCheckBoundary => 'ꯆꯨꯝꯕ ꯉꯝꯈꯩꯒꯤ ꯄꯣꯂꯤꯒꯣꯟ';
 
   @override
   String get sellOfflineSavedHint =>
-      'Draft saved locally — will sync when online.';
+      'ꯗ꯭ꯔꯥꯐ꯭ꯠ ꯂꯣꯀꯦꯜꯗ ꯁꯦꯚ ꯇꯧꯔꯦ — ꯑꯣꯟꯂꯥꯏꯟ ꯑꯣꯏꯔꯀꯄꯗ ꯁꯤꯡꯛ ꯇꯧꯒꯅꯤ.';
 
   @override
-  String get sellConnectToPublish => 'Connect to internet to publish';
+  String get sellConnectToPublish => 'ꯐꯣꯡꯗꯣꯛꯅꯕ ꯏꯟꯇꯔꯅꯦꯠꯇ ꯁꯝꯅꯕꯤꯌꯨ';
 
   @override
-  String get sellBack => 'Back';
+  String get sellBack => 'ꯍꯟꯕ';
 
   @override
-  String get sellNext => 'Next';
+  String get sellNext => 'ꯃꯊꯪ';
 
   @override
-  String get sellSaveDraft => 'Save Draft';
+  String get sellSaveDraft => 'ꯗ꯭ꯔꯥꯐ꯭ꯠ ꯁꯦꯚ ꯇꯧꯕ';
 
   @override
-  String get sellPublish => 'Publish Listing';
+  String get sellPublish => 'ꯂꯤꯁ꯭ꯇꯤꯡ ꯐꯣꯡꯗꯣꯛꯄ';
 
   @override
-  String get sellSaveChanges => 'Save Changes';
+  String get sellSaveChanges => 'ꯑꯍꯣꯡꯕ ꯁꯦꯚ ꯇꯧꯕ';
 
   @override
-  String get sellDiscardDraft => 'Discard Draft';
+  String get sellDiscardDraft => 'ꯗ꯭ꯔꯥꯐ꯭ꯠ ꯍꯨꯟꯗꯣꯛꯄ';
 
   @override
-  String get sellSaveAndExit => 'Save Draft & Exit';
+  String get sellSaveAndExit => 'ꯗ꯭ꯔꯥꯐ꯭ꯠ ꯁꯦꯚ ꯇꯧꯔꯒ ꯊꯣꯛꯄ';
 
   @override
-  String get sellExitConfirmTitle => 'Save your draft before leaving?';
+  String get sellExitConfirmTitle => 'ꯊꯣꯛꯇ꯭ꯔꯤꯉꯩꯗ ꯗ꯭ꯔꯥꯐ꯭ꯠ ꯁꯦꯚ ꯇꯧꯒꯗ꯭ꯔ?';
 
   @override
-  String get sellPublishedTitle => 'Listing is live!';
+  String get sellPublishedTitle => 'ꯂꯤꯁ꯭ꯇꯤꯡ ꯂꯥꯏꯚ ꯑꯣꯏꯔꯦ!';
 
   @override
-  String get sellPendingReviewTitle => 'Listing submitted for review';
+  String get sellPendingReviewTitle => 'ꯂꯤꯁ꯭ꯇꯤꯡ ꯌꯦꯡꯁꯤꯟꯅꯕ ꯊꯥꯔꯦ';
 
   @override
-  String get sellDone => 'Done';
+  String get sellDone => 'ꯂꯣꯏꯔꯦ';
 
   @override
   String get sellVideoErrAlreadyAttached =>
-      'Only 1 short video can be attached per listing.';
+      'ꯂꯤꯁ꯭ꯇꯤꯡ ꯑꯃꯗ ꯚꯤꯗꯤꯑꯣ ꯑꯇꯦꯟꯕ 1 ꯈꯛꯇꯃꯛ ꯍꯥꯞꯆꯤꯟꯕ ꯌꯥꯏ.';
 
   @override
   String get sellVideoErrUnsupportedFormat =>
-      'Unsupported format. Use MP4, MOV, or WebM.';
+      'ꯁꯄꯣꯔ꯭ꯠ ꯇꯧꯗꯕ ꯐꯣꯔꯃꯦꯠ. MP4, MOV, ꯅꯠꯇ꯭ꯔꯒ WebM ꯁꯤꯖꯤꯟꯅꯕꯤꯌꯨ.';
 
   @override
   String get sellVideoErrUnsupportedMime =>
-      'Unsupported MIME type. Use MP4, MOV, or WebM.';
+      'ꯁꯄꯣꯔ꯭ꯠ ꯇꯧꯗꯕ MIME ꯃꯈꯜ. MP4, MOV, ꯅꯠꯇ꯭ꯔꯒ WebM ꯁꯤꯖꯤꯟꯅꯕꯤꯌꯨ.';
 
   @override
   String get sellVideoErrInvalidDuration =>
-      'Video duration must be greater than 0 seconds.';
+      'ꯚꯤꯗꯤꯑꯣꯒꯤ ꯃꯇꯝ ꯁꯦꯀꯦꯟꯗ 0 ꯗꯒꯤ ꯍꯦꯟꯕ ꯃꯊꯧ ꯇꯥꯏ.';
 
   @override
   String get sellVideoErrTooLong =>
-      'Video must be 30 seconds or shorter. Paste a YouTube link for longer walkthroughs.';
+      'ꯚꯤꯗꯤꯑꯣ ꯁꯦꯀꯦꯟꯗ 30 ꯅꯠꯇ꯭ꯔꯒ ꯃꯁꯤꯗꯒꯤ ꯇꯦꯟꯕ ꯃꯊꯧ ꯇꯥꯏ. ꯁꯥꯡꯕ ꯚꯤꯗꯤꯑꯣꯒꯤꯗꯃꯛ YouTube ꯂꯤꯡꯛ ꯄꯦꯁ꯭ꯠ ꯇꯧꯕꯤꯌꯨ.';
 
   @override
-  String get sellVideoErrInvalidSize => 'Video file appears to be empty.';
+  String get sellVideoErrInvalidSize => 'ꯚꯤꯗꯤꯑꯣ ꯐꯥꯏꯜ ꯍꯥꯡꯗꯨꯅ ꯂꯩꯕ ꯃꯥꯜꯂꯤ.';
 
   @override
   String get sellVideoErrRawTooLarge =>
-      'Raw video must be 200 MB or smaller. Use a YouTube link for larger videos.';
+      'ꯔꯣ ꯚꯤꯗꯤꯑꯣ 200 MB ꯅꯠꯇ꯭ꯔꯒ ꯃꯁꯤꯗꯒꯤ ꯄꯤꯛꯄ ꯃꯊꯧ ꯇꯥꯏ. ꯆꯥꯎꯕ ꯚꯤꯗꯤꯑꯣꯒꯤꯗꯃꯛ YouTube ꯂꯤꯡꯛ ꯁꯤꯖꯤꯟꯅꯕꯤꯌꯨ.';
 
   @override
   String get sellVideoErrCompressedTooLarge =>
-      'Compressed video is still over 50 MB. Please trim it or use a YouTube link.';
+      'ꯀꯝꯄ꯭ꯔꯦꯁ ꯇꯧꯔꯕ ꯚꯤꯗꯤꯑꯣ ꯍꯧꯖꯤꯛꯁꯨ 50 MB ꯗꯒꯤ ꯍꯦꯜꯂꯤ. ꯆꯥꯟꯕꯤꯗꯨꯅ ꯇ꯭ꯔꯤꯝ ꯇꯧꯕꯤꯌꯨ ꯅꯠꯇ꯭ꯔꯒ YouTube ꯂꯤꯡꯛ ꯁꯤꯖꯤꯟꯅꯕꯤꯌꯨ.';
 
   @override
-  String get sellVideoErrPickerUnavailable =>
-      'Video picker is unavailable on this device.';
+  String get sellVideoErrPickerUnavailable => 'ꯚꯤꯗꯤꯑꯣ ꯄꯤꯀꯔ ꯗꯤꯚꯥꯏꯁ ꯑꯁꯤꯗ ꯐꯪꯗꯦ.';
 
   @override
   String get sellVoiceLangEn => 'English';
@@ -3883,739 +3883,745 @@ class AppLocalizationsMni extends AppLocalizations {
   String get sellVoiceLangMl => 'മലയാളം';
 
   @override
-  String get sellVoiceListening => 'Listening... Tap to stop';
+  String get sellVoiceListening => 'ꯇꯥꯔꯤ... ꯂꯦꯞꯅꯕ ꯇꯦꯞ ꯇꯧꯕꯤꯌꯨ';
 
   @override
-  String get sellVoiceDictate => 'Dictate description';
+  String get sellVoiceDictate => 'ꯚꯣꯏꯁꯅ ꯁꯟꯗꯣꯛꯅ ꯇꯥꯛꯄ';
 
   @override
-  String get sellHintNoPhotosTitle => 'Add at least 1 photo';
+  String get sellHintNoPhotosTitle => 'ꯌꯥꯝꯗ꯭ꯔꯕꯗ ꯐꯣꯇꯣ 1 ꯍꯥꯞꯆꯤꯜꯂꯨ';
 
   @override
   String get sellHintNoPhotosBody =>
-      'Listings require a clear cover photo before publishing.';
+      'ꯐꯣꯡꯗꯣꯛꯇ꯭ꯔꯤꯉꯩꯗ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡꯗ ꯃꯌꯦꯛ ꯁꯦꯡꯕ ꯀꯚꯔ ꯐꯣꯇꯣ ꯑꯃ ꯃꯊꯧ ꯇꯥꯏ.';
 
   @override
-  String get sellHintFewPhotosTitle => 'Add more angles for faster replies';
+  String get sellHintFewPhotosTitle =>
+      'ꯊꯨꯅ ꯄꯥꯎꯈꯨꯝ ꯐꯪꯅꯕ ꯑꯇꯩ ꯃꯥꯏꯀꯩꯒꯤ ꯐꯣꯇꯣ ꯍꯥꯞꯆꯤꯜꯂꯨ';
 
   @override
   String get sellHintFewPhotosBody =>
-      'Listings with 3+ photos typically receive more buyer chats.';
+      'ꯐꯣꯇꯣ 3+ ꯌꯥꯎꯕ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡꯗ ꯃꯍꯧꯁꯥꯅ ꯂꯩꯒꯗꯕꯁꯤꯡꯒꯤ ꯆꯦꯠ ꯍꯦꯟꯅ ꯐꯪꯏ.';
 
   @override
-  String get sellHintShortDescTitle => 'Expand your description';
+  String get sellHintShortDescTitle => 'ꯁꯟꯗꯣꯛꯅ ꯇꯥꯛꯄ ꯁꯥꯡꯗꯣꯛꯄꯤꯌꯨ';
 
   @override
   String get sellHintShortDescBody =>
-      'Mention age, condition, and included accessories or use voice input.';
+      'ꯆꯍꯤ, ꯐꯤꯕꯝ ꯑꯃꯁꯨꯡ ꯌꯥꯎꯔꯤꯕ ꯄꯣꯠꯁꯤꯡ ꯄꯟꯕꯤꯌꯨ ꯅꯠꯇ꯭ꯔꯒ ꯚꯣꯏꯁ ꯏꯟꯄꯨꯠ ꯁꯤꯖꯤꯟꯅꯕꯤꯌꯨ.';
 
   @override
-  String get sellHintPriceMissingZeroTitle => 'Price looks unusually low';
+  String get sellHintPriceMissingZeroTitle => 'ꯃꯃꯜ ꯑꯁꯤ ꯌꯥꯝꯅ ꯍꯟꯊꯅ ꯎꯏ';
 
   @override
   String get sellHintPriceMissingZeroBody =>
-      'Double-check whether a zero is missing compared to similar local listings.';
+      'ꯃꯥꯟꯅꯕ ꯂꯣꯀꯦꯜ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡꯒ ꯆꯥꯡꯗꯝꯅꯗꯨꯅ ꯁꯨꯟꯌ (0) ꯑꯃ ꯀꯥꯎꯈꯤꯕ꯭ꯔ ꯍꯥꯏꯅ ꯑꯃꯨꯛ ꯍꯟꯅ ꯌꯦꯡꯕꯤꯌꯨ.';
 
   @override
-  String get sellHintPriceAboveMarketTitle => 'Above typical local price';
+  String get sellHintPriceAboveMarketTitle => 'ꯃꯍꯧꯁꯥꯒꯤ ꯂꯣꯀꯦꯜ ꯃꯃꯜꯗꯒꯤ ꯍꯦꯜꯂꯤ';
 
   @override
   String get sellHintPriceAboveMarketBody =>
-      'Consider competitive pricing or mark the price as negotiable.';
+      'ꯆꯥꯡꯗꯝꯅꯕ ꯌꯥꯕ ꯃꯃꯜ ꯊꯝꯕ ꯅꯠꯇ꯭ꯔꯒ ꯃꯃꯜ ꯋꯥꯔꯤ ꯁꯥꯅꯕ ꯌꯥꯏ ꯍꯥꯏꯅ ꯃꯥꯔ꯭ꯛ ꯇꯧꯕ ꯈꯟꯕꯤꯌꯨ.';
 
   @override
   String sellVoiceSheetTitle(String localeId) {
-    return 'Voice description ($localeId)';
+    return 'ꯚꯣꯏꯁ ꯁꯟꯗꯣꯛꯅ ꯇꯥꯛꯄ ($localeId)';
   }
 
   @override
   String get sellVoiceSheetHint =>
-      'Use keyboard mic or type spoken highlights...';
+      'ꯀꯤꯕꯣꯔ꯭ꯗ ꯃꯥꯏꯛ ꯁꯤꯖꯤꯟꯅꯕꯤꯌꯨ ꯅꯠꯇ꯭ꯔꯒ ꯉꯥꯡꯂꯤꯕ ꯋꯥꯐꯝꯁꯤꯡ ꯇꯥꯏꯞ ꯇꯧꯕꯤꯌꯨ...';
 
   @override
-  String get sellVoiceSheetAppend => 'Append to description';
+  String get sellVoiceSheetAppend => 'ꯁꯟꯗꯣꯛꯅ ꯇꯥꯛꯄꯗ ꯍꯥꯞꯆꯤꯟꯕ';
 
   @override
   String get sellGpsUnavailable =>
-      'Could not read live GPS — please check Location permission/GPS.';
+      'ꯂꯥꯏꯚ GPS ꯄꯥꯕ ꯉꯝꯈꯤꯗꯦ — ꯆꯥꯟꯕꯤꯗꯨꯅ ꯃꯐꯝꯒꯤ ꯄꯔꯃꯤꯁꯟ/GPS ꯆꯦꯛ ꯇꯧꯕꯤꯌꯨ.';
 
   @override
   String sellModeConflictMessage(String suggestedLabel, String currentLabel) {
-    return 'This looks like $suggestedLabel instead of $currentLabel.';
+    return 'ꯃꯁꯤ $currentLabel ꯒꯤ ꯃꯍꯨꯠꯇ $suggestedLabel ꯃꯥꯜꯂꯤ.';
   }
 
   @override
   String sellModeConflictSwitch(String suggestedLabel) {
-    return 'Switch to $suggestedLabel';
+    return '$suggestedLabel ꯗ ꯍꯣꯡꯗꯣꯛꯄ';
   }
 
   @override
-  String get sellModeConflictKeep => 'Keep current';
+  String get sellModeConflictKeep => 'ꯍꯧꯖꯤꯛ ꯂꯩꯔꯤꯕ ꯊꯝꯕ';
 
   @override
   String get sellEnglishOnlyMessage =>
-      'Please write listing details in English. Buyers see them in their own language settings automatically.';
+      'ꯆꯥꯟꯕꯤꯗꯨꯅ ꯂꯤꯁ꯭ꯇꯤꯡꯒꯤ ꯋꯥꯐꯝꯁꯤꯡ English ꯇ ꯏꯕꯤꯌꯨ. ꯂꯩꯒꯗꯕꯁꯤꯡꯅ ꯃꯈꯣꯏꯒꯤ ꯂꯣꯟ ꯁꯦꯇꯤꯡꯗ ꯃꯁꯥꯅ ꯎꯒꯅꯤ.';
 
   @override
   String sellAutoCalculatedSqft(String formatted) {
-    return 'Auto-calculated: $formatted sq.ft';
+    return 'ꯃꯁꯥꯅ ꯍꯤꯁꯥꯞ ꯇꯧꯔꯕ: $formatted sqft';
   }
 
   @override
-  String get sellPrivacyShiftTitle => 'Privacy location shift (up to 3 km)';
+  String get sellPrivacyShiftTitle => 'ꯄ꯭ꯔꯥꯏꯚꯦꯁꯤ ꯃꯐꯝ ꯍꯣꯡꯗꯣꯛꯄ (3 KM ꯐꯥꯎꯕ)';
 
   @override
   String get sellPrivacyShiftBody =>
-      'Hide your exact home by shifting the public pin up to 3 km to a nearby area. Your true anchor is never saved or shown to buyers.';
+      'ꯃꯤꯌꯥꯝꯒꯤ ꯄꯤꯟ 3 KM ꯐꯥꯎꯕ ꯃꯅꯥꯛꯀꯤ ꯃꯐꯝꯗ ꯍꯣꯡꯗꯣꯛꯇꯨꯅ ꯑꯗꯣꯝꯒꯤ ꯑꯆꯨꯝꯕ ꯌꯨꯝ ꯂꯣꯠꯄꯤꯌꯨ. ꯑꯗꯣꯝꯒꯤ ꯑꯆꯨꯝꯕ ꯃꯐꯝ ꯀꯩꯗꯧꯉꯩꯗꯁꯨ ꯁꯦꯚ ꯇꯧꯗꯦ ꯅꯠꯇ꯭ꯔꯒ ꯂꯩꯒꯗꯕꯁꯤꯡꯗ ꯎꯠꯇꯦ.';
 
   @override
-  String get sellPrivacyRadiusStandard => 'Standard (250–600m)';
+  String get sellPrivacyRadiusStandard => 'ꯃꯍꯧꯁꯥꯒꯤ (250–600m)';
 
   @override
-  String get sellPrivacyRadius1Km => 'Within 1 km';
+  String get sellPrivacyRadius1Km => '1 KM ꯃꯅꯨꯡꯗ';
 
   @override
-  String get sellPrivacyRadius3Km => 'Within 3 km';
+  String get sellPrivacyRadius3Km => '3 KM ꯃꯅꯨꯡꯗ';
 
   @override
   String sellPrivacyShiftStatus(String maxKm, String offsetKm) {
-    return 'Max radius: $maxKm km · Current shift: $offsetKm km';
+    return 'ꯌꯥꯝꯂꯕ ꯔꯦꯗꯤꯌꯁ: $maxKm KM · ꯍꯧꯖꯤꯛꯀꯤ ꯍꯣꯡꯗꯣꯛꯄ: $offsetKm KM';
   }
 
   @override
-  String get sellAiDraftTitle => 'AI Photo Draft';
+  String get sellAiDraftTitle => 'AI ꯐꯣꯇꯣ ꯗ꯭ꯔꯥꯐ꯭ꯠ';
 
   @override
-  String get sellAiDraftCta => 'Auto-fill with AI';
+  String get sellAiDraftCta => 'AI ꯅ ꯃꯁꯥꯅ ꯃꯦꯟꯕ';
 
   @override
-  String get sellAiDraftApplyAll => 'Apply all';
+  String get sellAiDraftApplyAll => 'ꯄꯨꯝꯅꯃꯛ ꯍꯥꯞꯄ';
 
   @override
-  String get sellAiDraftPromptLabel => 'Add quick details for AI (optional)';
+  String get sellAiDraftPromptLabel => 'AI ꯒꯤꯗꯃꯛ ꯊꯨꯅ ꯋꯥꯐꯝ ꯍꯥꯞꯆꯤꯜꯂꯨ (ꯑꯣꯞꯁꯅꯦꯜ)';
 
   @override
   String get sellAiDraftPromptHint =>
-      'e.g. 10 cent plot 2L/cent · iPhone 14 Pro Max 256GB ₹35,000 · Dell i5 ₹30k';
+      'ꯈꯨꯗꯝ: 10 cent ꯂꯝ 2L/cent · iPhone 14 Pro Max 256GB ₹35,000 · Dell i5 ₹30k';
 
   @override
   String get sellAiDraftIdleBody =>
-      'AI fills category, title, description, price & specs from your photos and notes.';
+      'AI ꯅ ꯑꯗꯣꯝꯒꯤ ꯐꯣꯇꯣ ꯑꯃꯁꯨꯡ ꯅꯣꯠꯁꯤꯡꯗꯒꯤ ꯀꯦꯇꯦꯒꯣꯔꯤ, ꯃꯤꯡ, ꯁꯟꯗꯣꯛꯅ ꯇꯥꯛꯄ, ꯃꯃꯜ ꯑꯃꯁꯨꯡ ꯃꯆꯥꯛꯁꯤꯡ ꯃꯦꯜꯂꯤ.';
 
   @override
-  String get sellAiDraftSubmitting => 'Submitting photos for AI analysis...';
+  String get sellAiDraftSubmitting => 'AI ꯑꯦꯅꯥꯂꯥꯏꯁꯤꯁꯀꯤꯗꯃꯛ ꯐꯣꯇꯣꯁꯤꯡ ꯊꯥꯔꯤ...';
 
   @override
   String sellAiDraftPolling(int attempts) {
-    return 'Analyzing photos... (poll $attempts)';
+    return 'ꯐꯣꯇꯣꯁꯤꯡ ꯑꯦꯅꯥꯂꯥꯏꯖ ꯇꯧꯔꯤ... (ꯄꯣꯜ $attempts)';
   }
 
   @override
-  String get sellAiDraftContinueManually => 'Continue manually';
+  String get sellAiDraftContinueManually => 'ꯃꯁꯥꯅ ꯃꯈꯥ ꯆꯠꯊꯕ';
 
   @override
-  String get sellAiDraftContinueManuallyShort => 'Continue manually';
+  String get sellAiDraftContinueManuallyShort => 'ꯃꯁꯥꯅ ꯆꯠꯊꯕ';
 
   @override
   String sellAiDraftModeLockedWarning(String suggestedLabel) {
-    return 'Category is locked on published listings. Create a new listing to post in $suggestedLabel.';
+    return 'ꯐꯣꯡꯗꯣꯛꯂꯕ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡꯗ ꯀꯦꯇꯦꯒꯣꯔꯤ ꯂꯣꯛ ꯇꯧꯔꯤ. $suggestedLabel ꯗ ꯄꯣꯁ꯭ꯠ ꯇꯧꯅꯕ ꯑꯅꯧꯕ ꯂꯤꯁ꯭ꯇꯤꯡ ꯑꯃ ꯁꯦꯝꯕꯤꯌꯨ.';
   }
 
   @override
   String sellAiDraftModeMismatchWarning(
       String suggestedLabel, String currentLabel) {
-    return 'Looks like $suggestedLabel instead of $currentLabel. Tap \"Apply all\" to switch automatically.';
+    return '$currentLabel ꯒꯤ ꯃꯍꯨꯠꯇ $suggestedLabel ꯃꯥꯜꯂꯤ. ꯃꯁꯥꯅ ꯍꯣꯡꯗꯣꯛꯅꯕ \"ꯄꯨꯝꯅꯃꯛ ꯍꯥꯞꯄ\" ꯇꯦꯞ ꯇꯧꯕꯤꯌꯨ.';
   }
 
   @override
-  String get sellAiDraftRegenerate => 'Regenerate';
+  String get sellAiDraftRegenerate => 'ꯑꯃꯨꯛ ꯍꯟꯅ ꯁꯦꯝꯕ';
 
   @override
   String get sellAiDraftTimeout =>
-      'AI auto-fill timed out. Fill in details manually or retry.';
+      'AI ꯑꯣꯇꯣ-ꯐꯤꯜ ꯃꯇꯝ ꯂꯣꯏꯔꯦ. ꯋꯥꯐꯝꯁꯤꯡ ꯃꯁꯥꯅ ꯍꯥꯞꯆꯤꯜꯂꯨ ꯅꯠꯇ꯭ꯔꯒ ꯍꯟꯖꯤꯟꯅ ꯍꯣꯠꯅꯕꯤꯌꯨ.';
 
   @override
   String get sellAiDraftFailed =>
-      'AI auto-fill failed. Continue manually or retry.';
+      'AI ꯑꯣꯇꯣ-ꯐꯤꯜ ꯃꯥꯏ ꯄꯥꯛꯈꯤꯗꯦ. ꯃꯁꯥꯅ ꯃꯈꯥ ꯆꯠꯊꯕꯤꯌꯨ ꯅꯠꯇ꯭ꯔꯒ ꯍꯟꯖꯤꯟꯅ ꯍꯣꯠꯅꯕꯤꯌꯨ.';
 
   @override
-  String get sellAiDraftRetry => 'Retry';
+  String get sellAiDraftRetry => 'ꯍꯟꯖꯤꯟꯅ ꯍꯣꯠꯅꯕ';
 
   @override
-  String get sellHintsBannerTitle => 'Before you publish';
+  String get sellHintsBannerTitle => 'ꯐꯣꯡꯗꯣꯛꯇ꯭ꯔꯤꯉꯩꯗ';
 
   @override
   String sellBoundaryAreaLabel(String cents, int sqft) {
-    return '$cents cents · $sqft sq ft';
+    return '$cents cents · $sqft sqft';
   }
 
   @override
-  String get sellBoundaryFitPlot => 'Fit plot';
+  String get sellBoundaryFitPlot => 'ꯂꯝ ꯐꯤꯠ ꯇꯧꯕ';
 
   @override
   String get sellVideoExternalUrlInvalid =>
-      'Enter a valid YouTube, Instagram Reel, or Facebook video link';
+      'ꯆꯨꯝꯕ YouTube, Instagram Reel, ꯅꯠꯇ꯭ꯔꯒ Facebook ꯚꯤꯗꯤꯑꯣ ꯂꯤꯡꯛ ꯍꯥꯞꯆꯤꯜꯂꯨ';
 
   @override
-  String get sellVideoTitle => 'Short video (optional)';
+  String get sellVideoTitle => 'ꯚꯤꯗꯤꯑꯣ ꯑꯇꯦꯟꯕ (ꯑꯣꯞꯁꯅꯦꯜ)';
 
   @override
   String get sellVideoSubtitle =>
-      '<= 30s · auto-compressed <= 30 MB (max 50 MB)';
+      '<= 30s · ꯃꯁꯥꯅ ꯀꯝꯄ꯭ꯔꯦꯁ ꯇꯧꯕ <= 30 MB (ꯌꯥꯝꯂꯕ 50 MB)';
 
   @override
-  String get sellVideoCancel => 'Cancel';
+  String get sellVideoCancel => 'ꯀꯦꯟꯁꯦꯜ';
 
   @override
-  String get sellVideoAttach => 'Attach';
+  String get sellVideoAttach => 'ꯍꯥꯞꯆꯤꯟꯕ';
 
   @override
-  String get sellVideoRemoveTooltip => 'Remove video';
+  String get sellVideoRemoveTooltip => 'ꯚꯤꯗꯤꯑꯣ ꯂꯧꯊꯣꯛꯄ';
 
   @override
   String sellVideoOptimizing(int percent, String tier) {
-    return 'Optimizing video for faster upload… $percent% ($tier)';
+    return 'ꯊꯨꯅ ꯑꯞꯂꯣꯗ ꯇꯧꯅꯕ ꯚꯤꯗꯤꯑꯣ ꯑꯣꯞꯇꯤꯃꯥꯏꯖ ꯇꯧꯔꯤ… $percent% ($tier)';
   }
 
   @override
   String get sellVideoExternalUrlLabel =>
-      'Or YouTube / Instagram / Facebook link';
+      'ꯅꯠꯇ꯭ꯔꯒ YouTube / Instagram / Facebook ꯂꯤꯡꯛ';
 
   @override
   String get sellVideoExternalUrlHelper =>
-      'Any video length allowed (optional)';
+      'ꯚꯤꯗꯤꯑꯣꯒꯤ ꯃꯇꯝ ꯀꯌꯥ ꯑꯣꯏꯔꯕꯁꯨ ꯌꯥꯏ (ꯑꯣꯞꯁꯅꯦꯜ)';
 
   @override
   String sellerMemberSince(String dateLabel) {
-    return 'Member since $dateLabel';
+    return '$dateLabel ꯗꯒꯤ ꯃꯦꯝꯕꯔ';
   }
 
   @override
-  String get sellerActiveTab => 'Active Listings';
+  String get sellerActiveTab => 'ꯑꯦꯛꯇꯤꯚ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ';
 
   @override
-  String get sellerSoldTab => 'Sold';
+  String get sellerSoldTab => 'ꯌꯣꯟꯈ꯭ꯔꯕ';
 
   @override
-  String get sellerSoldCountLabel => 'Sold';
+  String get sellerSoldCountLabel => 'ꯌꯣꯟꯈ꯭ꯔꯕ';
 
   @override
-  String get sellerRatingLabel => 'Rating';
+  String get sellerRatingLabel => 'ꯔꯦꯇꯤꯡ';
 
   @override
-  String get sellerReportSeller => 'Report Seller';
+  String get sellerReportSeller => 'ꯌꯣꯟꯕ ꯔꯤꯄꯣꯔ꯭ꯠ ꯇꯧ';
 
   @override
-  String get sellerBlockSeller => 'Block Seller';
+  String get sellerBlockSeller => 'ꯌꯣꯟꯕ ꯕ꯭ꯂꯣꯛ ꯇꯧ';
 
   @override
-  String get sellerUnblockSeller => 'Unblock Seller';
+  String get sellerUnblockSeller => 'ꯌꯣꯟꯕ ꯑꯟꯕ꯭ꯂꯣꯛ ꯇꯧ';
 
   @override
-  String get sellerBlockedBanner => 'You blocked this seller.';
+  String get sellerBlockedBanner => 'ꯅꯍꯥꯛꯅ ꯌꯣꯟꯕ ꯑꯁꯤ ꯕ꯭ꯂꯣꯛ ꯇꯧꯈ꯭ꯔꯦ꯫';
 
   @override
-  String get sellerReportSubmitted => 'Report submitted. Thank you.';
+  String get sellerReportSubmitted => 'ꯔꯤꯄꯣꯔ꯭ꯠ ꯄꯤꯁꯤꯟꯈ꯭ꯔꯦ꯫ ꯊꯥꯒꯠꯆꯔꯤ꯫';
 
   @override
-  String get sellerUnavailableTitle => 'This seller profile is unavailable';
+  String get sellerUnavailableTitle => 'ꯌꯣꯟꯕ ꯑꯁꯤꯒꯤ ꯄ꯭ꯔꯣꯐꯥꯏꯜ ꯐꯪꯗꯦ';
 
   @override
-  String get sellerNoActiveListings =>
-      'No active listings from this seller right now.';
+  String get sellerNoActiveListings => 'ꯍꯧꯖꯤꯛ ꯌꯣꯟꯕ ꯑꯁꯤꯒꯤ ꯑꯦꯛꯇꯤꯚ ꯂꯤꯁ꯭ꯇꯤꯡ ꯂꯩꯇꯦ꯫';
 
   @override
-  String get sellerNoSoldListings => 'No sold listings yet.';
+  String get sellerNoSoldListings => 'ꯍꯧꯖꯤꯛ ꯐꯥꯎꯕ ꯌꯣꯟꯈ꯭ꯔꯕ ꯂꯤꯁ꯭ꯇꯤꯡ ꯂꯩꯇꯦ꯫';
 
   @override
-  String get sellerLoadMore => 'Load more';
+  String get sellerLoadMore => 'ꯍꯦꯟꯅ ꯂꯣꯗ ꯇꯧ';
 
   @override
-  String get sellerRetry => 'Retry';
+  String get sellerRetry => 'ꯑꯃꯨꯛ ꯍꯣꯠꯅꯧ';
 
   @override
-  String get sellerCancel => 'Cancel';
+  String get sellerCancel => 'ꯀꯦꯟꯁꯦꯜ ꯇꯧ';
 
   @override
-  String get sellerConfirm => 'Confirm';
+  String get sellerConfirm => 'ꯀꯟꯐꯥꯔ꯭ꯝ ꯇꯧ';
 
   @override
-  String get sellerBlockConfirmBody =>
-      'You will no longer see listings from this seller.';
+  String get sellerBlockConfirmBody => 'ꯅꯍꯥꯛꯅ ꯌꯣꯟꯕ ꯑꯁꯤꯒꯤ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ ꯑꯃꯨꯛ ꯎꯔꯣꯏ꯫';
 
   @override
-  String get sellerPhoneVerified => 'Phone Verified';
+  String get sellerPhoneVerified => 'ꯐꯣꯟ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯈ꯭ꯔꯕ';
 
   @override
-  String get sellerEmailVerified => 'Email Verified';
+  String get sellerEmailVerified => 'ꯏꯃꯦꯜ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯈ꯭ꯔꯕ';
 
   @override
-  String get sellerIdVerified => 'ID Verified';
+  String get sellerIdVerified => 'ID ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯈ꯭ꯔꯕ';
 
   @override
-  String get sellerRepliesWhenAvailable => 'Replies when available';
+  String get sellerRepliesWhenAvailable => 'ꯃꯇꯝ ꯐꯪꯕꯗ ꯄꯥꯎꯈꯨꯝ ꯄꯤ';
 
   @override
-  String get sellerRepliesIn30Min => 'Usually replies in ~30 min';
+  String get sellerRepliesIn30Min => 'ꯃꯍꯧꯁꯥꯅ ~30 ꯃꯤꯅꯤꯠꯇ ꯄꯥꯎꯈꯨꯝ ꯄꯤ';
 
   @override
-  String get sellerRepliesWithin2Hrs => 'Usually replies within 2 hrs';
+  String get sellerRepliesWithin2Hrs => 'ꯃꯍꯧꯁꯥꯅ ꯄꯨꯡ 2 ꯒꯤ ꯃꯅꯨꯡꯗ ꯄꯥꯎꯈꯨꯝ ꯄꯤ';
 
   @override
-  String get sellerRepliesWithinDay => 'Usually replies within a day';
+  String get sellerRepliesWithinDay => 'ꯃꯍꯧꯁꯥꯅ ꯅꯨꯃꯤꯠ 1 ꯒꯤ ꯃꯅꯨꯡꯗ ꯄꯥꯎꯈꯨꯝ ꯄꯤ';
 
   @override
-  String get sellerDealerGstVerified => 'Verified Dealer (GST)';
+  String get sellerDealerGstVerified => 'ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯈ꯭ꯔꯕ ꯗꯤꯂꯔ (GST)';
 
   @override
-  String get sellerReviewsTab => 'Reviews';
+  String get sellerReviewsTab => 'ꯔꯤꯚ꯭ꯌꯨꯁꯤꯡ';
 
   @override
-  String get sellerReviewsUnavailable => 'No verified reviews yet.';
+  String get sellerReviewsUnavailable =>
+      'ꯍꯧꯖꯤꯛ ꯐꯥꯎꯕ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯈ꯭ꯔꯕ ꯔꯤꯚ꯭ꯌꯨ ꯂꯩꯇꯦ꯫';
 
   @override
-  String get sellerNoVerifiedDealReviews => 'No verified deal reviews yet.';
+  String get sellerNoVerifiedDealReviews =>
+      'ꯍꯧꯖꯤꯛ ꯐꯥꯎꯕ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯈ꯭ꯔꯕ ꯗꯤꯜ ꯔꯤꯚ꯭ꯌꯨ ꯂꯩꯇꯦ꯫';
 
   @override
-  String get sellerReviewTagPunctual => 'Punctual';
+  String get sellerReviewTagPunctual => 'ꯃꯇꯝ ꯆꯥꯕ';
 
   @override
-  String get sellerReviewTagFairPrice => 'Fair price';
+  String get sellerReviewTagFairPrice => 'ꯆꯨꯝꯅ ꯃꯃꯜ';
 
   @override
-  String get sellerReviewTagItemAsDescribed => 'As described';
+  String get sellerReviewTagItemAsDescribed => 'ꯍꯥꯏꯈꯤꯕꯒ ꯃꯥꯟꯅꯕ';
 
   @override
-  String get sellerReviewTagResponsive => 'Responsive';
+  String get sellerReviewTagResponsive => 'ꯊꯨꯅ ꯄꯥꯎꯈꯨꯝ ꯄꯤꯕ';
 
   @override
-  String get sellerReviewTagPolite => 'Polite';
+  String get sellerReviewTagPolite => 'ꯏꯀꯥꯏꯈꯨꯝꯅꯕ ꯎꯠꯄ';
 
   @override
   String get sellerReviewPolicyWindowBadge =>
-      '14d submit window • 48h single-edit';
+      'ꯅꯨꯃꯤꯠ 14 ꯄꯤꯁꯤꯟꯕꯒꯤ ꯃꯇꯝ • ꯄꯨꯡ 48 ꯑꯃꯨꯛ ꯁꯦꯝꯗꯣꯛꯄ';
 
   @override
   String sellerReviewComposerSemanticsLabel(String counterpartyName) {
-    return 'Write verified review for $counterpartyName';
+    return '$counterpartyName ꯒꯤꯗꯃꯛ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯈ꯭ꯔꯕ ꯔꯤꯚ꯭ꯌꯨ ꯏꯌꯨ';
   }
 
   @override
   String sellerReviewRateDealTitle(String counterpartyName) {
-    return 'Rate your deal with $counterpartyName';
+    return '$counterpartyName ꯒ ꯇꯧꯈꯤꯕ ꯗꯤꯜ ꯔꯦꯠ ꯇꯧ';
   }
 
   @override
-  String get sellerReviewCommentHint => 'Share deal experience (optional)';
+  String get sellerReviewCommentHint => 'ꯗꯤꯜꯒꯤ ꯑꯦꯛꯁꯄꯤꯔꯤꯌꯦꯟꯁ ꯁꯦꯌꯥꯔ ꯇꯧ (ꯑꯣꯞꯁꯅꯦꯜ)';
 
   @override
   String get sellerReviewWindowClosed =>
-      'The 14-day review submission window has closed.';
+      'ꯅꯨꯃꯤꯠ 14 ꯒꯤ ꯔꯤꯚ꯭ꯌꯨ ꯄꯤꯁꯤꯟꯕꯒꯤ ꯃꯇꯝ ꯂꯣꯏꯈ꯭ꯔꯦ꯫';
 
   @override
-  String get sellerReviewSaveSingleEdit => 'Save single edit';
+  String get sellerReviewSaveSingleEdit => 'ꯑꯃꯨꯛ ꯁꯦꯝꯗꯣꯛꯄ ꯁꯦꯚ ꯇꯧ';
 
   @override
-  String get sellerReviewSubmitVerified => 'Submit verified review';
+  String get sellerReviewSubmitVerified => 'ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯈ꯭ꯔꯕ ꯔꯤꯚ꯭ꯌꯨ ꯄꯤꯁꯤꯜꯂꯨ';
 
   @override
-  String get sellerReviewEditedBadge => 'Edited (1/1)';
+  String get sellerReviewEditedBadge => 'ꯁꯦꯝꯗꯣꯛꯈ꯭ꯔꯕ (1/1)';
 
   @override
-  String get sellerReviewEditOpenBadge => '48h single-edit open';
+  String get sellerReviewEditOpenBadge => 'ꯄꯨꯡ 48 ꯑꯃꯨꯛ ꯁꯦꯝꯗꯣꯛꯄ ꯍꯥꯡꯂꯤ';
 
   @override
-  String get sellerReviewVerifiedWindowBadge => '14d verified deal';
+  String get sellerReviewVerifiedWindowBadge => 'ꯅꯨꯃꯤꯠ 14 ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯈ꯭ꯔꯕ ꯗꯤꯜ';
 
   @override
-  String get sellerReviewVerifiedDealBadge => 'Verified Deal';
+  String get sellerReviewVerifiedDealBadge => 'ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯈ꯭ꯔꯕ ꯗꯤꯜ';
 
   @override
-  String get sellerReviewEditOnceButton => 'Edit once (48h)';
+  String get sellerReviewEditOnceButton => 'ꯑꯃꯨꯛ ꯁꯦꯝꯗꯣꯛ (ꯄꯨꯡ 48)';
 
   @override
-  String get settingsAppBarTitle => 'Settings';
+  String get settingsAppBarTitle => 'ꯁꯦꯇꯤꯡꯁ';
 
   @override
-  String get settingsSectionLanguage => 'Language & Region';
+  String get settingsSectionLanguage => 'ꯂꯣꯟ ꯑꯃꯁꯨꯡ ꯂꯝꯗꯝ';
 
   @override
-  String get settingsSectionAppearance => 'Appearance & Data';
+  String get settingsSectionAppearance => 'ꯃꯑꯣꯡ-ꯃꯇꯧ ꯑꯃꯁꯨꯡ ꯗꯥꯇꯥ';
 
   @override
-  String get settingsThemeTitle => 'Theme';
+  String get settingsThemeTitle => 'ꯊꯤꯝ';
 
   @override
-  String get settingsThemeSystem => 'System';
+  String get settingsThemeSystem => 'ꯁꯤꯁ꯭ꯇꯦꯝ';
 
   @override
-  String get settingsThemeLight => 'Light';
+  String get settingsThemeLight => 'ꯃꯉꯥꯜ';
 
   @override
-  String get settingsThemeDark => 'Dark';
+  String get settingsThemeDark => 'ꯃꯃꯝ';
 
   @override
-  String get settingsNightMapTitle => 'Night Map Mode';
+  String get settingsNightMapTitle => 'ꯅꯨꯃꯤꯗꯥꯡ ꯃꯦꯞ ꯃꯣꯗ';
 
   @override
-  String get settingsNightMapAuto => 'Auto (6 PM–6 AM IST)';
+  String get settingsNightMapAuto => 'ꯑꯣꯇꯣ (6 PM–6 AM IST)';
 
   @override
-  String get settingsNightMapDark => 'Always Dark';
+  String get settingsNightMapDark => 'ꯃꯇꯝ ꯄꯨꯝꯅꯃꯛ ꯃꯃꯝ';
 
   @override
-  String get settingsNightMapMatch => 'Match App';
+  String get settingsNightMapMatch => 'ꯑꯦꯞꯀ ꯆꯥꯅꯍꯟꯕ';
 
   @override
-  String get settingsLowDataTitle => 'Low-Data Mode';
+  String get settingsLowDataTitle => 'ꯂꯣ-ꯗꯥꯇꯥ ꯃꯣꯗ';
 
   @override
   String get settingsLowDataSubtitle =>
-      'Use compact 320px images and disable prefetching';
+      'ꯄꯤꯛꯄ 320px ꯃꯃꯤꯁꯤꯡ ꯁꯤꯖꯤꯟꯅꯧ ꯑꯃꯁꯨꯡ ꯄ꯭ꯔꯤꯐꯦꯆꯤꯡ ꯊꯤꯡꯖꯤꯜꯂꯨ';
 
   @override
-  String get settingsSectionPrivacy => 'Privacy & Safety';
+  String get settingsSectionPrivacy => 'ꯄ꯭ꯔꯥꯏꯚꯦꯁꯤ ꯑꯃꯁꯨꯡ ꯉꯥꯛ-ꯁꯦꯟꯕ';
 
   @override
-  String get settingsLocationPrecisionTitle => 'Default Location Precision';
+  String get settingsLocationPrecisionTitle => 'ꯗꯤꯐꯣꯜ꯭ꯠ ꯃꯐꯝꯒꯤ ꯆꯞ-ꯆꯥꯕ';
 
   @override
-  String get settingsPrecisionApprox => 'Approximate (250–600m · Recommended)';
+  String get settingsPrecisionApprox => 'ꯑꯅꯛꯄ ꯃꯐꯝ (250–600m · ꯁꯤꯐꯥꯔꯤꯁ ꯇꯧꯔꯕ)';
 
   @override
-  String get settingsPrecisionExact => 'Exact pin';
+  String get settingsPrecisionExact => 'ꯆꯞ-ꯆꯥꯕ ꯄꯤꯟ';
 
   @override
-  String get settingsShowPhoneTitle => 'Show phone on approved deals';
+  String get settingsShowPhoneTitle => 'ꯑꯌꯥꯕ ꯄꯤꯔꯕ ꯗꯤꯜꯁꯤꯡꯗ ꯐꯣꯟ ꯎꯠꯄ';
 
   @override
-  String get settingsBlockedUsersTitle => 'Blocked Users';
+  String get settingsBlockedUsersTitle => 'ꯕ꯭ꯂꯣꯛ ꯇꯧꯔꯕ ꯁꯤꯖꯤꯟꯅꯔꯤꯕꯁꯤꯡ';
 
   @override
-  String get settingsNoBlockedUsers => 'No blocked users.';
+  String get settingsNoBlockedUsers => 'ꯕ꯭ꯂꯣꯛ ꯇꯧꯔꯕ ꯁꯤꯖꯤꯟꯅꯔꯤꯕ ꯑꯃꯠꯇ ꯂꯩꯇꯦ꯫';
 
   @override
-  String get settingsUnblock => 'Unblock';
+  String get settingsUnblock => 'ꯑꯟꯕ꯭ꯂꯣꯛ';
 
   @override
-  String get settingsSectionNotifications => 'Notifications & Quiet Hours';
+  String get settingsSectionNotifications =>
+      'ꯅꯣꯇꯤꯐꯤꯀꯦꯁꯟꯁꯤꯡ ꯑꯃꯁꯨꯡ ꯇꯨꯃꯤꯟꯅ ꯂꯩꯕ ꯃꯇꯝ';
 
   @override
-  String get settingsNotifNewMatch => 'New saved search matches';
+  String get settingsNotifNewMatch => 'ꯑꯅꯧꯕ ꯁꯦꯚ ꯇꯧꯔꯕ ꯊꯤꯕꯒꯤ ꯃꯦꯆꯁꯤꯡ';
 
   @override
-  String get settingsNotifPriceDrop => 'Price drops';
+  String get settingsNotifPriceDrop => 'ꯃꯃꯜ ꯍꯟꯊꯕ';
 
   @override
-  String get settingsNotifMessages => 'Chat messages';
+  String get settingsNotifMessages => 'ꯆꯦꯠ ꯄꯥꯎꯖꯦꯜꯁꯤꯡ';
 
   @override
-  String get settingsNotifOffers => 'Offers & visits';
+  String get settingsNotifOffers => 'ꯑꯣꯐꯔꯁꯤꯡ ꯑꯃꯁꯨꯡ ꯚꯤꯖꯤꯠꯁꯤꯡ';
 
   @override
-  String get settingsNotifMarketing => 'Tips & updates';
+  String get settingsNotifMarketing => 'ꯄꯥꯎꯇꯥꯛꯁꯤꯡ ꯑꯃꯁꯨꯡ ꯑꯞꯗꯦꯠꯁꯤꯡ';
 
   @override
   String get settingsQuietHoursTitle =>
-      'Quiet Hours (22:00–07:00 IST · Phase 2)';
+      'ꯇꯨꯃꯤꯟꯅ ꯂꯩꯕ ꯃꯇꯝ (22:00–07:00 IST · Phase 2)';
 
   @override
-  String get settingsSectionLegal => 'Legal & Grievance Officer';
+  String get settingsSectionLegal => 'ꯑꯥꯏꯟꯒꯤ ꯑꯃꯁꯨꯡ ꯋꯥꯀꯠ ꯌꯦꯡꯁꯤꯟꯕ ꯑꯣꯐꯤꯁꯔ';
 
   @override
-  String get settingsProhibitedTitle => 'Prohibited Items Policy';
+  String get settingsProhibitedTitle => 'ꯊꯤꯡꯖꯤꯜꯂꯕ ꯄꯣꯠꯂꯝꯁꯤꯡꯒꯤ ꯄꯣꯂꯤꯁꯤ';
 
   @override
-  String get settingsGrievanceTitle => 'Grievance Officer (IT Rules 2021)';
+  String get settingsGrievanceTitle => 'ꯋꯥꯀꯠ ꯌꯦꯡꯁꯤꯟꯕ ꯑꯣꯐꯤꯁꯔ (IT Rules 2021)';
 
   @override
-  String get settingsViewLegalDetails => 'View Legal & Policy';
+  String get settingsViewLegalDetails => 'ꯑꯥꯏꯟ ꯑꯃꯁꯨꯡ ꯄꯣꯂꯤꯁꯤ ꯌꯦꯡꯕ';
 
   @override
-  String get settingsSectionAccount => 'Your Data & Account';
+  String get settingsSectionAccount => 'ꯅꯍꯥꯛꯀꯤ ꯗꯥꯇꯥ ꯑꯃꯁꯨꯡ ꯑꯦꯀꯥꯎꯟ꯭ꯠ';
 
   @override
-  String get settingsExportDataTitle => 'Export My Data (DPDP)';
+  String get settingsExportDataTitle => 'ꯑꯩꯒꯤ ꯗꯥꯇꯥ ꯑꯦꯛꯁꯄꯣꯔ꯭ꯠ ꯇꯧꯕ (DPDP)';
 
   @override
   String get settingsExportQueued =>
-      'Data export requested (ready within 24 hours).';
+      'ꯗꯥꯇꯥ ꯑꯦꯛꯁꯄꯣꯔ꯭ꯠ ꯍꯥꯏꯖꯔꯦ (ꯄꯨꯡ 24 ꯒꯤ ꯃꯅꯨꯡꯗ ꯁꯦꯝꯒꯅꯤ)꯫';
 
   @override
-  String get settingsExportReady => 'Your data export is ready.';
+  String get settingsExportReady => 'ꯅꯍꯥꯛꯀꯤ ꯗꯥꯇꯥ ꯑꯦꯛꯁꯄꯣꯔ꯭ꯠ ꯁꯦꯝꯂꯦ꯫';
 
   @override
-  String get settingsLogoutTitle => 'Log Out';
+  String get settingsLogoutTitle => 'ꯂꯣꯒ ꯑꯥꯎꯠ';
 
   @override
-  String get settingsLogoutAllDevices => 'Sign out from all devices';
+  String get settingsLogoutAllDevices => 'ꯗꯤꯚꯥꯏꯁ ꯄꯨꯝꯅꯃꯛꯇꯒꯤ ꯁꯥꯏꯟ ꯑꯥꯎꯠ ꯇꯧꯕ';
 
   @override
-  String get settingsDeleteAccountTitle => 'Delete Account';
+  String get settingsDeleteAccountTitle => 'ꯑꯦꯀꯥꯎꯟ꯭ꯠ ꯃꯨꯊꯠꯄ';
 
   @override
   String get settingsDeleteAccountWarning =>
-      'Type DELETE in uppercase to confirm permanent erasure. This cannot be undone.';
+      'ꯃꯇꯝ ꯆꯨꯞꯄꯒꯤ ꯃꯨꯊꯠꯄ ꯀꯟꯐꯥꯔ꯭ꯝ ꯇꯧꯅꯕ DELETE ꯍꯥꯏꯅ ꯑꯆꯧꯕ ꯃꯌꯦꯛꯇ ꯇꯥꯏꯞ ꯇꯧꯕꯤꯌꯨ꯫ ꯃꯁꯤ ꯑꯃꯨꯛ ꯍꯟꯗꯣꯛꯄ ꯌꯥꯔꯣꯏ꯫';
 
   @override
-  String get settingsCancel => 'Cancel';
+  String get settingsCancel => 'ꯇꯣꯛꯄ';
 
   @override
-  String get settingsConfirmDelete => 'Permanently Delete';
+  String get settingsConfirmDelete => 'ꯃꯇꯝ ꯆꯨꯞꯄꯒꯤ ꯃꯨꯊꯠꯄ';
 
   @override
-  String get settingsActiveDealConflictTitle => 'Active deal in progress';
+  String get settingsActiveDealConflictTitle => 'ꯆꯠꯊꯔꯤꯕ ꯗꯤꯜ ꯑꯃ ꯂꯩ';
 
   @override
-  String get settingsSectionSupportAbout => 'Support & About';
+  String get settingsSectionSupportAbout => 'ꯃꯇꯦꯡ ꯑꯃꯁꯨꯡ ꯃꯔꯝꯗ';
 
   @override
-  String get settingsShareAppTitle => 'Share Sell-Ox';
+  String get settingsShareAppTitle => 'Sell-Ox ꯁꯦꯌꯔ ꯇꯧꯕ';
 
   @override
   String get settingsShareAppSubtitle =>
-      'Recommend the app to friends & neighbors';
+      'ꯃꯔꯨꯞ ꯑꯃꯁꯨꯡ ꯌꯨꯝꯂꯣꯟꯅꯕꯁꯤꯡꯗ ꯑꯦꯞ ꯑꯁꯤ ꯁꯤꯐꯥꯔꯤꯁ ꯇꯧꯕꯤꯌꯨ';
 
   @override
-  String get settingsShareSheetTitle => 'Share Sell-Ox';
+  String get settingsShareSheetTitle => 'Sell-Ox ꯁꯦꯌꯔ ꯇꯧꯕ';
 
   @override
-  String get settingsShareButtonLabel => 'Share';
+  String get settingsShareButtonLabel => 'ꯁꯦꯌꯔ';
 
   @override
   String settingsShareMessageTemplate(String link) {
-    return 'Check out Sell-Ox — a map-first hyperlocal marketplace for Kerala! Buy & sell safely nearby: $link';
+    return 'Sell-Ox ꯌꯦꯡꯕꯤꯌꯨ — ꯀꯦꯔꯂꯥꯒꯤ ꯃꯦꯞ-ꯐꯔ꯭ꯁ꯭ꯠ ꯍꯥꯏꯄꯔꯂꯣꯀꯦꯜ ꯃꯥꯔ꯭ꯀꯦꯠꯞꯂꯦꯁ! ꯃꯅꯥꯛꯇ ꯉꯥꯛ-ꯁꯦꯟꯅ ꯂꯩꯕ-ꯌꯣꯟꯕ ꯇꯧꯕꯤꯌꯨ: $link';
   }
 
   @override
-  String get settingsRateAppTitle => 'Rate us on Google Play';
+  String get settingsRateAppTitle => 'Google Play ꯗ ꯑꯩꯈꯣꯏꯕꯨ ꯔꯦꯠ ꯇꯧꯕꯤꯌꯨ';
 
   @override
-  String get settingsRateAppSubtitle => 'Support Sell-Ox with a quick review';
+  String get settingsRateAppSubtitle =>
+      'ꯑꯇꯦꯟꯕ ꯔꯤꯚ꯭ꯌꯨ ꯑꯃꯒ ꯂꯣꯏꯅꯅ Sell-Ox ꯕꯨ ꯃꯇꯦꯡ ꯄꯥꯡꯕꯤꯌꯨ';
 
   @override
-  String get settingsHelpFaqTitle => 'Help & FAQ';
+  String get settingsHelpFaqTitle => 'ꯃꯇꯦꯡ ꯑꯃꯁꯨꯡ FAQ';
 
   @override
-  String get settingsHelpFaqSubtitle => 'Common questions and quick answers';
+  String get settingsHelpFaqSubtitle => 'ꯇꯣꯏꯅ ꯍꯪꯕ ꯋꯥꯍꯪꯁꯤꯡ ꯑꯃꯁꯨꯡ ꯊꯨꯅ ꯄꯥꯎꯈꯨꯝꯁꯤꯡ';
 
   @override
-  String get settingsHelpFooterPrompt => 'Still need help?';
+  String get settingsHelpFooterPrompt => 'ꯍꯧꯖꯤꯛꯁꯨ ꯃꯇꯦꯡ ꯃꯊꯧ ꯇꯥꯕ꯭ꯔꯥ?';
 
   @override
-  String get settingsHelpFooterButton => 'Still need help? Send Feedback';
+  String get settingsHelpFooterButton =>
+      'ꯍꯧꯖꯤꯛꯁꯨ ꯃꯇꯦꯡ ꯃꯊꯧ ꯇꯥꯕ꯭ꯔꯥ? ꯐꯤꯗꯕꯦꯛ ꯊꯥꯕꯤꯌꯨ';
 
   @override
-  String get settingsHelpGrievanceLabel => 'Grievance Officer';
+  String get settingsHelpGrievanceLabel => 'ꯋꯥꯀꯠ ꯌꯦꯡꯁꯤꯟꯕ ꯑꯣꯐꯤꯁꯔ';
 
   @override
-  String get settingsSendFeedbackTitle => 'Send Feedback';
+  String get settingsSendFeedbackTitle => 'ꯐꯤꯗꯕꯦꯛ ꯊꯥꯕ';
 
   @override
   String get settingsSendFeedbackSubtitle =>
-      'Share bugs, ideas, or praise with our team';
+      'ꯑꯩꯈꯣꯏꯒꯤ ꯇꯤꯝꯗ ꯕꯒ, ꯋꯥꯈꯜꯂꯣꯟ ꯅꯠꯇ꯭ꯔꯒ ꯊꯥꯒꯠꯄ ꯁꯦꯌꯔ ꯇꯧꯕꯤꯌꯨ';
 
   @override
-  String get settingsFeedbackCategoryLabel => 'Category';
+  String get settingsFeedbackCategoryLabel => 'ꯀꯥꯡꯂꯨꯞ';
 
   @override
-  String get settingsFeedbackCategoryBug => 'Bug';
+  String get settingsFeedbackCategoryBug => 'ꯕꯒ';
 
   @override
-  String get settingsFeedbackCategoryIdea => 'Idea';
+  String get settingsFeedbackCategoryIdea => 'ꯋꯥꯈꯜꯂꯣꯟ';
 
   @override
-  String get settingsFeedbackCategoryPraise => 'Praise';
+  String get settingsFeedbackCategoryPraise => 'ꯊꯥꯒꯠꯄ';
 
   @override
-  String get settingsFeedbackCategoryOther => 'Other';
+  String get settingsFeedbackCategoryOther => 'ꯑꯇꯩ';
 
   @override
-  String get settingsFeedbackRatingLabel => 'Rating (optional)';
+  String get settingsFeedbackRatingLabel => 'ꯔꯦꯇꯤꯡ (ꯑꯣꯞꯁꯅꯦꯜ)';
 
   @override
   String get settingsFeedbackMessageHint =>
-      'Tell us what you think (min 3 characters)...';
+      'ꯅꯍꯥꯛꯅ ꯈꯟꯕ ꯑꯩꯈꯣꯏꯗ ꯍꯥꯏꯕꯤꯌꯨ (ꯌꯥꯝꯗ꯭ꯔꯕꯗ ꯃꯌꯦꯛ 3)...';
 
   @override
   String get settingsFeedbackMessageTooShort =>
-      'Please enter at least 3 characters.';
+      'ꯆꯥꯟꯕꯤꯗꯨꯅ ꯌꯥꯝꯗ꯭ꯔꯕꯗ ꯃꯌꯦꯛ 3 ꯏꯕꯤꯌꯨ꯫';
 
   @override
-  String get settingsFeedbackSubmit => 'Submit Feedback';
+  String get settingsFeedbackSubmit => 'ꯐꯤꯗꯕꯦꯛ ꯄꯤꯁꯤꯟꯕ';
 
   @override
-  String get settingsFeedbackSuccessTitle => 'Thanks! Feedback received.';
+  String get settingsFeedbackSuccessTitle => 'ꯊꯥꯒꯠꯆꯔꯤ! ꯐꯤꯗꯕꯦꯛ ꯐꯪꯂꯦ꯫';
 
   @override
   String get settingsFeedbackSuccessBody =>
-      'Our team will review it to make Sell-Ox better.';
+      'Sell-Ox ꯕꯨ ꯍꯦꯟꯅ ꯐꯍꯟꯅꯕ ꯑꯩꯈꯣꯏꯒꯤ ꯇꯤꯝꯅ ꯃꯁꯤ ꯌꯦꯡꯁꯤꯟꯒꯅꯤ꯫';
 
   @override
   String get settingsFeedbackError =>
-      'Could not send feedback. Please try again.';
+      'ꯐꯤꯗꯕꯦꯛ ꯊꯥꯕ ꯉꯝꯈꯤꯗꯦ꯫ ꯆꯥꯟꯕꯤꯗꯨꯅ ꯑꯃꯨꯛ ꯍꯣꯠꯅꯕꯤꯌꯨ꯫';
 
   @override
-  String get settingsFeedbackRateButton => 'Rate us on Google Play';
+  String get settingsFeedbackRateButton => 'Google Play ꯗ ꯑꯩꯈꯣꯏꯕꯨ ꯔꯦꯠ ꯇꯧꯕꯤꯌꯨ';
 
   @override
-  String get settingsFeedbackDone => 'Done';
+  String get settingsFeedbackDone => 'ꯂꯣꯏꯔꯦ';
 
   @override
-  String get settingsConfirmExitTitle => 'Confirm before exiting';
+  String get settingsConfirmExitTitle => 'ꯊꯣꯛꯇ꯭ꯔꯤꯉꯩ ꯃꯃꯥꯡꯗ ꯀꯟꯐꯥꯔ꯭ꯝ ꯇꯧꯕ';
 
   @override
   String get settingsConfirmExitSubtitle =>
-      'Show confirmation dialog when pressing back';
+      'ꯕꯦꯛ ꯅꯝꯕ ꯃꯇꯝꯗ ꯀꯟꯐꯥꯔ꯭ꯃꯦꯁꯟ ꯗꯥꯏꯂꯣꯒ ꯎꯠꯄ';
 
   @override
-  String get settingsAppVersionTitle => 'App version';
+  String get settingsAppVersionTitle => 'ꯑꯦꯞ ꯚꯔ꯭ꯖꯟ';
 
   @override
-  String get settingsExitDialogTitle => 'Exit Sell-Ox?';
+  String get settingsExitDialogTitle => 'Sell-Ox ꯇꯒꯤ ꯊꯣꯛꯀꯗ꯭ꯔꯥ?';
 
   @override
-  String get settingsExitDialogBody => 'Do you want to exit the app?';
+  String get settingsExitDialogBody => 'ꯅꯍꯥꯛ ꯑꯦꯞ ꯑꯁꯤꯗꯒꯤ ꯊꯣꯛꯄ ꯄꯥꯝꯕ꯭ꯔꯥ?';
 
   @override
-  String get settingsExitDialogDontAskAgain => 'Don\'t ask again';
+  String get settingsExitDialogDontAskAgain => 'ꯑꯃꯨꯛ ꯍꯪꯕꯤꯔꯛꯀꯅꯨ';
 
   @override
-  String get settingsExitDialogConfirm => 'Exit';
+  String get settingsExitDialogConfirm => 'ꯊꯣꯛꯄ';
 
   @override
-  String get settingsMoreLanguages => 'More languages';
+  String get settingsMoreLanguages => 'ꯑꯇꯩ ꯂꯣꯟꯁꯤꯡ';
 
   @override
-  String get settingsFaq1Q => '1. How do map pins and privacy offset work?';
+  String get settingsFaq1Q =>
+      '1. ꯃꯦꯞ ꯄꯤꯟꯁꯤꯡ ꯑꯃꯁꯨꯡ ꯄ꯭ꯔꯥꯏꯚꯦꯁꯤ ꯑꯣꯐꯁꯦꯠ ꯀꯔꯝꯅ ꯊꯕꯛ ꯇꯧꯕꯒꯦ?';
 
   @override
   String get settingsFaq1A =>
-      'By default, listings use an approximate location offset (250–600m) so your exact home address stays private. You can adjust this default in Settings → Privacy & Safety or per listing.';
+      'ꯗꯤꯐꯣꯜ꯭ꯠ ꯑꯣꯏꯅ, ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡꯅ ꯑꯅꯛꯄ ꯃꯐꯝꯒꯤ ꯑꯣꯐꯁꯦꯠ (250–600m) ꯁꯤꯖꯤꯟꯅꯩ ꯃꯔꯝ ꯑꯗꯨꯅ ꯅꯍꯥꯛꯀꯤ ꯆꯞ-ꯆꯥꯕ ꯌꯨꯝꯒꯤ ꯑꯦꯗ꯭ꯔꯦꯁ ꯂꯣꯟꯅ ꯂꯩ꯫ ꯃꯁꯤꯒꯤ ꯗꯤꯐꯣꯜ꯭ꯠ ꯑꯁꯤ ꯁꯦꯇꯤꯡꯁ → ꯄ꯭ꯔꯥꯏꯚꯦꯁꯤ ꯑꯃꯁꯨꯡ ꯉꯥꯛ-ꯁꯦꯟꯕ ꯗ ꯅꯠꯇ꯭ꯔꯒ ꯂꯤꯁ꯭ꯇꯤꯡ ꯈꯨꯗꯤꯡꯃꯛꯇ ꯁꯦꯝꯗꯣꯛꯄ ꯌꯥꯏ꯫';
 
   @override
-  String get settingsFaq2Q => '2. How do I post an ad with AI photo draft?';
+  String get settingsFaq2Q =>
+      '2. AI ꯐꯣꯇꯣ ꯗ꯭ꯔꯥꯐ꯭ꯠꯀ ꯂꯣꯏꯅꯅ ꯑꯩꯅ ꯑꯦꯗ ꯑꯃ ꯀꯔꯝꯅ ꯄꯣꯁ꯭ꯠ ꯇꯧꯒꯅꯤ?';
 
   @override
   String get settingsFaq2A =>
-      'Tap the Sell tab, take or upload photos of your item, and tap AI Draft. Sell-Ox suggests a title, category, description, and price estimate which you can review before publishing.';
+      'ꯌꯣꯟꯕ ꯇꯦꯕꯇ ꯇꯦꯞ ꯇꯧ, ꯅꯍꯥꯛꯀꯤ ꯄꯣꯠꯂꯝꯒꯤ ꯐꯣꯇꯣ ꯀꯞꯄꯤꯌꯨ ꯅꯠꯇ꯭ꯔꯒ ꯑꯞꯂꯣꯗ ꯇꯧ, ꯑꯃꯁꯨꯡ AI Draft ꯇ ꯇꯦꯞ ꯇꯧ꯫ Sell-Ox ꯅ ꯃꯃꯤꯡ, ꯀꯥꯡꯂꯨꯞ, ꯁꯟꯗꯣꯛꯅ ꯇꯥꯛꯄ, ꯑꯃꯁꯨꯡ ꯃꯃꯜꯒꯤ ꯑꯅꯨꯃꯥꯟ ꯄꯤꯒꯅꯤ ꯃꯗꯨ ꯄꯕ꯭ꯂꯤꯁ ꯇꯧꯗ꯭ꯔꯤꯉꯩ ꯃꯃꯥꯡꯗ ꯅꯍꯥꯛꯅ ꯌꯦꯡꯁꯤꯟꯕ ꯌꯥꯏ꯫';
 
   @override
   String get settingsFaq3Q =>
-      '3. How do I chat, make an offer, or schedule a SafeMeetSpot visit?';
+      '3. ꯑꯩꯅ ꯀꯔꯝꯅ ꯆꯦꯠ ꯇꯧꯒꯅꯤ, ꯑꯣꯐꯔ ꯄꯤꯒꯅꯤ, ꯅꯠꯇ꯭ꯔꯒ SafeMeetSpot ꯚꯤꯖꯤꯠ ꯁꯦꯗ꯭ꯌꯨꯜ ꯇꯧꯒꯅꯤ?';
 
   @override
   String get settingsFaq3A =>
-      'Open any listing and tap Chat. Inside the conversation you can send a structured price offer or schedule a visit at a nearby SafeMeetSpot public landmark.';
+      'ꯂꯤꯁ꯭ꯇꯤꯡ ꯑꯃꯍꯦꯛꯇ ꯍꯥꯡꯗꯣꯛꯇꯨꯅ Chat ꯇ ꯇꯦꯞ ꯇꯧ꯫ ꯋꯥꯔꯤ ꯁꯥꯅꯕꯒꯤ ꯃꯅꯨꯡꯗ ꯅꯍꯥꯛꯅ ꯃꯃꯜꯒꯤ ꯑꯣꯐꯔ ꯊꯥꯕ ꯌꯥꯏ ꯅꯠꯇ꯭ꯔꯒ ꯃꯅꯥꯛꯀꯤ SafeMeetSpot ꯃꯤꯌꯥꯝꯒꯤ ꯃꯐꯝ ꯑꯃꯗ ꯚꯤꯖꯤꯠ ꯁꯦꯗ꯭ꯌꯨꯜ ꯇꯧꯕ ꯌꯥꯏ꯫';
 
   @override
   String get settingsFaq4Q =>
-      '4. How do I verify my account (Phone / DigiLocker / Dealer)?';
+      '4. ꯑꯩꯅ ꯑꯩꯒꯤ ꯑꯦꯀꯥꯎꯟ꯭ꯠ ꯀꯔꯝꯅ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯒꯅꯤ (Phone / DigiLocker / Dealer)?';
 
   @override
   String get settingsFaq4A =>
-      'Go to Me → Verification. Phone verification is required before posting ads. You can optionally verify your identity via DigiLocker or submit documents for a Dealer badge.';
+      'Me → Verification ꯗ ꯆꯠꯄꯤꯌꯨ꯫ ꯑꯦꯗ ꯄꯣꯁ꯭ꯠ ꯇꯧꯗ꯭ꯔꯤꯉꯩ ꯃꯃꯥꯡꯗ ꯐꯣꯟ ꯚꯦꯔꯤꯐꯤꯀꯦꯁꯟ ꯃꯊꯧ ꯇꯥꯏ꯫ ꯅꯍꯥꯛꯅ DigiLocker ꯒꯤ ꯈꯨꯠꯊꯥꯡꯗ ꯃꯁꯥꯒꯤ ꯃꯁꯛ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯕ ꯌꯥꯏ ꯅꯠꯇ꯭ꯔꯒ Dealer ꯕꯦꯖꯒꯤꯗꯃꯛ ꯗꯣꯀꯨꯃꯦꯟ꯭ꯠ ꯄꯤꯁꯤꯟꯕ ꯌꯥꯏ꯫';
 
   @override
-  String get settingsFaq5Q => '5. How do I report or block a user or listing?';
+  String get settingsFaq5Q =>
+      '5. ꯑꯩꯅ ꯁꯤꯖꯤꯟꯅꯔꯤꯕ ꯅꯠꯇ꯭ꯔꯒ ꯂꯤꯁ꯭ꯇꯤꯡ ꯑꯃ ꯀꯔꯝꯅ ꯔꯤꯄꯣꯔ꯭ꯠ ꯅꯠꯇ꯭ꯔꯒ ꯕ꯭ꯂꯣꯛ ꯇꯧꯒꯅꯤ?';
 
   @override
   String get settingsFaq5A =>
-      'Open the listing or chat thread menu (⋮) and choose Report or Block. You can view and unblock users anytime in Settings → Privacy & Safety → Blocked Users.';
+      'ꯂꯤꯁ꯭ꯇꯤꯡ ꯅꯠꯇ꯭ꯔꯒ ꯆꯦꯠ ꯊ꯭ꯔꯦꯗ ꯃꯦꯅꯨ (⋮) ꯍꯥꯡꯗꯣꯛꯇꯨꯅ Report ꯅꯠꯇ꯭ꯔꯒ Block ꯈꯜꯂꯨ꯫ ꯅꯍꯥꯛꯅ ꯃꯇꯝ ꯑꯃꯍꯦꯛꯇꯗ Settings → Privacy & Safety → Blocked Users ꯗ ꯁꯤꯖꯤꯟꯅꯔꯤꯕꯁꯤꯡ ꯌꯦꯡꯕ ꯑꯃꯁꯨꯡ ꯑꯟꯕ꯭ꯂꯣꯛ ꯇꯧꯕ ꯌꯥꯏ꯫';
 
   @override
   String get settingsFaq6Q =>
-      '6. How do I boost a listing with referral credits?';
+      '6. ꯑꯩꯅ ꯔꯤꯐꯔꯦꯜ ꯀ꯭ꯔꯦꯗꯤꯠꯁꯤꯡꯒ ꯂꯣꯏꯅꯅ ꯂꯤꯁ꯭ꯇꯤꯡ ꯑꯃ ꯀꯔꯝꯅ ꯕꯨꯁ꯭ꯠ ꯇꯧꯒꯅꯤ?';
 
   @override
   String get settingsFaq6A =>
-      'Share your invite code from Me → Refer & Free Boosts. When friends join and verify, you earn credits redeemable to boost your listings for higher map and feed visibility.';
+      'Me → Refer & Free Boosts ꯇꯒꯤ ꯅꯍꯥꯛꯀꯤ ꯏꯟꯚꯥꯏꯠ ꯀꯣꯗ ꯁꯦꯌꯔ ꯇꯧ꯫ ꯃꯔꯨꯞꯁꯤꯡꯅ ꯌꯥꯎꯔꯛꯇꯨꯅ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯔꯕ ꯃꯇꯝꯗ, ꯍꯦꯟꯅ ꯃꯦꯞ ꯑꯃꯁꯨꯡ ꯐꯤꯗ ꯚꯤꯖꯤꯕꯤꯂꯤꯇꯤ ꯐꯪꯅꯕ ꯅꯍꯥꯛꯀꯤ ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ ꯕꯨꯁ꯭ꯠ ꯇꯧꯅꯕ ꯀ꯭ꯔꯦꯗꯤꯠ ꯐꯪꯒꯅꯤ꯫';
 
   @override
   String get settingsFaq7Q =>
-      '7. How do I export or delete my account and data?';
+      '7. ꯑꯩꯅ ꯑꯩꯒꯤ ꯑꯦꯀꯥꯎꯟ꯭ꯠ ꯑꯃꯁꯨꯡ ꯗꯥꯇꯥ ꯀꯔꯝꯅ ꯑꯦꯛꯁꯄꯣꯔ꯭ꯠ ꯅꯠꯇ꯭ꯔꯒ ꯃꯨꯊꯠꯀꯅꯤ?';
 
   @override
   String get settingsFaq7A =>
-      'Visit Settings → Your Data & Account. You can request a DPDP data export or permanently delete your account by typing DELETE (available once no active deals remain).';
+      'Settings → Your Data & Account ꯗ ꯆꯠꯄꯤꯌꯨ꯫ ꯅꯍꯥꯛꯅ DPDP ꯗꯥꯇꯥ ꯑꯦꯛꯁꯄꯣꯔ꯭ꯠ ꯍꯥꯏꯖꯕ ꯌꯥꯏ ꯅꯠꯇ꯭ꯔꯒ DELETE ꯇꯥꯏꯞ ꯇꯧꯗꯨꯅ ꯅꯍꯥꯛꯀꯤ ꯑꯦꯀꯥꯎꯟ꯭ꯠ ꯃꯇꯝ ꯆꯨꯞꯄꯒꯤ ꯃꯨꯊꯠꯄ ꯌꯥꯏ (ꯆꯠꯊꯔꯤꯕ ꯗꯤꯜ ꯑꯃꯠꯇ ꯂꯩꯇꯕ ꯃꯇꯝꯗ)꯫';
 
   @override
-  String get settingsFaq8Q => '8. How do I switch the app language?';
+  String get settingsFaq8Q => '8. ꯑꯩꯅ ꯑꯦꯞꯀꯤ ꯂꯣꯟ ꯀꯔꯝꯅ ꯍꯣꯡꯗꯣꯛꯀꯅꯤ?';
 
   @override
   String get settingsFaq8A =>
-      'Open Settings → Language & Region to switch instantly between English and Malayalam. More Indian languages are coming soon.';
+      'ꯏꯪꯂꯤꯁ ꯑꯃꯁꯨꯡ ꯃꯂꯌꯥꯂꯝꯒꯤ ꯃꯔꯛꯇ ꯈꯨꯗꯛꯇ ꯍꯣꯡꯗꯣꯛꯅꯕ Settings → Language & Region ꯍꯥꯡꯗꯣꯛꯄꯤꯌꯨ꯫ ꯑꯇꯩ ꯏꯟꯗꯤꯌꯥꯒꯤ ꯂꯣꯟꯁꯤꯡ ꯊꯨꯅ ꯂꯥꯛꯀꯅꯤ꯫';
 
   @override
-  String get settingsFaq9Q =>
-      '9. What features are available for brokers and dealers?';
+  String get settingsFaq9Q => '9. ꯕ꯭ꯔꯣꯀꯔ ꯑꯃꯁꯨꯡ ꯗꯤꯂꯔꯁꯤꯡꯒꯤꯗꯃꯛ ꯀꯔꯤ ꯐꯤꯆꯔꯁꯤꯡ ꯂꯩꯕꯒꯦ?';
 
   @override
   String get settingsFaq9A =>
-      'Verified dealers get higher active listing quotas, batch draft uploads from My Listings, a Dealer badge on their profile, and structured inventory management tools.';
+      'ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯔꯕ ꯗꯤꯂꯔꯁꯤꯡꯅ ꯍꯦꯟꯅ ꯋꯥꯡꯕ ꯑꯦꯛꯇꯤꯚ ꯂꯤꯁ꯭ꯇꯤꯡ ꯀꯣꯇꯥ, My Listings ꯇꯒꯤ ꯕꯦꯆ ꯗ꯭ꯔꯥꯐ꯭ꯠ ꯑꯞꯂꯣꯗ, ꯃꯈꯣꯏꯒꯤ ꯄ꯭ꯔꯣꯐꯥꯏꯜꯗ Dealer ꯕꯦꯖ, ꯑꯃꯁꯨꯡ ꯏꯟꯚꯦꯟꯇꯔꯤ ꯃꯦꯅꯦꯖꯃꯦꯟ꯭ꯠ ꯇꯨꯜꯁꯤꯡ ꯐꯪꯏ꯫';
 
   @override
-  String get settingsFaq10Q => '10. How do I contact the Grievance Officer?';
+  String get settingsFaq10Q => '10. ꯑꯩꯅ ꯋꯥꯀꯠ ꯌꯦꯡꯁꯤꯟꯕ ꯑꯣꯐꯤꯁꯔꯒ ꯀꯔꯝꯅ ꯄꯥꯎ ꯐꯥꯎꯅꯒꯅꯤ?';
 
   @override
   String settingsFaq10A(String email) {
-    return 'Under IT Rules 2021, you can email our Grievance Officer directly at $email. We acknowledge within 24 hours and resolve within 15 days.';
+    return 'IT Rules 2021 ꯒꯤ ꯃꯈꯥꯗ, ꯅꯍꯥꯛꯅ ꯑꯩꯈꯣꯏꯒꯤ ꯋꯥꯀꯠ ꯌꯦꯡꯁꯤꯟꯕ ꯑꯣꯐꯤꯁꯔꯗ ꯍꯛꯊꯦꯡꯅꯅ $email ꯗ ꯏꯃꯦꯜ ꯊꯥꯕ ꯌꯥꯏ꯫ ꯑꯩꯈꯣꯏꯅ ꯄꯨꯡ 24 ꯒꯤ ꯃꯅꯨꯡꯗ ꯈꯪꯍꯜꯂꯤ ꯑꯃꯁꯨꯡ ꯅꯨꯃꯤꯠ 15 ꯒꯤ ꯃꯅꯨꯡꯗ ꯂꯣꯏꯁꯤꯜꯂꯤ꯫';
   }
 
   @override
-  String get settingsQuietHoursIstTitle => 'Quiet hours (IST)';
+  String get settingsQuietHoursIstTitle => 'ꯇꯨꯃꯤꯟꯅ ꯂꯩꯕ ꯃꯇꯝ (IST)';
 
   @override
-  String get settingsQuietHoursDisabled => 'Disabled';
+  String get settingsQuietHoursDisabled => 'ꯊꯤꯡꯖꯤꯜꯂꯦ';
 
   @override
   String settingsQuietHoursStartLabel(String time) {
-    return 'Start: $time';
+    return 'ꯍꯧꯕ: $time';
   }
 
   @override
   String settingsQuietHoursEndLabel(String time) {
-    return 'End: $time';
+    return 'ꯂꯣꯏꯕ: $time';
   }
 
   @override
   String settingsQuietHoursBypassNotice(String alertCode) {
-    return '$alertCode notifications always bypass quiet hours.';
+    return '$alertCode ꯅꯣꯇꯤꯐꯤꯀꯦꯁꯟꯁꯤꯡꯅ ꯃꯇꯝ ꯄꯨꯝꯅꯃꯛꯇ ꯇꯨꯃꯤꯟꯅ ꯂꯩꯕ ꯃꯇꯝ ꯂꯥꯟꯗꯨꯅ ꯆꯠꯂꯤ꯫';
   }
 
   @override
-  String get settingsLowDataModeTileTitle => 'Low-Data mode';
+  String get settingsLowDataModeTileTitle => 'ꯂꯣ-ꯗꯥꯇꯥ ꯃꯣꯗ';
 
   @override
   String get settingsLowDataModeTileSubtitle =>
-      'Use compact thumb_320 image previews to save mobile data.';
+      'ꯃꯣꯕꯥꯏꯜ ꯗꯥꯇꯥ ꯀꯟꯅꯕ ꯄꯤꯛꯄ thumb_320 ꯃꯃꯤ ꯄ꯭ꯔꯤꯚ꯭ꯌꯨꯁꯤꯡ ꯁꯤꯖꯤꯟꯅꯧ꯫';
 
   @override
-  String get shellExitDialogTitle => 'Exit Sell-Ox?';
+  String get shellExitDialogTitle => 'Sell-Ox ꯊꯣꯛꯀꯗ꯭ꯔ?';
 
   @override
-  String get shellExitDialogBody => 'Do you want to exit the app?';
+  String get shellExitDialogBody => 'ꯅꯍꯥꯛ ꯑꯦꯞ ꯑꯁꯤꯗꯒꯤ ꯊꯣꯛꯄ ꯄꯥꯝꯕ꯭ꯔ?';
 
   @override
-  String get shellExitDialogDontAsk => 'Don\'t ask again';
+  String get shellExitDialogDontAsk => 'ꯑꯃꯨꯛ ꯍꯪꯒꯅꯨ';
 
   @override
-  String get shellExitDialogCancel => 'Cancel';
+  String get shellExitDialogCancel => 'ꯇꯣꯛꯎ';
 
   @override
-  String get shellExitDialogConfirm => 'Exit';
+  String get shellExitDialogConfirm => 'ꯊꯣꯛꯎ';
 
   @override
-  String get shellExitBackAgainHint => 'Press back again to exit';
+  String get shellExitBackAgainHint => 'ꯊꯣꯛꯅꯕ ꯑꯃꯨꯛ ꯍꯟꯅ ꯕꯦꯛ ꯅꯝꯃꯨ';
 
   @override
-  String get shellModePickerTitle => 'Choose Marketplace Mode';
+  String get shellModePickerTitle => 'ꯃꯥꯔꯀꯦꯠꯄ꯭ꯂꯦꯁ ꯃꯣꯗ ꯈꯜꯂꯨ';
 
   @override
-  String get shellComingSoon => 'Coming Soon';
+  String get shellComingSoon => 'ꯊꯨꯅ ꯂꯥꯛꯀꯅꯤ';
 
   @override
-  String get shellComingSoonTag => 'Coming soon';
+  String get shellComingSoonTag => 'ꯊꯨꯅ ꯂꯥꯛꯀꯅꯤ';
 
   @override
   String shellRadiusKmShort(int km) {
@@ -4624,373 +4630,374 @@ class AppLocalizationsMni extends AppLocalizations {
 
   @override
   String shellModeTileSemantics(String title, String description, int km) {
-    return '$title, $description, default radius $km kilometres';
+    return '$title, $description, ꯗꯤꯐꯣꯜꯠ ꯔꯦꯗꯤꯌꯁ $km ꯀꯤꯂꯣꯃꯤꯇꯔ';
   }
 
   @override
   String shellModeTileComingSoonSemantics(String title) {
-    return '$title, coming soon';
+    return '$title, ꯊꯨꯅ ꯂꯥꯛꯀꯅꯤ';
   }
 
   @override
   String shellCurrentModeSemantics(String modeLabel) {
-    return 'Current mode: $modeLabel. Tap to switch category mode';
+    return 'ꯍꯧꯖꯤꯛꯀꯤ ꯃꯣꯗ: $modeLabel꯫ ꯀꯦꯇꯦꯒꯣꯔꯤ ꯃꯣꯗ ꯍꯣꯡꯅꯕ ꯇꯦꯞ ꯇꯧ';
   }
 
   @override
-  String get shellAiAssistantLabel => 'Sell-Ox AI Assistant';
+  String get shellAiAssistantLabel => 'Sell-Ox AI ꯑꯦꯁꯤꯁ꯭ꯇꯦꯟꯠ';
 
   @override
-  String get shellNotificationsLabel => 'Notifications';
+  String get shellNotificationsLabel => 'ꯅꯣꯇꯤꯐꯤꯀꯦꯁꯟꯁꯤꯡ';
 
   @override
   String shellNotificationsUnreadSemantics(int count) {
-    return 'Notifications, $count unread';
+    return 'ꯅꯣꯇꯤꯐꯤꯀꯦꯁꯟꯁꯤꯡ, $count ꯄꯥꯗ꯭ꯔꯤꯕ';
   }
 
   @override
   String shellNavTabSemantics(String label) {
-    return '$label tab';
+    return '$label ꯇꯦꯕ';
   }
 
   @override
   String shellNavDealsUnreadSemantics(String label, int count) {
-    return '$label tab, $count unread messages';
+    return '$label ꯇꯦꯕ, $count ꯄꯥꯗ꯭ꯔꯤꯕ ꯄꯥꯎꯖꯦꯜ';
   }
 
   @override
   String shellNavMePendingSemantics(String label) {
-    return '$label tab, pending verification or action';
+    return '$label ꯇꯦꯕ, ꯚꯦꯔꯤꯐꯤꯀꯦꯁꯟ ꯅꯠꯇ꯭ꯔꯒ ꯊꯕꯛ ꯄꯦꯟꯗꯤꯡ';
   }
 
   @override
   String shellNavSellSemantics(String label) {
-    return 'Create listing ($label)';
+    return 'ꯂꯤꯁ꯭ꯇꯤꯡ ꯁꯦꯝꯃꯨ ($label)';
   }
 
   @override
-  String get shellFiltersTitle => 'Filters';
+  String get shellFiltersTitle => 'ꯐꯤꯜꯇꯔꯁꯤꯡ';
 
   @override
-  String get shellFiltersReset => 'Reset';
+  String get shellFiltersReset => 'ꯔꯤꯁꯦꯠ';
 
   @override
   String shellFiltersShowCount(int count) {
-    return 'Show $count Listings';
+    return 'ꯂꯤꯁ꯭ꯇꯤꯡ $count ꯎꯠꯂꯨ';
   }
 
   @override
-  String get shellFiltersApply => 'Apply Filters';
+  String get shellFiltersApply => 'ꯐꯤꯜꯇꯔ ꯁꯤꯖꯤꯟꯅꯧ';
 
   @override
-  String get shellFiltersEmpty => 'No additional filters for this category.';
+  String get shellFiltersEmpty => 'ꯀꯦꯇꯦꯒꯣꯔꯤ ꯑꯁꯤꯒꯤ ꯑꯍꯦꯟꯕ ꯐꯤꯜꯇꯔ ꯂꯩꯇꯦ꯫';
 
   @override
-  String get shellPlotAreaLabel => 'Plot Area';
+  String get shellPlotAreaLabel => 'ꯄ꯭ꯂꯣꯠ ꯃꯐꯝ';
 
   @override
-  String get shellUnitCentsSuffix => ' (cents)';
+  String get shellUnitCentsSuffix => ' (cent)';
 
   @override
   String shellFilterYesPrefix(String label) {
-    return 'Yes · $label';
+    return 'ꯍꯣꯏ · $label';
   }
 
   @override
-  String get shellFairPriceGreatCompact => 'Great';
+  String get shellFairPriceGreatCompact => 'ꯐꯕ';
 
   @override
-  String get shellFairPriceGreat => 'Great Deal';
+  String get shellFairPriceGreat => 'ꯐꯕ ꯗꯤꯜ';
 
   @override
-  String get shellFairPriceFairCompact => 'Fair';
+  String get shellFairPriceFairCompact => 'ꯆꯨꯝꯕ';
 
   @override
-  String get shellFairPriceFair => 'Fair Price';
+  String get shellFairPriceFair => 'ꯆꯨꯝꯕ ꯃꯃꯜ';
 
   @override
-  String get shellFairPriceHighCompact => 'High';
+  String get shellFairPriceHighCompact => 'ꯋꯥꯡꯕ';
 
   @override
-  String get shellFairPriceHigh => 'Slightly High';
+  String get shellFairPriceHigh => 'ꯈꯔ ꯋꯥꯡꯕ';
 
   @override
-  String get shellFairPriceOverpriced => 'Overpriced';
+  String get shellFairPriceOverpriced => 'ꯃꯃꯜ ꯍꯦꯟꯕ';
 
   @override
-  String get shellFairPriceUnknownCompact => 'No est.';
+  String get shellFairPriceUnknownCompact => 'ꯆꯥꯡ ꯂꯩꯇꯦ';
 
   @override
-  String get shellFairPriceUnknown => 'No Estimate';
+  String get shellFairPriceUnknown => 'ꯆꯥꯡ ꯂꯩꯇꯦ';
 
   @override
   String shellFairPriceSemantic(String verdict) {
-    return 'Fair price verdict: $verdict';
+    return 'ꯆꯨꯝꯕ ꯃꯃꯜ ꯋꯥꯔꯦꯞ: $verdict';
   }
 
   @override
-  String get shellForceUpdateTitle => 'Update Required';
+  String get shellForceUpdateTitle => 'ꯑꯞꯗꯦꯠ ꯃꯊꯧ ꯇꯥꯏ';
 
   @override
   String get shellForceUpdateBody =>
-      'Please update Sell-Ox to the latest version on Google Play to continue using the app.';
+      'ꯑꯦꯞ ꯑꯁꯤ ꯃꯈꯥ ꯇꯥꯅ ꯁꯤꯖꯤꯟꯅꯅꯕ Google Play ꯗ Sell-Ox ꯈ꯭ꯋꯥꯏꯗꯒꯤ ꯑꯅꯧꯕ ꯚꯔꯖꯟꯗ ꯑꯞꯗꯦꯠ ꯇꯧꯕꯤꯌꯨ꯫';
 
   @override
-  String get shellForceUpdateButton => 'Update on Google Play';
+  String get shellForceUpdateButton => 'Google Play ꯗ ꯑꯞꯗꯦꯠ ꯇꯧ';
 
   @override
   String shellForceUpdateLatestVersion(String version) {
-    return 'Latest version: $version';
+    return 'ꯈ꯭ꯋꯥꯏꯗꯒꯤ ꯑꯅꯧꯕ ꯚꯔꯖꯟ: $version';
   }
 
   @override
   String shellListingTotalPrice(String price) {
-    return 'Total $price';
+    return 'ꯄꯨꯟꯅ $price';
   }
 
   @override
-  String get shellWatchlistRemove => 'Remove from watchlist';
+  String get shellWatchlistRemove => 'ꯋꯥꯆꯂꯤꯁ꯭ꯠꯇꯒꯤ ꯂꯧꯊꯣꯛꯎ';
 
   @override
-  String get shellWatchlistAdd => 'Save to watchlist';
+  String get shellWatchlistAdd => 'ꯋꯥꯆꯂꯤꯁ꯭ꯠꯇ ꯁꯦꯚ ꯇꯧ';
 
   @override
-  String get shellListingReserved => 'Reserved';
+  String get shellListingReserved => 'ꯔꯤꯖꯔꯚ ꯇꯧꯔꯕ';
 
   @override
   String shellOfflineUpdatedAge(String age) {
-    return 'Updated $age';
+    return '$age ꯗ ꯑꯞꯗꯦꯠ ꯇꯧꯔꯦ';
   }
 
   @override
-  String get shellPricePinWithBoundary => 'with plot boundary';
+  String get shellPricePinWithBoundary => 'ꯄ꯭ꯂꯣꯠ ꯕꯥꯎꯟꯗꯔꯤꯒ ꯂꯣꯏꯅꯅ';
 
   @override
-  String get shellPricePinPromoted => 'promoted';
+  String get shellPricePinPromoted => 'ꯄ꯭ꯔꯣꯃꯣꯠ ꯇꯧꯔꯕ';
 
   @override
-  String get shellSafetyReport => 'Report';
+  String get shellSafetyReport => 'ꯔꯤꯄꯣꯔ꯭ꯠ ꯇꯧ';
 
   @override
-  String get shellSafetyDismissTooltip => 'Dismiss warning';
+  String get shellSafetyDismissTooltip => 'ꯆꯦꯛꯁꯤꯟꯋꯥ ꯂꯧꯊꯣꯛꯎ';
 
   @override
-  String get shellSafetyPrefixInfo => 'Safety tip';
+  String get shellSafetyPrefixInfo => 'ꯁꯦꯐꯇꯤ ꯇꯤꯞ';
 
   @override
-  String get shellSafetyPrefixWarning => 'Safety caution';
+  String get shellSafetyPrefixWarning => 'ꯁꯦꯐꯇꯤ ꯆꯦꯛꯁꯤꯟ';
 
   @override
-  String get shellSafetyPrefixDanger => 'Safety warning';
+  String get shellSafetyPrefixDanger => 'ꯁꯦꯐꯇꯤ ꯆꯦꯛꯁꯤꯟꯋꯥ';
 
   @override
-  String get shellSelectOptionPlaceholder => 'Select option';
+  String get shellSelectOptionPlaceholder => 'ꯑꯣꯞꯁꯟ ꯈꯜꯂꯨ';
 
   @override
-  String get shellSelectDatePlaceholder => 'Select date';
+  String get shellSelectDatePlaceholder => 'ꯇꯥꯡ ꯈꯜꯂꯨ';
 
   @override
-  String get shellAiSuggestedBadge => 'AI suggested';
+  String get shellAiSuggestedBadge => 'AI ꯅ ꯍꯥꯏꯖꯕ';
 
   @override
-  String get shellSearchEllipsisHint => 'Search...';
+  String get shellSearchEllipsisHint => 'ꯊꯤꯕ...';
 
   @override
-  String get shellReferralPrompt => 'Have a referral code?';
+  String get shellReferralPrompt => 'ꯔꯤꯐꯦꯔꯦꯜ ꯀꯣꯗ ꯂꯩꯕ꯭ꯔ?';
 
   @override
-  String get shellReferralCodeLabel => 'Referral Code';
+  String get shellReferralCodeLabel => 'ꯔꯤꯐꯦꯔꯦꯜ ꯀꯣꯗ';
 
   @override
-  String get verificationAppBarTitle => 'Verification & Trust';
+  String get verificationAppBarTitle => 'ꯚꯦꯔꯤꯐꯤꯀꯦꯁꯟ ꯑꯃꯁꯨꯡ ꯊꯥꯖꯕ';
 
   @override
   String get verificationRequiredForSellBanner =>
-      'Verify your mobile number once to publish listings and start chats.';
+      'ꯂꯤꯁ꯭ꯇꯤꯡꯁꯤꯡ ꯐꯣꯡꯅꯕ ꯑꯃꯁꯨꯡ ꯆꯦꯠ ꯍꯧꯅꯕ ꯑꯗꯣꯝꯒꯤ ꯃꯣꯕꯥꯏꯜ ꯅꯝꯕꯔ ꯑꯃꯨꯛ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯕꯤꯌꯨ꯫';
 
   @override
-  String get verificationTrustScoreTitle => 'Trust Score';
+  String get verificationTrustScoreTitle => 'ꯊꯥꯖꯕꯒꯤ ꯁ꯭ꯀꯣꯔ';
 
   @override
-  String get verificationUnlockedTitle => 'Unlocked Privileges';
+  String get verificationUnlockedTitle => 'ꯍꯥꯡꯗꯣꯛꯂꯕ ꯈꯨꯗꯣꯡꯆꯥꯕꯁꯤꯡ';
 
   @override
   String get verificationUnlockedPhone =>
-      'Publish 20 listings · Start chats · Mint read-only PATs';
+      'ꯂꯤꯁ꯭ꯇꯤꯡ 20 ꯐꯣꯡꯕ · ꯆꯦꯠ ꯍꯧꯕ · ꯄꯥꯕ ꯈꯛꯇꯒꯤ PAT ꯁꯦꯝꯕ';
 
   @override
   String get verificationUnlockedBasic =>
-      'Browse & save items (verify phone to sell & chat)';
+      'ꯄꯣꯠꯁꯤꯡ ꯌꯦꯡꯕ ꯑꯃꯁꯨꯡ ꯁꯦꯚ ꯇꯧꯕ (ꯌꯣꯟꯅꯕ ꯑꯃꯁꯨꯡ ꯆꯦꯠ ꯇꯧꯅꯕ ꯐꯣꯟ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧ)';
 
   @override
-  String get verificationPhoneTitle => 'Mobile Number';
+  String get verificationPhoneTitle => 'ꯃꯣꯕꯥꯏꯜ ꯅꯝꯕꯔ';
 
   @override
   String get verificationPhoneSubtitle =>
-      'Required for selling & messaging (OTP link for Google users)';
+      'ꯌꯣꯟꯕ ꯑꯃꯁꯨꯡ ꯃꯦꯁꯦꯖ ꯊꯥꯕꯗ ꯃꯊꯧ ꯇꯥꯏ (Google ꯁꯤꯖꯤꯟꯅꯔꯤꯕꯁꯤꯡꯒꯤ OTP ꯂꯤꯡꯛ)';
 
   @override
-  String get verificationVerifyPhoneCta => 'Verify Phone';
+  String get verificationVerifyPhoneCta => 'ꯐꯣꯟ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧ';
 
   @override
-  String get verificationEmailTitle => 'Email Address';
+  String get verificationEmailTitle => 'ꯏꯃꯦꯜ ꯑꯦꯗ꯭ꯔꯦꯁ';
 
   @override
-  String get verificationEmailSubtitle => '+5 trust score & account recovery';
+  String get verificationEmailSubtitle =>
+      '+5 ꯊꯥꯖꯕꯒꯤ ꯁ꯭ꯀꯣꯔ ꯑꯃꯁꯨꯡ ꯑꯦꯀꯥꯎꯟꯠ ꯔꯤꯀꯚꯔꯤ';
 
   @override
-  String get verificationVerifyEmailCta => 'Verify Email via OTP';
+  String get verificationVerifyEmailCta => 'OTP ꯒꯤ ꯈꯨꯠꯊꯥꯡꯗ ꯏꯃꯦꯜ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧ';
 
   @override
-  String get verificationGovtIdTitle => 'Government ID (KYC)';
+  String get verificationGovtIdTitle => 'ꯂꯩꯉꯥꯛꯀꯤ ID (KYC)';
 
   @override
   String get verificationGovtIdSubtitle =>
-      'DigiLocker / DL / Passport (+20 trust score). Raw IDs are never stored.';
+      'DigiLocker / DL / ꯄꯥꯁꯄꯣꯔ꯭ꯠ (+20 ꯊꯥꯖꯕꯒꯤ ꯁ꯭ꯀꯣꯔ)꯫ ꯑꯁꯦꯡꯕ ID ꯀꯩꯗꯧꯉꯩꯗꯁꯨ ꯊꯝꯗꯦ꯫';
 
   @override
-  String get verificationDealerGstTitle => 'Dealer GST';
+  String get verificationDealerGstTitle => 'ꯗꯤꯂꯔ GST';
 
   @override
   String get verificationDealerGstSubtitle =>
-      'Pro storefront badge & 200 active listing limit';
+      'Pro ꯁ꯭ꯇꯣꯔꯐ꯭ꯔꯣꯟ꯭ꯠ ꯕꯦꯖ ꯑꯃꯁꯨꯡ ꯑꯦꯛꯇꯤꯚ ꯂꯤꯁ꯭ꯇꯤꯡ 200 ꯒꯤ ꯂꯤꯃꯤꯠ';
 
   @override
-  String get verificationPhase3ComingSoon => 'Coming in Phase 3';
+  String get verificationPhase3ComingSoon => 'ꯐꯦꯖ 3 ꯗ ꯂꯥꯛꯀꯅꯤ';
 
   @override
-  String get verificationStatusVerified => 'Verified';
+  String get verificationStatusVerified => 'ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯔꯦ';
 
   @override
-  String get verificationStatusPending => 'Pending';
+  String get verificationStatusPending => 'ꯉꯥꯏꯔꯤ';
 
   @override
-  String get verificationStatusRejected => 'Rejected';
+  String get verificationStatusRejected => 'ꯌꯥꯗ꯭ꯔꯦ';
 
   @override
-  String get verificationStatusUnverified => 'Not verified';
+  String get verificationStatusUnverified => 'ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯗ꯭ꯔꯤ';
 
   @override
-  String get verificationSendOtp => 'Send OTP';
+  String get verificationSendOtp => 'OTP ꯊꯥꯎ';
 
   @override
-  String get verificationVerifyOtp => 'Verify Code';
+  String get verificationVerifyOtp => 'ꯀꯣꯗ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧ';
 
   @override
-  String get verificationOtpHint => '6-digit OTP';
+  String get verificationOtpHint => '6-ꯗꯤꯖꯤꯠ OTP';
 
   @override
   String verificationResendIn(int sec) {
-    return 'Resend in ${sec}s';
+    return '${sec}s ꯃꯇꯨꯡꯗ ꯑꯃꯨꯛ ꯊꯥꯎ';
   }
 
   @override
-  String get verificationResend => 'Resend OTP';
+  String get verificationResend => 'OTP ꯑꯃꯨꯛ ꯊꯥꯎ';
 
   @override
-  String get verificationEmailVerifiedSuccess => 'Email verified successfully!';
+  String get verificationEmailVerifiedSuccess => 'ꯏꯃꯦꯜ ꯃꯥꯌ ꯄꯥꯛꯅ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯔꯦ!';
 
   @override
-  String get verificationPhoneVerifiedSuccess => 'Phone number verified!';
+  String get verificationPhoneVerifiedSuccess => 'ꯐꯣꯟ ꯅꯝꯕꯔ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯔꯦ!';
 
   @override
   String verificationRemainingAttempts(int count) {
-    return '$count attempts remaining';
+    return 'ꯍꯣꯠꯅꯕ $count ꯂꯦꯝꯍꯧꯔꯤ';
   }
 
   @override
   String get verificationKycStartError =>
-      'Could not start KYC verification. Please try again.';
+      'KYC ꯚꯦꯔꯤꯐꯤꯀꯦꯁꯟ ꯍꯧꯕ ꯉꯝꯈꯤꯗꯦ꯫ ꯆꯥꯟꯕꯤꯗꯨꯅ ꯑꯃꯨꯛ ꯍꯣꯠꯅꯕꯤꯌꯨ꯫';
 
   @override
   String get verificationKycBrowserError =>
-      'Unable to open verification browser. Please try again.';
+      'ꯚꯦꯔꯤꯐꯤꯀꯦꯁꯟ ꯕ꯭ꯔꯥꯎꯖꯔ ꯍꯥꯡꯕ ꯉꯝꯈꯤꯗꯦ꯫ ꯆꯥꯟꯕꯤꯗꯨꯅ ꯑꯃꯨꯛ ꯍꯣꯠꯅꯕꯤꯌꯨ꯫';
 
   @override
   String get verificationManualReviewSubmitted =>
-      'Verification request submitted — under review. You\'ll be notified once approved.';
+      'ꯚꯦꯔꯤꯐꯤꯀꯦꯁꯟ ꯍꯥꯏꯖꯕ ꯊꯥꯖꯤꯟꯈ꯭ꯔꯦ — ꯌꯦꯡꯁꯤꯜꯂꯤ꯫ ꯑꯌꯥꯕ ꯄꯤꯔꯕ ꯃꯇꯨꯡꯗ ꯑꯗꯣꯝꯗ ꯈꯪꯍꯟꯒꯅꯤ꯫';
 
   @override
   String get verificationDealerSubmitted =>
-      'Dealer verification submitted — under review.';
+      'ꯗꯤꯂꯔ ꯚꯦꯔꯤꯐꯤꯀꯦꯁꯟ ꯊꯥꯖꯤꯟꯈ꯭ꯔꯦ — ꯌꯦꯡꯁꯤꯜꯂꯤ꯫';
 
   @override
-  String get verificationDealerResubmit => 'Resubmit';
+  String get verificationDealerResubmit => 'ꯑꯃꯨꯛ ꯊꯥꯖꯤꯟꯕ';
 
   @override
-  String get verificationDealerVerifyCta => 'Verify as Dealer';
+  String get verificationDealerVerifyCta => 'ꯗꯤꯂꯔ ꯑꯣꯏꯅ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧ';
 
   @override
-  String get verificationRetry => 'Retry';
+  String get verificationRetry => 'ꯑꯃꯨꯛ ꯍꯣꯠꯅꯧ';
 
   @override
-  String get verificationChangeEmail => 'Change email';
+  String get verificationChangeEmail => 'ꯏꯃꯦꯜ ꯍꯣꯡꯗꯣꯛꯎ';
 
   @override
-  String get verificationChangeNumber => 'Change number';
+  String get verificationChangeNumber => 'ꯅꯝꯕꯔ ꯍꯣꯡꯗꯣꯛꯎ';
 
   @override
-  String get verificationDealerSheetTitle => 'Dealer GST / RERA Verification';
+  String get verificationDealerSheetTitle => 'ꯗꯤꯂꯔ GST / RERA ꯚꯦꯔꯤꯐꯤꯀꯦꯁꯟ';
 
   @override
   String get verificationDealerSheetSubtitle =>
-      'Submit your business details to unlock the Pro storefront badge and higher listing limits.';
+      'Pro ꯁ꯭ꯇꯣꯔꯐ꯭ꯔꯣꯟ꯭ꯠ ꯕꯦꯖ ꯑꯃꯁꯨꯡ ꯍꯦꯟꯅ ꯋꯥꯡꯕ ꯂꯤꯁ꯭ꯇꯤꯡ ꯂꯤꯃꯤꯠ ꯐꯪꯅꯕ ꯑꯗꯣꯝꯒꯤ ꯂꯂꯣꯟ-ꯏꯇꯤꯛꯀꯤ ꯑꯀꯨꯞꯄ ꯃꯔꯣꯜ ꯊꯥꯖꯤꯟꯕꯤꯌꯨ꯫';
 
   @override
-  String get verificationDealerBusinessNameLabel => 'Business Name *';
+  String get verificationDealerBusinessNameLabel => 'ꯕꯤꯖꯤꯅꯦꯁꯀꯤ ꯃꯃꯤꯡ *';
 
   @override
-  String get verificationDealerBusinessNameHint => 'e.g. Kochi Motors Pvt Ltd';
+  String get verificationDealerBusinessNameHint => 'ꯈꯨꯗꯝ: Kochi Motors Pvt Ltd';
 
   @override
-  String get verificationDealerGstinLabel => 'GSTIN (Optional)';
+  String get verificationDealerGstinLabel => 'GSTIN (ꯑꯣꯞꯁꯅꯦꯜ)';
 
   @override
   String get verificationDealerGstinHelper =>
-      '15-character GSTIN format (e.g. 22AAAAA0000A1Z5)';
+      '15-ꯀꯦꯔꯦꯛꯇꯔ GSTIN ꯐꯣꯔꯃꯦꯠ (ꯈꯨꯗꯝ: 22AAAAA0000A1Z5)';
 
   @override
-  String get verificationDealerReraLabel => 'RERA Registration ID (Optional)';
+  String get verificationDealerReraLabel => 'RERA ꯔꯦꯖꯤꯁ꯭ꯇ꯭ꯔꯦꯁꯟ ID (ꯑꯣꯞꯁꯅꯦꯜ)';
 
   @override
-  String get verificationDealerSubmitting => 'Submitting...';
+  String get verificationDealerSubmitting => 'ꯊꯥꯖꯤꯜꯂꯤ...';
 
   @override
-  String get verificationDealerSubmitCta => 'Submit for Verification';
+  String get verificationDealerSubmitCta => 'ꯚꯦꯔꯤꯐꯤꯀꯦꯁꯟꯒꯤꯗꯃꯛ ꯊꯥꯖꯤꯟꯕ';
 
   @override
   String get verificationDocDigilocker => 'DigiLocker';
 
   @override
-  String get verificationDocDrivingLicense => 'Driving License';
+  String get verificationDocDrivingLicense => 'ꯗ꯭ꯔꯥꯏꯚꯤꯡ ꯂꯥꯏꯁꯦꯟ꯭ꯁ';
 
   @override
-  String get verificationDocPassport => 'Passport';
+  String get verificationDocPassport => 'ꯄꯥꯁꯄꯣꯔ꯭ꯠ';
 
   @override
-  String get verificationIdVerifiedBadge => 'ID Verified';
+  String get verificationIdVerifiedBadge => 'ID ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧꯔꯦ';
 
   @override
-  String get verificationGovtIdSemantic => 'Government ID KYC Verification';
+  String get verificationGovtIdSemantic => 'ꯂꯩꯉꯥꯛꯀꯤ ID KYC ꯚꯦꯔꯤꯐꯤꯀꯦꯁꯟ';
 
   @override
-  String get verificationGovtIdCardTitle => 'Government ID KYC';
+  String get verificationGovtIdCardTitle => 'ꯂꯩꯉꯥꯛꯀꯤ ID KYC';
 
   @override
   String get verificationGovtIdCardPrivacy =>
-      'Sell-Ox never collects or stores raw Aadhaar or PAN numbers. Verification runs via an external tokenized KYC session.';
+      'Sell-Ox ꯅ ꯀꯩꯗꯧꯉꯩꯗꯁꯨ ꯑꯁꯦꯡꯕ Aadhaar ꯅꯠꯇ꯭ꯔꯒ PAN ꯅꯝꯕꯔ ꯈꯣꯝꯒꯠꯇꯦ ꯅꯠꯇ꯭ꯔꯒ ꯊꯝꯗꯦ꯫ ꯚꯦꯔꯤꯐꯤꯀꯦꯁꯟ ꯑꯁꯤ ꯃꯄꯥꯟꯒꯤ ꯇꯣꯀꯦꯅꯥꯏꯖ ꯇꯧꯔꯕ KYC ꯁꯦꯁꯟ ꯑꯃꯒꯤ ꯈꯨꯠꯊꯥꯡꯗ ꯆꯠꯊꯩ꯫';
 
   @override
-  String get verificationMaskedIdLabel => 'Masked ID';
+  String get verificationMaskedIdLabel => 'ꯀꯨꯞꯁꯤꯟꯕ ID';
 
   @override
-  String get verificationTokenRefLabel => 'Token ref';
+  String get verificationTokenRefLabel => 'ꯇꯣꯀꯦꯟ ꯔꯦꯐ';
 
   @override
-  String get verificationResumeKycSession => 'Resume tokenized KYC session';
+  String get verificationResumeKycSession => 'ꯇꯣꯀꯦꯅꯥꯏꯖ ꯇꯧꯔꯕ KYC ꯁꯦꯁꯟ ꯃꯈꯥ ꯆꯠꯊꯧ';
 
   @override
   String verificationVerifyViaDoc(String doc) {
-    return 'Verify via $doc';
+    return '$doc ꯒꯤ ꯈꯨꯠꯊꯥꯡꯗ ꯚꯦꯔꯤꯐꯥꯏ ꯇꯧ';
   }
 }

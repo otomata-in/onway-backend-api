@@ -1,0 +1,249 @@
+{
+  "@@locale": "sat",
+  "dealsTitle": "ᱰᱤᱞᱠᱚ",
+  "dealsRoleAll": "ᱡᱚᱛᱚ",
+  "dealsRoleBuying": "ᱠᱤᱨᱤᱧ",
+  "dealsRoleSelling": "ᱟᱹᱠᱷᱨᱤᱧ",
+  "dealsStatusOpen": "ᱡᱷᱤᱡ",
+  "dealsStatusArchived": "ᱥᱟᱧᱪᱟᱣ",
+  "dealsFilterByMode": "ᱯᱷᱤᱞᱴᱚᱨ: {modeLabel}",
+  "@dealsFilterByMode": {
+    "placeholders": {
+      "modeLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsPendingAgentBanner": "{count, plural, =1{1 ᱛᱟᱺᱜᱤ AI ᱢᱟᱱᱡᱩᱨ} other{{count} ᱛᱟᱺᱜᱤ AI ᱢᱟᱱᱡᱩᱨ}}",
+  "@dealsPendingAgentBanner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dealsReview": "ᱧᱮᱞ ᱢᱮ",
+  "dealsEmptyAllTitle": "ᱱᱤᱛᱚᱜ ᱚᱠᱟ ᱜᱟᱞᱢᱟᱨᱟᱣ ᱵᱟᱹᱱᱩᱜ-ᱟ",
+  "dealsEmptyAllSubtitle": "ᱠᱤᱨᱤᱧ ᱥᱮ ᱟᱹᱠᱷᱨᱤᱧ ᱞᱟᱹᱜᱤᱫ ᱥᱩᱨ ᱞᱤᱥᱴᱤᱝ ᱠᱷᱚᱱ ᱪᱟᱴ ᱮᱛᱚᱦᱚᱵ ᱢᱮ᱾",
+  "dealsEmptyBuying": "ᱱᱤᱛᱚᱜ ᱚᱠᱟ ᱠᱤᱨᱤᱧ ᱪᱟᱴ ᱵᱟᱹᱱᱩᱜ-ᱟ",
+  "dealsEmptySelling": "ᱱᱤᱛᱚᱜ ᱚᱠᱟ ᱟᱹᱠᱷᱨᱤᱧ ᱪᱟᱴ ᱵᱟᱹᱱᱩᱜ-ᱟ",
+  "dealsEmptyArchived": "ᱚᱠᱟ ᱥᱟᱧᱪᱟᱣ ᱪᱟᱴ ᱵᱟᱹᱱᱩᱜ-ᱟ",
+  "dealsExploreNearby": "ᱥᱩᱨ ᱨᱮ ᱧᱮᱞ ᱢᱮ",
+  "dealsArchivedToast": "ᱜᱟᱞᱢᱟᱨᱟᱣ ᱥᱟᱧᱪᱟᱣ ᱮᱱᱟ",
+  "dealsUndo": "ᱨᱩᱣᱟᱹᱲ",
+  "dealsArchive": "ᱪᱟᱴ ᱥᱟᱧᱪᱟᱣ",
+  "dealsBlockUser": "ᱵᱮᱵᱷᱟᱨᱤᱭᱟᱹ ᱵᱽᱞᱚᱠ",
+  "dealsReport": "ᱨᱤᱯᱚᱨᱴ",
+  "dealsMarkSold": "ᱟᱹᱠᱷᱨᱤᱧ ᱪᱤᱱᱦᱟᱹ",
+  "dealsBlockedBanner": "ᱱᱚᱣᱟ ᱜᱟᱞᱢᱟᱨᱟᱣ ᱨᱮ ᱟᱨ ᱠᱷᱚᱵᱚᱨ ᱵᱟᱢ ᱵᱷᱮᱡᱟ ᱫᱟᱲᱮᱭᱟᱜ-ᱟ᱾",
+  "dealsBlockConfirmTitle": "ᱱᱩᱭ ᱵᱮᱵᱷᱟᱨᱤᱭᱟᱹ ᱵᱽᱞᱚᱠ ᱮᱭᱟ?",
+  "dealsReportSubmitted": "ᱨᱤᱯᱚᱨᱴ ᱡᱚᱢᱟ ᱮᱱᱟ᱾ ᱥᱟᱨᱦᱟᱣ᱾",
+  "dealsCancel": "ᱵᱟᱹᱛᱤᱞ",
+  "dealsConfirm": "ᱯᱟᱹᱠᱟᱹ ᱢᱮ",
+  "dealsSubmit": "ᱡᱚᱢᱟ ᱢᱮ",
+  "dealsRetry": "ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ ᱢᱮ",
+  "dealsTapToRetry": "ᱟᱨᱦᱚᱸ ᱪᱮᱥᱴᱟ ᱞᱟᱹᱜᱤᱫ ᱚᱛᱟᱭ ᱢᱮ",
+  "dealsTypeMessageHint": "ᱠᱷᱚᱵᱚᱨ ᱚᱞ ᱢᱮ...",
+  "dealsTypingLabel": "ᱚᱞ ᱮᱫᱟ...",
+  "dealsPhotoLabel": "ᱯᱷᱚᱴᱚ",
+  "dealsStartSafelyPrompt": "Sell-Ox ᱨᱮ ᱥᱩᱨᱚᱠᱷᱤᱛ ᱜᱟᱞᱢᱟᱨᱟᱣ ᱮᱛᱚᱦᱚᱵ ᱢᱮ",
+  "dealsScamWarningDefault": "ᱥᱩᱨᱚᱠᱷᱭᱟ ᱪᱮᱛᱟᱣᱱᱤ: ᱛᱤᱥ ᱦᱚᱸ ᱞᱟᱦᱟᱨᱮ ᱴᱟᱠᱟ ᱟᱞᱚᱢ ᱮᱢᱟ ᱥᱮ OTP/QR ᱟᱞᱚᱢ ᱥᱮᱭᱟᱨᱟ᱾",
+  "dealsLoadError": "ᱜᱟᱞᱢᱟᱨᱟᱣ ᱞᱚᱰ ᱵᱟᱝ ᱦᱩᱭ ᱫᱟᱲᱮᱭᱟᱫᱟ",
+  "dealsReconnecting": "ᱞᱟᱭᱤᱵᱷ ᱪᱟᱴ ᱟᱨᱦᱚᱸ ᱡᱚᱲᱟᱣᱚᱜ ᱠᱟᱱᱟ...",
+  "dealsQuickReplySeller1": "ᱦᱚᱸ, ᱱᱤᱛᱚᱜ ᱦᱚᱸ ᱢᱮᱱᱟᱜ-ᱟ!",
+  "dealsQuickReplySeller2": "ᱛᱤᱥ ᱧᱮᱞ ᱥᱟᱱᱟᱢ ᱠᱟᱱᱟ?",
+  "dealsQuickReplySeller3": "ᱠᱟᱹᱴᱤᱡ ᱫᱟᱢ ᱠᱚᱢᱚᱜ-ᱟ",
+  "dealsQuickReplySeller4": "ᱥᱩᱨ ᱥᱟᱨᱵᱚᱡᱚᱱᱤᱠ ᱴᱷᱟᱶ ᱨᱮ ᱧᱟᱯᱟᱢ ᱜᱟᱱᱚᱜ-ᱟ",
+  "dealsQuickReplyBuyer1": "ᱱᱚᱣᱟ ᱱᱤᱛᱚᱜ ᱦᱚᱸ ᱢᱮᱱᱟᱜ-ᱟ?",
+  "dealsQuickReplyBuyer2": "ᱥᱚᱨᱮᱥ ᱫᱟᱢ ᱛᱤᱱᱟᱹᱜ?",
+  "dealsQuickReplyBuyer3": "ᱛᱮᱦᱮᱧ ᱧᱟᱯᱟᱢ ᱜᱟᱱᱚᱜ-ᱟ?",
+  "dealsQuickReplyBuyer4": "ᱟᱨᱦᱚᱸ ᱯᱷᱚᱴᱚ ᱵᱷᱮᱡᱟ ᱫᱟᱲᱮᱭᱟᱜ-ᱟ?",
+  "dealsAiApprovals": "AI ᱢᱟᱱᱡᱩᱨ",
+  "dealsFocusAddedToast": "ᱢᱩᱬ ᱰᱤᱞ ᱨᱮ ᱥᱮᱱ ᱮᱱᱟ",
+  "dealsFocusRemovedToast": "ᱢᱩᱬ ᱰᱤᱞ ᱠᱷᱚᱱ ᱚᱪᱚᱜ ᱮᱱᱟ",
+  "dealsOutOfFocusAddedToast": "ᱵᱟᱦᱨᱮ ᱰᱤᱞ ᱨᱮ ᱥᱮᱱ ᱮᱱᱟ",
+  "dealsOutOfFocusRemovedToast": "ᱡᱚᱛᱚ ᱜᱟᱞᱢᱟᱨᱟᱣ ᱨᱮ ᱨᱩᱣᱟᱹᱲ ᱮᱱᱟ",
+  "dealsAllConversations": "ᱡᱚᱛᱚ ᱜᱟᱞᱢᱟᱨᱟᱣ",
+  "dealsMainFocusHeaderCount": "ᱢᱩᱬ ᱰᱤᱞ ({count})",
+  "@dealsMainFocusHeaderCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dealsMainFocusHeaderEmpty": "ᱢᱩᱬ ᱰᱤᱞ · ᱯᱤᱱ ᱞᱟᱹᱜᱤᱫ ᱡᱟᱦᱟᱸᱱ ᱪᱟᱴ ᱨᱮ ☆ ᱚᱛᱟᱭ ᱢᱮ",
+  "dealsOutOfFocusHeaderCount": "ᱵᱟᱦᱨᱮ ᱰᱤᱞ ({count})",
+  "@dealsOutOfFocusHeaderCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dealsMaskedCallReady": "ᱢᱟᱥᱠ ᱨᱤᱞᱮ ᱠᱚᱞ ᱛᱮᱭᱟᱨ ({scheme}: ᱨᱤᱞᱮ)",
+  "@dealsMaskedCallReady": {
+    "placeholders": {
+      "scheme": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsOfferAmountLabel": "ᱚᱯᱷᱚᱨ ᱴᱟᱠᱟ (INR)",
+  "dealsOfferNoteLabel": "ᱵᱚᱫᱚᱞ ᱥᱮ ᱯᱤᱠᱟᱯ ᱱᱚᱴ (ᱵᱟᱪᱷᱟᱣ)",
+  "dealsNoSafeMeetSpots": "ᱱᱚᱣᱟ ᱴᱷᱟᱶ ᱞᱟᱹᱜᱤᱫ SafeMeetSpot ᱱᱤᱛᱚᱜ ᱵᱟᱝ ᱧᱟᱢ ᱮᱱᱟ᱾",
+  "dealsFindingSafeMeetSpots": "AI ᱛᱮ ᱥᱩᱨ ᱨᱮ SafeMeetSpot ᱥᱮᱸᱫᱽᱨᱟ ᱦᱩᱭᱩᱜ ᱠᱟᱱᱟ...",
+  "dealsSuggestedNearListing": "ᱞᱤᱥᱴᱤᱝ ᱴᱚᱴᱷᱟ ᱥᱩᱨ ᱥᱟᱞᱟᱦ: {locality}",
+  "@dealsSuggestedNearListing": {
+    "placeholders": {
+      "locality": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsSuggestedNearYou": "ᱟᱢ ᱥᱩᱨ ᱥᱟᱞᱟᱦ: {locality}",
+  "@dealsSuggestedNearYou": {
+    "placeholders": {
+      "locality": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsMeetingNotesLabel": "ᱧᱟᱯᱟᱢ ᱱᱚᱴ (ᱵᱟᱪᱷᱟᱣ)",
+  "dealsProposeSafeMeetVisit": "SafeMeetSpot ᱧᱟᱯᱟᱢ ᱥᱟᱞᱟᱦ",
+  "dealsIdVerified": "ID ᱯᱚᱨᱢᱟᱱ",
+  "dealsVerifiedDealer": "ᱯᱚᱨᱢᱟᱱ ᱰᱤᱞᱚᱨ",
+  "dealsPhoneVerified": "ᱯᱷᱚᱱ ᱯᱚᱨᱢᱟᱱ",
+  "dealsMakeOffer": "ᱚᱯᱷᱚᱨ ᱵᱷᱮᱡᱟ",
+  "dealsScheduleVisit": "ᱧᱟᱯᱟᱢ ᱴᱷᱟᱹᱣᱠᱟᱹ",
+  "dealsStageToggle": "ᱰᱤᱞ ᱦᱟᱞᱚᱛ",
+  "dealsIcsCopied": "ᱠᱮᱞᱮᱱᱰᱟᱨ ᱤᱱᱵᱷᱟᱭᱤᱴ (.ics) ᱠᱚᱯᱤ ᱮᱱᱟ",
+  "dealsSafetySummaryCopied": "ᱥᱩᱨᱚᱠᱷᱭᱟ ᱥᱟᱨ ᱠᱚᱯᱤ ᱮᱱᱟ",
+  "dealsOfferAccepted": "ᱢᱟᱱᱡᱩᱨ ᱮᱱᱟ",
+  "dealsOfferDeclined": "ᱨᱚᱫᱽ ᱮᱱᱟ",
+  "dealsOfferWithdrawn": "ᱨᱩᱣᱟᱹᱲ ᱦᱟᱛᱟᱣ",
+  "dealsOfferExpired": "ᱚᱠᱛᱚ ᱪᱟᱵᱟ",
+  "dealsOfferExpiresInHm": "{hours} ᱴᱟᱲᱟᱝ {minutes} ᱴᱤᱯᱤᱡ ᱨᱮ ᱪᱟᱵᱟᱜ-ᱟ",
+  "@dealsOfferExpiresInHm": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "dealsOfferExpiresInM": "{minutes} ᱴᱤᱯᱤᱡ ᱨᱮ ᱪᱟᱵᱟᱜ-ᱟ",
+  "@dealsOfferExpiresInM": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "dealsScamBannerTitle": "ᱥᱩᱨᱚᱠᱷᱤᱛ ᱛᱟᱦᱮᱸᱱ ᱢᱮ — ᱞᱟᱦᱟᱨᱮ ᱴᱟᱠᱟ ᱟᱞᱚᱢ ᱮᱢᱟ",
+  "dealsScamBannerBody": "ᱛᱤᱥ ᱦᱚᱸ UPI ᱞᱟᱦᱟ ᱴᱟᱠᱟ ᱟᱞᱚᱢ ᱵᱷᱮᱡᱟ, ᱴᱟᱠᱟ ᱧᱟᱢ ᱞᱟᱹᱜᱤᱫ QR ᱟᱞᱚᱢ ᱥᱠᱮᱱᱟ, ᱥᱮ OTP ᱟᱞᱚᱢ ᱥᱮᱭᱟᱨᱟ᱾",
+  "dealsSpotPoliceAid": "ᱯᱩᱞᱤᱥ ᱜᱚᱲᱚ ᱯᱚᱥᱴ",
+  "dealsSpotMetro": "ᱢᱮᱴᱨᱚ ᱥᱴᱮᱥᱚᱱ",
+  "dealsSpotMall": "ᱥᱚᱯᱤᱝ ᱢᱚᱞ",
+  "dealsSpotTechparkGate": "ᱴᱮᱠᱯᱟᱨᱠ ᱜᱮᱴ",
+  "dealsSpotFuelStation": "ᱯᱮᱴᱨᱚᱞ ᱯᱚᱢᱯ",
+  "dealsSpotPublicLandmark": "ᱥᱟᱨᱵᱚᱡᱚᱱᱤᱠ ᱴᱷᱟᱶ",
+  "dealsDistanceMeters": "{meters} m",
+  "@dealsDistanceMeters": {
+    "placeholders": {
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
+  "dealsDistanceKm": "{km} KM",
+  "@dealsDistanceKm": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsSafetyTripSummary": "Sell-Ox ᱥᱩᱨᱚᱠᱷᱭᱟ ᱡᱟᱛᱨᱟ ᱥᱟᱨ\n• ᱡᱤᱱᱤᱥ: {listingTitle}\n• ᱧᱟᱯᱟᱢ: {counterpartyName}\n• ᱚᱠᱛᱚ: {formattedIst}\n• ᱴᱷᱟᱶ: {location}{spotTag}\n• ᱦᱟᱞᱚᱛ: {status}\nᱥᱩᱨᱚᱠᱷᱭᱟ: ᱥᱟᱨᱵᱚᱡᱚᱱᱤᱠ/CCTV ᱴᱷᱟᱶ ᱨᱮ ᱧᱟᱯᱟᱢ ᱢᱮ᱾ ᱛᱤᱥ ᱦᱚᱸ UPI ᱞᱟᱦᱟ ᱴᱟᱠᱟ ᱥᱮ OTP ᱟᱞᱚᱢ ᱮᱢᱟ᱾",
+  "@dealsSafetyTripSummary": {
+    "placeholders": {
+      "listingTitle": {
+        "type": "String"
+      },
+      "counterpartyName": {
+        "type": "String"
+      },
+      "formattedIst": {
+        "type": "String"
+      },
+      "location": {
+        "type": "String"
+      },
+      "spotTag": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsTimelineInquiry": "ᱠᱩᱞᱤ",
+  "dealsTimelineNegotiating": "ᱫᱟᱢ ᱜᱟᱞᱢᱟᱨᱟᱣ",
+  "dealsTimelineVisitScheduled": "ᱧᱟᱯᱟᱢ ᱴᱷᱟᱹᱣᱠᱟᱹ",
+  "dealsTimelineAgreed": "ᱨᱟᱡᱤ ᱮᱱᱟ",
+  "dealsTimelineCompleted": "ᱯᱩᱨᱟᱹᱣ ᱮᱱᱟ",
+  "dealsChatOnly": "ᱪᱟᱴ ᱮᱥᱠᱟᱨ",
+  "dealsMaskedCall": "ᱢᱟᱥᱠ ᱠᱚᱞ",
+  "dealsCallsDisabledSemantics": "ᱠᱚᱞ ᱵᱚᱸᱫᱽ — ᱪᱟᱴ ᱮᱥᱠᱟᱨ ᱢᱚᱰ",
+  "dealsMaskedCallSemantics": "ᱜᱚᱯᱱᱤᱭᱚᱛᱟ ᱥᱩᱨᱚᱠᱷᱤᱛ ᱢᱟᱥᱠ ᱠᱚᱞ ᱢᱮ",
+  "dealsSafetyWarningLabel": "ᱥᱩᱨᱚᱠᱷᱭᱟ ᱪᱮᱛᱟᱣᱱᱤ",
+  "dealsProgressStageSemantics": "ᱰᱤᱞ ᱦᱟᱞᱚᱛ: {stage}",
+  "@dealsProgressStageSemantics": {
+    "placeholders": {
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsTimelineTitle": "ᱰᱤᱞ ᱚᱠᱛᱚ ᱨᱮᱠᱷᱟ",
+  "dealsCancelled": "ᱵᱟᱹᱛᱤᱞ ᱮᱱᱟ",
+  "dealsOfferDraft": "ᱚᱯᱷᱚᱨ ᱰᱨᱟᱯᱷᱴ",
+  "dealsOfferYours": "ᱟᱢᱟᱜ ᱚᱯᱷᱚᱨ",
+  "dealsOfferReceived": "ᱧᱟᱢ ᱚᱯᱷᱚᱨ",
+  "dealsOfferSend": "ᱚᱯᱷᱚᱨ ᱵᱷᱮᱡᱟ",
+  "dealsOfferAccept": "ᱢᱟᱱᱡᱩᱨ",
+  "dealsOfferCounter": "ᱯᱟᱞᱴᱟ ᱚᱯᱷᱚᱨ",
+  "dealsOfferDecline": "ᱨᱚᱫᱽ",
+  "dealsOfferWithdraw": "ᱨᱩᱣᱟᱹᱲ",
+  "dealsVisitConfirmed": "ᱯᱟᱹᱠᱟᱹ ᱮᱱᱟ",
+  "dealsVisitNoShow": "ᱵᱟᱝ ᱦᱮᱡ",
+  "dealsVisitCompleted": "ᱯᱩᱨᱟᱹᱣ",
+  "dealsVisitRescheduled": "ᱚᱠᱛᱚ ᱵᱚᱫᱚᱞ",
+  "dealsVisitProposed": "ᱥᱟᱞᱟᱦ",
+  "dealsPrivacySafeMeetSpot": "ᱵᱟᱪᱷᱟᱣ SafeMeetSpot ({spotType})",
+  "@dealsPrivacySafeMeetSpot": {
+    "placeholders": {
+      "spotType": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsPrivacyRevealed": "ᱯᱟᱹᱠᱟᱹ ᱛᱟᱭᱚᱢ ᱥᱚᱦᱤ ᱴᱷᱤᱠᱟᱹᱱᱟ ᱩᱫᱩᱜᱚᱜ-ᱟ",
+  "dealsPrivacyHidden": "ᱧᱟᱯᱟᱢ ᱯᱟᱹᱠᱟᱹ ᱦᱟᱹᱵᱤᱡ ᱥᱚᱦᱤ ᱴᱷᱤᱠᱟᱹᱱᱟ ᱩᱠᱩ",
+  "dealsVisitScheduleLabel": "ᱧᱟᱯᱟᱢ ᱚᱠᱛᱚ",
+  "dealsVisitScheduledTitle": "ᱴᱷᱟᱹᱣᱠᱟᱹ ᱧᱟᱯᱟᱢ",
+  "dealsVisitCancelReason": "ᱠᱟᱨᱚᱱ: {reason}",
+  "@dealsVisitCancelReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsVisitConfirm": "ᱧᱟᱯᱟᱢ ᱯᱟᱹᱠᱟᱹ",
+  "dealsVisitReschedule": "ᱚᱠᱛᱚ ᱵᱚᱫᱚᱞ",
+  "dealsVisitAddToCalendar": "ᱠᱮᱞᱮᱱᱰᱟᱨ ᱨᱮ ᱥᱮᱞᱮᱫ (.ics)",
+  "dealsVisitShareSafety": "ᱥᱩᱨᱚᱠᱷᱭᱟ ᱡᱟᱛᱨᱟ ᱥᱮᱭᱟᱨ"
+}

@@ -1,0 +1,21 @@
+{
+  "@@locale": "gu",
+  "notifTitle": "સૂચનાઓ",
+  "notifMarkAllRead": "બધી વંચાયેલ ચિહ્નિત કરો",
+  "notifFilterAll": "બધી",
+  "notifFilterUnread": "માત્ર ન વંચાયેલ",
+  "notifEmptyTitle": "તમે બધી સૂચનાઓ જોઈ લીધી છે!",
+  "notifEmptySubtitle": "સાચવેલી શોધ, ઓફર અને ચેટ માટેના અલર્ટ અહીં દેખાય છે.",
+  "notifLoadError": "સૂચનાઓ રિફ્રેશ કરી શકાઈ નથી",
+  "notifMarkAllError": "સૂચનાઓને વંચાયેલ તરીકે ચિહ્નિત કરી શકાઈ નથી",
+  "notifRetry": "ફરી પ્રયાસ કરો",
+  "notifActionOpenChat": "ચેટ ખોલો",
+  "notifActionViewOffer": "ઓફર જુઓ",
+  "notifActionViewVisit": "મુલાકાત જુઓ",
+  "notifActionReviewAction": "ક્રિયાની સમીક્ષા કરો",
+  "notifActionViewListing": "જાહેરાત જુઓ",
+  "notifActionViewAlerts": "અલર્ટ જુઓ",
+  "notifActionViewReview": "સમીક્ષા જુઓ",
+  "notifActionSecuritySettings": "સુરક્ષા સેટિંગ્સ",
+  "notifActionViewDetails": "વિગતો જુઓ"
+}
