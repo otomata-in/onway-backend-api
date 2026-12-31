@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { ApiHttpError } from '../../plugins/error-handler.js';
 import { mapDomainErrorToApiError } from '../listings/service.js';
 import { dispatchNotification } from '../notifications/dispatcher.js';
+import { t } from '../../i18n/index.js';
 
 const MS_PER_HOUR = 3_600_000;
 
@@ -193,10 +194,10 @@ const reportsRoutes: FastifyPluginAsync<ReportsRoutesOptions> = async (
             {
               userId: res.listingOwnerId,
               type: 'SAFETY_ALERT',
-              titleEn: `Listing temporarily suspended: "${listingTitle}"`,
-              titleMl: `പരസ്യം താൽക്കാലികമായി നിർത്തിവച്ചു: "${listingTitle}"`,
-              bodyEn: `Your listing "${listingTitle}" has been temporarily suspended pending moderation review due to community safety reports. You can submit an appeal from your account.`,
-              bodyMl: `കമ്മ്യൂണിറ്റി സുരക്ഷാ റിപ്പോർട്ടുകൾ കാരണം നിങ്ങളുടെ "${listingTitle}" എന്ന പരസ്യം മോഡറേഷൻ അവലോകനത്തിനായി താൽക്കാലികമായി നിർത്തിവച്ചിരിക്കുന്നു. നിങ്ങൾക്ക് അക്കൗണ്ടിൽ നിന്ന് അപ്പീൽ സമർപ്പിക്കാം.`,
+              titleEn: t('en', 'moderation.listing_suspended.title', { listingTitle }),
+              titleMl: t('ml', 'moderation.listing_suspended.title', { listingTitle }),
+              bodyEn: t('en', 'moderation.listing_suspended.body', { listingTitle }),
+              bodyMl: t('ml', 'moderation.listing_suspended.body', { listingTitle }),
               deepLink: `sellox://listing/${res.report.targetId}`,
               entityType: 'listing',
               entityId: res.report.targetId,

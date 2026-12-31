@@ -13,6 +13,11 @@ import {
 import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { ApiHttpError } from '../../plugins/error-handler.js';
+import {
+  buildAiLanguageSteeringInstruction,
+  resolveUserLanguage,
+  t,
+} from '../../i18n/index.js';
 
 export interface AiChatHitlProposal {
   readonly agentActionId: string;
@@ -98,10 +103,24 @@ const aiChatRoutes: FastifyPluginAsync<AiChatRoutesOptions> = async (
         }
       };
 
+      const lang = resolveUserLanguage(req.body.locale);
+      const steeringInstruction = buildAiLanguageSteeringInstruction(lang);
+
       try {
+        const turnMessages = [
+          ...(steeringInstruction
+            ? [{ role: 'user' as const, content: steeringInstruction }]
+            : []),
+          ...req.body.history.map((h) => ({
+            role: h.role,
+            content: h.content,
+          })),
+          { role: 'user' as const, content: req.body.message },
+        ];
+
         const turn = await provider.chatAssistantTurn({
           requestId: req.requestId,
-          language: req.body.locale,
+          language: lang,
           userContext: {
             activeModeKey: req.body.modeKey ?? 'all',
             ...(req.body.point !== undefined
@@ -109,13 +128,7 @@ const aiChatRoutes: FastifyPluginAsync<AiChatRoutesOptions> = async (
               : {}),
             ...(req.body.listingId !== undefined ? { listingId: req.body.listingId } : {}),
           },
-          messages: [
-            ...req.body.history.map((h) => ({
-              role: h.role,
-              content: h.content,
-            })),
-            { role: 'user' as const, content: req.body.message },
-          ],
+          messages: turnMessages,
           tools: [],
         });
 
@@ -170,7 +183,7 @@ const aiChatRoutes: FastifyPluginAsync<AiChatRoutesOptions> = async (
         const message =
           err instanceof Error && err.message.trim().length > 0
             ? err.message.slice(0, 400)
-            : 'Assistant stream failed';
+            : t(lang, 'ai.assistant_fallback_error');
         writeEvent({
           event: 'error',
           data: {

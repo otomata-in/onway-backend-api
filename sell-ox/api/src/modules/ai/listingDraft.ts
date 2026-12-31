@@ -10,6 +10,10 @@ import {
 import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { ApiHttpError } from '../../plugins/error-handler.js';
+import {
+  buildAiLanguageSteeringInstruction,
+  resolveUserLanguage,
+} from '../../i18n/index.js';
 
 export type AiDraftJobProducer = (payload: AiListingDraftJobPayload) => Promise<unknown>;
 
@@ -54,6 +58,8 @@ const aiListingDraftRoutes: FastifyPluginAsync<AiListingDraftRoutesOptions> = as
 
       const now = nowFn();
       const jobId = crypto.randomUUID();
+      const language = resolveUserLanguage(req.body.locale);
+      const languageInstruction = buildAiLanguageSteeringInstruction(language);
       const inputJson = {
         mediaIds: req.body.mediaIds,
         ...(req.body.modeKeyHint !== undefined ? { modeKeyHint: req.body.modeKeyHint } : {}),
@@ -64,7 +70,8 @@ const aiListingDraftRoutes: FastifyPluginAsync<AiListingDraftRoutesOptions> = as
           ? { listingTypeHint: req.body.listingTypeHint }
           : {}),
         ...(req.body.userNote !== undefined ? { userNote: req.body.userNote } : {}),
-        locale: req.body.locale,
+        locale: language,
+        ...(languageInstruction !== null ? { languageInstruction } : {}),
       };
 
       const created = await app.prisma.aiJob.create({
@@ -87,7 +94,7 @@ const aiListingDraftRoutes: FastifyPluginAsync<AiListingDraftRoutesOptions> = as
         mediaIds: req.body.mediaIds,
         ...(req.body.modeKeyHint !== undefined ? { modeHint: req.body.modeKeyHint } : {}),
         ...(req.body.userNote !== undefined ? { voiceTranscript: req.body.userNote } : {}),
-        language: req.body.locale,
+        language,
       };
 
       await enqueue(queuePayload);

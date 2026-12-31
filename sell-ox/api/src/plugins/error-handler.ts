@@ -10,6 +10,7 @@ import type { FastifyInstance } from 'fastify';
 import fp from 'fastify-plugin';
 import { extractOrGenerateRequestId, parseAcceptLanguage } from './otel.js';
 import { extractValidationDetails, isRequestValidationError } from './zod.js';
+import { hasMessageCatalog, t } from '../i18n/index.js';
 
 export interface BilingualMessage {
   readonly en: string;
@@ -177,8 +178,8 @@ function resolveLocalizedMessage(
   if (typeof explicitLocalized === 'string' && explicitLocalized.trim().length > 0) {
     return explicitLocalized.trim();
   }
-  if (locale === 'ml') {
-    return DEFAULT_ERROR_MESSAGES[code].ml;
+  if (locale !== 'en' && hasMessageCatalog(locale)) {
+    return t(locale, `error.${code}`);
   }
   return englishMessage;
 }

@@ -19,6 +19,7 @@ import type { RedisLike } from '../../plugins/redis.js';
 import type { Broadcaster } from '../../realtime/broadcaster.js';
 import { patRedisCacheKey } from '../ai-connect/service.js';
 import { dispatchNotification } from '../notifications/dispatcher.js';
+import { t } from '../../i18n/index.js';
 
 const MS_PER_DAY = 86_400_000;
 
@@ -369,10 +370,10 @@ export class AdminService {
       await dispatchNotification(this.notificationDeps, {
         userId: listing.sellerId,
         type: 'LISTING_APPROVED',
-        titleEn: `Listing approved: "${listingTitle}"`,
-        titleMl: `പരസ്യം അംഗീകരിച്ചു: "${listingTitle}"`,
-        bodyEn: `Your listing "${listingTitle}" is now live on Sell-Ox.`,
-        bodyMl: `നിങ്ങളുടെ "${listingTitle}" എന്ന പരസ്യം ഇപ്പോൾ സെൽ-ഓക്സിൽ ലൈവാണ്.`,
+        titleEn: t('en', 'moderation.listing_approved.title', { listingTitle }),
+        titleMl: t('ml', 'moderation.listing_approved.title', { listingTitle }),
+        bodyEn: t('en', 'moderation.listing_approved.body', { listingTitle }),
+        bodyMl: t('ml', 'moderation.listing_approved.body', { listingTitle }),
         deepLink: `sellox://listing/${listing.id}`,
         entityType: 'listing',
         entityId: listing.id,
@@ -387,17 +388,16 @@ export class AdminService {
     } else {
       const reasonText = input.note?.trim() || input.reasonCode;
       const isRejected = newStatus === 'REJECTED';
+      const msgPrefix = isRejected
+        ? 'moderation.listing_rejected'
+        : 'moderation.listing_removed';
       await dispatchNotification(this.notificationDeps, {
         userId: listing.sellerId,
         type: 'LISTING_REJECTED',
-        titleEn: isRejected
-          ? `Listing rejected: "${listingTitle}"`
-          : `Listing removed: "${listingTitle}"`,
-        titleMl: isRejected
-          ? `പരസ്യം നിരസിച്ചു: "${listingTitle}"`
-          : `പരസ്യം നീക്കം ചെയ്തു: "${listingTitle}"`,
-        bodyEn: `Your listing "${listingTitle}" was ${newStatus.toLowerCase()} (${reasonText}).`,
-        bodyMl: `നിങ്ങളുടെ "${listingTitle}" എന്ന പരസ്യം ${isRejected ? 'നിരസിച്ചു' : 'നീക്കം ചെയ്തു'} (${reasonText}).`,
+        titleEn: t('en', `${msgPrefix}.title`, { listingTitle }),
+        titleMl: t('ml', `${msgPrefix}.title`, { listingTitle }),
+        bodyEn: t('en', `${msgPrefix}.body`, { listingTitle, reason: reasonText }),
+        bodyMl: t('ml', `${msgPrefix}.body`, { listingTitle, reason: reasonText }),
         deepLink: 'sellox://me/listings',
         entityType: 'listing',
         entityId: listing.id,
