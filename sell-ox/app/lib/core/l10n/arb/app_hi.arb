@@ -5,7 +5,6 @@
   "navSell": "बेचें",
   "navDeals": "डील्स",
   "navMe": "मैं",
-
   "modeAll": "सभी आइटम",
   "modeRealEstate": "रियल एस्टेट",
   "modeMotors": "वाहन",
@@ -17,7 +16,6 @@
   "modePets": "पालतू पशु और सामान",
   "modeCommercial": "वाणिज्यिक और औद्योगिक",
   "modeFree": "मुफ़्त और गिवअवे",
-
   "actionRetry": "पुनः प्रयास करें",
   "actionCancel": "रद्द करें",
   "actionConfirm": "पुष्टि करें",
@@ -37,33 +35,27 @@
   "actionReject": "अस्वीकृत करें",
   "actionListView": "सूची दृश्य",
   "actionMapView": "मैप दृश्य",
-
   "searchThisArea": "इस क्षेत्र में खोजें",
-
   "verdictGreatDeal": "शानदार डील",
   "verdictFairPrice": "उचित दाम",
   "verdictAboveMarket": "बाज़ार से अधिक",
   "verdictOverpriced": "ज़्यादा महंगा",
   "verdictUnknown": "कोई अनुमान नहीं",
-
   "badgePromoted": "प्रमोटेड",
   "badgeVerified": "सत्यापित",
   "badgeTakenInApp": "Sell-Ox में ली गई फ़ोटो",
   "badgeNegotiable": "मोलभाव संभव",
-
   "priceFree": "मुफ़्त",
   "pricePerMonthSuffix": "/माह",
   "pricePerCentSuffix": "/सेंट",
   "pricePerSqftSuffix": "/वर्ग फ़ुट",
   "pricePerAcreSuffix": "/एकड़",
-
   "statusOfflineBanner": "आप ऑफ़लाइन हैं। सहेजी गई लिस्टिंग दिखाई जा रही हैं।",
   "errorGeneric": "कुछ गलत हो गया। कृपया फिर से प्रयास करें।",
   "errorNetwork": "कनेक्ट नहीं हो पा रहा है। अपना इंटरनेट कनेक्शन जांचें।",
   "errorUnauthorized": "जारी रखने के लिए कृपया साइन इन करें।",
   "errorNotFound": "मांगा गया आइटम नहीं मिल सका।",
   "errorRateLimited": "बहुत अधिक अनुरोध। कृपया थोड़ी देर प्रतीक्षा करें।",
-
   "authSignInTitle": "Sell-Ox में साइन इन करें",
   "authSignInSubtitle": "जारी रखने के लिए अपने फ़ोन नंबर या Google से सत्यापित करें।",
   "authReasonDeals": "अपना नंबर साझा किए बिना सुरक्षित चैट करने के लिए साइन इन करें।",
@@ -91,7 +83,6 @@
   "authOtpTooManyAttempts": "OTP के बहुत अधिक प्रयास। {seconds} सेकंड बाद फिर प्रयास करें या Google का उपयोग करें।",
   "authUseGoogleInstead": "इसके बजाय Google साइन-इन का उपयोग करें",
   "authNoInternet": "इंटरनेट कनेक्शन नहीं है। साइन इन करने के लिए कनेक्ट करें।",
-
   "statusLoading": "लोड हो रहा है...",
   "statusEmpty": "अभी दिखाने के लिए कुछ नहीं है",
   "statusOfflineShort": "ऑफ़लाइन",
@@ -99,7 +90,6 @@
   "statusSold": "बिक गया",
   "statusReserved": "आरक्षित",
   "statusExpired": "समाप्त",
-
   "languagePickerTitle": "भाषा चुनें",
   "languageSearchHint": "भाषा खोजें",
   "languageBetaBadge": "बीटा",

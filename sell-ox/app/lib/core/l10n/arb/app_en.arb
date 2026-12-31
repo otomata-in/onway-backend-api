@@ -10,13 +10,11 @@
   },
   "languageEnglish": "English",
   "languageMalayalam": "മലയാളം",
-
   "navExplore": "Explore",
   "navBrowse": "Browse",
   "navSell": "Sell",
   "navDeals": "Deals",
   "navMe": "Me",
-
   "modeAll": "All Items",
   "modeRealEstate": "Real Estate",
   "modeMotors": "Motors",
@@ -28,7 +26,6 @@
   "modePets": "Pets & Supplies",
   "modeCommercial": "Commercial & Industrial",
   "modeFree": "Free & Giveaway",
-
   "actionRetry": "Retry",
   "actionCancel": "Cancel",
   "actionConfirm": "Confirm",
@@ -48,27 +45,22 @@
   "actionReject": "Reject",
   "actionListView": "List View",
   "actionMapView": "Map View",
-
   "searchPlaceholder": "Search 'activa kazhakootam' or 'വീട് കഴക്കൂട്ടം'",
   "searchThisArea": "Search this area",
-
   "verdictGreatDeal": "Great Deal",
   "verdictFairPrice": "Fair Price",
   "verdictAboveMarket": "Above Market",
   "verdictOverpriced": "Overpriced",
   "verdictUnknown": "No Estimate",
-
   "badgePromoted": "Promoted",
   "badgeVerified": "Verified",
   "badgeTakenInApp": "Photo taken in Sell-Ox",
   "badgeNegotiable": "Negotiable",
-
   "priceFree": "Free",
   "pricePerMonthSuffix": "/mo",
   "pricePerCentSuffix": "/cent",
   "pricePerSqftSuffix": "/sqft",
   "pricePerAcreSuffix": "/acre",
-
   "distanceMeters": "{meters} m",
   "@distanceMeters": {
     "placeholders": {
@@ -101,7 +93,6 @@
       }
     }
   },
-
   "listingsInViewCount": "{count, plural, =0{No listings in view} =1{1 listing in view} other{{count} listings in view}}",
   "@listingsInViewCount": {
     "placeholders": {
@@ -110,7 +101,6 @@
       }
     }
   },
-
   "timeJustNow": "Just now",
   "timeMinutesAgo": "{minutes}m ago",
   "@timeMinutesAgo": {
@@ -136,27 +126,22 @@
       }
     }
   },
-
   "statusOfflineBanner": "You are offline. Showing cached listings.",
   "errorGeneric": "Something went wrong. Please try again.",
   "errorNetwork": "Unable to connect. Check your internet connection.",
   "errorUnauthorized": "Please sign in to continue.",
   "errorNotFound": "The requested item could not be found.",
   "errorRateLimited": "Too many requests. Please wait a moment.",
-
   "splashContinueOffline": "Continue Offline",
   "splashContinueAsGuest": "Continue as Guest",
   "splashTakingLonger": "Taking longer than usual to connect",
-
   "forceUpdateTitle": "Update required",
   "forceUpdateBody": "A newer version of Sell-Ox is required to keep using the marketplace safely.",
   "forceUpdateButton": "Update App",
-
   "suspendedTitle": "Account suspended",
   "suspendedBody": "Your account has been temporarily suspended. Contact our Grievance Officer if you believe this is a mistake.",
   "suspendedContactGrievance": "Contact Grievance Officer",
   "suspendedBackToGuest": "Browse as Guest",
-
   "onboardingSkip": "Skip",
   "onboardingLanguageTitle": "Choose your language",
   "onboardingLanguageSubtitle": "You can change this anytime in Settings.",
@@ -175,7 +160,6 @@
   "onboardingAiSubtitle": "Search listings, compare prices, and get alerts from Claude, Gemini, ChatGPT, or Cursor via MCP.",
   "onboardingSignInConnectAi": "Sign in & Connect AI",
   "onboardingStartExploring": "Start Exploring",
-
   "authSignInTitle": "Sign in to Sell-Ox",
   "authSignInSubtitle": "Verify with your phone number or Google to continue.",
   "authReasonDeals": "Sign in to chat safely without sharing your number.",
@@ -239,13 +223,11 @@
   "authUseGoogleInstead": "Use Google Sign-In instead",
   "authNoInternet": "No internet connection. Connect to sign in.",
   "placeholderComingSoon": "Coming soon in this phase.",
-
   "navExploreSemantic": "Explore map tab",
   "navBrowseSemantic": "Browse list tab",
   "navSellSemantic": "Create listing (Sell)",
   "navDealsSemantic": "Deals tab",
   "navMeSemantic": "Me profile tab",
-
   "actionEdit": "Edit",
   "actionDelete": "Delete",
   "actionViewAll": "View all",
@@ -257,7 +239,6 @@
   "actionCopied": "Copied",
   "actionSignIn": "Sign in",
   "actionSignOut": "Sign out",
-
   "statusLoading": "Loading...",
   "statusEmpty": "Nothing to show yet",
   "statusOfflineShort": "Offline",
@@ -265,7 +246,6 @@
   "statusSold": "Sold",
   "statusReserved": "Reserved",
   "statusExpired": "Expired",
-
   "dealsUnreadCount": "{count, plural, =0{No unread messages} =1{1 unread message} other{{count} unread messages}}",
   "@dealsUnreadCount": {
     "placeholders": {
@@ -290,7 +270,6 @@
       }
     }
   },
-
   "agentActionsTitle": "AI Action Approvals",
   "agentActionsSubtitle": "Review and approve actions requested by your connected AI assistant.",
   "assistantTitle": "Sell-Ox Assistant",
@@ -298,7 +277,6 @@
   "searchImageTitle": "Visual Search",
   "searchImageSubtitle": "Take or pick a photo to find similar listings nearby.",
   "sellVerifyPhonePrompt": "Verify your phone number before posting a listing.",
-
   "offerTitle": "Offers",
   "offerSendTitle": "Make an Offer",
   "offerCounterTitle": "Counter Offer",
@@ -328,7 +306,6 @@
   "offerSentConfirmation": "Offer sent to the seller.",
   "offerAcceptedConfirmation": "Offer accepted. Coordinate pickup safely in chat.",
   "offerEmptyState": "No offers yet.",
-
   "fairPriceTitle": "Fair-Price Estimate",
   "fairPriceRangeLabel": "Typical range: {low} – {high}",
   "@fairPriceRangeLabel": {
@@ -386,7 +363,6 @@
       }
     }
   },
-
   "assistantInputHint": "Ask anything in English or Malayalam...",
   "assistantSendSemantic": "Send message to assistant",
   "assistantThinking": "Thinking...",
@@ -404,7 +380,6 @@
       }
     }
   },
-
   "agentActionStatusPending": "Awaiting approval",
   "agentActionStatusApproved": "Approved",
   "agentActionStatusRejected": "Rejected",
@@ -430,7 +405,6 @@
     }
   },
   "agentActionHitlNotice": "Write actions from connected AI assistants always require your manual approval.",
-
   "boostTitle": "Boost Listing",
   "boostSubtitle": "Reach more buyers nearby with promoted placement.",
   "boostPlan3Days": "3-Day Boost",
@@ -458,7 +432,6 @@
   },
   "nudgePriceDropApply": "Apply Price",
   "nudgePriceDropDismiss": "Dismiss",
-
   "scamShieldTitle": "Scam Shield Warning",
   "scamShieldBannerBody": "Stay safe on Sell-Ox. Never pay in advance or share OTPs before seeing the item.",
   "scamShieldOffPlatformPayment": "Be cautious of requests to pay outside the app or via suspicious links.",
@@ -467,7 +440,6 @@
   "scamShieldReportButton": "Report Suspicious Activity",
   "scamShieldSafetyTipsButton": "Safety Tips",
   "scamShieldDismissButton": "Got it",
-
   "quietHoursTitle": "Quiet Hours",
   "quietHoursSubtitle": "Mute non-urgent notifications while you rest.",
   "quietHoursToggleLabel": "Enable Quiet Hours",
@@ -482,12 +454,10 @@
     }
   },
   "quietHoursSaved": "Quiet Hours updated.",
-
   "lowDataModeTitle": "Low-Data Mode",
   "lowDataModeSubtitle": "Reduce mobile data usage on slower connections.",
   "lowDataModeToggleLabel": "Enable Low-Data Mode",
   "lowDataModeDescription": "Loads lower-resolution photos, disables video autoplay, and caches map tiles longer.",
-
   "oauthClientsTitle": "Connected AI Assistants",
   "oauthClientsSubtitle": "Manage external apps connected to your Sell-Ox account.",
   "oauthClientsEmpty": "No AI assistants connected yet.",
@@ -512,7 +482,6 @@
   "oauthScopeListingsWrite": "Draft & edit listings",
   "oauthScopeOffersWrite": "Prepare offers",
   "oauthScopeAlertsWrite": "Manage alerts",
-
   "videoTitle": "Short Video",
   "videoAddButton": "Add Short Video",
   "videoRecordButton": "Record Video",

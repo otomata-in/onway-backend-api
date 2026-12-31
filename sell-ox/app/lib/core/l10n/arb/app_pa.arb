@@ -5,7 +5,6 @@
   "navSell": "ਵੇਚੋ",
   "navDeals": "ਡੀਲਾਂ",
   "navMe": "ਮੈਂ",
-
   "modeAll": "ਸਾਰੀਆਂ ਵਸਤੂਆਂ",
   "modeRealEstate": "ਰੀਅਲ ਅਸਟੇਟ",
   "modeMotors": "ਵਾਹਨ",
@@ -17,7 +16,6 @@
   "modePets": "ਪਾਲਤੂ ਜਾਨਵਰ ਅਤੇ ਸਮਾਨ",
   "modeCommercial": "ਵਪਾਰਕ ਅਤੇ ਉਦਯੋਗਿਕ",
   "modeFree": "ਮੁਫ਼ਤ",
-
   "actionRetry": "ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
   "actionCancel": "ਰੱਦ ਕਰੋ",
   "actionConfirm": "ਪੁਸ਼ਟੀ ਕਰੋ",
@@ -37,26 +35,21 @@
   "actionReject": "ਰੱਦ ਕਰੋ",
   "actionListView": "ਸੂਚੀ ਦ੍ਰਿਸ਼",
   "actionMapView": "ਨਕਸ਼ਾ ਦ੍ਰਿਸ਼",
-
   "searchThisArea": "ਇਸ ਖੇਤਰ ਵਿੱਚ ਖੋਜੋ",
-
   "verdictGreatDeal": "ਸ਼ਾਨਦਾਰ ਡੀਲ",
   "verdictFairPrice": "ਵਾਜਬ ਕੀਮਤ",
   "verdictAboveMarket": "ਬਾਜ਼ਾਰ ਤੋਂ ਵੱਧ",
   "verdictOverpriced": "ਬਹੁਤ ਮਹਿੰਗਾ",
   "verdictUnknown": "ਕੋਈ ਅੰਦਾਜ਼ਾ ਨਹੀਂ",
-
   "badgePromoted": "ਪ੍ਰਮੋਟਡ",
   "badgeVerified": "ਪ੍ਰਮਾਣਿਤ",
   "badgeTakenInApp": "Sell-Ox ਵਿੱਚ ਲਈ ਫੋਟੋ",
   "badgeNegotiable": "ਗੱਲਬਾਤ ਸੰਭਵ",
-
   "priceFree": "ਮੁਫ਼ਤ",
   "pricePerMonthSuffix": "/ਮਹੀਨਾ",
   "pricePerCentSuffix": "/ਸੈਂਟ",
   "pricePerSqftSuffix": "/ਵਰਗ ਫੁੱਟ",
   "pricePerAcreSuffix": "/ਏਕੜ",
-
   "languagePickerTitle": "ਭਾਸ਼ਾ ਚੁਣੋ",
   "languageSearchHint": "ਭਾਸ਼ਾ ਖੋਜੋ",
   "languageBetaBadge": "ਬੀਟਾ",

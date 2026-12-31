@@ -1,0 +1,83 @@
+# Sell-Ox Localization Glossary
+# Used by translators and `tool/l10n/validate_arb.dart`.
+
+# Terms kept in Latin script / untranslated across all 23 UI languages.
+untranslatable:
+  - Sell-Ox
+  - SafeMeetSpot
+  - OTP
+  - KYC
+  - DigiLocker
+  - UPI
+  - RC
+  - KM
+  - MCP
+  - Broker Pro
+  - Gemini
+  - Claude
+  - WhatsApp
+  - Google Play
+  - DPDP
+  - IST
+  - FAQ
+  - AI
+  - CSV
+  - URL
+  - QR
+  - EV
+  - ABS
+  - "₹"
+  - sqft
+  - cent
+  - acre
+
+# Digits policy: always use Western ASCII digits (0-9) and en-IN currency grouping
+# so prices are unambiguous across all 23 languages.
+digits: western
+
+# Tone & register guidelines:
+tone:
+  - Polite, clear, concise marketplace tone.
+  - Short labels for buttons, tabs, and filter chips (aim for <= 1.6x English length).
+  - Preserve ICU placeholders ({count}, {price}, {name}) and plural/select syntax verbatim.
+  - Keep listing titles and user-written descriptions untouched.
+
+# Script requirements (must match @sellox/contracts languages.ts):
+scripts:
+  en: Latn
+  hi: Deva
+  mr: Deva
+  mai: Deva
+  ne: Deva
+  kok: Deva
+  doi: Deva
+  brx: Deva
+  sa: Deva
+  bn: Beng
+  as: Beng
+  ml: Mlym
+  ta: Taml
+  te: Telu
+  kn: Knda
+  gu: Gujr
+  pa: Guru
+  or: Orya
+  ur: Arab
+  ks: Arab
+  sd: Arab
+  sat: Olck
+  mni: Mtei
+
+# Canonical 11 marketplace modes (guidance for translators):
+modes:
+  - Motors
+  - Mobiles & Gadgets
+  - Real Estate
+  - Home Appliances
+  - Furniture
+  - Fashion
+  - Jobs
+  - Services
+  - Hobbies
+  - Pets
+  - Free / Industrial

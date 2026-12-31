@@ -5,7 +5,6 @@
   "navSell": "ಮಾರಿ",
   "navDeals": "ಡೀಲ್‌ಗಳು",
   "navMe": "ನಾನು",
-
   "modeAll": "ಎಲ್ಲಾ ವಸ್ತುಗಳು",
   "modeRealEstate": "ರಿಯಲ್ ಎಸ್ಟೇಟ್",
   "modeMotors": "ವಾಹನಗಳು",
@@ -17,7 +16,6 @@
   "modePets": "ಸಾಕುಪ್ರಾಣಿಗಳು ಮತ್ತು ಸಾಮಗ್ರಿ",
   "modeCommercial": "ವಾಣಿಜ್ಯ ಮತ್ತು ಕೈಗಾರಿಕಾ",
   "modeFree": "ಉಚಿತ",
-
   "actionRetry": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
   "actionCancel": "ರದ್ದು",
   "actionConfirm": "ದೃಢೀಕರಿಸಿ",
@@ -37,26 +35,21 @@
   "actionReject": "ತಿರಸ್ಕರಿಸಿ",
   "actionListView": "ಪಟ್ಟಿ ನೋಟ",
   "actionMapView": "ನಕ್ಷೆ ನೋಟ",
-
   "searchThisArea": "ಈ ಪ್ರದೇಶದಲ್ಲಿ ಹುಡುಕಿ",
-
   "verdictGreatDeal": "ಉತ್ತಮ ಡೀಲ್",
   "verdictFairPrice": "ನ್ಯಾಯಯುತ ಬೆಲೆ",
   "verdictAboveMarket": "ಮಾರುಕಟ್ಟೆಗಿಂತ ಹೆಚ್ಚು",
   "verdictOverpriced": "ಅತಿಯಾದ ಬೆಲೆ",
   "verdictUnknown": "ಅಂದಾಜಿಲ್ಲ",
-
   "badgePromoted": "ಪ್ರಮೋಟೆಡ್",
   "badgeVerified": "ಪರಿಶೀಲಿತ",
   "badgeTakenInApp": "Sell-Ox ನಲ್ಲಿ ತೆಗೆದ ಫೋಟೋ",
   "badgeNegotiable": "ಚೌಕಾಶಿ ಸಾಧ್ಯ",
-
   "priceFree": "ಉಚಿತ",
   "pricePerMonthSuffix": "/ತಿಂಗಳು",
   "pricePerCentSuffix": "/ಸೆಂಟ್",
   "pricePerSqftSuffix": "/ಚ.ಅಡಿ",
   "pricePerAcreSuffix": "/ಎಕರೆ",
-
   "languagePickerTitle": "ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ",
   "languageSearchHint": "ಭಾಷೆ ಹುಡುಕಿ",
   "languageBetaBadge": "ಬೀಟಾ",

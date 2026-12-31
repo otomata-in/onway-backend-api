@@ -5,7 +5,6 @@
   "navSell": "বিক্ৰী",
   "navDeals": "ডিল",
   "navMe": "মই",
-
   "modeAll": "সকলো সামগ্ৰী",
   "modeRealEstate": "ৰিয়েল এষ্টেট",
   "modeMotors": "যানবাহন",
@@ -17,7 +16,6 @@
   "modePets": "পোহনীয়া জন্তু আৰু সামগ্ৰী",
   "modeCommercial": "বাণিজ্যিক আৰু ঔদ্যোগিক",
   "modeFree": "বিনামূলীয়া",
-
   "actionRetry": "পুনৰ চেষ্টা কৰক",
   "actionCancel": "বাতিল",
   "actionConfirm": "নিশ্চিত কৰক",
@@ -37,26 +35,21 @@
   "actionReject": "প্ৰত্যাখ্যান",
   "actionListView": "তালিকা দৃশ্য",
   "actionMapView": "মানচিত্ৰ দৃশ্য",
-
   "searchThisArea": "এই অঞ্চলত বিচাৰক",
-
   "verdictGreatDeal": "দুৰ্দান্ত ডিল",
   "verdictFairPrice": "ন্যায্য দাম",
   "verdictAboveMarket": "বজাৰতকৈ বেছি",
   "verdictOverpriced": "অত্যাধিক দাম",
   "verdictUnknown": "অনুমান নাই",
-
   "badgePromoted": "প্ৰম'টেড",
   "badgeVerified": "প্ৰমাণিত",
   "badgeTakenInApp": "Sell-Ox ত তোলা ফটো",
   "badgeNegotiable": "দৰ-দাম সম্ভৱ",
-
   "priceFree": "বিনামূলীয়া",
   "pricePerMonthSuffix": "/মাহ",
   "pricePerCentSuffix": "/ছেণ্ট",
   "pricePerSqftSuffix": "/বৰ্গফুট",
   "pricePerAcreSuffix": "/একৰ",
-
   "languagePickerTitle": "ভাষা বাছনি কৰক",
   "languageSearchHint": "ভাষা বিচাৰক",
   "languageBetaBadge": "বিটা",

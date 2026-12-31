@@ -5,7 +5,6 @@
   "navSell": "అమ్మండి",
   "navDeals": "డీల్స్",
   "navMe": "నేను",
-
   "modeAll": "అన్ని వస్తువులు",
   "modeRealEstate": "రియల్ ఎస్టేట్",
   "modeMotors": "వాహనాలు",
@@ -17,7 +16,6 @@
   "modePets": "పెంపుడు జంతువులు & సామగ్రి",
   "modeCommercial": "వాణిజ్య & పారిశ్రామిక",
   "modeFree": "ఉచితం",
-
   "actionRetry": "మళ్లీ ప్రయత్నించండి",
   "actionCancel": "రద్దు",
   "actionConfirm": "నిర్ధారించండి",
@@ -37,26 +35,21 @@
   "actionReject": "తిరస్కరించండి",
   "actionListView": "జాబితా వీక్షణ",
   "actionMapView": "మ్యాప్ వీక్షణ",
-
   "searchThisArea": "ఈ ప్రాంతంలో వెతకండి",
-
   "verdictGreatDeal": "అద్భుతమైన డీల్",
   "verdictFairPrice": "సరైన ధర",
   "verdictAboveMarket": "మార్కెట్ కంటే ఎక్కువ",
   "verdictOverpriced": "చాలా ఎక్కువ ధర",
   "verdictUnknown": "అంచనా లేదు",
-
   "badgePromoted": "ప్రమోటెడ్",
   "badgeVerified": "ధృవీకరించబడింది",
   "badgeTakenInApp": "Sell-Ox లో తీసిన ఫోటో",
   "badgeNegotiable": "బేరం ఆడవచ్చు",
-
   "priceFree": "ఉచితం",
   "pricePerMonthSuffix": "/నెల",
   "pricePerCentSuffix": "/సెంట్",
   "pricePerSqftSuffix": "/చ.అడుగు",
   "pricePerAcreSuffix": "/ఎకరం",
-
   "languagePickerTitle": "భాషను ఎంచుకోండి",
   "languageSearchHint": "భాషను వెతకండి",
   "languageBetaBadge": "బీటా",

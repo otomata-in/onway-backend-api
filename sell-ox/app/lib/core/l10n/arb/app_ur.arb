@@ -5,7 +5,6 @@
   "navSell": "بیچیں",
   "navDeals": "ڈیلز",
   "navMe": "میں",
-
   "modeAll": "تمام اشیاء",
   "modeRealEstate": "رئیل اسٹیٹ",
   "modeMotors": "گاڑیاں",
@@ -17,7 +16,6 @@
   "modePets": "پالتو جانور اور سامان",
   "modeCommercial": "تجارتی اور صنعتی",
   "modeFree": "مفت",
-
   "actionRetry": "دوبارہ کوشش کریں",
   "actionCancel": "منسوخ",
   "actionConfirm": "تصدیق کریں",
@@ -37,26 +35,21 @@
   "actionReject": "مسترد کریں",
   "actionListView": "فہرست منظر",
   "actionMapView": "نقشہ منظر",
-
   "searchThisArea": "اس علاقے میں تلاش کریں",
-
   "verdictGreatDeal": "شاندار ڈیل",
   "verdictFairPrice": "مناسب قیمت",
   "verdictAboveMarket": "مارکیٹ سے زیادہ",
   "verdictOverpriced": "بہت مہنگا",
   "verdictUnknown": "کوئی اندازہ نہیں",
-
   "badgePromoted": "پروموٹڈ",
   "badgeVerified": "تصدیق شدہ",
   "badgeTakenInApp": "Sell-Ox میں لی گئی تصویر",
   "badgeNegotiable": "قابلِ گفت و شنید",
-
   "priceFree": "مفت",
   "pricePerMonthSuffix": "/ماہ",
   "pricePerCentSuffix": "/سینٹ",
   "pricePerSqftSuffix": "/مربع فٹ",
   "pricePerAcreSuffix": "/ایکڑ",
-
   "languagePickerTitle": "زبان منتخب کریں",
   "languageSearchHint": "زبان تلاش کریں",
   "languageBetaBadge": "بیٹا",
