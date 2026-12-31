@@ -968,4 +968,12 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get languageListingNote =>
       'লিস্টিংগুলো ইংরেজিতে লেখা থাকে। বিভাগ ও লেবেল আপনার ভাষায় দেখায়।';
+
+  @override
+  String get languageComingSoonHeader => 'Coming soon';
+
+  @override
+  String languageFallbackNotice(String language, String fallback) {
+    return '$language is coming soon — showing $fallback for now.';
+  }
 }

@@ -1771,6 +1771,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Listings are written in English. Categories and labels follow your language.'**
   String get languageListingNote;
+
+  /// No description provided for @languageComingSoonHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get languageComingSoonHeader;
+
+  /// One-time snackbar shown when a previously saved hidden language falls back on startup.
+  ///
+  /// In en, this message translates to:
+  /// **'{language} is coming soon — showing {fallback} for now.'**
+  String languageFallbackNotice(String language, String fallback);
 }
 
 class _AppLocalizationsDelegate

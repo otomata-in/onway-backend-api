@@ -15,6 +15,8 @@ export function LanguageSelectDropdown({
   label,
 }: LanguageSelectDropdownProps) {
   const { setLocale } = useWebLocale();
+  const available = options.filter((opt) => opt.available);
+  const comingSoon = options.filter((opt) => !opt.available);
 
   return (
     <select
@@ -22,9 +24,12 @@ export function LanguageSelectDropdown({
       value={activeLocale}
       onChange={(event) => {
         const nextCode = event.target.value as SupportedWebLocale;
-        setLocale(nextCode);
         const selected = options.find((opt) => opt.code === nextCode);
-        if (selected && typeof window !== 'undefined') {
+        if (!selected?.available) {
+          return;
+        }
+        setLocale(nextCode);
+        if (typeof window !== 'undefined') {
           window.location.assign(selected.href);
         }
       }}
@@ -40,12 +45,21 @@ export function LanguageSelectDropdown({
         maxWidth: '220px',
       }}
     >
-      {options.map((opt) => (
+      {available.map((opt) => (
         <option key={opt.code} value={opt.code} lang={opt.bcp47}>
           {opt.nativeName} — {opt.englishName}
           {opt.reviewed ? '' : ' (Beta)'}
         </option>
       ))}
+      {comingSoon.length > 0 && (
+        <optgroup label="Coming soon">
+          {comingSoon.map((opt) => (
+            <option key={opt.code} value={opt.code} lang={opt.bcp47} disabled>
+              {opt.nativeName} — {opt.englishName}
+            </option>
+          ))}
+        </optgroup>
+      )}
     </select>
   );
 }

@@ -968,4 +968,12 @@ class AppLocalizationsTe extends AppLocalizations {
   @override
   String get languageListingNote =>
       'లిస్టింగ్‌లు ఆంగ్లంలో వ్రాయబడతాయి. వర్గాలు మరియు లేబుల్‌లు మీ భాషలో కనిపిస్తాయి.';
+
+  @override
+  String get languageComingSoonHeader => 'Coming soon';
+
+  @override
+  String languageFallbackNotice(String language, String fallback) {
+    return '$language is coming soon — showing $fallback for now.';
+  }
 }

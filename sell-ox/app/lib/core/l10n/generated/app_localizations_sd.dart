@@ -968,4 +968,12 @@ class AppLocalizationsSd extends AppLocalizations {
   @override
   String get languageListingNote =>
       'Listings are written in English. Categories and labels follow your language.';
+
+  @override
+  String get languageComingSoonHeader => 'Coming soon';
+
+  @override
+  String languageFallbackNotice(String language, String fallback) {
+    return '$language is coming soon — showing $fallback for now.';
+  }
 }

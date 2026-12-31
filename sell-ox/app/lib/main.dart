@@ -26,7 +26,19 @@ Future<void> main() async {
 
   final prefs = await SharedPreferences.getInstance();
   final persistedLang = prefs.getString(SellOxPrefKeys.locale);
-  final initialLocale = SellOxLocales.fromCode(persistedLang);
+  final deviceLocale = WidgetsBinding.instance.platformDispatcher.locale;
+  final resolved = SellOxLocales.resolveStartupLocale(
+    persistedCode: persistedLang,
+    deviceLocale: deviceLocale,
+  );
+  if (resolved.fallbackFromCode != null) {
+    await prefs.setString(SellOxPrefKeys.locale, resolved.locale.languageCode);
+    await prefs.setString(
+      SellOxPrefKeys.languageFallbackNotice,
+      resolved.fallbackFromCode!,
+    );
+  }
+  final initialLocale = resolved.locale;
 
   runApp(
     ProviderScope(

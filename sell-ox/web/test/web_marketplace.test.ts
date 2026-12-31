@@ -85,10 +85,10 @@ describe('@sellox/web — 23-Language Indian Switcher (P4-APP-01)', () => {
       query: { mode: 'motors', city: 'coimbatore' },
     });
 
-    expect(taModel.activeLocale).toBe('ta');
-    expect(taModel.activeMetadata.bcp47).toBe('ta-IN');
+    expect(taModel.activeLocale).toBe('en');
+    expect(taModel.activeMetadata.bcp47).toBe('en-IN');
     expect(taModel.activeMetadata.dir).toBe('ltr');
-    expect(taModel.activeMetadata.reviewed).toBe(false);
+    expect(taModel.activeMetadata.reviewed).toBe(true);
     expect(taModel.options).toHaveLength(23);
     expect(
       taModel.options
@@ -103,10 +103,12 @@ describe('@sellox/web — 23-Language Indian Switcher (P4-APP-01)', () => {
     expect(mlOption?.reviewed).toBe(true);
 
     const activeOption = taModel.options.find((o) => o.active);
-    expect(activeOption?.code).toBe('ta');
+    expect(taModel.activeLocale).toBe('en');
+    expect(activeOption?.code).toBe('en');
     expect(activeOption?.href).toContain('mode=motors');
     expect(activeOption?.href).toContain('city=coimbatore');
-    expect(activeOption?.href).toContain('lang=ta');
+    expect(activeOption?.href).toContain('lang=en');
+    expect(taModel.options.find((o) => o.code === 'ta')?.available).toBe(false);
   });
 
   it('localizes all 11 marketplace modes across English, Malayalam, Tamil, Kannada, and Hindi', () => {
@@ -146,10 +148,10 @@ describe('@sellox/web — SEO JSON-LD, Canonical Deep Links & Zero-PII Privacy (
     expect(listingMeta.alternates?.languages).toMatchObject({
       'en-IN': `${canonical}?lang=en`,
       'ml-IN': `${canonical}?lang=ml`,
-      'ta-IN': `${canonical}?lang=ta`,
-      'kn-IN': `${canonical}?lang=kn`,
-      'hi-IN': `${canonical}?lang=hi`,
+      'x-default': canonical,
     });
+    expect(listingMeta.alternates?.languages).not.toHaveProperty('ta-IN');
+    expect(listingMeta.alternates?.languages).not.toHaveProperty('hi-IN');
   });
 
   it('generates Schema.org Product & Offer JSON-LD with zero leaked PII or exact coordinates', () => {
@@ -390,9 +392,8 @@ describe('@sellox/web — Developer Portal OpenAPI Catalog & Webhook HMAC Verifi
         viewMode: 'map',
       }),
     );
-    expect(homeHtml).toContain('lang="hi-IN"');
+    expect(homeHtml).toContain('lang="en-IN"');
     expect(homeHtml).toContain('dir="ltr"');
-    expect(homeHtml).toContain('(Beta)');
     expect(homeHtml).toContain('Marketplace 11-Mode Switcher');
     expect(homeHtml).toContain('Kerala and South India Locality Selector');
     expect(homeHtml).toContain('Bengaluru');
@@ -406,8 +407,8 @@ describe('@sellox/web — Developer Portal OpenAPI Catalog & Webhook HMAC Verifi
         viewMode: 'grid',
       }),
     );
-    expect(urduHomeHtml).toContain('lang="ur-IN"');
-    expect(urduHomeHtml).toContain('dir="rtl"');
+    expect(urduHomeHtml).toContain('lang="en-IN"');
+    expect(urduHomeHtml).toContain('dir="ltr"');
 
     const detailHtml = renderToStaticMarkup(
       createElement(ListingDetailView, {

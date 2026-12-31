@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:sellox/core/auth/auth_state.dart';
 import 'package:sellox/core/auth/auth_state_provider.dart';
 import 'package:sellox/core/config/bootstrap_provider.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
+import 'package:sellox/core/l10n/locale_provider.dart';
+import 'package:sellox/core/l10n/sellox_languages.dart';
 import 'package:sellox/core/mode/active_mode_provider.dart';
 import 'package:sellox/core/referral/pending_referral_provider.dart';
 import 'package:sellox/core/router/deep_link_normalizer.dart';
@@ -414,6 +417,39 @@ class _SellOxShellScaffold extends ConsumerStatefulWidget {
 class _SellOxShellScaffoldState extends ConsumerState<_SellOxShellScaffold> {
   final ShellBackGuard _backGuard = ShellBackGuard();
   bool _exitDialogOpen = false;
+  bool _checkedLangFallbackNotice = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowLangFallback());
+  }
+
+  Future<void> _maybeShowLangFallback() async {
+    if (_checkedLangFallbackNotice || !mounted) return;
+    _checkedLangFallbackNotice = true;
+    try {
+      final prefs = ref.read(prefsProvider);
+      final hiddenCode = prefs.getString(SellOxPrefKeys.languageFallbackNotice);
+      if (hiddenCode == null || hiddenCode.isEmpty) return;
+      await prefs.remove(SellOxPrefKeys.languageFallbackNotice);
+      if (!mounted) return;
+      final hiddenName =
+          SellOxLanguages.byCode(hiddenCode)?.englishName ?? hiddenCode;
+      final activeCode = ref.read(localeProvider).languageCode;
+      final fallbackName =
+          SellOxLanguages.byCode(activeCode)?.englishName ?? 'English';
+      final l10n = AppLocalizations.of(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.languageFallbackNotice(hiddenName, fallbackName)),
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } on UnimplementedError {
+      // prefsProvider may be unoverridden in minimal widget tests.
+    }
+  }
 
   Future<void> _showExitConfirmDialog() async {
     if (_exitDialogOpen || !mounted) {

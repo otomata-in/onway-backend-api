@@ -88,10 +88,10 @@ final List<_FaqItem> _faqItems = <_FaqItem>[
   const _FaqItem(
     questionEn: '8. How do I switch the app language?',
     answerEn:
-        'Open Settings → Language & Region to toggle instantly between English and Malayalam, or tap More languages to pick from additional Indian languages.',
+        'Open Settings → Language & Region to switch instantly between English and Malayalam. More Indian languages are coming soon.',
     questionMl: '8. ആപ്പിന്റെ ഭാഷ എങ്ങനെ മാറ്റാം?',
     answerMl:
-        'ക്രമീകരണങ്ങൾ → ഭാഷയും പ്രദേശവും എന്നതിൽ ഇംഗ്ലീഷും മലയാളവും തമ്മിൽ മാറ്റാം, അല്ലെങ്കിൽ കൂടുതൽ ഭാഷകൾ തിരഞ്ഞെടുക്കാം.',
+        'ക്രമീകരണങ്ങൾ → ഭാഷയും പ്രദേശവും എന്നതിൽ ഇംഗ്ലീഷും മലയാളവും തമ്മിൽ മാറ്റാം. കൂടുതൽ ഇന്ത്യൻ ഭാഷകൾ ഉടൻ ലഭ്യമാകും.',
   ),
   const _FaqItem(
     questionEn: '9. What features are available for brokers and dealers?',

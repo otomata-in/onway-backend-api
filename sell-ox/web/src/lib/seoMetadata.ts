@@ -1,12 +1,16 @@
 import {
+  AVAILABLE_WEB_LOCALES,
   DEFAULT_WEB_LOCALE,
   PRIMARY_WEB_LOCALES,
   SUPPORTED_WEB_LOCALES,
   WEB_LOCALE_METADATA,
   getRegionalLabel,
   getRegionalLocaleCatalog,
+  isAvailableWebLocale,
   isSupportedWebLocale,
+  normalizeAvailableWebLocale,
   normalizeWebLocale,
+  type AvailableWebLocale,
   type PrimaryWebLocale,
   type RegionalLocaleCatalog,
   type RegionalUiLabelKey,
@@ -18,14 +22,18 @@ import type { Metadata } from 'next';
 import { assertZeroPiiPublicListing } from './webApiClient';
 
 export {
+  AVAILABLE_WEB_LOCALES,
   DEFAULT_WEB_LOCALE,
   PRIMARY_WEB_LOCALES,
   SUPPORTED_WEB_LOCALES,
   WEB_LOCALE_METADATA,
   getRegionalLabel,
   getRegionalLocaleCatalog,
+  isAvailableWebLocale,
   isSupportedWebLocale,
+  normalizeAvailableWebLocale,
   normalizeWebLocale,
+  type AvailableWebLocale,
   type PrimaryWebLocale,
   type RegionalLocaleCatalog,
   type RegionalUiLabelKey,
@@ -74,6 +82,7 @@ export interface LocaleSwitcherOption {
   readonly script: WebLocaleMetadata['script'];
   readonly dir: WebLocaleMetadata['dir'];
   readonly reviewed: boolean;
+  readonly available: boolean;
   readonly active: boolean;
   readonly href: string;
   readonly ariaLabel: string;
@@ -95,13 +104,14 @@ export function buildLocaleSwitcherModel(params: {
   readonly pathname?: string;
   readonly query?: Readonly<Record<string, string | undefined>>;
 } = {}): LocaleSwitcherModel {
-  const activeLocale = normalizeWebLocale(params.locale);
+  const activeLocale = normalizeAvailableWebLocale(params.locale);
   const activeMetadata = WEB_LOCALE_METADATA[activeLocale];
   const catalog = getRegionalLocaleCatalog(activeLocale);
   const pathname = params.pathname ?? '/';
 
   const options: LocaleSwitcherOption[] = SUPPORTED_WEB_LOCALES.map((code) => {
     const meta = WEB_LOCALE_METADATA[code];
+    const available = isAvailableWebLocale(code);
     const search = new URLSearchParams();
     if (params.query) {
       for (const [k, v] of Object.entries(params.query)) {
@@ -121,9 +131,10 @@ export function buildLocaleSwitcherModel(params: {
       script: meta.script,
       dir: meta.dir,
       reviewed: meta.reviewed,
+      available,
       active: code === activeLocale,
       href: qs ? `${pathname}?${qs}` : pathname,
-      ariaLabel: `${meta.englishName} (${meta.nativeName})${meta.reviewed ? '' : ' Beta'}`,
+      ariaLabel: `${meta.englishName} (${meta.nativeName})${!available ? ' Coming soon' : meta.reviewed ? '' : ' Beta'}`,
     };
   });
 
@@ -332,7 +343,7 @@ export function serializeJsonLdForScript(jsonLd: SchemaOrgProductJsonLd): string
 
 function buildHreflangAlternates(pathname: string): Record<string, string> {
   const languages: Record<string, string> = {};
-  for (const code of SUPPORTED_WEB_LOCALES) {
+  for (const code of AVAILABLE_WEB_LOCALES) {
     const meta = WEB_LOCALE_METADATA[code];
     languages[meta.bcp47] = `${SELLOX_CANONICAL_ORIGIN}${pathname}?lang=${code}`;
   }

@@ -42,6 +42,10 @@ export const DEFAULT_WEB_LOCALE: SupportedWebLocale = 'en';
 export const PRIMARY_WEB_LOCALES = ['en', 'ml', 'ta', 'kn', 'hi'] as const;
 export type PrimaryWebLocale = (typeof PRIMARY_WEB_LOCALES)[number];
 
+/** Languages currently 100% translated and selectable in the web language dropdown. */
+export const AVAILABLE_WEB_LOCALES = ['en', 'ml'] as const;
+export type AvailableWebLocale = (typeof AVAILABLE_WEB_LOCALES)[number];
+
 export const REGIONAL_INDIAN_LOCALES = ['ml', 'ta', 'kn', 'hi'] as const;
 export type RegionalIndianLocale = (typeof REGIONAL_INDIAN_LOCALES)[number];
 
@@ -573,10 +577,35 @@ const SUPPORTED_WEB_LOCALE_SET: ReadonlySet<string> = new Set(
   SUPPORTED_WEB_LOCALES,
 );
 
+const AVAILABLE_WEB_LOCALE_SET: ReadonlySet<string> = new Set(
+  AVAILABLE_WEB_LOCALES,
+);
+
 export function isSupportedWebLocale(
   value: unknown,
 ): value is SupportedWebLocale {
   return typeof value === 'string' && SUPPORTED_WEB_LOCALE_SET.has(value);
+}
+
+export function isAvailableWebLocale(
+  value: unknown,
+): value is AvailableWebLocale {
+  return typeof value === 'string' && AVAILABLE_WEB_LOCALE_SET.has(value);
+}
+
+/**
+ * Normalizes a locale tag to a currently selectable (`AVAILABLE_WEB_LOCALES`) locale,
+ * falling back to `en` (or `fallback` if available).
+ */
+export function normalizeAvailableWebLocale(
+  locale?: string | null,
+  fallback: SupportedWebLocale = DEFAULT_WEB_LOCALE,
+): SupportedWebLocale {
+  const candidate = normalizeWebLocale(locale);
+  if (isAvailableWebLocale(candidate)) {
+    return candidate;
+  }
+  return isAvailableWebLocale(fallback) ? fallback : DEFAULT_WEB_LOCALE;
 }
 
 /**

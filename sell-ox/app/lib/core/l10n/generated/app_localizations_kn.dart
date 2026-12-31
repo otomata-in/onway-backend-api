@@ -968,4 +968,12 @@ class AppLocalizationsKn extends AppLocalizations {
   @override
   String get languageListingNote =>
       'ಪಟ್ಟಿಗಳನ್ನು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಬರೆಯಲಾಗಿದೆ. ವರ್ಗಗಳು ಮತ್ತು ಲೇಬಲ್‌ಗಳು ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.';
+
+  @override
+  String get languageComingSoonHeader => 'Coming soon';
+
+  @override
+  String languageFallbackNotice(String language, String fallback) {
+    return '$language is coming soon — showing $fallback for now.';
+  }
 }

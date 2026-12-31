@@ -968,4 +968,12 @@ class AppLocalizationsTa extends AppLocalizations {
   @override
   String get languageListingNote =>
       'பட்டியல்கள் ஆங்கிலத்தில் எழுதப்படுகின்றன. வகைகளும் லேபிள்களும் உங்கள் மொழியில் தோன்றும்.';
+
+  @override
+  String get languageComingSoonHeader => 'Coming soon';
+
+  @override
+  String languageFallbackNotice(String language, String fallback) {
+    return '$language is coming soon — showing $fallback for now.';
+  }
 }

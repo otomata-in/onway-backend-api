@@ -972,4 +972,12 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get languageListingNote =>
       'लिस्टिंग अंग्रेज़ी में लिखी जाती हैं। श्रेणियाँ और लेबल आपकी भाषा में दिखते हैं।';
+
+  @override
+  String get languageComingSoonHeader => 'Coming soon';
+
+  @override
+  String languageFallbackNotice(String language, String fallback) {
+    return '$language is coming soon — showing $fallback for now.';
+  }
 }

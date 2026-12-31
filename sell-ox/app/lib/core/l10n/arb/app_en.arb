@@ -545,5 +545,18 @@
   "languagePickerTitle": "Choose language",
   "languageSearchHint": "Search language",
   "languageBetaBadge": "Beta",
-  "languageListingNote": "Listings are written in English. Categories and labels follow your language."
+  "languageListingNote": "Listings are written in English. Categories and labels follow your language.",
+  "languageComingSoonHeader": "Coming soon",
+  "languageFallbackNotice": "{language} is coming soon — showing {fallback} for now.",
+  "@languageFallbackNotice": {
+    "description": "One-time snackbar shown when a previously saved hidden language falls back on startup.",
+    "placeholders": {
+      "language": {
+        "type": "String"
+      },
+      "fallback": {
+        "type": "String"
+      }
+    }
+  }
 }

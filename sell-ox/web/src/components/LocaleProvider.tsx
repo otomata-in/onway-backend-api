@@ -12,7 +12,7 @@ import {
 import {
   DEFAULT_WEB_LOCALE,
   WEB_LOCALE_METADATA,
-  normalizeWebLocale,
+  normalizeAvailableWebLocale,
   type SupportedWebLocale,
 } from '../lib/seoMetadata';
 
@@ -192,6 +192,20 @@ function persistLocaleToDomAndStorage(locale: SupportedWebLocale, dispatchEvent:
   }
 }
 
+function readCookieLocale(): string | null {
+  if (typeof document === 'undefined') return null;
+  try {
+    const match = document.cookie
+      .split(';')
+      .map((part) => part.trim())
+      .find((part) => part.startsWith(`${WEB_LOCALE_COOKIE}=`));
+    if (!match) return null;
+    return decodeURIComponent(match.slice(WEB_LOCALE_COOKIE.length + 1));
+  } catch {
+    return null;
+  }
+}
+
 function readInitialBrowserLocale(): SupportedWebLocale {
   if (typeof window === 'undefined') {
     return DEFAULT_WEB_LOCALE;
@@ -200,7 +214,7 @@ function readInitialBrowserLocale(): SupportedWebLocale {
     const params = new URLSearchParams(window.location.search);
     const queryLang = params.get('lang');
     if (queryLang) {
-      return normalizeWebLocale(queryLang);
+      return normalizeAvailableWebLocale(queryLang);
     }
   } catch {
     // Ignore URL parsing errors
@@ -208,10 +222,14 @@ function readInitialBrowserLocale(): SupportedWebLocale {
   try {
     const stored = window.localStorage.getItem(WEB_LOCALE_STORAGE_KEY);
     if (stored) {
-      return normalizeWebLocale(stored);
+      return normalizeAvailableWebLocale(stored);
     }
   } catch {
     // Ignore storage read errors
+  }
+  const cookieLang = readCookieLocale();
+  if (cookieLang) {
+    return normalizeAvailableWebLocale(cookieLang);
   }
   return DEFAULT_WEB_LOCALE;
 }
@@ -227,7 +245,7 @@ export function LocaleProvider({ children }: { readonly children: ReactNode }) {
     const onLocaleEvent = (event: Event) => {
       const detail = (event as CustomEvent<{ locale?: string }>).detail;
       if (detail?.locale) {
-        const normalized = normalizeWebLocale(detail.locale);
+        const normalized = normalizeAvailableWebLocale(detail.locale);
         setLocaleState(normalized);
         if (typeof document !== 'undefined') {
           document.documentElement.lang = normalized;
@@ -238,7 +256,7 @@ export function LocaleProvider({ children }: { readonly children: ReactNode }) {
 
     const onStorage = (event: StorageEvent) => {
       if (event.key === WEB_LOCALE_STORAGE_KEY && event.newValue) {
-        const normalized = normalizeWebLocale(event.newValue);
+        const normalized = normalizeAvailableWebLocale(event.newValue);
         setLocaleState(normalized);
         if (typeof document !== 'undefined') {
           document.documentElement.lang = normalized;
@@ -256,7 +274,7 @@ export function LocaleProvider({ children }: { readonly children: ReactNode }) {
   }, []);
 
   const setLocale = useCallback((next: SupportedWebLocale | string) => {
-    const normalized = normalizeWebLocale(next);
+    const normalized = normalizeAvailableWebLocale(next);
     setLocaleState(normalized);
     persistLocaleToDomAndStorage(normalized, true);
   }, []);

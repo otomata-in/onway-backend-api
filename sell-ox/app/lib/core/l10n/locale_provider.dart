@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sellox/core/l10n/sellox_languages.dart';
 
-/// Canonical bilingual locales supported from day one (`00 D-24`).
+/// Canonical platform locales and availability gating.
 abstract final class SellOxLocales {
   static const Locale english = Locale('en');
   static const Locale malayalam = Locale('ml');
@@ -11,9 +11,48 @@ abstract final class SellOxLocales {
       SellOxLanguages.all.map((l) => l.locale).toList(growable: false);
 
   /// Normalizes a language tag (`hi`, `ta_IN`, `ml-IN`, etc.) to a supported [Locale].
-  static Locale fromCode(String? code) {
+  ///
+  /// When [allowHidden] is `false` (default), incomplete (`LanguageStatus.hidden`)
+  /// languages fall back to [fallback] (or [english] if [fallback] is hidden).
+  static Locale fromCode(
+    String? code, {
+    bool allowHidden = false,
+    Locale fallback = english,
+  }) {
     final lang = SellOxLanguages.byCode(code);
-    return lang == null ? english : lang.locale;
+    if (lang == null) {
+      return SellOxLanguages.isAvailableCode(fallback.languageCode)
+          ? fallback
+          : english;
+    }
+    if (!allowHidden && !lang.isAvailable) {
+      return SellOxLanguages.isAvailableCode(fallback.languageCode)
+          ? fallback
+          : english;
+    }
+    return lang.locale;
+  }
+
+  /// Resolves a startup locale from [persistedCode] and [deviceLocale].
+  ///
+  /// Returns `(locale, fallbackFromCode)`. When [persistedCode] refers to a
+  /// hidden language, chooses Malayalam if the device locale is `ml`, else English.
+  static ({Locale locale, String? fallbackFromCode}) resolveStartupLocale({
+    required String? persistedCode,
+    required Locale deviceLocale,
+  }) {
+    if (persistedCode == null || persistedCode.trim().isEmpty) {
+      return (locale: english, fallbackFromCode: null);
+    }
+    final lang = SellOxLanguages.byCode(persistedCode);
+    if (lang == null) {
+      return (locale: english, fallbackFromCode: null);
+    }
+    if (lang.isAvailable) {
+      return (locale: lang.locale, fallbackFromCode: null);
+    }
+    final fallback = deviceLocale.languageCode == 'ml' ? malayalam : english;
+    return (locale: fallback, fallbackFromCode: lang.code);
   }
 }
 
@@ -29,16 +68,20 @@ final initialLocaleProvider = Provider<Locale>((ref) {
   return SellOxLocales.english;
 });
 
-/// Runtime application locale controller (`Locale('en')` | `Locale('ml')`).
+/// Runtime application locale controller. Refuses hidden (incomplete) locales.
 class LocaleNotifier extends Notifier<Locale> {
   @override
   Locale build() {
     return ref.watch(initialLocaleProvider);
   }
 
-  /// Switches active UI locale to [next] if supported.
+  /// Switches active UI locale to [next] if supported and available (100% translated).
   Future<void> setLocale(Locale next) async {
-    final resolved = SellOxLocales.fromCode(next.languageCode);
+    final lang = SellOxLanguages.byCode(next.languageCode);
+    if (lang == null || !lang.isAvailable) {
+      return;
+    }
+    final resolved = lang.locale;
     if (state.languageCode == resolved.languageCode) {
       return;
     }
@@ -49,7 +92,7 @@ class LocaleNotifier extends Notifier<Locale> {
     }
   }
 
-  /// Sets locale from a wire language string (`'en'` or `'ml'`).
+  /// Sets locale from a wire language string (`'en'`, `'ml'`, etc.).
   Future<void> setLanguageCode(String code) async {
     await setLocale(SellOxLocales.fromCode(code));
   }

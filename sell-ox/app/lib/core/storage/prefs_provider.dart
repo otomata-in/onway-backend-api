@@ -14,6 +14,8 @@ abstract final class SellOxPrefKeys {
   static const String installDeviceId = 'sellox.install_device_id';
   static const String pendingReferralCode = 'sellox.pending_referral_code';
   static const String confirmExit = 'sellox_confirm_exit_v1';
+  static const String languageFallbackNotice =
+      'sellox_lang_fallback_notice_v1';
   static const String reviewSessionCount = 'sellox_review_session_count_v1';
   static const String reviewLastPromptAt = 'sellox_review_last_prompt_at_v1';
 }

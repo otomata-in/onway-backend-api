@@ -982,4 +982,12 @@ class AppLocalizationsMl extends AppLocalizations {
   @override
   String get languageListingNote =>
       'ലിസ്റ്റിംഗുകൾ ഇംഗ്ലീഷിലാണ് എഴുതുന്നത്. വിഭാഗങ്ങളും ലേബലുകളും നിങ്ങളുടെ ഭാഷയിൽ കാണാം.';
+
+  @override
+  String get languageComingSoonHeader => 'ഉടൻ വരുന്നു';
+
+  @override
+  String languageFallbackNotice(String language, String fallback) {
+    return '$language ഉടൻ ലഭ്യമാകും — തൽക്കാലം $fallback കാണിക്കുന്നു.';
+  }
 }

@@ -302,5 +302,7 @@
   "languagePickerTitle": "ഭാഷ തിരഞ്ഞെടുക്കുക",
   "languageSearchHint": "ഭാഷ തിരയുക",
   "languageBetaBadge": "ബീറ്റ",
-  "languageListingNote": "ലിസ്റ്റിംഗുകൾ ഇംഗ്ലീഷിലാണ് എഴുതുന്നത്. വിഭാഗങ്ങളും ലേബലുകളും നിങ്ങളുടെ ഭാഷയിൽ കാണാം."
+  "languageListingNote": "ലിസ്റ്റിംഗുകൾ ഇംഗ്ലീഷിലാണ് എഴുതുന്നത്. വിഭാഗങ്ങളും ലേബലുകളും നിങ്ങളുടെ ഭാഷയിൽ കാണാം.",
+  "languageComingSoonHeader": "ഉടൻ വരുന്നു",
+  "languageFallbackNotice": "{language} ഉടൻ ലഭ്യമാകും — തൽക്കാലം {fallback} കാണിക്കുന്നു."
 }
