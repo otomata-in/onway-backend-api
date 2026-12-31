@@ -12,6 +12,7 @@ import 'package:sellox/core/api/endpoints.dart';
 import 'package:sellox/core/api/generated/enums.dart' hide SafeMeetSpotType;
 import 'package:sellox/core/auth/auth_state_provider.dart';
 import 'package:sellox/core/location/location_service.dart';
+import 'package:sellox/core/review/review_prompt_service.dart';
 import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
@@ -823,7 +824,10 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
               } else if (val == 'report') {
                 await _openReportSheet(s);
               } else if (val == 'sold') {
-                await notifier.markListingSold();
+                final ok = await notifier.markListingSold();
+                if (ok && mounted) {
+                  unawaited(maybeRequestReview(ref));
+                }
               }
             },
             itemBuilder: (_) => <PopupMenuEntry<String>>[

@@ -230,6 +230,14 @@ export default function RootLayout({
                 </li>
                 <li>
                   <Link
+                    href="/help"
+                    style={{ color: '#93C5FD', textDecoration: 'underline' }}
+                  >
+                    Help &amp; FAQ
+                  </Link>
+                </li>
+                <li>
+                  <Link
                     href="/legal/privacy"
                     style={{ color: '#93C5FD', textDecoration: 'underline' }}
                   >

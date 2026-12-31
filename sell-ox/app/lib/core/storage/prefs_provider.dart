@@ -13,6 +13,9 @@ abstract final class SellOxPrefKeys {
   static const String recentSearches = 'sellox.recent_searches';
   static const String installDeviceId = 'sellox.install_device_id';
   static const String pendingReferralCode = 'sellox.pending_referral_code';
+  static const String confirmExit = 'sellox_confirm_exit_v1';
+  static const String reviewSessionCount = 'sellox_review_session_count_v1';
+  static const String reviewLastPromptAt = 'sellox_review_last_prompt_at_v1';
 }
 
 /// Async loader used during app bootstrap prior to `ProviderScope` override.
@@ -32,4 +35,32 @@ final prefsProvider = Provider<SharedPreferences>((ref) {
 
 /// Idiomatic alias for [prefsProvider].
 final sharedPreferencesProvider = prefsProvider;
+
+/// Persists whether Android back-press on the Explore tab shows the
+/// "Exit Sell-Ox?" confirmation dialog (default `true`).
+class ConfirmExitEnabledNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    try {
+      return ref.watch(prefsProvider).getBool(SellOxPrefKeys.confirmExit) ??
+          true;
+    } on UnimplementedError {
+      return true;
+    }
+  }
+
+  Future<void> setEnabled(bool enabled) async {
+    state = enabled;
+    try {
+      await ref.read(prefsProvider).setBool(SellOxPrefKeys.confirmExit, enabled);
+    } on UnimplementedError {
+      // Allow in-memory toggle when prefsProvider is not overridden in tests.
+    }
+  }
+}
+
+final confirmExitEnabledProvider =
+    NotifierProvider<ConfirmExitEnabledNotifier, bool>(
+  ConfirmExitEnabledNotifier.new,
+);
 

@@ -175,6 +175,7 @@ abstract final class Endpoints {
   static String userBlock(String id) => '/v1/users/${_seg(id)}/block';
   static const String reports = '/v1/reports';
   static const String grievances = '/v1/grievances';
+  static const String appFeedback = '/v1/app-feedback';
 
   // ---------------------------------------------------------------------------
   // Notifications (00 §7)

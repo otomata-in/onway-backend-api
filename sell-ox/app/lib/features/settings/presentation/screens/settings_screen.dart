@@ -3,19 +3,25 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sellox/core/auth/auth_state_provider.dart';
 import 'package:sellox/core/l10n/locale_provider.dart';
 import 'package:sellox/core/l10n/sellox_languages.dart';
+import 'package:sellox/core/review/review_prompt_service.dart';
 import 'package:sellox/core/router/route_paths.dart';
+import 'package:sellox/core/storage/prefs_provider.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/widgets/sx_loading_mark.dart';
+import 'package:sellox/features/me/application/me_controller.dart';
 import 'package:sellox/features/settings/application/settings_controller.dart';
 import 'package:sellox/features/settings/domain/settings_models.dart';
 import 'package:sellox/features/settings/presentation/settings_strings.dart';
 import 'package:sellox/features/settings/presentation/widgets/byo_ai_settings_section.dart';
 import 'package:sellox/features/settings/presentation/widgets/language_picker_sheet.dart';
+import 'package:sellox/features/settings/presentation/widgets/send_feedback_sheet.dart';
 import 'package:sellox/features/settings/presentation/widgets/settings_p2_widgets.dart';
+import 'package:share_plus/share_plus.dart';
 
 /// Settings screen (`/me/settings`, `09 §11`).
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -33,6 +39,8 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  String _appVersionLabel = '';
+
   @override
   void initState() {
     super.initState();
@@ -41,8 +49,79 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         unawaited(
           ref.read(settingsControllerProvider.notifier).loadLegalInfo(),
         );
+        unawaited(_loadPackageInfo());
       }
     });
+  }
+
+  Future<void> _loadPackageInfo() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      if (!mounted) return;
+      setState(() {
+        _appVersionLabel = 'v${info.version} (${info.buildNumber})';
+      });
+    } on Object {
+      // Leave blank if platform info is unavailable (e.g. widget test).
+    }
+  }
+
+  Future<void> _openShareAppSheet(SettingsStrings s, bool isAuthenticated) async {
+    String? referralCode;
+    if (isAuthenticated) {
+      referralCode = ref.read(meReferralsProvider).valueOrNull?.referralCode;
+    }
+    final cleanCode = referralCode?.trim() ?? '';
+    final link = cleanCode.isNotEmpty
+        ? 'https://onwaymarket.in/invite/$cleanCode'
+        : kSellOxPlayStoreUrl;
+    final controller = TextEditingController(
+      text: s.shareMessageTemplate(link),
+    );
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (ctx) {
+        final modeTheme = SellOxModeThemeExtension.of(ctx);
+        return Padding(
+          padding: EdgeInsets.only(
+            left: SellOxSpacing.lg,
+            right: SellOxSpacing.lg,
+            top: SellOxSpacing.lg,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + SellOxSpacing.lg,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(s.shareSheetTitle, style: modeTheme.typography.h2),
+              const SizedBox(height: SellOxSpacing.md),
+              TextField(
+                controller: controller,
+                maxLines: 4,
+                minLines: 3,
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: SellOxSpacing.md),
+              FilledButton.icon(
+                onPressed: () async {
+                  final text = controller.text.trim();
+                  if (text.isEmpty) return;
+                  Navigator.of(ctx).pop();
+                  await Share.share(text);
+                },
+                icon: const Icon(Icons.share_rounded),
+                label: Text(s.shareButtonLabel),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    controller.dispose();
   }
 
   Future<void> _openBlockedUsersSheet(SettingsStrings s) async {
@@ -448,6 +527,67 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             const SizedBox(height: SellOxSpacing.lg),
           ],
+
+          // 4b. Support & About
+          Text(s.sectionSupportAbout, style: modeTheme.typography.title),
+          const SizedBox(height: SellOxSpacing.sm),
+          Card(
+            child: Column(
+              children: <Widget>[
+                ListTile(
+                  leading: const Icon(Icons.share_rounded),
+                  title: Text(s.shareAppTitle),
+                  subtitle: Text(s.shareAppSubtitle),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => _openShareAppSheet(s, isAuthenticated),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.star_rate_rounded),
+                  title: Text(s.rateAppTitle),
+                  subtitle: Text(s.rateAppSubtitle),
+                  trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                  onTap: () => unawaited(openPlayStoreListing()),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.help_outline_rounded),
+                  title: Text(s.helpFaqTitle),
+                  subtitle: Text(s.helpFaqSubtitle),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.push(RoutePaths.settingsHelp),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.feedback_outlined),
+                  title: Text(s.sendFeedbackTitle),
+                  subtitle: Text(s.sendFeedbackSubtitle),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => showSendFeedbackSheet(context),
+                ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  secondary: const Icon(Icons.exit_to_app_rounded),
+                  title: Text(s.confirmExitTitle),
+                  subtitle: Text(s.confirmExitSubtitle),
+                  value: ref.watch(confirmExitEnabledProvider),
+                  onChanged: (v) => unawaited(
+                    ref.read(confirmExitEnabledProvider.notifier).setEnabled(v),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.info_outline_rounded),
+                  title: Text(s.appVersionTitle),
+                  trailing: Text(
+                    _appVersionLabel.isEmpty ? '—' : _appVersionLabel,
+                    style: modeTheme.typography.mono.copyWith(fontSize: 13),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: SellOxSpacing.lg),
 
           // 5. Legal & Grievance Officer
           Text(s.sectionLegal, style: modeTheme.typography.title),

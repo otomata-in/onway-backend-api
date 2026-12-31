@@ -60,6 +60,7 @@ abstract final class RoutePaths {
   static const String meAi = '/me/ai';
   static const String meVerification = '/me/verification';
   static const String meSettings = '/me/settings';
+  static const String settingsHelp = '/settings/help';
   static const String notifications = '/notifications';
 
   // ---------------------------------------------------------------------------
@@ -101,6 +102,7 @@ abstract final class RoutePaths {
     meAi,
     meVerification,
     meSettings,
+    settingsHelp,
     notifications,
     assistant,
   };

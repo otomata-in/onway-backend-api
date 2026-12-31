@@ -9,6 +9,8 @@ import 'package:sellox/core/auth/auth_state_provider.dart';
 import 'package:sellox/core/config/bootstrap_provider.dart';
 import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/mode/mode_config_provider.dart';
+import 'package:sellox/core/review/review_prompt_service.dart';
+import 'package:sellox/core/storage/prefs_provider.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/widgets/sx_loading_mark.dart';
@@ -81,6 +83,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         });
       }
     });
+
+    unawaited(recordAppSession(ref.read(prefsProvider)));
 
     await Future.wait<Object?>(<Future<Object?>>[
       ref.read(modeConfigProvider.notifier).hydrateFromCacheOrSeed(),

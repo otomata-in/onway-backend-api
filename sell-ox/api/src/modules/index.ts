@@ -37,6 +37,7 @@ import maskedCallRoutes, {
 import conversationsRoutes, {
   type ConversationsRoutesOptions,
 } from './conversations/routes.js';
+import feedbackRoutes from './feedback/routes.js';
 import grievancesRoutes, { type GrievancesRoutesOptions } from './grievances/routes.js';
 import priceEstimateRoutes, {
   type PriceEstimateRoutesOptions,
@@ -119,6 +120,7 @@ export const PHASE1_MODULE_NAMES = [
   'grievances',
   'me/listings',
   'me/leads',
+  'feedback',
   'me/stats',
   'me/blocks',
   'me/export',
@@ -170,6 +172,7 @@ export async function registerPhase1Modules(
   await app.register(grievancesRoutes, options.grievances ?? {});
   await app.register(meListingsRoutes);
   await app.register(meLeadsRoutes);
+  await app.register(feedbackRoutes);
   await app.register(meStatsRoutes);
   await app.register(meBlocksRoutes);
   await app.register(meExportRoutes);
@@ -423,6 +426,7 @@ export {
   boostsRoutes,
   clientPoliciesRoutes,
   conversationsRoutes,
+  feedbackRoutes,
   govtIdVerificationRoutes,
   grievancesRoutes,
   heatmapRoutes,

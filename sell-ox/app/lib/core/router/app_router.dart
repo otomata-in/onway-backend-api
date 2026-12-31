@@ -9,6 +9,7 @@ import 'package:sellox/core/mode/active_mode_provider.dart';
 import 'package:sellox/core/referral/pending_referral_provider.dart';
 import 'package:sellox/core/router/deep_link_normalizer.dart';
 import 'package:sellox/core/router/route_paths.dart';
+import 'package:sellox/core/storage/prefs_provider.dart';
 import 'package:sellox/core/widgets/sx_bottom_nav.dart';
 import 'package:sellox/features/agent_actions/agent_actions_routes.dart';
 import 'package:sellox/features/ai_connect/ai_connect_routes.dart';
@@ -412,14 +413,77 @@ class _SellOxShellScaffold extends ConsumerStatefulWidget {
 
 class _SellOxShellScaffoldState extends ConsumerState<_SellOxShellScaffold> {
   final ShellBackGuard _backGuard = ShellBackGuard();
+  bool _exitDialogOpen = false;
+
+  Future<void> _showExitConfirmDialog() async {
+    if (_exitDialogOpen || !mounted) {
+      return;
+    }
+    _exitDialogOpen = true;
+    var dontAskAgain = false;
+    final isMl = Localizations.localeOf(context).languageCode == 'ml';
+    try {
+      final shouldExit = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setStateDialog) => AlertDialog(
+            title: Text(
+              isMl ? 'Sell-Ox-ൽ നിന്ന് പുറത്തുകടക്കണോ?' : 'Exit Sell-Ox?',
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  isMl
+                      ? 'നിങ്ങൾക്ക് ആപ്പിൽ നിന്ന് പുറത്തുകടക്കണോ?'
+                      : 'Do you want to exit the app?',
+                ),
+                const SizedBox(height: 8),
+                CheckboxListTile(
+                  value: dontAskAgain,
+                  onChanged: (v) =>
+                      setStateDialog(() => dontAskAgain = v == true),
+                  title: Text(isMl ? 'വീണ്ടും ചോദിക്കരുത്' : "Don't ask again"),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                ),
+              ],
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: Text(isMl ? 'റദ്ദാക്കുക' : 'Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: Text(isMl ? 'പുറത്തുകടക്കുക' : 'Exit'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (shouldExit == true) {
+        if (dontAskAgain) {
+          await ref.read(confirmExitEnabledProvider.notifier).setEnabled(false);
+        }
+        await SystemNavigator.pop();
+      }
+    } finally {
+      _exitDialogOpen = false;
+    }
+  }
 
   void _handlePopInvoked(bool didPop, Object? _) {
     if (didPop) {
       return;
     }
-    final action = _backGuard.onBackPressed(
-      currentTabIndex: widget.navigationShell.currentIndex,
-    );
+    final currentTab = widget.navigationShell.currentIndex;
+    if (currentTab == 0 && ref.read(confirmExitEnabledProvider)) {
+      _showExitConfirmDialog();
+      return;
+    }
+    final action = _backGuard.onBackPressed(currentTabIndex: currentTab);
     switch (action) {
       case ShellBackAction.switchToHomeTab:
         widget.navigationShell.goBranch(0);

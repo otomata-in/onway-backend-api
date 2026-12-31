@@ -17,6 +17,7 @@ import 'package:sellox/core/location/cached_tile_provider.dart';
 import 'package:sellox/core/location/location_service.dart';
 import 'package:sellox/core/mode/category_schema_provider.dart';
 import 'package:sellox/core/mode/mode_config_provider.dart';
+import 'package:sellox/core/review/review_prompt_service.dart';
 import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
@@ -908,7 +909,14 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
                 Expanded(
                   child: FilledButton(
                     onPressed: draft.currentStep == SellWizardStep.review
-                        ? (draft.canPublish ? () => notifier.publish() : null)
+                        ? (draft.canPublish
+                            ? () async {
+                                final ok = await notifier.publish();
+                                if (ok && mounted) {
+                                  unawaited(maybeRequestReview(ref));
+                                }
+                              }
+                            : null)
                         : notifier.nextStep,
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(SellOxSpacing.touchMin),

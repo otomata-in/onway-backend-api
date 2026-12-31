@@ -80,4 +80,83 @@ class SettingsStrings {
   String get confirmDelete => isMl ? 'സ്ഥിരമായി ഇല്ലാതാക്കുക' : 'Permanently Delete';
   String get activeDealConflictTitle =>
       isMl ? 'സജീവ ഡീലുകൾ ഉണ്ട്' : 'Active deal in progress';
+
+  // Support & About
+  String get sectionSupportAbout =>
+      isMl ? 'സഹായവും വിവരങ്ങളും' : 'Support & About';
+  String get shareAppTitle => isMl ? 'Sell-Ox പങ്കിടുക' : 'Share Sell-Ox';
+  String get shareAppSubtitle => isMl
+      ? 'സുഹൃത്തുക്കൾക്ക് ആപ്പ് ശുപാർശ ചെയ്യുക'
+      : 'Recommend the app to friends & neighbors';
+  String get shareSheetTitle =>
+      isMl ? 'Sell-Ox പങ്കിടുക' : 'Share Sell-Ox';
+  String get shareButtonLabel => isMl ? 'പങ്കിടുക' : 'Share';
+  String shareMessageTemplate(String link) => isMl
+      ? 'ഞാൻ Sell-Ox ഉപയോഗിക്കുന്നു — കേരളത്തിലെ മാപ്പ്-ഫസ്റ്റ് ലോക്കൽ മാർക്കറ്റ്പ്ലേസ്! ഇവിടെ നിന്ന് ഡൗൺലോഡ് ചെയ്യൂ: $link'
+      : 'Check out Sell-Ox — a map-first hyperlocal marketplace for Kerala! Buy & sell safely nearby: $link';
+
+  String get rateAppTitle =>
+      isMl ? 'Google Play-യിൽ റേറ്റ് ചെയ്യുക' : 'Rate us on Google Play';
+  String get rateAppSubtitle => isMl
+      ? 'നിങ്ങളുടെ അനുഭവം പങ്കിടൂ'
+      : 'Support Sell-Ox with a quick review';
+
+  String get helpFaqTitle => isMl ? 'സഹായവും FAQ-ഉം' : 'Help & FAQ';
+  String get helpFaqSubtitle => isMl
+      ? 'പതിവായി ചോദിക്കുന്ന ചോദ്യങ്ങളും ഉത്തരങ്ങളും'
+      : 'Common questions and quick answers';
+  String get helpFooterPrompt =>
+      isMl ? 'ഇനിയും സഹായം വേണോ?' : 'Still need help?';
+  String get helpFooterButton =>
+      isMl ? 'ഇനിയും സഹായം വേണോ? ഫീഡ്‌ബാക്ക് അയക്കുക' : 'Still need help? Send Feedback';
+  String get helpGrievanceLabel =>
+      isMl ? 'ഗ്രീവൻസ് ഓഫീസർ' : 'Grievance Officer';
+
+  String get sendFeedbackTitle =>
+      isMl ? 'ഫീഡ്‌ബാക്ക് അയക്കുക' : 'Send Feedback';
+  String get sendFeedbackSubtitle => isMl
+      ? 'പിഴവുകൾ, നിർദ്ദേശങ്ങൾ, അഭിപ്രായങ്ങൾ എന്നിവ അറിയിക്കൂ'
+      : 'Share bugs, ideas, or praise with our team';
+  String get feedbackCategoryLabel => isMl ? 'വിഭാഗം' : 'Category';
+  String get feedbackCategoryBug => isMl ? 'പിഴവ് (Bug)' : 'Bug';
+  String get feedbackCategoryIdea => isMl ? 'നിർദ്ദേശം (Idea)' : 'Idea';
+  String get feedbackCategoryPraise => isMl ? 'അഭിനന്ദനം (Praise)' : 'Praise';
+  String get feedbackCategoryOther => isMl ? 'മറ്റുള്ളവ' : 'Other';
+  String get feedbackRatingLabel =>
+      isMl ? 'റേറ്റിംഗ് (ഓപ്ഷണൽ)' : 'Rating (optional)';
+  String get feedbackMessageHint => isMl
+      ? 'നിങ്ങളുടെ ഫീഡ്‌ബാക്ക് വിശദമായി എഴുതൂ...'
+      : 'Tell us what you think (min 3 characters)...';
+  String get feedbackMessageTooShort => isMl
+      ? 'ദയവായി കുറഞ്ഞത് 3 അക്ഷരങ്ങളെങ്കിലും എഴുതുക.'
+      : 'Please enter at least 3 characters.';
+  String get feedbackSubmit => isMl ? 'അയക്കുക' : 'Submit Feedback';
+  String get feedbackSuccessTitle =>
+      isMl ? 'നന്ദി! ഫീഡ്‌ബാക്ക് ലഭിച്ചു.' : 'Thanks! Feedback received.';
+  String get feedbackSuccessBody => isMl
+      ? 'Sell-Ox മെച്ചപ്പെടുത്താൻ ഞങ്ങളുടെ ടീം ഇത് പരിശോധിക്കും.'
+      : 'Our team will review it to make Sell-Ox better.';
+  String get feedbackError => isMl
+      ? 'ഫീഡ്‌ബാക്ക് അയക്കാനായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.'
+      : 'Could not send feedback. Please try again.';
+  String get feedbackRateButton =>
+      isMl ? 'Google Play-യിൽ റേറ്റ് ചെയ്യുക' : 'Rate us on Google Play';
+  String get feedbackDone => isMl ? 'ശരി' : 'Done';
+
+  String get confirmExitTitle =>
+      isMl ? 'പുറത്തുകടക്കുന്നതിന് മുമ്പ് സ്ഥിരീകരിക്കുക' : 'Confirm before exiting';
+  String get confirmExitSubtitle => isMl
+      ? 'ബാക്ക് അമർത്തുമ്പോൾ സ്ഥിരീകരണ ഡയലോഗ് കാണിക്കുക'
+      : 'Show confirmation dialog when pressing back';
+
+  String get appVersionTitle => isMl ? 'ആപ്പ് പതിപ്പ്' : 'App version';
+
+  // Exit confirmation dialog
+  String get exitDialogTitle =>
+      isMl ? 'Sell-Ox-ൽ നിന്ന് പുറത്തുകടക്കണോ?' : 'Exit Sell-Ox?';
+  String get exitDialogBody =>
+      isMl ? 'നിങ്ങൾക്ക് ആപ്പിൽ നിന്ന് പുറത്തുകടക്കണോ?' : 'Do you want to exit the app?';
+  String get exitDialogDontAskAgain =>
+      isMl ? 'വീണ്ടും ചോദിക്കരുത്' : "Don't ask again";
+  String get exitDialogConfirm => isMl ? 'പുറത്തുകടക്കുക' : 'Exit';
 }

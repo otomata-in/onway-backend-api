@@ -1832,3 +1832,22 @@ model DealerCatalogItemMap {
   @@index([listingId])
   @@map("dealer_catalog_item_maps")
 }
+
+// ============================================================================
+// 12. APP FEEDBACK
+// ============================================================================
+
+model AppFeedback {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String?  @map("user_id") @db.Uuid
+  category   String   // BUG | IDEA | PRAISE | OTHER
+  rating     Int?
+  message    String
+  appVersion String?  @map("app_version")
+  platform   String?  // android | web | ios
+  locale     String?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([createdAt])
+  @@map("app_feedback")
+}

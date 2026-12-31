@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/auth/auth_state_provider.dart';
 import 'package:sellox/core/config/bootstrap_provider.dart';
+import 'package:sellox/core/review/review_prompt_service.dart';
 import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
@@ -546,6 +549,7 @@ class MyListingsScreen extends ConsumerWidget {
                             buyerConversationId: selectedConversationId,
                             soldPriceInr: parsedPrice,
                           );
+                      unawaited(maybeRequestReview(ref));
                       if (sheetCtx.mounted) {
                         Navigator.of(sheetCtx).pop();
                       }

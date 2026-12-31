@@ -1096,3 +1096,44 @@ export async function parseWhatsappCarStock(
   });
 }
 
+// ============================================================================
+// Typed Browser Helpers — Support & App Feedback
+// ============================================================================
+
+export type AppFeedbackCategory = 'BUG' | 'IDEA' | 'PRAISE' | 'OTHER';
+
+export type AppFeedbackPlatform = 'android' | 'web' | 'ios';
+
+export interface SubmitAppFeedbackBody {
+  readonly category: AppFeedbackCategory;
+  readonly rating?: number;
+  readonly message: string;
+  readonly appVersion?: string;
+  readonly platform?: AppFeedbackPlatform;
+  readonly locale?: string;
+}
+
+export interface SubmitAppFeedbackResponse {
+  readonly id?: string;
+  readonly status?: string;
+  readonly createdAt?: string;
+  readonly [key: string]: unknown;
+}
+
+export async function submitAppFeedback(
+  body: SubmitAppFeedbackBody,
+): Promise<SubmitAppFeedbackResponse> {
+  const trimmedMessage = body.message.trim();
+  return apiFetch<SubmitAppFeedbackResponse>('/v1/app-feedback', {
+    method: 'POST',
+    body: {
+      category: body.category,
+      ...(body.rating !== undefined ? { rating: body.rating } : {}),
+      message: trimmedMessage,
+      ...(body.appVersion ? { appVersion: body.appVersion } : {}),
+      ...(body.platform ? { platform: body.platform } : {}),
+      ...(body.locale ? { locale: body.locale } : {}),
+    },
+  });
+}
+

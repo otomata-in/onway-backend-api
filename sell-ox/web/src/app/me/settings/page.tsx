@@ -1,14 +1,22 @@
 'use client';
 
-import type { BlockUserDto, Language, LocationPrecision, UserMeDto } from '@sellox/contracts';
+import type {
+  BlockUserDto,
+  Language,
+  LocationPrecision,
+  MeReferralsDashboardDto,
+  UserMeDto,
+} from '@sellox/contracts';
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   ConsumerApiError,
   apiFetch,
   readWebSession,
+  submitAppFeedback,
   subscribeWebSession,
   writeWebSession,
+  type AppFeedbackCategory,
   type WebAuthSession,
 } from '../../../lib/consumerApi';
 import {
@@ -23,6 +31,17 @@ type ThemeChoice = 'light' | 'dark' | 'system';
 const THEME_STORAGE_KEY = 'sellox_theme';
 const THEME_SYNC_EVENT = 'sellox:theme-updated';
 const LANG_STORAGE_KEY = 'sellox_preferred_lang';
+const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=app.sellox.android';
+
+const FEEDBACK_CATEGORIES: readonly {
+  readonly key: AppFeedbackCategory;
+  readonly label: string;
+}[] = [
+  { key: 'BUG', label: 'Bug Report' },
+  { key: 'IDEA', label: 'Feature Idea' },
+  { key: 'PRAISE', label: 'Praise' },
+  { key: 'OTHER', label: 'Other' },
+];
 
 const NOTIFICATION_CHANNELS: readonly {
   readonly key: string;
@@ -145,6 +164,15 @@ export default function AccountSettingsPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
+  const [referralCode, setReferralCode] = useState<string | null>(null);
+  const [shareToast, setShareToast] = useState<string | null>(null);
+  const [feedbackCategory, setFeedbackCategory] = useState<AppFeedbackCategory>('IDEA');
+  const [feedbackRating, setFeedbackRating] = useState<number | undefined>(undefined);
+  const [feedbackMessage, setFeedbackMessage] = useState('');
+  const [submittingFeedback, setSubmittingFeedback] = useState(false);
+  const [feedbackError, setFeedbackError] = useState<string | null>(null);
+  const [feedbackSuccess, setFeedbackSuccess] = useState<string | null>(null);
+
   useEffect(() => {
     setSelectedLang(locale);
   }, [locale]);
@@ -202,11 +230,13 @@ export default function AccountSettingsPage() {
     setLoadingBlocks(true);
     setErrorMsg(null);
     try {
-      const [meData, blocksData] = await Promise.all([
+      const [meData, blocksData, referralsData] = await Promise.all([
         apiFetch<UserMeDto>('/v1/me'),
         apiFetch<BlockUserDto[]>('/v1/me/blocks').catch(() => [] as BlockUserDto[]),
+        apiFetch<MeReferralsDashboardDto>('/v1/me/referrals').catch(() => null),
       ]);
       setProfile(meData);
+      setReferralCode(referralsData?.referralCode?.trim() ? referralsData.referralCode.trim() : null);
       setLocationPrecision(meData.preferences.defaultLocationPrecision);
       setShowPhoneOnApproved(meData.preferences.showPhoneOnApproved);
       setLowDataMode(meData.preferences.lowDataMode);
@@ -384,6 +414,78 @@ export default function AccountSettingsPage() {
       );
     } finally {
       setLoggingOutAll(false);
+    }
+  };
+
+  const handleShareSellOx = async () => {
+    const shareUrl =
+      session && referralCode
+        ? `https://onwaymarket.in/invite/${encodeURIComponent(referralCode)}`
+        : PLAY_STORE_URL;
+    const shareText =
+      session && referralCode
+        ? `Join me on Sell-Ox — India's map-first marketplace! Use my invite link (${shareUrl}).`
+        : `Check out Sell-Ox — India's privacy-first map marketplace (${shareUrl}).`;
+
+    setShareToast(null);
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: 'Sell-Ox Marketplace',
+          text: shareText,
+          url: shareUrl,
+        });
+        setShareToast('Thanks for sharing Sell-Ox!');
+        return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return;
+        }
+        // Fall through to clipboard copy
+      }
+    }
+
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setShareToast(`Link copied to clipboard: ${shareUrl}`);
+      } else {
+        setShareToast(`Share link: ${shareUrl}`);
+      }
+    } catch {
+      setShareToast(`Share link: ${shareUrl}`);
+    }
+  };
+
+  const handleSubmitFeedback = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const trimmed = feedbackMessage.trim();
+    if (!trimmed) {
+      setFeedbackError('Please enter a short message before sending feedback.');
+      return;
+    }
+    setSubmittingFeedback(true);
+    setFeedbackError(null);
+    setFeedbackSuccess(null);
+    try {
+      await submitAppFeedback({
+        category: feedbackCategory,
+        ...(feedbackRating !== undefined ? { rating: feedbackRating } : {}),
+        message: trimmed,
+        platform: 'web',
+        locale: selectedLang,
+      });
+      setFeedbackMessage('');
+      setFeedbackRating(undefined);
+      setFeedbackSuccess('Thank you! Your feedback has been received.');
+    } catch (err) {
+      setFeedbackError(
+        err instanceof ConsumerApiError
+          ? err.message
+          : 'Could not send feedback right now. Please try again later.',
+      );
+    } finally {
+      setSubmittingFeedback(false);
     }
   };
 
@@ -619,6 +721,299 @@ export default function AccountSettingsPage() {
             </span>
           )}
         </div>
+      </section>
+
+      {/* Support & About */}
+      <section
+        id="support-about"
+        aria-labelledby="settings-support-heading"
+        style={{
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
+          borderRadius: '16px',
+          padding: '22px 24px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '18px',
+        }}
+      >
+        <div>
+          <h2
+            id="settings-support-heading"
+            style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--sx-ink)' }}
+          >
+            Support &amp; About
+          </h2>
+          <p style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
+            Share Sell-Ox, get the Android app, read FAQs, or send feedback directly to our team.
+          </p>
+        </div>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+            gap: '12px',
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => void handleShareSellOx()}
+            style={{
+              textAlign: 'left',
+              padding: '14px 16px',
+              borderRadius: '12px',
+              border: '1px solid var(--sx-border)',
+              backgroundColor: 'var(--sx-surface-subtle)',
+              color: 'var(--sx-ink)',
+              cursor: 'pointer',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '4px',
+            }}
+          >
+            <strong style={{ fontSize: '14px', fontWeight: 800 }}>Share Sell-Ox</strong>
+            <span style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
+              {session && referralCode
+                ? `Invite friends with code ${referralCode}`
+                : 'Share the Google Play download link'}
+            </span>
+          </button>
+
+          <a
+            href={PLAY_STORE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              textAlign: 'left',
+              padding: '14px 16px',
+              borderRadius: '12px',
+              border: '1px solid var(--sx-border)',
+              backgroundColor: 'var(--sx-surface-subtle)',
+              color: 'var(--sx-ink)',
+              textDecoration: 'none',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '4px',
+            }}
+          >
+            <strong style={{ fontSize: '14px', fontWeight: 800 }}>
+              Get the app / Rate us on Google Play ↗
+            </strong>
+            <span style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
+              Sell-Ox for Android on Google Play Store
+            </span>
+          </a>
+
+          <Link
+            href="/help"
+            style={{
+              textAlign: 'left',
+              padding: '14px 16px',
+              borderRadius: '12px',
+              border: '1px solid var(--sx-border)',
+              backgroundColor: 'var(--sx-surface-subtle)',
+              color: 'var(--sx-ink)',
+              textDecoration: 'none',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '4px',
+            }}
+          >
+            <strong style={{ fontSize: '14px', fontWeight: 800 }}>Help &amp; FAQ →</strong>
+            <span style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
+              Map privacy, AI drafts, verification &amp; safety
+            </span>
+          </Link>
+        </div>
+
+        {shareToast && (
+          <div
+            role="status"
+            style={{
+              backgroundColor: 'rgba(16, 185, 129, 0.12)',
+              border: '1px solid var(--sx-success)',
+              color: 'var(--sx-success)',
+              borderRadius: '10px',
+              padding: '10px 14px',
+              fontSize: '13px',
+              fontWeight: 600,
+            }}
+          >
+            {shareToast}
+          </div>
+        )}
+
+        {/* Inline Send Feedback Form */}
+        <form
+          onSubmit={(e) => void handleSubmitFeedback(e)}
+          style={{
+            padding: '16px',
+            borderRadius: '12px',
+            backgroundColor: 'var(--sx-surface-subtle)',
+            border: '1px solid var(--sx-border-subtle)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '14px',
+          }}
+        >
+          <div>
+            <strong style={{ fontSize: '14.5px', color: 'var(--sx-ink)', display: 'block' }}>
+              Send Feedback
+            </strong>
+            <span style={{ fontSize: '12.5px', color: 'var(--sx-ink-muted)' }}>
+              Tell us about a bug, suggest a feature, or share how Sell-Ox is working for you.
+            </span>
+          </div>
+
+          <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--sx-ink-secondary)' }}>
+                Category
+              </span>
+              <select
+                aria-label="Feedback category"
+                value={feedbackCategory}
+                disabled={submittingFeedback}
+                onChange={(e) => setFeedbackCategory(e.target.value as AppFeedbackCategory)}
+                style={{
+                  padding: '9px 12px',
+                  borderRadius: '9px',
+                  border: '1px solid var(--sx-border)',
+                  backgroundColor: 'var(--sx-surface)',
+                  color: 'var(--sx-ink)',
+                  fontSize: '13.5px',
+                  fontWeight: 600,
+                  minWidth: '170px',
+                }}
+              >
+                {FEEDBACK_CATEGORIES.map((cat) => (
+                  <option key={cat.key} value={cat.key}>
+                    {cat.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--sx-ink-secondary)' }}>
+                Rating (optional)
+              </span>
+              <div role="group" aria-label="Optional star rating" style={{ display: 'flex', gap: '6px' }}>
+                {[1, 2, 3, 4, 5].map((star) => {
+                  const selected = feedbackRating !== undefined && star <= feedbackRating;
+                  return (
+                    <button
+                      key={star}
+                      type="button"
+                      disabled={submittingFeedback}
+                      aria-label={`${star} star${star === 1 ? '' : 's'}`}
+                      aria-pressed={feedbackRating === star}
+                      onClick={() =>
+                        setFeedbackRating((prev) => (prev === star ? undefined : star))
+                      }
+                      style={{
+                        width: '34px',
+                        height: '34px',
+                        borderRadius: '8px',
+                        border: selected
+                          ? '1px solid var(--sx-gold-border)'
+                          : '1px solid var(--sx-border)',
+                        backgroundColor: selected
+                          ? 'var(--sx-gold-soft)'
+                          : 'var(--sx-surface)',
+                        color: selected ? 'var(--sx-gold)' : 'var(--sx-ink-muted)',
+                        fontSize: '17px',
+                        lineHeight: 1,
+                        cursor: submittingFeedback ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      {selected ? '★' : '☆'}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <label style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--sx-ink-secondary)' }}>
+              Message
+            </span>
+            <textarea
+              aria-label="Feedback message"
+              rows={3}
+              required
+              disabled={submittingFeedback}
+              value={feedbackMessage}
+              onChange={(e) => setFeedbackMessage(e.target.value)}
+              placeholder="Write your feedback here…"
+              style={{
+                padding: '10px 12px',
+                borderRadius: '10px',
+                border: '1px solid var(--sx-border)',
+                backgroundColor: 'var(--sx-surface)',
+                color: 'var(--sx-ink)',
+                fontSize: '14px',
+                fontFamily: 'inherit',
+                resize: 'vertical',
+              }}
+            />
+          </label>
+
+          {feedbackError && (
+            <div
+              role="alert"
+              style={{
+                backgroundColor: 'var(--sx-danger-soft)',
+                border: '1px solid var(--sx-danger)',
+                color: 'var(--sx-danger)',
+                borderRadius: '9px',
+                padding: '9px 12px',
+                fontSize: '13px',
+                fontWeight: 600,
+              }}
+            >
+              {feedbackError}
+            </div>
+          )}
+
+          {feedbackSuccess && (
+            <div
+              role="status"
+              style={{
+                backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                border: '1px solid var(--sx-success)',
+                color: 'var(--sx-success)',
+                borderRadius: '9px',
+                padding: '9px 12px',
+                fontSize: '13px',
+                fontWeight: 600,
+              }}
+            >
+              {feedbackSuccess}
+            </div>
+          )}
+
+          <div>
+            <button
+              type="submit"
+              disabled={submittingFeedback}
+              style={{
+                padding: '10px 18px',
+                borderRadius: '10px',
+                border: 'none',
+                backgroundColor: 'var(--sx-brand)',
+                color: '#FFFFFF',
+                fontSize: '13.5px',
+                fontWeight: 700,
+                cursor: submittingFeedback ? 'not-allowed' : 'pointer',
+              }}
+            >
+              {submittingFeedback ? 'Sending…' : 'Submit Feedback'}
+            </button>
+          </div>
+        </form>
       </section>
 
       {!session ? (

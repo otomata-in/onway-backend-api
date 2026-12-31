@@ -1,0 +1,33 @@
+Sell-Ox is a map-first local marketplace designed to help people buy and sell near me across India, starting with Kerala including Thrissur, Kochi, Trivandrum (Thiruvananthapuram), Kozhikode, and nearby towns.
+
+Instead of scrolling through endless feeds from faraway cities, explore real listings directly on an interactive map around your neighbourhood. See exact proximity, compare options nearby, and connect directly with buyers and sellers for 0% commission deals.
+
+Explore 10 Categories
+- Property and Land Plots: Discover residential and commercial plots for sale, houses, apartments, and rentals with interactive plot boundaries directly on the map.
+- Used Cars and Bikes: Browse pre-owned cars, scooters, motorcycles, and commercial vehicles from local owners and dealers.
+- Mobiles and Gadgets: Find second hand mobiles, laptops, tablets, cameras, and accessories in your area.
+- Home Appliances: Buy and sell fridges, washing machines, ACs, TVs, and kitchen electronics.
+- Furniture: Discover sofas, beds, tables, wardrobes, and office furniture nearby.
+- Fashion: Clothing, footwear, watches, and accessories for men, women, and kids.
+- Hobbies: Musical instruments, sports gear, books, fitness items, and collectibles.
+- Pets: Pet accessories, supplies, and responsible local listings.
+- Commercial: Shop spaces, office equipment, machinery, and business inventory.
+- Free Giveaways: Share useful items you no longer need with neighbours at no cost.
+
+Smart Tools Built for Everyday Deals
+- AI Photo-to-Ad Drafting: Snap a photo of your item and let Sell-Ox draft a clear title, description, and category in seconds so listing takes less effort.
+- Fair-Price Insights: Get helpful price guidance based on local market context before you post a listing or make an offer.
+- Real-Time Chat and Offers: Message buyers and sellers inside the app, negotiate prices with structured offers, and finalize meetups without sharing your phone number early.
+- 23 Indian Languages: Switch effortlessly between English, Malayalam, and 21 other Indian languages so you can browse and sell comfortably.
+
+Trust, Privacy, and Safer Handovers
+- Verified Sellers: Build confidence with optional verification badges backed by Phone verification, DigiLocker, and GST or RERA checks where applicable.
+- 3 km Privacy Location Shift: Your exact home address stays hidden on public maps. Listings automatically apply a 3 km privacy shift to protect your location until you choose to share meetup details.
+- SafeMeetSpot Suggestions: Receive suggestions for well-lit, public places such as metro stations, fuel pumps, malls, or police-adjacent spots for safer in-person exchanges.
+
+Zero Commission, Direct Local Deals
+Keep 100% of what you sell. Sell-Ox does not take a commission on direct buyer-to-seller transactions.
+
+Whether you are searching for plots for sale in Thrissur, used cars in Kochi, second hand mobiles in Trivandrum, or looking to clear out furniture in Kozhikode, Sell-Ox brings your local marketplace onto one clear map.
+
+Start exploring your neighbourhood on Sell-Ox today.
