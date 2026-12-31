@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
@@ -48,10 +49,9 @@ class SxSafetyNudgeBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
+    final l10n = AppLocalizations.of(context);
     final brightness = Theme.of(context).brightness;
     final isDark = brightness == Brightness.dark;
-    final activeLocale = locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
 
     final ({Color bg, Color border, Color fg, Color iconColor, IconData icon})
         palette = switch (tone) {
@@ -90,14 +90,12 @@ class SxSafetyNudgeBanner extends StatelessWidget {
         ),
     };
 
-    final resolvedReportLabel =
-        reportLabel ?? (isMl ? 'റിപ്പോർട്ട് ചെയ്യുക' : 'Report');
-    final dismissTooltip = isMl ? 'മുന്നറിയിപ്പ് അടയ്ക്കുക' : 'Dismiss warning';
+    final resolvedReportLabel = reportLabel ?? l10n.shellSafetyReport;
+    final dismissTooltip = l10n.shellSafetyDismissTooltip;
     final semanticPrefix = switch (tone) {
-      SxSafetyBannerTone.info => isMl ? 'സുരക്ഷാ നിർദ്ദേശം' : 'Safety tip',
-      SxSafetyBannerTone.warning =>
-        isMl ? 'ജാഗ്രതാ മുന്നറിയിപ്പ്' : 'Safety caution',
-      SxSafetyBannerTone.danger => isMl ? 'സുരക്ഷാ മുന്നറിയിപ്പ്' : 'Safety warning',
+      SxSafetyBannerTone.info => l10n.shellSafetyPrefixInfo,
+      SxSafetyBannerTone.warning => l10n.shellSafetyPrefixWarning,
+      SxSafetyBannerTone.danger => l10n.shellSafetyPrefixDanger,
     };
 
     return Semantics(

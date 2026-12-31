@@ -1,42 +1,42 @@
-/// Bilingual (`en` / `ml`) helper strings for `features/seller/` (`/seller/:id`).
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
+
+/// Localized helper strings for `features/seller/` (`/seller/:id`).
 ///
-/// W5 `P1-APP-21` consolidates these into ARB bundles.
+/// Backed by `lib/core/l10n/arb_src/seller/app_{en,ml}.arb`.
 class SellerStrings {
-  const SellerStrings._(this.isMl);
+  const SellerStrings._(this._l);
 
-  factory SellerStrings.of(bool isMl) => SellerStrings._(isMl);
+  factory SellerStrings.of(AppLocalizations l) => SellerStrings._(l);
 
-  final bool isMl;
+  final AppLocalizations _l;
 
-  String memberSince(String dateLabel) =>
-      isMl ? '$dateLabel മുതൽ അംഗം' : 'Member since $dateLabel';
-  String get activeTab => isMl ? 'സജീവ പരസ്യങ്ങൾ' : 'Active Listings';
-  String get soldTab => isMl ? 'വിറ്റവ' : 'Sold';
-  String get soldCountLabel => isMl ? 'വിറ്റവ' : 'Sold';
-  String get ratingLabel => isMl ? 'റേറ്റിംഗ്' : 'Rating';
-  String get reportSeller => isMl ? 'റിപ്പോർട്ട് ചെയ്യുക' : 'Report Seller';
-  String get blockSeller => isMl ? 'ബ്ലോക്ക് ചെയ്യുക' : 'Block Seller';
-  String get unblockSeller => isMl ? 'അൺബ്ലോക്ക് ചെയ്യുക' : 'Unblock Seller';
-  String get blockedBanner => isMl
-      ? 'ഈ വിൽപ്പനക്കാരനെ നിങ്ങൾ ബ്ലോക്ക് ചെയ്തിരിക്കുന്നു.'
-      : 'You blocked this seller.';
-  String get reportSubmitted =>
-      isMl ? 'റിപ്പോർട്ട് സമർപ്പിച്ചു' : 'Report submitted. Thank you.';
-  String get unavailableTitle =>
-      isMl ? 'ഈ പ്രൊഫൈൽ ലഭ്യമല്ല' : 'This seller profile is unavailable';
-  String get noActiveListings => isMl
-      ? 'ഈ വിൽപ്പനക്കാരന് ഇപ്പോൾ സജീവ പരസ്യങ്ങളൊന്നുമില്ല.'
-      : 'No active listings from this seller right now.';
-  String get noSoldListings =>
-      isMl ? 'വിറ്റ പരസ്യങ്ങളൊന്നുമില്ല.' : 'No sold listings yet.';
-  String get loadMore => isMl ? 'കൂടുതൽ കാണുക' : 'Load more';
-  String get retry => isMl ? 'വീണ്ടും ശ്രമിക്കുക' : 'Retry';
-  String get cancel => isMl ? 'റദ്ദാക്കുക' : 'Cancel';
-  String get confirm => isMl ? 'സ്ഥിരീകരിക്കുക' : 'Confirm';
-  String get blockConfirmBody => isMl
-      ? 'ഇവരുടെ പരസ്യങ്ങൾ നിങ്ങൾക്ക് കാണാൻ കഴിയില്ല.'
-      : 'You will no longer see listings from this seller.';
-  String get phoneVerified => isMl ? 'ഫോൺ സ്ഥിരീകരിച്ചു' : 'Phone Verified';
-  String get emailVerified => isMl ? 'ഇമെയിൽ സ്ഥിരീകരിച്ചു' : 'Email Verified';
-  String get idVerified => isMl ? 'ID സ്ഥിരീകരിച്ചു' : 'ID Verified';
+  String memberSince(String dateLabel) => _l.sellerMemberSince(dateLabel);
+  String get activeTab => _l.sellerActiveTab;
+  String get soldTab => _l.sellerSoldTab;
+  String get soldCountLabel => _l.sellerSoldCountLabel;
+  String get ratingLabel => _l.sellerRatingLabel;
+  String get reportSeller => _l.sellerReportSeller;
+  String get blockSeller => _l.sellerBlockSeller;
+  String get unblockSeller => _l.sellerUnblockSeller;
+  String get blockedBanner => _l.sellerBlockedBanner;
+  String get reportSubmitted => _l.sellerReportSubmitted;
+  String get unavailableTitle => _l.sellerUnavailableTitle;
+  String get noActiveListings => _l.sellerNoActiveListings;
+  String get noSoldListings => _l.sellerNoSoldListings;
+  String get loadMore => _l.sellerLoadMore;
+  String get retry => _l.sellerRetry;
+  String get cancel => _l.sellerCancel;
+  String get confirm => _l.sellerConfirm;
+  String get blockConfirmBody => _l.sellerBlockConfirmBody;
+  String get phoneVerified => _l.sellerPhoneVerified;
+  String get emailVerified => _l.sellerEmailVerified;
+  String get idVerified => _l.sellerIdVerified;
+  String get repliesWhenAvailable => _l.sellerRepliesWhenAvailable;
+  String get repliesIn30Min => _l.sellerRepliesIn30Min;
+  String get repliesWithin2Hrs => _l.sellerRepliesWithin2Hrs;
+  String get repliesWithinDay => _l.sellerRepliesWithinDay;
+  String get dealerGstVerified => _l.sellerDealerGstVerified;
+  String get reviewsTab => _l.sellerReviewsTab;
+  String get reviewsUnavailable => _l.sellerReviewsUnavailable;
+  String get noVerifiedDealReviews => _l.sellerNoVerifiedDealReviews;
 }

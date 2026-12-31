@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -230,6 +231,8 @@ void main() {
       ProviderScope(
         overrides: [searchRepositoryProvider.overrideWithValue(repo)],
         child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
           theme: ThemeData(extensions: <ThemeExtension<dynamic>>[themeExt]),
           home: const SearchScreen(),
         ),

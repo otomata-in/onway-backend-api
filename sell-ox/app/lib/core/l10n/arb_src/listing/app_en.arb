@@ -1,0 +1,173 @@
+{
+  "@@locale": "en",
+  "listingTakenInAppBadge": "Taken in Sell-Ox",
+  "listingNegotiable": "Negotiable",
+  "listingOpenToExchange": "Open to Exchange",
+  "listingSoldBanner": "This item has been sold. Check similar listings below.",
+  "listingReservedBanner": "This listing is currently reserved.",
+  "listingUnavailableTitle": "This listing is no longer available",
+  "listingBrowseNearby": "Browse Nearby",
+  "listingRetry": "Retry",
+  "listingApproxLocationCaption": "Approximate area — exact address hidden for seller safety",
+  "listingPlotBoundaryCaption": "Plot boundary outline",
+  "listingSpecificationsTitle": "Specifications",
+  "listingDescriptionTitle": "Description",
+  "listingSimilarListingsTitle": "Similar Listings",
+  "listingSellerCardTitle": "Seller",
+  "listingViewProfile": "View Profile",
+  "listingChatWithSeller": "Chat with Seller",
+  "listingSave": "Save",
+  "listingSaved": "Saved",
+  "listingReport": "Report Listing",
+  "listingReportSubmitted": "Report submitted. Thank you.",
+  "listingCancel": "Cancel",
+  "listingSubmit": "Submit",
+  "listingDetailsOptional": "Additional details (optional)",
+  "listingAreaConverterTitle": "Area & Unit Rate",
+  "listingEmiEstimatorTitle": "Estimated EMI Calculator",
+  "listingEmiMonthlyLabel": "Monthly EMI",
+  "listingDownPaymentLabel": "Down payment",
+  "listingInterestRateLabel": "Interest rate",
+  "listingTenureLabel": "Tenure",
+  "listingGadgetCalloutsTitle": "Key Spec Highlights",
+  "listingBatteryHealth": "Battery Health",
+  "listingBillAvailable": "Original Bill",
+  "listingBoxAvailable": "Original Box",
+  "listingWarrantyLabel": "Warranty",
+  "listingPickupSizeLabel": "Pickup Size",
+  "listingReasonScam": "Scam / Fraud",
+  "listingReasonMisleading": "Misleading details",
+  "listingReasonOffensive": "Offensive content",
+  "listingReasonOther": "Other",
+  "listingAskQuestionTitle": "Ask a public question",
+  "listingAskQuestionHint": "e.g., Is original bill or service history available?",
+  "listingPostQuestion": "Post question",
+  "listingYou": "You",
+  "listingReasonProhibitedItem": "Prohibited item",
+  "listingReasonWrongCategory": "Wrong category",
+  "listingReasonDuplicate": "Duplicate ad",
+  "listingReasonAlreadySold": "Already sold",
+  "listingReportSheetSubtitle": "Select a reason. Reported ads are immediately hidden from your feed.",
+  "listingReportSubmitError": "Could not submit report right now. Please try again.",
+  "listingReportSubmittedTitle": "Report submitted",
+  "listingReportSubmittedHiddenBody": "Report submitted — this ad has been hidden from your feed.",
+  "listingReportQuarantinedBody": "This ad has been temporarily suspended for safety review.",
+  "listingBlockSellerError": "Could not block seller right now.",
+  "listingBlockSeller": "Block Seller",
+  "listingDone": "Done",
+  "listingSellerBlockedSnackbar": "Seller blocked. You will no longer see their ads.",
+  "listingFallbackBandExplanation": "Estimated from comparable nearby listings.",
+  "listingTotalPrice": "Total Price: {exactTotal}",
+  "@listingTotalPrice": {
+    "placeholders": {
+      "exactTotal": {
+        "type": "String"
+      }
+    }
+  },
+  "listingTotalPriceForQty": "Total Price: {exactTotal} for {qty}",
+  "@listingTotalPriceForQty": {
+    "placeholders": {
+      "exactTotal": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "listingAskAi": "Ask AI",
+  "listingSellerSoldCount": "{count} sold",
+  "@listingSellerSoldCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listingPhoneVerified": "Phone Verified",
+  "listingEmailVerified": "Email Verified",
+  "listingIdVerified": "ID Verified",
+  "listingVerifiedDealer": "Verified Dealer",
+  "listingVerified": "Verified",
+  "listingFairPriceWhy": "Why?",
+  "listingFairPriceWhyTitle": "How this price is estimated",
+  "listingFairPriceComparables": "{count} comparables",
+  "@listingFairPriceComparables": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listingFairPriceRadius": "{radiusKm} km radius",
+  "@listingFairPriceRadius": {
+    "placeholders": {
+      "radiusKm": {
+        "type": "String"
+      }
+    }
+  },
+  "listingFairPriceWindow": "Last {days} days",
+  "@listingFairPriceWindow": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "listingFairPriceMedian": "Median: {median}",
+  "@listingFairPriceMedian": {
+    "placeholders": {
+      "median": {
+        "type": "String"
+      }
+    }
+  },
+  "listingGotIt": "Got it",
+  "listingPriceHistoryTitle": "Price history ({count})",
+  "@listingPriceHistoryTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listingPriceEventListed": "Listed",
+  "listingPriceEventDropped": "Price dropped",
+  "listingPriceEventRaised": "Price raised",
+  "listingPriceEventRelisted": "Relisted",
+  "listingPriceEventStatusUpdated": "Status updated",
+  "listingQaTitle": "Public Q&A ({count})",
+  "@listingQaTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listingQaEmpty": "No questions yet. Ask the seller a public question.",
+  "listingQaOwnerBadge": "Owner",
+  "listingQaAskButton": "Ask a question",
+  "listingInspectedBadge": "Inspected",
+  "listingInspectedScorePassed": "{score} checkpoints passed",
+  "@listingInspectedScorePassed": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "listingInspectedPartnerDate": "Partner: {partnerName} • {date}",
+  "@listingInspectedPartnerDate": {
+    "placeholders": {
+      "partnerName": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "listingViewInspectionReport": "View inspection report"
+}

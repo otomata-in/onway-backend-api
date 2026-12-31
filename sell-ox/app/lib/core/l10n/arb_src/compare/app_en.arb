@@ -1,0 +1,35 @@
+{
+  "@@locale": "en",
+  "compareTitleWithCount": "Compare ({count} / 4)",
+  "@compareTitleWithCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "compareMetricHeader": "Metric",
+  "compareDiffOnlyLabel": "Highlight differences only",
+  "compareCrossModeWarning": "Comparing items across different modes — showing shared price, distance & trust metrics.",
+  "compareMaxFourToast": "Maximum 4 items can be compared at once",
+  "compareCrossModeToast": "Added item from a different mode",
+  "compareCopyAiPrompt": "Copy AI Prompt",
+  "comparePromptCopied": "Prompt copied for Claude / ChatGPT",
+  "compareClearTray": "Clear",
+  "compareEmptyTitle": "Select 2 to 4 listings to compare side by side",
+  "compareEmptySubtitle": "Tap the compare icon on any listing to add it here.",
+  "compareBrowseListings": "Browse Listings",
+  "compareRetry": "Retry",
+  "compareLoadError": "Could not load comparison matrix",
+  "compareRowPrice": "Price",
+  "compareRowPricePerCent": "₹ / cent",
+  "compareRowPricePerSqft": "₹ / sqft",
+  "compareRowPricePerKm": "₹ / km",
+  "compareRowDistance": "Distance",
+  "compareRowCondition": "Condition",
+  "compareRowLocality": "Locality",
+  "compareRowSeller": "Seller",
+  "compareRowVerdict": "Fair Price",
+  "compareBestBadge": "Best",
+  "compareSoldBadge": "Sold"
+}

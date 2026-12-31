@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sellox/core/api/generated/enums.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
@@ -20,13 +21,11 @@ enum GovtIdDocumentType {
         GovtIdDocumentType.passport => Icons.public_rounded,
       };
 
-  String labelFor(Locale locale) {
-    final isMl = locale.languageCode == 'ml';
+  String labelFor(AppLocalizations l) {
     return switch (this) {
-      GovtIdDocumentType.digilocker => isMl ? 'ഡിജിലോക്കർ' : 'DigiLocker',
-      GovtIdDocumentType.drivingLicense =>
-        isMl ? 'ഡ്രൈവിംഗ് ലൈസൻസ്' : 'Driving License',
-      GovtIdDocumentType.passport => isMl ? 'പാസ്പോർട്ട്' : 'Passport',
+      GovtIdDocumentType.digilocker => l.verificationDocDigilocker,
+      GovtIdDocumentType.drivingLicense => l.verificationDocDrivingLicense,
+      GovtIdDocumentType.passport => l.verificationDocPassport,
     };
   }
 }
@@ -126,7 +125,7 @@ class SxIdVerifiedShieldBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final activeLocale = locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
+    final l10n = AppLocalizations.of(context);
     final bg = isDark
         ? SxColors.verifiedGreenSoftDark
         : SxColors.verifiedGreenSoftLight;
@@ -143,7 +142,7 @@ class SxIdVerifiedShieldBadge extends StatelessWidget {
     final safeMask = TokenizedGovtIdPrivacyGuard.assertSafeMaskedTarget(
       maskedTarget,
     );
-    final baseLabel = isMl ? 'ID പരിശോധിച്ചു' : 'ID Verified';
+    final baseLabel = l10n.verificationIdVerifiedBadge;
     final fullLabel =
         (!compact && safeMask != null) ? '$baseLabel • $safeMask' : baseLabel;
 
@@ -235,7 +234,7 @@ class _SxGovtIdKycSessionCardState extends State<SxGovtIdKycSessionCard> {
     final ext = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final activeLocale = widget.locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
+    final l10n = AppLocalizations.of(context);
     final type = SxTypography.forLocale(
       activeLocale,
       inkPrimary: ext.inkPrimary,
@@ -247,7 +246,7 @@ class _SxGovtIdKycSessionCardState extends State<SxGovtIdKycSessionCard> {
 
     return Semantics(
       container: true,
-      label: isMl ? 'സർക്കാർ തിരിച്ചറിയൽ പരിശോധന' : 'Government ID KYC Verification',
+      label: l10n.verificationGovtIdSemantic,
       child: Container(
         padding: const EdgeInsets.all(SxSpacing.lg),
         decoration: BoxDecoration(
@@ -272,9 +271,7 @@ class _SxGovtIdKycSessionCardState extends State<SxGovtIdKycSessionCard> {
                     const SizedBox(width: SxSpacing.xs),
                     Flexible(
                       child: Text(
-                        isMl
-                            ? 'സർക്കാർ ID പരിശോധന (KYC)'
-                            : 'Government ID KYC',
+                        l10n.verificationGovtIdCardTitle,
                         style: type.title,
                         textHeightBehavior: SxTypography.safeTextHeightBehavior,
                       ),
@@ -290,9 +287,7 @@ class _SxGovtIdKycSessionCardState extends State<SxGovtIdKycSessionCard> {
             ),
             const SizedBox(height: SxSpacing.xs),
             Text(
-              isMl
-                  ? 'Sell-Ox ഒരിക്കലും നിങ്ങളുടെ ആധാർ / പാൻ നമ്പറുകൾ ശേഖരിക്കുകയോ സൂക്ഷിക്കുകയോ ചെയ്യുന്നില്ല. ടോക്കണൈസ് ചെയ്ത സെഷൻ വഴി മാത്രമാണ് പരിശോധന.'
-                  : 'Sell-Ox never collects or stores raw Aadhaar or PAN numbers. Verification runs via an external tokenized KYC session.',
+              l10n.verificationGovtIdCardPrivacy,
               style: type.bodySm,
               textHeightBehavior: SxTypography.safeTextHeightBehavior,
             ),
@@ -309,7 +304,7 @@ class _SxGovtIdKycSessionCardState extends State<SxGovtIdKycSessionCard> {
                   children: <Widget>[
                     if (session.maskedTarget != null) ...<Widget>[
                       Text(
-                        '${isMl ? 'മാസ്ക് ചെയ്ത ID' : 'Masked ID'}: ${session.maskedTarget}',
+                        '${l10n.verificationMaskedIdLabel}: ${session.maskedTarget}',
                         key: const ValueKey<String>('govt_id_masked_target'),
                         style: type.mono,
                         textHeightBehavior: SxTypography.safeTextHeightBehavior,
@@ -317,7 +312,7 @@ class _SxGovtIdKycSessionCardState extends State<SxGovtIdKycSessionCard> {
                       const SizedBox(height: 4),
                     ],
                     Text(
-                      '${isMl ? 'ടോക്കൺ റഫറൻസ്' : 'Token ref'}: ${session.providerRef}',
+                      '${l10n.verificationTokenRefLabel}: ${session.providerRef}',
                       key: const ValueKey<String>('govt_id_provider_ref'),
                       style: type.caption.copyWith(
                         fontFamily: SxTypography.monoFamily,
@@ -353,7 +348,7 @@ class _SxGovtIdKycSessionCardState extends State<SxGovtIdKycSessionCard> {
                     key: ValueKey<String>('govt_id_doc_${docType.wireValue}'),
                     avatar: Icon(docType.icon, size: 16, color: ext.inkPrimary),
                     label: Text(
-                      docType.labelFor(activeLocale),
+                      docType.labelFor(l10n),
                       style: type.bodySm.copyWith(color: ext.inkPrimary),
                       textHeightBehavior: SxTypography.safeTextHeightBehavior,
                     ),
@@ -389,12 +384,10 @@ class _SxGovtIdKycSessionCardState extends State<SxGovtIdKycSessionCard> {
                     : const Icon(Icons.open_in_new_rounded, size: 18),
                 label: Text(
                   session?.status == VerificationStatus.pending
-                      ? (isMl
-                          ? 'KYC സെഷൻ തുടരുക'
-                          : 'Resume tokenized KYC session')
-                      : (isMl
-                          ? '${_selectedDocType.labelFor(activeLocale)} വഴി പരിശോധിക്കുക'
-                          : 'Verify via ${_selectedDocType.labelFor(activeLocale)}'),
+                      ? l10n.verificationResumeKycSession
+                      : l10n.verificationVerifyViaDoc(
+                          _selectedDocType.labelFor(l10n),
+                        ),
                   textHeightBehavior: SxTypography.safeTextHeightBehavior,
                 ),
               ),

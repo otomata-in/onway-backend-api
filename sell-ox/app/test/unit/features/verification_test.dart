@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
@@ -154,6 +155,8 @@ void main() {
             verificationRepositoryProvider.overrideWithValue(repo),
           ],
           child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
             theme: buildSellOxTheme(
               modeKey: 'all',
               brightness: Brightness.light,

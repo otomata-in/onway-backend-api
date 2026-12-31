@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
@@ -25,14 +26,13 @@ class MaskedCallButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
-    final activeLocale = locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
+    final l10n = AppLocalizations.of(context);
     final uri = bridgeState.bridgeTelUri;
     final canCall = !bridgeState.chatOnly && !bridgeState.isConnecting && uri != null;
 
     final callLabel = bridgeState.chatOnly
-        ? (isMl ? 'ചാറ്റ് മാത്രം' : 'Chat only')
-        : (isMl ? 'സുരക്ഷിത കോൾ' : 'Masked Call');
+        ? l10n.dealsChatOnly
+        : l10n.dealsMaskedCall;
 
     return Wrap(
       spacing: SellOxSpacing.sm,
@@ -43,12 +43,8 @@ class MaskedCallButton extends StatelessWidget {
           button: true,
           enabled: canCall,
           label: bridgeState.chatOnly
-              ? (isMl
-                  ? 'കോൾ ഓഫാണ് — ചാറ്റ് മാത്രം'
-                  : 'Calls disabled — chat only mode')
-              : (isMl
-                  ? 'നമ്പർ മറച്ചുവെച്ച് സുരക്ഷിത കോൾ ചെയ്യുക'
-                  : 'Place a privacy-protected masked call'),
+              ? l10n.dealsCallsDisabledSemantics
+              : l10n.dealsMaskedCallSemantics,
           child: OutlinedButton.icon(
             onPressed: canCall ? () => onCallBridge(uri) : null,
             style: OutlinedButton.styleFrom(
@@ -80,7 +76,7 @@ class MaskedCallButton extends StatelessWidget {
             size: 16,
           ),
           label: Text(
-            isMl ? 'ചാറ്റ് മാത്രം' : 'Chat only',
+            l10n.dealsChatOnly,
             textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
           ),
         ),

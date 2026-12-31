@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/utils/inr_formatter.dart';
@@ -96,8 +97,7 @@ class _AgentActionsInboxScreenState
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context);
-    final isMl = locale.languageCode == 'ml';
-    final s = AgentActionsStrings.of(isMl);
+    final s = AgentActionsStrings.of(AppLocalizations.of(context));
     final modeTheme = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final state = ref.watch(agentActionsControllerProvider);
@@ -226,7 +226,6 @@ class _AgentActionsInboxScreenState
                     action: action,
                     nowUtc: _nowUtc,
                     strings: s,
-                    isMl: isMl,
                     isDark: isDark,
                     disabled: state.isSubmitting,
                     modeTheme: modeTheme,
@@ -325,7 +324,6 @@ class _AgentActionCard extends StatelessWidget {
     required this.action,
     required this.nowUtc,
     required this.strings,
-    required this.isMl,
     required this.isDark,
     required this.disabled,
     required this.modeTheme,
@@ -336,7 +334,6 @@ class _AgentActionCard extends StatelessWidget {
   final AgentActionDto action;
   final DateTime nowUtc;
   final AgentActionsStrings strings;
-  final bool isMl;
   final bool isDark;
   final bool disabled;
   final SellOxModeThemeExtension modeTheme;
@@ -348,8 +345,7 @@ class _AgentActionCard extends StatelessWidget {
     final remaining = action.remainingAt(nowUtc);
     final isExpired = action.isExpiredAt(nowUtc);
     final isUrgent = AgentActionCountdownFormatter.isUrgent(remaining);
-    final countdownText =
-        AgentActionCountdownFormatter.format(remaining, isMl: isMl);
+    final countdownText = strings.formatCountdown(remaining);
 
     final countdownColor = isExpired
         ? (isDark ? SellOxColors.dangerRedTextDark : SellOxColors.dangerRedTextLight)

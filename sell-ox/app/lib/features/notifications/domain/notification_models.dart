@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:sellox/core/api/generated/enums.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/router/deep_link_normalizer.dart';
 import 'package:sellox/core/router/route_paths.dart';
 
@@ -115,9 +116,9 @@ class AppNotificationItem {
     }
   }
 
-  /// Concise bilingual continuity CTA label for tappable notification cards,
+  /// Concise localized continuity CTA label for tappable notification cards,
   /// or `null` when the notification has no navigation target.
-  String? actionLabel(bool isMl) {
+  String? actionLabel(AppLocalizations l) {
     final target = resolveTargetRoute();
     if (target == null || target.isEmpty || target == RoutePaths.notifications) {
       return null;
@@ -125,36 +126,36 @@ class AppNotificationItem {
 
     switch (type) {
       case NotificationType.newMessage:
-        return isMl ? 'ചാറ്റ് തുറക്കുക' : 'Open chat';
+        return l.notifActionOpenChat;
       case NotificationType.offerReceived:
       case NotificationType.offerUpdated:
-        return isMl ? 'ഓഫർ കാണുക' : 'View offer';
+        return l.notifActionViewOffer;
       case NotificationType.visitRequested:
       case NotificationType.visitUpdated:
       case NotificationType.visitReminder:
-        return isMl ? 'സന്ദർശനം കാണുക' : 'View visit';
+        return l.notifActionViewVisit;
       case NotificationType.agentActionPending:
       case NotificationType.agentActionResult:
-        return isMl ? 'നടപടി പരിശോധിക്കുക' : 'Review action';
+        return l.notifActionReviewAction;
       case NotificationType.listingExpiring:
       case NotificationType.listingExpired:
       case NotificationType.listingApproved:
       case NotificationType.listingRejected:
       case NotificationType.priceDrop:
       case NotificationType.listingSoldWatched:
-        return isMl ? 'ലിസ്റ്റിംഗ് കാണുക' : 'View listing';
+        return l.notifActionViewListing;
       case NotificationType.newMatch:
         return target == RoutePaths.meAlerts
-            ? (isMl ? 'അലേർട്ടുകൾ കാണുക' : 'View alerts')
-            : (isMl ? 'ലിസ്റ്റിംഗ് കാണുക' : 'View listing');
+            ? l.notifActionViewAlerts
+            : l.notifActionViewListing;
       case NotificationType.reviewReceived:
-        return isMl ? 'റിവ്യൂ കാണുക' : 'View review';
+        return l.notifActionViewReview;
       case NotificationType.safetyAlert:
-        return isMl ? 'സുരക്ഷാ ക്രമീകരണങ്ങൾ' : 'Security settings';
+        return l.notifActionSecuritySettings;
       case NotificationType.system:
       case NotificationType.unknown:
       case null:
-        return isMl ? 'വിശദാംശങ്ങൾ കാണുക' : 'View details';
+        return l.notifActionViewDetails;
     }
   }
 

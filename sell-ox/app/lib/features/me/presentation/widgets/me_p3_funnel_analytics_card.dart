@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
@@ -13,12 +14,11 @@ enum SellerAnalyticsWindow {
 
   final String wireValue;
 
-  String labelFor(Locale locale) {
-    final isMl = locale.languageCode == 'ml';
+  String labelFor(AppLocalizations l10n) {
     return switch (this) {
-      SellerAnalyticsWindow.w7d => isMl ? '7 ദിവസം' : '7d',
-      SellerAnalyticsWindow.w30d => isMl ? '30 ദിവസം' : '30d',
-      SellerAnalyticsWindow.w90d => isMl ? '90 ദിവസം' : '90d',
+      SellerAnalyticsWindow.w7d => l10n.meFunnelWindow7d,
+      SellerAnalyticsWindow.w30d => l10n.meFunnelWindow30d,
+      SellerAnalyticsWindow.w90d => l10n.meFunnelWindow90d,
     };
   }
 }
@@ -74,7 +74,7 @@ class SxSellerFunnelAnalyticsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
     final activeLocale = locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
+    final l10n = AppLocalizations.of(context);
     final type = SxTypography.forLocale(
       activeLocale,
       inkPrimary: ext.inkPrimary,
@@ -94,31 +94,31 @@ class SxSellerFunnelAnalyticsCard extends StatelessWidget {
     final stages = <({String key, String label, int count, double? convPct})>[
       (
         key: 'views',
-        label: isMl ? 'കാഴ്ചകൾ (Views)' : 'Views',
+        label: l10n.meFunnelStageViews,
         count: analytics.views,
         convPct: null,
       ),
       (
         key: 'saves',
-        label: isMl ? 'സേവുകൾ (Saves)' : 'Saves',
+        label: l10n.meFunnelStageSaves,
         count: analytics.saves,
         convPct: analytics.viewToSavePct,
       ),
       (
         key: 'chats',
-        label: isMl ? 'ചാറ്റുകൾ (Chats)' : 'Chats',
+        label: l10n.meFunnelStageChats,
         count: analytics.chats,
         convPct: analytics.viewToChatPct,
       ),
       (
         key: 'offers',
-        label: isMl ? 'ഓഫറുകൾ (Offers)' : 'Offers',
+        label: l10n.meFunnelStageOffers,
         count: analytics.offers,
         convPct: analytics.chatToOfferPct,
       ),
       (
         key: 'deals',
-        label: isMl ? 'ഡീലുകൾ (Deals)' : 'Deals',
+        label: l10n.meFunnelStageDeals,
         count: analytics.deals,
         convPct: analytics.offerToDealPct,
       ),
@@ -126,7 +126,7 @@ class SxSellerFunnelAnalyticsCard extends StatelessWidget {
 
     return Semantics(
       container: true,
-      label: isMl ? 'സെല്ലർ ഫണൽ അനലിറ്റിക്സ്' : 'Seller funnel analytics',
+      label: l10n.meFunnelSemantics,
       child: Container(
         padding: const EdgeInsets.all(SxSpacing.lg),
         decoration: BoxDecoration(
@@ -151,7 +151,7 @@ class SxSellerFunnelAnalyticsCard extends StatelessWidget {
                     const SizedBox(width: SxSpacing.xs),
                     Flexible(
                       child: Text(
-                        isMl ? 'സെല്ലർ ഫണൽ അനലിറ്റിക്സ്' : 'Seller funnel',
+                        l10n.meFunnelTitle,
                         style: type.title,
                         textHeightBehavior: SxTypography.safeTextHeightBehavior,
                       ),
@@ -165,7 +165,7 @@ class SxSellerFunnelAnalyticsCard extends StatelessWidget {
                     return ChoiceChip(
                       key: ValueKey<String>('funnel_window_${win.wireValue}'),
                       label: Text(
-                        win.labelFor(activeLocale),
+                        win.labelFor(l10n),
                         style: type.bodySm.copyWith(color: ext.inkPrimary),
                         textHeightBehavior: SxTypography.safeTextHeightBehavior,
                       ),

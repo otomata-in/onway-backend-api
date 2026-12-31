@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 
 /// Bilingual text pair `{ en, ml }` returned by `GET /v1/me/referrals`.
 @immutable
@@ -31,7 +32,8 @@ class BilingualCopy {
   final String en;
   final String ml;
 
-  String resolve({required bool isMl}) => isMl ? ml : en;
+  String resolve(AppLocalizations l10n) =>
+      l10n.localeName.startsWith('ml') ? ml : en;
 
   Map<String, Object?> toJson() => <String, Object?>{
         'en': en,

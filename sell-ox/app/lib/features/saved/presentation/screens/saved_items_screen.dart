@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
@@ -21,8 +22,8 @@ class SavedItemsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final locale = Localizations.localeOf(context);
-    final isMl = locale.languageCode == 'ml';
-    final s = SavedStrings.of(isMl);
+    final l10n = AppLocalizations.of(context);
+    final s = SavedStrings.of(l10n);
     final ext = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 

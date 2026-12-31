@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sellox/core/api/generated/enums.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/l10n/locale_provider.dart';
 import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
@@ -128,8 +129,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     final locale = ref.watch(localeProvider);
-    final isMl = locale.languageCode == 'ml';
-    final s = NotificationsStrings.of(isMl);
+    final l10n = AppLocalizations.of(context);
+    final s = NotificationsStrings.of(l10n);
     final unreadOnly = ref.watch(notificationsUnreadOnlyProvider);
     final unreadCount = ref.watch(unreadNotificationCountProvider);
     final modeTheme = Theme.of(context).extension<SellOxModeThemeExtension>();
@@ -228,7 +229,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     itemBuilder: (ctx, i) {
                       final item = page.items[i];
                       final accent = _colorFor(item.type, primary);
-                      final ctaLabel = item.actionLabel(isMl);
+                      final ctaLabel = item.actionLabel(l10n);
                       return Dismissible(
                         key: ValueKey<String>('notif_${item.id}'),
                         direction: DismissDirection.endToStart,

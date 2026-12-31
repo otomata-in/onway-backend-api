@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 
 /// Kind of event shown in the collapsible price/relist history timeline (`P2-APP-03`).
 enum PriceHistoryEventKind {
@@ -58,8 +59,10 @@ class ListingRiskSignal {
   final String bodyEn;
   final String bodyMl;
 
-  String titleFor(bool isMl) => isMl ? titleMl : titleEn;
-  String bodyFor(bool isMl) => isMl ? bodyMl : bodyEn;
+  String titleFor(AppLocalizations l) =>
+      l.localeName.startsWith('ml') ? titleMl : titleEn;
+  String bodyFor(AppLocalizations l) =>
+      l.localeName.startsWith('ml') ? bodyMl : bodyEn;
 }
 
 /// Single question/answer item in a listing's public Q&A thread (`P2-APP-03`).

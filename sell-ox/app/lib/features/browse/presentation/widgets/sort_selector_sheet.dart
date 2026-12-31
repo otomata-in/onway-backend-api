@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sellox/core/api/generated/enums.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
@@ -38,7 +39,7 @@ class SortSelectorSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
-    final strings = BrowseStrings.of(context);
+    final strings = BrowseStrings.of(AppLocalizations.of(context));
 
     return Container(
       decoration: BoxDecoration(

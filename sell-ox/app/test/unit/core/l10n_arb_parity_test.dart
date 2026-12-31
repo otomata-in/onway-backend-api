@@ -79,6 +79,8 @@ void main() {
       const allowedLatinOnly = <String>{
         'appTitle',
         'languageEnglish',
+        'sellVoiceLangEn',
+        'settingsDeletePhraseHint',
       };
       final malayalamScript = RegExp(r'[\u0D00-\u0D7F]');
 

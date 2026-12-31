@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sellox/core/api/app_failure.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/referral/pending_referral_provider.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
@@ -62,7 +63,7 @@ class _ReferralDashboardScreenState
     super.dispose();
   }
 
-  Future<void> _copyCode(String code, bool isMl) async {
+  Future<void> _copyCode(String code, AppLocalizations l10n) async {
     await Clipboard.setData(ClipboardData(text: code));
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -70,22 +71,24 @@ class _ReferralDashboardScreenState
           ..clearSnackBars()
           ..showSnackBar(
       SnackBar(
-        content: Text(
-          isMl
-              ? 'റഫറൽ കോഡ് $code പകർത്തി!'
-              : 'Referral code $code copied!',
-        ),
+        content: Text(l10n.meReferralCodeCopied(code)),
       ),
     );
   }
 
-  Future<void> _shareInvite(MeReferralSummary summary, bool isMl) async {
-    final msg = summary.shareMessage.resolve(isMl: isMl);
+  Future<void> _shareInvite(
+    MeReferralSummary summary,
+    AppLocalizations l10n,
+  ) async {
+    final msg = summary.shareMessage.resolve(l10n);
     await Share.share(msg);
   }
 
-  Future<void> _shareViaWhatsApp(MeReferralSummary summary, bool isMl) async {
-    final msg = summary.shareMessage.resolve(isMl: isMl);
+  Future<void> _shareViaWhatsApp(
+    MeReferralSummary summary,
+    AppLocalizations l10n,
+  ) async {
+    final msg = summary.shareMessage.resolve(l10n);
     final waUri = Uri.parse(
       'https://wa.me/?text=${Uri.encodeComponent(msg)}',
     );
@@ -102,7 +105,7 @@ class _ReferralDashboardScreenState
     }
   }
 
-  Future<void> _submitClaim(bool isMl) async {
+  Future<void> _submitClaim(AppLocalizations l10n) async {
     final sanitized =
         PendingReferralCodeNotifier.sanitizeCode(_claimController.text);
     if (sanitized == null || _isClaiming) {
@@ -112,11 +115,7 @@ class _ReferralDashboardScreenState
           ..clearSnackBars()
           ..showSnackBar(
           SnackBar(
-            content: Text(
-              isMl
-                  ? 'സാധുവായ റഫറൽ കോഡ് നൽകുക (ഉദാ. SX-ABC123)'
-                  : 'Enter a valid referral code (e.g. SX-ABC123)',
-            ),
+            content: Text(l10n.meReferralCodeInvalid),
           ),
         );
       }
@@ -138,9 +137,7 @@ class _ReferralDashboardScreenState
           content: Text(
             res.message.isNotEmpty
                 ? res.message
-                : (isMl
-                    ? 'റഫറൽ കോഡ് വിജയകരമായി ചേർത്തു!'
-                    : 'Referral code applied successfully!'),
+                : l10n.meReferralCodeApplied,
           ),
         ),
       );
@@ -154,9 +151,7 @@ class _ReferralDashboardScreenState
           content: Text(
             failure.displayMessage.isNotEmpty
                 ? failure.displayMessage
-                : (isMl
-                    ? 'റഫറൽ കോഡ് ചേർക്കാനായില്ല'
-                    : 'Could not apply referral code.'),
+                : l10n.meReferralCodeApplyError,
           ),
         ),
       );
@@ -167,11 +162,7 @@ class _ReferralDashboardScreenState
           ..clearSnackBars()
           ..showSnackBar(
         SnackBar(
-          content: Text(
-            isMl
-                ? 'റഫറൽ കോഡ് ചേർക്കാനായില്ല'
-                : 'Could not apply referral code.',
-          ),
+          content: Text(l10n.meReferralCodeApplyError),
         ),
       );
     } finally {
@@ -184,16 +175,14 @@ class _ReferralDashboardScreenState
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context);
-    final isMl = locale.languageCode == 'ml';
+    final l10n = AppLocalizations.of(context);
     final ext = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final referralsAsync = ref.watch(meReferralsProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          isMl ? 'റഫറൽ & സൗജന്യ ബൂസ്റ്റുകൾ' : 'Refer & Free Boosts',
-        ),
+        title: Text(l10n.meTileReferrals),
       ),
       body: referralsAsync.when(
         loading: () => const Center(child: SxLoadingMark()),
@@ -210,9 +199,7 @@ class _ReferralDashboardScreenState
                 ),
                 const SizedBox(height: SellOxSpacing.sm),
                 Text(
-                  isMl
-                      ? 'റഫറൽ വിവരങ്ങൾ ലോഡ് ചെയ്യാനായില്ല'
-                      : 'Could not load referral rewards',
+                  l10n.meReferralLoadError,
                   style: ext.typography.title,
                   textAlign: TextAlign.center,
                 ),
@@ -220,7 +207,7 @@ class _ReferralDashboardScreenState
                 FilledButton(
                   onPressed: () =>
                       ref.read(meReferralsProvider.notifier).refresh(),
-                  child: Text(isMl ? 'വീണ്ടും ശ്രമിക്കുക' : 'Retry'),
+                  child: Text(l10n.meRetry),
                 ),
               ],
             ),
@@ -243,12 +230,12 @@ class _ReferralDashboardScreenState
                 // 1. Invite Hero Card
                 _InviteHeroCard(
                   summary: summary,
-                  isMl: isMl,
+                  l10n: l10n,
                   isDark: isDark,
                   ext: ext,
-                  onCopyCode: () => _copyCode(summary.referralCode, isMl),
-                  onShareLink: () => _shareInvite(summary, isMl),
-                  onShareWhatsApp: () => _shareViaWhatsApp(summary, isMl),
+                  onCopyCode: () => _copyCode(summary.referralCode, l10n),
+                  onShareLink: () => _shareInvite(summary, l10n),
+                  onShareWhatsApp: () => _shareViaWhatsApp(summary, l10n),
                 ),
 
                 const SizedBox(height: SellOxSpacing.md),
@@ -256,7 +243,7 @@ class _ReferralDashboardScreenState
                 // 2. Live Rewards Summary Strip
                 _LiveRewardsSummaryCard(
                   summary: summary,
-                  isMl: isMl,
+                  l10n: l10n,
                   isDark: isDark,
                   ext: ext,
                   locale: locale,
@@ -268,16 +255,16 @@ class _ReferralDashboardScreenState
                   _ClaimCodeCard(
                     controller: _claimController,
                     isClaiming: _isClaiming,
-                    isMl: isMl,
+                    l10n: l10n,
                     ext: ext,
-                    onApply: () => _submitClaim(isMl),
+                    onApply: () => _submitClaim(l10n),
                   ),
                 ] else if (summary.referredByCode != null &&
                     summary.referredByCode!.isNotEmpty) ...<Widget>[
                   const SizedBox(height: SellOxSpacing.md),
                   _ReferredByPill(
                     referredByCode: summary.referredByCode!,
-                    isMl: isMl,
+                    l10n: l10n,
                     isDark: isDark,
                     ext: ext,
                   ),
@@ -287,7 +274,7 @@ class _ReferralDashboardScreenState
 
                 // 4. 3-Step Visual Milestone Ladder
                 Text(
-                  isMl ? '3-ഘട്ട റഫറൽ നേട്ടങ്ങൾ' : '3-Step Reward Milestones',
+                  l10n.meReferralMilestonesTitle,
                   style: ext.typography.h2,
                   textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
                 ),
@@ -295,7 +282,7 @@ class _ReferralDashboardScreenState
                 for (final m in milestones) ...<Widget>[
                   _MilestoneCard(
                     milestone: m,
-                    isMl: isMl,
+                    l10n: l10n,
                     isDark: isDark,
                     ext: ext,
                     locale: locale,
@@ -307,7 +294,7 @@ class _ReferralDashboardScreenState
                 if (summary.recentReferrals.isNotEmpty) ...<Widget>[
                   const SizedBox(height: SellOxSpacing.md),
                   Text(
-                    isMl ? 'അടുത്തിടെ ചേർന്ന സുഹൃത്തുക്കൾ' : 'Recent Referrals',
+                    l10n.meReferralRecentTitle,
                     style: ext.typography.h2,
                     textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
                   ),
@@ -322,7 +309,7 @@ class _ReferralDashboardScreenState
                           if (i > 0) const Divider(height: 1),
                           _RecentReferralTile(
                             entry: summary.recentReferrals[i],
-                            isMl: isMl,
+                            l10n: l10n,
                             isDark: isDark,
                             ext: ext,
                             locale: locale,
@@ -346,7 +333,7 @@ class _ReferralDashboardScreenState
 class _InviteHeroCard extends StatelessWidget {
   const _InviteHeroCard({
     required this.summary,
-    required this.isMl,
+    required this.l10n,
     required this.isDark,
     required this.ext,
     required this.onCopyCode,
@@ -355,7 +342,7 @@ class _InviteHeroCard extends StatelessWidget {
   });
 
   final MeReferralSummary summary;
-  final bool isMl;
+  final AppLocalizations l10n;
   final bool isDark;
   final SellOxModeThemeExtension ext;
   final VoidCallback onCopyCode;
@@ -396,9 +383,7 @@ class _InviteHeroCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  isMl
-                      ? 'സുഹൃത്തുക്കളെ ക്ഷണിക്കൂ, സൗജന്യ ബൂസ്റ്റുകൾ നേടൂ'
-                      : 'Invite Friends & Unlock Free Boosts',
+                  l10n.meReferralHeroTitle,
                   style: ext.typography.h2,
                   textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
                 ),
@@ -406,9 +391,7 @@ class _InviteHeroCard extends StatelessWidget {
             ),
             const SizedBox(height: SellOxSpacing.sm),
             Text(
-              isMl
-                  ? 'സുഹൃത്തുക്കൾ ഫോൺ നമ്പർ സ്ഥിരീകരിച്ച് Sell-Ox-ൽ ചേരുമ്പോൾ നിങ്ങൾക്ക് മാസം 60 പരസ്യങ്ങൾ വരെയും 5 സൗജന്യ 5-ദിവസത്തെ Promoted ബൂസ്റ്റുകളും ലഭിക്കും!'
-                  : 'When your friends join Sell-Ox and verify their phone, you get +5 ads/month for each friend (up to 255) and 3 free 5-day boosts for every 3rd friend!',
+              l10n.meReferralHeroSubtitle,
               style: ext.typography.bodySm.copyWith(color: ext.inkSecondary),
               textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
             ),
@@ -443,7 +426,7 @@ class _InviteHeroCard extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
                         Text(
-                          isMl ? 'നിങ്ങളുടെ റഫറൽ കോഡ്' : 'YOUR REFERRAL CODE',
+                          l10n.meReferralYourCodeLabel,
                           style: ext.typography.caption.copyWith(
                             color: ext.badgeText,
                             fontWeight: FontWeight.w700,
@@ -472,7 +455,7 @@ class _InviteHeroCard extends StatelessWidget {
                         const SizedBox(width: SellOxSpacing.xs),
                         Flexible(
                           child: Text(
-                            isMl ? 'കോഡ് പകർത്തുക' : 'Copy Code',
+                            l10n.meReferralCopyCode,
                             style: ext.typography.title.copyWith(
                               color: ext.badgeText,
                             ),
@@ -501,7 +484,7 @@ class _InviteHeroCard extends StatelessWidget {
               ),
               icon: const Icon(Icons.share_rounded),
               label: Text(
-                isMl ? 'ക്ഷണ ലിങ്ക് പങ്കിടുക' : 'Share Invite Link',
+                l10n.meReferralShareInviteLink,
                 textAlign: TextAlign.center,
               ),
             ),
@@ -522,7 +505,7 @@ class _InviteHeroCard extends StatelessWidget {
                 color: SellOxColors.verifiedGreen,
               ),
               label: Text(
-                isMl ? 'WhatsApp വഴി പങ്കിടുക' : 'Share via WhatsApp',
+                l10n.meReferralShareWhatsApp,
                 textAlign: TextAlign.center,
               ),
             ),
@@ -536,14 +519,14 @@ class _InviteHeroCard extends StatelessWidget {
 class _LiveRewardsSummaryCard extends StatelessWidget {
   const _LiveRewardsSummaryCard({
     required this.summary,
-    required this.isMl,
+    required this.l10n,
     required this.isDark,
     required this.ext,
     required this.locale,
   });
 
   final MeReferralSummary summary;
-  final bool isMl;
+  final AppLocalizations l10n;
   final bool isDark;
   final SellOxModeThemeExtension ext;
   final Locale locale;
@@ -563,7 +546,7 @@ class _LiveRewardsSummaryCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Text(
-              isMl ? 'നിങ്ങളുടെ റിവാർഡ് സംഗ്രഹം' : 'Your Live Rewards',
+              l10n.meReferralLiveRewardsTitle,
               style: ext.typography.title,
               textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
             ),
@@ -573,17 +556,14 @@ class _LiveRewardsSummaryCard extends StatelessWidget {
             _SummaryRow(
               icon: Icons.inventory_2_outlined,
               iconColor: ext.primary,
-              label: isMl ? 'പ്രതിമാസ പരസ്യ പരിധി' : 'Monthly Ad Limit',
-              value: isMl
-                  ? '${summary.monthlyAdsLimit} / മാസം'
-                  : '${summary.monthlyAdsLimit} / month',
+              label: l10n.meReferralMonthlyAdLimitLabel,
+              value: l10n.meReferralMonthlyAdLimitValue(summary.monthlyAdsLimit),
               subtitle: summary.monthlyAdsBonus > 0 && formattedExpiry != null
-                  ? (isMl
-                      ? '+${summary.monthlyAdsBonus}/മാസം ബോണസ് $formattedExpiry വരെ സജീവം'
-                      : '+${summary.monthlyAdsBonus}/mo bonus active until $formattedExpiry')
-                  : (isMl
-                      ? '5 പരസ്യങ്ങൾ / മാസം + സുഹൃത്തിന് 5'
-                      : '5 ads / month + 5 per friend'),
+                  ? l10n.meReferralBonusActiveUntil(
+                      summary.monthlyAdsBonus,
+                      formattedExpiry,
+                    )
+                  : l10n.meReferralBaseLimitSubtitle,
               ext: ext,
             ),
             const Divider(height: SellOxSpacing.xl),
@@ -592,15 +572,15 @@ class _LiveRewardsSummaryCard extends StatelessWidget {
             _SummaryRow(
               icon: Icons.rocket_launch_outlined,
               iconColor: SellOxColors.goldAmber,
-              label: isMl
-                  ? 'സൗജന്യ ${summary.boostDurationDays}-ദിവസ ബൂസ്റ്റുകൾ'
-                  : 'Free ${summary.boostDurationDays}-Day Boost Credits',
-              value: isMl
-                  ? '${summary.boostCreditsAvailable} ലഭ്യമാണ്'
-                  : '${summary.boostCreditsAvailable} available',
-              subtitle: isMl
-                  ? 'ആകെ നേടിയത്: ${summary.boostCreditsTotal}'
-                  : 'Out of ${summary.boostCreditsTotal} unlocked',
+              label: l10n.meReferralFreeBoostCreditsLabel(
+                summary.boostDurationDays,
+              ),
+              value: l10n.meReferralBoostCreditsAvailable(
+                summary.boostCreditsAvailable,
+              ),
+              subtitle: l10n.meReferralBoostCreditsTotal(
+                summary.boostCreditsTotal,
+              ),
               ext: ext,
             ),
             const Divider(height: SellOxSpacing.xl),
@@ -609,17 +589,15 @@ class _LiveRewardsSummaryCard extends StatelessWidget {
             _SummaryRow(
               icon: Icons.verified_user_outlined,
               iconColor: SellOxColors.verifiedGreen,
-              label: isMl ? 'സ്ഥിരീകരിച്ച റഫറലുകൾ' : 'Verified Referrals',
-              value: isMl
-                  ? '${summary.qualifiedReferralsCount} ചേർന്നു'
-                  : '${summary.qualifiedReferralsCount} joined',
+              label: l10n.meReferralVerifiedLabel,
+              value: l10n.meReferralJoinedCount(
+                summary.qualifiedReferralsCount,
+              ),
               subtitle: summary.pendingReferralsCount > 0
-                  ? (isMl
-                      ? '+${summary.pendingReferralsCount} ഫോൺ സ്ഥിരീകരണം ബാക്കി'
-                      : '+${summary.pendingReferralsCount} pending phone verification')
-                  : (isMl
-                      ? 'ഫോൺ സ്ഥിരീകരിച്ച സുഹൃത്തുക്കൾ'
-                      : 'Phone-verified friends'),
+                  ? l10n.meReferralPendingVerification(
+                      summary.pendingReferralsCount,
+                    )
+                  : l10n.meReferralPhoneVerifiedFriends,
               ext: ext,
             ),
           ],
@@ -710,14 +688,14 @@ class _ClaimCodeCard extends StatelessWidget {
   const _ClaimCodeCard({
     required this.controller,
     required this.isClaiming,
-    required this.isMl,
+    required this.l10n,
     required this.ext,
     required this.onApply,
   });
 
   final TextEditingController controller;
   final bool isClaiming;
-  final bool isMl;
+  final AppLocalizations l10n;
   final SellOxModeThemeExtension ext;
   final VoidCallback onApply;
 
@@ -731,17 +709,13 @@ class _ClaimCodeCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Text(
-              isMl
-                  ? 'സുഹൃത്തിന്റെ റഫറൽ കോഡ് ഉണ്ടോ?'
-                  : "Claim a Friend's Referral Code",
+              l10n.meReferralClaimTitle,
               style: ext.typography.title,
               textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
             ),
             const SizedBox(height: SellOxSpacing.xs),
             Text(
-              isMl
-                  ? 'നിങ്ങളെ ക്ഷണിച്ച സുഹൃത്തിന്റെ SX-XXXXXX കോഡ് ഇവിടെ നൽകുക.'
-                  : 'Enter the SX-XXXXXX invite code shared by your friend.',
+              l10n.meReferralClaimSubtitle,
               style: ext.typography.caption.copyWith(color: ext.inkSecondary),
               textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
             ),
@@ -754,7 +728,7 @@ class _ClaimCodeCard extends StatelessWidget {
               style: ext.typography.mono,
               decoration: InputDecoration(
                 hintText: 'SX-XXXXXX',
-                labelText: isMl ? 'റഫറൽ കോഡ്' : 'Referral Code',
+                labelText: l10n.meReferralCodeFieldLabel,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(SellOxRadius.md),
                 ),
@@ -777,7 +751,7 @@ class _ClaimCodeCard extends StatelessWidget {
                     )
                   : const Icon(Icons.check_circle_outline_rounded, size: 18),
               label: Text(
-                isMl ? 'കോഡ് പ്രയോഗിക്കുക' : 'Apply Code',
+                l10n.meReferralApplyCode,
                 textAlign: TextAlign.center,
               ),
             ),
@@ -791,13 +765,13 @@ class _ClaimCodeCard extends StatelessWidget {
 class _ReferredByPill extends StatelessWidget {
   const _ReferredByPill({
     required this.referredByCode,
-    required this.isMl,
+    required this.l10n,
     required this.isDark,
     required this.ext,
   });
 
   final String referredByCode;
-  final bool isMl;
+  final AppLocalizations l10n;
   final bool isDark;
   final SellOxModeThemeExtension ext;
 
@@ -822,9 +796,7 @@ class _ReferredByPill extends StatelessWidget {
           const SizedBox(width: SellOxSpacing.sm),
           Expanded(
             child: Text(
-              isMl
-                  ? 'റഫറൽ കോഡ് ഉപയോഗിച്ചു: $referredByCode'
-                  : 'Referred with code: $referredByCode',
+              l10n.meReferralReferredWith(referredByCode),
               style: ext.typography.bodySm.copyWith(
                 color: fg,
                 fontWeight: FontWeight.w600,
@@ -840,14 +812,14 @@ class _ReferredByPill extends StatelessWidget {
 class _MilestoneCard extends StatelessWidget {
   const _MilestoneCard({
     required this.milestone,
-    required this.isMl,
+    required this.l10n,
     required this.isDark,
     required this.ext,
     required this.locale,
   });
 
   final ReferralMilestone milestone;
-  final bool isMl;
+  final AppLocalizations l10n;
   final bool isDark;
   final SellOxModeThemeExtension ext;
   final Locale locale;
@@ -863,7 +835,7 @@ class _MilestoneCard extends StatelessWidget {
           isDark
               ? SellOxColors.verifiedGreenTextDark
               : SellOxColors.verifiedGreenTextLight,
-          isMl ? 'അൺലോക്ക് ചെയ്തു ✓' : 'Unlocked ✓',
+          l10n.meReferralMilestoneUnlocked,
           SellOxColors.verifiedGreen,
         ),
       ReferralMilestoneStatus.inProgress => (
@@ -873,15 +845,16 @@ class _MilestoneCard extends StatelessWidget {
           isDark
               ? SellOxColors.goldAmberTextDark
               : SellOxColors.goldAmberTextLight,
-          isMl
-              ? 'പുരോഗതിയിൽ (${milestone.currentProgress}/${milestone.requiredReferrals})'
-              : 'In Progress (${milestone.currentProgress}/${milestone.requiredReferrals})',
+          l10n.meReferralMilestoneInProgress(
+            milestone.currentProgress,
+            milestone.requiredReferrals,
+          ),
           SellOxColors.goldAmber,
         ),
       ReferralMilestoneStatus.locked => (
           ext.surfaceMuted,
           ext.inkSecondary,
-          isMl ? 'ലോക്ക് ചെയ്തിരിക്കുന്നു' : 'Locked',
+          l10n.meReferralMilestoneLocked,
           ext.inkMuted,
         ),
     };
@@ -914,9 +887,7 @@ class _MilestoneCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(SellOxRadius.pill),
                   ),
                   child: Text(
-                    isMl
-                        ? 'ഘട്ടം ${milestone.tier}'
-                        : 'Step ${milestone.tier}',
+                    l10n.meReferralMilestoneStep(milestone.tier),
                     style: ext.typography.caption.copyWith(
                       color: ext.badgeText,
                       fontWeight: FontWeight.w700,
@@ -949,22 +920,20 @@ class _MilestoneCard extends StatelessWidget {
             ),
             const SizedBox(height: SellOxSpacing.sm),
             Text(
-              milestone.title.resolve(isMl: isMl),
+              milestone.title.resolve(l10n),
               style: ext.typography.title,
               textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
             ),
             const SizedBox(height: SellOxSpacing.xs),
             Text(
-              milestone.description.resolve(isMl: isMl),
+              milestone.description.resolve(l10n),
               style: ext.typography.bodySm.copyWith(color: ext.inkSecondary),
               textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
             ),
             if (expiryText != null) ...<Widget>[
               const SizedBox(height: SellOxSpacing.xs),
               Text(
-                isMl
-                    ? 'കാലാവധി: $expiryText വരെ'
-                    : 'Active until $expiryText',
+                l10n.meReferralActiveUntil(expiryText),
                 style: ext.typography.caption.copyWith(
                   color: badgeFg,
                   fontWeight: FontWeight.w600,
@@ -991,14 +960,14 @@ class _MilestoneCard extends StatelessWidget {
 class _RecentReferralTile extends StatelessWidget {
   const _RecentReferralTile({
     required this.entry,
-    required this.isMl,
+    required this.l10n,
     required this.isDark,
     required this.ext,
     required this.locale,
   });
 
   final RecentReferralEntry entry;
-  final bool isMl;
+  final AppLocalizations l10n;
   final bool isDark;
   final SellOxModeThemeExtension ext;
   final Locale locale;
@@ -1021,8 +990,8 @@ class _RecentReferralTile extends StatelessWidget {
             ? SellOxColors.cautionAmberTextDark
             : SellOxColors.cautionAmberTextLight);
     final chipLabel = qualified
-        ? (isMl ? 'സ്ഥിരീകരിച്ചു' : 'Verified')
-        : (isMl ? 'ഫോൺ ബാക്കി' : 'Pending Phone');
+        ? l10n.meReferralStatusVerified
+        : l10n.meReferralStatusPendingPhone;
 
     final rawDate = entry.qualifiedAt ?? entry.createdAt;
     final dateText = rawDate != null

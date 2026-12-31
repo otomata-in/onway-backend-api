@@ -1,3 +1,5 @@
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
+import 'package:flutter/widgets.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -133,7 +135,7 @@ void main() {
       expect(item.entityId, 'conv-77');
       expect(item.data?['amountPaise'], 4500000);
       expect(item.resolveTargetRoute(), '/deals/conv-77');
-      expect(item.actionLabel(false), 'View offer');
+      expect(item.actionLabel(lookupAppLocalizations(const Locale('en'))), 'View offer');
     });
 
     test('resolves all 18 NotificationType values cleanly and never self-pushes /notifications', () {
@@ -283,7 +285,7 @@ void main() {
         createdAt: DateTime.utc(2026, 12, 28),
       );
       expect(plainSystem.resolveTargetRoute(), isNull);
-      expect(plainSystem.actionLabel(false), isNull);
+      expect(plainSystem.actionLabel(lookupAppLocalizations(const Locale('en'))), isNull);
     });
 
     test('valid deepLink takes precedence and invalid deepLink falls back to type+entityId', () {

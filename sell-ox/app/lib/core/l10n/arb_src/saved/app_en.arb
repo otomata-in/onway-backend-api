@@ -1,0 +1,79 @@
+{
+  "@@locale": "en",
+  "savedTitle": "Saved ({count})",
+  "@savedTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "savedCompareToggle": "Compare",
+  "savedAlertsTooltip": "Alerts",
+  "savedToggleLayoutTooltip": "Toggle layout",
+  "savedCompareBanner": "Pick 2–4 listings to compare side by side",
+  "savedCompareCta": "Compare ({count})",
+  "@savedCompareCta": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "savedCompareMaxToast": "Max 4 listings can be compared",
+  "savedPriceDropSinceSaved": "-{formattedDrop} since saved (-{pct}%)",
+  "@savedPriceDropSinceSaved": {
+    "placeholders": {
+      "formattedDrop": {
+        "type": "String"
+      },
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
+  "savedWasPrice": "Was {formatted}",
+  "@savedWasPrice": {
+    "placeholders": {
+      "formatted": {
+        "type": "String"
+      }
+    }
+  },
+  "savedStatusSold": "SOLD",
+  "savedStatusExpired": "EXPIRED",
+  "savedStatusRemoved": "REMOVED",
+  "savedFindSimilar": "Find Similar",
+  "savedRemove": "Remove",
+  "savedRemovedToast": "Removed from Saved",
+  "savedUndo": "Undo",
+  "savedUnwatchError": "Could not update saved item",
+  "savedEmptyTitle": "No saved items yet",
+  "savedEmptySubtitle": "Tap the heart on any listing to track price drops.",
+  "savedExploreNearby": "Explore Nearby",
+  "savedLoadError": "Could not load saved items",
+  "savedRetry": "Retry",
+  "savedPriceDropSemantic": "Price dropped by {amount} ({pct}%), down from {original}",
+  "@savedPriceDropSemantic": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "pct": {
+        "type": "int"
+      },
+      "original": {
+        "type": "String"
+      }
+    }
+  },
+  "savedCustomAreaWithCount": "Custom area ({count} pts)",
+  "@savedCustomAreaWithCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "savedCustomArea": "Custom area"
+}

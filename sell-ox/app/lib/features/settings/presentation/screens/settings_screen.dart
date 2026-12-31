@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sellox/core/auth/auth_state_provider.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/l10n/locale_provider.dart';
 import 'package:sellox/core/l10n/sellox_languages.dart';
 import 'package:sellox/core/review/review_prompt_service.dart';
@@ -150,7 +151,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 Text(s.prohibitedTitle, style: modeTheme.typography.h2),
                 const SizedBox(height: SellOxSpacing.sm),
                 Text(
-                  s.isMl ? legal.prohibitedSummaryMl : legal.prohibitedSummaryEn,
+                  s.isMalayalam
+                      ? legal.prohibitedSummaryMl
+                      : legal.prohibitedSummaryEn,
                   style: modeTheme.typography.body,
                 ),
                 const Divider(height: SellOxSpacing.xl),
@@ -162,8 +165,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   style: modeTheme.typography.mono.copyWith(fontSize: 13),
                 ),
                 const SizedBox(height: SellOxSpacing.xs),
-                Text(s.isMl ? legal.ackSlaMl : legal.ackSlaEn),
-                Text(s.isMl ? legal.resolutionSlaMl : legal.resolutionSlaEn),
+                Text(s.isMalayalam ? legal.ackSlaMl : legal.ackSlaEn),
+                Text(
+                  s.isMalayalam
+                      ? legal.resolutionSlaMl
+                      : legal.resolutionSlaEn,
+                ),
               ],
             ),
           ),
@@ -223,8 +230,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final locale = ref.watch(localeProvider);
-    final isMl = locale.languageCode == 'ml';
-    final s = SettingsStrings.of(isMl);
+    final s = SettingsStrings.of(AppLocalizations.of(context));
     final modeTheme = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isAuthenticated = ref.watch(isAuthenticatedProvider);
@@ -281,7 +287,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ChoiceChip(
                     key: SettingsScreen.langMlButtonKey,
                     label: const Text('മലയാളം (ml)'),
-                    selected: isMl,
+                    selected: s.isMalayalam,
                     onSelected: (_) => ref
                         .read(settingsControllerProvider.notifier)
                         .switchLanguage('ml'),
@@ -292,7 +298,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     label: Text(
                       (!const <String>{'en', 'ml'}.contains(locale.languageCode))
                           ? (SellOxLanguages.byCode(locale.languageCode)?.nativeName ?? 'More')
-                          : (isMl ? 'കൂടുതൽ ഭാഷകൾ' : 'More languages'),
+                          : s.moreLanguages,
                     ),
                     onPressed: () => showLanguagePickerSheet(context),
                   ),
@@ -599,7 +605,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   leading: const Icon(Icons.gavel_rounded),
                   title: Text(s.grievanceTitle),
                   subtitle: Text(
-                    '${state.legalInfo.grievanceEmail} · ${isMl ? state.legalInfo.ackSlaMl : state.legalInfo.ackSlaEn}',
+                    '${state.legalInfo.grievanceEmail} · ${s.isMalayalam ? state.legalInfo.ackSlaMl : state.legalInfo.ackSlaEn}',
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => _openLegalSheet(s, state.legalInfo),

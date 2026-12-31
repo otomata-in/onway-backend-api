@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
@@ -27,6 +28,8 @@ Widget _wrap(
     locale: locale,
   );
   return MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
     locale: locale,
     theme: ThemeData(
       brightness: brightness,

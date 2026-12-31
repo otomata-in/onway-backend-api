@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 
 /// Public seller profile model (`GET /v1/users/:id`).
 ///
@@ -39,18 +40,18 @@ class SellerPublicProfile {
   final bool isProSeller;
 
   /// Human-readable response-time band without exposing internal telemetry.
-  String responseTimeBandLabel({bool isMl = false}) {
+  String responseTimeBandLabel(AppLocalizations l) {
     final mins = responseTimeMinutes;
     if (mins == null || mins <= 0) {
-      return isMl ? 'വേഗത്തിൽ മറുപടി നൽകും' : 'Replies when available';
+      return l.sellerRepliesWhenAvailable;
     }
     if (mins <= 30) {
-      return isMl ? 'സാധാരണ 30 മിനിറ്റിൽ മറുപടി' : 'Usually replies in ~30 min';
+      return l.sellerRepliesIn30Min;
     }
     if (mins <= 120) {
-      return isMl ? 'സാധാരണ 2 മണിക്കൂറിനുള്ളിൽ' : 'Usually replies within 2 hrs';
+      return l.sellerRepliesWithin2Hrs;
     }
-    return isMl ? 'സാധാരണ ഒരു ദിവസത്തിനുള്ളിൽ' : 'Usually replies within a day';
+    return l.sellerRepliesWithinDay;
   }
 
   SellerPublicProfile copyWith({bool? isBlockedByMe}) {

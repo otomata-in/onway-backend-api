@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
@@ -25,10 +26,11 @@ class VoiceDescriptionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
+    final l10n = AppLocalizations.of(context);
     final localeId = VoiceDescriptionHelper.speechLocaleId(isMl);
     final label = VoiceDescriptionHelper.buttonLabel(
+      l10n,
       isListening: isListening,
-      isMl: isMl,
     );
 
     return Wrap(
@@ -67,7 +69,7 @@ class VoiceDescriptionButton extends StatelessWidget {
           FilterChip(
             selected: isMl,
             onSelected: onLocaleChanged,
-            label: Text(VoiceDescriptionHelper.languageLabel(isMl)),
+            label: Text(VoiceDescriptionHelper.languageLabel(l10n, isMl: isMl)),
             avatar: const Icon(Icons.translate_rounded, size: 16),
           ),
       ],

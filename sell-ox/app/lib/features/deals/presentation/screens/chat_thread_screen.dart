@@ -11,6 +11,7 @@ import 'package:sellox/core/api/dio_providers.dart';
 import 'package:sellox/core/api/endpoints.dart';
 import 'package:sellox/core/api/generated/enums.dart' hide SafeMeetSpotType;
 import 'package:sellox/core/auth/auth_state_provider.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/location/location_service.dart';
 import 'package:sellox/core/review/review_prompt_service.dart';
 import 'package:sellox/core/router/route_paths.dart';
@@ -281,17 +282,13 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
         isConnecting: false,
       );
     });
-    final isMl = locale.languageCode == 'ml';
+    final l10n = AppLocalizations.of(context);
     ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..clearSnackBars()
           ..showSnackBar(
       SnackBar(
-        content: Text(
-          isMl
-              ? 'സ്വകാര്യത സംരക്ഷിച്ച റിലേ കോൾ തയ്യാറായി (${bridgeUri.scheme}: relay)'
-              : 'Masked relay call bridge ready (${bridgeUri.scheme}: relay)',
-        ),
+        content: Text(l10n.dealsMaskedCallReady(bridgeUri.scheme)),
       ),
     );
   }
@@ -301,7 +298,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     required String currentUserId,
     required Locale locale,
   }) async {
-    final isMl = locale.languageCode == 'ml';
+    final l10n = AppLocalizations.of(context);
     final initialAmount = _activeOffer?.amountInr ??
         ((conv?.listing.priceInr ?? 0) > 0
             ? (conv!.listing.priceInr * 0.92).round()
@@ -348,7 +345,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                     ],
                     decoration: InputDecoration(
                       prefixText: '₹ ',
-                      labelText: isMl ? 'നിങ്ങളുടെ ഓഫർ വില' : 'Offer amount (INR)',
+                      labelText: l10n.dealsOfferAmountLabel,
                       border: const OutlineInputBorder(),
                     ),
                     onChanged: (_) => setSheetState(() {}),
@@ -358,9 +355,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                     key: const ValueKey<String>('offer_note_input'),
                     controller: noteCtrl,
                     decoration: InputDecoration(
-                      labelText: isMl
-                          ? 'എക്സ്ചേഞ്ച് / കുറിപ്പ് (ഐച്ഛികം)'
-                          : 'Exchange or pickup note (optional)',
+                      labelText: l10n.dealsOfferNoteLabel,
                       border: const OutlineInputBorder(),
                     ),
                     onChanged: (_) => setSheetState(() {}),
@@ -454,7 +449,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
     required String currentUserId,
     required Locale locale,
   }) async {
-    final isMl = locale.languageCode == 'ml';
+    final l10n = AppLocalizations.of(context);
     // Gate AI-powered Safe-Meet Spot suggestions behind BYO-AI / MCP connection
     final ok = await ByoAiGate.ensureConfigured(
       context,
@@ -548,9 +543,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                       selectedSpot = fetched.firstOrNull;
                       loading = false;
                       if (fetched.isEmpty) {
-                        errorMsg = isMl
-                            ? 'ഈ പ്രദേശത്ത് സുരക്ഷിത മീറ്റ് സ്പോട്ടുകൾ കണ്ടെത്താനായില്ല.'
-                            : 'Could not find safe meet spots for this location yet.';
+                        errorMsg = l10n.dealsNoSafeMeetSpots;
                       }
                     });
                   } on Object catch (e) {
@@ -588,9 +581,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                             const SxLoadingMark(),
                             const SizedBox(height: SellOxSpacing.md),
                             Text(
-                              isMl
-                                  ? 'നിങ്ങളുടെ സ്ഥലത്തിനടുത്തുള്ള സുരക്ഷിത മീറ്റ് സ്പോട്ടുകൾ AI കണ്ടെത്തുന്നു...'
-                                  : 'Finding safe meet spots near your location with AI...',
+                              l10n.dealsFindingSafeMeetSpots,
                               textAlign: TextAlign.center,
                             ),
                           ],
@@ -609,7 +600,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                                 loading = true;
                                 fetchStarted = false;
                               }),
-                              child: Text(isMl ? 'വീണ്ടും ശ്രമിക്കുക' : 'Retry'),
+                              child: Text(l10n.dealsRetry),
                             ),
                           ],
                         ),
@@ -620,12 +611,8 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                           padding: const EdgeInsets.only(bottom: SellOxSpacing.xs),
                           child: Text(
                             isUsingListingArea
-                                ? (isMl
-                                    ? 'പരസ്യ പ്രദേശത്തിനടുത്ത്: $localityHint'
-                                    : 'Suggested near listing area: $localityHint')
-                                : (isMl
-                                    ? 'നിങ്ങളുടെ സ്ഥലത്തിനടുത്ത്: $localityHint'
-                                    : 'Suggested near you: $localityHint'),
+                                ? l10n.dealsSuggestedNearListing(localityHint)
+                                : l10n.dealsSuggestedNearYou(localityHint),
                             style: SellOxModeThemeExtension.of(ctx)
                                 .typography
                                 .caption
@@ -648,9 +635,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                       key: const ValueKey<String>('visit_notes_input'),
                       controller: notesCtrl,
                       decoration: InputDecoration(
-                        labelText: isMl
-                            ? 'സന്ദർശന കുറിപ്പ് (ഐച്ഛികം)'
-                            : 'Meeting notes (optional)',
+                        labelText: l10n.dealsMeetingNotesLabel,
                         border: const OutlineInputBorder(),
                       ),
                     ),
@@ -724,7 +709,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                       ),
                       icon: const Icon(Icons.event_available_rounded),
                       label: Text(
-                        isMl ? 'സന്ദർശനം നിർദ്ദേശിക്കുക' : 'Propose SafeMeetSpot visit',
+                        l10n.dealsProposeSafeMeetVisit,
                       ),
                     ),
                   ],
@@ -741,8 +726,8 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context);
-    final isMl = locale.languageCode == 'ml';
-    final s = DealsStrings.of(isMl);
+    final l10n = AppLocalizations.of(context);
+    final s = DealsStrings.of(l10n);
     final ext = SellOxModeThemeExtension.of(context);
     final state = ref.watch(chatThreadControllerProvider(widget.conversationId));
     final notifier =
@@ -780,14 +765,10 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                           const SizedBox(width: 4),
                           Tooltip(
                             message: conv.counterparty.govtIdVerified
-                                ? (isMl ? 'ഐഡി സ്ഥിരീകരിച്ചു' : 'ID Verified')
+                                ? l10n.dealsIdVerified
                                 : conv.counterparty.isDealerVerified
-                                    ? (isMl
-                                        ? 'വേരിഫൈഡ് ഡീലർ'
-                                        : 'Verified Dealer')
-                                    : (isMl
-                                        ? 'ഫോൺ സ്ഥിരീകരിച്ചു'
-                                        : 'Phone Verified'),
+                                    ? l10n.dealsVerifiedDealer
+                                    : l10n.dealsPhoneVerified,
                             child: Icon(
                               conv.counterparty.govtIdVerified
                                   ? Icons.verified_user_rounded
@@ -943,7 +924,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                     size: 16,
                     color: ext.primary,
                   ),
-                  label: Text(isMl ? 'ഓഫർ നൽകുക' : 'Make Offer'),
+                  label: Text(l10n.dealsMakeOffer),
                   onPressed: () => _openMakeOfferSheet(
                     conv: conv,
                     currentUserId:
@@ -958,7 +939,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                     size: 16,
                     color: ext.primary,
                   ),
-                  label: Text(isMl ? 'സന്ദർശനം' : 'Schedule Visit'),
+                  label: Text(l10n.dealsScheduleVisit),
                   onPressed: () => _openScheduleVisitSheet(
                     conv: conv,
                     currentUserId:
@@ -973,7 +954,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                     size: 16,
                     color: ext.primary,
                   ),
-                  label: Text(isMl ? 'ഡീൽ ഘട്ടം' : 'Deal stage'),
+                  label: Text(l10n.dealsStageToggle),
                   selected: _showDealTimeline,
                   onSelected: (val) =>
                       setState(() => _showDealTimeline = val),
@@ -1126,11 +1107,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           ..clearSnackBars()
           ..showSnackBar(
                               SnackBar(
-                                content: Text(
-                                  isMl
-                                      ? 'കലണ്ടർ (.ics) ക്ലിപ്പ്ബോർഡിലേക്ക് പകർത്തി'
-                                      : 'Calendar invite (.ics) copied to clipboard',
-                                ),
+                                content: Text(l10n.dealsIcsCopied),
                               ),
                             );
                           },
@@ -1144,11 +1121,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
           ..clearSnackBars()
           ..showSnackBar(
                               SnackBar(
-                                content: Text(
-                                  isMl
-                                      ? 'സുരക്ഷാ യാത്രാ വിവരങ്ങൾ പകർത്തി'
-                                      : 'Safety trip summary copied to share',
-                                ),
+                                content: Text(l10n.dealsSafetySummaryCopied),
                               ),
                             );
                           },

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sellox/core/api/generated/enums.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 
 /// Minimum lead time in minutes when proposing a visit (`packages/contracts/src/dto/visits.ts`).
 const int kMinVisitLeadMinutes = 15;
@@ -44,19 +45,14 @@ enum SafeMeetSpotType {
         SafeMeetSpotType.publicLandmark => Icons.place_outlined,
       };
 
-  String labelFor(Locale locale) {
-    final isMl = locale.languageCode == 'ml';
-    return switch (this) {
-      SafeMeetSpotType.policeAid => isMl ? 'പോലീസ് എയ്ഡ്' : 'Police Aid Post',
-      SafeMeetSpotType.metro => isMl ? 'മെട്രോ സ്റ്റേഷൻ' : 'Metro Station',
-      SafeMeetSpotType.mall => isMl ? 'ഷോപ്പിംഗ് മാൾ' : 'Shopping Mall',
-      SafeMeetSpotType.techparkGate =>
-        isMl ? 'ടെക്പാർക്ക് ഗേറ്റ്' : 'Techpark Gate',
-      SafeMeetSpotType.fuelStation => isMl ? 'ഫ്യുവൽ സ്റ്റേഷൻ' : 'Fuel Station',
-      SafeMeetSpotType.publicLandmark =>
-        isMl ? 'പൊതു സ്ഥലം' : 'Public Landmark',
-    };
-  }
+  String labelFor(AppLocalizations l10n) => switch (this) {
+        SafeMeetSpotType.policeAid => l10n.dealsSpotPoliceAid,
+        SafeMeetSpotType.metro => l10n.dealsSpotMetro,
+        SafeMeetSpotType.mall => l10n.dealsSpotMall,
+        SafeMeetSpotType.techparkGate => l10n.dealsSpotTechparkGate,
+        SafeMeetSpotType.fuelStation => l10n.dealsSpotFuelStation,
+        SafeMeetSpotType.publicLandmark => l10n.dealsSpotPublicLandmark,
+      };
 }
 
 /// Curated SafeMeetSpot model aligned to `SafeMeetSpotDto` (`P3-APP-01`).
@@ -88,18 +84,19 @@ class SafeMeetSpotDto {
   final bool is24Hours;
   final String? hoursNote;
 
-  String localizedName(Locale locale) =>
-      locale.languageCode == 'ml' && nameMl.trim().isNotEmpty ? nameMl : nameEn;
+  String localizedName(Locale locale) => switch (locale.languageCode) {
+        'ml' when nameMl.trim().isNotEmpty => nameMl,
+        _ => nameEn,
+      };
 
-  String? formattedDistance({Locale locale = const Locale('en')}) {
+  String? formattedDistance({required AppLocalizations l10n}) {
     final meters = distanceMeters;
     if (meters == null || meters < 0) return null;
-    final isMl = locale.languageCode == 'ml';
     if (meters < 1000) {
-      return isMl ? '$meters മീ' : '$meters m';
+      return l10n.dealsDistanceMeters(meters);
     }
     final km = (meters / 1000).toStringAsFixed(1);
-    return isMl ? '$km കി.മീ' : '$km km';
+    return l10n.dealsDistanceKm(km);
   }
 }
 
@@ -430,9 +427,9 @@ abstract final class VisitIcsExporter {
   /// Strictly omits private exact addresses unless `visit.exactLocationRevealed` is `true`.
   static String formatSafetyTripSummary(
     VisitScheduleState visit, {
+    required AppLocalizations l10n,
     Locale locale = const Locale('en'),
   }) {
-    final isMl = locale.languageCode == 'ml';
     final ist = visit.scheduledAt.toUtc().add(const Duration(hours: 5, minutes: 30));
     String two(int n) => n.toString().padLeft(2, '0');
     final formattedIst =
@@ -442,23 +439,14 @@ abstract final class VisitIcsExporter {
         ? ' (${visit.safeMeetSpot!.spotType.wireValue}${visit.safeMeetSpot!.hasCctv ? ', CCTV' : ''})'
         : '';
 
-    if (isMl) {
-      return 'Sell-Ox സുരക്ഷാ യാത്രാ വിവരങ്ങൾ\n'
-          '• ഇനം: ${visit.listingTitle}\n'
-          '• വ്യക്തി: ${visit.counterpartyName}\n'
-          '• സമയം: $formattedIst\n'
-          '• സ്ഥലം: $location$spotTag\n'
-          '• നില: ${visit.status.wireValue}\n'
-          'സുരക്ഷാ ഓർമ്മപ്പെടുത്തൽ: മുൻകൂർ UPI പണം നൽകരുത്, OTP പങ്കിടരുത്.';
-    }
-
-    return 'Sell-Ox Safety Trip Summary\n'
-        '• Item: ${visit.listingTitle}\n'
-        '• Meeting with: ${visit.counterpartyName}\n'
-        '• Time: $formattedIst\n'
-        '• Location: $location$spotTag\n'
-        '• Status: ${visit.status.wireValue}\n'
-        'Safety reminder: Meet in public/CCTV areas. Never pay UPI advances or share OTPs.';
+    return l10n.dealsSafetyTripSummary(
+      visit.listingTitle,
+      visit.counterpartyName,
+      formattedIst,
+      location,
+      spotTag,
+      visit.status.wireValue,
+    );
   }
 }
 
@@ -483,16 +471,13 @@ enum DealTimelineStep {
         DealTimelineStep.completed => Icons.task_alt_rounded,
       };
 
-  String labelFor(Locale locale) {
-    final isMl = locale.languageCode == 'ml';
-    return switch (this) {
-      DealTimelineStep.inquiry => isMl ? 'അന്വേഷണം' : 'Inquiry',
-      DealTimelineStep.negotiating => isMl ? 'വിലപേശൽ' : 'Negotiating',
-      DealTimelineStep.visitScheduled => isMl ? 'സന്ദർശനം' : 'Visit Scheduled',
-      DealTimelineStep.agreed => isMl ? 'ധാരണയായി' : 'Agreed',
-      DealTimelineStep.completed => isMl ? 'പൂർത്തിയായി' : 'Completed',
-    };
-  }
+  String labelFor(AppLocalizations l10n) => switch (this) {
+        DealTimelineStep.inquiry => l10n.dealsTimelineInquiry,
+        DealTimelineStep.negotiating => l10n.dealsTimelineNegotiating,
+        DealTimelineStep.visitScheduled => l10n.dealsTimelineVisitScheduled,
+        DealTimelineStep.agreed => l10n.dealsTimelineAgreed,
+        DealTimelineStep.completed => l10n.dealsTimelineCompleted,
+      };
 
   /// Resolves [DealStage] (where wire `ENQUIRY` maps to `INQUIRY`) to its 0-based
   /// step index in the 5-stage visual timeline (`INQUIRY -> NEGOTIATING -> VISIT_SCHEDULED -> AGREED -> COMPLETED`).

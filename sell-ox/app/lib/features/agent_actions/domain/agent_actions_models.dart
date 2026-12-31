@@ -239,7 +239,7 @@ class AgentActionListPage {
 abstract final class AgentActionCountdownFormatter {
   static String format(Duration remaining, {bool isMl = false}) {
     if (remaining <= Duration.zero) {
-      return isMl ? 'കാലാവധി കഴിഞ്ഞു' : 'Expired';
+      return 'Expired';
     }
     final totalSeconds = remaining.inSeconds;
     final hours = totalSeconds ~/ 3600;
@@ -247,16 +247,12 @@ abstract final class AgentActionCountdownFormatter {
     final seconds = totalSeconds % 60;
 
     if (hours > 0) {
-      return isMl
-          ? '$hoursമ $minutesമി ബാക്കി'
-          : '${hours}h ${minutes}m left';
+      return '${hours}h ${minutes}m left';
     }
     if (minutes > 0) {
-      return isMl
-          ? '$minutesമി ${seconds.toString().padLeft(2, '0')}സെ ബാക്കി'
-          : '${minutes}m ${seconds.toString().padLeft(2, '0')}s left';
+      return '${minutes}m ${seconds.toString().padLeft(2, '0')}s left';
     }
-    return isMl ? '$secondsസെ ബാക്കി' : '${seconds}s left';
+    return '${seconds}s left';
   }
 
   /// Returns `true` when remaining time is under 1 hour (amber warning).

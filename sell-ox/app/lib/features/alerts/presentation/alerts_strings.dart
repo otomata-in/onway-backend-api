@@ -1,68 +1,54 @@
 import 'package:sellox/core/api/generated/enums.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 
-/// Bilingual (`en` / `ml`) helper strings for `features/alerts/` (`P1-APP-19`).
-///
-/// Consolidated into ARB bundles by W5 `P1-APP-21`.
+/// Localized helper strings for `features/alerts/` (`P1-APP-19`).
 class AlertsStrings {
-  const AlertsStrings._(this.isMl);
+  const AlertsStrings._(this._l);
 
-  factory AlertsStrings.of(bool isMl) => AlertsStrings._(isMl);
+  factory AlertsStrings.of(AppLocalizations l) => AlertsStrings._(l);
 
-  final bool isMl;
+  final AppLocalizations _l;
 
-  String get title => isMl ? 'സേവ് ചെയ്ത തിരയലുകൾ' : 'Saved Searches & Alerts';
-  String get settingsTooltip =>
-      isMl ? 'അറിയിപ്പ് ക്രമീകരണങ്ങൾ' : 'Alert preferences';
+  String get title => _l.alertsTitle;
+  String get settingsTooltip => _l.alertsSettingsTooltip;
 
-  String quotaLabel(int used, int limit) => isMl
-      ? '$limit-ൽ $used അലേർട്ടുകൾ ഉപയോഗിച്ചു'
-      : '$used of $limit alerts used';
-  String get quotaReached => isMl
-      ? 'അലേർട്ട് പരിധി എത്തി — ഉപയോഗിക്കാത്ത ഒന്ന് നീക്കം ചെയ്യുക'
-      : 'Alert limit reached — delete an unused search or upgrade';
+  String quotaLabel(int used, int limit) => _l.alertsQuotaLabel(used, limit);
+  String get quotaReached => _l.alertsQuotaReached;
 
   String radiusBadge(double radiusKm) {
     final text = radiusKm == radiusKm.roundToDouble()
         ? '${radiusKm.round()}'
         : radiusKm.toStringAsFixed(1);
-    return isMl ? '$text കി.മീ പരിധി' : '$text km radius';
+    return _l.alertsRadiusBadge(text);
   }
 
-  String get polygonBadge => isMl ? 'തിരഞ്ഞെടുത്ത പ്രദേശം' : 'Drawn area';
-  String newMatches(int count) => isMl ? '$count പുതിയവ' : '$count new';
-  String get pausedLabel => isMl ? 'നിർത്തിവെച്ചു' : 'Paused';
+  String get polygonBadge => _l.alertsPolygonBadge;
+  String newMatches(int count) => _l.alertsNewMatches(count);
+  String get pausedLabel => _l.alertsPausedLabel;
 
   String frequencyLabel(AlertFrequency freq) => switch (freq) {
-        AlertFrequency.instant => isMl ? 'ഉടൻ' : 'Instant',
-        AlertFrequency.daily => isMl ? 'ദിവസേന' : 'Daily',
-        AlertFrequency.weekly => isMl ? 'ആഴ്ചതോറും' : 'Weekly',
-        AlertFrequency.off => isMl ? 'ഓഫ്' : 'Off',
-        AlertFrequency.unknown => isMl ? 'ഓഫ്' : 'Off',
+        AlertFrequency.instant => _l.alertsFrequencyInstant,
+        AlertFrequency.daily => _l.alertsFrequencyDaily,
+        AlertFrequency.weekly => _l.alertsFrequencyWeekly,
+        AlertFrequency.off => _l.alertsFrequencyOff,
+        AlertFrequency.unknown => _l.alertsFrequencyOff,
       };
 
-  String get viewMatches => isMl ? 'ഫലങ്ങൾ കാണുക' : 'View Matches';
-  String get showOnMap => isMl ? 'മാപ്പിൽ കാണുക' : 'Map';
-  String get rename => isMl ? 'പേര് മാറ്റുക' : 'Rename';
-  String get renameTitle => isMl ? 'അലേർട്ടിന്റെ പേര് മാറ്റുക' : 'Rename Alert';
-  String get nameFieldLabel => isMl ? 'പേര്' : 'Alert name';
-  String get delete => isMl ? 'ഇല്ലാതാക്കുക' : 'Delete';
-  String get deleteTitle =>
-      isMl ? 'സേവ് ചെയ്ത തിരയൽ ഇല്ലാതാക്കണോ?' : 'Delete saved search?';
-  String get deleteMessage => isMl
-      ? 'ഇതിനുള്ള പുതിയ അലേർട്ടുകൾ നിർത്തും.'
-      : 'You will stop receiving alerts for this search.';
-  String get save => isMl ? 'സേവ് ചെയ്യുക' : 'Save';
-  String get cancel => isMl ? 'റദ്ദാക്കുക' : 'Cancel';
+  String get viewMatches => _l.alertsViewMatches;
+  String get showOnMap => _l.alertsShowOnMap;
+  String get rename => _l.alertsRename;
+  String get renameTitle => _l.alertsRenameTitle;
+  String get nameFieldLabel => _l.alertsNameFieldLabel;
+  String get delete => _l.alertsDelete;
+  String get deleteTitle => _l.alertsDeleteTitle;
+  String get deleteMessage => _l.alertsDeleteMessage;
+  String get save => _l.alertsSave;
+  String get cancel => _l.alertsCancel;
 
-  String get emptyTitle =>
-      isMl ? 'സേവ് ചെയ്ത അലേർട്ടുകളൊന്നുമില്ല' : 'No saved search alerts';
-  String get emptySubtitle => isMl
-      ? 'മാപ്പിൽ പ്രദേശം തിരഞ്ഞെടുത്ത് പുതിയ പരസ്യങ്ങൾക്കായി അലേർട്ടുകൾ നേടുക.'
-      : 'Filter in Explore or Browse and tap Save Search to get instant alerts.';
-  String get exploreMap => isMl ? 'മാപ്പ് കാണുക' : 'Explore Map';
-  String get loadError =>
-      isMl ? 'അലേർട്ടുകൾ ലോഡ് ചെയ്യാനായില്ല' : 'Could not load saved searches';
-  String get updateError =>
-      isMl ? 'അലേർട്ട് അപ്‌ഡേറ്റ് ചെയ്യാനായില്ല' : 'Could not update alert';
-  String get retry => isMl ? 'വീണ്ടും ശ്രമിക്കുക' : 'Retry';
+  String get emptyTitle => _l.alertsEmptyTitle;
+  String get emptySubtitle => _l.alertsEmptySubtitle;
+  String get exploreMap => _l.alertsExploreMap;
+  String get loadError => _l.alertsLoadError;
+  String get updateError => _l.alertsUpdateError;
+  String get retry => _l.alertsRetry;
 }

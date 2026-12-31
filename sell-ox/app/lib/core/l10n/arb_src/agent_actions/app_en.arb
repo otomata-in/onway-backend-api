@@ -1,0 +1,61 @@
+{
+  "@@locale": "en",
+  "agentActionsAppBarTitle": "Agent Action Inbox",
+  "agentActionsAll": "All",
+  "agentActionsPending": "Pending",
+  "agentActionsApproved": "Approved",
+  "agentActionsRejected": "Rejected",
+  "agentActionsExpired": "Expired",
+  "agentActionsEmptyState": "No agent actions awaiting approval right now.",
+  "agentActionsApprove": "Approve",
+  "agentActionsEditAndApprove": "Edit & Approve",
+  "agentActionsReject": "Reject",
+  "agentActionsCancel": "Cancel",
+  "agentActionsRefresh": "Refresh",
+  "agentActionsDismiss": "Dismiss",
+  "agentActionsStaleBannerTitle": "Action state changed (409 Conflict)",
+  "agentActionsEditDialogTitle": "Review & edit before approving",
+  "agentActionsProposedChanges": "Proposed changes",
+  "agentActionsInvalidAmount": "Enter a valid positive INR amount",
+  "agentActionsBefore": "Before",
+  "agentActionsAfter": "After",
+  "agentActionsPendingBadge": "{count} pending",
+  "@agentActionsPendingBadge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agentActionsCountdownExpired": "Expired",
+  "agentActionsCountdownHoursMinutes": "{hours}h {minutes}m left",
+  "@agentActionsCountdownHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "agentActionsCountdownMinutesSeconds": "{minutes}m {seconds}s left",
+  "@agentActionsCountdownMinutesSeconds": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "agentActionsCountdownSeconds": "{seconds}s left",
+  "@agentActionsCountdownSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  }
+}

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
 import 'package:sellox/features/deals/domain/deals_p3_models.dart';
+import 'package:sellox/features/explore/presentation/explore_strings.dart';
 
 /// Curated `SafeMeetSpot` map pin & filter chip picker
 /// (`POLICE_AID`, `METRO`, `MALL`, `TECHPARK_GATE`, `P3-APP-01`).
@@ -47,7 +49,7 @@ class _SxSafeMeetSpotPickerState extends State<SxSafeMeetSpotPicker> {
     final ext = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final activeLocale = widget.locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
+    final strings = ExploreStrings.forLocale(activeLocale);
     final type = SxTypography.forLocale(
       activeLocale,
       inkPrimary: ext.inkPrimary,
@@ -58,7 +60,7 @@ class _SxSafeMeetSpotPickerState extends State<SxSafeMeetSpotPicker> {
 
     return Semantics(
       container: true,
-      label: isMl ? 'സുരക്ഷിത മീറ്റ് സ്പോട്ട് തിരഞ്ഞെടുക്കുക' : 'Choose a SafeMeetSpot',
+      label: strings.safeMeetSpotSemantics,
       child: Container(
         padding: const EdgeInsets.all(SxSpacing.lg),
         decoration: BoxDecoration(
@@ -82,9 +84,7 @@ class _SxSafeMeetSpotPickerState extends State<SxSafeMeetSpotPicker> {
                 const SizedBox(width: SxSpacing.xs),
                 Expanded(
                   child: Text(
-                    isMl
-                        ? 'സുരക്ഷിത മീറ്റ് സ്പോട്ടുകൾ'
-                        : 'SafeMeetSpots near you',
+                    strings.safeMeetSpotHeader,
                     style: type.title,
                     textHeightBehavior: SxTypography.safeTextHeightBehavior,
                   ),
@@ -93,9 +93,7 @@ class _SxSafeMeetSpotPickerState extends State<SxSafeMeetSpotPicker> {
             ),
             const SizedBox(height: SxSpacing.xs),
             Text(
-              isMl
-                  ? 'CCTV നിരീക്ഷണമുള്ള പൊതു സ്ഥലങ്ങളിൽ കൂടിക്കാഴ്ച നടത്തുക.'
-                  : 'Pick a well-lit public pin with CCTV or security presence.',
+              strings.safeMeetSpotSubtitle,
               style: type.bodySm,
               textHeightBehavior: SxTypography.safeTextHeightBehavior,
             ),
@@ -107,7 +105,7 @@ class _SxSafeMeetSpotPickerState extends State<SxSafeMeetSpotPicker> {
                 ChoiceChip(
                   key: const ValueKey<String>('safe_spot_chip_ALL'),
                   label: Text(
-                    isMl ? 'എല്ലാം' : 'All',
+                    strings.allSubCategories,
                     style: type.bodySm.copyWith(color: ext.inkPrimary),
                     textHeightBehavior: SxTypography.safeTextHeightBehavior,
                   ),
@@ -121,7 +119,7 @@ class _SxSafeMeetSpotPickerState extends State<SxSafeMeetSpotPicker> {
                     key: ValueKey<String>('safe_spot_chip_${spotType.wireValue}'),
                     avatar: Icon(spotType.icon, size: 16, color: ext.inkPrimary),
                     label: Text(
-                      spotType.labelFor(activeLocale),
+                      spotType.labelFor(lookupAppLocalizations(activeLocale)),
                       style: type.bodySm.copyWith(color: ext.inkPrimary),
                       textHeightBehavior: SxTypography.safeTextHeightBehavior,
                     ),
@@ -139,9 +137,7 @@ class _SxSafeMeetSpotPickerState extends State<SxSafeMeetSpotPicker> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: SxSpacing.sm),
                 child: Text(
-                  isMl
-                      ? 'ഈ വിഭാഗത്തിൽ മീറ്റ് സ്പോട്ടുകൾ ലഭ്യമല്ല.'
-                      : 'No SafeMeetSpots match this filter.',
+                  strings.safeMeetSpotFilterEmpty,
                   style: type.bodySm,
                   textHeightBehavior: SxTypography.safeTextHeightBehavior,
                 ),
@@ -187,8 +183,9 @@ class _SafeMeetSpotPinTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isMl = locale.languageCode == 'ml';
-    final dist = spot.formattedDistance(locale: locale);
+    final l10n = lookupAppLocalizations(locale);
+    final strings = ExploreStrings.forLocale(locale);
+    final dist = spot.formattedDistance(l10n: l10n);
     final greenBg = isDark
         ? SxColors.verifiedGreenSoftDark
         : SxColors.verifiedGreenSoftLight;
@@ -255,7 +252,7 @@ class _SafeMeetSpotPinTile extends StatelessWidget {
                             borderRadius: BorderRadius.circular(SxRadius.pill),
                           ),
                           child: Text(
-                            spot.spotType.labelFor(locale),
+                            spot.spotType.labelFor(l10n),
                             style: type.badge.copyWith(color: ext.inkPrimary),
                             textHeightBehavior:
                                 SxTypography.safeTextHeightBehavior,
@@ -291,7 +288,7 @@ class _SafeMeetSpotPinTile extends StatelessWidget {
                                   BorderRadius.circular(SxRadius.pill),
                             ),
                             child: Text(
-                              isMl ? '24 മണിക്കൂർ' : '24×7',
+                              strings.safeMeetSpot24Hours,
                               style: type.badge.copyWith(color: greenFg),
                               textHeightBehavior:
                                   SxTypography.safeTextHeightBehavior,

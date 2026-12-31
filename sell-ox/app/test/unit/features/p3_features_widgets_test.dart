@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/api/generated/enums.dart'
     hide
         DealReviewTag,
@@ -24,6 +25,8 @@ Widget _wrapTestApp(
   double width = 360,
 }) {
   return MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
     locale: locale,
     theme: buildSellOxTheme(
       modeKey: modeKey,
@@ -178,7 +181,7 @@ void main() {
       expect(proposedIcs, contains('LOCATION:Edappally\\, Kochi\r\n'));
       expect(proposedIcs.contains('Secret Villa 99'), isFalse);
 
-      final proposedTrip = VisitIcsExporter.formatSafetyTripSummary(proposed);
+      final proposedTrip = VisitIcsExporter.formatSafetyTripSummary(l10n: lookupAppLocalizations(const Locale('en')), proposed);
       expect(proposedTrip, contains('Edappally, Kochi'));
       expect(proposedTrip.contains('Secret Villa 99'), isFalse);
 

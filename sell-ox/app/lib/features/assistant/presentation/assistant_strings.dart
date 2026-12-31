@@ -1,37 +1,51 @@
-/// Bilingual (`en` / `ml`) helper strings for `features/assistant/` (`/assistant`).
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
+import 'package:sellox/features/assistant/domain/assistant_models.dart';
+
+/// Localized helper strings for `features/assistant/` (`/assistant`).
 class AssistantStrings {
-  const AssistantStrings._(this.isMl);
+  const AssistantStrings._(this._l);
 
-  factory AssistantStrings.of(bool isMl) => AssistantStrings._(isMl);
+  factory AssistantStrings.of(AppLocalizations l) => AssistantStrings._(l);
 
-  final bool isMl;
+  final AppLocalizations _l;
 
-  String get appBarTitle => isMl ? 'Sell-Ox AI സഹായി' : 'Sell-Ox AI Assistant';
-  String get composerHint => isMl
-      ? 'ലിസ്റ്റിംഗുകളോ വിലകളോ ചോദിക്കുക...'
-      : 'Ask about listings, fair prices, or offers...';
-  String get send => isMl ? 'അയയ്ക്കുക' : 'Send';
-  String get stop => isMl ? 'നിർത്തുക' : 'Stop';
-  String get askAiTitle =>
-      isMl ? 'AI-യോട് ചോദിക്കൂ' : 'Ask AI';
-  String get askAiSubtitle => isMl
-      ? 'നിങ്ങളുടെ മോഡ്, സ്ഥലം, ഭാഷ എന്നിവ അനുസരിച്ച് മികച്ച ഉത്തരങ്ങൾ.'
-      : 'Aware of your active mode, location, and language.';
-  String get listingContextPrefix => isMl ? 'ലിസ്റ്റിംഗ്:' : 'Listing:';
-  String get clearScope => isMl ? 'നീക്കുക' : 'Clear';
-  String get approvalRequired =>
-      isMl ? 'സ്ഥിരീകരണം ആവശ്യമാണ്' : 'Approval required';
-  String get approve => isMl ? 'അംഗീകരിക്കുക' : 'Approve';
-  String get reject => isMl ? 'നിരസിക്കുക' : 'Reject';
-  String get approved => isMl ? 'അംഗീകരിച്ചു' : 'Approved';
-  String get rejected => isMl ? 'നിരസിച്ചു' : 'Rejected';
-  String get toolRunning => isMl ? 'പ്രവർത്തിക്കുന്നു...' : 'Running...';
-  String get toolDone => isMl ? 'പൂർത്തിയായി' : 'Done';
-  String get toolFailed => isMl ? 'പരാജയപ്പെട്ടു' : 'Failed';
-  String get viewListing => isMl ? 'കാണുക' : 'View';
-  String get retry => isMl ? 'വീണ്ടും ശ്രമിക്കുക' : 'Retry';
-  String get streaming => isMl ? 'ചിന്തിക്കുന്നു...' : 'Thinking...';
-  String get sendOfferLabel => isMl ? 'ഓഫർ അയയ്ക്കുക' : 'Send offer';
-  String get askSellerLabel =>
-      isMl ? 'വിൽപ്പനക്കാരനോട് ചോദിക്കുക' : 'Ask seller question';
+  String get appBarTitle => _l.assistantAppBarTitle;
+  String get composerHint => _l.assistantComposerHint;
+  String get send => _l.assistantSend;
+  String get stop => _l.assistantStop;
+  String get askAiTitle => _l.assistantAskAiTitle;
+  String get askAiSubtitle => _l.assistantAskAiSubtitle;
+  String get listingContextPrefix => _l.assistantListingContextPrefix;
+  String get clearScope => _l.assistantClearScope;
+  String get approvalRequired => _l.assistantApprovalRequired;
+  String get approve => _l.assistantApprove;
+  String get reject => _l.assistantReject;
+  String get approved => _l.assistantApproved;
+  String get rejected => _l.assistantRejected;
+  String get toolRunning => _l.assistantToolRunning;
+  String get toolDone => _l.assistantToolDone;
+  String get toolFailed => _l.assistantToolFailed;
+  String get viewListing => _l.assistantViewListing;
+  String get retry => _l.assistantRetry;
+  String get streaming => _l.assistantStreaming;
+  String get sendOfferLabel => _l.assistantSendOfferLabel;
+  String get askSellerLabel => _l.assistantAskSellerLabel;
+
+  String chipLabel(AssistantPromptChip chip) {
+    return switch (chip.labelEn) {
+      'Fair deals nearby' => _l.assistantDefaultFairDealsLabel,
+      'Compare top options' => _l.assistantDefaultCompareLabel,
+      'Draft an offer' => _l.assistantDefaultDraftOfferLabel,
+      _ => chip.label(_l.localeName.startsWith('ml')),
+    };
+  }
+
+  String chipPrompt(AssistantPromptChip chip) {
+    return switch (chip.labelEn) {
+      'Fair deals nearby' => _l.assistantDefaultFairDealsPrompt,
+      'Compare top options' => _l.assistantDefaultComparePrompt,
+      'Draft an offer' => _l.assistantDefaultDraftOfferPrompt,
+      _ => chip.prompt(_l.localeName.startsWith('ml')),
+    };
+  }
 }

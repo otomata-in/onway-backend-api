@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sellox/core/api/dio_providers.dart';
 import 'package:sellox/core/api/endpoints.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/utils/ist_date_formatter.dart';
@@ -214,8 +215,7 @@ class _ConnectAiScreenState extends ConsumerState<ConnectAiScreen> {
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context);
-    final isMl = locale.languageCode == 'ml';
-    final s = AiConnectStrings.of(isMl);
+    final s = AiConnectStrings.of(AppLocalizations.of(context));
     final modeTheme = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final state = ref.watch(aiConnectControllerProvider);
@@ -238,7 +238,7 @@ class _ConnectAiScreenState extends ConsumerState<ConnectAiScreen> {
                 ? null
                 : () => ref.read(aiConnectControllerProvider.notifier).loadAll(),
             icon: const Icon(Icons.refresh_rounded),
-            tooltip: isMl ? 'പുതുക്കുക' : 'Refresh',
+            tooltip: s.refresh,
           ),
         ],
       ),
@@ -402,9 +402,7 @@ class _ConnectAiScreenState extends ConsumerState<ConnectAiScreen> {
 
                   // 5b. Connected OAuth 2.1 Clients & MCP Approval Policy (P2-APP-09, P3-APP-03)
                   Text(
-                    isMl
-                        ? 'കണക്റ്റ് ചെയ്ത OAuth 2.1 ആപ്പുകൾ'
-                        : 'Connected OAuth 2.1 Clients',
+                    s.connectedOauthTitle,
                     style: modeTheme.typography.title,
                   ),
                   const SizedBox(height: SellOxSpacing.sm),
@@ -601,9 +599,11 @@ class _HeroCard extends StatelessWidget {
                 .copyWith(color: modeTheme.badgeText),
           ),
           const SizedBox(height: SellOxSpacing.xs),
-          ...AiStarterPrompt.defaults.map((p) {
-            final prompt = strings.isMl ? p.promptMl : p.promptEn;
-            final title = strings.isMl ? p.titleMl : p.titleEn;
+          ...AiStarterPrompt.defaults.asMap().entries.map((entry) {
+            final idx = entry.key;
+            final p = entry.value;
+            final prompt = strings.starterPrompt(idx, fallback: p.promptEn);
+            final title = strings.starterTitle(idx, fallback: p.titleEn);
             return Padding(
               padding: const EdgeInsets.only(top: SellOxSpacing.xs),
               child: InkWell(
@@ -1078,7 +1078,7 @@ class _CreatePatSheetState extends State<_CreatePatSheet> {
                   spacing: SellOxSpacing.xs,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: <Widget>[
-                    Text(s.isMl ? scope.labelMl : scope.labelEn),
+                    Text(s.scopeLabel(scope.key, fallback: scope.labelEn)),
                     if (disabled)
                       Chip(
                         label: Text(s.phase2Badge),
@@ -1086,7 +1086,9 @@ class _CreatePatSheetState extends State<_CreatePatSheet> {
                       ),
                   ],
                 ),
-                subtitle: Text(s.isMl ? scope.descriptionMl : scope.descriptionEn),
+                subtitle: Text(
+                  s.scopeDescription(scope.key, fallback: scope.descriptionEn),
+                ),
                 controlAffinity: ListTileControlAffinity.leading,
                 contentPadding: EdgeInsets.zero,
               );

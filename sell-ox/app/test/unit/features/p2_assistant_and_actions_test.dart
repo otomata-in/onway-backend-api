@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sellox/core/api/app_failure.dart';
@@ -279,6 +280,8 @@ void main() {
             assistantRepositoryProvider.overrideWithValue(repo),
           ],
           child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
             theme: buildSellOxTheme(modeKey: 'motors', brightness: Brightness.light),
             home: const AssistantScreen(
               modeKey: 'motors',
@@ -399,6 +402,8 @@ void main() {
             agentActionsRepositoryProvider.overrideWithValue(repo),
           ],
           child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
             theme: buildSellOxTheme(modeKey: 'all', brightness: Brightness.light),
             home: AgentActionsInboxScreen(nowProvider: () => now),
           ),

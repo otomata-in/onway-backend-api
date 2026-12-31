@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sellox/core/api/generated/enums.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
@@ -61,7 +62,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 
   Future<void> _editPriceMaxChip(int? currentMax) async {
-    final strings = SearchStrings.of(context);
+    final strings = SearchStrings.of(AppLocalizations.of(context));
     final inputController = TextEditingController(
       text: currentMax?.toString() ?? '',
     );
@@ -107,7 +108,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       return;
     }
     setState(() => _isVoiceListening = true);
-    final isMl = tag == VoiceSearchLocaleTag.mlIn;
+    final strings = SearchStrings.forLocale(
+      Locale(tag == VoiceSearchLocaleTag.mlIn ? 'ml' : 'en'),
+    );
     final spokenCtrl = TextEditingController(text: _textController.text);
     final spoken = await showModalBottomSheet<String>(
       context: context,
@@ -132,9 +135,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   const SizedBox(width: SellOxSpacing.sm),
                   Expanded(
                     child: Text(
-                      isMl
-                          ? 'ശബ്ദ തിരയൽ (${tag.bcp47})'
-                          : 'Voice search (${tag.bcp47})',
+                      strings.voiceSearchTitle(tag.bcp47),
                       style: ext.typography.h2,
                     ),
                   ),
@@ -147,9 +148,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 textInputAction: TextInputAction.search,
                 onSubmitted: (v) => Navigator.of(sheetCtx).pop(v),
                 decoration: InputDecoration(
-                  hintText: isMl
-                      ? 'കീബോർഡ് മൈക്ക് ഉപയോഗിച്ച് സംസാരിക്കുക...'
-                      : 'Speak using keyboard mic or tap a quick phrase...',
+                  hintText: strings.voiceHint,
                   border: const OutlineInputBorder(),
                 ),
               ),
@@ -157,17 +156,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               Wrap(
                 spacing: SellOxSpacing.xs,
                 runSpacing: SellOxSpacing.xs,
-                children: (isMl
-                        ? const <String>[
-                            'കൊച്ചി സ്കൂട്ടർ',
-                            'വാഷിംഗ് മെഷീൻ',
-                            '10 സെന്റ് സ്ഥലം',
-                          ]
-                        : const <String>[
-                            'Activa under 60k in Bengaluru',
-                            'iPhone 14 under 45k Mumbai',
-                            '2 BHK rent in Kochi',
-                          ])
+                children: strings.voiceSamples
                     .map(
                       (sample) => ActionChip(
                         label: Text(sample),
@@ -180,7 +169,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               FilledButton.icon(
                 onPressed: () => Navigator.of(sheetCtx).pop(spokenCtrl.text),
                 icon: const Icon(Icons.search_rounded),
-                label: Text(isMl ? 'തിരയുക' : 'Search'),
+                label: Text(strings.searchActionLabel),
               ),
             ],
           ),
@@ -199,7 +188,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
     final locale = Localizations.localeOf(context);
-    final strings = SearchStrings.of(context);
+    final strings = SearchStrings.of(AppLocalizations.of(context));
     final state = ref.watch(searchControllerProvider);
     final voiceTag =
         _voiceLocaleOverride ?? VoiceSearchLocaleTag.fromLocale(locale);
@@ -308,9 +297,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       color: ext.primary,
                     ),
                     label: Text(
-                      locale.languageCode == 'ml'
-                          ? 'ഫോട്ടോ തിരയൽ'
-                          : 'Photo search',
+                      strings.photoSearchChip,
                       textHeightBehavior:
                           SellOxTypography.safeTextHeightBehavior,
                     ),
@@ -335,7 +322,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   runSpacing: SellOxSpacing.xs,
                   children: state.chips.map((chip) {
                     final label = chip.labels != null
-                        ? (locale.languageCode == 'ml'
+                        ? (locale.languageCode == const Locale('ml').languageCode
                             ? chip.labels!.ml
                             : chip.labels!.en)
                         : chip.label;
@@ -402,7 +389,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     SearchStrings strings,
     SearchState state,
   ) {
-    final isMl = locale.languageCode == 'ml';
+    final isMalayalam =
+        locale.languageCode == const Locale('ml').languageCode;
     return ListView(
       padding: const EdgeInsets.all(SellOxSpacing.md),
       children: <Widget>[
@@ -414,7 +402,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           ),
         if (state.localitySuggestions.isNotEmpty) ...<Widget>[
           ...state.localitySuggestions.map((loc) {
-            final name = isMl ? loc.names.ml : loc.names.en;
+            final name = isMalayalam ? loc.names.ml : loc.names.en;
             return ListTile(
               key: ValueKey<String>('locality_suggestion_${loc.id}'),
               leading: Icon(Icons.location_on_outlined, color: ext.primary),

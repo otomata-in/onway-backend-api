@@ -1,3 +1,5 @@
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sellox/core/api/generated/enums.dart';
@@ -161,8 +163,8 @@ void main() {
     });
 
     test('renders bilingual price drop copy', () {
-      final en = SavedStrings.of(false);
-      final ml = SavedStrings.of(true);
+      final en = SavedStrings.of(lookupAppLocalizations(const Locale('en')));
+      final ml = SavedStrings.of(lookupAppLocalizations(const Locale('ml')));
       expect(en.priceDropSinceSaved('₹5,000', 10), '-₹5,000 since saved (-10%)');
       expect(ml.priceDropSinceSaved('₹5,000', 10), contains('₹5,000'));
     });

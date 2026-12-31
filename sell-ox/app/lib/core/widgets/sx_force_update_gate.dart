@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sellox/core/config/bootstrap_provider.dart';
-import 'package:sellox/core/l10n/locale_provider.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -88,31 +88,19 @@ class SxForceUpdateGate extends ConsumerWidget {
       return child;
     }
 
-    final contextLocale = Localizations.maybeLocaleOf(context);
-    final providerLocale = ref.watch(localeProvider);
-    final isMl = (contextLocale?.languageCode == 'ml') ||
-        (providerLocale.languageCode == 'ml' &&
-            (contextLocale == null ||
-                contextLocale == const Locale('en', 'US')));
-
+    final l10n = AppLocalizations.of(context);
     final modeTheme = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final scrimColor = isDark ? SellOxColors.scrimDark : SellOxColors.scrimLight;
 
-    final titleText = isMl ? 'അപ്‌ഡേറ്റ് ആവശ്യമാണ്' : 'Update Required';
-    final bodyText = isMl
-        ? 'Sell-Ox സുരക്ഷിതമായി തുടർന്നും ഉപയോഗിക്കാൻ Google Play-യിൽ നിന്ന് ഏറ്റവും പുതിയ പതിപ്പിലേക്ക് അപ്‌ഡേറ്റ് ചെയ്യുക.'
-        : 'Please update Sell-Ox to the latest version on Google Play to continue using the app.';
-    final buttonText = isMl
-        ? 'Google Play-യിൽ അപ്‌ഡേറ്റ് ചെയ്യുക'
-        : 'Update on Google Play';
+    final titleText = l10n.shellForceUpdateTitle;
+    final bodyText = l10n.shellForceUpdateBody;
+    final buttonText = l10n.shellForceUpdateButton;
 
     final latestAndroidVersion = config.latestVersion['android']?.trim();
     final versionLabel =
         (latestAndroidVersion != null && latestAndroidVersion.isNotEmpty)
-            ? (isMl
-                ? 'പുതിയ പതിപ്പ്: $latestAndroidVersion'
-                : 'Latest version: $latestAndroidVersion')
+            ? l10n.shellForceUpdateLatestVersion(latestAndroidVersion)
             : null;
 
     return PopScope(

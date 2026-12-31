@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sellox/core/api/generated/enums.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
@@ -37,7 +38,7 @@ class SxVisitScheduleCard extends StatelessWidget {
   }
 
   ({Color bg, Color fg, Color border, IconData icon, String label})
-      _resolveStatusStyle(Brightness brightness, bool isMl) {
+      _resolveStatusStyle(Brightness brightness, AppLocalizations l10n) {
     final isDark = brightness == Brightness.dark;
     return switch (visit.status) {
       VisitStatus.confirmed => (
@@ -49,7 +50,7 @@ class SxVisitScheduleCard extends StatelessWidget {
               : SxColors.verifiedGreenTextLight,
           border: SxColors.verifiedGreen,
           icon: Icons.check_circle_outline_rounded,
-          label: isMl ? 'സ്ഥിരീകരിച്ചു' : 'Confirmed',
+          label: l10n.dealsVisitConfirmed,
         ),
       VisitStatus.cancelled || VisitStatus.noShow => (
           bg: isDark ? SxColors.dangerRedSoftDark : SxColors.dangerRedSoftLight,
@@ -57,15 +58,15 @@ class SxVisitScheduleCard extends StatelessWidget {
           border: SxColors.dangerRed,
           icon: Icons.cancel_outlined,
           label: visit.status == VisitStatus.noShow
-              ? (isMl ? 'എത്തിയില്ല' : 'No-show')
-              : (isMl ? 'റദ്ദാക്കി' : 'Cancelled'),
+              ? l10n.dealsVisitNoShow
+              : l10n.dealsCancelled,
         ),
       VisitStatus.completed => (
           bg: isDark ? SxColors.fairPriceSoftDark : SxColors.fairPriceSoftLight,
           fg: isDark ? SxColors.fairPriceTextDark : SxColors.fairPriceTextLight,
           border: SxColors.fairPrice,
           icon: Icons.task_alt_rounded,
-          label: isMl ? 'പൂർത്തിയായി' : 'Completed',
+          label: l10n.dealsVisitCompleted,
         ),
       VisitStatus.rescheduled => (
           bg: isDark
@@ -76,7 +77,7 @@ class SxVisitScheduleCard extends StatelessWidget {
               : SxColors.cautionAmberTextLight,
           border: SxColors.cautionAmber,
           icon: Icons.update_rounded,
-          label: isMl ? 'സമയം മാറ്റി' : 'Rescheduled',
+          label: l10n.dealsVisitRescheduled,
         ),
       _ => (
           bg: isDark
@@ -87,7 +88,7 @@ class SxVisitScheduleCard extends StatelessWidget {
               : SxColors.cautionAmberTextLight,
           border: SxColors.cautionAmber,
           icon: Icons.schedule_rounded,
-          label: isMl ? 'നിർദ്ദേശിച്ചു' : 'Proposed',
+          label: l10n.dealsVisitProposed,
         ),
     };
   }
@@ -97,34 +98,30 @@ class SxVisitScheduleCard extends StatelessWidget {
     final ext = SellOxModeThemeExtension.of(context);
     final brightness = Theme.of(context).brightness;
     final activeLocale = locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
+    final l10n = AppLocalizations.of(context);
     final type = SxTypography.forLocale(
       activeLocale,
       inkPrimary: ext.inkPrimary,
       inkSecondary: ext.inkSecondary,
       inkMuted: ext.inkMuted,
     );
-    final statusStyle = _resolveStatusStyle(brightness, isMl);
+    final statusStyle = _resolveStatusStyle(brightness, l10n);
     final canConfirm = visit.canConfirmBy(currentUserId) && onConfirm != null;
     final canMutate = visit.canRescheduleOrCancel;
 
     final locationDisplay = visit.displayLocation(locale: activeLocale);
     final privacyCaption = visit.safeMeetSpot != null
-        ? (isMl
-            ? 'പൊതു സുരക്ഷാ മീറ്റ് സ്പോട്ട് (${visit.safeMeetSpot!.spotType.labelFor(activeLocale)})'
-            : 'Curated SafeMeetSpot (${visit.safeMeetSpot!.spotType.labelFor(activeLocale)})')
+        ? l10n.dealsPrivacySafeMeetSpot(
+            visit.safeMeetSpot!.spotType.labelFor(l10n),
+          )
         : (visit.exactLocationRevealed
-            ? (isMl
-                ? 'സന്ദർശനം സ്ഥിരീകരിച്ചതിനാൽ കൃത്യമായ വിലാസം കാണിക്കുന്നു'
-                : 'Exact address revealed after confirmation')
-            : (isMl
-                ? 'സ്ഥിരീകരിക്കുന്നതുവരെ കൃത്യമായ വിലാസം മറച്ചിരിക്കുന്നു'
-                : 'Exact address hidden until visit is CONFIRMED'));
+            ? l10n.dealsPrivacyRevealed
+            : l10n.dealsPrivacyHidden);
 
     return Semantics(
       container: true,
       label:
-          '${isMl ? 'സന്ദർശന ഷെഡ്യൂൾ' : 'Visit schedule'}: ${statusStyle.label}, $locationDisplay',
+          '${l10n.dealsVisitScheduleLabel}: ${statusStyle.label}, $locationDisplay',
       child: Container(
         padding: const EdgeInsets.all(SxSpacing.lg),
         decoration: BoxDecoration(
@@ -149,7 +146,7 @@ class SxVisitScheduleCard extends StatelessWidget {
                     const SizedBox(width: SxSpacing.xs),
                     Flexible(
                       child: Text(
-                        isMl ? 'സന്ദർശനം നിശ്ചയിക്കുക' : 'Scheduled visit',
+                        l10n.dealsVisitScheduledTitle,
                         style: type.title,
                         textHeightBehavior: SxTypography.safeTextHeightBehavior,
                       ),
@@ -244,9 +241,7 @@ class SxVisitScheduleCard extends StatelessWidget {
                 visit.cancelReason!.trim().isNotEmpty) ...<Widget>[
               const SizedBox(height: SxSpacing.sm),
               Text(
-                isMl
-                    ? 'കാരണം: ${visit.cancelReason!.trim()}'
-                    : 'Reason: ${visit.cancelReason!.trim()}',
+                l10n.dealsVisitCancelReason(visit.cancelReason!.trim()),
                 style: type.caption,
                 textHeightBehavior: SxTypography.safeTextHeightBehavior,
               ),
@@ -268,7 +263,7 @@ class SxVisitScheduleCard extends StatelessWidget {
                     ),
                     icon: const Icon(Icons.check_rounded, size: 18),
                     label: Text(
-                      isMl ? 'സ്ഥിരീകരിക്കുക' : 'Confirm visit',
+                      l10n.dealsVisitConfirm,
                       textHeightBehavior: SxTypography.safeTextHeightBehavior,
                     ),
                   ),
@@ -282,7 +277,7 @@ class SxVisitScheduleCard extends StatelessWidget {
                     ),
                     icon: const Icon(Icons.edit_calendar_rounded, size: 18),
                     label: Text(
-                      isMl ? 'സമയം മാറ്റുക' : 'Reschedule',
+                      l10n.dealsVisitReschedule,
                       textHeightBehavior: SxTypography.safeTextHeightBehavior,
                     ),
                   ),
@@ -299,7 +294,7 @@ class SxVisitScheduleCard extends StatelessWidget {
                     ),
                     icon: const Icon(Icons.close_rounded, size: 18),
                     label: Text(
-                      isMl ? 'റദ്ദാക്കുക' : 'Cancel',
+                      l10n.dealsCancel,
                       textHeightBehavior: SxTypography.safeTextHeightBehavior,
                     ),
                   ),
@@ -318,7 +313,7 @@ class SxVisitScheduleCard extends StatelessWidget {
                     ),
                     icon: const Icon(Icons.calendar_month_outlined, size: 18),
                     label: Text(
-                      isMl ? 'കലണ്ടറിൽ ചേർക്കുക (.ics)' : 'Add to calendar (.ics)',
+                      l10n.dealsVisitAddToCalendar,
                       textHeightBehavior: SxTypography.safeTextHeightBehavior,
                     ),
                   ),
@@ -328,6 +323,7 @@ class SxVisitScheduleCard extends StatelessWidget {
                     onPressed: () => onShareSafetySummary!(
                       VisitIcsExporter.formatSafetyTripSummary(
                         visit,
+                        l10n: l10n,
                         locale: activeLocale,
                       ),
                     ),
@@ -337,7 +333,7 @@ class SxVisitScheduleCard extends StatelessWidget {
                     ),
                     icon: const Icon(Icons.share_outlined, size: 18),
                     label: Text(
-                      isMl ? 'സുരക്ഷാ വിവരങ്ങൾ പങ്കിടുക' : 'Share safety trip',
+                      l10n.dealsVisitShareSafety,
                       textHeightBehavior: SxTypography.safeTextHeightBehavior,
                     ),
                   ),

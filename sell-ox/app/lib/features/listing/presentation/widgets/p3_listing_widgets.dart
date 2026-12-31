@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
@@ -24,8 +25,8 @@ class PartnerInspectionSummary {
   final String? summaryNoteEn;
   final String? summaryNoteMl;
 
-  String? localizedNote(Locale locale) =>
-      locale.languageCode == 'ml' &&
+  String? localizedNote(AppLocalizations l) =>
+      l.localeName.startsWith('ml') &&
               summaryNoteMl != null &&
               summaryNoteMl!.trim().isNotEmpty
           ? summaryNoteMl
@@ -61,7 +62,7 @@ class SxPartnerInspectedBadge extends StatelessWidget {
     final ext = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final activeLocale = locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
+    final l = lookupAppLocalizations(activeLocale);
     final greenBg = isDark
         ? SxColors.verifiedGreenSoftDark
         : SxColors.verifiedGreenSoftLight;
@@ -75,7 +76,7 @@ class SxPartnerInspectedBadge extends StatelessWidget {
       inkMuted: ext.inkMuted,
     );
 
-    final badgeTitle = isMl ? 'പരിശോധിച്ചത്' : 'Inspected';
+    final badgeTitle = l.listingInspectedBadge;
     final hasScore = inspection.checkpointsPassed != null &&
         inspection.totalCheckpoints != null &&
         inspection.totalCheckpoints! > 0;
@@ -120,7 +121,7 @@ class SxPartnerInspectedBadge extends StatelessWidget {
       );
     }
 
-    final note = inspection.localizedNote(activeLocale);
+    final note = inspection.localizedNote(l);
 
     return Semantics(
       container: true,
@@ -169,9 +170,7 @@ class SxPartnerInspectedBadge extends StatelessWidget {
                 ),
                 if (scoreText != null)
                   Text(
-                    isMl
-                        ? '$scoreText പരിശോധനകൾ വിജയിച്ചു'
-                        : '$scoreText checkpoints passed',
+                    l.listingInspectedScorePassed(scoreText),
                     style: type.caption.copyWith(color: greenFg),
                     textHeightBehavior: SxTypography.safeTextHeightBehavior,
                   ),
@@ -179,9 +178,10 @@ class SxPartnerInspectedBadge extends StatelessWidget {
             ),
             const SizedBox(height: SxSpacing.sm),
             Text(
-              isMl
-                  ? 'പങ്കാളി: ${inspection.partnerName} • ${_formatDate(inspection.inspectedAt)}'
-                  : 'Partner: ${inspection.partnerName} • ${_formatDate(inspection.inspectedAt)}',
+              l.listingInspectedPartnerDate(
+                inspection.partnerName,
+                _formatDate(inspection.inspectedAt),
+              ),
               style: type.bodySm.copyWith(
                 color: ext.inkPrimary,
                 fontWeight: FontWeight.w600,
@@ -207,7 +207,7 @@ class SxPartnerInspectedBadge extends StatelessWidget {
                 ),
                 icon: const Icon(Icons.description_outlined, size: 18),
                 label: Text(
-                  isMl ? 'പരിശോധനാ റിപ്പോർട്ട് കാണുക' : 'View inspection report',
+                  l.listingViewInspectionReport,
                   textHeightBehavior: SxTypography.safeTextHeightBehavior,
                 ),
               ),

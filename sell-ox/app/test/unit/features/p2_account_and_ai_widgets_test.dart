@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/features/ai_connect/presentation/widgets/ai_connect_p2_widgets.dart';
 import 'package:sellox/features/alerts/presentation/widgets/alerts_p2_widgets.dart';
@@ -10,6 +11,8 @@ import 'package:sellox/features/settings/presentation/widgets/settings_p2_widget
 
 Widget _wrap(Widget child) {
   return MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -66,13 +69,13 @@ void main() {
         isTrue,
       );
       expect(
-        AlertFrequencyP2Helper.labelFor(AlertFrequency.weekly),
+        AlertFrequencyP2Helper.labelFor(AlertFrequency.weekly, lookupAppLocalizations(const Locale('en'))),
         'Weekly',
       );
       expect(
         AlertFrequencyP2Helper.labelFor(
           AlertFrequency.weekly,
-          locale: const Locale('ml'),
+          lookupAppLocalizations(const Locale('ml')),
         ),
         'ആഴ്ചതോറും',
       );

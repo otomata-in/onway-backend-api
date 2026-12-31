@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
@@ -62,11 +63,10 @@ class AiDraftCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final activeLocale = locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
+    final l10n = AppLocalizations.of(context);
 
-    final title = isMl ? 'AI ഫോട്ടോ ഡ്രാഫ്റ്റ്' : 'AI Photo Draft';
-    final ctaLabel = isMl ? 'AI ഉപയോഗിച്ച് പൂരിപ്പിക്കുക' : 'Auto-fill with AI';
+    final title = l10n.sellAiDraftTitle;
+    final ctaLabel = l10n.sellAiDraftCta;
 
     return Container(
       width: double.infinity,
@@ -110,7 +110,7 @@ class AiDraftCard extends StatelessWidget {
                       SellOxSpacing.touchMin,
                     ),
                   ),
-                  child: Text(isMl ? 'എല്ലാം ചേർക്കുക' : 'Apply all'),
+                  child: Text(l10n.sellAiDraftApplyAll),
                 ),
             ],
           ),
@@ -130,12 +130,8 @@ class AiDraftCard extends StatelessWidget {
                   size: 20,
                   color: ext.primary,
                 ),
-                labelText: isMl
-                    ? 'കൂടുതൽ വിവരങ്ങൾ നൽകുക (ഐച്ഛികം)'
-                    : 'Add quick details for AI (optional)',
-                hintText: isMl
-                    ? 'ഉദാ: 10 സെന്റ് പ്ലോട്ട് 2 ലക്ഷം/സെന്റ് · iPhone 14 Pro Max 256GB ₹35000'
-                    : 'e.g. 10 cent plot 2L/cent · iPhone 14 Pro Max 256GB ₹35,000 · Dell i5 ₹30k',
+                labelText: l10n.sellAiDraftPromptLabel,
+                hintText: l10n.sellAiDraftPromptHint,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(SellOxRadius.sm),
                 ),
@@ -145,9 +141,7 @@ class AiDraftCard extends StatelessWidget {
           ],
           if (state.status == AiDraftStatus.idle) ...<Widget>[
             Text(
-              isMl
-                  ? 'ഫോട്ടോകളിൽ നിന്നും നിങ്ങളുടെ കുറിപ്പിൽ നിന്നും വിഭാഗം, തലക്കെട്ട്, വിവരണം, വില, സ്പെക്സ് എന്നിവ AI പൂരിപ്പിക്കും.'
-                  : 'AI fills category, title, description, price & specs from your photos and notes.',
+              l10n.sellAiDraftIdleBody,
               textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
               style: ext.typography.bodySm.copyWith(
                 color: isDark
@@ -181,12 +175,8 @@ class AiDraftCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       state.status == AiDraftStatus.submitting
-                          ? (isMl
-                              ? 'ഫോട്ടോകൾ വിശകലനം ചെയ്യുന്നു...'
-                              : 'Submitting photos for AI analysis...')
-                          : (isMl
-                              ? 'നിർദ്ദേശങ്ങൾ തയ്യാറാക്കുന്നു... (${state.pollAttempts})'
-                              : 'Analyzing photos... (poll ${state.pollAttempts})'),
+                          ? l10n.sellAiDraftSubmitting
+                          : l10n.sellAiDraftPolling(state.pollAttempts),
                       textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
                       style: ext.typography.bodySm,
                     ),
@@ -207,7 +197,7 @@ class AiDraftCard extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    isMl ? 'സ്വയം എഴുതി തുടരുക' : 'Continue manually',
+                    l10n.sellAiDraftContinueManually,
                   ),
                 ),
               ),
@@ -260,12 +250,13 @@ class AiDraftCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             isCategoryLocked
-                                ? (isMl
-                                    ? 'ഈ പരസ്യത്തിന്റെ വിഭാഗം മാറ്റാനാകില്ല. $suggestedLabel-ൽ പുതിയ പരസ്യം സൃഷ്ടിക്കുക.'
-                                    : 'Category is locked on published listings. Create a new listing to post in $suggestedLabel.')
-                                : (isMl
-                                    ? 'ഇത് $currentLabel അല്ല, $suggestedLabel ആണെന്ന് തോന്നുന്നു. മാറാൻ "എല്ലാം ചേർക്കുക" അമർത്തുക.'
-                                    : 'Looks like $suggestedLabel instead of $currentLabel. Tap "Apply all" to switch automatically.'),
+                                ? l10n.sellAiDraftModeLockedWarning(
+                                    suggestedLabel,
+                                  )
+                                : l10n.sellAiDraftModeMismatchWarning(
+                                    suggestedLabel,
+                                    currentLabel,
+                                  ),
                             style: ext.typography.caption.copyWith(
                               color: isDark
                                   ? SellOxColors.cautionAmberTextDark
@@ -332,7 +323,7 @@ class AiDraftCard extends StatelessWidget {
               child: TextButton.icon(
                 onPressed: canAutoFill ? onAutoFill : null,
                 icon: const Icon(Icons.refresh_rounded, size: 16),
-                label: Text(isMl ? 'വീണ്ടും തയ്യാറാക്കുക' : 'Regenerate'),
+                label: Text(l10n.sellAiDraftRegenerate),
               ),
             ),
           ] else if (state.isManualFallback) ...<Widget>[
@@ -361,13 +352,8 @@ class AiDraftCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         state.status == AiDraftStatus.timeout
-                            ? (isMl
-                                ? 'AI സമയം കഴിഞ്ഞു. നിങ്ങൾക്ക് വിവരങ്ങൾ സ്വയം പൂരിപ്പിക്കാം.'
-                                : 'AI auto-fill timed out. Fill in details manually or retry.')
-                            : (state.errorMessage ??
-                                (isMl
-                                    ? 'AI ഇപ്പോൾ ലഭ്യമല്ല. ദയവായി സ്വയം പൂരിപ്പിക്കുക.'
-                                    : 'AI auto-fill failed. Continue manually or retry.')),
+                            ? l10n.sellAiDraftTimeout
+                            : (state.errorMessage ?? l10n.sellAiDraftFailed),
                         textHeightBehavior:
                             SellOxTypography.safeTextHeightBehavior,
                         style: ext.typography.bodySm.copyWith(
@@ -395,7 +381,7 @@ class AiDraftCard extends StatelessWidget {
                     ),
                   ),
                   icon: const Icon(Icons.refresh_rounded, size: 18),
-                  label: Text(isMl ? 'വീണ്ടും ശ്രമിക്കുക' : 'Retry'),
+                  label: Text(l10n.sellAiDraftRetry),
                 ),
                 if (onContinueManually != null)
                   TextButton(
@@ -407,7 +393,7 @@ class AiDraftCard extends StatelessWidget {
                       ),
                     ),
                     child: Text(
-                      isMl ? 'സ്വയം പൂരിപ്പിക്കുക' : 'Continue manually',
+                      l10n.sellAiDraftContinueManuallyShort,
                     ),
                   ),
               ],

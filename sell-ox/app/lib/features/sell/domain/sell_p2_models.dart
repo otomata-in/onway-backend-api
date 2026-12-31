@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/features/sell/domain/sell_models.dart';
 
 /// Lifecycle states for AI Photo Draft Auto-Fill (`P2-APP-04`).
@@ -135,22 +136,53 @@ class VideoAttachmentValidationResult {
   const VideoAttachmentValidationResult({
     required this.isValid,
     this.error,
-    this.messageEn,
-    this.messageMl,
+    this.messageKey,
+    this.rawMessage,
   });
 
   const VideoAttachmentValidationResult.valid()
       : isValid = true,
         error = null,
-        messageEn = null,
-        messageMl = null;
+        messageKey = null,
+        rawMessage = null;
 
   final bool isValid;
   final VideoValidationError? error;
-  final String? messageEn;
-  final String? messageMl;
 
-  String? messageFor(bool isMl) => isMl ? messageMl : messageEn;
+  /// Canonical ARB key identifier for the validation message.
+  final String? messageKey;
+
+  /// Non-localized runtime error detail (e.g. from `StateError.message`).
+  final String? rawMessage;
+
+  String? messageFor(AppLocalizations l10n) {
+    if (rawMessage != null && rawMessage!.isNotEmpty) {
+      return rawMessage;
+    }
+    return switch (messageKey) {
+      'sellVideoErrAlreadyAttached' => l10n.sellVideoErrAlreadyAttached,
+      'sellVideoErrUnsupportedFormat' => l10n.sellVideoErrUnsupportedFormat,
+      'sellVideoErrUnsupportedMime' => l10n.sellVideoErrUnsupportedMime,
+      'sellVideoErrInvalidDuration' => l10n.sellVideoErrInvalidDuration,
+      'sellVideoErrTooLong' => l10n.sellVideoErrTooLong,
+      'sellVideoErrInvalidSize' => l10n.sellVideoErrInvalidSize,
+      'sellVideoErrRawTooLarge' => l10n.sellVideoErrRawTooLarge,
+      'sellVideoErrCompressedTooLarge' => l10n.sellVideoErrCompressedTooLarge,
+      'sellVideoErrPickerUnavailable' => l10n.sellVideoErrPickerUnavailable,
+      _ => switch (error) {
+          VideoValidationError.alreadyAttached =>
+            l10n.sellVideoErrAlreadyAttached,
+          VideoValidationError.unsupportedFormat =>
+            l10n.sellVideoErrUnsupportedFormat,
+          VideoValidationError.invalidDuration =>
+            l10n.sellVideoErrInvalidDuration,
+          VideoValidationError.tooLong => l10n.sellVideoErrTooLong,
+          VideoValidationError.invalidSize => l10n.sellVideoErrInvalidSize,
+          VideoValidationError.tooLarge => l10n.sellVideoErrCompressedTooLarge,
+          null => null,
+        },
+    };
+  }
 }
 
 /// Enforces short video bounds: `<= 30s`, raw `<= 200 MB`, target compressed
@@ -183,8 +215,7 @@ abstract final class VideoAttachmentValidator {
       return const VideoAttachmentValidationResult(
         isValid: false,
         error: VideoValidationError.alreadyAttached,
-        messageEn: 'Only 1 short video can be attached per listing.',
-        messageMl: 'ഒരു പരസ്യത്തിൽ 1 ചെറിയ വീഡിയോ മാത്രമേ ചേർക്കാനാകൂ.',
+        messageKey: 'sellVideoErrAlreadyAttached',
       );
     }
 
@@ -196,16 +227,14 @@ abstract final class VideoAttachmentValidator {
       return const VideoAttachmentValidationResult(
         isValid: false,
         error: VideoValidationError.unsupportedFormat,
-        messageEn: 'Unsupported format. Use MP4, MOV, or WebM.',
-        messageMl: 'ഈ ഫോർമാറ്റ് അനുവദനീയമല്ല. MP4, MOV, അല്ലെങ്കിൽ WebM ഉപയോഗിക്കുക.',
+        messageKey: 'sellVideoErrUnsupportedFormat',
       );
     }
     if (mime.isNotEmpty && !mimeAllowed) {
       return const VideoAttachmentValidationResult(
         isValid: false,
         error: VideoValidationError.unsupportedFormat,
-        messageEn: 'Unsupported MIME type. Use MP4, MOV, or WebM.',
-        messageMl: 'ഈ വീഡിയോ തരം അനുവദനീയമല്ല. MP4, MOV, അല്ലെങ്കിൽ WebM ഉപയോഗിക്കുക.',
+        messageKey: 'sellVideoErrUnsupportedMime',
       );
     }
 
@@ -213,18 +242,14 @@ abstract final class VideoAttachmentValidator {
       return const VideoAttachmentValidationResult(
         isValid: false,
         error: VideoValidationError.invalidDuration,
-        messageEn: 'Video duration must be greater than 0 seconds.',
-        messageMl: 'വീഡിയോ ദൈർഘ്യം 0 സെക്കൻഡിൽ കൂടുതലായിരിക്കണം.',
+        messageKey: 'sellVideoErrInvalidDuration',
       );
     }
     if (candidate.durationSeconds > maxDurationSeconds) {
       return const VideoAttachmentValidationResult(
         isValid: false,
         error: VideoValidationError.tooLong,
-        messageEn:
-            'Video must be 30 seconds or shorter. Paste a YouTube link for longer walkthroughs.',
-        messageMl:
-            'വീഡിയോയ്ക്ക് 30 സെക്കൻഡ് അല്ലെങ്കിൽ അതിൽ കുറവായിരിക്കണം. വലിയ വീഡിയോകൾക്ക് YouTube ലിങ്ക് ചേർക്കുക.',
+        messageKey: 'sellVideoErrTooLong',
       );
     }
 
@@ -232,8 +257,7 @@ abstract final class VideoAttachmentValidator {
       return const VideoAttachmentValidationResult(
         isValid: false,
         error: VideoValidationError.invalidSize,
-        messageEn: 'Video file appears to be empty.',
-        messageMl: 'വീഡിയോ ഫയൽ ശൂന്യമാണ്.',
+        messageKey: 'sellVideoErrInvalidSize',
       );
     }
     final byteCap = isRawPreCompression ? rawMaxBytes : maxBytes;
@@ -241,12 +265,9 @@ abstract final class VideoAttachmentValidator {
       return VideoAttachmentValidationResult(
         isValid: false,
         error: VideoValidationError.tooLarge,
-        messageEn: isRawPreCompression
-            ? 'Raw video must be 200 MB or smaller. Use a YouTube link for larger videos.'
-            : 'Compressed video is still over 50 MB. Please trim it or use a YouTube link.',
-        messageMl: isRawPreCompression
-            ? 'വീഡിയോ ഫയൽ 200 MB-ൽ താഴെയായിരിക്കണം. വലിയ വീഡിയോകൾക്ക് YouTube ലിങ്ക് ഉപയോഗിക്കുക.'
-            : 'കംപ്രസ് ചെയ്ത വീഡിയോ 50 MB-ൽ കൂടുതലാണ്. ചെറുതാക്കുക അല്ലെങ്കിൽ YouTube ലിങ്ക് ഉപയോഗിക്കുക.',
+        messageKey: isRawPreCompression
+            ? 'sellVideoErrRawTooLarge'
+            : 'sellVideoErrCompressedTooLarge',
       );
     }
 
@@ -436,18 +457,17 @@ abstract final class YouTubeUrlParser {
 
 /// Locale mapping and text-merging helpers for voice description dictation (`en`/`ml`).
 abstract final class VoiceDescriptionHelper {
+  /// Returns the platform speech-recognition locale identifier (non-UI).
   static String speechLocaleId(bool isMl) => isMl ? 'ml_IN' : 'en_IN';
 
-  static String languageLabel(bool isMl) => isMl ? 'മലയാളം' : 'English';
+  static String languageLabel(AppLocalizations l10n, {required bool isMl}) =>
+      isMl ? l10n.sellVoiceLangMl : l10n.sellVoiceLangEn;
 
-  static String buttonLabel({
+  static String buttonLabel(
+    AppLocalizations l10n, {
     required bool isListening,
-    required bool isMl,
   }) {
-    if (isListening) {
-      return isMl ? 'കേൾക്കുന്നു... നിർത്താൻ ടാപ്പ് ചെയ്യുക' : 'Listening... Tap to stop';
-    }
-    return isMl ? 'ശബ്ദം വഴി വിവരണം' : 'Dictate description';
+    return isListening ? l10n.sellVoiceListening : l10n.sellVoiceDictate;
   }
 
   /// Appends a recognized transcript chunk cleanly onto an existing description.
@@ -469,21 +489,28 @@ class PrePublishHint {
   const PrePublishHint({
     required this.code,
     required this.severity,
-    required this.titleEn,
-    required this.titleMl,
-    required this.bodyEn,
-    required this.bodyMl,
   });
 
   final String code;
   final PrePublishHintSeverity severity;
-  final String titleEn;
-  final String titleMl;
-  final String bodyEn;
-  final String bodyMl;
 
-  String titleFor(bool isMl) => isMl ? titleMl : titleEn;
-  String bodyFor(bool isMl) => isMl ? bodyMl : bodyEn;
+  String titleFor(AppLocalizations l10n) => switch (code) {
+        'no_photos' => l10n.sellHintNoPhotosTitle,
+        'few_photos' => l10n.sellHintFewPhotosTitle,
+        'short_description' => l10n.sellHintShortDescTitle,
+        'price_missing_zero' => l10n.sellHintPriceMissingZeroTitle,
+        'price_above_market' => l10n.sellHintPriceAboveMarketTitle,
+        _ => code,
+      };
+
+  String bodyFor(AppLocalizations l10n) => switch (code) {
+        'no_photos' => l10n.sellHintNoPhotosBody,
+        'few_photos' => l10n.sellHintFewPhotosBody,
+        'short_description' => l10n.sellHintShortDescBody,
+        'price_missing_zero' => l10n.sellHintPriceMissingZeroBody,
+        'price_above_market' => l10n.sellHintPriceAboveMarketBody,
+        _ => '',
+      };
 }
 
 /// Pure evaluator generating quality and price hints for a [SellDraftState].
@@ -496,10 +523,6 @@ abstract final class PrePublishHintEvaluator {
         const PrePublishHint(
           code: 'no_photos',
           severity: PrePublishHintSeverity.error,
-          titleEn: 'Add at least 1 photo',
-          titleMl: 'കുറഞ്ഞത് 1 ഫോട്ടോ ചേർക്കുക',
-          bodyEn: 'Listings require a clear cover photo before publishing.',
-          bodyMl: 'പ്രസിദ്ധീകരിക്കുന്നതിന് മുമ്പ് വ്യക്തമായ കവർ ഫോട്ടോ ആവശ്യമാണ്.',
         ),
       );
     } else if (draft.usableMediaCount < 3) {
@@ -507,10 +530,6 @@ abstract final class PrePublishHintEvaluator {
         const PrePublishHint(
           code: 'few_photos',
           severity: PrePublishHintSeverity.info,
-          titleEn: 'Add more angles for faster replies',
-          titleMl: 'വേഗത്തിലുള്ള മറുപടിക്ക് കൂടുതൽ ഫോട്ടോകൾ ചേർക്കുക',
-          bodyEn: 'Listings with 3+ photos typically receive more buyer chats.',
-          bodyMl: '3-ൽ കൂടുതൽ ഫോട്ടോയുള്ള പരസ്യങ്ങൾക്ക് കൂടുതൽ അന്വേഷണങ്ങൾ ലഭിക്കാറുണ്ട്.',
         ),
       );
     }
@@ -520,10 +539,6 @@ abstract final class PrePublishHintEvaluator {
         const PrePublishHint(
           code: 'short_description',
           severity: PrePublishHintSeverity.warning,
-          titleEn: 'Expand your description',
-          titleMl: 'വിവരണം അല്പം കൂടി വിശദമാക്കുക',
-          bodyEn: 'Mention age, condition, and included accessories or use voice input.',
-          bodyMl: 'പഴക്കം, നിലവാരം, ഉൾപ്പെടുത്തിയ സാധനങ്ങൾ എന്നിവ ശബ്ദം വഴിയോ ടൈപ്പ് ചെയ്തോ ചേർക്കുക.',
         ),
       );
     }
@@ -533,10 +548,6 @@ abstract final class PrePublishHintEvaluator {
         const PrePublishHint(
           code: 'price_missing_zero',
           severity: PrePublishHintSeverity.warning,
-          titleEn: 'Price looks unusually low',
-          titleMl: 'വില സാധാരണയേക്കാൾ വളരെ കുറവാണ്',
-          bodyEn: 'Double-check whether a zero is missing compared to similar local listings.',
-          bodyMl: 'സമീപത്തുള്ള സമാന പരസ്യങ്ങളുമായി താരതമ്യം ചെയ്ത് പൂജ്യം വിട്ടുപോയോ എന്ന് പരിശോധിക്കുക.',
         ),
       );
     } else if (!draft.isGiveaway &&
@@ -548,10 +559,6 @@ abstract final class PrePublishHintEvaluator {
         const PrePublishHint(
           code: 'price_above_market',
           severity: PrePublishHintSeverity.info,
-          titleEn: 'Above typical local price',
-          titleMl: 'സമീപത്തുള്ള ശരാശരി വിലയേക്കാൾ കൂടുതലാണ്',
-          bodyEn: 'Consider competitive pricing or mark the price as negotiable.',
-          bodyMl: 'വില മത്സരാധിഷ്ഠിതമാക്കുകയോ ചർച്ച ചെയ്യാവുന്നതായി അടയാളപ്പെടുത്തുകയോ ചെയ്യുക.',
         ),
       );
     }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
@@ -38,7 +39,7 @@ class SxOfferCard extends StatelessWidget {
     final ext = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final activeLocale = locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
+    final l10n = AppLocalizations.of(context);
     final effectiveNow = now ?? DateTime.now().toUtc();
     final expired = offer.isExpiredAt(effectiveNow);
     final isPending = offer.status == DealOfferStatus.pending && !expired;
@@ -46,10 +47,10 @@ class SxOfferCard extends StatelessWidget {
 
     final statusPalette = _statusColors(offer.status, expired, isDark, ext);
     final headerLabel = isDraft
-        ? (isMl ? 'പുതിയ ഓഫർ' : 'Draft Offer')
+        ? l10n.dealsOfferDraft
         : isFromMe
-            ? (isMl ? 'നിങ്ങളുടെ ഓഫർ' : 'Your Offer')
-            : (isMl ? 'ലഭിച്ച ഓഫർ' : 'Received Offer');
+            ? l10n.dealsOfferYours
+            : l10n.dealsOfferReceived;
 
     return Container(
       width: double.infinity,
@@ -93,7 +94,7 @@ class SxOfferCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(SellOxRadius.pill),
                 ),
                 child: Text(
-                  offer.formattedCountdown(effectiveNow, isMl: isMl),
+                  offer.formattedCountdown(effectiveNow, l10n),
                   textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
                   style: ext.typography.caption.copyWith(
                     color: statusPalette.fg,
@@ -155,7 +156,7 @@ class SxOfferCard extends StatelessWidget {
                   ),
                 ),
                 icon: const Icon(Icons.send_rounded, size: 18),
-                label: Text(isMl ? 'ഓഫർ അയയ്ക്കുക' : 'Send Offer'),
+                label: Text(l10n.dealsOfferSend),
               ),
             ),
           ] else if (isPending) ...<Widget>[
@@ -174,7 +175,7 @@ class SxOfferCard extends StatelessWidget {
                         SellOxSpacing.touchMin,
                       ),
                     ),
-                    child: Text(isMl ? 'സ്വീകരിക്കുക' : 'Accept'),
+                    child: Text(l10n.dealsOfferAccept),
                   ),
                 if (onCounter != null)
                   OutlinedButton(
@@ -185,7 +186,7 @@ class SxOfferCard extends StatelessWidget {
                         SellOxSpacing.touchMin,
                       ),
                     ),
-                    child: Text(isMl ? 'പുതിയ വില' : 'Counter'),
+                    child: Text(l10n.dealsOfferCounter),
                   ),
                 if (!isFromMe && onDecline != null)
                   TextButton(
@@ -197,7 +198,7 @@ class SxOfferCard extends StatelessWidget {
                         SellOxSpacing.touchMin,
                       ),
                     ),
-                    child: Text(isMl ? 'നിരസിക്കുക' : 'Decline'),
+                    child: Text(l10n.dealsOfferDecline),
                   ),
                 if (isFromMe && onWithdraw != null)
                   TextButton(
@@ -209,7 +210,7 @@ class SxOfferCard extends StatelessWidget {
                         SellOxSpacing.touchMin,
                       ),
                     ),
-                    child: Text(isMl ? 'പിൻവലിക്കുക' : 'Withdraw'),
+                    child: Text(l10n.dealsOfferWithdraw),
                   ),
               ],
             ),

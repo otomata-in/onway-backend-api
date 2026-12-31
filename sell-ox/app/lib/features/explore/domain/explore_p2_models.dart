@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
+import 'package:sellox/features/explore/presentation/explore_strings.dart';
 
 /// Color, icon, and bilingual label mapping for fair-price map pins
 /// (`GOOD`, `FAIR`, `HIGH`, `UNKNOWN`) ensuring WCAG 1.4.1 color+icon+text.
@@ -39,12 +40,12 @@ class FairPricePinStyle {
       deltaPct: deltaPct,
       hasPriceAnomaly: hasPriceAnomaly,
     );
-    final isMl = locale.languageCode == 'ml';
+    final strings = ExploreStrings.forLocale(locale);
     final label = switch (verdict) {
-      PriceVerdict.good => isMl ? 'മികച്ച വില' : 'Good price',
-      PriceVerdict.fair => isMl ? 'ന്യായവില' : 'Fair price',
-      PriceVerdict.high => isMl ? 'കൂടിയ വില' : 'High price',
-      PriceVerdict.unknown => isMl ? 'കണക്കാക്കിയില്ല' : 'No estimate',
+      PriceVerdict.good => strings.priceVerdictGood,
+      PriceVerdict.fair => strings.priceVerdictFair,
+      PriceVerdict.high => strings.priceVerdictHigh,
+      PriceVerdict.unknown => strings.priceVerdictUnknown,
     };
     return FairPricePinStyle(
       verdict: verdict,
@@ -64,10 +65,10 @@ enum HeatmapUnit {
   inrPerSqft;
 
   String labelForLocale(Locale locale) {
-    final isMl = locale.languageCode == 'ml';
+    final strings = ExploreStrings.forLocale(locale);
     return switch (this) {
-      HeatmapUnit.inrPerCent => isMl ? '₹/സെന്റ്' : '₹/cent',
-      HeatmapUnit.inrPerSqft => isMl ? '₹/ച.അടി' : '₹/sqft',
+      HeatmapUnit.inrPerCent => strings.heatmapUnitPerCent,
+      HeatmapUnit.inrPerSqft => strings.heatmapUnitPerSqft,
     };
   }
 }

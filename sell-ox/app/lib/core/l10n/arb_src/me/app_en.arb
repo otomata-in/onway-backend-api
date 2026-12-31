@@ -1,0 +1,419 @@
+{
+  "@@locale": "en",
+  "meHubTitle": "Me",
+  "meGuestTitle": "Welcome to Sell-Ox",
+  "meGuestSubtitle": "Sign in to post listings, track price drops, and chat safely.",
+  "meSignInCta": "Sign in / Create Account",
+  "meEditProfile": "Edit",
+  "meEditProfileTitle": "Edit Profile",
+  "meDisplayNameLabel": "Display Name",
+  "meSave": "Save",
+  "meCancel": "Cancel",
+  "meViewPublicProfile": "View as buyers see",
+  "mePhoneVerified": "Phone",
+  "meEmailVerified": "Email",
+  "meIdVerified": "ID Verified",
+  "meProBadge": "Pro",
+  "meVerifyPhoneNudge": "Verify mobile number to publish listings",
+  "meStatActive": "Active",
+  "meStatSold": "Sold",
+  "meStatRating": "Rating",
+  "meStatAvgReply": "Avg Reply",
+  "meStatViews": "Views",
+  "meStatChats": "Chats",
+  "meQuotaLabel": "{used} of {limit} active listings used",
+  "@meQuotaLabel": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "meQuotaFull": "Active limit reached — mark an item sold or upgrade",
+  "meMcpConnected": "MCP Online · {pats} PATs · {used}/{limit} today",
+  "@meMcpConnected": {
+    "placeholders": {
+      "pats": {
+        "type": "int"
+      },
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "meMcpDisconnected": "Tap to connect Claude or Gemini",
+  "mePendingActions": "{count} pending approval",
+  "@mePendingActions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meTileListings": "My Listings",
+  "meTileReferrals": "Refer & Free Boosts",
+  "meTileSaved": "Saved",
+  "meTileAlerts": "Alerts",
+  "meTileAi": "Connect Your AI",
+  "meTileVerification": "Verification",
+  "meTileNotifications": "Notifications",
+  "meTileSettings": "Settings",
+  "meTileAssistant": "AI Assistant",
+  "meTileAgentApprovals": "Agent Action Approvals",
+  "meReferralBannerTitle": "Refer & Unlock Free Ad Boosts",
+  "meReferralBannerSubtitle": "Monthly limit: {monthlyLimit} ads (+5 per friend) · {boostCredits} free 5-day boosts",
+  "@meReferralBannerSubtitle": {
+    "placeholders": {
+      "monthlyLimit": {
+        "type": "int"
+      },
+      "boostCredits": {
+        "type": "int"
+      }
+    }
+  },
+  "meMyListingsTitle": "My Listings",
+  "meNewListing": "New Listing",
+  "meRetry": "Retry",
+  "meLoadError": "Could not load listings",
+  "meActionFailed": "Action failed. Please retry.",
+  "meStatusActive": "Active",
+  "meStatusDraft": "Draft",
+  "meStatusPendingReview": "Pending Review",
+  "meStatusPaused": "Paused",
+  "meStatusReserved": "Reserved",
+  "meStatusSold": "Sold",
+  "meStatusExpired": "Expired",
+  "meStatusRemoved": "Removed",
+  "meStatusRejected": "Rejected",
+  "meStatusUnknown": "Unknown",
+  "meEmptyActive": "No active listings yet",
+  "meEmptyDraft": "No drafts saved",
+  "meEmptyPendingReview": "Nothing under review",
+  "meEmptyPaused": "No paused listings",
+  "meEmptyReserved": "No reserved listings",
+  "meEmptySold": "Items you mark sold appear here",
+  "meEmptyExpired": "No expired listings",
+  "meEmptyDefault": "No listings found",
+  "meExpiresInDays": "Expires in {days}d",
+  "@meExpiresInDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "meActionEdit": "Edit",
+  "meActionPublish": "Publish",
+  "meActionPause": "Pause",
+  "meActionResume": "Resume",
+  "meActionReserve": "Reserve",
+  "meActionMarkSold": "Mark Sold",
+  "meActionRenew": "Renew",
+  "meActionRelist": "Relist",
+  "meActionReleaseReservation": "Release reservation",
+  "meActionDuplicate": "Duplicate",
+  "meActionDelete": "Delete",
+  "meActionBoost": "Boost",
+  "meMarkSoldTitle": "Mark Listing as Sold",
+  "meSoldOutsideOption": "Sold outside Sell-Ox",
+  "meSoldPriceLabel": "Sold price (₹, optional)",
+  "meConfirmMarkSold": "Confirm Sold",
+  "meDeleteTitle": "Delete this listing?",
+  "meDeleteMessage": "This listing will be removed from search and map.",
+  "meBatchDraftsButton": "Batch Drafts",
+  "meReferralBoostActivated": "🎉 {days}-Day Free Referral Boost activated for {title}!",
+  "@meReferralBoostActivated": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "mePaidBoostComingSoon": "Paid boost checkout is coming soon — invite friends to unlock free boosts.",
+  "meBatchDraftsCreated": "Created {count} dealer drafts",
+  "@meBatchDraftsCreated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralCodeCopied": "Referral code {code} copied!",
+  "@meReferralCodeCopied": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "meReferralCodeInvalid": "Enter a valid referral code (e.g. SX-ABC123)",
+  "meReferralCodeApplied": "Referral code applied successfully!",
+  "meReferralCodeApplyError": "Could not apply referral code.",
+  "meReferralLoadError": "Could not load referral rewards",
+  "meReferralMilestonesTitle": "3-Step Reward Milestones",
+  "meReferralRecentTitle": "Recent Referrals",
+  "meReferralHeroTitle": "Invite Friends & Unlock Free Boosts",
+  "meReferralHeroSubtitle": "When your friends join Sell-Ox and verify their phone, you get +5 ads/month for each friend (up to 255) and 3 free 5-day boosts for every 3rd friend!",
+  "meReferralYourCodeLabel": "YOUR REFERRAL CODE",
+  "meReferralCopyCode": "Copy Code",
+  "meReferralShareInviteLink": "Share Invite Link",
+  "meReferralShareWhatsApp": "Share via WhatsApp",
+  "meReferralLiveRewardsTitle": "Your Live Rewards",
+  "meReferralMonthlyAdLimitLabel": "Monthly Ad Limit",
+  "meReferralMonthlyAdLimitValue": "{limit} / month",
+  "@meReferralMonthlyAdLimitValue": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralBonusActiveUntil": "+{bonus}/mo bonus active until {expiry}",
+  "@meReferralBonusActiveUntil": {
+    "placeholders": {
+      "bonus": {
+        "type": "int"
+      },
+      "expiry": {
+        "type": "String"
+      }
+    }
+  },
+  "meReferralBaseLimitSubtitle": "5 ads / month + 5 per friend",
+  "meReferralFreeBoostCreditsLabel": "Free {days}-Day Boost Credits",
+  "@meReferralFreeBoostCreditsLabel": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralBoostCreditsAvailable": "{count} available",
+  "@meReferralBoostCreditsAvailable": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralBoostCreditsTotal": "Out of {total} unlocked",
+  "@meReferralBoostCreditsTotal": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralVerifiedLabel": "Verified Referrals",
+  "meReferralJoinedCount": "{count} joined",
+  "@meReferralJoinedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralPendingVerification": "+{count} pending phone verification",
+  "@meReferralPendingVerification": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralPhoneVerifiedFriends": "Phone-verified friends",
+  "meReferralClaimTitle": "Claim a Friend's Referral Code",
+  "meReferralClaimSubtitle": "Enter the SX-XXXXXX invite code shared by your friend.",
+  "meReferralCodeFieldLabel": "Referral Code",
+  "meReferralApplyCode": "Apply Code",
+  "meReferralReferredWith": "Referred with code: {code}",
+  "@meReferralReferredWith": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "meReferralMilestoneUnlocked": "Unlocked ✓",
+  "meReferralMilestoneInProgress": "In Progress ({current}/{requiredCount})",
+  "@meReferralMilestoneInProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "requiredCount": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralMilestoneLocked": "Locked",
+  "meReferralMilestoneStep": "Step {tier}",
+  "@meReferralMilestoneStep": {
+    "placeholders": {
+      "tier": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralActiveUntil": "Active until {expiry}",
+  "@meReferralActiveUntil": {
+    "placeholders": {
+      "expiry": {
+        "type": "String"
+      }
+    }
+  },
+  "meReferralStatusVerified": "Verified",
+  "meReferralStatusPendingPhone": "Pending Phone",
+  "meBoostPlan3d": "3-Day Boost",
+  "meBoostPlan7d": "7-Day Boost",
+  "meBoostPlanTop7d": "Top Slot (7 Days)",
+  "meComingSoon": "Coming soon",
+  "mePromotedPageCapNotice": "Promoted listings are capped at <= {maxPerPage} per page.",
+  "@mePromotedPageCapNotice": {
+    "placeholders": {
+      "maxPerPage": {
+        "type": "int"
+      }
+    }
+  },
+  "mePromoted": "Promoted",
+  "meBoostListing": "Boost listing",
+  "mePaidBoostCheckoutComingSoon": "Paid Boost Checkout · Coming soon",
+  "mePriceDropTitle": "Lower price by {amount} to reach more buyers",
+  "@mePriceDropTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "mePriceDropSuggestedWithWatchers": "Suggested: {suggested} • Notifies {watchers} watchers.",
+  "@mePriceDropSuggestedWithWatchers": {
+    "placeholders": {
+      "suggested": {
+        "type": "String"
+      },
+      "watchers": {
+        "type": "int"
+      }
+    }
+  },
+  "mePriceDropSuggested": "Suggested price: {suggested}",
+  "@mePriceDropSuggested": {
+    "placeholders": {
+      "suggested": {
+        "type": "String"
+      }
+    }
+  },
+  "mePriceDropApply": "Apply price drop",
+  "mePriceDropDismiss": "Dismiss",
+  "meReferralBoostTitle": "{days}-Day Free Referral Boost",
+  "@meReferralBoostTitle": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralBoostUnlockTitle": "Unlock 5 Free 5-Day Ad Boosts by Referring Friends!",
+  "meReferralBoostFreeCreditSummary": "FREE · Uses 1 Boost Credit · {available} left",
+  "@meReferralBoostFreeCreditSummary": {
+    "placeholders": {
+      "available": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralBoostFreeCreditDesc": "Your ad gets the gold Promoted badge & top placement in browse and search for {days} full days.",
+  "@meReferralBoostFreeCreditDesc": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralBoostActivate": "Activate {days}-Day Free Boost",
+  "@meReferralBoostActivate": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralBoostNoCreditsDesc": "Refer 3 verified friends to unlock 5 free 5-day Promoted boosts with top local visibility.",
+  "meReferralBoostProgress": "{count} / 3 friends referred",
+  "@meReferralBoostProgress": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralBoostShareNow": "Share Invite Link Now",
+  "meReferralBoostViewMilestones": "View Referral Milestones",
+  "meReferralBoostPaidPlansLabel": "Paid boost plans (3-day / 7-day / Top Slot)",
+  "meBatchQueueSemantics": "Dealer batch draft review queue",
+  "meBatchQueueTitle": "Batch draft queue",
+  "meBatchQueueOverCap": "Batch import is capped at <= {max} drafts per submission ({total} loaded). Remove {excess} to continue.",
+  "@meBatchQueueOverCap": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "excess": {
+        "type": "int"
+      }
+    }
+  },
+  "meBatchQueueSelected": "{count} selected",
+  "@meBatchQueueSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meBatchQueueClearSelection": "Clear selection",
+  "meBatchQueueSelectAll": "Select all valid",
+  "meBatchQueueMore": "+{count} more drafts in queue",
+  "@meBatchQueueMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meBatchQueueCreate": "Create {count} drafts",
+  "@meBatchQueueCreate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meFunnelWindow7d": "7d",
+  "meFunnelWindow30d": "30d",
+  "meFunnelWindow90d": "90d",
+  "meFunnelStageViews": "Views",
+  "meFunnelStageSaves": "Saves",
+  "meFunnelStageChats": "Chats",
+  "meFunnelStageOffers": "Offers",
+  "meFunnelStageDeals": "Deals",
+  "meFunnelSemantics": "Seller funnel analytics",
+  "meFunnelTitle": "Seller funnel"
+}

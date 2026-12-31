@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
 import 'package:sellox/core/utils/inr_formatter.dart';
@@ -27,8 +28,12 @@ class BoostPlanOption {
   final List<String> features;
   final bool recommended;
 
-  String localizedName(Locale locale) =>
-      locale.languageCode == 'ml' ? nameMl : nameEn;
+  String localizedName(AppLocalizations l10n) => switch (planCode) {
+        'BOOST_3D' => l10n.meBoostPlan3d,
+        'BOOST_7D' => l10n.meBoostPlan7d,
+        'TOP_7D' => l10n.meBoostPlanTop7d,
+        _ => l10n.localeName.startsWith('ml') ? nameMl : nameEn,
+      };
 
   static const List<BoostPlanOption> defaults = <BoostPlanOption>[
     BoostPlanOption(
@@ -83,7 +88,8 @@ class ComingSoonBadge extends StatelessWidget {
     final fg = isDark
         ? SellOxColors.goldAmberTextDark
         : SellOxColors.goldAmberTextLight;
-    final label = locale.languageCode == 'ml' ? 'ഉടൻ വരുന്നു' : 'Coming soon';
+    final l10n = AppLocalizations.of(context);
+    final label = l10n.meComingSoon;
     final type = SellOxTypography.forLocale(
       locale,
       inkPrimary: fg,
@@ -122,10 +128,8 @@ class PromotedBadge extends StatelessWidget {
   /// Fairness cap shown alongside promoted placement copy.
   static const int maxPerPage = 2;
 
-  static String pageCapNotice({Locale locale = const Locale('en')}) =>
-      locale.languageCode == 'ml'
-          ? 'ഓരോ പേജിലും പരമാവധി <= $maxPerPage പ്രമോട്ട് ചെയ്ത ലിസ്റ്റിംഗുകൾ മാത്രം.'
-          : 'Promoted listings are capped at <= $maxPerPage per page.';
+  static String pageCapNotice(AppLocalizations l10n) =>
+      l10n.mePromotedPageCapNotice(maxPerPage);
 
   final Locale locale;
 
@@ -138,7 +142,8 @@ class PromotedBadge extends StatelessWidget {
     final fg = isDark
         ? SellOxColors.goldAmberTextDark
         : SellOxColors.goldAmberTextLight;
-    final label = locale.languageCode == 'ml' ? 'പ്രമോട്ട്' : 'Promoted';
+    final l10n = AppLocalizations.of(context);
+    final label = l10n.mePromoted;
     final type = SellOxTypography.forLocale(
       locale,
       inkPrimary: fg,
@@ -231,7 +236,7 @@ class _BoostPlanPickerSheetState extends State<BoostPlanPickerSheet> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isMl = widget.locale.languageCode == 'ml';
+    final l10n = AppLocalizations.of(context);
     final surface =
         isDark ? SellOxColors.surfaceDark : SellOxColors.surfaceLight;
     final border =
@@ -262,7 +267,7 @@ class _BoostPlanPickerSheetState extends State<BoostPlanPickerSheet> {
                 children: <Widget>[
                   Expanded(
                     child: Text(
-                      isMl ? 'ലിസ്റ്റിംഗ് ബൂസ്റ്റ് ചെയ്യുക' : 'Boost listing',
+                      l10n.meBoostListing,
                       style: type.h2,
                       textHeightBehavior:
                           SellOxTypography.safeTextHeightBehavior,
@@ -281,7 +286,7 @@ class _BoostPlanPickerSheetState extends State<BoostPlanPickerSheet> {
               ),
               const SizedBox(height: SellOxSpacing.xs),
               Text(
-                PromotedBadge.pageCapNotice(locale: widget.locale),
+                PromotedBadge.pageCapNotice(l10n),
                 style: type.caption,
                 textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
               ),
@@ -292,6 +297,7 @@ class _BoostPlanPickerSheetState extends State<BoostPlanPickerSheet> {
                   selected: plan.planCode == _selectedCode,
                   border: border,
                   locale: widget.locale,
+                  l10n: l10n,
                   type: type,
                   onTap: () => setState(() => _selectedCode = plan.planCode),
                 ),
@@ -305,9 +311,7 @@ class _BoostPlanPickerSheetState extends State<BoostPlanPickerSheet> {
                       const Size(double.infinity, SellOxSpacing.touchMin),
                 ),
                 child: Text(
-                  isMl
-                      ? 'പണമടച്ച ബൂസ്റ്റ് · ഉടൻ വരുന്നു'
-                      : 'Paid Boost Checkout · Coming soon',
+                  l10n.mePaidBoostCheckoutComingSoon,
                 ),
               ),
             ],
@@ -324,6 +328,7 @@ class _BoostPlanTile extends StatelessWidget {
     required this.selected,
     required this.border,
     required this.locale,
+    required this.l10n,
     required this.type,
     required this.onTap,
   });
@@ -332,6 +337,7 @@ class _BoostPlanTile extends StatelessWidget {
   final bool selected;
   final Color border;
   final Locale locale;
+  final AppLocalizations l10n;
   final SellOxTypography type;
   final VoidCallback onTap;
 
@@ -365,7 +371,7 @@ class _BoostPlanTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    '${plan.localizedName(locale)} (${plan.planCode})',
+                    '${plan.localizedName(l10n)} (${plan.planCode})',
                     style: type.title,
                     textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
                   ),
@@ -417,7 +423,7 @@ class SellerPriceDropNudgeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isMl = locale.languageCode == 'ml';
+    final l10n = AppLocalizations.of(context);
     final bg = isDark
         ? SellOxColors.greatDealSoftDark
         : SellOxColors.greatDealSoftLight;
@@ -454,9 +460,7 @@ class SellerPriceDropNudgeCard extends StatelessWidget {
               const SizedBox(width: SellOxSpacing.sm),
               Expanded(
                 child: Text(
-                  isMl
-                      ? 'വില $formattedDrop കുറച്ചാൽ കൂടുതൽ വാങ്ങുന്നവർ എത്തും'
-                      : 'Lower price by $formattedDrop to reach more buyers',
+                  l10n.mePriceDropTitle(formattedDrop),
                   style: type.title,
                   textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
                 ),
@@ -466,12 +470,11 @@ class SellerPriceDropNudgeCard extends StatelessWidget {
           const SizedBox(height: SellOxSpacing.xs),
           Text(
             watchersCount > 0
-                ? (isMl
-                    ? 'നിർദേശിച്ച വില: $formattedSuggested • $watchersCount വാച്ചർമാർക്ക് അറിയിപ്പ് ലഭിക്കും.'
-                    : 'Suggested: $formattedSuggested • Notifies $watchersCount watchers.')
-                : (isMl
-                    ? 'നിർദേശിച്ച വില: $formattedSuggested'
-                    : 'Suggested price: $formattedSuggested'),
+                ? l10n.mePriceDropSuggestedWithWatchers(
+                    formattedSuggested,
+                    watchersCount,
+                  )
+                : l10n.mePriceDropSuggested(formattedSuggested),
             style: type.bodySm,
             textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
           ),
@@ -485,7 +488,7 @@ class SellerPriceDropNudgeCard extends StatelessWidget {
                   foregroundColor: Colors.white,
                   minimumSize: const Size(0, SellOxSpacing.touchMin),
                 ),
-                child: Text(isMl ? 'വില അപ്ഡേറ്റ് ചെയ്യുക' : 'Apply price drop'),
+                child: Text(l10n.mePriceDropApply),
               ),
               if (onDismiss != null) ...<Widget>[
                 const SizedBox(width: SellOxSpacing.sm),
@@ -495,7 +498,7 @@ class SellerPriceDropNudgeCard extends StatelessWidget {
                     foregroundColor: fg,
                     minimumSize: const Size(0, SellOxSpacing.touchMin),
                   ),
-                  child: Text(isMl ? 'വേണ്ട' : 'Dismiss'),
+                  child: Text(l10n.mePriceDropDismiss),
                 ),
               ],
             ],
@@ -591,15 +594,15 @@ class _ReferralBoostSheetState extends State<ReferralBoostSheet> {
       widget.onShareInvite!();
       return;
     }
-    final isMl = widget.locale.languageCode == 'ml';
-    final msg = widget.referralSummary.shareMessage.resolve(isMl: isMl);
+    final l10n = AppLocalizations.of(context);
+    final msg = widget.referralSummary.shareMessage.resolve(l10n);
     Share.share(msg);
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isMl = widget.locale.languageCode == 'ml';
+    final l10n = AppLocalizations.of(context);
     final surface =
         isDark ? SellOxColors.surfaceDark : SellOxColors.surfaceLight;
     final border =
@@ -654,12 +657,8 @@ class _ReferralBoostSheetState extends State<ReferralBoostSheet> {
                 children: <Widget>[
                   Text(
                     hasCredits
-                        ? (isMl
-                            ? '$days ദിവസത്തെ സൗജന്യ റഫറൽ ബൂസ്റ്റ്'
-                            : '$days-Day Free Referral Boost')
-                        : (isMl
-                            ? 'സൗജന്യ പരസ്യ ബൂസ്റ്റുകൾ നേടൂ!'
-                            : 'Unlock 5 Free 5-Day Ad Boosts by Referring Friends!'),
+                        ? l10n.meReferralBoostTitle(days)
+                        : l10n.meReferralBoostUnlockTitle,
                     style: type.h2,
                     textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
                   ),
@@ -700,9 +699,7 @@ class _ReferralBoostSheetState extends State<ReferralBoostSheet> {
                             color: greenText,
                           ),
                           Text(
-                            isMl
-                                ? 'സൗജന്യം · 1 ബൂസ്റ്റ് ക്രെഡിറ്റ് ഉപയോഗിക്കുന്നു · $available ബാക്കി'
-                                : 'FREE · Uses 1 Boost Credit · $available left',
+                            l10n.meReferralBoostFreeCreditSummary(available),
                             style: type.title.copyWith(color: greenText),
                             textHeightBehavior:
                                 SellOxTypography.safeTextHeightBehavior,
@@ -711,9 +708,7 @@ class _ReferralBoostSheetState extends State<ReferralBoostSheet> {
                       ),
                       const SizedBox(height: SellOxSpacing.sm),
                       Text(
-                        isMl
-                            ? 'നിങ്ങളുടെ പരസ്യത്തിന് $days മുഴുവൻ ദിവസത്തേക്ക് ഗോൾഡ് Promoted ബാഡ്ജും തിരച്ചിലിൽ മുൻഗണനയും ലഭിക്കും.'
-                            : 'Your ad gets the gold Promoted badge & top placement in browse and search for $days full days.',
+                        l10n.meReferralBoostFreeCreditDesc(days),
                         style: type.bodySm,
                         textHeightBehavior:
                             SellOxTypography.safeTextHeightBehavior,
@@ -723,7 +718,7 @@ class _ReferralBoostSheetState extends State<ReferralBoostSheet> {
                 ),
                 const SizedBox(height: SellOxSpacing.sm),
                 Text(
-                  PromotedBadge.pageCapNotice(locale: widget.locale),
+                  PromotedBadge.pageCapNotice(l10n),
                   style: type.caption,
                   textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
                 ),
@@ -747,9 +742,7 @@ class _ReferralBoostSheetState extends State<ReferralBoostSheet> {
                         )
                       : const Icon(Icons.bolt_rounded),
                   label: Text(
-                    isMl
-                        ? '$days ദിവസത്തെ സൗജന്യ ബൂസ്റ്റ് സജീവമാക്കുക'
-                        : 'Activate $days-Day Free Boost',
+                    l10n.meReferralBoostActivate(days),
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -765,9 +758,7 @@ class _ReferralBoostSheetState extends State<ReferralBoostSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        isMl
-                            ? '3 സുഹൃത്തുക്കളെ Sell-Ox-ലേക്ക് ക്ഷണിക്കൂ — 5 ദിവസത്തെ 5 സൗജന്യ Promoted ബൂസ്റ്റുകൾ നേടൂ!'
-                            : 'Refer 3 verified friends to unlock 5 free 5-day Promoted boosts with top local visibility.',
+                        l10n.meReferralBoostNoCreditsDesc,
                         style: type.bodySm.copyWith(color: amberText),
                         textHeightBehavior:
                             SellOxTypography.safeTextHeightBehavior,
@@ -779,9 +770,7 @@ class _ReferralBoostSheetState extends State<ReferralBoostSheet> {
                         runSpacing: SellOxSpacing.xs,
                         children: <Widget>[
                           Text(
-                            isMl
-                                ? '$progressToBoosts / 3 സുഹൃത്തുക്കൾ ചേർന്നു'
-                                : '$progressToBoosts / 3 friends referred',
+                            l10n.meReferralBoostProgress(progressToBoosts),
                             style: type.title.copyWith(
                               color: amberText,
                               fontFeatures: const <FontFeature>[
@@ -830,9 +819,7 @@ class _ReferralBoostSheetState extends State<ReferralBoostSheet> {
                   ),
                   icon: const Icon(Icons.share_rounded),
                   label: Text(
-                    isMl
-                        ? 'ഇപ്പോൾ ക്ഷണ ലിങ്ക് പങ്കിടുക'
-                        : 'Share Invite Link Now',
+                    l10n.meReferralBoostShareNow,
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -850,9 +837,7 @@ class _ReferralBoostSheetState extends State<ReferralBoostSheet> {
                   ),
                   icon: const Icon(Icons.emoji_events_outlined),
                   label: Text(
-                    isMl
-                        ? 'റഫറൽ നേട്ടങ്ങൾ കാണുക'
-                        : 'View Referral Milestones',
+                    l10n.meReferralBoostViewMilestones,
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -882,9 +867,7 @@ class _ReferralBoostSheetState extends State<ReferralBoostSheet> {
                     const SizedBox(width: SellOxSpacing.sm),
                     Expanded(
                       child: Text(
-                        isMl
-                            ? 'പണമടച്ച ബൂസ്റ്റ് പ്ലാനുകൾ (3/7 ദിവസം)'
-                            : 'Paid boost plans (3-day / 7-day / Top Slot)',
+                        l10n.meReferralBoostPaidPlansLabel,
                         style: type.caption,
                       ),
                     ),

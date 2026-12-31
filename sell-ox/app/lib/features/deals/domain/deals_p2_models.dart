@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 
 /// Standard offer expiry window (`48h`, `P2-APP-05`).
 const Duration kOfferExpiryDuration = Duration(hours: 48);
@@ -59,30 +60,28 @@ class DealOffer {
   }
 
   /// Human-readable countdown string for the 48h offer window.
-  String formattedCountdown(DateTime now, {bool isMl = false}) {
+  String formattedCountdown(DateTime now, AppLocalizations l10n) {
     if (status == DealOfferStatus.accepted) {
-      return isMl ? 'സ്വീകരിച്ചു' : 'Accepted';
+      return l10n.dealsOfferAccepted;
     }
     if (status == DealOfferStatus.declined) {
-      return isMl ? 'നിരസിച്ചു' : 'Declined';
+      return l10n.dealsOfferDeclined;
     }
     if (status == DealOfferStatus.withdrawn) {
-      return isMl ? 'പിൻവലിച്ചു' : 'Withdrawn';
+      return l10n.dealsOfferWithdrawn;
     }
     if (isExpiredAt(now)) {
-      return isMl ? 'കാലഹരണപ്പെട്ടു' : 'Expired';
+      return l10n.dealsOfferExpired;
     }
 
     final remaining = remainingAt(now);
     final hours = remaining.inHours;
     final minutes = remaining.inMinutes.remainder(60);
     if (hours > 0) {
-      return isMl
-          ? '${hours}h ${minutes}m ബാക്കി'
-          : 'Expires in ${hours}h ${minutes}m';
+      return l10n.dealsOfferExpiresInHm(hours, minutes);
     }
     final safeMinutes = minutes <= 0 ? 1 : minutes;
-    return isMl ? '${safeMinutes}m ബാക്കി' : 'Expires in ${safeMinutes}m';
+    return l10n.dealsOfferExpiresInM(safeMinutes);
   }
 }
 
@@ -138,8 +137,14 @@ class ChatScamWarning {
   final String bodyMl;
   final String? reasonCode;
 
-  String titleFor(bool isMl) => isMl ? titleMl : titleEn;
-  String bodyFor(bool isMl) => isMl ? bodyMl : bodyEn;
+  String titleFor(AppLocalizations l10n) =>
+      id == advancePaymentDefault.id
+          ? l10n.dealsScamBannerTitle
+          : (l10n.localeName.startsWith('ml') ? titleMl : titleEn);
+  String bodyFor(AppLocalizations l10n) =>
+      id == advancePaymentDefault.id
+          ? l10n.dealsScamBannerBody
+          : (l10n.localeName.startsWith('ml') ? bodyMl : bodyEn);
 
   static const ChatScamWarning advancePaymentDefault = ChatScamWarning(
     id: 'sys_warn_advance',

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sellox/core/api/generated/enums.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
@@ -23,7 +24,7 @@ class SxDealStageTimeline extends StatelessWidget {
     final brightness = Theme.of(context).brightness;
     final isDark = brightness == Brightness.dark;
     final activeLocale = locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
+    final l10n = AppLocalizations.of(context);
     final type = SxTypography.forLocale(
       activeLocale,
       inkPrimary: ext.inkPrimary,
@@ -35,9 +36,7 @@ class SxDealStageTimeline extends StatelessWidget {
 
     return Semantics(
       container: true,
-      label: isMl
-          ? 'ഡീൽ ഘട്ടം: ${stage.wireValue}'
-          : 'Deal progress stage: ${stage.wireValue}',
+      label: l10n.dealsProgressStageSemantics(stage.wireValue),
       child: Container(
         padding: const EdgeInsets.all(SxSpacing.md),
         decoration: BoxDecoration(
@@ -54,7 +53,7 @@ class SxDealStageTimeline extends StatelessWidget {
               children: <Widget>[
                 Flexible(
                   child: Text(
-                    isMl ? 'ഡീൽ പുരോഗതി' : 'Deal timeline',
+                    l10n.dealsTimelineTitle,
                     style: type.title,
                     textHeightBehavior: SxTypography.safeTextHeightBehavior,
                   ),
@@ -72,7 +71,7 @@ class SxDealStageTimeline extends StatelessWidget {
                       borderRadius: BorderRadius.circular(SxRadius.pill),
                     ),
                     child: Text(
-                      isMl ? 'റദ്ദാക്കി' : 'Cancelled',
+                      l10n.dealsCancelled,
                       style: type.badge.copyWith(
                         color: isDark
                             ? SxColors.dangerRedTextDark
@@ -151,7 +150,7 @@ class SxDealStageTimeline extends StatelessWidget {
                         const SizedBox(width: 4),
                         Flexible(
                           child: Text(
-                            step.labelFor(activeLocale),
+                            step.labelFor(l10n),
                             style: type.badge.copyWith(
                               color: pillFg,
                               fontWeight: isCurrent || isDone

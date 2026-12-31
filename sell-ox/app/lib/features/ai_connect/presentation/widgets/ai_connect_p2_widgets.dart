@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
+import 'package:sellox/features/ai_connect/presentation/ai_connect_strings.dart';
 
 /// Phase 2 connected OAuth 2.1 client model (`P2-APP-09`).
 @immutable
@@ -125,7 +127,7 @@ class ConnectedOauthClientsList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isMl = locale.languageCode == 'ml';
+    final s = AiConnectStrings.of(AppLocalizations.of(context));
     final surface =
         isDark ? SellOxColors.surfaceDark : SellOxColors.surfaceLight;
     final border =
@@ -150,9 +152,7 @@ class ConnectedOauthClientsList extends StatelessWidget {
           border: Border.all(color: border),
         ),
         child: Text(
-          isMl
-              ? 'OAuth 2.1 ആപ്പുകൾ ഒന്നും കണക്റ്റ് ചെയ്തിട്ടില്ല.'
-              : 'No connected OAuth 2.1 clients yet.',
+          s.oauthEmpty,
           style: type.bodySm,
           textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
         ),
@@ -200,7 +200,7 @@ class _ConnectedOauthClientCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isMl = locale.languageCode == 'ml';
+    final s = AiConnectStrings.of(AppLocalizations.of(context));
     final hasWriteScope =
         client.scopes.any(OauthWriteScopeBadge.isPhase2WriteScope);
 
@@ -233,7 +233,7 @@ class _ConnectedOauthClientCard extends StatelessWidget {
                   minimumSize: const Size(0, SellOxSpacing.touchMin),
                 ),
                 icon: const Icon(Icons.link_off_rounded, size: 18),
-                label: Text(isMl ? 'വിച്ഛേദിക്കുക' : 'Disconnect'),
+                label: Text(s.oauthDisconnect),
               ),
             ],
           ),
@@ -258,9 +258,7 @@ class _ConnectedOauthClientCard extends StatelessWidget {
           if (hasWriteScope) ...<Widget>[
             const SizedBox(height: SellOxSpacing.sm),
             Text(
-              isMl
-                  ? 'എല്ലാ റൈറ്റ് ആക്ഷനുകൾക്കും നിങ്ങളുടെ HITL അനുമതി ആവശ്യമാണ്.'
-                  : 'Write scopes require your explicit HITL approval.',
+              s.oauthWriteNotice,
               style: type.caption,
               textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
             ),

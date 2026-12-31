@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/api/generated/models.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/mode/mode_key.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
@@ -129,7 +130,7 @@ class SxPricePin extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final activeLocale = locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
+    final l10n = AppLocalizations.of(context);
     final brightness = Theme.of(context).brightness;
     final isDark = brightness == Brightness.dark;
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
@@ -172,8 +173,8 @@ class SxPricePin extends StatelessWidget {
       if (hasHint) trimmedHint,
       priceLabel,
       modeKey.labelForLocale(activeLocale),
-      if (hasBoundary) (isMl ? 'അതിർത്തി സഹിതം' : 'with plot boundary'),
-      if (isPromoted) (isMl ? 'പ്രൊമോട്ട് ചെയ്തത്' : 'promoted'),
+      if (hasBoundary) l10n.shellPricePinWithBoundary,
+      if (isPromoted) l10n.shellPricePinPromoted,
       if (distanceMeters != null)
         InrFormatter.formatDistanceMeters(distanceMeters!, locale: activeLocale),
     ];

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/api/generated/models.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/mode/visible_when_evaluator.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
@@ -54,6 +55,7 @@ class SxSchemaFormField extends StatelessWidget {
     }
 
     final ext = SellOxModeThemeExtension.of(context);
+    final l10n = AppLocalizations.of(context);
     final isMl = activeLocale.languageCode == 'ml';
     final label = isMl ? field.label.ml : field.label.en;
     final isRequired = field.requiredForPublish || (field.required ?? false);
@@ -71,13 +73,13 @@ class SxSchemaFormField extends StatelessWidget {
         ext: ext,
         label: label,
         isRequired: isRequired,
-        isMl: isMl,
       );
     }
 
     final control = switch (field.type) {
       CategoryFieldType.enumValue => _buildEnumField(
           context: context,
+          l10n: l10n,
           ext: ext,
           locale: activeLocale,
           isMl: isMl,
@@ -101,9 +103,9 @@ class SxSchemaFormField extends StatelessWidget {
         ),
       CategoryFieldType.date => _buildDateField(
           context: context,
+          l10n: l10n,
           ext: ext,
           locale: activeLocale,
-          isMl: isMl,
         ),
       CategoryFieldType.string ||
       CategoryFieldType.text ||
@@ -130,7 +132,6 @@ class SxSchemaFormField extends StatelessWidget {
           label: label,
           isRequired: isRequired,
           isAiPrefilled: isAiPrefilled,
-          isMl: isMl,
           ext: ext,
         ),
         const SizedBox(height: SellOxSpacing.xs + 2),
@@ -156,7 +157,6 @@ class SxSchemaFormField extends StatelessWidget {
     required SellOxModeThemeExtension ext,
     required String label,
     required bool isRequired,
-    required bool isMl,
   }) {
     final boolValue = value == true;
     return DecoratedBox(
@@ -185,7 +185,6 @@ class SxSchemaFormField extends StatelessWidget {
               label: label,
               isRequired: isRequired,
               isAiPrefilled: isAiPrefilled,
-              isMl: isMl,
               ext: ext,
             ),
           ),
@@ -214,6 +213,7 @@ class SxSchemaFormField extends StatelessWidget {
 
   Widget _buildEnumField({
     required BuildContext context,
+    required AppLocalizations l10n,
     required SellOxModeThemeExtension ext,
     required Locale locale,
     required bool isMl,
@@ -265,7 +265,7 @@ class SxSchemaFormField extends StatelessWidget {
     }
     final displayText = selectedOpt != null
         ? (isMl ? selectedOpt.label.ml : selectedOpt.label.en)
-        : (placeholder ?? (isMl ? 'തിരഞ്ഞെടുക്കുക' : 'Select option'));
+        : (placeholder ?? l10n.shellSelectOptionPlaceholder);
 
     return Material(
       color: isAiPrefilled ? ext.primarySoft.withValues(alpha: 0.45) : ext.surface,
@@ -372,9 +372,9 @@ class SxSchemaFormField extends StatelessWidget {
 
   Widget _buildDateField({
     required BuildContext context,
+    required AppLocalizations l10n,
     required SellOxModeThemeExtension ext,
     required Locale locale,
-    required bool isMl,
   }) {
     DateTime? parsedDate;
     if (value is DateTime) {
@@ -385,7 +385,7 @@ class SxSchemaFormField extends StatelessWidget {
 
     final displayText = parsedDate != null
         ? IstDateFormatter.formatDate(parsedDate, locale: locale)
-        : (isMl ? 'തീയതി തിരഞ്ഞെടുക്കുക' : 'Select date');
+        : l10n.shellSelectDatePlaceholder;
 
     return Material(
       color: isAiPrefilled ? ext.primarySoft.withValues(alpha: 0.45) : ext.surface,
@@ -494,14 +494,12 @@ class _FieldLabelRow extends StatelessWidget {
     required this.label,
     required this.isRequired,
     required this.isAiPrefilled,
-    required this.isMl,
     required this.ext,
   });
 
   final String label;
   final bool isRequired;
   final bool isAiPrefilled;
-  final bool isMl;
   final SellOxModeThemeExtension ext;
 
   @override
@@ -529,7 +527,7 @@ class _FieldLabelRow extends StatelessWidget {
                 Icon(Icons.auto_awesome_rounded, size: 12, color: ext.badgeText),
                 const SizedBox(width: 3),
                 Text(
-                  isMl ? 'AI നിർദ്ദേശം' : 'AI suggested',
+                  AppLocalizations.of(context).shellAiSuggestedBadge,
                   textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
                   style: ext.typography.badge.copyWith(color: ext.badgeText),
                 ),
@@ -862,7 +860,7 @@ class _SearchableOptionSheetState extends State<_SearchableOptionSheet> {
                   TextField(
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.search_rounded),
-                      hintText: widget.isMl ? 'തിരയുക...' : 'Search...',
+                      hintText: AppLocalizations.of(context).shellSearchEllipsisHint,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(SellOxRadius.md),
                       ),

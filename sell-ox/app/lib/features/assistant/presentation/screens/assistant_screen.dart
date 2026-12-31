@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sellox/core/ai/byo_ai_gate.dart';
 import 'package:sellox/core/ai/byo_ai_service.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/location/location_service.dart';
 import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
@@ -155,8 +156,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context);
-    final isMl = locale.languageCode == 'ml';
-    final s = AssistantStrings.of(isMl);
+    final s = AssistantStrings.of(AppLocalizations.of(context));
     final modeTheme = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final state = ref.watch(assistantControllerProvider);
@@ -248,7 +248,6 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                   ? _EmptyState(
                       strings: s,
                       chips: chips,
-                      isMl: isMl,
                       modeTheme: modeTheme,
                       onChipTap: _sendPrompt,
                     )
@@ -265,7 +264,6 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
                           message: message,
                           strings: s,
                           locale: locale,
-                          isMl: isMl,
                           isDark: isDark,
                           modeTheme: modeTheme,
                           onOpenListing: widget.onOpenListing,
@@ -283,7 +281,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             if (state.messages.isNotEmpty && state.hasListingScope)
               _CompactPromptChipStrip(
                 chips: chips,
-                isMl: isMl,
+                strings: s,
                 onChipTap: state.isStreaming ? null : _sendPrompt,
               ),
             _ComposerBar(
@@ -451,14 +449,12 @@ class _EmptyState extends StatelessWidget {
   const _EmptyState({
     required this.strings,
     required this.chips,
-    required this.isMl,
     required this.modeTheme,
     required this.onChipTap,
   });
 
   final AssistantStrings strings;
   final List<AssistantPromptChip> chips;
-  final bool isMl;
   final SellOxModeThemeExtension modeTheme;
   final ValueChanged<String> onChipTap;
 
@@ -510,8 +506,8 @@ class _EmptyState extends StatelessWidget {
                 size: 16,
                 color: modeTheme.primary,
               ),
-              label: Text(chip.label(isMl)),
-              onPressed: () => onChipTap(chip.prompt(isMl)),
+              label: Text(strings.chipLabel(chip)),
+              onPressed: () => onChipTap(strings.chipPrompt(chip)),
             );
           }).toList(growable: false),
         ),
@@ -523,12 +519,12 @@ class _EmptyState extends StatelessWidget {
 class _CompactPromptChipStrip extends StatelessWidget {
   const _CompactPromptChipStrip({
     required this.chips,
-    required this.isMl,
+    required this.strings,
     required this.onChipTap,
   });
 
   final List<AssistantPromptChip> chips;
-  final bool isMl;
+  final AssistantStrings strings;
   final ValueChanged<String>? onChipTap;
 
   @override
@@ -544,8 +540,10 @@ class _CompactPromptChipStrip extends StatelessWidget {
           return Padding(
             padding: const EdgeInsets.only(right: SellOxSpacing.sm),
             child: ActionChip(
-              label: Text(chip.label(isMl)),
-              onPressed: onChipTap == null ? null : () => onChipTap!(chip.prompt(isMl)),
+              label: Text(strings.chipLabel(chip)),
+              onPressed: onChipTap == null
+                  ? null
+                  : () => onChipTap!(strings.chipPrompt(chip)),
             ),
           );
         }).toList(growable: false),
@@ -559,7 +557,6 @@ class _MessageBubble extends StatelessWidget {
     required this.message,
     required this.strings,
     required this.locale,
-    required this.isMl,
     required this.isDark,
     required this.modeTheme,
     required this.onOpenListing,
@@ -569,7 +566,6 @@ class _MessageBubble extends StatelessWidget {
   final AssistantMessage message;
   final AssistantStrings strings;
   final Locale locale;
-  final bool isMl;
   final bool isDark;
   final SellOxModeThemeExtension modeTheme;
   final ValueChanged<String>? onOpenListing;

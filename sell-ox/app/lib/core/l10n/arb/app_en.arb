@@ -527,5 +527,2248 @@
         "type": "String"
       }
     }
+  },
+  "agentActionsAppBarTitle": "Agent Action Inbox",
+  "agentActionsAll": "All",
+  "agentActionsPending": "Pending",
+  "agentActionsApproved": "Approved",
+  "agentActionsRejected": "Rejected",
+  "agentActionsExpired": "Expired",
+  "agentActionsEmptyState": "No agent actions awaiting approval right now.",
+  "agentActionsApprove": "Approve",
+  "agentActionsEditAndApprove": "Edit & Approve",
+  "agentActionsReject": "Reject",
+  "agentActionsCancel": "Cancel",
+  "agentActionsRefresh": "Refresh",
+  "agentActionsDismiss": "Dismiss",
+  "agentActionsStaleBannerTitle": "Action state changed (409 Conflict)",
+  "agentActionsEditDialogTitle": "Review & edit before approving",
+  "agentActionsProposedChanges": "Proposed changes",
+  "agentActionsInvalidAmount": "Enter a valid positive INR amount",
+  "agentActionsBefore": "Before",
+  "agentActionsAfter": "After",
+  "agentActionsPendingBadge": "{count} pending",
+  "@agentActionsPendingBadge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agentActionsCountdownExpired": "Expired",
+  "agentActionsCountdownHoursMinutes": "{hours}h {minutes}m left",
+  "@agentActionsCountdownHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "agentActionsCountdownMinutesSeconds": "{minutes}m {seconds}s left",
+  "@agentActionsCountdownMinutesSeconds": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "agentActionsCountdownSeconds": "{seconds}s left",
+  "@agentActionsCountdownSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "aiConnectAppBarTitle": "Connect Your AI (MCP)",
+  "aiConnectHeroHeadline": "Use Sell-Ox inside Claude, Gemini, ChatGPT or Cursor",
+  "aiConnectHeroSubhead": "Ask your AI about plots near Technopark, compare bikes, or check fair prices in real time.",
+  "aiConnectTryAskingTitle": "Try asking your AI",
+  "aiConnectCopiedToast": "Copied to clipboard",
+  "aiConnectServerOnline": "Server Online",
+  "aiConnectServerOffline": "Server Offline",
+  "aiConnectCopyUrl": "Copy URL",
+  "aiConnectDailyCalls": "{used} / {limit} calls today ({tier})",
+  "@aiConnectDailyCalls": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      },
+      "tier": {
+        "type": "String"
+      }
+    }
+  },
+  "aiConnectResetsAtIst": "Resets daily at 05:30 AM IST",
+  "aiConnectShowOnceTitle": "Copy this token now — it won't be shown again",
+  "aiConnectShowOnceBody": "For your security, Sell-Ox stores only a one-way SHA-256 hash.",
+  "aiConnectCopyToken": "Copy Token",
+  "aiConnectDismiss": "Dismiss",
+  "aiConnectConfigSnippetsTitle": "1-Tap Client Config Snippets",
+  "aiConnectCopyConfig": "Copy Config",
+  "aiConnectPatSectionTitle": "Personal Access Tokens (PAT)",
+  "aiConnectGeneratePat": "Generate PAT",
+  "aiConnectNoTokensYet": "No tokens yet. Generate a read-only PAT to connect your AI client.",
+  "aiConnectRevoke": "Revoke",
+  "aiConnectRevokeAllTitle": "Revoke All AI Access",
+  "aiConnectRevokeAllSubtitle": "Immediately invalidate all active PAT tokens across every AI client.",
+  "aiConnectRevokeAllConfirmTitle": "Revoke ALL AI tokens?",
+  "aiConnectRevokeAllConfirmBody": "Every connected AI client will immediately lose access (401 UNAUTHORIZED).",
+  "aiConnectCancel": "Cancel",
+  "aiConnectConfirm": "Confirm",
+  "aiConnectAuditTitle": "MCP Audit Log",
+  "aiConnectAuditEmpty": "No AI tool activity yet — copy a config above and ask your AI about Sell-Ox!",
+  "aiConnectLoadMore": "Load more",
+  "aiConnectCreatePatTitle": "Create Personal Access Token",
+  "aiConnectTokenLabel": "Token label",
+  "aiConnectTokenLabelHint": "e.g. Claude Desktop Home",
+  "aiConnectScopesLabel": "Scopes (Phase 1 read-only)",
+  "aiConnectPhase2Badge": "Phase 2",
+  "aiConnectExpiryLabel": "Expiry",
+  "aiConnectDaysLabel": "{days} days",
+  "@aiConnectDaysLabel": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "aiConnectAllTools": "All",
+  "aiConnectNeverUsed": "Never used",
+  "aiConnectRefresh": "Refresh",
+  "aiConnectConnectedOauthTitle": "Connected OAuth 2.1 Clients",
+  "aiConnectScopeListingsReadLabel": "Read Listings",
+  "aiConnectScopeListingsReadDesc": "Search, browse, compare, and inspect public listings.",
+  "aiConnectScopeMarketReadLabel": "Read Market Stats",
+  "aiConnectScopeMarketReadDesc": "Fair-price bands, locality medians, and price trends.",
+  "aiConnectScopeAccountReadLabel": "Read My Account",
+  "aiConnectScopeAccountReadDesc": "View your own saved items, alerts, and listing summaries.",
+  "aiConnectScopeListingsWriteLabel": "Write Listings",
+  "aiConnectScopeListingsWriteDesc": "Draft, update, publish, or mark listings sold (HITL approval).",
+  "aiConnectScopeAlertsWriteLabel": "Manage Alerts",
+  "aiConnectScopeAlertsWriteDesc": "Create or pause saved searches and watchlist items.",
+  "aiConnectScopeOffersWriteLabel": "Send Offers",
+  "aiConnectScopeOffersWriteDesc": "Propose offers after your explicit approval.",
+  "aiConnectStarterPlotsTitle": "Best-value plots",
+  "aiConnectStarterPlotsPrompt": "Find best-value residential plots within 5 km of Technopark Kazhakkoottam under ₹60 Lakhs and compare price per cent.",
+  "aiConnectStarterScooterTitle": "Scooter price check",
+  "aiConnectStarterScooterPrompt": "Compare Honda Activa listings in Thiruvananthapuram under ₹55,000 and highlight any great deals.",
+  "aiConnectStarterLaptopTitle": "Laptop deals nearby",
+  "aiConnectStarterLaptopPrompt": "List verified laptops with 16 GB RAM under ₹45,000 near Pattom or Kowdiar.",
+  "aiConnectOauthEmpty": "No connected OAuth 2.1 clients yet.",
+  "aiConnectOauthDisconnect": "Disconnect",
+  "aiConnectOauthWriteNotice": "Write scopes require your explicit HITL approval.",
+  "aiConnectRuleAlwaysAskTitle": "Always ask (ALWAYS_ASK)",
+  "aiConnectRuleAlwaysAskDesc": "Every write tool call creates a pending HITL proposal for your review.",
+  "aiConnectRuleAllowLowRiskTitle": "Allow low-risk actions (ALLOW_LOW_RISK)",
+  "aiConnectRuleAllowLowRiskDesc": "Auto-approves RENEW_LISTING & ASK_QUESTION; high-impact writes still require approval.",
+  "aiConnectRuleNeverAllowTitle": "Never allow writes (NEVER_ALLOW)",
+  "aiConnectRuleNeverAllowDesc": "Blocks all write/mutation tool calls from this MCP client (read-only access).",
+  "aiConnectPolicySemanticLabel": "MCP approval policy for {clientName}",
+  "@aiConnectPolicySemanticLabel": {
+    "placeholders": {
+      "clientName": {
+        "type": "String"
+      }
+    }
+  },
+  "aiConnectPolicyHeader": "{clientName} — MCP approval policy",
+  "@aiConnectPolicyHeader": {
+    "placeholders": {
+      "clientName": {
+        "type": "String"
+      }
+    }
+  },
+  "aiConnectPolicyNeverAllowWarning": "Warning (NEVER_ALLOW): All write and mutation tool calls from {clientName} will be rejected immediately without queuing HITL proposals.",
+  "@aiConnectPolicyNeverAllowWarning": {
+    "placeholders": {
+      "clientName": {
+        "type": "String"
+      }
+    }
+  },
+  "alertsTitle": "Saved Searches & Alerts",
+  "alertsSettingsTooltip": "Alert preferences",
+  "alertsQuotaLabel": "{used} of {limit} alerts used",
+  "@alertsQuotaLabel": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "alertsQuotaReached": "Alert limit reached — delete an unused search or upgrade",
+  "alertsRadiusBadge": "{radius} km radius",
+  "@alertsRadiusBadge": {
+    "placeholders": {
+      "radius": {
+        "type": "String"
+      }
+    }
+  },
+  "alertsPolygonBadge": "Drawn area",
+  "alertsNewMatches": "{count} new",
+  "@alertsNewMatches": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alertsPausedLabel": "Paused",
+  "alertsFrequencyInstant": "Instant",
+  "alertsFrequencyDaily": "Daily",
+  "alertsFrequencyWeekly": "Weekly",
+  "alertsFrequencyOff": "Off",
+  "alertsFrequencyUnknown": "Unknown",
+  "alertsFrequencyInstantDesc": "Notify as soon as matches appear.",
+  "alertsFrequencyDailyDesc": "One summary digest each day.",
+  "alertsFrequencyWeeklyDesc": "One summary digest each week.",
+  "alertsFrequencyOffDesc": "Paused — no notifications sent.",
+  "alertsViewMatches": "View Matches",
+  "alertsShowOnMap": "Map",
+  "alertsRename": "Rename",
+  "alertsRenameTitle": "Rename Alert",
+  "alertsNameFieldLabel": "Alert name",
+  "alertsDelete": "Delete",
+  "alertsDeleteTitle": "Delete saved search?",
+  "alertsDeleteMessage": "You will stop receiving alerts for this search.",
+  "alertsSave": "Save",
+  "alertsCancel": "Cancel",
+  "alertsEmptyTitle": "No saved search alerts",
+  "alertsEmptySubtitle": "Filter in Explore or Browse and tap Save Search to get instant alerts.",
+  "alertsExploreMap": "Explore Map",
+  "alertsLoadError": "Could not load saved searches",
+  "alertsUpdateError": "Could not update alert",
+  "alertsRetry": "Retry",
+  "alertsPolygonPreviewSemanticWithCount": "Polygon area preview ({count} vertices)",
+  "@alertsPolygonPreviewSemanticWithCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alertsPolygonPreviewSemantic": "Area preview",
+  "assistantAppBarTitle": "Sell-Ox AI Assistant",
+  "assistantComposerHint": "Ask about listings, fair prices, or offers...",
+  "assistantSend": "Send",
+  "assistantStop": "Stop",
+  "assistantAskAiTitle": "Ask AI",
+  "assistantAskAiSubtitle": "Aware of your active mode, location, and language.",
+  "assistantListingContextPrefix": "Listing:",
+  "assistantClearScope": "Clear",
+  "assistantApprovalRequired": "Approval required",
+  "assistantApprove": "Approve",
+  "assistantReject": "Reject",
+  "assistantApproved": "Approved",
+  "assistantRejected": "Rejected",
+  "assistantToolRunning": "Running...",
+  "assistantToolDone": "Done",
+  "assistantToolFailed": "Failed",
+  "assistantViewListing": "View",
+  "assistantRetry": "Retry",
+  "assistantStreaming": "Thinking...",
+  "assistantSendOfferLabel": "Send offer",
+  "assistantAskSellerLabel": "Ask seller question",
+  "assistantDefaultFairDealsLabel": "Fair deals nearby",
+  "assistantDefaultFairDealsPrompt": "Show me great-deal listings near me right now.",
+  "assistantDefaultCompareLabel": "Compare top options",
+  "assistantDefaultComparePrompt": "Compare the top 3 listings in this mode by price and value.",
+  "assistantDefaultDraftOfferLabel": "Draft an offer",
+  "assistantDefaultDraftOfferPrompt": "Help me prepare a fair offer for a listing I like.",
+  "browseFilters": "Filters",
+  "browseSort": "Sort",
+  "browseMapView": "Map",
+  "browseResetAll": "Reset all",
+  "browseAllCategories": "All",
+  "browseGridTooltip": "Grid view",
+  "browseListTooltip": "List view",
+  "browseEmptyTitle": "No matches for these filters",
+  "browseEmptySubtitle": "No listings found within {radiusKm} km right now.",
+  "@browseEmptySubtitle": {
+    "placeholders": {
+      "radiusKm": {
+        "type": "int"
+      }
+    }
+  },
+  "browseEmptySubtitleForArea": "No listings found in {areaLabel} right now.",
+  "@browseEmptySubtitleForArea": {
+    "placeholders": {
+      "areaLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "browseAllIndiaLabel": "All India",
+  "browseWidenRadius": "Widen area",
+  "browseClearFilters": "Clear filters",
+  "browseRetry": "Retry",
+  "browseRetryLoadMore": "Retry loading more",
+  "browseEndOfFeed": "You have seen all matching listings",
+  "browseOfflineBanner": "Offline — showing cached listings",
+  "browseErrorLoading": "Could not load listings right now",
+  "browseSelectCategoryHint": "Pick a sub-category for dynamic schema filters",
+  "browseResultsCount": "{count} results",
+  "@browseResultsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "browseSortNewest": "Newest",
+  "browseSortNearest": "Nearest",
+  "browseSortPriceAsc": "Price: Low to High",
+  "browseSortPriceDesc": "Price: High to Low",
+  "browseSortRelevance": "Relevance",
+  "browseSortBestValue": "Best Value",
+  "browseSortMostSaved": "Most Saved",
+  "browseSortSubtitleBestValue": "Balanced by fair-price verdict, distance, and trust",
+  "browseSortSubtitleNewest": "Most recently posted first",
+  "browseSortSubtitleNearest": "Closest listings first",
+  "browseSortSubtitlePriceAsc": "Lowest price first",
+  "browseSortSubtitlePriceDesc": "Highest price first",
+  "browseSortSubtitleRelevance": "Best keyword match first",
+  "browseSortSubtitleMostSaved": "Most saved by buyers",
+  "browseRailRecentlyViewed": "Recently viewed",
+  "browseRailBecauseYouSaved": "Because you saved",
+  "browseReset": "Reset",
+  "browseDistanceAndArea": "Distance & Area",
+  "browseOffAnyArea": "Off (Any area)",
+  "browseListingType": "Listing type",
+  "browseListingTypeSale": "Sale",
+  "browseListingTypeRent": "Rent",
+  "browseListingTypeFree": "Free",
+  "browseCondition": "Condition",
+  "browseByCategory": "Browse by category",
+  "browsePickSubCategoryHint": "Pick a sub-category for more specific filters",
+  "browseApplyFilters": "Apply filters",
+  "browseDistance": "Distance",
+  "compareTitleWithCount": "Compare ({count} / 4)",
+  "@compareTitleWithCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "compareMetricHeader": "Metric",
+  "compareDiffOnlyLabel": "Highlight differences only",
+  "compareCrossModeWarning": "Comparing items across different modes — showing shared price, distance & trust metrics.",
+  "compareMaxFourToast": "Maximum 4 items can be compared at once",
+  "compareCrossModeToast": "Added item from a different mode",
+  "compareCopyAiPrompt": "Copy AI Prompt",
+  "comparePromptCopied": "Prompt copied for Claude / ChatGPT",
+  "compareClearTray": "Clear",
+  "compareEmptyTitle": "Select 2 to 4 listings to compare side by side",
+  "compareEmptySubtitle": "Tap the compare icon on any listing to add it here.",
+  "compareBrowseListings": "Browse Listings",
+  "compareRetry": "Retry",
+  "compareLoadError": "Could not load comparison matrix",
+  "compareRowPrice": "Price",
+  "compareRowPricePerCent": "₹ / cent",
+  "compareRowPricePerSqft": "₹ / sqft",
+  "compareRowPricePerKm": "₹ / km",
+  "compareRowDistance": "Distance",
+  "compareRowCondition": "Condition",
+  "compareRowLocality": "Locality",
+  "compareRowSeller": "Seller",
+  "compareRowVerdict": "Fair Price",
+  "compareBestBadge": "Best",
+  "compareSoldBadge": "Sold",
+  "dealsTitle": "Deals",
+  "dealsRoleAll": "All",
+  "dealsRoleBuying": "Buying",
+  "dealsRoleSelling": "Selling",
+  "dealsStatusOpen": "Open",
+  "dealsStatusArchived": "Archived",
+  "dealsFilterByMode": "Filter: {modeLabel}",
+  "@dealsFilterByMode": {
+    "placeholders": {
+      "modeLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsPendingAgentBanner": "{count, plural, =1{1 pending AI approval} other{{count} pending AI approvals}}",
+  "@dealsPendingAgentBanner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dealsReview": "Review",
+  "dealsEmptyAllTitle": "No conversations yet",
+  "dealsEmptyAllSubtitle": "Start a chat from any nearby listing to buy or sell.",
+  "dealsEmptyBuying": "No buying chats yet",
+  "dealsEmptySelling": "No selling chats yet",
+  "dealsEmptyArchived": "No archived chats",
+  "dealsExploreNearby": "Explore Nearby",
+  "dealsArchivedToast": "Conversation archived",
+  "dealsUndo": "Undo",
+  "dealsArchive": "Archive chat",
+  "dealsBlockUser": "Block user",
+  "dealsReport": "Report",
+  "dealsMarkSold": "Mark Sold",
+  "dealsBlockedBanner": "You can no longer message in this conversation.",
+  "dealsBlockConfirmTitle": "Block this user?",
+  "dealsReportSubmitted": "Report submitted. Thank you.",
+  "dealsCancel": "Cancel",
+  "dealsConfirm": "Confirm",
+  "dealsSubmit": "Submit",
+  "dealsRetry": "Retry",
+  "dealsTapToRetry": "Tap to retry",
+  "dealsTypeMessageHint": "Type a message...",
+  "dealsTypingLabel": "typing...",
+  "dealsPhotoLabel": "Photo",
+  "dealsStartSafelyPrompt": "Start the conversation safely in Sell-Ox",
+  "dealsScamWarningDefault": "Safety warning: never pay an advance or share OTPs/payment QRs.",
+  "dealsLoadError": "Could not load conversations",
+  "dealsReconnecting": "Reconnecting live chat...",
+  "dealsQuickReplySeller1": "Yes, still available!",
+  "dealsQuickReplySeller2": "When would you like to inspect?",
+  "dealsQuickReplySeller3": "Slightly negotiable",
+  "dealsQuickReplySeller4": "Can meet at a public spot nearby",
+  "dealsQuickReplyBuyer1": "Is this still available?",
+  "dealsQuickReplyBuyer2": "What is your best price?",
+  "dealsQuickReplyBuyer3": "Can we meet today?",
+  "dealsQuickReplyBuyer4": "Can you share more photos?",
+  "dealsAiApprovals": "AI Approvals",
+  "dealsFocusAddedToast": "Moved to Main Focus Deals",
+  "dealsFocusRemovedToast": "Removed from Main Focus Deals",
+  "dealsOutOfFocusAddedToast": "Moved to Out-of-Focus Deals",
+  "dealsOutOfFocusRemovedToast": "Restored to All Conversations",
+  "dealsAllConversations": "All Conversations",
+  "dealsMainFocusHeaderCount": "Main Focus Deals ({count})",
+  "@dealsMainFocusHeaderCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dealsMainFocusHeaderEmpty": "Main Focus Deals · Tap ☆ on any chat to pin here",
+  "dealsOutOfFocusHeaderCount": "Out-of-Focus Deals ({count})",
+  "@dealsOutOfFocusHeaderCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dealsMaskedCallReady": "Masked relay call bridge ready ({scheme}: relay)",
+  "@dealsMaskedCallReady": {
+    "placeholders": {
+      "scheme": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsOfferAmountLabel": "Offer amount (INR)",
+  "dealsOfferNoteLabel": "Exchange or pickup note (optional)",
+  "dealsNoSafeMeetSpots": "Could not find safe meet spots for this location yet.",
+  "dealsFindingSafeMeetSpots": "Finding safe meet spots near your location with AI...",
+  "dealsSuggestedNearListing": "Suggested near listing area: {locality}",
+  "@dealsSuggestedNearListing": {
+    "placeholders": {
+      "locality": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsSuggestedNearYou": "Suggested near you: {locality}",
+  "@dealsSuggestedNearYou": {
+    "placeholders": {
+      "locality": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsMeetingNotesLabel": "Meeting notes (optional)",
+  "dealsProposeSafeMeetVisit": "Propose SafeMeetSpot visit",
+  "dealsIdVerified": "ID Verified",
+  "dealsVerifiedDealer": "Verified Dealer",
+  "dealsPhoneVerified": "Phone Verified",
+  "dealsMakeOffer": "Make Offer",
+  "dealsScheduleVisit": "Schedule Visit",
+  "dealsStageToggle": "Deal stage",
+  "dealsIcsCopied": "Calendar invite (.ics) copied to clipboard",
+  "dealsSafetySummaryCopied": "Safety trip summary copied to share",
+  "dealsOfferAccepted": "Accepted",
+  "dealsOfferDeclined": "Declined",
+  "dealsOfferWithdrawn": "Withdrawn",
+  "dealsOfferExpired": "Expired",
+  "dealsOfferExpiresInHm": "Expires in {hours}h {minutes}m",
+  "@dealsOfferExpiresInHm": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "dealsOfferExpiresInM": "Expires in {minutes}m",
+  "@dealsOfferExpiresInM": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "dealsScamBannerTitle": "Stay safe — never pay in advance",
+  "dealsScamBannerBody": "Never send UPI advances, scan payment QRs to receive money, or share OTP codes.",
+  "dealsSpotPoliceAid": "Police Aid Post",
+  "dealsSpotMetro": "Metro Station",
+  "dealsSpotMall": "Shopping Mall",
+  "dealsSpotTechparkGate": "Techpark Gate",
+  "dealsSpotFuelStation": "Fuel Station",
+  "dealsSpotPublicLandmark": "Public Landmark",
+  "dealsDistanceMeters": "{meters} m",
+  "@dealsDistanceMeters": {
+    "placeholders": {
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
+  "dealsDistanceKm": "{km} km",
+  "@dealsDistanceKm": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsSafetyTripSummary": "Sell-Ox Safety Trip Summary\n• Item: {listingTitle}\n• Meeting with: {counterpartyName}\n• Time: {formattedIst}\n• Location: {location}{spotTag}\n• Status: {status}\nSafety reminder: Meet in public/CCTV areas. Never pay UPI advances or share OTPs.",
+  "@dealsSafetyTripSummary": {
+    "placeholders": {
+      "listingTitle": {
+        "type": "String"
+      },
+      "counterpartyName": {
+        "type": "String"
+      },
+      "formattedIst": {
+        "type": "String"
+      },
+      "location": {
+        "type": "String"
+      },
+      "spotTag": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsTimelineInquiry": "Inquiry",
+  "dealsTimelineNegotiating": "Negotiating",
+  "dealsTimelineVisitScheduled": "Visit Scheduled",
+  "dealsTimelineAgreed": "Agreed",
+  "dealsTimelineCompleted": "Completed",
+  "dealsChatOnly": "Chat only",
+  "dealsMaskedCall": "Masked Call",
+  "dealsCallsDisabledSemantics": "Calls disabled — chat only mode",
+  "dealsMaskedCallSemantics": "Place a privacy-protected masked call",
+  "dealsSafetyWarningLabel": "Safety warning",
+  "dealsProgressStageSemantics": "Deal progress stage: {stage}",
+  "@dealsProgressStageSemantics": {
+    "placeholders": {
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsTimelineTitle": "Deal timeline",
+  "dealsCancelled": "Cancelled",
+  "dealsOfferDraft": "Draft Offer",
+  "dealsOfferYours": "Your Offer",
+  "dealsOfferReceived": "Received Offer",
+  "dealsOfferSend": "Send Offer",
+  "dealsOfferAccept": "Accept",
+  "dealsOfferCounter": "Counter",
+  "dealsOfferDecline": "Decline",
+  "dealsOfferWithdraw": "Withdraw",
+  "dealsVisitConfirmed": "Confirmed",
+  "dealsVisitNoShow": "No-show",
+  "dealsVisitCompleted": "Completed",
+  "dealsVisitRescheduled": "Rescheduled",
+  "dealsVisitProposed": "Proposed",
+  "dealsPrivacySafeMeetSpot": "Curated SafeMeetSpot ({spotType})",
+  "@dealsPrivacySafeMeetSpot": {
+    "placeholders": {
+      "spotType": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsPrivacyRevealed": "Exact address revealed after confirmation",
+  "dealsPrivacyHidden": "Exact address hidden until visit is CONFIRMED",
+  "dealsVisitScheduleLabel": "Visit schedule",
+  "dealsVisitScheduledTitle": "Scheduled visit",
+  "dealsVisitCancelReason": "Reason: {reason}",
+  "@dealsVisitCancelReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsVisitConfirm": "Confirm visit",
+  "dealsVisitReschedule": "Reschedule",
+  "dealsVisitAddToCalendar": "Add to calendar (.ics)",
+  "dealsVisitShareSafety": "Share safety trip",
+  "exploreListView": "List View",
+  "exploreSearchThisArea": "Search this area",
+  "exploreMoreFilters": "More",
+  "exploreAllSubCategories": "All",
+  "exploreMyLocation": "My location",
+  "exploreRadiusTitle": "Search distance & area",
+  "exploreApplyRadius": "Apply",
+  "exploreRadiusKm": "{km} km",
+  "@exploreRadiusKm": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreAllIndiaLabel": "All India",
+  "exploreStateScopeLabel": "State",
+  "exploreSelectStateHint": "Select state",
+  "exploreHideBannerTooltip": "Hide",
+  "exploreSearchAllIndia": "Search All India",
+  "exploreWidenToKm": "Widen to {km} km",
+  "@exploreWidenToKm": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreOfflineCachedBanner": "Offline — showing cached area",
+  "exploreEmptyTitle": "No listings in this area right now",
+  "exploreClearFilters": "Clear filters",
+  "exploreListingsInView": "{count} listings in view",
+  "@exploreListingsInView": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreExactPlotBoundary": "Exact plot boundary",
+  "exploreApproximatePrivacyRing": "Approximate location",
+  "exploreRetry": "Retry",
+  "exploreErrorLoadingMap": "Could not update map results right now",
+  "exploreTechnoparkFallbackHint": "Showing Technopark area",
+  "explorePriceVerdictGood": "Good price",
+  "explorePriceVerdictFair": "Fair price",
+  "explorePriceVerdictHigh": "High price",
+  "explorePriceVerdictUnknown": "No estimate",
+  "exploreHeatmapUnitPerCent": "₹/cent",
+  "exploreHeatmapUnitPerSqft": "₹/sqft",
+  "exploreGpsServiceDisabled": "Turn on device Location (GPS) to center on your position.",
+  "exploreGpsPermissionBlocked": "Allow Location permission to show listings near you.",
+  "exploreGpsAcquireFailed": "Could not acquire GPS fix right now.",
+  "exploreSettings": "Settings",
+  "exploreSafeMeetSpotsEmpty": "Could not find safe meet spots for this location yet.",
+  "exploreSafeMeetSpotsLoading": "Finding safe meet spots near your location with AI...",
+  "exploreLassoAreaApplied": "Custom polygon area applied to search",
+  "exploreClusterFree": "Free",
+  "exploreDistance": "Distance",
+  "exploreHeatmap": "Heatmap",
+  "exploreDrawArea": "Draw area",
+  "exploreSafeMeetSpot": "SafeMeetSpot",
+  "exploreAskAi": "Ask AI",
+  "exploreZoomToPlot": "Zoom to Plot",
+  "exploreZoomToAd": "Zoom to Ad",
+  "exploreZoomBack": "Zoom Back",
+  "exploreZoomInBannerTitle": "Too many ads in this wide area",
+  "exploreZoomInBannerSubtitle": "Showing {shownCount} of {totalCount} listings. Zoom in to see all ads accurately.",
+  "@exploreZoomInBannerSubtitle": {
+    "placeholders": {
+      "shownCount": {
+        "type": "int"
+      },
+      "totalCount": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreDismiss": "Dismiss",
+  "exploreZoomIn": "Zoom in",
+  "exploreViewAllInList": "View all ({totalCount})",
+  "@exploreViewAllInList": {
+    "placeholders": {
+      "totalCount": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreHeatmapTitle": "Price heatmap",
+  "exploreHeatmapLow": "Low",
+  "exploreHeatmapHigh": "High",
+  "exploreHeatmapSuppressed": "{suppressedCount} areas hidden for privacy (< {threshold} comps)",
+  "@exploreHeatmapSuppressed": {
+    "placeholders": {
+      "suppressedCount": {
+        "type": "int"
+      },
+      "threshold": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreHeatmapThresholdNote": "Shown only for cells with {threshold}+ comps",
+  "@exploreHeatmapThresholdNote": {
+    "placeholders": {
+      "threshold": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreHeatmapHideOverlay": "Hide overlay",
+  "exploreHeatmapShowOverlay": "Show overlay",
+  "exploreLassoStatusClosed": "Area selected ({count} points)",
+  "@exploreLassoStatusClosed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreLassoStatusDrawing": "Draw area on map ({count} points)",
+  "@exploreLassoStatusDrawing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreLassoUndo": "Undo",
+  "exploreLassoCloseShape": "Close shape",
+  "exploreLassoClear": "Clear",
+  "exploreLassoSaveArea": "Save this area",
+  "exploreSafeMeetSpotSemantics": "Choose a SafeMeetSpot",
+  "exploreSafeMeetSpotHeader": "SafeMeetSpots near you",
+  "exploreSafeMeetSpotSubtitle": "Pick a well-lit public pin with CCTV or security presence.",
+  "exploreSafeMeetSpotFilterEmpty": "No SafeMeetSpots match this filter.",
+  "exploreSafeMeetSpot24Hours": "24×7",
+  "exploreOffMapArea": "Off (Map area)",
+  "listingTakenInAppBadge": "Taken in Sell-Ox",
+  "listingNegotiable": "Negotiable",
+  "listingOpenToExchange": "Open to Exchange",
+  "listingSoldBanner": "This item has been sold. Check similar listings below.",
+  "listingReservedBanner": "This listing is currently reserved.",
+  "listingUnavailableTitle": "This listing is no longer available",
+  "listingBrowseNearby": "Browse Nearby",
+  "listingRetry": "Retry",
+  "listingApproxLocationCaption": "Approximate area — exact address hidden for seller safety",
+  "listingPlotBoundaryCaption": "Plot boundary outline",
+  "listingSpecificationsTitle": "Specifications",
+  "listingDescriptionTitle": "Description",
+  "listingSimilarListingsTitle": "Similar Listings",
+  "listingSellerCardTitle": "Seller",
+  "listingViewProfile": "View Profile",
+  "listingChatWithSeller": "Chat with Seller",
+  "listingSave": "Save",
+  "listingSaved": "Saved",
+  "listingReport": "Report Listing",
+  "listingReportSubmitted": "Report submitted. Thank you.",
+  "listingCancel": "Cancel",
+  "listingSubmit": "Submit",
+  "listingDetailsOptional": "Additional details (optional)",
+  "listingAreaConverterTitle": "Area & Unit Rate",
+  "listingEmiEstimatorTitle": "Estimated EMI Calculator",
+  "listingEmiMonthlyLabel": "Monthly EMI",
+  "listingDownPaymentLabel": "Down payment",
+  "listingInterestRateLabel": "Interest rate",
+  "listingTenureLabel": "Tenure",
+  "listingGadgetCalloutsTitle": "Key Spec Highlights",
+  "listingBatteryHealth": "Battery Health",
+  "listingBillAvailable": "Original Bill",
+  "listingBoxAvailable": "Original Box",
+  "listingWarrantyLabel": "Warranty",
+  "listingPickupSizeLabel": "Pickup Size",
+  "listingReasonScam": "Scam / Fraud",
+  "listingReasonMisleading": "Misleading details",
+  "listingReasonOffensive": "Offensive content",
+  "listingReasonOther": "Other",
+  "listingAskQuestionTitle": "Ask a public question",
+  "listingAskQuestionHint": "e.g., Is original bill or service history available?",
+  "listingPostQuestion": "Post question",
+  "listingYou": "You",
+  "listingReasonProhibitedItem": "Prohibited item",
+  "listingReasonWrongCategory": "Wrong category",
+  "listingReasonDuplicate": "Duplicate ad",
+  "listingReasonAlreadySold": "Already sold",
+  "listingReportSheetSubtitle": "Select a reason. Reported ads are immediately hidden from your feed.",
+  "listingReportSubmitError": "Could not submit report right now. Please try again.",
+  "listingReportSubmittedTitle": "Report submitted",
+  "listingReportSubmittedHiddenBody": "Report submitted — this ad has been hidden from your feed.",
+  "listingReportQuarantinedBody": "This ad has been temporarily suspended for safety review.",
+  "listingBlockSellerError": "Could not block seller right now.",
+  "listingBlockSeller": "Block Seller",
+  "listingDone": "Done",
+  "listingSellerBlockedSnackbar": "Seller blocked. You will no longer see their ads.",
+  "listingFallbackBandExplanation": "Estimated from comparable nearby listings.",
+  "listingTotalPrice": "Total Price: {exactTotal}",
+  "@listingTotalPrice": {
+    "placeholders": {
+      "exactTotal": {
+        "type": "String"
+      }
+    }
+  },
+  "listingTotalPriceForQty": "Total Price: {exactTotal} for {qty}",
+  "@listingTotalPriceForQty": {
+    "placeholders": {
+      "exactTotal": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "listingAskAi": "Ask AI",
+  "listingSellerSoldCount": "{count} sold",
+  "@listingSellerSoldCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listingPhoneVerified": "Phone Verified",
+  "listingEmailVerified": "Email Verified",
+  "listingIdVerified": "ID Verified",
+  "listingVerifiedDealer": "Verified Dealer",
+  "listingVerified": "Verified",
+  "listingFairPriceWhy": "Why?",
+  "listingFairPriceWhyTitle": "How this price is estimated",
+  "listingFairPriceComparables": "{count} comparables",
+  "@listingFairPriceComparables": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listingFairPriceRadius": "{radiusKm} km radius",
+  "@listingFairPriceRadius": {
+    "placeholders": {
+      "radiusKm": {
+        "type": "String"
+      }
+    }
+  },
+  "listingFairPriceWindow": "Last {days} days",
+  "@listingFairPriceWindow": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "listingFairPriceMedian": "Median: {median}",
+  "@listingFairPriceMedian": {
+    "placeholders": {
+      "median": {
+        "type": "String"
+      }
+    }
+  },
+  "listingGotIt": "Got it",
+  "listingPriceHistoryTitle": "Price history ({count})",
+  "@listingPriceHistoryTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listingPriceEventListed": "Listed",
+  "listingPriceEventDropped": "Price dropped",
+  "listingPriceEventRaised": "Price raised",
+  "listingPriceEventRelisted": "Relisted",
+  "listingPriceEventStatusUpdated": "Status updated",
+  "listingQaTitle": "Public Q&A ({count})",
+  "@listingQaTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listingQaEmpty": "No questions yet. Ask the seller a public question.",
+  "listingQaOwnerBadge": "Owner",
+  "listingQaAskButton": "Ask a question",
+  "listingInspectedBadge": "Inspected",
+  "listingInspectedScorePassed": "{score} checkpoints passed",
+  "@listingInspectedScorePassed": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "listingInspectedPartnerDate": "Partner: {partnerName} • {date}",
+  "@listingInspectedPartnerDate": {
+    "placeholders": {
+      "partnerName": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "listingViewInspectionReport": "View inspection report",
+  "meHubTitle": "Me",
+  "meGuestTitle": "Welcome to Sell-Ox",
+  "meGuestSubtitle": "Sign in to post listings, track price drops, and chat safely.",
+  "meSignInCta": "Sign in / Create Account",
+  "meEditProfile": "Edit",
+  "meEditProfileTitle": "Edit Profile",
+  "meDisplayNameLabel": "Display Name",
+  "meSave": "Save",
+  "meCancel": "Cancel",
+  "meViewPublicProfile": "View as buyers see",
+  "mePhoneVerified": "Phone",
+  "meEmailVerified": "Email",
+  "meIdVerified": "ID Verified",
+  "meProBadge": "Pro",
+  "meVerifyPhoneNudge": "Verify mobile number to publish listings",
+  "meStatActive": "Active",
+  "meStatSold": "Sold",
+  "meStatRating": "Rating",
+  "meStatAvgReply": "Avg Reply",
+  "meStatViews": "Views",
+  "meStatChats": "Chats",
+  "meQuotaLabel": "{used} of {limit} active listings used",
+  "@meQuotaLabel": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "meQuotaFull": "Active limit reached — mark an item sold or upgrade",
+  "meMcpConnected": "MCP Online · {pats} PATs · {used}/{limit} today",
+  "@meMcpConnected": {
+    "placeholders": {
+      "pats": {
+        "type": "int"
+      },
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "meMcpDisconnected": "Tap to connect Claude or Gemini",
+  "mePendingActions": "{count} pending approval",
+  "@mePendingActions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meTileListings": "My Listings",
+  "meTileReferrals": "Refer & Free Boosts",
+  "meTileSaved": "Saved",
+  "meTileAlerts": "Alerts",
+  "meTileAi": "Connect Your AI",
+  "meTileVerification": "Verification",
+  "meTileNotifications": "Notifications",
+  "meTileSettings": "Settings",
+  "meTileAssistant": "AI Assistant",
+  "meTileAgentApprovals": "Agent Action Approvals",
+  "meReferralBannerTitle": "Refer & Unlock Free Ad Boosts",
+  "meReferralBannerSubtitle": "Monthly limit: {monthlyLimit} ads (+5 per friend) · {boostCredits} free 5-day boosts",
+  "@meReferralBannerSubtitle": {
+    "placeholders": {
+      "monthlyLimit": {
+        "type": "int"
+      },
+      "boostCredits": {
+        "type": "int"
+      }
+    }
+  },
+  "meMyListingsTitle": "My Listings",
+  "meNewListing": "New Listing",
+  "meRetry": "Retry",
+  "meLoadError": "Could not load listings",
+  "meActionFailed": "Action failed. Please retry.",
+  "meStatusActive": "Active",
+  "meStatusDraft": "Draft",
+  "meStatusPendingReview": "Pending Review",
+  "meStatusPaused": "Paused",
+  "meStatusReserved": "Reserved",
+  "meStatusSold": "Sold",
+  "meStatusExpired": "Expired",
+  "meStatusRemoved": "Removed",
+  "meStatusRejected": "Rejected",
+  "meStatusUnknown": "Unknown",
+  "meEmptyActive": "No active listings yet",
+  "meEmptyDraft": "No drafts saved",
+  "meEmptyPendingReview": "Nothing under review",
+  "meEmptyPaused": "No paused listings",
+  "meEmptyReserved": "No reserved listings",
+  "meEmptySold": "Items you mark sold appear here",
+  "meEmptyExpired": "No expired listings",
+  "meEmptyDefault": "No listings found",
+  "meExpiresInDays": "Expires in {days}d",
+  "@meExpiresInDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "meActionEdit": "Edit",
+  "meActionPublish": "Publish",
+  "meActionPause": "Pause",
+  "meActionResume": "Resume",
+  "meActionReserve": "Reserve",
+  "meActionMarkSold": "Mark Sold",
+  "meActionRenew": "Renew",
+  "meActionRelist": "Relist",
+  "meActionReleaseReservation": "Release reservation",
+  "meActionDuplicate": "Duplicate",
+  "meActionDelete": "Delete",
+  "meActionBoost": "Boost",
+  "meMarkSoldTitle": "Mark Listing as Sold",
+  "meSoldOutsideOption": "Sold outside Sell-Ox",
+  "meSoldPriceLabel": "Sold price (₹, optional)",
+  "meConfirmMarkSold": "Confirm Sold",
+  "meDeleteTitle": "Delete this listing?",
+  "meDeleteMessage": "This listing will be removed from search and map.",
+  "meBatchDraftsButton": "Batch Drafts",
+  "meReferralBoostActivated": "🎉 {days}-Day Free Referral Boost activated for {title}!",
+  "@meReferralBoostActivated": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "mePaidBoostComingSoon": "Paid boost checkout is coming soon — invite friends to unlock free boosts.",
+  "meBatchDraftsCreated": "Created {count} dealer drafts",
+  "@meBatchDraftsCreated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralCodeCopied": "Referral code {code} copied!",
+  "@meReferralCodeCopied": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "meReferralCodeInvalid": "Enter a valid referral code (e.g. SX-ABC123)",
+  "meReferralCodeApplied": "Referral code applied successfully!",
+  "meReferralCodeApplyError": "Could not apply referral code.",
+  "meReferralLoadError": "Could not load referral rewards",
+  "meReferralMilestonesTitle": "3-Step Reward Milestones",
+  "meReferralRecentTitle": "Recent Referrals",
+  "meReferralHeroTitle": "Invite Friends & Unlock Free Boosts",
+  "meReferralHeroSubtitle": "When your friends join Sell-Ox and verify their phone, you get +5 ads/month for each friend (up to 255) and 3 free 5-day boosts for every 3rd friend!",
+  "meReferralYourCodeLabel": "YOUR REFERRAL CODE",
+  "meReferralCopyCode": "Copy Code",
+  "meReferralShareInviteLink": "Share Invite Link",
+  "meReferralShareWhatsApp": "Share via WhatsApp",
+  "meReferralLiveRewardsTitle": "Your Live Rewards",
+  "meReferralMonthlyAdLimitLabel": "Monthly Ad Limit",
+  "meReferralMonthlyAdLimitValue": "{limit} / month",
+  "@meReferralMonthlyAdLimitValue": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralBonusActiveUntil": "+{bonus}/mo bonus active until {expiry}",
+  "@meReferralBonusActiveUntil": {
+    "placeholders": {
+      "bonus": {
+        "type": "int"
+      },
+      "expiry": {
+        "type": "String"
+      }
+    }
+  },
+  "meReferralBaseLimitSubtitle": "5 ads / month + 5 per friend",
+  "meReferralFreeBoostCreditsLabel": "Free {days}-Day Boost Credits",
+  "@meReferralFreeBoostCreditsLabel": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralBoostCreditsAvailable": "{count} available",
+  "@meReferralBoostCreditsAvailable": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralBoostCreditsTotal": "Out of {total} unlocked",
+  "@meReferralBoostCreditsTotal": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralVerifiedLabel": "Verified Referrals",
+  "meReferralJoinedCount": "{count} joined",
+  "@meReferralJoinedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralPendingVerification": "+{count} pending phone verification",
+  "@meReferralPendingVerification": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralPhoneVerifiedFriends": "Phone-verified friends",
+  "meReferralClaimTitle": "Claim a Friend's Referral Code",
+  "meReferralClaimSubtitle": "Enter the SX-XXXXXX invite code shared by your friend.",
+  "meReferralCodeFieldLabel": "Referral Code",
+  "meReferralApplyCode": "Apply Code",
+  "meReferralReferredWith": "Referred with code: {code}",
+  "@meReferralReferredWith": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "meReferralMilestoneUnlocked": "Unlocked ✓",
+  "meReferralMilestoneInProgress": "In Progress ({current}/{requiredCount})",
+  "@meReferralMilestoneInProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "requiredCount": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralMilestoneLocked": "Locked",
+  "meReferralMilestoneStep": "Step {tier}",
+  "@meReferralMilestoneStep": {
+    "placeholders": {
+      "tier": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralActiveUntil": "Active until {expiry}",
+  "@meReferralActiveUntil": {
+    "placeholders": {
+      "expiry": {
+        "type": "String"
+      }
+    }
+  },
+  "meReferralStatusVerified": "Verified",
+  "meReferralStatusPendingPhone": "Pending Phone",
+  "meBoostPlan3d": "3-Day Boost",
+  "meBoostPlan7d": "7-Day Boost",
+  "meBoostPlanTop7d": "Top Slot (7 Days)",
+  "meComingSoon": "Coming soon",
+  "mePromotedPageCapNotice": "Promoted listings are capped at <= {maxPerPage} per page.",
+  "@mePromotedPageCapNotice": {
+    "placeholders": {
+      "maxPerPage": {
+        "type": "int"
+      }
+    }
+  },
+  "mePromoted": "Promoted",
+  "meBoostListing": "Boost listing",
+  "mePaidBoostCheckoutComingSoon": "Paid Boost Checkout · Coming soon",
+  "mePriceDropTitle": "Lower price by {amount} to reach more buyers",
+  "@mePriceDropTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "mePriceDropSuggestedWithWatchers": "Suggested: {suggested} • Notifies {watchers} watchers.",
+  "@mePriceDropSuggestedWithWatchers": {
+    "placeholders": {
+      "suggested": {
+        "type": "String"
+      },
+      "watchers": {
+        "type": "int"
+      }
+    }
+  },
+  "mePriceDropSuggested": "Suggested price: {suggested}",
+  "@mePriceDropSuggested": {
+    "placeholders": {
+      "suggested": {
+        "type": "String"
+      }
+    }
+  },
+  "mePriceDropApply": "Apply price drop",
+  "mePriceDropDismiss": "Dismiss",
+  "meReferralBoostTitle": "{days}-Day Free Referral Boost",
+  "@meReferralBoostTitle": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralBoostUnlockTitle": "Unlock 5 Free 5-Day Ad Boosts by Referring Friends!",
+  "meReferralBoostFreeCreditSummary": "FREE · Uses 1 Boost Credit · {available} left",
+  "@meReferralBoostFreeCreditSummary": {
+    "placeholders": {
+      "available": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralBoostFreeCreditDesc": "Your ad gets the gold Promoted badge & top placement in browse and search for {days} full days.",
+  "@meReferralBoostFreeCreditDesc": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralBoostActivate": "Activate {days}-Day Free Boost",
+  "@meReferralBoostActivate": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralBoostNoCreditsDesc": "Refer 3 verified friends to unlock 5 free 5-day Promoted boosts with top local visibility.",
+  "meReferralBoostProgress": "{count} / 3 friends referred",
+  "@meReferralBoostProgress": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meReferralBoostShareNow": "Share Invite Link Now",
+  "meReferralBoostViewMilestones": "View Referral Milestones",
+  "meReferralBoostPaidPlansLabel": "Paid boost plans (3-day / 7-day / Top Slot)",
+  "meBatchQueueSemantics": "Dealer batch draft review queue",
+  "meBatchQueueTitle": "Batch draft queue",
+  "meBatchQueueOverCap": "Batch import is capped at <= {max} drafts per submission ({total} loaded). Remove {excess} to continue.",
+  "@meBatchQueueOverCap": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "excess": {
+        "type": "int"
+      }
+    }
+  },
+  "meBatchQueueSelected": "{count} selected",
+  "@meBatchQueueSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meBatchQueueClearSelection": "Clear selection",
+  "meBatchQueueSelectAll": "Select all valid",
+  "meBatchQueueMore": "+{count} more drafts in queue",
+  "@meBatchQueueMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meBatchQueueCreate": "Create {count} drafts",
+  "@meBatchQueueCreate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meFunnelWindow7d": "7d",
+  "meFunnelWindow30d": "30d",
+  "meFunnelWindow90d": "90d",
+  "meFunnelStageViews": "Views",
+  "meFunnelStageSaves": "Saves",
+  "meFunnelStageChats": "Chats",
+  "meFunnelStageOffers": "Offers",
+  "meFunnelStageDeals": "Deals",
+  "meFunnelSemantics": "Seller funnel analytics",
+  "meFunnelTitle": "Seller funnel",
+  "notifTitle": "Notifications",
+  "notifMarkAllRead": "Mark all read",
+  "notifFilterAll": "All",
+  "notifFilterUnread": "Unread only",
+  "notifEmptyTitle": "You are all caught up!",
+  "notifEmptySubtitle": "Alerts for saved searches, offers, and chats appear here.",
+  "notifLoadError": "Could not refresh notifications",
+  "notifMarkAllError": "Could not mark notifications as read",
+  "notifRetry": "Retry",
+  "notifActionOpenChat": "Open chat",
+  "notifActionViewOffer": "View offer",
+  "notifActionViewVisit": "View visit",
+  "notifActionReviewAction": "Review action",
+  "notifActionViewListing": "View listing",
+  "notifActionViewAlerts": "View alerts",
+  "notifActionViewReview": "View review",
+  "notifActionSecuritySettings": "Security settings",
+  "notifActionViewDetails": "View details",
+  "savedTitle": "Saved ({count})",
+  "@savedTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "savedCompareToggle": "Compare",
+  "savedAlertsTooltip": "Alerts",
+  "savedToggleLayoutTooltip": "Toggle layout",
+  "savedCompareBanner": "Pick 2–4 listings to compare side by side",
+  "savedCompareCta": "Compare ({count})",
+  "@savedCompareCta": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "savedCompareMaxToast": "Max 4 listings can be compared",
+  "savedPriceDropSinceSaved": "-{formattedDrop} since saved (-{pct}%)",
+  "@savedPriceDropSinceSaved": {
+    "placeholders": {
+      "formattedDrop": {
+        "type": "String"
+      },
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
+  "savedWasPrice": "Was {formatted}",
+  "@savedWasPrice": {
+    "placeholders": {
+      "formatted": {
+        "type": "String"
+      }
+    }
+  },
+  "savedStatusSold": "SOLD",
+  "savedStatusExpired": "EXPIRED",
+  "savedStatusRemoved": "REMOVED",
+  "savedFindSimilar": "Find Similar",
+  "savedRemove": "Remove",
+  "savedRemovedToast": "Removed from Saved",
+  "savedUndo": "Undo",
+  "savedUnwatchError": "Could not update saved item",
+  "savedEmptyTitle": "No saved items yet",
+  "savedEmptySubtitle": "Tap the heart on any listing to track price drops.",
+  "savedExploreNearby": "Explore Nearby",
+  "savedLoadError": "Could not load saved items",
+  "savedRetry": "Retry",
+  "savedPriceDropSemantic": "Price dropped by {amount} ({pct}%), down from {original}",
+  "@savedPriceDropSemantic": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "pct": {
+        "type": "int"
+      },
+      "original": {
+        "type": "String"
+      }
+    }
+  },
+  "savedCustomAreaWithCount": "Custom area ({count} pts)",
+  "@savedCustomAreaWithCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "savedCustomArea": "Custom area",
+  "searchHint": "Try \"iPhone 14 under 45k in Bengaluru\"",
+  "searchRecentSearches": "Recent searches",
+  "searchClearAll": "Clear all",
+  "searchNearbyLocalities": "Nearby areas",
+  "searchTryExamples": "Try Manglish & Malayalam",
+  "searchViewOnMap": "View on Map",
+  "searchOpenInBrowse": "Open in Browse",
+  "searchParsedFiltersLabel": "Parsed filters",
+  "searchParseFallbackNotice": "Smart parse unavailable — showing keyword matches",
+  "searchEditPriceTitle": "Edit max price",
+  "searchApply": "Apply",
+  "searchRemoveLimit": "Remove limit",
+  "searchCancel": "Cancel",
+  "searchNoResultsTitle": "No matching listings found",
+  "searchNoResultsSubtitle": "Try removing a filter chip or broadening your search terms.",
+  "searchErrorLoading": "Could not load search results",
+  "searchRetry": "Retry",
+  "searchResultsCount": "{count} results",
+  "@searchResultsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchAreaSuggestion1": "Bengaluru",
+  "searchAreaSuggestion2": "Mumbai",
+  "searchAreaSuggestion3": "Delhi NCR",
+  "searchAreaSuggestion4": "Hyderabad",
+  "searchAreaSuggestion5": "Kochi",
+  "searchVoiceSearchTitle": "Voice search ({localeTag})",
+  "@searchVoiceSearchTitle": {
+    "placeholders": {
+      "localeTag": {
+        "type": "String"
+      }
+    }
+  },
+  "searchVoiceHint": "Speak using keyboard mic or tap a quick phrase...",
+  "searchVoiceSample1": "Activa under 60k in Bengaluru",
+  "searchVoiceSample2": "iPhone 14 under 45k Mumbai",
+  "searchVoiceSample3": "2 BHK rent in Kochi",
+  "searchActionLabel": "Search",
+  "searchPhotoSearchChip": "Photo search",
+  "searchVisualAppBarTitle": "Visual Image Search",
+  "searchVisualOfflineBanner": "Image search service unavailable — retry when online.",
+  "searchVisualTakePhoto": "Take photo",
+  "searchVisualFromGallery": "From gallery",
+  "searchVisualTrySamples": "Try sample visual queries",
+  "searchVisualMatchesTitle": "Visual matches ({count})",
+  "@searchVisualMatchesTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchVisualSimilarityBadge": "{percent}% match",
+  "@searchVisualSimilarityBadge": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "searchVisualEmptyTitle": "No matching listings found nearby",
+  "searchVisualEmptySubtitle": "Try another angle or browse all nearby categories.",
+  "searchVisualBrowseNearby": "Browse nearby",
+  "searchPhotoCardTitle": "Search by photo",
+  "searchPhotoIdleSubtitle": "Pick a photo to find similar items nearby",
+  "searchPhotoPickingSubtitle": "Opening photo picker...",
+  "searchPhotoAnalyzingSubtitle": "Analyzing image...",
+  "searchPhotoMatchedCategory": "Matched category: {category}",
+  "@searchPhotoMatchedCategory": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "searchPhotoReadySubtitle": "Photo ready for matching",
+  "searchPhotoErrorSubtitle": "Could not analyze photo. Please try again.",
+  "searchPhotoClearTooltip": "Clear photo",
+  "searchPhotoChooseButton": "Choose photo",
+  "searchVoiceListening": "Listening...",
+  "searchVoiceSwitchLanguage": "Switch voice language",
+  "sellTitle": "Sell an Item",
+  "sellEditTitle": "Edit {code}",
+  "@sellEditTitle": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "sellStepPhotos": "Photos",
+  "sellStepSpecs": "Specs",
+  "sellStepLocation": "Location",
+  "sellStepPrice": "Price",
+  "sellStepReview": "Review",
+  "sellPhoneGateTitle": "Verify your phone first",
+  "sellPhoneGateSubtitle": "To keep Sell-Ox safe, phone OTP verification is required before creating a listing.",
+  "sellVerifyNow": "Verify phone now",
+  "sellPickModeTitle": "Choose a category mode",
+  "sellPickCategoryTitle": "Select category",
+  "sellAddFromCamera": "Camera",
+  "sellAddFromGallery": "Gallery",
+  "sellCoverBadge": "Cover",
+  "sellInAppBadge": "In-app",
+  "sellProcessingBadge": "Processing...",
+  "sellFailedBadge": "Failed",
+  "sellWaitingForCategory": "Uploads after you choose a category",
+  "sellWaitingToUpload": "Waiting to upload",
+  "sellRetryUpload": "Retry upload",
+  "sellPhotosInProgress": "Your photos are still being prepared. You can publish once they are ready.",
+  "sellPhotoHint": "Add at least 1 photo (max 15). Drag tiles to reorder cover photo.",
+  "sellCannotDeleteLastActivePhoto": "Cannot delete the final photo of an active listing.",
+  "sellListingTypeLabel": "Listing type",
+  "sellTypeSale": "Sale",
+  "sellTypeRent": "Rent",
+  "sellTypeGiveaway": "Giveaway",
+  "sellConditionLabel": "Condition",
+  "sellTitleLabel": "Title *",
+  "sellTitleHint": "e.g. Honda Activa 6G 2022",
+  "sellDescriptionLabel": "Description",
+  "sellDescriptionHint": "Include key details, age, and any defects.",
+  "sellLocalitySearchHint": "Search locality across India",
+  "sellUseGps": "Use GPS",
+  "sellOutsideServiceArea": "Please select a valid location within India. You can still save as draft.",
+  "sellPrivacyLabel": "Location privacy",
+  "sellPrecisionApproximate": "Approximate (250–600m)",
+  "sellPrecisionApproximateDesc": "Recommended. Fuzzes exact pin by 250–600m and hides plot boundary.",
+  "sellPrecisionExact": "Exact location",
+  "sellPrecisionExactWarning": "Warning: your exact pin and plot boundary will be visible publicly.",
+  "sellBoundaryTitle": "Plot boundary drawer",
+  "sellBoundaryHint": "Tap corners on the map to outline the plot (min 3 vertices).",
+  "sellBoundarySelfIntersectError": "Boundary lines cannot cross each other.",
+  "sellBoundaryApproxWarning": "Plot boundaries are hidden publicly unless location precision is set to Exact.",
+  "sellUndo": "Undo",
+  "sellClear": "Clear",
+  "sellApplyArea": "Apply area to listing",
+  "sellPriceLabel": "Price (₹ INR) *",
+  "sellItemPriceLabel": "Item Price (₹ INR)",
+  "sellItemPriceHelper": "Full price for the item",
+  "sellMonthlyRentLabel": "Monthly Rent (₹ / month)",
+  "sellTotalPlotPriceLabel": "Total Plot Price (₹)",
+  "sellTotalLotPriceLabel": "Total Lot Price (₹)",
+  "sellTotalPropertyPriceLabel": "Total Property Price (₹)",
+  "sellTotalPriceSegment": "Total Price",
+  "sellPricePerUnitLabel": "Price per {unitTitle} (₹)",
+  "@sellPricePerUnitLabel": {
+    "placeholders": {
+      "unitTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "sellPlotAreaInlineLabel": "Plot Area",
+  "sellLotQuantityInlineLabel": "Lot Quantity",
+  "sellUnitInlineLabel": "Unit",
+  "sellUseDrawnPlotAreaChip": "Use drawn plot area ({centsText} cents)",
+  "@sellUseDrawnPlotAreaChip": {
+    "placeholders": {
+      "centsText": {
+        "type": "String"
+      }
+    }
+  },
+  "sellEnterPlotAreaPrompt": "Enter plot area in {unitPlural} above to calculate total listing price.",
+  "@sellEnterPlotAreaPrompt": {
+    "placeholders": {
+      "unitPlural": {
+        "type": "String"
+      }
+    }
+  },
+  "sellEnterLotQtyPrompt": "Enter lot quantity (2+) above to calculate total listing price.",
+  "sellPerUnitRateHeading": "Per-Unit Rate",
+  "sellTotalListingPriceHeading": "Total Price",
+  "sellFreeGiveawayNote": "Giveaway listings are locked to ₹0 (Free).",
+  "sellMissingZeroWarning": "This price looks much lower than similar listings. Did you miss a zero?",
+  "sellNegotiableLabel": "Price negotiable",
+  "sellExchangeLabel": "Open to exchange",
+  "sellReviewTitle": "Ready to publish?",
+  "sellCheckPhotos": "At least 1 ready photo",
+  "sellCheckCategory": "Category selected",
+  "sellCheckTitle": "Title (5+ characters)",
+  "sellCheckPrice": "Valid integer INR price",
+  "sellCheckArea": "Valid location pin",
+  "sellCheckBoundary": "Valid boundary polygon",
+  "sellOfflineSavedHint": "Draft saved locally — will sync when online.",
+  "sellConnectToPublish": "Connect to internet to publish",
+  "sellBack": "Back",
+  "sellNext": "Next",
+  "sellSaveDraft": "Save Draft",
+  "sellPublish": "Publish Listing",
+  "sellSaveChanges": "Save Changes",
+  "sellDiscardDraft": "Discard Draft",
+  "sellSaveAndExit": "Save Draft & Exit",
+  "sellExitConfirmTitle": "Save your draft before leaving?",
+  "sellPublishedTitle": "Listing is live!",
+  "sellPendingReviewTitle": "Listing submitted for review",
+  "sellDone": "Done",
+  "sellVideoErrAlreadyAttached": "Only 1 short video can be attached per listing.",
+  "sellVideoErrUnsupportedFormat": "Unsupported format. Use MP4, MOV, or WebM.",
+  "sellVideoErrUnsupportedMime": "Unsupported MIME type. Use MP4, MOV, or WebM.",
+  "sellVideoErrInvalidDuration": "Video duration must be greater than 0 seconds.",
+  "sellVideoErrTooLong": "Video must be 30 seconds or shorter. Paste a YouTube link for longer walkthroughs.",
+  "sellVideoErrInvalidSize": "Video file appears to be empty.",
+  "sellVideoErrRawTooLarge": "Raw video must be 200 MB or smaller. Use a YouTube link for larger videos.",
+  "sellVideoErrCompressedTooLarge": "Compressed video is still over 50 MB. Please trim it or use a YouTube link.",
+  "sellVideoErrPickerUnavailable": "Video picker is unavailable on this device.",
+  "sellVoiceLangEn": "English",
+  "sellVoiceLangMl": "മലയാളം",
+  "sellVoiceListening": "Listening... Tap to stop",
+  "sellVoiceDictate": "Dictate description",
+  "sellHintNoPhotosTitle": "Add at least 1 photo",
+  "sellHintNoPhotosBody": "Listings require a clear cover photo before publishing.",
+  "sellHintFewPhotosTitle": "Add more angles for faster replies",
+  "sellHintFewPhotosBody": "Listings with 3+ photos typically receive more buyer chats.",
+  "sellHintShortDescTitle": "Expand your description",
+  "sellHintShortDescBody": "Mention age, condition, and included accessories or use voice input.",
+  "sellHintPriceMissingZeroTitle": "Price looks unusually low",
+  "sellHintPriceMissingZeroBody": "Double-check whether a zero is missing compared to similar local listings.",
+  "sellHintPriceAboveMarketTitle": "Above typical local price",
+  "sellHintPriceAboveMarketBody": "Consider competitive pricing or mark the price as negotiable.",
+  "sellVoiceSheetTitle": "Voice description ({localeId})",
+  "@sellVoiceSheetTitle": {
+    "placeholders": {
+      "localeId": {
+        "type": "String"
+      }
+    }
+  },
+  "sellVoiceSheetHint": "Use keyboard mic or type spoken highlights...",
+  "sellVoiceSheetAppend": "Append to description",
+  "sellGpsUnavailable": "Could not read live GPS — please check Location permission/GPS.",
+  "sellModeConflictMessage": "This looks like {suggestedLabel} instead of {currentLabel}.",
+  "@sellModeConflictMessage": {
+    "placeholders": {
+      "suggestedLabel": {
+        "type": "String"
+      },
+      "currentLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "sellModeConflictSwitch": "Switch to {suggestedLabel}",
+  "@sellModeConflictSwitch": {
+    "placeholders": {
+      "suggestedLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "sellModeConflictKeep": "Keep current",
+  "sellEnglishOnlyMessage": "Please write listing details in English. Buyers see them in their own language settings automatically.",
+  "sellAutoCalculatedSqft": "Auto-calculated: {formatted} sq.ft",
+  "@sellAutoCalculatedSqft": {
+    "placeholders": {
+      "formatted": {
+        "type": "String"
+      }
+    }
+  },
+  "sellPrivacyShiftTitle": "Privacy location shift (up to 3 km)",
+  "sellPrivacyShiftBody": "Hide your exact home by shifting the public pin up to 3 km to a nearby area. Your true anchor is never saved or shown to buyers.",
+  "sellPrivacyRadiusStandard": "Standard (250–600m)",
+  "sellPrivacyRadius1Km": "Within 1 km",
+  "sellPrivacyRadius3Km": "Within 3 km",
+  "sellPrivacyShiftStatus": "Max radius: {maxKm} km · Current shift: {offsetKm} km",
+  "@sellPrivacyShiftStatus": {
+    "placeholders": {
+      "maxKm": {
+        "type": "String"
+      },
+      "offsetKm": {
+        "type": "String"
+      }
+    }
+  },
+  "sellAiDraftTitle": "AI Photo Draft",
+  "sellAiDraftCta": "Auto-fill with AI",
+  "sellAiDraftApplyAll": "Apply all",
+  "sellAiDraftPromptLabel": "Add quick details for AI (optional)",
+  "sellAiDraftPromptHint": "e.g. 10 cent plot 2L/cent · iPhone 14 Pro Max 256GB ₹35,000 · Dell i5 ₹30k",
+  "sellAiDraftIdleBody": "AI fills category, title, description, price & specs from your photos and notes.",
+  "sellAiDraftSubmitting": "Submitting photos for AI analysis...",
+  "sellAiDraftPolling": "Analyzing photos... (poll {attempts})",
+  "@sellAiDraftPolling": {
+    "placeholders": {
+      "attempts": {
+        "type": "int"
+      }
+    }
+  },
+  "sellAiDraftContinueManually": "Continue manually",
+  "sellAiDraftContinueManuallyShort": "Continue manually",
+  "sellAiDraftModeLockedWarning": "Category is locked on published listings. Create a new listing to post in {suggestedLabel}.",
+  "@sellAiDraftModeLockedWarning": {
+    "placeholders": {
+      "suggestedLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "sellAiDraftModeMismatchWarning": "Looks like {suggestedLabel} instead of {currentLabel}. Tap \"Apply all\" to switch automatically.",
+  "@sellAiDraftModeMismatchWarning": {
+    "placeholders": {
+      "suggestedLabel": {
+        "type": "String"
+      },
+      "currentLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "sellAiDraftRegenerate": "Regenerate",
+  "sellAiDraftTimeout": "AI auto-fill timed out. Fill in details manually or retry.",
+  "sellAiDraftFailed": "AI auto-fill failed. Continue manually or retry.",
+  "sellAiDraftRetry": "Retry",
+  "sellHintsBannerTitle": "Before you publish",
+  "sellBoundaryAreaLabel": "{cents} cents · {sqft} sq ft",
+  "@sellBoundaryAreaLabel": {
+    "placeholders": {
+      "cents": {
+        "type": "String"
+      },
+      "sqft": {
+        "type": "int"
+      }
+    }
+  },
+  "sellBoundaryFitPlot": "Fit plot",
+  "sellVideoExternalUrlInvalid": "Enter a valid YouTube, Instagram Reel, or Facebook video link",
+  "sellVideoTitle": "Short video (optional)",
+  "sellVideoSubtitle": "<= 30s · auto-compressed <= 30 MB (max 50 MB)",
+  "sellVideoCancel": "Cancel",
+  "sellVideoAttach": "Attach",
+  "sellVideoRemoveTooltip": "Remove video",
+  "sellVideoOptimizing": "Optimizing video for faster upload… {percent}% ({tier})",
+  "@sellVideoOptimizing": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "tier": {
+        "type": "String"
+      }
+    }
+  },
+  "sellVideoExternalUrlLabel": "Or YouTube / Instagram / Facebook link",
+  "sellVideoExternalUrlHelper": "Any video length allowed (optional)",
+  "sellerMemberSince": "Member since {dateLabel}",
+  "@sellerMemberSince": {
+    "placeholders": {
+      "dateLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerActiveTab": "Active Listings",
+  "sellerSoldTab": "Sold",
+  "sellerSoldCountLabel": "Sold",
+  "sellerRatingLabel": "Rating",
+  "sellerReportSeller": "Report Seller",
+  "sellerBlockSeller": "Block Seller",
+  "sellerUnblockSeller": "Unblock Seller",
+  "sellerBlockedBanner": "You blocked this seller.",
+  "sellerReportSubmitted": "Report submitted. Thank you.",
+  "sellerUnavailableTitle": "This seller profile is unavailable",
+  "sellerNoActiveListings": "No active listings from this seller right now.",
+  "sellerNoSoldListings": "No sold listings yet.",
+  "sellerLoadMore": "Load more",
+  "sellerRetry": "Retry",
+  "sellerCancel": "Cancel",
+  "sellerConfirm": "Confirm",
+  "sellerBlockConfirmBody": "You will no longer see listings from this seller.",
+  "sellerPhoneVerified": "Phone Verified",
+  "sellerEmailVerified": "Email Verified",
+  "sellerIdVerified": "ID Verified",
+  "sellerRepliesWhenAvailable": "Replies when available",
+  "sellerRepliesIn30Min": "Usually replies in ~30 min",
+  "sellerRepliesWithin2Hrs": "Usually replies within 2 hrs",
+  "sellerRepliesWithinDay": "Usually replies within a day",
+  "sellerDealerGstVerified": "Verified Dealer (GST)",
+  "sellerReviewsTab": "Reviews",
+  "sellerReviewsUnavailable": "No verified reviews yet.",
+  "sellerNoVerifiedDealReviews": "No verified deal reviews yet.",
+  "sellerReviewTagPunctual": "Punctual",
+  "sellerReviewTagFairPrice": "Fair price",
+  "sellerReviewTagItemAsDescribed": "As described",
+  "sellerReviewTagResponsive": "Responsive",
+  "sellerReviewTagPolite": "Polite",
+  "sellerReviewPolicyWindowBadge": "14d submit window • 48h single-edit",
+  "sellerReviewComposerSemanticsLabel": "Write verified review for {counterpartyName}",
+  "@sellerReviewComposerSemanticsLabel": {
+    "placeholders": {
+      "counterpartyName": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerReviewRateDealTitle": "Rate your deal with {counterpartyName}",
+  "@sellerReviewRateDealTitle": {
+    "placeholders": {
+      "counterpartyName": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerReviewCommentHint": "Share deal experience (optional)",
+  "sellerReviewWindowClosed": "The 14-day review submission window has closed.",
+  "sellerReviewSaveSingleEdit": "Save single edit",
+  "sellerReviewSubmitVerified": "Submit verified review",
+  "sellerReviewEditedBadge": "Edited (1/1)",
+  "sellerReviewEditOpenBadge": "48h single-edit open",
+  "sellerReviewVerifiedWindowBadge": "14d verified deal",
+  "sellerReviewVerifiedDealBadge": "Verified Deal",
+  "sellerReviewEditOnceButton": "Edit once (48h)",
+  "settingsAppBarTitle": "Settings",
+  "settingsSectionLanguage": "Language & Region",
+  "settingsSectionAppearance": "Appearance & Data",
+  "settingsThemeTitle": "Theme",
+  "settingsThemeSystem": "System",
+  "settingsThemeLight": "Light",
+  "settingsThemeDark": "Dark",
+  "settingsNightMapTitle": "Night Map Mode",
+  "settingsNightMapAuto": "Auto (6 PM–6 AM IST)",
+  "settingsNightMapDark": "Always Dark",
+  "settingsNightMapMatch": "Match App",
+  "settingsLowDataTitle": "Low-Data Mode",
+  "settingsLowDataSubtitle": "Use compact 320px images and disable prefetching",
+  "settingsSectionPrivacy": "Privacy & Safety",
+  "settingsLocationPrecisionTitle": "Default Location Precision",
+  "settingsPrecisionApprox": "Approximate (250–600m · Recommended)",
+  "settingsPrecisionExact": "Exact pin",
+  "settingsShowPhoneTitle": "Show phone on approved deals",
+  "settingsBlockedUsersTitle": "Blocked Users",
+  "settingsNoBlockedUsers": "No blocked users.",
+  "settingsUnblock": "Unblock",
+  "settingsSectionNotifications": "Notifications & Quiet Hours",
+  "settingsNotifNewMatch": "New saved search matches",
+  "settingsNotifPriceDrop": "Price drops",
+  "settingsNotifMessages": "Chat messages",
+  "settingsNotifOffers": "Offers & visits",
+  "settingsNotifMarketing": "Tips & updates",
+  "settingsQuietHoursTitle": "Quiet Hours (22:00–07:00 IST · Phase 2)",
+  "settingsSectionLegal": "Legal & Grievance Officer",
+  "settingsProhibitedTitle": "Prohibited Items Policy",
+  "settingsGrievanceTitle": "Grievance Officer (IT Rules 2021)",
+  "settingsViewLegalDetails": "View Legal & Policy",
+  "settingsSectionAccount": "Your Data & Account",
+  "settingsExportDataTitle": "Export My Data (DPDP)",
+  "settingsExportQueued": "Data export requested (ready within 24 hours).",
+  "settingsExportReady": "Your data export is ready.",
+  "settingsLogoutTitle": "Log Out",
+  "settingsLogoutAllDevices": "Sign out from all devices",
+  "settingsDeleteAccountTitle": "Delete Account",
+  "settingsDeleteAccountWarning": "Type DELETE in uppercase to confirm permanent erasure. This cannot be undone.",
+  "settingsCancel": "Cancel",
+  "settingsConfirmDelete": "Permanently Delete",
+  "settingsActiveDealConflictTitle": "Active deal in progress",
+  "settingsSectionSupportAbout": "Support & About",
+  "settingsShareAppTitle": "Share Sell-Ox",
+  "settingsShareAppSubtitle": "Recommend the app to friends & neighbors",
+  "settingsShareSheetTitle": "Share Sell-Ox",
+  "settingsShareButtonLabel": "Share",
+  "settingsShareMessageTemplate": "Check out Sell-Ox — a map-first hyperlocal marketplace for Kerala! Buy & sell safely nearby: {link}",
+  "@settingsShareMessageTemplate": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsRateAppTitle": "Rate us on Google Play",
+  "settingsRateAppSubtitle": "Support Sell-Ox with a quick review",
+  "settingsHelpFaqTitle": "Help & FAQ",
+  "settingsHelpFaqSubtitle": "Common questions and quick answers",
+  "settingsHelpFooterPrompt": "Still need help?",
+  "settingsHelpFooterButton": "Still need help? Send Feedback",
+  "settingsHelpGrievanceLabel": "Grievance Officer",
+  "settingsSendFeedbackTitle": "Send Feedback",
+  "settingsSendFeedbackSubtitle": "Share bugs, ideas, or praise with our team",
+  "settingsFeedbackCategoryLabel": "Category",
+  "settingsFeedbackCategoryBug": "Bug",
+  "settingsFeedbackCategoryIdea": "Idea",
+  "settingsFeedbackCategoryPraise": "Praise",
+  "settingsFeedbackCategoryOther": "Other",
+  "settingsFeedbackRatingLabel": "Rating (optional)",
+  "settingsFeedbackMessageHint": "Tell us what you think (min 3 characters)...",
+  "settingsFeedbackMessageTooShort": "Please enter at least 3 characters.",
+  "settingsFeedbackSubmit": "Submit Feedback",
+  "settingsFeedbackSuccessTitle": "Thanks! Feedback received.",
+  "settingsFeedbackSuccessBody": "Our team will review it to make Sell-Ox better.",
+  "settingsFeedbackError": "Could not send feedback. Please try again.",
+  "settingsFeedbackRateButton": "Rate us on Google Play",
+  "settingsFeedbackDone": "Done",
+  "settingsConfirmExitTitle": "Confirm before exiting",
+  "settingsConfirmExitSubtitle": "Show confirmation dialog when pressing back",
+  "settingsAppVersionTitle": "App version",
+  "settingsExitDialogTitle": "Exit Sell-Ox?",
+  "settingsExitDialogBody": "Do you want to exit the app?",
+  "settingsExitDialogDontAskAgain": "Don't ask again",
+  "settingsExitDialogConfirm": "Exit",
+  "settingsMoreLanguages": "More languages",
+  "settingsFaq1Q": "1. How do map pins and privacy offset work?",
+  "settingsFaq1A": "By default, listings use an approximate location offset (250–600m) so your exact home address stays private. You can adjust this default in Settings → Privacy & Safety or per listing.",
+  "settingsFaq2Q": "2. How do I post an ad with AI photo draft?",
+  "settingsFaq2A": "Tap the Sell tab, take or upload photos of your item, and tap AI Draft. Sell-Ox suggests a title, category, description, and price estimate which you can review before publishing.",
+  "settingsFaq3Q": "3. How do I chat, make an offer, or schedule a SafeMeetSpot visit?",
+  "settingsFaq3A": "Open any listing and tap Chat. Inside the conversation you can send a structured price offer or schedule a visit at a nearby SafeMeetSpot public landmark.",
+  "settingsFaq4Q": "4. How do I verify my account (Phone / DigiLocker / Dealer)?",
+  "settingsFaq4A": "Go to Me → Verification. Phone verification is required before posting ads. You can optionally verify your identity via DigiLocker or submit documents for a Dealer badge.",
+  "settingsFaq5Q": "5. How do I report or block a user or listing?",
+  "settingsFaq5A": "Open the listing or chat thread menu (⋮) and choose Report or Block. You can view and unblock users anytime in Settings → Privacy & Safety → Blocked Users.",
+  "settingsFaq6Q": "6. How do I boost a listing with referral credits?",
+  "settingsFaq6A": "Share your invite code from Me → Refer & Free Boosts. When friends join and verify, you earn credits redeemable to boost your listings for higher map and feed visibility.",
+  "settingsFaq7Q": "7. How do I export or delete my account and data?",
+  "settingsFaq7A": "Visit Settings → Your Data & Account. You can request a DPDP data export or permanently delete your account by typing DELETE (available once no active deals remain).",
+  "settingsFaq8Q": "8. How do I switch the app language?",
+  "settingsFaq8A": "Open Settings → Language & Region to switch instantly between English and Malayalam. More Indian languages are coming soon.",
+  "settingsFaq9Q": "9. What features are available for brokers and dealers?",
+  "settingsFaq9A": "Verified dealers get higher active listing quotas, batch draft uploads from My Listings, a Dealer badge on their profile, and structured inventory management tools.",
+  "settingsFaq10Q": "10. How do I contact the Grievance Officer?",
+  "settingsFaq10A": "Under IT Rules 2021, you can email our Grievance Officer directly at {email}. We acknowledge within 24 hours and resolve within 15 days.",
+  "@settingsFaq10A": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsQuietHoursIstTitle": "Quiet hours (IST)",
+  "settingsQuietHoursDisabled": "Disabled",
+  "settingsQuietHoursStartLabel": "Start: {time}",
+  "@settingsQuietHoursStartLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsQuietHoursEndLabel": "End: {time}",
+  "@settingsQuietHoursEndLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsQuietHoursBypassNotice": "{alertCode} notifications always bypass quiet hours.",
+  "@settingsQuietHoursBypassNotice": {
+    "placeholders": {
+      "alertCode": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLowDataModeTileTitle": "Low-Data mode",
+  "settingsLowDataModeTileSubtitle": "Use compact thumb_320 image previews to save mobile data.",
+  "shellExitDialogTitle": "Exit Sell-Ox?",
+  "shellExitDialogBody": "Do you want to exit the app?",
+  "shellExitDialogDontAsk": "Don't ask again",
+  "shellExitDialogCancel": "Cancel",
+  "shellExitDialogConfirm": "Exit",
+  "shellExitBackAgainHint": "Press back again to exit",
+  "shellModePickerTitle": "Choose Marketplace Mode",
+  "shellComingSoon": "Coming Soon",
+  "shellComingSoonTag": "Coming soon",
+  "shellRadiusKmShort": "{km} km",
+  "@shellRadiusKmShort": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "shellModeTileSemantics": "{title}, {description}, default radius {km} kilometres",
+  "@shellModeTileSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "description": {
+        "type": "String"
+      },
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "shellModeTileComingSoonSemantics": "{title}, coming soon",
+  "@shellModeTileComingSoonSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "shellCurrentModeSemantics": "Current mode: {modeLabel}. Tap to switch category mode",
+  "@shellCurrentModeSemantics": {
+    "placeholders": {
+      "modeLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "shellAiAssistantLabel": "Sell-Ox AI Assistant",
+  "shellNotificationsLabel": "Notifications",
+  "shellNotificationsUnreadSemantics": "Notifications, {count} unread",
+  "@shellNotificationsUnreadSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellNavTabSemantics": "{label} tab",
+  "@shellNavTabSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "shellNavDealsUnreadSemantics": "{label} tab, {count} unread messages",
+  "@shellNavDealsUnreadSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellNavMePendingSemantics": "{label} tab, pending verification or action",
+  "@shellNavMePendingSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "shellNavSellSemantics": "Create listing ({label})",
+  "@shellNavSellSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "shellFiltersTitle": "Filters",
+  "shellFiltersReset": "Reset",
+  "shellFiltersShowCount": "Show {count} Listings",
+  "@shellFiltersShowCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellFiltersApply": "Apply Filters",
+  "shellFiltersEmpty": "No additional filters for this category.",
+  "shellPlotAreaLabel": "Plot Area",
+  "shellUnitCentsSuffix": " (cents)",
+  "shellFilterYesPrefix": "Yes · {label}",
+  "@shellFilterYesPrefix": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "shellFairPriceGreatCompact": "Great",
+  "shellFairPriceGreat": "Great Deal",
+  "shellFairPriceFairCompact": "Fair",
+  "shellFairPriceFair": "Fair Price",
+  "shellFairPriceHighCompact": "High",
+  "shellFairPriceHigh": "Slightly High",
+  "shellFairPriceOverpriced": "Overpriced",
+  "shellFairPriceUnknownCompact": "No est.",
+  "shellFairPriceUnknown": "No Estimate",
+  "shellFairPriceSemantic": "Fair price verdict: {verdict}",
+  "@shellFairPriceSemantic": {
+    "placeholders": {
+      "verdict": {
+        "type": "String"
+      }
+    }
+  },
+  "shellForceUpdateTitle": "Update Required",
+  "shellForceUpdateBody": "Please update Sell-Ox to the latest version on Google Play to continue using the app.",
+  "shellForceUpdateButton": "Update on Google Play",
+  "shellForceUpdateLatestVersion": "Latest version: {version}",
+  "@shellForceUpdateLatestVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "shellListingTotalPrice": "Total {price}",
+  "@shellListingTotalPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "shellWatchlistRemove": "Remove from watchlist",
+  "shellWatchlistAdd": "Save to watchlist",
+  "shellListingReserved": "Reserved",
+  "shellOfflineUpdatedAge": "Updated {age}",
+  "@shellOfflineUpdatedAge": {
+    "placeholders": {
+      "age": {
+        "type": "String"
+      }
+    }
+  },
+  "shellPricePinWithBoundary": "with plot boundary",
+  "shellPricePinPromoted": "promoted",
+  "shellSafetyReport": "Report",
+  "shellSafetyDismissTooltip": "Dismiss warning",
+  "shellSafetyPrefixInfo": "Safety tip",
+  "shellSafetyPrefixWarning": "Safety caution",
+  "shellSafetyPrefixDanger": "Safety warning",
+  "shellSelectOptionPlaceholder": "Select option",
+  "shellSelectDatePlaceholder": "Select date",
+  "shellAiSuggestedBadge": "AI suggested",
+  "shellSearchEllipsisHint": "Search...",
+  "shellReferralPrompt": "Have a referral code?",
+  "shellReferralCodeLabel": "Referral Code",
+  "verificationAppBarTitle": "Verification & Trust",
+  "verificationRequiredForSellBanner": "Verify your mobile number once to publish listings and start chats.",
+  "verificationTrustScoreTitle": "Trust Score",
+  "verificationUnlockedTitle": "Unlocked Privileges",
+  "verificationUnlockedPhone": "Publish 20 listings · Start chats · Mint read-only PATs",
+  "verificationUnlockedBasic": "Browse & save items (verify phone to sell & chat)",
+  "verificationPhoneTitle": "Mobile Number",
+  "verificationPhoneSubtitle": "Required for selling & messaging (OTP link for Google users)",
+  "verificationVerifyPhoneCta": "Verify Phone",
+  "verificationEmailTitle": "Email Address",
+  "verificationEmailSubtitle": "+5 trust score & account recovery",
+  "verificationVerifyEmailCta": "Verify Email via OTP",
+  "verificationGovtIdTitle": "Government ID (KYC)",
+  "verificationGovtIdSubtitle": "DigiLocker / DL / Passport (+20 trust score). Raw IDs are never stored.",
+  "verificationDealerGstTitle": "Dealer GST",
+  "verificationDealerGstSubtitle": "Pro storefront badge & 200 active listing limit",
+  "verificationPhase3ComingSoon": "Coming in Phase 3",
+  "verificationStatusVerified": "Verified",
+  "verificationStatusPending": "Pending",
+  "verificationStatusRejected": "Rejected",
+  "verificationStatusUnverified": "Not verified",
+  "verificationSendOtp": "Send OTP",
+  "verificationVerifyOtp": "Verify Code",
+  "verificationOtpHint": "6-digit OTP",
+  "verificationResendIn": "Resend in {sec}s",
+  "@verificationResendIn": {
+    "placeholders": {
+      "sec": {
+        "type": "int"
+      }
+    }
+  },
+  "verificationResend": "Resend OTP",
+  "verificationEmailVerifiedSuccess": "Email verified successfully!",
+  "verificationPhoneVerifiedSuccess": "Phone number verified!",
+  "verificationRemainingAttempts": "{count} attempts remaining",
+  "@verificationRemainingAttempts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "verificationKycStartError": "Could not start KYC verification. Please try again.",
+  "verificationKycBrowserError": "Unable to open verification browser. Please try again.",
+  "verificationManualReviewSubmitted": "Verification request submitted — under review. You'll be notified once approved.",
+  "verificationDealerSubmitted": "Dealer verification submitted — under review.",
+  "verificationDealerResubmit": "Resubmit",
+  "verificationDealerVerifyCta": "Verify as Dealer",
+  "verificationRetry": "Retry",
+  "verificationChangeEmail": "Change email",
+  "verificationChangeNumber": "Change number",
+  "verificationDealerSheetTitle": "Dealer GST / RERA Verification",
+  "verificationDealerSheetSubtitle": "Submit your business details to unlock the Pro storefront badge and higher listing limits.",
+  "verificationDealerBusinessNameLabel": "Business Name *",
+  "verificationDealerBusinessNameHint": "e.g. Kochi Motors Pvt Ltd",
+  "verificationDealerGstinLabel": "GSTIN (Optional)",
+  "verificationDealerGstinHelper": "15-character GSTIN format (e.g. 22AAAAA0000A1Z5)",
+  "verificationDealerReraLabel": "RERA Registration ID (Optional)",
+  "verificationDealerSubmitting": "Submitting...",
+  "verificationDealerSubmitCta": "Submit for Verification",
+  "verificationDocDigilocker": "DigiLocker",
+  "verificationDocDrivingLicense": "Driving License",
+  "verificationDocPassport": "Passport",
+  "verificationIdVerifiedBadge": "ID Verified",
+  "verificationGovtIdSemantic": "Government ID KYC Verification",
+  "verificationGovtIdCardTitle": "Government ID KYC",
+  "verificationGovtIdCardPrivacy": "Sell-Ox never collects or stores raw Aadhaar or PAN numbers. Verification runs via an external tokenized KYC session.",
+  "verificationMaskedIdLabel": "Masked ID",
+  "verificationTokenRefLabel": "Token ref",
+  "verificationResumeKycSession": "Resume tokenized KYC session",
+  "verificationVerifyViaDoc": "Verify via {doc}",
+  "@verificationVerifyViaDoc": {
+    "placeholders": {
+      "doc": {
+        "type": "String"
+      }
+    }
   }
 }

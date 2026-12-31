@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:sellox/core/api/generated/enums.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/location/cached_tile_provider.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
@@ -169,8 +170,8 @@ class _SellBoundaryDrawerState extends State<SellBoundaryDrawer> {
 
   @override
   Widget build(BuildContext context) {
-    final isMl = Localizations.localeOf(context).languageCode == 'ml';
-    final s = SellStrings.of(isMl);
+    final l10n = AppLocalizations.of(context);
+    final s = SellStrings.of(l10n);
     final ext = SellOxModeThemeExtension.of(context);
     final vertices = widget.vertices;
     final summary = widget.summary;
@@ -179,9 +180,10 @@ class _SellBoundaryDrawerState extends State<SellBoundaryDrawer> {
     final hasError =
         summary.hasIntersection || (errorText != null && errorText.isNotEmpty);
 
-    final areaLabel = isMl
-        ? '${summary.cents.toStringAsFixed(2)} സെന്റ് · ${summary.sqFt.round()} ച.അടി'
-        : '${summary.cents.toStringAsFixed(2)} cents · ${summary.sqFt.round()} sq ft';
+    final areaLabel = l10n.sellBoundaryAreaLabel(
+      summary.cents.toStringAsFixed(2),
+      summary.sqFt.round(),
+    );
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -214,7 +216,7 @@ class _SellBoundaryDrawerState extends State<SellBoundaryDrawer> {
                       visualDensity: VisualDensity.compact,
                     ),
                     icon: const Icon(Icons.center_focus_strong_rounded, size: 16),
-                    label: Text(isMl ? 'അതിരിലേക്ക്' : 'Fit plot'),
+                    label: Text(l10n.sellBoundaryFitPlot),
                   ),
               ],
             ),

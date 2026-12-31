@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
@@ -65,7 +66,7 @@ class _ShortVideoSlotState extends State<ShortVideoSlot> {
     super.dispose();
   }
 
-  void _handleYoutubeChanged(String raw, bool isMl) {
+  void _handleYoutubeChanged(String raw, AppLocalizations l10n) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) {
       setState(() => _ytError = null);
@@ -75,9 +76,7 @@ class _ShortVideoSlotState extends State<ShortVideoSlot> {
     final parsed = ExternalVideoUrlParser.parse(trimmed);
     if (parsed == null) {
       setState(() {
-        _ytError = isMl
-            ? 'ശരിയായ YouTube, Instagram Reel, അല്ലെങ്കിൽ Facebook വീഡിയോ ലിങ്ക് നൽകുക'
-            : 'Enter a valid YouTube, Instagram Reel, or Facebook video link';
+        _ytError = l10n.sellVideoExternalUrlInvalid;
       });
       return;
     }
@@ -98,11 +97,10 @@ class _ShortVideoSlotState extends State<ShortVideoSlot> {
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final activeLocale = widget.locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
+    final l10n = AppLocalizations.of(context);
     final errorMsg =
         widget.validationError != null && !widget.validationError!.isValid
-            ? widget.validationError!.messageFor(isMl)
+            ? widget.validationError!.messageFor(l10n)
             : null;
     final mutedColor = isDark
         ? SellOxColors.inkMutedDark
@@ -141,16 +139,12 @@ class _ShortVideoSlotState extends State<ShortVideoSlot> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      isMl
-                          ? 'ചെറിയ വീഡിയോ (ഐച്ഛികം)'
-                          : 'Short video (optional)',
+                      l10n.sellVideoTitle,
                       textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
                       style: ext.typography.title,
                     ),
                     Text(
-                      isMl
-                          ? '<= 30 സെക്കൻഡ് · ഓട്ടോ കംപ്രസ് <= 30 MB (പരമാവധി 50 MB)'
-                          : '<= 30s · auto-compressed <= 30 MB (max 50 MB)',
+                      l10n.sellVideoSubtitle,
                       textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
                       style: ext.typography.caption.copyWith(color: mutedColor),
                     ),
@@ -160,7 +154,7 @@ class _ShortVideoSlotState extends State<ShortVideoSlot> {
               if (widget.isCompressing)
                 TextButton(
                   onPressed: widget.onCancelCompression,
-                  child: Text(isMl ? 'റദ്ദാക്കുക' : 'Cancel'),
+                  child: Text(l10n.sellVideoCancel),
                 )
               else if (widget.attachedVideo == null)
                 TextButton.icon(
@@ -172,12 +166,12 @@ class _ShortVideoSlotState extends State<ShortVideoSlot> {
                     ),
                   ),
                   icon: const Icon(Icons.add_rounded, size: 18),
-                  label: Text(isMl ? 'ചേർക്കുക' : 'Attach'),
+                  label: Text(l10n.sellVideoAttach),
                 )
               else if (widget.onRemoveVideo != null)
                 IconButton(
                   onPressed: widget.onRemoveVideo,
-                  tooltip: isMl ? 'വീഡിയോ നീക്കം ചെയ്യുക' : 'Remove video',
+                  tooltip: l10n.sellVideoRemoveTooltip,
                   constraints: const BoxConstraints(
                     minWidth: SellOxSpacing.touchMin,
                     minHeight: SellOxSpacing.touchMin,
@@ -196,9 +190,10 @@ class _ShortVideoSlotState extends State<ShortVideoSlot> {
             ),
             const SizedBox(height: 6),
             Text(
-              isMl
-                  ? 'വീഡിയോ ഒപ്റ്റിമൈസ് ചെയ്യുന്നു… ${widget.compressionProgress.round()}% (${widget.compressionTierLabel ?? '720p'})'
-                  : 'Optimizing video for faster upload… ${widget.compressionProgress.round()}% (${widget.compressionTierLabel ?? '720p'})',
+              l10n.sellVideoOptimizing(
+                widget.compressionProgress.round(),
+                widget.compressionTierLabel ?? '720p',
+              ),
               style: ext.typography.caption.copyWith(color: mutedColor),
             ),
           ],
@@ -266,13 +261,9 @@ class _ShortVideoSlotState extends State<ShortVideoSlot> {
                           _iconForPlatform(parsedLink?.platform),
                           size: 20,
                         ),
-                        labelText: isMl
-                            ? 'അല്ലെങ്കിൽ YouTube / Instagram / Facebook ലിങ്ക്'
-                            : 'Or YouTube / Instagram / Facebook link',
+                        labelText: l10n.sellVideoExternalUrlLabel,
                         hintText: 'https://youtu.be/... · instagram.com/reel/...',
-                        helperText: isMl
-                            ? 'ഏത് ദൈർഘ്യമുള്ള വീഡിയോയും അനുവദനീയം (ഐച്ഛികം)'
-                            : 'Any video length allowed (optional)',
+                        helperText: l10n.sellVideoExternalUrlHelper,
                         errorText: _ytError,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(SellOxRadius.sm),
@@ -288,7 +279,7 @@ class _ShortVideoSlotState extends State<ShortVideoSlot> {
                               )
                             : null,
                       ),
-                      onChanged: (raw) => _handleYoutubeChanged(raw, isMl),
+                      onChanged: (raw) => _handleYoutubeChanged(raw, l10n),
                     ),
                     if (parsedLink != null && _ytError == null) ...<Widget>[
                       const SizedBox(height: 6),

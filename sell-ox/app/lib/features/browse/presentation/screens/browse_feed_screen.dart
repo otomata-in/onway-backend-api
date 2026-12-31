@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sellox/core/ai/byo_ai_gate.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/api/generated/models.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/location/location_service.dart';
 import 'package:sellox/core/mode/active_mode_provider.dart';
 import 'package:sellox/core/mode/category_schema_provider.dart';
@@ -118,7 +119,7 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
 
   Future<void> _openFacetSheet(DiscoveryFilterState filter) async {
     final categoryKey = filter.categoryKey;
-    final strings = BrowseStrings.of(context);
+    final strings = BrowseStrings.of(AppLocalizations.of(context));
     if (categoryKey == null || categoryKey.isEmpty) {
       await _openGeneralFiltersSheet(filter);
       return;
@@ -153,7 +154,7 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
     final catalog = ref.read(modeConfigProvider);
     final subCategories = catalog.categoriesForMode(filter.mode.wireKey);
     final locale = Localizations.localeOf(context);
-    final isMl = locale.languageCode == 'ml';
+    final strings = BrowseStrings.of(AppLocalizations.of(context));
     final selectedType = filter.listingType;
     final selectedConditions = Set<ItemCondition>.of(filter.conditions);
 
@@ -186,7 +187,7 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
                         children: <Widget>[
                           Expanded(
                             child: Text(
-                              isMl ? 'ഫിൽട്ടറുകൾ' : 'Filters',
+                              strings.filters,
                               style: ext.typography.h2,
                             ),
                           ),
@@ -197,7 +198,7 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
                                   .clearFacets();
                               Navigator.of(sheetCtx).pop();
                             },
-                            child: Text(isMl ? 'എല്ലാം മാറ്റുക' : 'Reset'),
+                            child: Text(strings.reset),
                           ),
                         ],
                       ),
@@ -206,14 +207,12 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.radar_rounded),
                         title: Text(
-                          isMl ? 'ദൂരം / പ്രദേശം' : 'Distance & Area',
+                          strings.distanceAndArea,
                         ),
                         subtitle: Text(
                           switch (filter.geoScope) {
-                            GeoScope.viewport =>
-                              isMl ? 'ഓഫ് (എല്ലാ പ്രദേശവും)' : 'Off (Any area)',
-                            GeoScope.allIndia =>
-                              isMl ? 'ഇന്ത്യ മുഴുവൻ' : 'All India',
+                            GeoScope.viewport => strings.offAnyArea,
+                            GeoScope.allIndia => strings.allIndiaLabel,
                             GeoScope.state => filter.selectedState ?? 'State',
                             GeoScope.radius => '${filter.radiusKm} km',
                           },
@@ -226,7 +225,7 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
                       ),
                       const Divider(),
                       Text(
-                        isMl ? 'ലിസ്റ്റിംഗ് തരം' : 'Listing type',
+                        strings.listingType,
                         style: ext.typography.title,
                       ),
                       const SizedBox(height: SellOxSpacing.xs),
@@ -239,10 +238,10 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
                           ListingType.giveaway,
                         ].map((lt) {
                           final label = switch (lt) {
-                            null => isMl ? 'എല്ലാം' : 'All',
-                            ListingType.sale => isMl ? 'വിൽപ്പന' : 'Sale',
-                            ListingType.rent => isMl ? 'വാടക' : 'Rent',
-                            ListingType.giveaway => isMl ? 'സൗജന്യം' : 'Free',
+                            null => strings.allCategories,
+                            ListingType.sale => strings.listingTypeSale,
+                            ListingType.rent => strings.listingTypeRent,
+                            ListingType.giveaway => strings.listingTypeFree,
                             ListingType.unknown => 'All',
                           };
                           return ChoiceChip(
@@ -256,7 +255,7 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
                       ),
                       const SizedBox(height: SellOxSpacing.md),
                       Text(
-                        isMl ? 'അവസ്ഥ' : 'Condition',
+                        strings.condition,
                         style: ext.typography.title,
                       ),
                       const SizedBox(height: SellOxSpacing.xs),
@@ -288,9 +287,7 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
                       if (filter.mode == SellOxModeKey.all) ...<Widget>[
                         const SizedBox(height: SellOxSpacing.md),
                         Text(
-                          isMl
-                              ? 'കൂടുതൽ ഫിൽട്ടറുകൾക്കായി ഒരു വിഭാഗം തിരഞ്ഞെടുക്കുക'
-                              : 'Browse by category',
+                          strings.browseByCategory,
                           style: ext.typography.title,
                         ),
                         const SizedBox(height: SellOxSpacing.xs),
@@ -324,9 +321,7 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
                       ] else if (subCategories.isNotEmpty) ...<Widget>[
                         const SizedBox(height: SellOxSpacing.md),
                         Text(
-                          isMl
-                              ? 'കൂടുതൽ ഫിൽട്ടറുകൾക്കായി ഒരു ഉപവിഭാഗം തിരഞ്ഞെടുക്കുക'
-                              : 'Pick a sub-category for more specific filters',
+                          strings.pickSubCategoryHint,
                           style: ext.typography.title,
                         ),
                         const SizedBox(height: SellOxSpacing.xs),
@@ -370,7 +365,7 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
                             SellOxSpacing.touchMin,
                           ),
                         ),
-                        child: Text(isMl ? 'ഫിൽട്ടറുകൾ പ്രയോഗിക്കുക' : 'Apply filters'),
+                        child: Text(strings.applyFilters),
                       ),
                     ],
                   ),
@@ -401,7 +396,7 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
     final locale = Localizations.localeOf(context);
-    final strings = BrowseStrings.of(context);
+    final strings = BrowseStrings.of(AppLocalizations.of(context));
 
     final filter = ref.watch(discoveryFilterProvider);
     final feed = ref.watch(browseFeedControllerProvider);
@@ -548,10 +543,7 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
                     ),
                     label: Text(
                       switch (filter.geoScope) {
-                        GeoScope.viewport =>
-                          Localizations.localeOf(context).languageCode == 'ml'
-                              ? 'ദൂരം'
-                              : 'Distance',
+                        GeoScope.viewport => strings.distance,
                         GeoScope.allIndia => strings.allIndiaLabel,
                         GeoScope.state => filter.selectedState ?? 'State',
                         GeoScope.radius => '${filter.radiusKm} km',

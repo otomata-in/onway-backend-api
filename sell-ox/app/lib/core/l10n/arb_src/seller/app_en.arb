@@ -1,0 +1,70 @@
+{
+  "@@locale": "en",
+  "sellerMemberSince": "Member since {dateLabel}",
+  "@sellerMemberSince": {
+    "placeholders": {
+      "dateLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerActiveTab": "Active Listings",
+  "sellerSoldTab": "Sold",
+  "sellerSoldCountLabel": "Sold",
+  "sellerRatingLabel": "Rating",
+  "sellerReportSeller": "Report Seller",
+  "sellerBlockSeller": "Block Seller",
+  "sellerUnblockSeller": "Unblock Seller",
+  "sellerBlockedBanner": "You blocked this seller.",
+  "sellerReportSubmitted": "Report submitted. Thank you.",
+  "sellerUnavailableTitle": "This seller profile is unavailable",
+  "sellerNoActiveListings": "No active listings from this seller right now.",
+  "sellerNoSoldListings": "No sold listings yet.",
+  "sellerLoadMore": "Load more",
+  "sellerRetry": "Retry",
+  "sellerCancel": "Cancel",
+  "sellerConfirm": "Confirm",
+  "sellerBlockConfirmBody": "You will no longer see listings from this seller.",
+  "sellerPhoneVerified": "Phone Verified",
+  "sellerEmailVerified": "Email Verified",
+  "sellerIdVerified": "ID Verified",
+  "sellerRepliesWhenAvailable": "Replies when available",
+  "sellerRepliesIn30Min": "Usually replies in ~30 min",
+  "sellerRepliesWithin2Hrs": "Usually replies within 2 hrs",
+  "sellerRepliesWithinDay": "Usually replies within a day",
+  "sellerDealerGstVerified": "Verified Dealer (GST)",
+  "sellerReviewsTab": "Reviews",
+  "sellerReviewsUnavailable": "No verified reviews yet.",
+  "sellerNoVerifiedDealReviews": "No verified deal reviews yet.",
+  "sellerReviewTagPunctual": "Punctual",
+  "sellerReviewTagFairPrice": "Fair price",
+  "sellerReviewTagItemAsDescribed": "As described",
+  "sellerReviewTagResponsive": "Responsive",
+  "sellerReviewTagPolite": "Polite",
+  "sellerReviewPolicyWindowBadge": "14d submit window • 48h single-edit",
+  "sellerReviewComposerSemanticsLabel": "Write verified review for {counterpartyName}",
+  "@sellerReviewComposerSemanticsLabel": {
+    "placeholders": {
+      "counterpartyName": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerReviewRateDealTitle": "Rate your deal with {counterpartyName}",
+  "@sellerReviewRateDealTitle": {
+    "placeholders": {
+      "counterpartyName": {
+        "type": "String"
+      }
+    }
+  },
+  "sellerReviewCommentHint": "Share deal experience (optional)",
+  "sellerReviewWindowClosed": "The 14-day review submission window has closed.",
+  "sellerReviewSaveSingleEdit": "Save single edit",
+  "sellerReviewSubmitVerified": "Submit verified review",
+  "sellerReviewEditedBadge": "Edited (1/1)",
+  "sellerReviewEditOpenBadge": "48h single-edit open",
+  "sellerReviewVerifiedWindowBadge": "14d verified deal",
+  "sellerReviewVerifiedDealBadge": "Verified Deal",
+  "sellerReviewEditOnceButton": "Edit once (48h)"
+}

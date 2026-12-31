@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui';
@@ -71,6 +72,7 @@ Widget _buildGateHarness({
       locale: locale,
       supportedLocales: SellOxLocales.supported,
       localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,

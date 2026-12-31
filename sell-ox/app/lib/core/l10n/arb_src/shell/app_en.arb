@@ -1,0 +1,189 @@
+{
+  "@@locale": "en",
+  "shellExitDialogTitle": "Exit Sell-Ox?",
+  "shellExitDialogBody": "Do you want to exit the app?",
+  "shellExitDialogDontAsk": "Don't ask again",
+  "shellExitDialogCancel": "Cancel",
+  "shellExitDialogConfirm": "Exit",
+  "shellExitBackAgainHint": "Press back again to exit",
+
+  "shellModePickerTitle": "Choose Marketplace Mode",
+  "shellComingSoon": "Coming Soon",
+  "shellComingSoonTag": "Coming soon",
+  "shellRadiusKmShort": "{km} km",
+  "@shellRadiusKmShort": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "shellModeTileSemantics": "{title}, {description}, default radius {km} kilometres",
+  "@shellModeTileSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "description": {
+        "type": "String"
+      },
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "shellModeTileComingSoonSemantics": "{title}, coming soon",
+  "@shellModeTileComingSoonSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+
+  "shellCurrentModeSemantics": "Current mode: {modeLabel}. Tap to switch category mode",
+  "@shellCurrentModeSemantics": {
+    "placeholders": {
+      "modeLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "shellAiAssistantLabel": "Sell-Ox AI Assistant",
+  "shellNotificationsLabel": "Notifications",
+  "shellNotificationsUnreadSemantics": "Notifications, {count} unread",
+  "@shellNotificationsUnreadSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+
+  "shellNavTabSemantics": "{label} tab",
+  "@shellNavTabSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "shellNavDealsUnreadSemantics": "{label} tab, {count} unread messages",
+  "@shellNavDealsUnreadSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellNavMePendingSemantics": "{label} tab, pending verification or action",
+  "@shellNavMePendingSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "shellNavSellSemantics": "Create listing ({label})",
+  "@shellNavSellSemantics": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+
+  "shellFiltersTitle": "Filters",
+  "shellFiltersReset": "Reset",
+  "shellFiltersShowCount": "Show {count} Listings",
+  "@shellFiltersShowCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shellFiltersApply": "Apply Filters",
+  "shellFiltersEmpty": "No additional filters for this category.",
+  "shellPlotAreaLabel": "Plot Area",
+  "shellUnitCentsSuffix": " (cents)",
+  "shellFilterYesPrefix": "Yes · {label}",
+  "@shellFilterYesPrefix": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+
+  "shellFairPriceGreatCompact": "Great",
+  "shellFairPriceGreat": "Great Deal",
+  "shellFairPriceFairCompact": "Fair",
+  "shellFairPriceFair": "Fair Price",
+  "shellFairPriceHighCompact": "High",
+  "shellFairPriceHigh": "Slightly High",
+  "shellFairPriceOverpriced": "Overpriced",
+  "shellFairPriceUnknownCompact": "No est.",
+  "shellFairPriceUnknown": "No Estimate",
+  "shellFairPriceSemantic": "Fair price verdict: {verdict}",
+  "@shellFairPriceSemantic": {
+    "placeholders": {
+      "verdict": {
+        "type": "String"
+      }
+    }
+  },
+
+  "shellForceUpdateTitle": "Update Required",
+  "shellForceUpdateBody": "Please update Sell-Ox to the latest version on Google Play to continue using the app.",
+  "shellForceUpdateButton": "Update on Google Play",
+  "shellForceUpdateLatestVersion": "Latest version: {version}",
+  "@shellForceUpdateLatestVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+
+  "shellListingTotalPrice": "Total {price}",
+  "@shellListingTotalPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "shellWatchlistRemove": "Remove from watchlist",
+  "shellWatchlistAdd": "Save to watchlist",
+  "shellListingReserved": "Reserved",
+
+  "shellOfflineUpdatedAge": "Updated {age}",
+  "@shellOfflineUpdatedAge": {
+    "placeholders": {
+      "age": {
+        "type": "String"
+      }
+    }
+  },
+
+  "shellPricePinWithBoundary": "with plot boundary",
+  "shellPricePinPromoted": "promoted",
+
+  "shellSafetyReport": "Report",
+  "shellSafetyDismissTooltip": "Dismiss warning",
+  "shellSafetyPrefixInfo": "Safety tip",
+  "shellSafetyPrefixWarning": "Safety caution",
+  "shellSafetyPrefixDanger": "Safety warning",
+
+  "shellSelectOptionPlaceholder": "Select option",
+  "shellSelectDatePlaceholder": "Select date",
+  "shellAiSuggestedBadge": "AI suggested",
+  "shellSearchEllipsisHint": "Search...",
+
+  "shellReferralPrompt": "Have a referral code?",
+  "shellReferralCodeLabel": "Referral Code"
+}

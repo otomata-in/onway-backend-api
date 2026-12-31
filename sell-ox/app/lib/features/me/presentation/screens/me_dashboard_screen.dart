@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sellox/core/ai/byo_ai_gate.dart';
 import 'package:sellox/core/auth/auth_state.dart';
 import 'package:sellox/core/auth/auth_state_provider.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
@@ -26,8 +27,7 @@ class MeDashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final locale = Localizations.localeOf(context);
-    final isMl = locale.languageCode == 'ml';
-    final s = MeStrings.of(isMl);
+    final s = MeStrings.of(AppLocalizations.of(context));
     final ext = SellOxModeThemeExtension.of(context);
     final authState = ref.watch(authStateProvider);
     final dashboardAsync = ref.watch(meDashboardProvider);
@@ -645,7 +645,7 @@ class _AuthenticatedMeBody extends ConsumerWidget {
                   left: _QuickGridTile(
                     tileKey: const ValueKey<String>('me_tile_assistant'),
                     icon: Icons.assistant_outlined,
-                    label: s.isMl ? 'AI സഹായി' : 'AI Assistant',
+                    label: s.tileAssistant,
                     ext: ext,
                     onTap: () async {
                       final ok = await ByoAiGate.ensureConfigured(
@@ -661,9 +661,7 @@ class _AuthenticatedMeBody extends ConsumerWidget {
                   right: _QuickGridTile(
                     tileKey: const ValueKey<String>('me_tile_agent_approvals'),
                     icon: Icons.fact_check_outlined,
-                    label: s.isMl
-                        ? 'AI അനുമതികൾ'
-                        : 'Agent Action Approvals',
+                    label: s.tileAgentApprovals,
                     badge: (mcp.pendingAgentActions > 0
                                 ? mcp.pendingAgentActions
                                 : unread.pendingAgentActions) >

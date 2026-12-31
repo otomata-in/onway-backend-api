@@ -1,0 +1,145 @@
+{
+  "@@locale": "en",
+  "settingsAppBarTitle": "Settings",
+  "settingsSectionLanguage": "Language & Region",
+  "settingsSectionAppearance": "Appearance & Data",
+  "settingsThemeTitle": "Theme",
+  "settingsThemeSystem": "System",
+  "settingsThemeLight": "Light",
+  "settingsThemeDark": "Dark",
+  "settingsNightMapTitle": "Night Map Mode",
+  "settingsNightMapAuto": "Auto (6 PM–6 AM IST)",
+  "settingsNightMapDark": "Always Dark",
+  "settingsNightMapMatch": "Match App",
+  "settingsLowDataTitle": "Low-Data Mode",
+  "settingsLowDataSubtitle": "Use compact 320px images and disable prefetching",
+  "settingsSectionPrivacy": "Privacy & Safety",
+  "settingsLocationPrecisionTitle": "Default Location Precision",
+  "settingsPrecisionApprox": "Approximate (250–600m · Recommended)",
+  "settingsPrecisionExact": "Exact pin",
+  "settingsShowPhoneTitle": "Show phone on approved deals",
+  "settingsBlockedUsersTitle": "Blocked Users",
+  "settingsNoBlockedUsers": "No blocked users.",
+  "settingsUnblock": "Unblock",
+  "settingsSectionNotifications": "Notifications & Quiet Hours",
+  "settingsNotifNewMatch": "New saved search matches",
+  "settingsNotifPriceDrop": "Price drops",
+  "settingsNotifMessages": "Chat messages",
+  "settingsNotifOffers": "Offers & visits",
+  "settingsNotifMarketing": "Tips & updates",
+  "settingsQuietHoursTitle": "Quiet Hours (22:00–07:00 IST · Phase 2)",
+  "settingsSectionLegal": "Legal & Grievance Officer",
+  "settingsProhibitedTitle": "Prohibited Items Policy",
+  "settingsGrievanceTitle": "Grievance Officer (IT Rules 2021)",
+  "settingsViewLegalDetails": "View Legal & Policy",
+  "settingsSectionAccount": "Your Data & Account",
+  "settingsExportDataTitle": "Export My Data (DPDP)",
+  "settingsExportQueued": "Data export requested (ready within 24 hours).",
+  "settingsExportReady": "Your data export is ready.",
+  "settingsLogoutTitle": "Log Out",
+  "settingsLogoutAllDevices": "Sign out from all devices",
+  "settingsDeleteAccountTitle": "Delete Account",
+  "settingsDeleteAccountWarning": "Type DELETE in uppercase to confirm permanent erasure. This cannot be undone.",
+  "settingsCancel": "Cancel",
+  "settingsConfirmDelete": "Permanently Delete",
+  "settingsActiveDealConflictTitle": "Active deal in progress",
+  "settingsSectionSupportAbout": "Support & About",
+  "settingsShareAppTitle": "Share Sell-Ox",
+  "settingsShareAppSubtitle": "Recommend the app to friends & neighbors",
+  "settingsShareSheetTitle": "Share Sell-Ox",
+  "settingsShareButtonLabel": "Share",
+  "settingsShareMessageTemplate": "Check out Sell-Ox — a map-first hyperlocal marketplace for Kerala! Buy & sell safely nearby: {link}",
+  "@settingsShareMessageTemplate": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsRateAppTitle": "Rate us on Google Play",
+  "settingsRateAppSubtitle": "Support Sell-Ox with a quick review",
+  "settingsHelpFaqTitle": "Help & FAQ",
+  "settingsHelpFaqSubtitle": "Common questions and quick answers",
+  "settingsHelpFooterPrompt": "Still need help?",
+  "settingsHelpFooterButton": "Still need help? Send Feedback",
+  "settingsHelpGrievanceLabel": "Grievance Officer",
+  "settingsSendFeedbackTitle": "Send Feedback",
+  "settingsSendFeedbackSubtitle": "Share bugs, ideas, or praise with our team",
+  "settingsFeedbackCategoryLabel": "Category",
+  "settingsFeedbackCategoryBug": "Bug",
+  "settingsFeedbackCategoryIdea": "Idea",
+  "settingsFeedbackCategoryPraise": "Praise",
+  "settingsFeedbackCategoryOther": "Other",
+  "settingsFeedbackRatingLabel": "Rating (optional)",
+  "settingsFeedbackMessageHint": "Tell us what you think (min 3 characters)...",
+  "settingsFeedbackMessageTooShort": "Please enter at least 3 characters.",
+  "settingsFeedbackSubmit": "Submit Feedback",
+  "settingsFeedbackSuccessTitle": "Thanks! Feedback received.",
+  "settingsFeedbackSuccessBody": "Our team will review it to make Sell-Ox better.",
+  "settingsFeedbackError": "Could not send feedback. Please try again.",
+  "settingsFeedbackRateButton": "Rate us on Google Play",
+  "settingsFeedbackDone": "Done",
+  "settingsConfirmExitTitle": "Confirm before exiting",
+  "settingsConfirmExitSubtitle": "Show confirmation dialog when pressing back",
+  "settingsAppVersionTitle": "App version",
+  "settingsExitDialogTitle": "Exit Sell-Ox?",
+  "settingsExitDialogBody": "Do you want to exit the app?",
+  "settingsExitDialogDontAskAgain": "Don't ask again",
+  "settingsExitDialogConfirm": "Exit",
+  "settingsMoreLanguages": "More languages",
+  "settingsFaq1Q": "1. How do map pins and privacy offset work?",
+  "settingsFaq1A": "By default, listings use an approximate location offset (250–600m) so your exact home address stays private. You can adjust this default in Settings → Privacy & Safety or per listing.",
+  "settingsFaq2Q": "2. How do I post an ad with AI photo draft?",
+  "settingsFaq2A": "Tap the Sell tab, take or upload photos of your item, and tap AI Draft. Sell-Ox suggests a title, category, description, and price estimate which you can review before publishing.",
+  "settingsFaq3Q": "3. How do I chat, make an offer, or schedule a SafeMeetSpot visit?",
+  "settingsFaq3A": "Open any listing and tap Chat. Inside the conversation you can send a structured price offer or schedule a visit at a nearby SafeMeetSpot public landmark.",
+  "settingsFaq4Q": "4. How do I verify my account (Phone / DigiLocker / Dealer)?",
+  "settingsFaq4A": "Go to Me → Verification. Phone verification is required before posting ads. You can optionally verify your identity via DigiLocker or submit documents for a Dealer badge.",
+  "settingsFaq5Q": "5. How do I report or block a user or listing?",
+  "settingsFaq5A": "Open the listing or chat thread menu (⋮) and choose Report or Block. You can view and unblock users anytime in Settings → Privacy & Safety → Blocked Users.",
+  "settingsFaq6Q": "6. How do I boost a listing with referral credits?",
+  "settingsFaq6A": "Share your invite code from Me → Refer & Free Boosts. When friends join and verify, you earn credits redeemable to boost your listings for higher map and feed visibility.",
+  "settingsFaq7Q": "7. How do I export or delete my account and data?",
+  "settingsFaq7A": "Visit Settings → Your Data & Account. You can request a DPDP data export or permanently delete your account by typing DELETE (available once no active deals remain).",
+  "settingsFaq8Q": "8. How do I switch the app language?",
+  "settingsFaq8A": "Open Settings → Language & Region to switch instantly between English and Malayalam. More Indian languages are coming soon.",
+  "settingsFaq9Q": "9. What features are available for brokers and dealers?",
+  "settingsFaq9A": "Verified dealers get higher active listing quotas, batch draft uploads from My Listings, a Dealer badge on their profile, and structured inventory management tools.",
+  "settingsFaq10Q": "10. How do I contact the Grievance Officer?",
+  "settingsFaq10A": "Under IT Rules 2021, you can email our Grievance Officer directly at {email}. We acknowledge within 24 hours and resolve within 15 days.",
+  "@settingsFaq10A": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsQuietHoursIstTitle": "Quiet hours (IST)",
+  "settingsQuietHoursDisabled": "Disabled",
+  "settingsQuietHoursStartLabel": "Start: {time}",
+  "@settingsQuietHoursStartLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsQuietHoursEndLabel": "End: {time}",
+  "@settingsQuietHoursEndLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsQuietHoursBypassNotice": "{alertCode} notifications always bypass quiet hours.",
+  "@settingsQuietHoursBypassNotice": {
+    "placeholders": {
+      "alertCode": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLowDataModeTileTitle": "Low-Data mode",
+  "settingsLowDataModeTileSubtitle": "Use compact thumb_320 image previews to save mobile data."
+}

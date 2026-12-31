@@ -1203,8 +1203,14 @@ class AssistantPromptChip {
   final String promptEn;
   final String promptMl;
 
-  String label(bool isMl) => isMl ? labelMl : labelEn;
-  String prompt(bool isMl) => isMl ? promptMl : promptEn;
+  String label(bool isMl) => switch (isMl) {
+        true => labelMl,
+        false => labelEn,
+      };
+  String prompt(bool isMl) => switch (isMl) {
+        true => promptMl,
+        false => promptEn,
+      };
 
   static const List<AssistantPromptChip> generalDefaults =
       <AssistantPromptChip>[

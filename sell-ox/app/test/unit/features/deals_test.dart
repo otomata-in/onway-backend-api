@@ -1,3 +1,5 @@
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:sellox/core/api/generated/enums.dart';
@@ -114,9 +116,9 @@ void main() {
     });
 
     test('provides localized en/ml quick replies for buyer and seller', () {
-      expect(DealsStrings.of(false).quickReplies(isSeller: false), isNotEmpty);
-      expect(DealsStrings.of(true).quickReplies(isSeller: true), isNotEmpty);
-      expect(DealsStrings.of(true).roleBuying, 'വാങ്ങൽ');
+      expect(DealsStrings.of(lookupAppLocalizations(const Locale('en'))).quickReplies(isSeller: false), isNotEmpty);
+      expect(DealsStrings.of(lookupAppLocalizations(const Locale('ml'))).quickReplies(isSeller: true), isNotEmpty);
+      expect(DealsStrings.of(lookupAppLocalizations(const Locale('ml'))).roleBuying, 'വാങ്ങൽ');
     });
   });
 

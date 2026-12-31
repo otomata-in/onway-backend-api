@@ -1,3 +1,5 @@
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sellox/features/compare/application/compare_tray_provider.dart';
@@ -127,8 +129,8 @@ void main() {
     });
 
     test('provides bilingual en/ml strings', () {
-      expect(CompareStrings.of(false).maxFourToast, contains('4'));
-      expect(CompareStrings.of(true).maxFourToast, contains('4'));
+      expect(CompareStrings.of(lookupAppLocalizations(const Locale('en'))).maxFourToast, contains('4'));
+      expect(CompareStrings.of(lookupAppLocalizations(const Locale('ml'))).maxFourToast, contains('4'));
     });
   });
 }

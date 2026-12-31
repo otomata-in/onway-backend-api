@@ -1,0 +1,249 @@
+{
+  "@@locale": "en",
+  "dealsTitle": "Deals",
+  "dealsRoleAll": "All",
+  "dealsRoleBuying": "Buying",
+  "dealsRoleSelling": "Selling",
+  "dealsStatusOpen": "Open",
+  "dealsStatusArchived": "Archived",
+  "dealsFilterByMode": "Filter: {modeLabel}",
+  "@dealsFilterByMode": {
+    "placeholders": {
+      "modeLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsPendingAgentBanner": "{count, plural, =1{1 pending AI approval} other{{count} pending AI approvals}}",
+  "@dealsPendingAgentBanner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dealsReview": "Review",
+  "dealsEmptyAllTitle": "No conversations yet",
+  "dealsEmptyAllSubtitle": "Start a chat from any nearby listing to buy or sell.",
+  "dealsEmptyBuying": "No buying chats yet",
+  "dealsEmptySelling": "No selling chats yet",
+  "dealsEmptyArchived": "No archived chats",
+  "dealsExploreNearby": "Explore Nearby",
+  "dealsArchivedToast": "Conversation archived",
+  "dealsUndo": "Undo",
+  "dealsArchive": "Archive chat",
+  "dealsBlockUser": "Block user",
+  "dealsReport": "Report",
+  "dealsMarkSold": "Mark Sold",
+  "dealsBlockedBanner": "You can no longer message in this conversation.",
+  "dealsBlockConfirmTitle": "Block this user?",
+  "dealsReportSubmitted": "Report submitted. Thank you.",
+  "dealsCancel": "Cancel",
+  "dealsConfirm": "Confirm",
+  "dealsSubmit": "Submit",
+  "dealsRetry": "Retry",
+  "dealsTapToRetry": "Tap to retry",
+  "dealsTypeMessageHint": "Type a message...",
+  "dealsTypingLabel": "typing...",
+  "dealsPhotoLabel": "Photo",
+  "dealsStartSafelyPrompt": "Start the conversation safely in Sell-Ox",
+  "dealsScamWarningDefault": "Safety warning: never pay an advance or share OTPs/payment QRs.",
+  "dealsLoadError": "Could not load conversations",
+  "dealsReconnecting": "Reconnecting live chat...",
+  "dealsQuickReplySeller1": "Yes, still available!",
+  "dealsQuickReplySeller2": "When would you like to inspect?",
+  "dealsQuickReplySeller3": "Slightly negotiable",
+  "dealsQuickReplySeller4": "Can meet at a public spot nearby",
+  "dealsQuickReplyBuyer1": "Is this still available?",
+  "dealsQuickReplyBuyer2": "What is your best price?",
+  "dealsQuickReplyBuyer3": "Can we meet today?",
+  "dealsQuickReplyBuyer4": "Can you share more photos?",
+  "dealsAiApprovals": "AI Approvals",
+  "dealsFocusAddedToast": "Moved to Main Focus Deals",
+  "dealsFocusRemovedToast": "Removed from Main Focus Deals",
+  "dealsOutOfFocusAddedToast": "Moved to Out-of-Focus Deals",
+  "dealsOutOfFocusRemovedToast": "Restored to All Conversations",
+  "dealsAllConversations": "All Conversations",
+  "dealsMainFocusHeaderCount": "Main Focus Deals ({count})",
+  "@dealsMainFocusHeaderCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dealsMainFocusHeaderEmpty": "Main Focus Deals · Tap ☆ on any chat to pin here",
+  "dealsOutOfFocusHeaderCount": "Out-of-Focus Deals ({count})",
+  "@dealsOutOfFocusHeaderCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dealsMaskedCallReady": "Masked relay call bridge ready ({scheme}: relay)",
+  "@dealsMaskedCallReady": {
+    "placeholders": {
+      "scheme": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsOfferAmountLabel": "Offer amount (INR)",
+  "dealsOfferNoteLabel": "Exchange or pickup note (optional)",
+  "dealsNoSafeMeetSpots": "Could not find safe meet spots for this location yet.",
+  "dealsFindingSafeMeetSpots": "Finding safe meet spots near your location with AI...",
+  "dealsSuggestedNearListing": "Suggested near listing area: {locality}",
+  "@dealsSuggestedNearListing": {
+    "placeholders": {
+      "locality": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsSuggestedNearYou": "Suggested near you: {locality}",
+  "@dealsSuggestedNearYou": {
+    "placeholders": {
+      "locality": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsMeetingNotesLabel": "Meeting notes (optional)",
+  "dealsProposeSafeMeetVisit": "Propose SafeMeetSpot visit",
+  "dealsIdVerified": "ID Verified",
+  "dealsVerifiedDealer": "Verified Dealer",
+  "dealsPhoneVerified": "Phone Verified",
+  "dealsMakeOffer": "Make Offer",
+  "dealsScheduleVisit": "Schedule Visit",
+  "dealsStageToggle": "Deal stage",
+  "dealsIcsCopied": "Calendar invite (.ics) copied to clipboard",
+  "dealsSafetySummaryCopied": "Safety trip summary copied to share",
+  "dealsOfferAccepted": "Accepted",
+  "dealsOfferDeclined": "Declined",
+  "dealsOfferWithdrawn": "Withdrawn",
+  "dealsOfferExpired": "Expired",
+  "dealsOfferExpiresInHm": "Expires in {hours}h {minutes}m",
+  "@dealsOfferExpiresInHm": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "dealsOfferExpiresInM": "Expires in {minutes}m",
+  "@dealsOfferExpiresInM": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "dealsScamBannerTitle": "Stay safe — never pay in advance",
+  "dealsScamBannerBody": "Never send UPI advances, scan payment QRs to receive money, or share OTP codes.",
+  "dealsSpotPoliceAid": "Police Aid Post",
+  "dealsSpotMetro": "Metro Station",
+  "dealsSpotMall": "Shopping Mall",
+  "dealsSpotTechparkGate": "Techpark Gate",
+  "dealsSpotFuelStation": "Fuel Station",
+  "dealsSpotPublicLandmark": "Public Landmark",
+  "dealsDistanceMeters": "{meters} m",
+  "@dealsDistanceMeters": {
+    "placeholders": {
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
+  "dealsDistanceKm": "{km} km",
+  "@dealsDistanceKm": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsSafetyTripSummary": "Sell-Ox Safety Trip Summary\n• Item: {listingTitle}\n• Meeting with: {counterpartyName}\n• Time: {formattedIst}\n• Location: {location}{spotTag}\n• Status: {status}\nSafety reminder: Meet in public/CCTV areas. Never pay UPI advances or share OTPs.",
+  "@dealsSafetyTripSummary": {
+    "placeholders": {
+      "listingTitle": {
+        "type": "String"
+      },
+      "counterpartyName": {
+        "type": "String"
+      },
+      "formattedIst": {
+        "type": "String"
+      },
+      "location": {
+        "type": "String"
+      },
+      "spotTag": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsTimelineInquiry": "Inquiry",
+  "dealsTimelineNegotiating": "Negotiating",
+  "dealsTimelineVisitScheduled": "Visit Scheduled",
+  "dealsTimelineAgreed": "Agreed",
+  "dealsTimelineCompleted": "Completed",
+  "dealsChatOnly": "Chat only",
+  "dealsMaskedCall": "Masked Call",
+  "dealsCallsDisabledSemantics": "Calls disabled — chat only mode",
+  "dealsMaskedCallSemantics": "Place a privacy-protected masked call",
+  "dealsSafetyWarningLabel": "Safety warning",
+  "dealsProgressStageSemantics": "Deal progress stage: {stage}",
+  "@dealsProgressStageSemantics": {
+    "placeholders": {
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsTimelineTitle": "Deal timeline",
+  "dealsCancelled": "Cancelled",
+  "dealsOfferDraft": "Draft Offer",
+  "dealsOfferYours": "Your Offer",
+  "dealsOfferReceived": "Received Offer",
+  "dealsOfferSend": "Send Offer",
+  "dealsOfferAccept": "Accept",
+  "dealsOfferCounter": "Counter",
+  "dealsOfferDecline": "Decline",
+  "dealsOfferWithdraw": "Withdraw",
+  "dealsVisitConfirmed": "Confirmed",
+  "dealsVisitNoShow": "No-show",
+  "dealsVisitCompleted": "Completed",
+  "dealsVisitRescheduled": "Rescheduled",
+  "dealsVisitProposed": "Proposed",
+  "dealsPrivacySafeMeetSpot": "Curated SafeMeetSpot ({spotType})",
+  "@dealsPrivacySafeMeetSpot": {
+    "placeholders": {
+      "spotType": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsPrivacyRevealed": "Exact address revealed after confirmation",
+  "dealsPrivacyHidden": "Exact address hidden until visit is CONFIRMED",
+  "dealsVisitScheduleLabel": "Visit schedule",
+  "dealsVisitScheduledTitle": "Scheduled visit",
+  "dealsVisitCancelReason": "Reason: {reason}",
+  "@dealsVisitCancelReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "dealsVisitConfirm": "Confirm visit",
+  "dealsVisitReschedule": "Reschedule",
+  "dealsVisitAddToCalendar": "Add to calendar (.ics)",
+  "dealsVisitShareSafety": "Share safety trip"
+}

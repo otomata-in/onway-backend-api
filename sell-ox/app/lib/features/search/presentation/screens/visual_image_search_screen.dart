@@ -22,6 +22,7 @@ import 'package:sellox/core/widgets/sx_offline_banner.dart';
 import 'package:sellox/features/search/data/search_repository.dart';
 import 'package:sellox/features/search/domain/search_models.dart';
 import 'package:sellox/features/search/domain/search_p2_models.dart';
+import 'package:sellox/features/search/presentation/search_strings.dart';
 import 'package:sellox/features/search/presentation/widgets/p2_search_inputs.dart';
 
 /// Result match returned by [VisualImageSearchDataSource].
@@ -59,7 +60,9 @@ class SampleVisualQuery {
   final IconData icon;
 
   String labelFor(Locale locale) =>
-      locale.languageCode == 'ml' ? labelMl : labelEn;
+      locale.languageCode == const Locale('ml').languageCode
+          ? labelMl
+          : labelEn;
 
   static const List<SampleVisualQuery> presets = <SampleVisualQuery>[
     SampleVisualQuery(
@@ -396,10 +399,9 @@ class _VisualImageSearchScreenState
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
     final locale = Localizations.localeOf(context);
-    final isMl = locale.languageCode == 'ml';
+    final strings = SearchStrings.forLocale(locale);
 
-    final appBarTitle =
-        isMl ? 'ചിത്രം ഉപയോഗിച്ച് തിരയുക' : 'Visual Image Search';
+    final appBarTitle = strings.visualAppBarTitle;
 
     return Scaffold(
       backgroundColor: ext.canvas,
@@ -425,9 +427,7 @@ class _VisualImageSearchScreenState
           if (_isOfflineFallback)
             SxOfflineBanner(
               isOffline: true,
-              customMessage: isMl
-                  ? 'ഓഫ്‌ലൈൻ ആണ് — കണക്ഷൻ വരുമ്പോൾ വീണ്ടും ശ്രമിക്കുക.'
-                  : 'Image search service unavailable — retry when online.',
+              customMessage: strings.visualOfflineBanner,
               onRetry: _retryLast,
             ),
           Expanded(
@@ -458,7 +458,7 @@ class _VisualImageSearchScreenState
                       ),
                       icon: const Icon(Icons.photo_camera_outlined, size: 18),
                       label: Text(
-                        isMl ? 'ക്യാമറ ഉപയോഗിക്കുക' : 'Take photo',
+                        strings.visualTakePhoto,
                         textHeightBehavior:
                             SellOxTypography.safeTextHeightBehavior,
                       ),
@@ -474,7 +474,7 @@ class _VisualImageSearchScreenState
                       ),
                       icon: const Icon(Icons.photo_library_outlined, size: 18),
                       label: Text(
-                        isMl ? 'ഗാലറിയിൽ നിന്ന്' : 'From gallery',
+                        strings.visualFromGallery,
                         textHeightBehavior:
                             SellOxTypography.safeTextHeightBehavior,
                       ),
@@ -494,9 +494,7 @@ class _VisualImageSearchScreenState
                 ],
                 const SizedBox(height: SellOxSpacing.lg),
                 Text(
-                  isMl
-                      ? 'സാമ്പിൾ വിഷ്വൽ തിരയലുകൾ പരീക്ഷിക്കുക'
-                      : 'Try sample visual queries',
+                  strings.visualTrySamples,
                   textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
                   style: ext.typography.title,
                 ),
@@ -526,9 +524,7 @@ class _VisualImageSearchScreenState
                   )
                 else if (_matches.isNotEmpty) ...<Widget>[
                   Text(
-                    isMl
-                        ? 'സമാനമായ പരസ്യങ്ങൾ (${_matches.length})'
-                        : 'Visual matches (${_matches.length})',
+                    strings.visualMatchesTitle(_matches.length),
                     textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
                     style: ext.typography.h3,
                   ),
@@ -554,9 +550,9 @@ class _VisualImageSearchScreenState
                                     BorderRadius.circular(SellOxRadius.pill),
                               ),
                               child: Text(
-                                isMl
-                                    ? '${match.similarityPercent}% സാമ്യം'
-                                    : '${match.similarityPercent}% match',
+                                strings.visualSimilarityBadge(
+                                  match.similarityPercent,
+                                ),
                                 textHeightBehavior:
                                     SellOxTypography.safeTextHeightBehavior,
                                 style: ext.typography.badge.copyWith(
@@ -599,9 +595,7 @@ class _VisualImageSearchScreenState
                         ),
                         const SizedBox(height: SellOxSpacing.sm),
                         Text(
-                          isMl
-                              ? 'സമാനമായ പരസ്യങ്ങളൊന്നും കണ്ടെത്തിയില്ല'
-                              : 'No matching listings found nearby',
+                          strings.visualEmptyTitle,
                           textAlign: TextAlign.center,
                           textHeightBehavior:
                               SellOxTypography.safeTextHeightBehavior,
@@ -609,9 +603,7 @@ class _VisualImageSearchScreenState
                         ),
                         const SizedBox(height: SellOxSpacing.xs),
                         Text(
-                          isMl
-                              ? 'മറ്റൊരു ഫോട്ടോ തിരഞ്ഞെടുക്കുകയോ ടെക്സ്റ്റ് തിരയൽ ഉപയോഗിക്കുകയോ ചെയ്യുക.'
-                              : 'Try another angle or browse all nearby categories.',
+                          strings.visualEmptySubtitle,
                           textAlign: TextAlign.center,
                           textHeightBehavior:
                               SellOxTypography.safeTextHeightBehavior,
@@ -627,12 +619,12 @@ class _VisualImageSearchScreenState
                           children: <Widget>[
                             OutlinedButton(
                               onPressed: _retryLast,
-                              child: Text(isMl ? 'വീണ്ടും ശ്രമിക്കുക' : 'Retry'),
+                              child: Text(strings.retry),
                             ),
                             FilledButton(
                               onPressed: () => context.go(RoutePaths.browse),
                               child: Text(
-                                isMl ? 'പരസ്യങ്ങൾ കാണുക' : 'Browse nearby',
+                                strings.visualBrowseNearby,
                               ),
                             ),
                           ],

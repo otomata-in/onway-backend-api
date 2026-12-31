@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/location/indian_states.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
@@ -134,13 +135,12 @@ class _SxRadiusSelectorSheetState extends State<SxRadiusSelectorSheet> {
   @override
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
-    final strings = ExploreStrings.of(context);
+    final strings = ExploreStrings.of(AppLocalizations.of(context));
     final rounded = _radiusKm.round();
     final showAreaControls = widget.onApplySelection != null;
 
-    final isMl = Localizations.localeOf(context).languageCode == 'ml';
     final badgeText = switch (_scope) {
-      GeoScope.viewport => isMl ? 'ഓഫ് (മാപ്പ്)' : 'Off (Map area)',
+      GeoScope.viewport => strings.offMapArea,
       GeoScope.allIndia => strings.allIndiaLabel,
       GeoScope.state => _selectedState ?? strings.stateScopeLabel,
       GeoScope.radius => strings.radiusKm(rounded),
@@ -222,7 +222,7 @@ class _SxRadiusSelectorSheetState extends State<SxRadiusSelectorSheet> {
                         key: const ValueKey<String>('radius_chip_viewport'),
                         avatar: const Icon(Icons.layers_clear_outlined, size: 16),
                         label: Text(
-                          isMl ? 'ഓഫ് (മാപ്പ്)' : 'Off (Map area)',
+                          strings.offMapArea,
                           textHeightBehavior:
                               SellOxTypography.safeTextHeightBehavior,
                         ),

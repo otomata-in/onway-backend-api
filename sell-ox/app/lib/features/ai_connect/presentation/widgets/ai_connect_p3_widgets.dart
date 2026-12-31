@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
+import 'package:sellox/features/ai_connect/presentation/ai_connect_strings.dart';
 
 /// Canonical low-risk agent action kinds allowed under `ALLOW_LOW_RISK`
 /// (`packages/contracts/src/dto/p3Modes.ts`, `P3-APP-03`).
@@ -28,31 +30,22 @@ enum McpClientApprovalRule {
       };
 
   String titleFor(Locale locale) {
-    final isMl = locale.languageCode == 'ml';
     return switch (this) {
-      McpClientApprovalRule.alwaysAsk =>
-        isMl ? 'എപ്പോഴും ചോദിക്കുക (ALWAYS_ASK)' : 'Always ask (ALWAYS_ASK)',
-      McpClientApprovalRule.allowLowRisk => isMl
-          ? 'കുറഞ്ഞ റിസ്ക് അനുവദിക്കുക (ALLOW_LOW_RISK)'
-          : 'Allow low-risk actions (ALLOW_LOW_RISK)',
-      McpClientApprovalRule.neverAllow => isMl
-          ? 'ഒരിക്കലും അനുവദിക്കരുത് (NEVER_ALLOW)'
-          : 'Never allow writes (NEVER_ALLOW)',
+      McpClientApprovalRule.alwaysAsk => 'Always ask (ALWAYS_ASK)',
+      McpClientApprovalRule.allowLowRisk =>
+        'Allow low-risk actions (ALLOW_LOW_RISK)',
+      McpClientApprovalRule.neverAllow => 'Never allow writes (NEVER_ALLOW)',
     };
   }
 
   String descriptionFor(Locale locale) {
-    final isMl = locale.languageCode == 'ml';
     return switch (this) {
-      McpClientApprovalRule.alwaysAsk => isMl
-          ? 'എല്ലാ AI റൈറ്റ് ആക്ഷനുകൾക്കും നിങ്ങളുടെ HITL അനുമതി ആവശ്യമാണ്.'
-          : 'Every write tool call creates a pending HITL proposal for your review.',
-      McpClientApprovalRule.allowLowRisk => isMl
-          ? 'RENEW_LISTING, ASK_QUESTION എന്നിവ മാത്രം സ്വയം പ്രവർത്തിക്കും; ബാക്കിയുള്ളവയ്ക്ക് അനുമതി വേണം.'
-          : 'Auto-approves RENEW_LISTING & ASK_QUESTION; high-impact writes still require approval.',
-      McpClientApprovalRule.neverAllow => isMl
-          ? 'ഈ MCP ക്ലയന്റിൽ നിന്നുള്ള എല്ലാ റൈറ്റ് ടൂളുകളും ഉടൻ തടയും.'
-          : 'Blocks all write/mutation tool calls from this MCP client (read-only access).',
+      McpClientApprovalRule.alwaysAsk =>
+        'Every write tool call creates a pending HITL proposal for your review.',
+      McpClientApprovalRule.allowLowRisk =>
+        'Auto-approves RENEW_LISTING & ASK_QUESTION; high-impact writes still require approval.',
+      McpClientApprovalRule.neverAllow =>
+        'Blocks all write/mutation tool calls from this MCP client (read-only access).',
     };
   }
 }
@@ -82,7 +75,7 @@ class SxMcpApprovalPolicySelector extends StatelessWidget {
     final ext = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final activeLocale = locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
+    final s = AiConnectStrings.of(AppLocalizations.of(context));
     final type = SxTypography.forLocale(
       activeLocale,
       inkPrimary: ext.inkPrimary,
@@ -92,9 +85,7 @@ class SxMcpApprovalPolicySelector extends StatelessWidget {
 
     return Semantics(
       container: true,
-      label: isMl
-          ? '$clientName MCP അനുമതി നയം'
-          : 'MCP approval policy for $clientName',
+      label: s.policySemanticLabel(clientName),
       child: Container(
         padding: const EdgeInsets.all(SxSpacing.lg),
         decoration: BoxDecoration(
@@ -112,9 +103,7 @@ class SxMcpApprovalPolicySelector extends StatelessWidget {
                 const SizedBox(width: SxSpacing.xs),
                 Expanded(
                   child: Text(
-                    isMl
-                        ? '$clientName — MCP അനുമതി നയം'
-                        : '$clientName — MCP approval policy',
+                    s.policyHeader(clientName),
                     style: type.title,
                     textHeightBehavior: SxTypography.safeTextHeightBehavior,
                   ),
@@ -162,9 +151,7 @@ class SxMcpApprovalPolicySelector extends StatelessWidget {
                     const SizedBox(width: SxSpacing.sm),
                     Expanded(
                       child: Text(
-                        isMl
-                            ? 'മുന്നറിയിപ്പ് (NEVER_ALLOW): ഈ ക്ലയന്റിൽ നിന്നുള്ള എല്ലാ റൈറ്റ് / മാറ്റ അഭ്യർത്ഥനകളും HITL ക്യൂവിലേക്ക് പോകാതെ ഉടനടി നിരസിക്കപ്പെടും.'
-                            : 'Warning (NEVER_ALLOW): All write and mutation tool calls from $clientName will be rejected immediately without queuing HITL proposals.',
+                        s.policyNeverAllowWarning(clientName),
                         style: type.bodySm.copyWith(
                           color: isDark
                               ? SxColors.cautionAmberTextDark
@@ -207,6 +194,7 @@ class _McpRuleOptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AiConnectStrings.of(AppLocalizations.of(context));
     final isNever = rule == McpClientApprovalRule.neverAllow;
     final activeColor = isNever
         ? (isDark ? SxColors.cautionAmberTextDark : SxColors.cautionAmber)
@@ -243,13 +231,13 @@ class _McpRuleOptionTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      rule.titleFor(locale),
+                      s.ruleTitle(rule.wireValue),
                       style: type.title,
                       textHeightBehavior: SxTypography.safeTextHeightBehavior,
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      rule.descriptionFor(locale),
+                      s.ruleDescription(rule.wireValue),
                       style: type.bodySm,
                       textHeightBehavior: SxTypography.safeTextHeightBehavior,
                     ),

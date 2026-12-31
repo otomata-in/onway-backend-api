@@ -1,0 +1,89 @@
+{
+  "@@locale": "en",
+  "searchHint": "Try \"iPhone 14 under 45k in Bengaluru\"",
+  "searchRecentSearches": "Recent searches",
+  "searchClearAll": "Clear all",
+  "searchNearbyLocalities": "Nearby areas",
+  "searchTryExamples": "Try Manglish & Malayalam",
+  "searchViewOnMap": "View on Map",
+  "searchOpenInBrowse": "Open in Browse",
+  "searchParsedFiltersLabel": "Parsed filters",
+  "searchParseFallbackNotice": "Smart parse unavailable — showing keyword matches",
+  "searchEditPriceTitle": "Edit max price",
+  "searchApply": "Apply",
+  "searchRemoveLimit": "Remove limit",
+  "searchCancel": "Cancel",
+  "searchNoResultsTitle": "No matching listings found",
+  "searchNoResultsSubtitle": "Try removing a filter chip or broadening your search terms.",
+  "searchErrorLoading": "Could not load search results",
+  "searchRetry": "Retry",
+  "searchResultsCount": "{count} results",
+  "@searchResultsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchAreaSuggestion1": "Bengaluru",
+  "searchAreaSuggestion2": "Mumbai",
+  "searchAreaSuggestion3": "Delhi NCR",
+  "searchAreaSuggestion4": "Hyderabad",
+  "searchAreaSuggestion5": "Kochi",
+  "searchVoiceSearchTitle": "Voice search ({localeTag})",
+  "@searchVoiceSearchTitle": {
+    "placeholders": {
+      "localeTag": {
+        "type": "String"
+      }
+    }
+  },
+  "searchVoiceHint": "Speak using keyboard mic or tap a quick phrase...",
+  "searchVoiceSample1": "Activa under 60k in Bengaluru",
+  "searchVoiceSample2": "iPhone 14 under 45k Mumbai",
+  "searchVoiceSample3": "2 BHK rent in Kochi",
+  "searchActionLabel": "Search",
+  "searchPhotoSearchChip": "Photo search",
+  "searchVisualAppBarTitle": "Visual Image Search",
+  "searchVisualOfflineBanner": "Image search service unavailable — retry when online.",
+  "searchVisualTakePhoto": "Take photo",
+  "searchVisualFromGallery": "From gallery",
+  "searchVisualTrySamples": "Try sample visual queries",
+  "searchVisualMatchesTitle": "Visual matches ({count})",
+  "@searchVisualMatchesTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchVisualSimilarityBadge": "{percent}% match",
+  "@searchVisualSimilarityBadge": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "searchVisualEmptyTitle": "No matching listings found nearby",
+  "searchVisualEmptySubtitle": "Try another angle or browse all nearby categories.",
+  "searchVisualBrowseNearby": "Browse nearby",
+  "searchPhotoCardTitle": "Search by photo",
+  "searchPhotoIdleSubtitle": "Pick a photo to find similar items nearby",
+  "searchPhotoPickingSubtitle": "Opening photo picker...",
+  "searchPhotoAnalyzingSubtitle": "Analyzing image...",
+  "searchPhotoMatchedCategory": "Matched category: {category}",
+  "@searchPhotoMatchedCategory": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "searchPhotoReadySubtitle": "Photo ready for matching",
+  "searchPhotoErrorSubtitle": "Could not analyze photo. Please try again.",
+  "searchPhotoClearTooltip": "Clear photo",
+  "searchPhotoChooseButton": "Choose photo",
+  "searchVoiceListening": "Listening...",
+  "searchVoiceSwitchLanguage": "Switch voice language"
+}

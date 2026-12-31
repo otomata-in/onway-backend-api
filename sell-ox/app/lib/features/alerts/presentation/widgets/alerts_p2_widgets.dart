@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:sellox/core/api/generated/enums.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
 
@@ -21,34 +22,28 @@ abstract final class AlertFrequencyP2Helper {
 
   /// Localized display label for [frequency].
   static String labelFor(
-    AlertFrequency frequency, {
-    Locale locale = const Locale('en'),
-  }) {
-    final isMl = locale.languageCode == 'ml';
+    AlertFrequency frequency,
+    AppLocalizations l,
+  ) {
     return switch (frequency) {
-      AlertFrequency.instant => isMl ? 'ഉടൻ' : 'Instant',
-      AlertFrequency.daily => isMl ? 'ദിവസേന' : 'Daily',
-      AlertFrequency.weekly => isMl ? 'ആഴ്ചതോറും' : 'Weekly',
-      AlertFrequency.off => isMl ? 'ഓഫ്' : 'Off',
-      AlertFrequency.unknown => isMl ? 'അജ്ഞാതം' : 'Unknown',
+      AlertFrequency.instant => l.alertsFrequencyInstant,
+      AlertFrequency.daily => l.alertsFrequencyDaily,
+      AlertFrequency.weekly => l.alertsFrequencyWeekly,
+      AlertFrequency.off => l.alertsFrequencyOff,
+      AlertFrequency.unknown => l.alertsFrequencyUnknown,
     };
   }
 
   /// Localized helper description for [frequency].
   static String descriptionFor(
-    AlertFrequency frequency, {
-    Locale locale = const Locale('en'),
-  }) {
-    final isMl = locale.languageCode == 'ml';
+    AlertFrequency frequency,
+    AppLocalizations l,
+  ) {
     return switch (frequency) {
-      AlertFrequency.instant =>
-        isMl ? 'പുതിയ മാച്ചുകൾ വരുമ്പോൾ ഉടൻ അറിയിപ്പ്.' : 'Notify as soon as matches appear.',
-      AlertFrequency.daily =>
-        isMl ? 'ദിവസവും ഒരു സംഗ്രഹ അറിയിപ്പ്.' : 'One summary digest each day.',
-      AlertFrequency.weekly =>
-        isMl ? 'ആഴ്ചയിൽ ഒരിക്കൽ സംഗ്രഹ അറിയിപ്പ്.' : 'One summary digest each week.',
-      AlertFrequency.off =>
-        isMl ? 'ഈ അലേർട്ട് താൽക്കാലികമായി നിർത്തി.' : 'Paused — no notifications sent.',
+      AlertFrequency.instant => l.alertsFrequencyInstantDesc,
+      AlertFrequency.daily => l.alertsFrequencyDailyDesc,
+      AlertFrequency.weekly => l.alertsFrequencyWeeklyDesc,
+      AlertFrequency.off => l.alertsFrequencyOffDesc,
       AlertFrequency.unknown => '',
     };
   }
@@ -116,13 +111,11 @@ class PolygonAlertThumbnail extends StatelessWidget {
             ? SellOxColors.locationPuckDark
             : SellOxColors.locationPuckLight);
     final resolvedFill = fillColor ?? resolvedStroke.withValues(alpha: 0.22);
-    final isMl = locale.languageCode == 'ml';
+    final l10n = AppLocalizations.of(context);
     final semanticLabel = label ??
         (vertices.length >= 3
-            ? (isMl
-                ? 'തിരഞ്ഞെടുത്ത പ്രദേശത്തിന്റെ രൂപരേഖ (${vertices.length} പോയിന്റുകൾ)'
-                : 'Polygon area preview (${vertices.length} vertices)')
-            : (isMl ? 'പ്രദേശത്തിന്റെ രൂപരേഖ' : 'Area preview'));
+            ? l10n.alertsPolygonPreviewSemanticWithCount(vertices.length)
+            : l10n.alertsPolygonPreviewSemantic);
 
     return Semantics(
       image: true,

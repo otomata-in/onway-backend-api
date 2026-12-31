@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
 import 'package:sellox/core/utils/inr_formatter.dart';
@@ -18,16 +19,14 @@ abstract final class SavedPriceDropBadgeHelper {
 
   /// Returns an accessible screen-reader description for [delta].
   static String formatSemanticLabel(
-    PriceDropDelta delta, {
+    PriceDropDelta delta,
+    AppLocalizations l, {
     Locale locale = const Locale('en'),
   }) {
     final amount = InrFormatter.formatExact(delta.dropInr, locale: locale);
     final original =
         InrFormatter.formatExact(delta.priceAtWatchInr, locale: locale);
-    if (locale.languageCode == 'ml') {
-      return 'വില കുറഞ്ഞു: $amount (${delta.dropPct}%), മുമ്പ് $original';
-    }
-    return 'Price dropped by $amount (${delta.dropPct}%), down from $original';
+    return l.savedPriceDropSemantic(amount, delta.dropPct, original);
   }
 
   /// Resolves the badge text when [entry] has an active price drop, or `null`.
@@ -74,6 +73,7 @@ class SavedPriceDropBadge extends StatelessWidget {
     return Semantics(
       label: SavedPriceDropBadgeHelper.formatSemanticLabel(
         delta,
+        AppLocalizations.of(context),
         locale: locale,
       ),
       child: Container(
@@ -125,18 +125,15 @@ class SavedPolygonAreaChip extends StatelessWidget {
   final Locale locale;
   final VoidCallback? onTap;
 
-  String _resolvedLabel() {
+  String _resolvedLabel(AppLocalizations l) {
     final trimmed = label?.trim();
     if (trimmed != null && trimmed.isNotEmpty) {
       return trimmed;
     }
-    final isMl = locale.languageCode == 'ml';
     if (vertexCount != null && vertexCount! >= 3) {
-      return isMl
-          ? 'പ്രദേശം ($vertexCount പോയിന്റ്)'
-          : 'Custom area ($vertexCount pts)';
+      return l.savedCustomAreaWithCount(vertexCount!);
     }
-    return isMl ? 'തിരഞ്ഞെടുത്ത പ്രദേശം' : 'Custom area';
+    return l.savedCustomArea;
   }
 
   @override
@@ -150,7 +147,7 @@ class SavedPolygonAreaChip extends StatelessWidget {
         isDark ? SellOxColors.inkPrimaryDark : SellOxColors.inkPrimaryLight;
     final accent =
         isDark ? SellOxColors.locationPuckDark : SellOxColors.locationPuckLight;
-    final text = _resolvedLabel();
+    final text = _resolvedLabel(AppLocalizations.of(context));
     final type = SellOxTypography.forLocale(
       locale,
       inkPrimary: fg,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sellox/core/api/generated/enums.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
@@ -108,17 +109,26 @@ class SxFairPriceBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
+    final l10n = AppLocalizations.of(context);
     final brightness = Theme.of(context).brightness;
-    final activeLocale = locale ?? Localizations.localeOf(context);
     final bg = role.backgroundColor(brightness);
     final fg = role.textColor(brightness);
-    final label = labelForRole(role, locale: activeLocale, compact: compact);
+    final label = switch (role) {
+      FairPriceVisualRole.greatDeal =>
+        compact ? l10n.shellFairPriceGreatCompact : l10n.shellFairPriceGreat,
+      FairPriceVisualRole.fair =>
+        compact ? l10n.shellFairPriceFairCompact : l10n.shellFairPriceFair,
+      FairPriceVisualRole.slightlyHigh =>
+        compact ? l10n.shellFairPriceHighCompact : l10n.shellFairPriceHigh,
+      FairPriceVisualRole.overpriced => l10n.shellFairPriceOverpriced,
+      FairPriceVisualRole.unknown => compact
+          ? l10n.shellFairPriceUnknownCompact
+          : l10n.shellFairPriceUnknown,
+    };
     final deltaText = _formatDelta(deltaPct);
     final fullText = deltaText != null ? '$label · $deltaText' : label;
 
-    final semanticText = activeLocale.languageCode == 'ml'
-        ? 'വില വിലയിരുത്തൽ: $fullText'
-        : 'Fair price verdict: $fullText';
+    final semanticText = l10n.shellFairPriceSemantic(fullText);
 
     return Semantics(
       label: semanticText,

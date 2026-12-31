@@ -1,0 +1,141 @@
+{
+  "@@locale": "en",
+  "exploreListView": "List View",
+  "exploreSearchThisArea": "Search this area",
+  "exploreMoreFilters": "More",
+  "exploreAllSubCategories": "All",
+  "exploreMyLocation": "My location",
+  "exploreRadiusTitle": "Search distance & area",
+  "exploreApplyRadius": "Apply",
+  "exploreRadiusKm": "{km} km",
+  "@exploreRadiusKm": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreAllIndiaLabel": "All India",
+  "exploreStateScopeLabel": "State",
+  "exploreSelectStateHint": "Select state",
+  "exploreHideBannerTooltip": "Hide",
+  "exploreSearchAllIndia": "Search All India",
+  "exploreWidenToKm": "Widen to {km} km",
+  "@exploreWidenToKm": {
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreOfflineCachedBanner": "Offline — showing cached area",
+  "exploreEmptyTitle": "No listings in this area right now",
+  "exploreClearFilters": "Clear filters",
+  "exploreListingsInView": "{count} listings in view",
+  "@exploreListingsInView": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreExactPlotBoundary": "Exact plot boundary",
+  "exploreApproximatePrivacyRing": "Approximate location",
+  "exploreRetry": "Retry",
+  "exploreErrorLoadingMap": "Could not update map results right now",
+  "exploreTechnoparkFallbackHint": "Showing Technopark area",
+  "explorePriceVerdictGood": "Good price",
+  "explorePriceVerdictFair": "Fair price",
+  "explorePriceVerdictHigh": "High price",
+  "explorePriceVerdictUnknown": "No estimate",
+  "exploreHeatmapUnitPerCent": "₹/cent",
+  "exploreHeatmapUnitPerSqft": "₹/sqft",
+  "exploreGpsServiceDisabled": "Turn on device Location (GPS) to center on your position.",
+  "exploreGpsPermissionBlocked": "Allow Location permission to show listings near you.",
+  "exploreGpsAcquireFailed": "Could not acquire GPS fix right now.",
+  "exploreSettings": "Settings",
+  "exploreSafeMeetSpotsEmpty": "Could not find safe meet spots for this location yet.",
+  "exploreSafeMeetSpotsLoading": "Finding safe meet spots near your location with AI...",
+  "exploreLassoAreaApplied": "Custom polygon area applied to search",
+  "exploreClusterFree": "Free",
+  "exploreDistance": "Distance",
+  "exploreHeatmap": "Heatmap",
+  "exploreDrawArea": "Draw area",
+  "exploreSafeMeetSpot": "SafeMeetSpot",
+  "exploreAskAi": "Ask AI",
+  "exploreZoomToPlot": "Zoom to Plot",
+  "exploreZoomToAd": "Zoom to Ad",
+  "exploreZoomBack": "Zoom Back",
+  "exploreZoomInBannerTitle": "Too many ads in this wide area",
+  "exploreZoomInBannerSubtitle": "Showing {shownCount} of {totalCount} listings. Zoom in to see all ads accurately.",
+  "@exploreZoomInBannerSubtitle": {
+    "placeholders": {
+      "shownCount": {
+        "type": "int"
+      },
+      "totalCount": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreDismiss": "Dismiss",
+  "exploreZoomIn": "Zoom in",
+  "exploreViewAllInList": "View all ({totalCount})",
+  "@exploreViewAllInList": {
+    "placeholders": {
+      "totalCount": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreHeatmapTitle": "Price heatmap",
+  "exploreHeatmapLow": "Low",
+  "exploreHeatmapHigh": "High",
+  "exploreHeatmapSuppressed": "{suppressedCount} areas hidden for privacy (< {threshold} comps)",
+  "@exploreHeatmapSuppressed": {
+    "placeholders": {
+      "suppressedCount": {
+        "type": "int"
+      },
+      "threshold": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreHeatmapThresholdNote": "Shown only for cells with {threshold}+ comps",
+  "@exploreHeatmapThresholdNote": {
+    "placeholders": {
+      "threshold": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreHeatmapHideOverlay": "Hide overlay",
+  "exploreHeatmapShowOverlay": "Show overlay",
+  "exploreLassoStatusClosed": "Area selected ({count} points)",
+  "@exploreLassoStatusClosed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreLassoStatusDrawing": "Draw area on map ({count} points)",
+  "@exploreLassoStatusDrawing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exploreLassoUndo": "Undo",
+  "exploreLassoCloseShape": "Close shape",
+  "exploreLassoClear": "Clear",
+  "exploreLassoSaveArea": "Save this area",
+  "exploreSafeMeetSpotSemantics": "Choose a SafeMeetSpot",
+  "exploreSafeMeetSpotHeader": "SafeMeetSpots near you",
+  "exploreSafeMeetSpotSubtitle": "Pick a well-lit public pin with CCTV or security presence.",
+  "exploreSafeMeetSpotFilterEmpty": "No SafeMeetSpots match this filter.",
+  "exploreSafeMeetSpot24Hours": "24×7",
+  "exploreOffMapArea": "Off (Map area)"
+}

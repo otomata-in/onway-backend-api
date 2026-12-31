@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/l10n/locale_provider.dart';
 import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
@@ -107,8 +108,8 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
   @override
   Widget build(BuildContext context) {
     final locale = ref.watch(localeProvider);
-    final isMl = locale.languageCode == 'ml';
-    final s = CompareStrings.of(isMl);
+    final l = lookupAppLocalizations(locale);
+    final s = CompareStrings.of(l);
     final theme = Theme.of(context);
     final modeTheme = theme.extension<SellOxModeThemeExtension>();
     final primary = modeTheme?.primary ?? theme.colorScheme.primary;
@@ -123,7 +124,10 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
     final tray = ref.watch(compareTrayProvider);
     final ids = _activeIds(tray);
     final diffOnly = ref.watch(compareDiffOnlyProvider);
-    final labelWidth = isMl ? 128.0 : 112.0;
+    final labelWidth = switch (locale.languageCode) {
+      'ml' => 128.0,
+      _ => 112.0,
+    };
 
     return Scaffold(
       appBar: AppBar(

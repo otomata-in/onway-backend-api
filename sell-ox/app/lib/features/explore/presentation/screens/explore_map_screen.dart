@@ -14,6 +14,7 @@ import 'package:sellox/core/api/endpoints.dart';
 import 'package:sellox/core/api/generated/enums.dart' hide SafeMeetSpotType;
 import 'package:sellox/core/api/generated/models.dart' hide SafeMeetSpotDto;
 import 'package:sellox/core/config/bootstrap_provider.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/location/cached_tile_provider.dart';
 import 'package:sellox/core/location/location_service.dart';
 import 'package:sellox/core/location/map_pin_callout_layout.dart';
@@ -373,7 +374,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
           _userGpsAccuracyMeters = fix.accuracyMeters;
         });
       } else if (fix.failureReason != LocationFailureReason.none) {
-        final isMl = Localizations.localeOf(context).languageCode == 'ml';
+        final strings = ExploreStrings.of(AppLocalizations.of(context));
         final isServiceOff =
             fix.failureReason == LocationFailureReason.serviceDisabled;
         final isPermBlocked =
@@ -381,16 +382,10 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                 fix.failureReason ==
                     LocationFailureReason.permissionDeniedForever;
         final msg = isServiceOff
-            ? (isMl
-                ? 'ഫോണിലെ ലൊക്കേഷൻ (GPS) ഓൺ ചെയ്യുക.'
-                : 'Turn on device Location (GPS) to center on your position.')
+            ? strings.gpsServiceDisabled
             : (isPermBlocked
-                ? (isMl
-                    ? 'Sell-Ox-ന് ലൊക്കേഷൻ അനുമതി നൽകുക.'
-                    : 'Allow Location permission to show listings near you.')
-                : (isMl
-                    ? 'നിലവിലെ GPS സ്ഥാനം ലഭ്യമായില്ല.'
-                    : 'Could not acquire GPS fix right now.'));
+                ? strings.gpsPermissionBlocked
+                : strings.gpsAcquireFailed);
         SxToast.show(
           context,
           msg,
@@ -398,7 +393,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                   fix.failureReason ==
                       LocationFailureReason.permissionDeniedForever)
               ? SnackBarAction(
-                  label: isMl ? 'സെറ്റിംഗ്സ്' : 'Settings',
+                  label: strings.settings,
                   onPressed: () {
                     if (isServiceOff) {
                       unawaited(Geolocator.openLocationSettings());
@@ -685,7 +680,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
   }
 
   Future<void> _openSafeMeetSpotSheet(LatLng center, Locale locale) async {
-    final isMl = locale.languageCode == 'ml';
+    final strings = ExploreStrings.forLocale(locale);
     // Gate Safe-Meet Spot AI suggestions behind BYO-AI / MCP connection
     final ok = await ByoAiGate.ensureConfigured(
       context,
@@ -727,9 +722,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                       spots = fetched;
                       loading = false;
                       if (fetched.isEmpty) {
-                        errorMsg = isMl
-                            ? 'ഈ പ്രദേശത്ത് സുരക്ഷിത മീറ്റ് സ്പോട്ടുകൾ കണ്ടെത്താനായില്ല.'
-                            : 'Could not find safe meet spots for this location yet.';
+                        errorMsg = strings.safeMeetSpotsEmpty;
                       }
                     });
                   } on Object catch (e) {
@@ -759,9 +752,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                             const SxLoadingMark(),
                             const SizedBox(height: SellOxSpacing.md),
                             Text(
-                              isMl
-                                  ? 'നിങ്ങളുടെ സ്ഥലത്തിനടുത്തുള്ള സുരക്ഷിത മീറ്റ് സ്പോട്ടുകൾ AI കണ്ടെത്തുന്നു...'
-                                  : 'Finding safe meet spots near your location with AI...',
+                              strings.safeMeetSpotsLoading,
                               textAlign: TextAlign.center,
                             ),
                           ],
@@ -782,7 +773,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                                     loading = true;
                                     fetchStarted = false;
                                   }),
-                                  child: Text(isMl ? 'വീണ്ടും ശ്രമിക്കുക' : 'Retry'),
+                                  child: Text(strings.retry),
                                 ),
                               ],
                             ),
@@ -809,7 +800,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                                   ..showSnackBar(
                                     SnackBar(
                                       content: Text(
-                                        '${spot.localizedName(locale)} (${spot.spotType.labelFor(locale)})',
+                                        '${spot.localizedName(locale)} (${spot.spotType.labelFor(AppLocalizations.of(context))})',
                                       ),
                                     ),
                                   );
@@ -836,17 +827,13 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
             coordinates: coords,
           ),
         );
-    final isMl = locale.languageCode == 'ml';
+    final strings = ExploreStrings.forLocale(locale);
     ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..clearSnackBars()
           ..showSnackBar(
       SnackBar(
-        content: Text(
-          isMl
-              ? 'തിരഞ്ഞെടുത്ത പ്രദേശത്തിനുള്ളിൽ തിരയുന്നു'
-              : 'Custom polygon area applied to search',
-        ),
+        content: Text(strings.lassoAreaApplied),
       ),
     );
   }
@@ -1063,7 +1050,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
     final locale = Localizations.localeOf(context);
-    final strings = ExploreStrings.of(context);
+    final strings = ExploreStrings.of(AppLocalizations.of(context));
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final filter = ref.watch(discoveryFilterProvider);
@@ -1082,7 +1069,6 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
     final heatmapState = ref.watch(heatmapOverlayControllerProvider);
     final lassoState = ref.watch(lassoPolygonControllerProvider);
     final catalog = ref.watch(modeConfigProvider);
-    final isMl = locale.languageCode == 'ml';
     final bootstrap = ref.watch(bootstrapProvider).valueOrNull ??
         BootstrapConfig.fallback();
 
@@ -1417,7 +1403,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                                 locale: locale,
                               );
                             } else if (minP == 0) {
-                              label = isMl ? 'സൗജന്യം' : 'Free';
+                              label = strings.clusterFree;
                             }
                             return Marker(
                               point: LatLng(
@@ -1711,8 +1697,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                           ),
                           label: Text(
                             switch (filter.geoScope) {
-                              GeoScope.viewport =>
-                                isMl ? 'ദൂരം' : 'Distance',
+                              GeoScope.viewport => strings.distance,
                               GeoScope.allIndia => strings.allIndiaLabel,
                               GeoScope.state =>
                                 filter.selectedState ?? strings.stateScopeLabel,
@@ -1761,7 +1746,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                             color: ext.primary,
                           ),
                           label: Text(
-                            isMl ? 'ഹീറ്റ്മാപ്പ്' : 'Heatmap',
+                            strings.heatmap,
                             textHeightBehavior:
                                 SellOxTypography.safeTextHeightBehavior,
                           ),
@@ -1781,7 +1766,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                             color: ext.primary,
                           ),
                           label: Text(
-                            isMl ? 'പ്രദേശം വരയ്ക്കുക' : 'Draw area',
+                            strings.drawArea,
                             textHeightBehavior:
                                 SellOxTypography.safeTextHeightBehavior,
                           ),
@@ -1815,7 +1800,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                             color: SellOxColors.verifiedGreen,
                           ),
                           label: Text(
-                            isMl ? 'സുരക്ഷിത സ്പോട്ട്' : 'SafeMeetSpot',
+                            strings.safeMeetSpot,
                             textHeightBehavior:
                                 SellOxTypography.safeTextHeightBehavior,
                           ),
@@ -1887,7 +1872,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                     child: _ExploreZoomInBanner(
                       shownCount: mapState.pins.length,
                       totalCount: mapState.totalInViewport,
-                      isMl: isMl,
+                      strings: strings,
                       onZoomIn: () => _zoomInForDenseArea(
                         filter.center,
                         mapState.zoom,
@@ -1956,7 +1941,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                   ),
                   icon: const Icon(Icons.auto_awesome_rounded, size: 18),
                   label: Text(
-                    isMl ? 'AI-യോട് ചോദിക്കുക' : 'Ask AI',
+                    strings.askAi,
                     textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
                   ),
                 ),
@@ -2034,8 +2019,8 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                           ),
                           label: Text(
                             isPlotTarget
-                                ? (isMl ? 'പ്ലോട്ട് സൂം' : 'Zoom to Plot')
-                                : (isMl ? 'സൂം ചെയ്യുക' : 'Zoom to Ad'),
+                                ? strings.zoomToPlot
+                                : strings.zoomToAd,
                             textHeightBehavior:
                                 SellOxTypography.safeTextHeightBehavior,
                           ),
@@ -2058,7 +2043,7 @@ class _ExploreMapScreenState extends ConsumerState<ExploreMapScreen> {
                           ),
                           icon: const Icon(Icons.undo_rounded, size: 18),
                           label: Text(
-                            isMl ? 'തിരികെ സൂം' : 'Zoom Back',
+                            strings.zoomBack,
                             textHeightBehavior:
                                 SellOxTypography.safeTextHeightBehavior,
                           ),
@@ -2299,7 +2284,7 @@ class _ExploreZoomInBanner extends StatelessWidget {
   const _ExploreZoomInBanner({
     required this.shownCount,
     required this.totalCount,
-    required this.isMl,
+    required this.strings,
     required this.onZoomIn,
     required this.onViewList,
     required this.onDismiss,
@@ -2307,7 +2292,7 @@ class _ExploreZoomInBanner extends StatelessWidget {
 
   final int shownCount;
   final int totalCount;
-  final bool isMl;
+  final ExploreStrings strings;
   final VoidCallback onZoomIn;
   final VoidCallback onViewList;
   final VoidCallback onDismiss;
@@ -2315,12 +2300,8 @@ class _ExploreZoomInBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
-    final title = isMl
-        ? 'ഈ വലിയ പ്രദേശത്ത് കൂടുതൽ പരസ്യങ്ങളുണ്ട്'
-        : 'Too many ads in this wide area';
-    final subtitle = isMl
-        ? '$totalCount പരസ്യങ്ങളിൽ $shownCount എണ്ണം കാണിക്കുന്നു. എല്ലാം കാണാൻ സൂം ഇൻ ചെയ്യുക.'
-        : 'Showing $shownCount of $totalCount listings. Zoom in to see all ads accurately.';
+    final title = strings.zoomInBannerTitle;
+    final subtitle = strings.zoomInBannerSubtitle(shownCount, totalCount);
 
     return Material(
       key: const ValueKey<String>('explore_zoom_in_overflow_banner'),
@@ -2382,7 +2363,7 @@ class _ExploreZoomInBanner extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  tooltip: isMl ? 'അടയ്ക്കുക' : 'Dismiss',
+                  tooltip: strings.dismiss,
                   onPressed: onDismiss,
                   visualDensity: VisualDensity.compact,
                   padding: EdgeInsets.zero,
@@ -2417,7 +2398,7 @@ class _ExploreZoomInBanner extends StatelessWidget {
                   ),
                   icon: const Icon(Icons.add_rounded, size: 16),
                   label: Text(
-                    isMl ? 'സൂം ഇൻ ചെയ്യുക' : 'Zoom in',
+                    strings.zoomIn,
                     textHeightBehavior:
                         SellOxTypography.safeTextHeightBehavior,
                   ),
@@ -2434,7 +2415,7 @@ class _ExploreZoomInBanner extends StatelessWidget {
                   ),
                   icon: const Icon(Icons.list_rounded, size: 16),
                   label: Text(
-                    isMl ? 'ലിസ്റ്റിൽ കാണുക ($totalCount)' : 'View all ($totalCount)',
+                    strings.viewAllInList(totalCount),
                     textHeightBehavior:
                         SellOxTypography.safeTextHeightBehavior,
                   ),

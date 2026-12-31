@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/features/deals/deals_p2_exports.dart';
@@ -10,6 +11,9 @@ Widget _wrapTestApp(
   Locale locale = const Locale('en'),
 }) {
   return MaterialApp(
+    locale: locale,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
     theme: ThemeData.light().copyWith(
       extensions: <ThemeExtension<dynamic>>[
         SellOxModeThemeExtension.resolve(

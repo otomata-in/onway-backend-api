@@ -4,6 +4,7 @@ import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
 import 'package:sellox/features/explore/domain/explore_p2_models.dart';
+import 'package:sellox/features/explore/presentation/explore_strings.dart';
 
 /// Compact color+icon+text fair-price pin badge (`GOOD`, `FAIR`, `HIGH`, `UNKNOWN`)
 /// designed for map overlays and selected pin callouts (`P2-APP-01`).
@@ -115,17 +116,16 @@ class SxHeatmapLegendCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
     final activeLocale = locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
-    final title = isMl ? 'വില ഹീറ്റ്മാപ്പ്' : 'Price heatmap';
-    final lowText = minLabel ?? (isMl ? 'കുറവ്' : 'Low');
-    final highText = maxLabel ?? (isMl ? 'കൂടുതൽ' : 'High');
+    final strings = ExploreStrings.forLocale(activeLocale);
+    final title = strings.heatmapTitle;
+    final lowText = minLabel ?? strings.heatmapLow;
+    final highText = maxLabel ?? strings.heatmapHigh;
     final suppressedLabel = state.suppressedCount > 0
-        ? (isMl
-            ? '${state.suppressedCount} ഭാഗങ്ങൾ സ്വകാര്യതയ്ക്കായി മറച്ചു (< ${state.kAnonymityThreshold})'
-            : '${state.suppressedCount} areas hidden for privacy (< ${state.kAnonymityThreshold} comps)')
-        : (isMl
-            ? 'കുറഞ്ഞത് ${state.kAnonymityThreshold} പരസ്യങ്ങളുള്ള ഭാഗങ്ങൾ മാത്രം'
-            : 'Shown only for cells with ${state.kAnonymityThreshold}+ comps');
+        ? strings.heatmapSuppressed(
+            state.suppressedCount,
+            state.kAnonymityThreshold,
+          )
+        : strings.heatmapThresholdNote(state.kAnonymityThreshold);
 
     return Semantics(
       container: true,
@@ -252,8 +252,8 @@ class SxHeatmapLegendCard extends StatelessWidget {
                     ),
                     child: Text(
                       state.isEnabled
-                          ? (isMl ? 'ഹീറ്റ്മാപ്പ് മറയ്ക്കുക' : 'Hide overlay')
-                          : (isMl ? 'ഹീറ്റ്മാപ്പ് കാണിക്കുക' : 'Show overlay'),
+                          ? strings.heatmapHideOverlay
+                          : strings.heatmapShowOverlay,
                       textHeightBehavior:
                           SellOxTypography.safeTextHeightBehavior,
                     ),
@@ -292,16 +292,12 @@ class SxLassoActionBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
     final activeLocale = locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
+    final strings = ExploreStrings.forLocale(activeLocale);
     final count = state.points.length;
 
     final statusText = state.isClosed
-        ? (isMl
-            ? 'പ്രദേശം തിരഞ്ഞെടുത്തു ($count പോയിന്റുകൾ)'
-            : 'Area selected ($count points)')
-        : (isMl
-            ? 'മാപ്പിൽ വരയ്ക്കുക ($count പോയിന്റുകൾ)'
-            : 'Draw area on map ($count points)');
+        ? strings.lassoStatusClosed(count)
+        : strings.lassoStatusDrawing(count);
 
     return Semantics(
       container: true,
@@ -350,7 +346,7 @@ class SxLassoActionBar extends StatelessWidget {
                         ),
                       ),
                       icon: const Icon(Icons.undo_rounded, size: 18),
-                      label: Text(isMl ? 'പിൻവലിക്കുക' : 'Undo'),
+                      label: Text(strings.lassoUndo),
                     ),
                   if (!state.isClosed && onCloseRing != null && state.hasValidArea)
                     OutlinedButton.icon(
@@ -363,7 +359,7 @@ class SxLassoActionBar extends StatelessWidget {
                         ),
                       ),
                       icon: const Icon(Icons.check_circle_outline_rounded, size: 18),
-                      label: Text(isMl ? 'പൂർത്തിയാക്കുക' : 'Close shape'),
+                      label: Text(strings.lassoCloseShape),
                     ),
                   TextButton(
                     key: const ValueKey<String>('lasso_clear_button'),
@@ -374,7 +370,7 @@ class SxLassoActionBar extends StatelessWidget {
                         SellOxSpacing.touchMin,
                       ),
                     ),
-                    child: Text(isMl ? 'മായ്ക്കുക' : 'Clear'),
+                    child: Text(strings.lassoClear),
                   ),
                   FilledButton.icon(
                     key: const ValueKey<String>('lasso_save_area_button'),
@@ -389,7 +385,7 @@ class SxLassoActionBar extends StatelessWidget {
                     ),
                     icon: const Icon(Icons.bookmark_add_outlined, size: 18),
                     label: Text(
-                      isMl ? 'ഈ പ്രദേശം സേവ് ചെയ്യുക' : 'Save this area',
+                      strings.lassoSaveArea,
                       textHeightBehavior:
                           SellOxTypography.safeTextHeightBehavior,
                     ),

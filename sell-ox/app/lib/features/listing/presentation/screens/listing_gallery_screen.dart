@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/l10n/locale_provider.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/utils/ist_date_formatter.dart';
@@ -46,7 +47,7 @@ class _ListingGalleryScreenState extends ConsumerState<ListingGalleryScreen> {
   @override
   Widget build(BuildContext context) {
     final locale = ref.watch(localeProvider);
-    final s = ListingStrings.of(locale.languageCode == 'ml');
+    final s = ListingStrings.of(AppLocalizations.of(context));
 
     final preloaded = widget.preloadedMedia;
     if (preloaded != null && preloaded.isNotEmpty) {

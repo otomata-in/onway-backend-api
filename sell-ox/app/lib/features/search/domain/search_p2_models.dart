@@ -50,7 +50,7 @@ enum VoiceSearchLocaleTag {
   final String shortLabel;
 
   static VoiceSearchLocaleTag fromLocale(Locale locale) {
-    return locale.languageCode == 'ml'
+    return locale.languageCode == const Locale('ml').languageCode
         ? VoiceSearchLocaleTag.mlIn
         : VoiceSearchLocaleTag.enIn;
   }

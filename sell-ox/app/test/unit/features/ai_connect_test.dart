@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sellox/core/api/app_failure.dart';
@@ -198,6 +199,8 @@ void main() {
             newlyMintedPatProvider.overrideWith((ref) => 'sx_pat_visible_once'),
           ],
           child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
             theme: buildSellOxTheme(
               modeKey: 'all',
               brightness: Brightness.light,

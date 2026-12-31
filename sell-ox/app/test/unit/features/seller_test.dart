@@ -1,3 +1,5 @@
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sellox/features/seller/domain/seller_models.dart';
 import 'package:sellox/features/seller/presentation/seller_strings.dart';
@@ -25,8 +27,8 @@ void main() {
       expect(profile.localityName, 'Kazhakkoottam');
       expect(profile.verifications, <String>['PHONE', 'EMAIL']);
       expect(profile.soldCount, 9);
-      expect(profile.responseTimeBandLabel(), 'Usually replies in ~30 min');
-      expect(profile.responseTimeBandLabel(isMl: true), contains('30'));
+      expect(profile.responseTimeBandLabel(lookupAppLocalizations(const Locale('en'))), 'Usually replies in ~30 min');
+      expect(profile.responseTimeBandLabel(lookupAppLocalizations(const Locale('ml'))), contains('30'));
     });
 
     test('maps slow and unknown response-time bands cleanly', () {
@@ -35,15 +37,15 @@ void main() {
         displayName: 'Ravi',
         responseTimeMinutes: 90,
       );
-      expect(slow.responseTimeBandLabel(), contains('2 hrs'));
+      expect(slow.responseTimeBandLabel(lookupAppLocalizations(const Locale('en'))), contains('2 hrs'));
 
       const unknown = SellerPublicProfile(id: 's3', displayName: 'Anu');
-      expect(unknown.responseTimeBandLabel(), 'Replies when available');
+      expect(unknown.responseTimeBandLabel(lookupAppLocalizations(const Locale('en'))), 'Replies when available');
     });
 
     test('bilingual strings expose memberSince cleanly', () {
-      expect(SellerStrings.of(false).memberSince('Jun 2025'), contains('Jun 2025'));
-      expect(SellerStrings.of(true).memberSince('ജൂൺ 2025'), contains('ജൂൺ 2025'));
+      expect(SellerStrings.of(lookupAppLocalizations(const Locale('en'))).memberSince('Jun 2025'), contains('Jun 2025'));
+      expect(SellerStrings.of(lookupAppLocalizations(const Locale('ml'))).memberSince('ജൂൺ 2025'), contains('ജൂൺ 2025'));
     });
   });
 

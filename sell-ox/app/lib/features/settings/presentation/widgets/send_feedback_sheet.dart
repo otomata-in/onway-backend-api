@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sellox/core/api/dio_providers.dart';
 import 'package:sellox/core/api/endpoints.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/l10n/locale_provider.dart';
 import 'package:sellox/core/review/review_prompt_service.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
@@ -112,8 +113,7 @@ class _SendFeedbackSheetState extends ConsumerState<SendFeedbackSheet> {
   @override
   Widget build(BuildContext context) {
     final locale = ref.watch(localeProvider);
-    final isMl = locale.languageCode == 'ml';
-    final s = SettingsStrings.of(isMl);
+    final s = SettingsStrings.of(AppLocalizations.of(context));
     final modeTheme = SellOxModeThemeExtension.of(context);
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 

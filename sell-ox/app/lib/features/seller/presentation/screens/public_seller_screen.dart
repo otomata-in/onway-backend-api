@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sellox/core/auth/auth_state_provider.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/l10n/locale_provider.dart';
 import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
@@ -92,7 +93,7 @@ class _PublicSellerScreenState extends ConsumerState<PublicSellerScreen> {
     });
   }
 
-  String _badgeLabel(String code, SellerStrings s, {required bool isMl}) {
+  String _badgeLabel(String code, SellerStrings s) {
     switch (code.toUpperCase()) {
       case 'PHONE':
         return s.phoneVerified;
@@ -101,7 +102,7 @@ class _PublicSellerScreenState extends ConsumerState<PublicSellerScreen> {
       case 'GOVT_ID':
         return s.idVerified;
       case 'DEALER_GST':
-        return isMl ? 'വേരിഫൈഡ് ഡീലർ (GST)' : 'Verified Dealer (GST)';
+        return s.dealerGstVerified;
       default:
         return code;
     }
@@ -110,8 +111,8 @@ class _PublicSellerScreenState extends ConsumerState<PublicSellerScreen> {
   @override
   Widget build(BuildContext context) {
     final locale = ref.watch(localeProvider);
-    final isMl = locale.languageCode == 'ml';
-    final s = SellerStrings.of(isMl);
+    final l = lookupAppLocalizations(locale);
+    final s = SellerStrings.of(l);
     final currentUser = ref.watch(currentUserProvider);
     final isSelf = currentUser?.id == widget.sellerId;
 
@@ -272,7 +273,7 @@ class _PublicSellerScreenState extends ConsumerState<PublicSellerScreen> {
                                       .withValues(alpha: isDark ? 0.45 : 0.25),
                                 ),
                                 label: Text(
-                                  _badgeLabel(v, s, isMl: isMl),
+                                  _badgeLabel(v, s),
                                   style: typo.caption.copyWith(
                                     color: isDark
                                         ? const Color(0xFF6EE7B7)
@@ -300,7 +301,7 @@ class _PublicSellerScreenState extends ConsumerState<PublicSellerScreen> {
                               style: typo.bodySm,
                             ),
                           Text(
-                            profile.responseTimeBandLabel(isMl: isMl),
+                            profile.responseTimeBandLabel(l),
                             style: typo.bodySm,
                           ),
                         ],
@@ -334,8 +335,7 @@ class _PublicSellerScreenState extends ConsumerState<PublicSellerScreen> {
                     Tab(text: '${s.soldTab} (${profile.soldCount})'),
                     Tab(
                       key: const ValueKey<String>('seller_reviews_tab'),
-                      text:
-                          '${isMl ? 'റിവ്യൂകൾ' : 'Reviews'} (${profile.ratingCount})',
+                      text: '${s.reviewsTab} (${profile.ratingCount})',
                     ),
                   ],
                 ),
@@ -450,13 +450,11 @@ class _SellerReviewsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isMl = locale.languageCode == 'ml';
+    final s = SellerStrings.of(lookupAppLocalizations(locale));
     return ref.watch(sellerReviewsProvider(sellerId)).when(
           loading: () => const Center(child: SxLoadingMark()),
           error: (_, __) => Center(
-            child: Text(
-              isMl ? 'റിവ്യൂകൾ ലഭ്യമല്ല' : 'No verified reviews yet.',
-            ),
+            child: Text(s.reviewsUnavailable),
           ),
           data: (reviews) {
             if (reviews.isEmpty) {
@@ -464,9 +462,7 @@ class _SellerReviewsTab extends ConsumerWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(24),
                   child: Text(
-                    isMl
-                        ? 'ഇതുവരെ വെരിഫൈഡ് ഡീൽ റിവ്യൂകൾ ഇല്ല.'
-                        : 'No verified deal reviews yet.',
+                    s.noVerifiedDealReviews,
                     textAlign: TextAlign.center,
                   ),
                 ),

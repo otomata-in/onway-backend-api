@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sellox/core/api/generated/models.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
@@ -29,7 +30,7 @@ class SxFairPriceIqrBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
     final activeLocale = locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
+    final l = lookupAppLocalizations(activeLocale);
     final p25 = band.bandMinInr;
     final p75 = band.bandMaxInr;
     final hasRange = p25 != null && p75 != null && p75 > p25;
@@ -84,7 +85,7 @@ class SxFairPriceIqrBar extends StatelessWidget {
                 ),
                 icon: const Icon(Icons.help_outline_rounded, size: 18),
                 label: Text(
-                  isMl ? 'എന്തുകൊണ്ട്?' : 'Why?',
+                  l.listingFairPriceWhy,
                   textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
                 ),
               ),
@@ -217,7 +218,7 @@ class SxFairPriceWhySheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
     final activeLocale = locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
+    final l = lookupAppLocalizations(activeLocale);
 
     return Container(
       decoration: BoxDecoration(
@@ -234,7 +235,7 @@ class SxFairPriceWhySheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Text(
-              isMl ? 'വില വിലയിരുത്തൽ എങ്ങനെ?' : 'How this price is estimated',
+              l.listingFairPriceWhyTitle,
               textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
               style: ext.typography.h2,
             ),
@@ -250,24 +251,24 @@ class SxFairPriceWhySheet extends StatelessWidget {
               runSpacing: SellOxSpacing.sm,
               children: <Widget>[
                 _FactChip(
-                  label: isMl
-                      ? '${band.comparableCount} സമാന പരസ്യങ്ങൾ'
-                      : '${band.comparableCount} comparables',
+                  label: l.listingFairPriceComparables(band.comparableCount),
                 ),
                 _FactChip(
-                  label: isMl
-                      ? '${band.radiusKm.toStringAsFixed(0)} കി.മീ ചുറ്റളവ്'
-                      : '${band.radiusKm.toStringAsFixed(0)} km radius',
+                  label: l.listingFairPriceRadius(
+                    band.radiusKm.toStringAsFixed(0),
+                  ),
                 ),
                 _FactChip(
-                  label: isMl
-                      ? 'കഴിഞ്ഞ ${band.windowDays} ദിവസം'
-                      : 'Last ${band.windowDays} days',
+                  label: l.listingFairPriceWindow(band.windowDays),
                 ),
                 if (band.medianInr != null)
                   _FactChip(
-                    label:
-                        '${isMl ? 'മധ്യവില' : 'Median'}: ${InrFormatter.formatCompact(band.medianInr!, locale: activeLocale)}',
+                    label: l.listingFairPriceMedian(
+                      InrFormatter.formatCompact(
+                        band.medianInr!,
+                        locale: activeLocale,
+                      ),
+                    ),
                   ),
               ],
             ),
@@ -280,7 +281,7 @@ class SxFairPriceWhySheet extends StatelessWidget {
                   SellOxSpacing.touchMin,
                 ),
               ),
-              child: Text(isMl ? 'മനസ്സിലായി' : 'Got it'),
+              child: Text(l.listingGotIt),
             ),
           ],
         ),
@@ -345,10 +346,8 @@ class _SxPriceHistoryTimelineState extends State<SxPriceHistoryTimeline> {
     }
     final ext = SellOxModeThemeExtension.of(context);
     final activeLocale = widget.locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
-    final title = isMl
-        ? 'വില ചരിത്രം (${widget.events.length})'
-        : 'Price history (${widget.events.length})';
+    final l = lookupAppLocalizations(activeLocale);
+    final title = l.listingPriceHistoryTitle(widget.events.length);
 
     return Container(
       decoration: BoxDecoration(
@@ -403,16 +402,15 @@ class _SxPriceHistoryTimelineState extends State<SxPriceHistoryTimeline> {
                 mainAxisSize: MainAxisSize.min,
                 children: widget.events.map((event) {
                   final label = switch (event.kind) {
-                    PriceHistoryEventKind.listed =>
-                      isMl ? 'പരസ്യം ചെയ്തു' : 'Listed',
+                    PriceHistoryEventKind.listed => l.listingPriceEventListed,
                     PriceHistoryEventKind.priceDrop =>
-                      isMl ? 'വില കുറച്ചു' : 'Price dropped',
+                      l.listingPriceEventDropped,
                     PriceHistoryEventKind.priceIncrease =>
-                      isMl ? 'വില കൂട്ടി' : 'Price raised',
+                      l.listingPriceEventRaised,
                     PriceHistoryEventKind.relisted =>
-                      isMl ? 'വീണ്ടും പോസ്റ്റ് ചെയ്തു' : 'Relisted',
+                      l.listingPriceEventRelisted,
                     PriceHistoryEventKind.statusChange =>
-                      isMl ? 'നില മാറ്റി' : 'Status updated',
+                      l.listingPriceEventStatusUpdated,
                   };
                   final color = switch (event.kind) {
                     PriceHistoryEventKind.priceDrop => SellOxColors.greatDeal,
@@ -503,7 +501,7 @@ class SxRiskSignalBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final activeLocale = locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
+    final l = lookupAppLocalizations(activeLocale);
     final tone = switch (signal.severity) {
       RiskSignalSeverity.info => SxSafetyBannerTone.info,
       RiskSignalSeverity.warning => SxSafetyBannerTone.warning,
@@ -513,8 +511,8 @@ class SxRiskSignalBanner extends StatelessWidget {
     return SxSafetyNudgeBanner(
       key: ValueKey<String>('risk_signal_${signal.code}'),
       tone: tone,
-      title: signal.titleFor(isMl),
-      body: signal.bodyFor(isMl),
+      title: signal.titleFor(l),
+      body: signal.bodyFor(l),
       dismissible: false,
       onReportTap: onReportTap,
       locale: activeLocale,
@@ -542,7 +540,7 @@ class SxPublicQaThread extends StatelessWidget {
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
     final activeLocale = locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
+    final l = lookupAppLocalizations(activeLocale);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -555,7 +553,7 @@ class SxPublicQaThread extends StatelessWidget {
           runSpacing: SellOxSpacing.xs,
           children: <Widget>[
             Text(
-              isMl ? 'ചോദ്യോത്തരങ്ങൾ (${items.length})' : 'Public Q&A (${items.length})',
+              l.listingQaTitle(items.length),
               textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
               style: ext.typography.h3,
             ),
@@ -564,7 +562,7 @@ class SxPublicQaThread extends StatelessWidget {
                 key: const ValueKey<String>('qa_ask_ai_chip'),
                 avatar: Icon(Icons.auto_awesome_rounded, size: 16, color: ext.primary),
                 label: Text(
-                  isMl ? 'AI-യോട് ചോദിക്കുക' : 'Ask AI',
+                  l.listingAskAi,
                   textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
                 ),
                 materialTapTargetSize: MaterialTapTargetSize.padded,
@@ -575,9 +573,7 @@ class SxPublicQaThread extends StatelessWidget {
         const SizedBox(height: SellOxSpacing.sm),
         if (items.isEmpty)
           Text(
-            isMl
-                ? 'ഇതുവരെ ചോദ്യങ്ങളൊന്നുമില്ല. ആദ്യം ചോദിക്കുക.'
-                : 'No questions yet. Ask the seller a public question.',
+            l.listingQaEmpty,
             textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
             style: ext.typography.bodySm,
           )
@@ -625,7 +621,7 @@ class SxPublicQaThread extends StatelessWidget {
                                   BorderRadius.circular(SellOxRadius.xs),
                             ),
                             child: Text(
-                              isMl ? 'ഉടമ' : 'Owner',
+                              l.listingQaOwnerBadge,
                               textHeightBehavior:
                                   SellOxTypography.safeTextHeightBehavior,
                               style: ext.typography.badge.copyWith(
@@ -665,7 +661,7 @@ class SxPublicQaThread extends StatelessWidget {
               ),
               icon: const Icon(Icons.question_answer_outlined, size: 18),
               label: Text(
-                isMl ? 'ഒരു ചോദ്യം ചോദിക്കുക' : 'Ask a question',
+                l.listingQaAskButton,
                 textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
               ),
             ),

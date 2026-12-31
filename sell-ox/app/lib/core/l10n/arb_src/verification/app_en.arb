@@ -1,0 +1,82 @@
+{
+  "@@locale": "en",
+  "verificationAppBarTitle": "Verification & Trust",
+  "verificationRequiredForSellBanner": "Verify your mobile number once to publish listings and start chats.",
+  "verificationTrustScoreTitle": "Trust Score",
+  "verificationUnlockedTitle": "Unlocked Privileges",
+  "verificationUnlockedPhone": "Publish 20 listings · Start chats · Mint read-only PATs",
+  "verificationUnlockedBasic": "Browse & save items (verify phone to sell & chat)",
+  "verificationPhoneTitle": "Mobile Number",
+  "verificationPhoneSubtitle": "Required for selling & messaging (OTP link for Google users)",
+  "verificationVerifyPhoneCta": "Verify Phone",
+  "verificationEmailTitle": "Email Address",
+  "verificationEmailSubtitle": "+5 trust score & account recovery",
+  "verificationVerifyEmailCta": "Verify Email via OTP",
+  "verificationGovtIdTitle": "Government ID (KYC)",
+  "verificationGovtIdSubtitle": "DigiLocker / DL / Passport (+20 trust score). Raw IDs are never stored.",
+  "verificationDealerGstTitle": "Dealer GST",
+  "verificationDealerGstSubtitle": "Pro storefront badge & 200 active listing limit",
+  "verificationPhase3ComingSoon": "Coming in Phase 3",
+  "verificationStatusVerified": "Verified",
+  "verificationStatusPending": "Pending",
+  "verificationStatusRejected": "Rejected",
+  "verificationStatusUnverified": "Not verified",
+  "verificationSendOtp": "Send OTP",
+  "verificationVerifyOtp": "Verify Code",
+  "verificationOtpHint": "6-digit OTP",
+  "verificationResendIn": "Resend in {sec}s",
+  "@verificationResendIn": {
+    "placeholders": {
+      "sec": {
+        "type": "int"
+      }
+    }
+  },
+  "verificationResend": "Resend OTP",
+  "verificationEmailVerifiedSuccess": "Email verified successfully!",
+  "verificationPhoneVerifiedSuccess": "Phone number verified!",
+  "verificationRemainingAttempts": "{count} attempts remaining",
+  "@verificationRemainingAttempts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "verificationKycStartError": "Could not start KYC verification. Please try again.",
+  "verificationKycBrowserError": "Unable to open verification browser. Please try again.",
+  "verificationManualReviewSubmitted": "Verification request submitted — under review. You'll be notified once approved.",
+  "verificationDealerSubmitted": "Dealer verification submitted — under review.",
+  "verificationDealerResubmit": "Resubmit",
+  "verificationDealerVerifyCta": "Verify as Dealer",
+  "verificationRetry": "Retry",
+  "verificationChangeEmail": "Change email",
+  "verificationChangeNumber": "Change number",
+  "verificationDealerSheetTitle": "Dealer GST / RERA Verification",
+  "verificationDealerSheetSubtitle": "Submit your business details to unlock the Pro storefront badge and higher listing limits.",
+  "verificationDealerBusinessNameLabel": "Business Name *",
+  "verificationDealerBusinessNameHint": "e.g. Kochi Motors Pvt Ltd",
+  "verificationDealerGstinLabel": "GSTIN (Optional)",
+  "verificationDealerGstinHelper": "15-character GSTIN format (e.g. 22AAAAA0000A1Z5)",
+  "verificationDealerReraLabel": "RERA Registration ID (Optional)",
+  "verificationDealerSubmitting": "Submitting...",
+  "verificationDealerSubmitCta": "Submit for Verification",
+  "verificationDocDigilocker": "DigiLocker",
+  "verificationDocDrivingLicense": "Driving License",
+  "verificationDocPassport": "Passport",
+  "verificationIdVerifiedBadge": "ID Verified",
+  "verificationGovtIdSemantic": "Government ID KYC Verification",
+  "verificationGovtIdCardTitle": "Government ID KYC",
+  "verificationGovtIdCardPrivacy": "Sell-Ox never collects or stores raw Aadhaar or PAN numbers. Verification runs via an external tokenized KYC session.",
+  "verificationMaskedIdLabel": "Masked ID",
+  "verificationTokenRefLabel": "Token ref",
+  "verificationResumeKycSession": "Resume tokenized KYC session",
+  "verificationVerifyViaDoc": "Verify via {doc}",
+  "@verificationVerifyViaDoc": {
+    "placeholders": {
+      "doc": {
+        "type": "String"
+      }
+    }
+  }
+}

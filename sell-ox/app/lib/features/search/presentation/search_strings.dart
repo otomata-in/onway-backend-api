@@ -1,53 +1,37 @@
 import 'package:flutter/widgets.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 
-/// Bilingual (`en` / `ml`) UI copy & Manglish/Malayalam search examples
-/// for `features/search/` (`P1-APP-10`, `08 §7`).
+/// Localized UI copy & Manglish/Malayalam search examples for `features/search/`
+/// backed by ARB resources.
 class SearchStrings {
-  const SearchStrings({required this.isMl});
+  const SearchStrings(this._l);
 
-  factory SearchStrings.of(BuildContext context) {
-    return SearchStrings(
-      isMl: Localizations.localeOf(context).languageCode == 'ml',
-    );
-  }
+  factory SearchStrings.of(AppLocalizations l) => SearchStrings(l);
 
   factory SearchStrings.forLocale(Locale locale) {
-    return SearchStrings(isMl: locale.languageCode == 'ml');
+    return SearchStrings(lookupAppLocalizations(locale));
   }
 
-  final bool isMl;
+  final AppLocalizations _l;
 
-  String get hint => isMl
-      ? 'കൊച്ചി 5 സെന്റ്, Activa 55k...'
-      : 'Try "iPhone 14 under 45k in Bengaluru"';
-  String get recentSearches => isMl ? 'സമീപകാല തിരയലുകൾ' : 'Recent searches';
-  String get clearAll => isMl ? 'എല്ലാം മായ്ക്കുക' : 'Clear all';
-  String get nearbyLocalities =>
-      isMl ? 'സമീപ സ്ഥലങ്ങൾ' : 'Nearby areas';
-  String get tryExamples =>
-      isMl ? 'മംഗ്ലീഷ് / മലയാളം ഉദാഹരണങ്ങൾ' : 'Try Manglish & Malayalam';
-  String get viewOnMap => isMl ? 'മാപ്പിൽ കാണുക' : 'View on Map';
-  String get openInBrowse => isMl ? 'ലിസ്റ്റിൽ കാണുക' : 'Open in Browse';
-  String get parsedFiltersLabel =>
-      isMl ? 'തിരിച്ചറിഞ്ഞ ഫിൽട്ടറുകൾ' : 'Parsed filters';
-  String get parseFallbackNotice => isMl
-      ? 'സ്മാർട്ട് തിരയൽ താൽക്കാലികമായി ലഭ്യമല്ല — നേരിട്ട് തിരയുന്നു'
-      : 'Smart parse unavailable — showing keyword matches';
-  String get editPriceTitle => isMl ? 'പരമാവധി വില മാറ്റുക' : 'Edit max price';
-  String get apply => isMl ? 'പ്രയോഗിക്കുക' : 'Apply';
-  String get removeLimit => isMl ? 'പരിധി ഒഴിവാക്കുക' : 'Remove limit';
-  String get cancel => isMl ? 'റദ്ദാക്കുക' : 'Cancel';
-  String get noResultsTitle =>
-      isMl ? 'ഫലങ്ങളൊന്നും കണ്ടെത്താനായില്ല' : 'No matching listings found';
-  String get noResultsSubtitle => isMl
-      ? 'മറ്റൊരു വാക്ക് അല്ലെങ്കിൽ ഫിൽട്ടർ ഒഴിവാക്കി ശ്രമിക്കുക.'
-      : 'Try removing a filter chip or broadening your search terms.';
-  String get errorLoading => isMl
-      ? 'തിരയൽ ഫലങ്ങൾ ലോഡ് ചെയ്യാനായില്ല'
-      : 'Could not load search results';
-  String get retry => isMl ? 'വീണ്ടും ശ്രമിക്കുക' : 'Retry';
-  String resultsCount(int count) =>
-      isMl ? '$count ഫലങ്ങൾ' : '$count results';
+  String get hint => _l.searchHint;
+  String get recentSearches => _l.searchRecentSearches;
+  String get clearAll => _l.searchClearAll;
+  String get nearbyLocalities => _l.searchNearbyLocalities;
+  String get tryExamples => _l.searchTryExamples;
+  String get viewOnMap => _l.searchViewOnMap;
+  String get openInBrowse => _l.searchOpenInBrowse;
+  String get parsedFiltersLabel => _l.searchParsedFiltersLabel;
+  String get parseFallbackNotice => _l.searchParseFallbackNotice;
+  String get editPriceTitle => _l.searchEditPriceTitle;
+  String get apply => _l.searchApply;
+  String get removeLimit => _l.searchRemoveLimit;
+  String get cancel => _l.searchCancel;
+  String get noResultsTitle => _l.searchNoResultsTitle;
+  String get noResultsSubtitle => _l.searchNoResultsSubtitle;
+  String get errorLoading => _l.searchErrorLoading;
+  String get retry => _l.searchRetry;
+  String resultsCount(int count) => _l.searchResultsCount(count);
 
   /// Curated pan-India starter queries (`08 §7.2`, `§7.4`).
   List<String> get exampleQueries => const <String>[
@@ -59,19 +43,45 @@ class SearchStrings {
       ];
 
   /// Quick Indian metro area chips before typing.
-  List<String> get nearbyAreaSuggestions => isMl
-      ? const <String>[
-          'കൊച്ചി',
-          'ബെംഗളൂരു',
-          'മുംബൈ',
-          'ഹൈദരാബാദ്',
-          'ഡൽഹി',
-        ]
-      : const <String>[
-          'Bengaluru',
-          'Mumbai',
-          'Delhi NCR',
-          'Hyderabad',
-          'Kochi',
-        ];
+  List<String> get nearbyAreaSuggestions => <String>[
+        _l.searchAreaSuggestion1,
+        _l.searchAreaSuggestion2,
+        _l.searchAreaSuggestion3,
+        _l.searchAreaSuggestion4,
+        _l.searchAreaSuggestion5,
+      ];
+
+  String voiceSearchTitle(String localeTag) => _l.searchVoiceSearchTitle(localeTag);
+  String get voiceHint => _l.searchVoiceHint;
+  List<String> get voiceSamples => <String>[
+        _l.searchVoiceSample1,
+        _l.searchVoiceSample2,
+        _l.searchVoiceSample3,
+      ];
+  String get searchActionLabel => _l.searchActionLabel;
+  String get photoSearchChip => _l.searchPhotoSearchChip;
+
+  String get visualAppBarTitle => _l.searchVisualAppBarTitle;
+  String get visualOfflineBanner => _l.searchVisualOfflineBanner;
+  String get visualTakePhoto => _l.searchVisualTakePhoto;
+  String get visualFromGallery => _l.searchVisualFromGallery;
+  String get visualTrySamples => _l.searchVisualTrySamples;
+  String visualMatchesTitle(int count) => _l.searchVisualMatchesTitle(count);
+  String visualSimilarityBadge(int percent) => _l.searchVisualSimilarityBadge(percent);
+  String get visualEmptyTitle => _l.searchVisualEmptyTitle;
+  String get visualEmptySubtitle => _l.searchVisualEmptySubtitle;
+  String get visualBrowseNearby => _l.searchVisualBrowseNearby;
+
+  String get photoCardTitle => _l.searchPhotoCardTitle;
+  String get photoIdleSubtitle => _l.searchPhotoIdleSubtitle;
+  String get photoPickingSubtitle => _l.searchPhotoPickingSubtitle;
+  String get photoAnalyzingSubtitle => _l.searchPhotoAnalyzingSubtitle;
+  String photoMatchedCategory(String category) =>
+      _l.searchPhotoMatchedCategory(category);
+  String get photoReadySubtitle => _l.searchPhotoReadySubtitle;
+  String get photoErrorSubtitle => _l.searchPhotoErrorSubtitle;
+  String get photoClearTooltip => _l.searchPhotoClearTooltip;
+  String get photoChooseButton => _l.searchPhotoChooseButton;
+  String get voiceListening => _l.searchVoiceListening;
+  String get voiceSwitchLanguage => _l.searchVoiceSwitchLanguage;
 }

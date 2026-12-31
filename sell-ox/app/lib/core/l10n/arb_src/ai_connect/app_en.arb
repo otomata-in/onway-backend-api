@@ -1,0 +1,114 @@
+{
+  "@@locale": "en",
+  "aiConnectAppBarTitle": "Connect Your AI (MCP)",
+  "aiConnectHeroHeadline": "Use Sell-Ox inside Claude, Gemini, ChatGPT or Cursor",
+  "aiConnectHeroSubhead": "Ask your AI about plots near Technopark, compare bikes, or check fair prices in real time.",
+  "aiConnectTryAskingTitle": "Try asking your AI",
+  "aiConnectCopiedToast": "Copied to clipboard",
+  "aiConnectServerOnline": "Server Online",
+  "aiConnectServerOffline": "Server Offline",
+  "aiConnectCopyUrl": "Copy URL",
+  "aiConnectDailyCalls": "{used} / {limit} calls today ({tier})",
+  "@aiConnectDailyCalls": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      },
+      "tier": {
+        "type": "String"
+      }
+    }
+  },
+  "aiConnectResetsAtIst": "Resets daily at 05:30 AM IST",
+  "aiConnectShowOnceTitle": "Copy this token now — it won't be shown again",
+  "aiConnectShowOnceBody": "For your security, Sell-Ox stores only a one-way SHA-256 hash.",
+  "aiConnectCopyToken": "Copy Token",
+  "aiConnectDismiss": "Dismiss",
+  "aiConnectConfigSnippetsTitle": "1-Tap Client Config Snippets",
+  "aiConnectCopyConfig": "Copy Config",
+  "aiConnectPatSectionTitle": "Personal Access Tokens (PAT)",
+  "aiConnectGeneratePat": "Generate PAT",
+  "aiConnectNoTokensYet": "No tokens yet. Generate a read-only PAT to connect your AI client.",
+  "aiConnectRevoke": "Revoke",
+  "aiConnectRevokeAllTitle": "Revoke All AI Access",
+  "aiConnectRevokeAllSubtitle": "Immediately invalidate all active PAT tokens across every AI client.",
+  "aiConnectRevokeAllConfirmTitle": "Revoke ALL AI tokens?",
+  "aiConnectRevokeAllConfirmBody": "Every connected AI client will immediately lose access (401 UNAUTHORIZED).",
+  "aiConnectCancel": "Cancel",
+  "aiConnectConfirm": "Confirm",
+  "aiConnectAuditTitle": "MCP Audit Log",
+  "aiConnectAuditEmpty": "No AI tool activity yet — copy a config above and ask your AI about Sell-Ox!",
+  "aiConnectLoadMore": "Load more",
+  "aiConnectCreatePatTitle": "Create Personal Access Token",
+  "aiConnectTokenLabel": "Token label",
+  "aiConnectTokenLabelHint": "e.g. Claude Desktop Home",
+  "aiConnectScopesLabel": "Scopes (Phase 1 read-only)",
+  "aiConnectPhase2Badge": "Phase 2",
+  "aiConnectExpiryLabel": "Expiry",
+  "aiConnectDaysLabel": "{days} days",
+  "@aiConnectDaysLabel": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "aiConnectAllTools": "All",
+  "aiConnectNeverUsed": "Never used",
+  "aiConnectRefresh": "Refresh",
+  "aiConnectConnectedOauthTitle": "Connected OAuth 2.1 Clients",
+  "aiConnectScopeListingsReadLabel": "Read Listings",
+  "aiConnectScopeListingsReadDesc": "Search, browse, compare, and inspect public listings.",
+  "aiConnectScopeMarketReadLabel": "Read Market Stats",
+  "aiConnectScopeMarketReadDesc": "Fair-price bands, locality medians, and price trends.",
+  "aiConnectScopeAccountReadLabel": "Read My Account",
+  "aiConnectScopeAccountReadDesc": "View your own saved items, alerts, and listing summaries.",
+  "aiConnectScopeListingsWriteLabel": "Write Listings",
+  "aiConnectScopeListingsWriteDesc": "Draft, update, publish, or mark listings sold (HITL approval).",
+  "aiConnectScopeAlertsWriteLabel": "Manage Alerts",
+  "aiConnectScopeAlertsWriteDesc": "Create or pause saved searches and watchlist items.",
+  "aiConnectScopeOffersWriteLabel": "Send Offers",
+  "aiConnectScopeOffersWriteDesc": "Propose offers after your explicit approval.",
+  "aiConnectStarterPlotsTitle": "Best-value plots",
+  "aiConnectStarterPlotsPrompt": "Find best-value residential plots within 5 km of Technopark Kazhakkoottam under ₹60 Lakhs and compare price per cent.",
+  "aiConnectStarterScooterTitle": "Scooter price check",
+  "aiConnectStarterScooterPrompt": "Compare Honda Activa listings in Thiruvananthapuram under ₹55,000 and highlight any great deals.",
+  "aiConnectStarterLaptopTitle": "Laptop deals nearby",
+  "aiConnectStarterLaptopPrompt": "List verified laptops with 16 GB RAM under ₹45,000 near Pattom or Kowdiar.",
+  "aiConnectOauthEmpty": "No connected OAuth 2.1 clients yet.",
+  "aiConnectOauthDisconnect": "Disconnect",
+  "aiConnectOauthWriteNotice": "Write scopes require your explicit HITL approval.",
+  "aiConnectRuleAlwaysAskTitle": "Always ask (ALWAYS_ASK)",
+  "aiConnectRuleAlwaysAskDesc": "Every write tool call creates a pending HITL proposal for your review.",
+  "aiConnectRuleAllowLowRiskTitle": "Allow low-risk actions (ALLOW_LOW_RISK)",
+  "aiConnectRuleAllowLowRiskDesc": "Auto-approves RENEW_LISTING & ASK_QUESTION; high-impact writes still require approval.",
+  "aiConnectRuleNeverAllowTitle": "Never allow writes (NEVER_ALLOW)",
+  "aiConnectRuleNeverAllowDesc": "Blocks all write/mutation tool calls from this MCP client (read-only access).",
+  "aiConnectPolicySemanticLabel": "MCP approval policy for {clientName}",
+  "@aiConnectPolicySemanticLabel": {
+    "placeholders": {
+      "clientName": {
+        "type": "String"
+      }
+    }
+  },
+  "aiConnectPolicyHeader": "{clientName} — MCP approval policy",
+  "@aiConnectPolicyHeader": {
+    "placeholders": {
+      "clientName": {
+        "type": "String"
+      }
+    }
+  },
+  "aiConnectPolicyNeverAllowWarning": "Warning (NEVER_ALLOW): All write and mutation tool calls from {clientName} will be rejected immediately without queuing HITL proposals.",
+  "@aiConnectPolicyNeverAllowWarning": {
+    "placeholders": {
+      "clientName": {
+        "type": "String"
+      }
+    }
+  }
+}

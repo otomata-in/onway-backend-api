@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
@@ -102,7 +103,7 @@ class _SxDealerBatchDraftQueueState extends State<SxDealerBatchDraftQueue> {
     final ext = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final activeLocale = widget.locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
+    final l10n = AppLocalizations.of(context);
     final type = SxTypography.forLocale(
       activeLocale,
       inkPrimary: ext.inkPrimary,
@@ -122,9 +123,7 @@ class _SxDealerBatchDraftQueueState extends State<SxDealerBatchDraftQueue> {
 
     return Semantics(
       container: true,
-      label: isMl
-          ? 'ഡീലർ ബാച്ച് ഡ്രാഫ്റ്റ് ക്യൂ'
-          : 'Dealer batch draft review queue',
+      label: l10n.meBatchQueueSemantics,
       child: Container(
         padding: const EdgeInsets.all(SxSpacing.lg),
         decoration: BoxDecoration(
@@ -153,7 +152,7 @@ class _SxDealerBatchDraftQueueState extends State<SxDealerBatchDraftQueue> {
                     const SizedBox(width: SxSpacing.xs),
                     Flexible(
                       child: Text(
-                        isMl ? 'ബാച്ച് ഡ്രാഫ്റ്റ് ക്യൂ' : 'Batch draft queue',
+                        l10n.meBatchQueueTitle,
                         style: type.title,
                         textHeightBehavior: SxTypography.safeTextHeightBehavior,
                       ),
@@ -214,9 +213,11 @@ class _SxDealerBatchDraftQueueState extends State<SxDealerBatchDraftQueue> {
                     const SizedBox(width: SxSpacing.sm),
                     Expanded(
                       child: Text(
-                        isMl
-                            ? 'ഒരു ബാച്ചിൽ പരമാവധി <= $kMaxBatchListingDrafts ഡ്രാഫ്റ്റുകൾ മാത്രമേ അനുവദിക്കൂ ($totalCount നൽകിയിരിക്കുന്നു).'
-                            : 'Batch import is capped at <= $kMaxBatchListingDrafts drafts per submission ($totalCount loaded). Remove ${totalCount - kMaxBatchListingDrafts} to continue.',
+                        l10n.meBatchQueueOverCap(
+                          kMaxBatchListingDrafts,
+                          totalCount,
+                          totalCount - kMaxBatchListingDrafts,
+                        ),
                         style: type.bodySm.copyWith(
                           color: isDark
                               ? SxColors.dangerRedTextDark
@@ -236,9 +237,7 @@ class _SxDealerBatchDraftQueueState extends State<SxDealerBatchDraftQueue> {
               spacing: SxSpacing.sm,
               children: <Widget>[
                 Text(
-                  isMl
-                      ? '${selectedItems.length} എണ്ണം തിരഞ്ഞെടുത്തു'
-                      : '${selectedItems.length} selected',
+                  l10n.meBatchQueueSelected(selectedItems.length),
                   style: type.bodySm,
                   textHeightBehavior: SxTypography.safeTextHeightBehavior,
                 ),
@@ -257,8 +256,8 @@ class _SxDealerBatchDraftQueueState extends State<SxDealerBatchDraftQueue> {
                   ),
                   label: Text(
                     _allValidSelected
-                        ? (isMl ? 'എല്ലാം ഒഴിവാക്കുക' : 'Clear selection')
-                        : (isMl ? 'എല്ലാം തിരഞ്ഞെടുക്കുക' : 'Select all valid'),
+                        ? l10n.meBatchQueueClearSelection
+                        : l10n.meBatchQueueSelectAll,
                     textHeightBehavior: SxTypography.safeTextHeightBehavior,
                   ),
                 ),
@@ -308,9 +307,7 @@ class _SxDealerBatchDraftQueueState extends State<SxDealerBatchDraftQueue> {
               Padding(
                 padding: const EdgeInsets.only(bottom: SxSpacing.sm),
                 child: Text(
-                  isMl
-                      ? '+${widget.items.length - 8} ഡ്രാഫ്റ്റുകൾ കൂടി ക്യൂവിലുണ്ട്'
-                      : '+${widget.items.length - 8} more drafts in queue',
+                  l10n.meBatchQueueMore(widget.items.length - 8),
                   style: type.caption,
                   textHeightBehavior: SxTypography.safeTextHeightBehavior,
                 ),
@@ -326,9 +323,7 @@ class _SxDealerBatchDraftQueueState extends State<SxDealerBatchDraftQueue> {
                 minimumSize: const Size(double.infinity, SxSpacing.touchMin),
               ),
               child: Text(
-                isMl
-                    ? 'ഡ്രാഫ്റ്റുകൾ സൃഷ്ടിക്കുക (${selectedItems.length})'
-                    : 'Create ${selectedItems.length} drafts',
+                l10n.meBatchQueueCreate(selectedItems.length),
                 textHeightBehavior: SxTypography.safeTextHeightBehavior,
               ),
             ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sellox/core/api/app_failure.dart';
@@ -138,12 +139,17 @@ void main() {
             settingsRepositoryProvider.overrideWithValue(repo),
             authStateProvider.overrideWith(() => _FakeAuthNotifier(authedState)),
           ],
-          child: MaterialApp(
-            theme: buildSellOxTheme(
-              modeKey: 'all',
-              brightness: Brightness.light,
+          child: Consumer(
+            builder: (context, ref, _) => MaterialApp(
+              locale: ref.watch(localeProvider),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              theme: buildSellOxTheme(
+                modeKey: 'all',
+                brightness: Brightness.light,
+              ),
+              home: const SettingsScreen(),
             ),
-            home: const SettingsScreen(),
           ),
         ),
       );

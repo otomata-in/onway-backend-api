@@ -59,8 +59,7 @@ class ModeTopBar extends ConsumerWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final locale = Localizations.localeOf(context);
-    final isMl = locale.languageCode == 'ml';
-    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final l10n = AppLocalizations.of(context);
 
     final activeMode = ref.watch(activeModeProvider);
     final modeDef = ref.watch(
@@ -74,16 +73,12 @@ class ModeTopBar extends ConsumerWidget implements PreferredSizeWidget {
         : (isAuthenticated ? ref.watch(unreadNotificationCountProvider) : 0);
 
     final modeLabel = modeDef.localizedName(locale);
-    final modeSemanticsLabel = isMl
-        ? 'നിലവിലെ വിഭാഗം: $modeLabel. വിഭാഗം മാറ്റാൻ ടാപ്പ് ചെയ്യുക'
-        : 'Current mode: $modeLabel. Tap to switch category mode';
-    final searchLabel = l10n?.actionSearch ?? (isMl ? 'തിരയുക' : 'Search');
-    final assistantLabel = isMl ? 'Sell-Ox AI സഹായി' : 'Sell-Ox AI Assistant';
+    final modeSemanticsLabel = l10n.shellCurrentModeSemantics(modeLabel);
+    final searchLabel = l10n.actionSearch;
+    final assistantLabel = l10n.shellAiAssistantLabel;
     final notificationsLabel = effectiveUnreadCount > 0
-        ? (isMl
-            ? 'അറിയിപ്പുകൾ, $effectiveUnreadCount വായിക്കാത്തവ'
-            : 'Notifications, $effectiveUnreadCount unread')
-        : (isMl ? 'അറിയിപ്പുകൾ' : 'Notifications');
+        ? l10n.shellNotificationsUnreadSemantics(effectiveUnreadCount)
+        : l10n.shellNotificationsLabel;
 
     final barDecoration = isFloatingOverlay
         ? BoxDecoration(

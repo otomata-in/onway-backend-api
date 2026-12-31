@@ -1,0 +1,72 @@
+{
+  "@@locale": "en",
+  "browseFilters": "Filters",
+  "browseSort": "Sort",
+  "browseMapView": "Map",
+  "browseResetAll": "Reset all",
+  "browseAllCategories": "All",
+  "browseGridTooltip": "Grid view",
+  "browseListTooltip": "List view",
+  "browseEmptyTitle": "No matches for these filters",
+  "browseEmptySubtitle": "No listings found within {radiusKm} km right now.",
+  "@browseEmptySubtitle": {
+    "placeholders": {
+      "radiusKm": {
+        "type": "int"
+      }
+    }
+  },
+  "browseEmptySubtitleForArea": "No listings found in {areaLabel} right now.",
+  "@browseEmptySubtitleForArea": {
+    "placeholders": {
+      "areaLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "browseAllIndiaLabel": "All India",
+  "browseWidenRadius": "Widen area",
+  "browseClearFilters": "Clear filters",
+  "browseRetry": "Retry",
+  "browseRetryLoadMore": "Retry loading more",
+  "browseEndOfFeed": "You have seen all matching listings",
+  "browseOfflineBanner": "Offline — showing cached listings",
+  "browseErrorLoading": "Could not load listings right now",
+  "browseSelectCategoryHint": "Pick a sub-category for dynamic schema filters",
+  "browseResultsCount": "{count} results",
+  "@browseResultsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "browseSortNewest": "Newest",
+  "browseSortNearest": "Nearest",
+  "browseSortPriceAsc": "Price: Low to High",
+  "browseSortPriceDesc": "Price: High to Low",
+  "browseSortRelevance": "Relevance",
+  "browseSortBestValue": "Best Value",
+  "browseSortMostSaved": "Most Saved",
+  "browseSortSubtitleBestValue": "Balanced by fair-price verdict, distance, and trust",
+  "browseSortSubtitleNewest": "Most recently posted first",
+  "browseSortSubtitleNearest": "Closest listings first",
+  "browseSortSubtitlePriceAsc": "Lowest price first",
+  "browseSortSubtitlePriceDesc": "Highest price first",
+  "browseSortSubtitleRelevance": "Best keyword match first",
+  "browseSortSubtitleMostSaved": "Most saved by buyers",
+  "browseRailRecentlyViewed": "Recently viewed",
+  "browseRailBecauseYouSaved": "Because you saved",
+  "browseReset": "Reset",
+  "browseDistanceAndArea": "Distance & Area",
+  "browseOffAnyArea": "Off (Any area)",
+  "browseListingType": "Listing type",
+  "browseListingTypeSale": "Sale",
+  "browseListingTypeRent": "Rent",
+  "browseListingTypeFree": "Free",
+  "browseCondition": "Condition",
+  "browseByCategory": "Browse by category",
+  "browsePickSubCategoryHint": "Pick a sub-category for more specific filters",
+  "browseApplyFilters": "Apply filters",
+  "browseDistance": "Distance"
+}

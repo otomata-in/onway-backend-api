@@ -39,31 +39,25 @@ class SxBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final locale = Localizations.localeOf(context);
-    final isMl = locale.languageCode == 'ml';
-    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final l10n = AppLocalizations.of(context);
     final modeTheme = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final exploreLabel = l10n?.navExplore ?? (isMl ? 'മാപ്പ്' : 'Explore');
-    final browseLabel = l10n?.navBrowse ?? (isMl ? 'ലിസ്റ്റ്' : 'Browse');
-    final sellLabel = l10n?.navSell ?? (isMl ? 'വിൽക്കുക' : 'Sell');
-    final dealsLabel = l10n?.navDeals ?? (isMl ? 'ഡീലുകൾ' : 'Deals');
-    final meLabel = l10n?.navMe ?? (isMl ? 'ഞാൻ' : 'Me');
+    final exploreLabel = l10n.navExplore;
+    final browseLabel = l10n.navBrowse;
+    final sellLabel = l10n.navSell;
+    final dealsLabel = l10n.navDeals;
+    final meLabel = l10n.navMe;
 
     final showMeDot = showMeVerificationDot || pendingAgentActionsCount > 0;
 
     final dealsSemantics = dealsUnreadCount > 0
-        ? (isMl
-            ? '$dealsLabel ടാബ്, $dealsUnreadCount വായിക്കാത്ത സന്ദേശങ്ങൾ'
-            : '$dealsLabel tab, $dealsUnreadCount unread messages')
-        : (isMl ? '$dealsLabel ടാബ്' : '$dealsLabel tab');
+        ? l10n.shellNavDealsUnreadSemantics(dealsLabel, dealsUnreadCount)
+        : l10n.shellNavTabSemantics(dealsLabel);
 
     final meSemantics = showMeDot
-        ? (isMl
-            ? '$meLabel ടാബ്, ശ്രദ്ധിക്കേണ്ട നടപടി ഉണ്ട്'
-            : '$meLabel tab, pending verification or action')
-        : (isMl ? '$meLabel ടാബ്' : '$meLabel tab');
+        ? l10n.shellNavMePendingSemantics(meLabel)
+        : l10n.shellNavTabSemantics(meLabel);
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -103,8 +97,7 @@ class SxBottomNav extends StatelessWidget {
                     child: _StandardNavTab(
                       tabKey: tabKeyFor(exploreIndex),
                       label: exploreLabel,
-                      semanticsLabel:
-                          isMl ? '$exploreLabel ടാബ്' : '$exploreLabel tab',
+                      semanticsLabel: l10n.shellNavTabSemantics(exploreLabel),
                       icon: Icons.map_outlined,
                       activeIcon: Icons.map_rounded,
                       isSelected: currentIndex == exploreIndex,
@@ -117,8 +110,7 @@ class SxBottomNav extends StatelessWidget {
                     child: _StandardNavTab(
                       tabKey: tabKeyFor(browseIndex),
                       label: browseLabel,
-                      semanticsLabel:
-                          isMl ? '$browseLabel ടാബ്' : '$browseLabel tab',
+                      semanticsLabel: l10n.shellNavTabSemantics(browseLabel),
                       icon: Icons.view_agenda_outlined,
                       activeIcon: Icons.view_agenda_rounded,
                       isSelected: currentIndex == browseIndex,
@@ -131,9 +123,7 @@ class SxBottomNav extends StatelessWidget {
                     child: _CenterSellPillTab(
                       tabKey: tabKeyFor(sellIndex),
                       label: sellLabel,
-                      semanticsLabel: isMl
-                          ? 'പുതിയ പരസ്യം ചേർക്കുക ($sellLabel)'
-                          : 'Create listing ($sellLabel)',
+                      semanticsLabel: l10n.shellNavSellSemantics(sellLabel),
                       isSelected: currentIndex == sellIndex,
                       modeTheme: modeTheme,
                       onTap: () => onTap(sellIndex),

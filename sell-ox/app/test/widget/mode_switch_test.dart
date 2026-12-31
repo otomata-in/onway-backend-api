@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sellox/core/l10n/fallback_delegates.dart';
@@ -36,7 +37,10 @@ void main() {
           return MaterialApp(
             locale: locale,
             supportedLocales: SellOxLocales.supported,
-            localizationsDelegates: sellOxFrameworkDelegates,
+            localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+              AppLocalizations.delegate,
+              ...sellOxFrameworkDelegates,
+            ],
             theme: lightTheme,
             home: Scaffold(
               appBar: ModeTopBar(

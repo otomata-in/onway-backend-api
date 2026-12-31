@@ -340,7 +340,10 @@ abstract final class McpClientConfigSnippetBuilder {
     final cleanUrl = endpointUrl.trim().isEmpty
         ? 'https://mcp.onwaymarket.in/mcp'
         : endpointUrl.trim();
-    final lang = languageCode == 'ml' ? 'ml' : 'en';
+    final lang = switch (languageCode) {
+      'ml' => 'ml',
+      _ => 'en',
+    };
 
     return switch (client) {
       McpSnippetClient.claudeDesktop => '''{

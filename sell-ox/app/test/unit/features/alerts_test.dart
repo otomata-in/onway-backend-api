@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/features/alerts/alerts_routes.dart';
 import 'package:sellox/features/alerts/domain/alerts_models.dart';
@@ -103,8 +104,8 @@ void main() {
           AlertFrequency.off,
         ],
       );
-      final en = AlertsStrings.of(false);
-      final ml = AlertsStrings.of(true);
+      final en = AlertsStrings.of(lookupAppLocalizations(const Locale('en')));
+      final ml = AlertsStrings.of(lookupAppLocalizations(const Locale('ml')));
       expect(en.radiusBadge(10), '10 km radius');
       expect(ml.radiusBadge(10), '10 കി.മീ പരിധി');
       expect(en.quotaLabel(4, 25), '4 of 25 alerts used');

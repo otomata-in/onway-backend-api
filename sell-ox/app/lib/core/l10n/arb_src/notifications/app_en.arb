@@ -1,0 +1,21 @@
+{
+  "@@locale": "en",
+  "notifTitle": "Notifications",
+  "notifMarkAllRead": "Mark all read",
+  "notifFilterAll": "All",
+  "notifFilterUnread": "Unread only",
+  "notifEmptyTitle": "You are all caught up!",
+  "notifEmptySubtitle": "Alerts for saved searches, offers, and chats appear here.",
+  "notifLoadError": "Could not refresh notifications",
+  "notifMarkAllError": "Could not mark notifications as read",
+  "notifRetry": "Retry",
+  "notifActionOpenChat": "Open chat",
+  "notifActionViewOffer": "View offer",
+  "notifActionViewVisit": "View visit",
+  "notifActionReviewAction": "Review action",
+  "notifActionViewListing": "View listing",
+  "notifActionViewAlerts": "View alerts",
+  "notifActionViewReview": "View review",
+  "notifActionSecuritySettings": "Security settings",
+  "notifActionViewDetails": "View details"
+}

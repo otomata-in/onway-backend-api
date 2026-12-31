@@ -1,3 +1,5 @@
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/features/me/domain/me_models.dart';
@@ -176,8 +178,8 @@ void main() {
     });
 
     test('provides bilingual en and ml labels for all inventory tabs', () {
-      final en = MeStrings.of(false);
-      final ml = MeStrings.of(true);
+      final en = MeStrings.of(lookupAppLocalizations(const Locale('en')));
+      final ml = MeStrings.of(lookupAppLocalizations(const Locale('ml')));
       for (final tab in sellerInventoryTabs) {
         expect(en.statusLabel(tab), isNotEmpty);
         expect(ml.statusLabel(tab), isNotEmpty);

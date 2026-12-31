@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/auth/auth_state_provider.dart';
 import 'package:sellox/core/config/bootstrap_provider.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/review/review_prompt_service.dart';
 import 'package:sellox/core/router/route_paths.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
@@ -30,8 +31,8 @@ class MyListingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final locale = Localizations.localeOf(context);
-    final isMl = locale.languageCode == 'ml';
-    final s = MeStrings.of(isMl);
+    final l10n = AppLocalizations.of(context);
+    final s = MeStrings.of(l10n);
     final ext = SellOxModeThemeExtension.of(context);
     final activeTab = ref.watch(myListingsStatusTabProvider);
     final listAsync = ref.watch(myListingsControllerProvider(activeTab));
@@ -54,7 +55,7 @@ class MyListingsScreen extends ConsumerWidget {
             key: const ValueKey<String>('my_listings_batch_drafts_button'),
             onPressed: () => _showBatchDraftsSheet(context, ref, locale),
             icon: const Icon(Icons.playlist_add_check_rounded, size: 18),
-            label: Text(isMl ? 'ബാച്ച് ഡ്രാഫ്റ്റുകൾ' : 'Batch Drafts'),
+            label: Text(l10n.meBatchDraftsButton),
           ),
           IconButton(
             tooltip: s.newListing,
@@ -319,7 +320,7 @@ class MyListingsScreen extends ConsumerWidget {
     MeStrings s,
   ) async {
     final locale = Localizations.localeOf(context);
-    final isMl = locale.languageCode == 'ml';
+    final l10n = AppLocalizations.of(context);
     final paidBoostsEnabled = ref
             .read(bootstrapProvider)
             .valueOrNull
@@ -362,9 +363,7 @@ class MyListingsScreen extends ConsumerWidget {
           ..showSnackBar(
           SnackBar(
             content: Text(
-              isMl
-                  ? '🎉 ${item.title} ഇപ്പോൾ $days ദിവസത്തേക്ക് സൗജന്യമായി Promoted ആയി!'
-                  : '🎉 $days-Day Free Referral Boost activated for ${item.title}!',
+              l10n.meReferralBoostActivated(days, item.title),
             ),
           ),
         );
@@ -384,9 +383,7 @@ class MyListingsScreen extends ConsumerWidget {
       ..showSnackBar(
         SnackBar(
           content: Text(
-            isMl
-                ? 'പണമടച്ച ബൂസ്റ്റുകൾ ഉടൻ വരുന്നു — തൽക്കാലം സൗജന്യ റഫറൽ ബൂസ്റ്റ് ഉപയോഗിക്കൂ.'
-                : 'Paid boost checkout is coming soon — invite friends to unlock free boosts.',
+            l10n.mePaidBoostComingSoon,
           ),
         ),
       );
@@ -397,7 +394,7 @@ class MyListingsScreen extends ConsumerWidget {
     WidgetRef ref,
     Locale locale,
   ) async {
-    final isMl = locale.languageCode == 'ml';
+    final l10n = AppLocalizations.of(context);
     const sampleQueue = <BatchDraftQueueItem>[
       BatchDraftQueueItem(
         clientRefId: 'batch_1',
@@ -444,9 +441,7 @@ class MyListingsScreen extends ConsumerWidget {
           ..showSnackBar(
                   SnackBar(
                     content: Text(
-                      isMl
-                          ? '$count ഡ്രാഫ്റ്റുകൾ ക്യൂവിലേക്ക് ചേർത്തു'
-                          : 'Created $count dealer drafts',
+                      l10n.meBatchDraftsCreated(count),
                     ),
                   ),
                 );
@@ -899,7 +894,7 @@ class _SellerListingCard extends StatelessWidget {
                     if (item.status == ListingStatus.active)
                       _ActionButton(
                         buttonKey: ValueKey<String>('boost_listing_${item.id}'),
-                        label: locale.languageCode == 'ml' ? 'ബൂസ്റ്റ്' : 'Boost',
+                        label: s.actionBoost,
                         icon: Icons.rocket_launch_outlined,
                         isPrimary: true,
                         onPressed: () => onAction(_SellerAction.boost),

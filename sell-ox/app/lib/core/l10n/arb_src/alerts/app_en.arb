@@ -1,0 +1,69 @@
+{
+  "@@locale": "en",
+  "alertsTitle": "Saved Searches & Alerts",
+  "alertsSettingsTooltip": "Alert preferences",
+  "alertsQuotaLabel": "{used} of {limit} alerts used",
+  "@alertsQuotaLabel": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "alertsQuotaReached": "Alert limit reached — delete an unused search or upgrade",
+  "alertsRadiusBadge": "{radius} km radius",
+  "@alertsRadiusBadge": {
+    "placeholders": {
+      "radius": {
+        "type": "String"
+      }
+    }
+  },
+  "alertsPolygonBadge": "Drawn area",
+  "alertsNewMatches": "{count} new",
+  "@alertsNewMatches": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alertsPausedLabel": "Paused",
+  "alertsFrequencyInstant": "Instant",
+  "alertsFrequencyDaily": "Daily",
+  "alertsFrequencyWeekly": "Weekly",
+  "alertsFrequencyOff": "Off",
+  "alertsFrequencyUnknown": "Unknown",
+  "alertsFrequencyInstantDesc": "Notify as soon as matches appear.",
+  "alertsFrequencyDailyDesc": "One summary digest each day.",
+  "alertsFrequencyWeeklyDesc": "One summary digest each week.",
+  "alertsFrequencyOffDesc": "Paused — no notifications sent.",
+  "alertsViewMatches": "View Matches",
+  "alertsShowOnMap": "Map",
+  "alertsRename": "Rename",
+  "alertsRenameTitle": "Rename Alert",
+  "alertsNameFieldLabel": "Alert name",
+  "alertsDelete": "Delete",
+  "alertsDeleteTitle": "Delete saved search?",
+  "alertsDeleteMessage": "You will stop receiving alerts for this search.",
+  "alertsSave": "Save",
+  "alertsCancel": "Cancel",
+  "alertsEmptyTitle": "No saved search alerts",
+  "alertsEmptySubtitle": "Filter in Explore or Browse and tap Save Search to get instant alerts.",
+  "alertsExploreMap": "Explore Map",
+  "alertsLoadError": "Could not load saved searches",
+  "alertsUpdateError": "Could not update alert",
+  "alertsRetry": "Retry",
+  "alertsPolygonPreviewSemanticWithCount": "Polygon area preview ({count} vertices)",
+  "@alertsPolygonPreviewSemanticWithCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alertsPolygonPreviewSemantic": "Area preview"
+}

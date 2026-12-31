@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/api/generated/models.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
@@ -107,6 +108,7 @@ class _SxFacetFilterSheetState extends State<SxFacetFilterSheet> {
   @override
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
+    final l10n = AppLocalizations.of(context);
     final activeLocale = widget.locale ?? Localizations.localeOf(context);
     final isMl = activeLocale.languageCode == 'ml';
     final sortedFacets = List<CategoryFacetConfig>.of(
@@ -117,14 +119,12 @@ class _SxFacetFilterSheetState extends State<SxFacetFilterSheet> {
       ),
     )..sort((a, b) => a.priority.compareTo(b.priority));
 
-    final headerTitle = isMl ? 'ഫിൽട്ടറുകൾ' : 'Filters';
-    final resetLabel = isMl ? 'പുനഃസജ്ജമാക്കുക' : 'Reset';
+    final headerTitle = l10n.shellFiltersTitle;
+    final resetLabel = l10n.shellFiltersReset;
     final applyLabel = widget.liveCount != null
-        ? (isMl
-            ? '${widget.liveCount} പരസ്യങ്ങൾ കാണിക്കുക'
-            : 'Show ${widget.liveCount} Listings')
-        : (isMl ? 'ഫിൽട്ടറുകൾ പ്രയോഗിക്കുക' : 'Apply Filters');
-    final closeTooltip = isMl ? 'അടയ്ക്കുക' : 'Close';
+        ? l10n.shellFiltersShowCount(widget.liveCount!)
+        : l10n.shellFiltersApply;
+    final closeTooltip = l10n.actionClose;
 
     return Container(
       constraints: BoxConstraints(
@@ -211,9 +211,7 @@ class _SxFacetFilterSheetState extends State<SxFacetFilterSheet> {
                 ? Padding(
                     padding: const EdgeInsets.all(SellOxSpacing.xxl),
                     child: Text(
-                      isMl
-                          ? 'ഈ വിഭാഗത്തിന് അധിക ഫിൽട്ടറുകളില്ല.'
-                          : 'No additional filters for this category.',
+                      l10n.shellFiltersEmpty,
                       textAlign: TextAlign.center,
                       textHeightBehavior:
                           SellOxTypography.safeTextHeightBehavior,
@@ -233,6 +231,7 @@ class _SxFacetFilterSheetState extends State<SxFacetFilterSheet> {
                         return const SizedBox.shrink();
                       }
                       return _buildFacetSection(
+                        l10n: l10n,
                         facet: facet,
                         field: field,
                         ext: ext,
@@ -301,6 +300,7 @@ class _SxFacetFilterSheetState extends State<SxFacetFilterSheet> {
   }
 
   Widget _buildFacetSection({
+    required AppLocalizations l10n,
     required CategoryFacetConfig facet,
     required CategoryFieldDef field,
     required SellOxModeThemeExtension ext,
@@ -311,10 +311,10 @@ class _SxFacetFilterSheetState extends State<SxFacetFilterSheet> {
         facet.fieldKey == 'area_value' &&
         widget.schema.categoryKey == 'real_estate.land';
     final label = isLandAreaValue
-        ? (isMl ? 'പ്ലോട്ട് വിസ്തീർണ്ണം' : 'Plot Area')
+        ? l10n.shellPlotAreaLabel
         : (isMl ? field.label.ml : field.label.en);
     final unitText = isLandAreaValue
-        ? (isMl ? ' (സെന്റ്)' : ' (cents)')
+        ? l10n.shellUnitCentsSuffix
         : (field.unit == null
             ? ''
             : ' (${isMl ? field.unit!.ml : field.unit!.en})');
@@ -338,10 +338,10 @@ class _SxFacetFilterSheetState extends State<SxFacetFilterSheet> {
               isMl: isMl,
             ),
           CategoryFacetFilterType.boolean => _buildBooleanFacet(
+              l10n: l10n,
               attrKey: attrKey,
               label: label,
               ext: ext,
-              isMl: isMl,
             ),
           CategoryFacetFilterType.exact ||
           CategoryFacetFilterType.multiEnum ||
@@ -545,10 +545,10 @@ class _SxFacetFilterSheetState extends State<SxFacetFilterSheet> {
   }
 
   Widget _buildBooleanFacet({
+    required AppLocalizations l10n,
     required String attrKey,
     required String label,
     required SellOxModeThemeExtension ext,
-    required bool isMl,
   }) {
     final isYes = _draft[attrKey] == true;
     return Wrap(
@@ -557,7 +557,7 @@ class _SxFacetFilterSheetState extends State<SxFacetFilterSheet> {
       children: <Widget>[
         FilterChip(
           label: Text(
-            isMl ? 'അതെ · $label' : 'Yes · $label',
+            l10n.shellFilterYesPrefix(label),
             textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
           ),
           selected: isYes,

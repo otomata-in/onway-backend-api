@@ -457,30 +457,24 @@ class _SellOxShellScaffoldState extends ConsumerState<_SellOxShellScaffold> {
     }
     _exitDialogOpen = true;
     var dontAskAgain = false;
-    final isMl = Localizations.localeOf(context).languageCode == 'ml';
+    final l10n = AppLocalizations.of(context);
     try {
       final shouldExit = await showDialog<bool>(
         context: context,
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, setStateDialog) => AlertDialog(
-            title: Text(
-              isMl ? 'Sell-Ox-ൽ നിന്ന് പുറത്തുകടക്കണോ?' : 'Exit Sell-Ox?',
-            ),
+            title: Text(l10n.shellExitDialogTitle),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
-                  isMl
-                      ? 'നിങ്ങൾക്ക് ആപ്പിൽ നിന്ന് പുറത്തുകടക്കണോ?'
-                      : 'Do you want to exit the app?',
-                ),
+                Text(l10n.shellExitDialogBody),
                 const SizedBox(height: 8),
                 CheckboxListTile(
                   value: dontAskAgain,
                   onChanged: (v) =>
                       setStateDialog(() => dontAskAgain = v == true),
-                  title: Text(isMl ? 'വീണ്ടും ചോദിക്കരുത്' : "Don't ask again"),
+                  title: Text(l10n.shellExitDialogDontAsk),
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
                 ),
@@ -489,11 +483,11 @@ class _SellOxShellScaffoldState extends ConsumerState<_SellOxShellScaffold> {
             actions: <Widget>[
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(false),
-                child: Text(isMl ? 'റദ്ദാക്കുക' : 'Cancel'),
+                child: Text(l10n.shellExitDialogCancel),
               ),
               FilledButton(
                 onPressed: () => Navigator.of(ctx).pop(true),
-                child: Text(isMl ? 'പുറത്തുകടക്കുക' : 'Exit'),
+                child: Text(l10n.shellExitDialogConfirm),
               ),
             ],
           ),
@@ -524,17 +518,13 @@ class _SellOxShellScaffoldState extends ConsumerState<_SellOxShellScaffold> {
       case ShellBackAction.switchToHomeTab:
         widget.navigationShell.goBranch(0);
       case ShellBackAction.showExitHint:
-        final isMl = Localizations.localeOf(context).languageCode == 'ml';
+        final l10n = AppLocalizations.of(context);
         final messenger = ScaffoldMessenger.maybeOf(context);
         messenger
           ?..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
-              content: Text(
-                isMl
-                    ? 'പുറത്തുകടക്കാൻ വീണ്ടും ബാക്ക് അമർത്തുക'
-                    : 'Press back again to exit',
-              ),
+              content: Text(l10n.shellExitBackAgainHint),
               duration: _backGuard.exitWindow,
               behavior: SnackBarBehavior.floating,
             ),

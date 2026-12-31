@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sellox/core/api/generated/enums.dart' hide GovtIdDocumentType;
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/router/deep_link_normalizer.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
@@ -77,9 +78,8 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen>
 
   Future<void> _launchTokenizedGovtIdKyc(
     GovtIdDocumentType docType,
-    Locale locale,
+    AppLocalizations l10n,
   ) async {
-    final isMl = locale.languageCode == 'ml';
     final record =
         await ref.read(verificationControllerProvider.notifier).initGovtId(
               documentType: docType.wireValue,
@@ -89,9 +89,7 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen>
 
     if (record == null) {
       final err = ref.read(verificationControllerProvider).errorMessage ??
-          (isMl
-              ? 'KYC സെഷൻ ആരംഭിക്കാനായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.'
-              : 'Could not start KYC verification. Please try again.');
+          l10n.verificationKycStartError;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..clearSnackBars()
@@ -114,11 +112,7 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen>
             ..clearSnackBars()
             ..showSnackBar(
               SnackBar(
-                content: Text(
-                  isMl
-                      ? 'ബ്രൗസർ തുറക്കാനായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.'
-                      : 'Unable to open verification browser. Please try again.',
-                ),
+                content: Text(l10n.verificationKycBrowserError),
               ),
             );
         }
@@ -133,11 +127,7 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen>
       ..clearSnackBars()
       ..showSnackBar(
         SnackBar(
-          content: Text(
-            isMl
-                ? 'പരിശോധനാ അഭ്യർത്ഥന സമർപ്പിച്ചു — അവലോകനത്തിലാണ്. അംഗീകരിച്ചാലുടൻ അറിയിക്കും.'
-                : "Verification request submitted — under review. You'll be notified once approved.",
-          ),
+          content: Text(l10n.verificationManualReviewSubmitted),
         ),
       );
   }
@@ -189,13 +179,12 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen>
 
   Future<void> _openDealerVerificationSheet(
     VerificationStrings s,
-    bool isMl,
   ) async {
     ref.read(verificationControllerProvider.notifier).clearSheetError();
     final submitted = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => _DealerVerificationSheet(isMl: isMl),
+      builder: (_) => _DealerVerificationSheet(l10n: s.l10n),
     );
     if (submitted == true && mounted) {
       ScaffoldMessenger.of(context)
@@ -203,11 +192,7 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen>
         ..clearSnackBars()
         ..showSnackBar(
           SnackBar(
-            content: Text(
-              isMl
-                  ? 'ഡീലർ പരിശോധനാ അഭ്യർത്ഥന സമർപ്പിച്ചു — അവലോകനത്തിലാണ്.'
-                  : 'Dealer verification submitted — under review.',
-            ),
+            content: Text(s.l10n.verificationDealerSubmitted),
           ),
         );
     }
@@ -294,8 +279,8 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen>
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context);
-    final isMl = locale.languageCode == 'ml';
-    final s = VerificationStrings.of(isMl);
+    final l10n = AppLocalizations.of(context);
+    final s = VerificationStrings.of(l10n);
     final modeTheme = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final state = ref.watch(verificationControllerProvider);
@@ -314,8 +299,8 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen>
     final canSubmitDealer = !dealerGst.isVerified &&
         dealerGst.status != VerificationItemStatus.pending;
     final dealerActionLabel = dealerGst.status == VerificationItemStatus.rejected
-        ? (isMl ? 'വീണ്ടും സമർപ്പിക്കുക' : 'Resubmit')
-        : (isMl ? 'ഡീലറായി സ്ഥിരീകരിക്കുക' : 'Verify as Dealer');
+        ? l10n.verificationDealerResubmit
+        : l10n.verificationDealerVerifyCta;
 
     return Scaffold(
       appBar: AppBar(title: Text(s.appBarTitle)),
@@ -386,7 +371,7 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen>
                     const SizedBox(width: SellOxSpacing.sm),
                     TextButton(
                       onPressed: state.isLoading ? null : _refreshAll,
-                      child: Text(isMl ? 'വീണ്ടും ശ്രമിക്കുക' : 'Retry'),
+                      child: Text(l10n.verificationRetry),
                     ),
                   ],
                 ),
@@ -510,9 +495,7 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen>
                       const SizedBox(width: SellOxSpacing.sm),
                       Expanded(
                         child: Text(
-                          isMl
-                              ? 'പരിശോധനാ അഭ്യർത്ഥന സമർപ്പിച്ചു — അവലോകനത്തിലാണ്. അംഗീകരിച്ചാലുടൻ അറിയിക്കും.'
-                              : "Verification request submitted — under review. You'll be notified once approved.",
+                          l10n.verificationManualReviewSubmitted,
                           style: modeTheme.typography.bodySm.copyWith(
                             color: isDark
                                 ? SellOxColors.cautionAmberTextDark
@@ -531,7 +514,7 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen>
                   isLaunching: state.isLaunchingGovtId,
                   locale: locale,
                   onLaunchTokenizedKyc: (docType) =>
-                      _launchTokenizedGovtIdKyc(docType, locale),
+                      _launchTokenizedGovtIdKyc(docType, l10n),
                 ),
               ),
               _VerificationStepCard(
@@ -553,7 +536,7 @@ class _VerificationScreenState extends ConsumerState<VerificationScreen>
                 actionButtonKey: VerificationScreen.verifyDealerButtonKey,
                 actionLabel: canSubmitDealer ? dealerActionLabel : null,
                 onAction: canSubmitDealer
-                    ? () => _openDealerVerificationSheet(s, isMl)
+                    ? () => _openDealerVerificationSheet(s)
                     : null,
               ),
             ],
@@ -857,8 +840,8 @@ class _OtpVerificationSheetState extends ConsumerState<_OtpVerificationSheet> {
         ? state.activeEmailChallenge
         : state.activePhoneChallenge;
     final changeTargetLabel = widget.isEmail
-        ? (s.isMl ? 'ഇമെയിൽ മാറ്റുക' : 'Change email')
-        : (s.isMl ? 'നമ്പർ മാറ്റുക' : 'Change number');
+        ? s.l10n.verificationChangeEmail
+        : s.l10n.verificationChangeNumber;
 
     return Padding(
       padding: EdgeInsets.only(
@@ -966,9 +949,9 @@ class _OtpVerificationSheetState extends ConsumerState<_OtpVerificationSheet> {
 }
 
 class _DealerVerificationSheet extends ConsumerStatefulWidget {
-  const _DealerVerificationSheet({required this.isMl});
+  const _DealerVerificationSheet({required this.l10n});
 
-  final bool isMl;
+  final AppLocalizations l10n;
 
   @override
   ConsumerState<_DealerVerificationSheet> createState() =>
@@ -1004,7 +987,7 @@ class _DealerVerificationSheetState
 
   @override
   Widget build(BuildContext context) {
-    final isMl = widget.isMl;
+    final l10n = widget.l10n;
     final state = ref.watch(verificationControllerProvider);
     final modeTheme = SellOxModeThemeExtension.of(context);
 
@@ -1021,14 +1004,12 @@ class _DealerVerificationSheetState
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Text(
-              isMl ? 'ഡീലർ GST / RERA പരിശോധന' : 'Dealer GST / RERA Verification',
+              l10n.verificationDealerSheetTitle,
               style: modeTheme.typography.h2,
             ),
             const SizedBox(height: SellOxSpacing.xs),
             Text(
-              isMl
-                  ? 'പ്രോ സ്റ്റോർഫ്രണ്ട് ബാഡ്ജും ഉയർന്ന ലിസ്റ്റിംഗ് പരിധിയും ലഭിക്കാൻ ബിസിനസ്സ് വിവരങ്ങൾ നൽകുക.'
-                  : 'Submit your business details to unlock the Pro storefront badge and higher listing limits.',
+              l10n.verificationDealerSheetSubtitle,
               style: modeTheme.typography.bodySm
                   .copyWith(color: modeTheme.inkSecondary),
             ),
@@ -1037,10 +1018,8 @@ class _DealerVerificationSheetState
               controller: _businessNameController,
               textCapitalization: TextCapitalization.words,
               decoration: InputDecoration(
-                labelText: isMl ? 'ബിസിനസ്സിന്റെ പേര് *' : 'Business Name *',
-                hintText: isMl
-                    ? 'ഉദാ. കൊച്ചി മോട്ടോഴ്സ് പ്രൈവറ്റ് ലിമിറ്റഡ്'
-                    : 'e.g. Kochi Motors Pvt Ltd',
+                labelText: l10n.verificationDealerBusinessNameLabel,
+                hintText: l10n.verificationDealerBusinessNameHint,
                 border: const OutlineInputBorder(),
               ),
             ),
@@ -1053,11 +1032,9 @@ class _DealerVerificationSheetState
                 FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9]')),
               ],
               decoration: InputDecoration(
-                labelText: isMl ? 'GSTIN (ഐച്ഛികം)' : 'GSTIN (Optional)',
+                labelText: l10n.verificationDealerGstinLabel,
                 hintText: '22AAAAA0000A1Z5',
-                helperText: isMl
-                    ? '15-അക്ഷര GSTIN നമ്പർ'
-                    : '15-character GSTIN format (e.g. 22AAAAA0000A1Z5)',
+                helperText: l10n.verificationDealerGstinHelper,
                 border: const OutlineInputBorder(),
               ),
             ),
@@ -1066,9 +1043,7 @@ class _DealerVerificationSheetState
               controller: _reraController,
               textCapitalization: TextCapitalization.characters,
               decoration: InputDecoration(
-                labelText: isMl
-                    ? 'RERA രജിസ്ട്രേഷൻ ID (ഐച്ഛികം)'
-                    : 'RERA Registration ID (Optional)',
+                labelText: l10n.verificationDealerReraLabel,
                 hintText: 'K-RERA/AG/0001/2026',
                 border: const OutlineInputBorder(),
               ),
@@ -1090,11 +1065,11 @@ class _DealerVerificationSheetState
                           ),
                         ),
                         const SizedBox(width: SellOxSpacing.sm),
-                        Text(isMl ? 'സമർപ്പിക്കുന്നു...' : 'Submitting...'),
+                        Text(l10n.verificationDealerSubmitting),
                       ],
                     )
                   : Text(
-                      isMl ? 'പരിശോധനയ്ക്കായി സമർപ്പിക്കുക' : 'Submit for Verification',
+                      l10n.verificationDealerSubmitCta,
                     ),
             ),
             if (state.sheetErrorMessage != null) ...<Widget>[

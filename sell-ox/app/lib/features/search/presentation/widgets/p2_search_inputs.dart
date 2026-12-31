@@ -3,6 +3,7 @@ import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
 import 'package:sellox/features/search/domain/search_p2_models.dart';
+import 'package:sellox/features/search/presentation/search_strings.dart';
 
 /// Visual image search picker / state card (`P2-APP-02`).
 class SxVisualSearchCard extends StatelessWidget {
@@ -25,27 +26,18 @@ class SxVisualSearchCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
     final activeLocale = locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
+    final strings = SearchStrings.forLocale(activeLocale);
 
-    final title = isMl ? 'ചിത്രം ഉപയോഗിച്ച് തിരയുക' : 'Search by photo';
+    final title = strings.photoCardTitle;
     final subtitle = switch (state.status) {
-      VisualSearchStatus.idle => isMl
-          ? 'സമാനമായ സാധനങ്ങൾ കണ്ടെത്താൻ ഒരു ഫോട്ടോ തിരഞ്ഞെടുക്കുക'
-          : 'Pick a photo to find similar items nearby',
-      VisualSearchStatus.picking =>
-        isMl ? 'ഫോട്ടോ തിരഞ്ഞെടുക്കുന്നു...' : 'Opening photo picker...',
-      VisualSearchStatus.analyzing =>
-        isMl ? 'ചിത്രം വിശകലനം ചെയ്യുന്നു...' : 'Analyzing image...',
+      VisualSearchStatus.idle => strings.photoIdleSubtitle,
+      VisualSearchStatus.picking => strings.photoPickingSubtitle,
+      VisualSearchStatus.analyzing => strings.photoAnalyzingSubtitle,
       VisualSearchStatus.ready => state.matchedCategoryHint != null
-          ? (isMl
-              ? 'കണ്ടെത്തിയ വിഭാഗം: ${state.matchedCategoryHint}'
-              : 'Matched category: ${state.matchedCategoryHint}')
-          : (state.selectedImageLabel ??
-              (isMl ? 'ചിത്രം തയ്യാർ' : 'Photo ready for matching')),
-      VisualSearchStatus.error => state.errorMessage ??
-          (isMl
-              ? 'ചിത്രം പരിശോധിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.'
-              : 'Could not analyze photo. Please try again.'),
+          ? strings.photoMatchedCategory(state.matchedCategoryHint!)
+          : (state.selectedImageLabel ?? strings.photoReadySubtitle),
+      VisualSearchStatus.error =>
+        state.errorMessage ?? strings.photoErrorSubtitle,
     };
 
     final isBusy = state.status == VisualSearchStatus.picking ||
@@ -121,7 +113,7 @@ class SxVisualSearchCard extends StatelessWidget {
                 if (onClear != null && state.status != VisualSearchStatus.idle)
                   IconButton(
                     key: const ValueKey<String>('visual_search_clear_button'),
-                    tooltip: isMl ? 'മായ്ക്കുക' : 'Clear photo',
+                    tooltip: strings.photoClearTooltip,
                     constraints: const BoxConstraints(
                       minWidth: SellOxSpacing.touchMin,
                       minHeight: SellOxSpacing.touchMin,
@@ -147,7 +139,7 @@ class SxVisualSearchCard extends StatelessWidget {
                       ),
                     ),
                     icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: Text(isMl ? 'വീണ്ടും ശ്രമിക്കുക' : 'Retry'),
+                    label: Text(strings.retry),
                   )
                 else
                   OutlinedButton.icon(
@@ -161,7 +153,7 @@ class SxVisualSearchCard extends StatelessWidget {
                     ),
                     icon: const Icon(Icons.add_a_photo_outlined, size: 18),
                     label: Text(
-                      isMl ? 'ഫോട്ടോ തിരഞ്ഞെടുക്കുക' : 'Choose photo',
+                      strings.photoChooseButton,
                       textHeightBehavior:
                           SellOxTypography.safeTextHeightBehavior,
                     ),
@@ -194,12 +186,12 @@ class SxVoiceSearchButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
-    final isMl = localeTag == VoiceSearchLocaleTag.mlIn;
+    final strings = SearchStrings.forLocale(
+      Locale(localeTag == VoiceSearchLocaleTag.mlIn ? 'ml' : 'en'),
+    );
     final tooltip = isListening
-        ? (isMl ? 'ശബ്ദം കേൾക്കുന്നു' : 'Listening...')
-        : (isMl
-            ? 'ശബ്ദ തിരയൽ (${localeTag.bcp47})'
-            : 'Voice search (${localeTag.bcp47})');
+        ? strings.voiceListening
+        : strings.voiceSearchTitle(localeTag.bcp47);
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -253,7 +245,7 @@ class SxVoiceSearchButton extends StatelessWidget {
           const SizedBox(width: SellOxSpacing.xs),
           IconButton(
             key: const ValueKey<String>('voice_search_locale_toggle'),
-            tooltip: isMl ? 'ഭാഷ മാറ്റുക' : 'Switch voice language',
+            tooltip: strings.voiceSwitchLanguage,
             constraints: const BoxConstraints(
               minWidth: SellOxSpacing.touchMin,
               minHeight: SellOxSpacing.touchMin,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
@@ -23,15 +24,13 @@ enum DealReviewTag {
 
   final String wireValue;
 
-  String labelFor(Locale locale) {
-    final isMl = locale.languageCode == 'ml';
+  String labelFor(AppLocalizations l) {
     return switch (this) {
-      DealReviewTag.punctual => isMl ? 'സമയനിഷ്ഠ' : 'Punctual',
-      DealReviewTag.fairPrice => isMl ? 'ന്യായമായ വില' : 'Fair price',
-      DealReviewTag.itemAsDescribed =>
-        isMl ? 'വിവരിച്ചതുപോലെ' : 'As described',
-      DealReviewTag.responsive => isMl ? 'വേഗത്തിലുള്ള മറുപടി' : 'Responsive',
-      DealReviewTag.polite => isMl ? 'മാന്യമായ പെരുമാറ്റം' : 'Polite',
+      DealReviewTag.punctual => l.sellerReviewTagPunctual,
+      DealReviewTag.fairPrice => l.sellerReviewTagFairPrice,
+      DealReviewTag.itemAsDescribed => l.sellerReviewTagItemAsDescribed,
+      DealReviewTag.responsive => l.sellerReviewTagResponsive,
+      DealReviewTag.polite => l.sellerReviewTagPolite,
     };
   }
 }
@@ -194,7 +193,7 @@ class _SxVerifiedReviewComposerState extends State<SxVerifiedReviewComposer> {
     final ext = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final activeLocale = widget.locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
+    final l = lookupAppLocalizations(activeLocale);
     final type = SxTypography.forLocale(
       activeLocale,
       inkPrimary: ext.inkPrimary,
@@ -205,15 +204,11 @@ class _SxVerifiedReviewComposerState extends State<SxVerifiedReviewComposer> {
     final canSubmit =
         withinWindow && DealReviewBoundsValidator.isValidStarRating(_rating);
 
-    final windowBadgeLabel = isMl
-        ? '14 ദിവസത്തിനുള്ളിൽ സമർപ്പിക്കാം • 48 മണിക്കൂറിനുള്ളിൽ 1 തവണ തിരുത്താം'
-        : '14d submit window • 48h single-edit';
+    final windowBadgeLabel = l.sellerReviewPolicyWindowBadge;
 
     return Semantics(
       container: true,
-      label: isMl
-          ? '${widget.counterpartyName} എന്നയാൾക്ക് റിവ്യൂ നൽകുക'
-          : 'Write verified review for ${widget.counterpartyName}',
+      label: l.sellerReviewComposerSemanticsLabel(widget.counterpartyName),
       child: Container(
         padding: const EdgeInsets.all(SxSpacing.lg),
         decoration: BoxDecoration(
@@ -226,9 +221,7 @@ class _SxVerifiedReviewComposerState extends State<SxVerifiedReviewComposer> {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Text(
-              isMl
-                  ? '${widget.counterpartyName} — ഡീൽ റിവ്യൂ'
-                  : 'Rate your deal with ${widget.counterpartyName}',
+              l.sellerReviewRateDealTitle(widget.counterpartyName),
               style: type.title,
               textHeightBehavior: SxTypography.safeTextHeightBehavior,
             ),
@@ -286,7 +279,7 @@ class _SxVerifiedReviewComposerState extends State<SxVerifiedReviewComposer> {
                 return FilterChip(
                   key: ValueKey<String>('review_tag_${tag.wireValue}'),
                   label: Text(
-                    tag.labelFor(activeLocale),
+                    tag.labelFor(l),
                     style: type.bodySm.copyWith(color: ext.inkPrimary),
                     textHeightBehavior: SxTypography.safeTextHeightBehavior,
                   ),
@@ -316,17 +309,13 @@ class _SxVerifiedReviewComposerState extends State<SxVerifiedReviewComposer> {
               maxLines: 2,
               style: type.body,
               decoration: InputDecoration(
-                hintText: isMl
-                    ? 'അനുഭവം പങ്കിടുക (ഐച്ഛികം)'
-                    : 'Share deal experience (optional)',
+                hintText: l.sellerReviewCommentHint,
               ),
             ),
             if (!withinWindow) ...<Widget>[
               const SizedBox(height: SxSpacing.xs),
               Text(
-                isMl
-                    ? '14 ദിവസത്തെ റിവ്യൂ സമയം അവസാനിച്ചു.'
-                    : 'The 14-day review submission window has closed.',
+                l.sellerReviewWindowClosed,
                 style: type.caption.copyWith(
                   color: isDark
                       ? SxColors.dangerRedTextDark
@@ -357,8 +346,8 @@ class _SxVerifiedReviewComposerState extends State<SxVerifiedReviewComposer> {
               ),
               child: Text(
                 widget.isEditing
-                    ? (isMl ? 'റിവ്യൂ അപ്ഡേറ്റ് ചെയ്യുക' : 'Save single edit')
-                    : (isMl ? 'റിവ്യൂ സമർപ്പിക്കുക' : 'Submit verified review'),
+                    ? l.sellerReviewSaveSingleEdit
+                    : l.sellerReviewSubmitVerified,
                 textHeightBehavior: SxTypography.safeTextHeightBehavior,
               ),
             ),
@@ -390,7 +379,7 @@ class SxVerifiedReviewCard extends StatelessWidget {
     final ext = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final activeLocale = locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
+    final l = lookupAppLocalizations(activeLocale);
     final type = SxTypography.forLocale(
       activeLocale,
       inkPrimary: ext.inkPrimary,
@@ -408,10 +397,10 @@ class SxVerifiedReviewCard extends StatelessWidget {
         : SxColors.verifiedGreenTextLight;
 
     final editBadgeText = review.editCount > 0
-        ? (isMl ? 'തിരുത്തിയത് (1/1)' : 'Edited (1/1)')
+        ? l.sellerReviewEditedBadge
         : (canEdit
-            ? (isMl ? '48h ഒറ്റത്തവണ തിരുത്തൽ ലഭ്യം' : '48h single-edit open')
-            : (isMl ? '14d വെരിഫൈഡ് ഡീൽ' : '14d verified deal'));
+            ? l.sellerReviewEditOpenBadge
+            : l.sellerReviewVerifiedWindowBadge);
 
     return Container(
       padding: const EdgeInsets.all(SxSpacing.lg),
@@ -467,7 +456,7 @@ class SxVerifiedReviewCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(SxRadius.pill),
                 ),
                 child: Text(
-                  isMl ? 'വെരിഫൈഡ് ഡീൽ' : 'Verified Deal',
+                  l.sellerReviewVerifiedDealBadge,
                   style: type.badge.copyWith(color: greenFg),
                   textHeightBehavior: SxTypography.safeTextHeightBehavior,
                 ),
@@ -507,7 +496,7 @@ class SxVerifiedReviewCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(SxRadius.pill),
                       ),
                       child: Text(
-                        tag.labelFor(activeLocale),
+                        tag.labelFor(l),
                         style: type.badge.copyWith(color: ext.badgeText),
                         textHeightBehavior: SxTypography.safeTextHeightBehavior,
                       ),
@@ -537,7 +526,7 @@ class SxVerifiedReviewCard extends StatelessWidget {
                 ),
                 icon: const Icon(Icons.edit_outlined, size: 16),
                 label: Text(
-                  isMl ? 'തിരുത്തുക (48h)' : 'Edit once (48h)',
+                  l.sellerReviewEditOnceButton,
                   textHeightBehavior: SxTypography.safeTextHeightBehavior,
                 ),
               ),

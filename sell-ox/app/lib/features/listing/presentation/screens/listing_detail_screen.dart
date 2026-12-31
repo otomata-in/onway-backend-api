@@ -9,6 +9,7 @@ import 'package:sellox/core/ai/byo_ai_service.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/api/generated/models.dart';
 import 'package:sellox/core/auth/auth_state_provider.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/l10n/locale_provider.dart';
 import 'package:sellox/core/l10n/sellox_languages.dart';
 import 'package:sellox/core/router/route_paths.dart';
@@ -236,12 +237,12 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     ListingDetailModel listing,
     Locale locale,
   ) async {
-    final isMl = locale.languageCode == 'ml';
+    final l = AppLocalizations.of(context);
     final ctrl = TextEditingController();
     final questionText = await showDialog<String>(
       context: context,
       builder: (dlgCtx) => AlertDialog(
-        title: Text(isMl ? 'ഒരു ചോദ്യം ചോദിക്കുക' : 'Ask a public question'),
+        title: Text(l.listingAskQuestionTitle),
         content: TextField(
           key: const ValueKey<String>('listing_ask_question_input'),
           controller: ctrl,
@@ -249,21 +250,19 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
           maxLines: 3,
           maxLength: 280,
           decoration: InputDecoration(
-            hintText: isMl
-                ? 'ഉദാ: വാറന്റിയോ ബില്ലോ ലഭ്യമാണോ?'
-                : 'e.g., Is original bill or service history available?',
+            hintText: l.listingAskQuestionHint,
             border: const OutlineInputBorder(),
           ),
         ),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dlgCtx).pop(),
-            child: Text(isMl ? 'റദ്ദാക്കുക' : 'Cancel'),
+            child: Text(l.listingCancel),
           ),
           FilledButton(
             key: const ValueKey<String>('listing_submit_question_button'),
             onPressed: () => Navigator.of(dlgCtx).pop(ctrl.text.trim()),
-            child: Text(isMl ? 'അയയ്ക്കുക' : 'Post question'),
+            child: Text(l.listingPostQuestion),
           ),
         ],
       ),
@@ -274,7 +273,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     }
 
     final userName =
-        ref.read(currentUserProvider)?.displayName ?? (isMl ? 'നിങ്ങൾ' : 'You');
+        ref.read(currentUserProvider)?.displayName ?? l.listingYou;
     try {
       final created = await ref.read(listingRepositoryProvider).askQuestion(
             listing.id,
@@ -302,7 +301,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
 
   void _openReportSheet(ListingDetailModel listing, ListingStrings s) {
     _requireAuthOrRun(() {
-      final isMl = s.isMl;
+      final l = s.l10n;
       ReportReason selectedReason = ReportReason.scam;
       final detailsCtrl = TextEditingController();
       bool isSubmitting = false;
@@ -316,7 +315,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
         ),
         (
           reason: ReportReason.prohibitedItem,
-          label: isMl ? 'നിരോധിത ഇനം' : 'Prohibited item',
+          label: l.listingReasonProhibitedItem,
           icon: Icons.not_interested_rounded,
         ),
         (
@@ -331,17 +330,17 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
         ),
         (
           reason: ReportReason.wrongCategory,
-          label: isMl ? 'തെറ്റായ വിഭാഗം' : 'Wrong category',
+          label: l.listingReasonWrongCategory,
           icon: Icons.category_outlined,
         ),
         (
           reason: ReportReason.duplicate,
-          label: isMl ? 'ആവർത്തിച്ച പരസ്യം' : 'Duplicate ad',
+          label: l.listingReasonDuplicate,
           icon: Icons.content_copy_rounded,
         ),
         (
           reason: ReportReason.alreadySold,
-          label: isMl ? 'ഇതിനകം വിറ്റുപോയി' : 'Already sold',
+          label: l.listingReasonAlreadySold,
           icon: Icons.sell_outlined,
         ),
         (
@@ -372,9 +371,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                       Text(s.report, style: Theme.of(ctx).textTheme.titleLarge),
                       const SizedBox(height: 4),
                       Text(
-                        isMl
-                            ? 'റിപ്പോർട്ട് ചെയ്താൽ ഈ പരസ്യം നിങ്ങളുടെ ഫീഡിൽ നിന്ന് മറയ്ക്കും.'
-                            : 'Select a reason. Reported ads are immediately hidden from your feed.',
+                        l.listingReportSheetSubtitle,
                         style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
                               color: Theme.of(ctx).colorScheme.onSurfaceVariant,
                             ),
@@ -458,9 +455,8 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                                       if (sheetCtx.mounted) {
                                         setSheetState(() {
                                           isSubmitting = false;
-                                          errorMessage = isMl
-                                              ? 'റിപ്പോർട്ട് സമർപ്പിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.'
-                                              : 'Could not submit report right now. Please try again.';
+                                          errorMessage =
+                                              l.listingReportSubmitError;
                                         });
                                       }
                                     }
@@ -487,7 +483,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
       ).then((result) async {
         detailsCtrl.dispose();
         if (result == null || !mounted) return;
-        await _showReportConfirmationAndPop(listing, result, isMl: isMl);
+        await _showReportConfirmationAndPop(listing, result, l: l);
       });
     });
   }
@@ -495,7 +491,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
   Future<void> _showReportConfirmationAndPop(
     ListingDetailModel listing,
     ReportSubmissionResult result, {
-    required bool isMl,
+    required AppLocalizations l,
   }) async {
     final canBlockSeller = !listing.isOwner && listing.seller.id.isNotEmpty;
     bool isBlocking = false;
@@ -512,18 +508,12 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                 color: SellOxColors.verifiedGreen,
                 size: 36,
               ),
-              title: Text(
-                isMl ? 'റിപ്പോർട്ട് സമർപ്പിച്ചു' : 'Report submitted',
-              ),
+              title: Text(l.listingReportSubmittedTitle),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(
-                    isMl
-                        ? 'റിപ്പോർട്ട് സമർപ്പിച്ചു — ഈ പരസ്യം നിങ്ങളുടെ ഫീഡിൽ നിന്ന് മറച്ചിരിക്കുന്നു.'
-                        : 'Report submitted — this ad has been hidden from your feed.',
-                  ),
+                  Text(l.listingReportSubmittedHiddenBody),
                   if (result.quarantined) ...<Widget>[
                     const SizedBox(height: 10),
                     Container(
@@ -543,9 +533,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              isMl
-                                  ? 'സുരക്ഷാ പരിശോധനയ്ക്കായി ഈ പരസ്യം താൽക്കാലികമായി സസ്പെൻഡ് ചെയ്തിരിക്കുന്നു.'
-                                  : 'This ad has been temporarily suspended for safety review.',
+                              l.listingReportQuarantinedBody,
                               style: Theme.of(ctx).textTheme.bodySmall,
                             ),
                           ),
@@ -582,11 +570,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                                   ..clearSnackBars()
                                   ..showSnackBar(
                                     SnackBar(
-                                      content: Text(
-                                        isMl
-                                            ? 'വിൽപ്പനക്കാരനെ ബ്ലോക്ക് ചെയ്യാനായില്ല.'
-                                            : 'Could not block seller right now.',
-                                      ),
+                                      content: Text(l.listingBlockSellerError),
                                     ),
                                   );
                               }
@@ -599,13 +583,11 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.block_rounded, size: 18),
-                    label: Text(
-                      isMl ? 'വിൽപ്പനക്കാരനെ ബ്ലോക്ക് ചെയ്യുക' : 'Block Seller',
-                    ),
+                    label: Text(l.listingBlockSeller),
                   ),
                 FilledButton(
                   onPressed: () => Navigator.of(dlgCtx).pop(),
-                  child: Text(isMl ? 'ശരി' : 'Done'),
+                  child: Text(l.listingDone),
                 ),
               ],
             );
@@ -620,13 +602,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
         ..hideCurrentSnackBar()
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(
-            content: Text(
-              isMl
-                  ? 'വിൽപ്പനക്കാരനെ ബ്ലോക്ക് ചെയ്തു.'
-                  : 'Seller blocked. You will no longer see their ads.',
-            ),
-          ),
+          SnackBar(content: Text(l.listingSellerBlockedSnackbar)),
         );
     }
     if (context.canPop()) {
@@ -639,7 +615,8 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final locale = ref.watch(localeProvider);
-    final s = ListingStrings.of(locale.languageCode == 'ml');
+    final l = AppLocalizations.of(context);
+    final s = ListingStrings.of(l);
     final detailAsync = ref.watch(listingDetailProvider(widget.listingId));
     final similarAsync = ref.watch(listingSimilarProvider(widget.listingId));
 
@@ -697,7 +674,6 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
 
         final isWatched = _localWatched ?? listing.isWatched;
         final center = LatLng(listing.publicLat, listing.publicLng);
-        final isMl = locale.languageCode == 'ml';
         final langCode = locale.languageCode;
         final isNonEnglish = langCode != 'en';
         final byoAiConfig = ref.watch(byoAiConfigProvider).valueOrNull;
@@ -769,9 +745,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                   PriceVerdict.unknown
               ? PriceVerdict.fair
               : PriceVerdict.fromJson(listing.priceVerdict ?? 'FAIR'),
-          explanation: isMl
-              ? 'സമീപത്തുള്ള സമാന പരസ്യങ്ങളെ അടിസ്ഥാനമാക്കി.'
-              : 'Estimated from comparable nearby listings.',
+          explanation: l.listingFallbackBandExplanation,
         );
         final serverQuestions =
             questionsAsync.valueOrNull ?? const <ListingQaItem>[];
@@ -849,11 +823,17 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
 
                         if (resolvedUnit != null &&
                             resolvedUnit.isPrimaryUnitRate) {
-                          final qtyText = resolvedUnit.quantity != null
-                              ? (isMl
-                                  ? ' (${UnitPricingResolver.formatQuantityWithUnit(resolvedUnit.quantity!, resolvedUnit.unit, pluralUnit: resolvedUnit.unitPlural, locale: locale)})'
-                                  : ' for ${UnitPricingResolver.formatQuantityWithUnit(resolvedUnit.quantity!, resolvedUnit.unit, pluralUnit: resolvedUnit.unitPlural, locale: locale)}')
-                              : '';
+                          final totalLabel = resolvedUnit.quantity != null
+                              ? l.listingTotalPriceForQty(
+                                  exactTotal,
+                                  UnitPricingResolver.formatQuantityWithUnit(
+                                    resolvedUnit.quantity!,
+                                    resolvedUnit.unit,
+                                    pluralUnit: resolvedUnit.unitPlural,
+                                    locale: locale,
+                                  ),
+                                )
+                              : l.listingTotalPrice(exactTotal);
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
@@ -878,9 +858,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
-                                  isMl
-                                      ? 'ആകെ വില: $exactTotal$qtyText'
-                                      : 'Total Price: $exactTotal$qtyText',
+                                  totalLabel,
                                   style: typo.title.copyWith(
                                     fontFeatures: const <FontFeature>[
                                       FontFeature.tabularFigures(),
@@ -1020,7 +998,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                             size: 16,
                           ),
                           label: Text(
-                            isMl ? 'AI-യോട് ചോദിക്കുക' : 'Ask AI',
+                            l.listingAskAi,
                             textHeightBehavior:
                                 SellOxTypography.safeTextHeightBehavior,
                           ),
@@ -1048,15 +1026,18 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                                 child: ActionChip(
                                   visualDensity: VisualDensity.compact,
                                   label: Text(
-                                    isMl ? chip.labelMl : chip.labelEn,
+                                    l.localeName.startsWith('ml')
+                                        ? chip.labelMl
+                                        : chip.labelEn,
                                     style: typo.caption.copyWith(
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                   onPressed: () => _openAssistantForListing(
                                     listing,
-                                    initialPrompt:
-                                        isMl ? chip.promptMl : chip.promptEn,
+                                    initialPrompt: l.localeName.startsWith('ml')
+                                        ? chip.promptMl
+                                        : chip.promptEn,
                                   ),
                                 ),
                               ),
@@ -1277,9 +1258,9 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                                   if (listing.seller.ratingAvg != null)
                                     '★ ${listing.seller.ratingAvg!.toStringAsFixed(1)}',
                                   if (listing.seller.soldCount > 0)
-                                    isMl
-                                        ? '${listing.seller.soldCount} വിറ്റു'
-                                        : '${listing.seller.soldCount} sold',
+                                    l.listingSellerSoldCount(
+                                      listing.seller.soldCount,
+                                    ),
                                 ].join(' · '),
                               ),
                             if (listing.seller.verifications.isNotEmpty)
@@ -1297,7 +1278,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                                       .map(
                                         (code) => _SellerVerificationPill(
                                           code: code,
-                                          isMl: isMl,
+                                          l10n: l,
                                         ),
                                       )
                                       .toList(growable: false),
@@ -1653,33 +1634,33 @@ class _ExternalVideoCard extends StatelessWidget {
 class _SellerVerificationPill extends StatelessWidget {
   const _SellerVerificationPill({
     required this.code,
-    required this.isMl,
+    required this.l10n,
   });
 
   final String code;
-  final bool isMl;
+  final AppLocalizations l10n;
 
   (IconData, String) _resolveMeta() {
     switch (code.trim().toUpperCase()) {
       case 'PHONE':
         return (
           Icons.phone_android_rounded,
-          isMl ? 'ഫോൺ സ്ഥിരീകരിച്ചു' : 'Phone Verified',
+          l10n.listingPhoneVerified,
         );
       case 'EMAIL':
         return (
           Icons.mark_email_read_rounded,
-          isMl ? 'ഇമെയിൽ സ്ഥിരീകരിച്ചു' : 'Email Verified',
+          l10n.listingEmailVerified,
         );
       case 'GOVT_ID':
         return (
           Icons.verified_user_rounded,
-          isMl ? 'ഐഡി സ്ഥിരീകരിച്ചു' : 'ID Verified',
+          l10n.listingIdVerified,
         );
       case 'DEALER_GST':
         return (
           Icons.storefront_rounded,
-          isMl ? 'വേരിഫൈഡ് ഡീലർ' : 'Verified Dealer',
+          l10n.listingVerifiedDealer,
         );
       default:
         final cleaned = code
@@ -1692,7 +1673,7 @@ class _SellerVerificationPill extends StatelessWidget {
             .join(' ');
         return (
           Icons.verified_rounded,
-          cleaned.isNotEmpty ? cleaned : (isMl ? 'സ്ഥിരീകരിച്ചു' : 'Verified'),
+          cleaned.isNotEmpty ? cleaned : l10n.listingVerified,
         );
     }
   }

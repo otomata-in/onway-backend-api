@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
 
@@ -111,7 +112,7 @@ class QuietHoursPickerTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isMl = locale.languageCode == 'ml';
+    final l10n = lookupAppLocalizations(locale);
     final inkPrimary =
         isDark ? SellOxColors.inkPrimaryDark : SellOxColors.inkPrimaryLight;
     final inkSecondary =
@@ -151,14 +152,14 @@ class QuietHoursPickerTile extends StatelessWidget {
             value: value.enabled,
             onChanged: (enabled) => onChanged(value.copyWith(enabled: enabled)),
             title: Text(
-              isMl ? 'നിശ്ശബ്ദ സമയം (IST)' : 'Quiet hours (IST)',
+              l10n.settingsQuietHoursIstTitle,
               style: type.title,
               textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
             ),
             subtitle: Text(
               value.enabled
                   ? value.formatRangeIst()
-                  : (isMl ? 'ഓഫ്' : 'Disabled'),
+                  : l10n.settingsQuietHoursDisabled,
               style: type.bodySm,
               textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
             ),
@@ -176,9 +177,9 @@ class QuietHoursPickerTile extends StatelessWidget {
                   ),
                   icon: const Icon(Icons.bedtime_outlined, size: 18),
                   label: Text(
-                    isMl
-                        ? 'തുടക്കം: ${QuietHoursIstConfig._fmtMinutes(value.startMinutes)}'
-                        : 'Start: ${QuietHoursIstConfig._fmtMinutes(value.startMinutes)}',
+                    l10n.settingsQuietHoursStartLabel(
+                      QuietHoursIstConfig._fmtMinutes(value.startMinutes),
+                    ),
                   ),
                 ),
                 OutlinedButton.icon(
@@ -188,9 +189,9 @@ class QuietHoursPickerTile extends StatelessWidget {
                   ),
                   icon: const Icon(Icons.wb_sunny_outlined, size: 18),
                   label: Text(
-                    isMl
-                        ? 'അവസാനം: ${QuietHoursIstConfig._fmtMinutes(value.endMinutes)}'
-                        : 'End: ${QuietHoursIstConfig._fmtMinutes(value.endMinutes)}',
+                    l10n.settingsQuietHoursEndLabel(
+                      QuietHoursIstConfig._fmtMinutes(value.endMinutes),
+                    ),
                   ),
                 ),
               ],
@@ -217,9 +218,9 @@ class QuietHoursPickerTile extends StatelessWidget {
                   const SizedBox(width: SellOxSpacing.sm),
                   Expanded(
                     child: Text(
-                      isMl
-                          ? '${QuietHoursIstConfig.bypassAlertCode} സുരക്ഷാ മുന്നറിയിപ്പുകൾ എപ്പോഴും നിശ്ശബ്ദ സമയം മറികടന്ന് എത്തും.'
-                          : '${QuietHoursIstConfig.bypassAlertCode} notifications always bypass quiet hours.',
+                      l10n.settingsQuietHoursBypassNotice(
+                        QuietHoursIstConfig.bypassAlertCode,
+                      ),
                       style: type.caption.copyWith(color: cautionFg),
                       textHeightBehavior:
                           SellOxTypography.safeTextHeightBehavior,
@@ -252,7 +253,7 @@ class LowDataModeToggleTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isMl = locale.languageCode == 'ml';
+    final l10n = lookupAppLocalizations(locale);
     final surface =
         isDark ? SellOxColors.surfaceDark : SellOxColors.surfaceLight;
     final border =
@@ -278,14 +279,12 @@ class LowDataModeToggleTile extends StatelessWidget {
         onChanged: onChanged,
         secondary: const Icon(Icons.data_saver_on_rounded),
         title: Text(
-          isMl ? 'ലോ-ഡാറ്റ മോഡ്' : 'Low-Data mode',
+          l10n.settingsLowDataModeTileTitle,
           style: type.title,
           textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
         ),
         subtitle: Text(
-          isMl
-              ? 'ഡാറ്റ ലാഭിക്കാൻ ചെറിയ thumb_320 ചിത്രങ്ങൾ മാത്രം ലോഡ് ചെയ്യുക.'
-              : 'Use compact thumb_320 image previews to save mobile data.',
+          l10n.settingsLowDataModeTileSubtitle,
           style: type.bodySm,
           textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
         ),

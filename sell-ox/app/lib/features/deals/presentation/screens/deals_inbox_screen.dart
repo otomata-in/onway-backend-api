@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sellox/core/ai/byo_ai_gate.dart';
 import 'package:sellox/core/api/generated/enums.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/mode/active_mode_provider.dart';
 import 'package:sellox/core/mode/mode_config_provider.dart';
 import 'package:sellox/core/router/route_paths.dart';
@@ -65,8 +66,8 @@ class _DealsInboxScreenState extends ConsumerState<DealsInboxScreen> {
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context);
-    final isMl = locale.languageCode == 'ml';
-    final s = DealsStrings.of(isMl);
+    final l10n = AppLocalizations.of(context);
+    final s = DealsStrings.of(l10n);
     final ext = SellOxModeThemeExtension.of(context);
     final state = ref.watch(dealsInboxControllerProvider);
     final notifier = ref.read(dealsInboxControllerProvider.notifier);
@@ -93,7 +94,7 @@ class _DealsInboxScreenState extends ConsumerState<DealsInboxScreen> {
         extraActions: <Widget>[
           IconButton(
             key: const ValueKey<String>('deals_appbar_ai_approvals_button'),
-            tooltip: isMl ? 'AI അനുമതികൾ' : 'AI Approvals',
+            tooltip: s.aiApprovals,
             constraints: const BoxConstraints(
               minWidth: SellOxSpacing.touchMin,
               minHeight: SellOxSpacing.touchMin,
@@ -180,7 +181,7 @@ class _DealsInboxScreenState extends ConsumerState<DealsInboxScreen> {
                     size: 16,
                     color: ext.primary,
                   ),
-                  label: Text(isMl ? 'AI അനുമതികൾ' : 'AI Approvals'),
+                  label: Text(s.aiApprovals),
                   onPressed: () => context.push(RoutePaths.agentActionsInbox),
                 ),
               ],
@@ -288,13 +289,7 @@ class _DealsInboxScreenState extends ConsumerState<DealsInboxScreen> {
           SnackBar(
             duration: const Duration(seconds: 2),
             content: Text(
-              added
-                  ? (strings.isMl
-                      ? 'പ്രധാന ഫോക്കസ് ഡീലുകളിലേക്ക് മാറ്റി'
-                      : 'Moved to Main Focus Deals')
-                  : (strings.isMl
-                      ? 'ഫോക്കസ് ഡീലുകളിൽ നിന്ന് നീക്കം ചെയ്തു'
-                      : 'Removed from Main Focus Deals'),
+              added ? strings.focusAddedToast : strings.focusRemovedToast,
             ),
           ),
         );
@@ -312,12 +307,8 @@ class _DealsInboxScreenState extends ConsumerState<DealsInboxScreen> {
             duration: const Duration(seconds: 2),
             content: Text(
               movedOut
-                  ? (strings.isMl
-                      ? 'ഔട്ട് ഓഫ് ഫോക്കസ് ഡീലുകളിലേക്ക് മാറ്റി'
-                      : 'Moved to Out-of-Focus Deals')
-                  : (strings.isMl
-                      ? 'സാധാരണ ചാറ്റുകളിലേക്ക് തിരികെ മാറ്റി'
-                      : 'Restored to All Conversations'),
+                  ? strings.outOfFocusAddedToast
+                  : strings.outOfFocusRemovedToast,
             ),
           ),
         );
@@ -380,7 +371,7 @@ class _DealsInboxScreenState extends ConsumerState<DealsInboxScreen> {
         children: <Widget>[
           _FocusDealsSectionHeader(
             count: focusedItems.length,
-            isMl: strings.isMl,
+            strings: strings,
             ext: ext,
           ),
           if (focusedItems.isNotEmpty) ...<Widget>[
@@ -401,7 +392,7 @@ class _DealsInboxScreenState extends ConsumerState<DealsInboxScreen> {
                 SellOxSpacing.xs,
               ),
               child: Text(
-                strings.isMl ? 'എല്ലാ ചാറ്റുകളും' : 'All Conversations',
+                strings.allConversations,
                 style: ext.typography.badge.copyWith(color: ext.inkMuted),
               ),
             ),
@@ -423,7 +414,7 @@ class _DealsInboxScreenState extends ConsumerState<DealsInboxScreen> {
                   .where((c) => c.unreadCount > 0)
                   .length,
               expanded: _outOfFocusExpanded,
-              isMl: strings.isMl,
+              strings: strings,
               ext: ext,
               onTap: () =>
                   setState(() => _outOfFocusExpanded = !_outOfFocusExpanded),
@@ -508,12 +499,12 @@ class _AgentActionPendingBanner extends StatelessWidget {
 class _FocusDealsSectionHeader extends StatelessWidget {
   const _FocusDealsSectionHeader({
     required this.count,
-    required this.isMl,
+    required this.strings,
     required this.ext,
   });
 
   final int count;
-  final bool isMl;
+  final DealsStrings strings;
   final SellOxModeThemeExtension ext;
 
   @override
@@ -551,12 +542,8 @@ class _FocusDealsSectionHeader extends StatelessWidget {
           Expanded(
             child: Text(
               count > 0
-                  ? (isMl
-                      ? 'പ്രധാന ഫോക്കസ് ഡീലുകൾ ($count)'
-                      : 'Main Focus Deals ($count)')
-                  : (isMl
-                      ? 'പ്രധാന ഫോക്കസ് ഡീലുകൾ · ⭐ അമർത്തി ഇവിടെ പിൻ ചെയ്യൂ'
-                      : 'Main Focus Deals · Tap ☆ on any chat to pin here'),
+                  ? strings.mainFocusHeaderCount(count)
+                  : strings.mainFocusHeaderEmpty,
               style: ext.typography.badge.copyWith(color: fg),
             ),
           ),
@@ -571,7 +558,7 @@ class _OutOfFocusHeader extends StatelessWidget {
     required this.count,
     required this.unreadReplies,
     required this.expanded,
-    required this.isMl,
+    required this.strings,
     required this.ext,
     required this.onTap,
   });
@@ -579,7 +566,7 @@ class _OutOfFocusHeader extends StatelessWidget {
   final int count;
   final int unreadReplies;
   final bool expanded;
-  final bool isMl;
+  final DealsStrings strings;
   final SellOxModeThemeExtension ext;
   final VoidCallback onTap;
 
@@ -613,9 +600,7 @@ class _OutOfFocusHeader extends StatelessWidget {
             const SizedBox(width: SellOxSpacing.xs),
             Expanded(
               child: Text(
-                isMl
-                    ? 'ഔട്ട് ഓഫ് ഫോക്കസ് ഡീലുകൾ ($count)'
-                    : 'Out-of-Focus Deals ($count)',
+                strings.outOfFocusHeaderCount(count),
                 style: ext.typography.badge.copyWith(color: ext.inkSecondary),
               ),
             ),

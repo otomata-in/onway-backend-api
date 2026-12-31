@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
@@ -21,8 +22,7 @@ class SxChatScamBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final activeLocale = locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
+    final l10n = AppLocalizations.of(context);
     final isHigh = warning.level == ChatScamRiskLevel.high;
 
     final bg = isHigh
@@ -43,13 +43,13 @@ class SxChatScamBanner extends StatelessWidget {
         ? SellOxColors.dangerRed.withValues(alpha: 0.75)
         : SellOxColors.cautionAmber.withValues(alpha: 0.75);
 
-    final title = warning.titleFor(isMl);
-    final body = warning.bodyFor(isMl);
+    final title = warning.titleFor(l10n);
+    final body = warning.bodyFor(l10n);
 
     return Semantics(
       liveRegion: true,
       container: true,
-      label: '${isMl ? 'സുരക്ഷാ മുന്നറിയിപ്പ്' : 'Safety warning'}: $title. $body',
+      label: '${l10n.dealsSafetyWarningLabel}: $title. $body',
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(SellOxSpacing.md),
@@ -102,7 +102,7 @@ class SxChatScamBanner extends StatelessWidget {
                       ),
                       icon: Icon(Icons.flag_outlined, size: 16, color: fg),
                       label: Text(
-                        isMl ? 'റിപ്പോർട്ട് ചെയ്യുക' : 'Report',
+                        l10n.dealsReport,
                         textHeightBehavior:
                             SellOxTypography.safeTextHeightBehavior,
                       ),

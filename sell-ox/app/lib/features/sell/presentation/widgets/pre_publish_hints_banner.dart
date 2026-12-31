@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
@@ -23,8 +24,7 @@ class PrePublishHintsBanner extends StatelessWidget {
 
     final ext = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final activeLocale = locale ?? Localizations.localeOf(context);
-    final isMl = activeLocale.languageCode == 'ml';
+    final l10n = AppLocalizations.of(context);
 
     final hasError = hints.any((h) => h.severity == PrePublishHintSeverity.error);
     final hasWarning =
@@ -81,9 +81,7 @@ class PrePublishHintsBanner extends StatelessWidget {
                 const SizedBox(width: SellOxSpacing.sm),
                 Expanded(
                   child: Text(
-                    isMl
-                        ? 'പ്രസിദ്ധീകരിക്കുന്നതിന് മുമ്പുള്ള നിർദ്ദേശങ്ങൾ'
-                        : 'Before you publish',
+                    l10n.sellHintsBannerTitle,
                     textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
                     style: ext.typography.title.copyWith(color: fg),
                   ),
@@ -98,7 +96,7 @@ class PrePublishHintsBanner extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      '• ${hint.titleFor(isMl)}',
+                      '• ${hint.titleFor(l10n)}',
                       textHeightBehavior:
                           SellOxTypography.safeTextHeightBehavior,
                       style: ext.typography.bodySm.copyWith(
@@ -109,7 +107,7 @@ class PrePublishHintsBanner extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(left: SellOxSpacing.md),
                       child: Text(
-                        hint.bodyFor(isMl),
+                        hint.bodyFor(l10n),
                         textHeightBehavior:
                             SellOxTypography.safeTextHeightBehavior,
                         style: ext.typography.caption.copyWith(color: fg),

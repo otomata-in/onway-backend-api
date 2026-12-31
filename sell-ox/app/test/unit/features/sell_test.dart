@@ -1,3 +1,5 @@
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
+import 'package:flutter/widgets.dart';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -137,8 +139,8 @@ void main() {
     });
 
     test('bilingual SellStrings expose en and ml labels', () {
-      expect(SellStrings.of(false).publish, 'Publish Listing');
-      expect(SellStrings.of(true).publish, 'പ്രസിദ്ധീകരിക്കുക');
+      expect(SellStrings.of(lookupAppLocalizations(const Locale('en'))).publish, 'Publish Listing');
+      expect(SellStrings.of(lookupAppLocalizations(const Locale('ml'))).publish, 'പ്രസിദ്ധീകരിക്കുക');
     });
   });
 

@@ -13,6 +13,7 @@ import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/api/generated/models.dart' as gen;
 import 'package:sellox/core/auth/auth_state.dart';
 import 'package:sellox/core/auth/auth_state_provider.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/location/cached_tile_provider.dart';
 import 'package:sellox/core/location/location_service.dart';
 import 'package:sellox/core/mode/category_schema_provider.dart';
@@ -389,8 +390,7 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
         _videoValidationError = VideoAttachmentValidationResult(
           isValid: false,
           error: VideoValidationError.tooLarge,
-          messageEn: err.message,
-          messageMl: err.message,
+          rawMessage: err.message,
         );
       });
     } on Object {
@@ -400,8 +400,7 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
         _videoValidationError = const VideoAttachmentValidationResult(
           isValid: false,
           error: VideoValidationError.unsupportedFormat,
-          messageEn: 'Video picker is unavailable on this device.',
-          messageMl: 'ഈ ഉപകരണത്തിൽ വീഡിയോ തിരഞ്ഞെടുക്കാനാവില്ല.',
+          messageKey: 'sellVideoErrPickerUnavailable',
         );
       });
     }
@@ -544,7 +543,6 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
       return;
     }
     setState(() => _isVoiceDictating = true);
-    final dictatingMl = localeId.startsWith('ml');
     final inputCtrl = TextEditingController();
     final transcript = await showModalBottomSheet<String>(
       context: context,
@@ -552,6 +550,7 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
       useSafeArea: true,
       builder: (sheetCtx) {
         final ext = SellOxModeThemeExtension.of(sheetCtx);
+        final sheetL10n = AppLocalizations.of(sheetCtx);
         return Padding(
           padding: EdgeInsets.fromLTRB(
             SellOxSpacing.lg,
@@ -564,9 +563,7 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Text(
-                dictatingMl
-                    ? 'ശബ്ദം വഴി വിവരണം ($localeId)'
-                    : 'Voice description ($localeId)',
+                sheetL10n.sellVoiceSheetTitle(localeId),
                 style: ext.typography.h2,
               ),
               const SizedBox(height: SellOxSpacing.sm),
@@ -575,9 +572,7 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
                 autofocus: true,
                 maxLines: 3,
                 decoration: InputDecoration(
-                  hintText: dictatingMl
-                      ? 'കീബോർഡ് മൈക്ക് ഉപയോഗിച്ച് വിവരണം പറയുക...'
-                      : 'Use keyboard mic or type spoken highlights...',
+                  hintText: sheetL10n.sellVoiceSheetHint,
                   border: const OutlineInputBorder(),
                 ),
               ),
@@ -585,9 +580,7 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
               FilledButton.icon(
                 onPressed: () => Navigator.of(sheetCtx).pop(inputCtrl.text),
                 icon: const Icon(Icons.check_rounded),
-                label: Text(
-                  dictatingMl ? 'വിവരണത്തിൽ ചേർക്കുക' : 'Append to description',
-                ),
+                label: Text(sheetL10n.sellVoiceSheetAppend),
               ),
             ],
           ),
@@ -614,16 +607,12 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
     if (!mounted) return;
     if (res.source != LocationFixSource.gps &&
         res.failureReason != LocationFailureReason.none) {
-      final isMl = Localizations.localeOf(context).languageCode == 'ml';
+      final l10n = AppLocalizations.of(context);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text(
-              isMl
-                  ? 'GPS സ്ഥാനം ലഭ്യമായില്ല — ഫോണിലെ ലൊക്കേഷൻ അനുമതി പരിശോധിക്കുക.'
-                  : 'Could not read live GPS — please check Location permission/GPS.',
-            ),
+            content: Text(l10n.sellGpsUnavailable),
           ),
         );
       return;
@@ -698,8 +687,8 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context);
-    final isMl = locale.languageCode == 'ml';
-    final s = SellStrings.of(isMl);
+    final l10n = AppLocalizations.of(context);
+    final s = SellStrings.of(l10n);
     final ext = SellOxModeThemeExtension.of(context);
     final auth = ref.watch(authStateProvider);
 
@@ -1210,6 +1199,7 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
     required Locale locale,
   }) {
     final catalog = ref.watch(modeConfigProvider);
+    final l10n = AppLocalizations.of(context);
     final availableCategories = draft.needsConcreteMode
         ? const <CategorySummary>[]
         : catalog.categoriesForMode(draft.modeKey);
@@ -1279,9 +1269,10 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
                     const SizedBox(width: SellOxSpacing.xs),
                     Expanded(
                       child: Text(
-                        locale.languageCode == 'ml'
-                            ? 'ഇത് ${modeConflict.suggestedModeLabel} വിഭാഗത്തിലാണെന്ന് തോന്നുന്നു.'
-                            : 'This looks like ${modeConflict.suggestedModeLabel} instead of ${ModeConflictDetector.labelForMode(draft.modeKey)}.',
+                        l10n.sellModeConflictMessage(
+                          modeConflict.suggestedModeLabel,
+                          ModeConflictDetector.labelForMode(draft.modeKey),
+                        ),
                         style: ext.typography.bodySm.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
@@ -1307,17 +1298,15 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
                       },
                       icon: const Icon(Icons.swap_horiz_rounded, size: 16),
                       label: Text(
-                        locale.languageCode == 'ml'
-                            ? '${modeConflict.suggestedModeLabel}-ലേക്ക് മാറുക'
-                            : 'Switch to ${modeConflict.suggestedModeLabel}',
+                        l10n.sellModeConflictSwitch(
+                          modeConflict.suggestedModeLabel,
+                        ),
                       ),
                     ),
                     TextButton(
                       onPressed: () =>
                           setState(() => _dismissedModeConflictKey = conflictKey),
-                      child: Text(
-                        locale.languageCode == 'ml' ? 'വേണ്ട' : 'Keep current',
-                      ),
+                      child: Text(l10n.sellModeConflictKeep),
                     ),
                   ],
                 ),
@@ -1421,9 +1410,7 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
             hintText: strings.titleHint,
             border: const OutlineInputBorder(),
             errorText: containsNonEnglishScript(draft.title)
-                ? (locale.languageCode == 'ml'
-                    ? kEnglishOnlyMessageMl
-                    : kEnglishOnlyMessage)
+                ? l10n.sellEnglishOnlyMessage
                 : null,
             errorMaxLines: 3,
           ),
@@ -1438,9 +1425,7 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
             hintText: strings.descriptionHint,
             border: const OutlineInputBorder(),
             errorText: containsNonEnglishScript(draft.description)
-                ? (locale.languageCode == 'ml'
-                    ? kEnglishOnlyMessageMl
-                    : kEnglishOnlyMessage)
+                ? l10n.sellEnglishOnlyMessage
                 : null,
             errorMaxLines: 3,
           ),
@@ -1498,9 +1483,7 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  locale.languageCode == 'ml'
-                                      ? 'ഓട്ടോ കണക്കുകൂട്ടൽ: $formatted sq.ft'
-                                      : 'Auto-calculated: $formatted sq.ft',
+                                  l10n.sellAutoCalculatedSqft(formatted),
                                   style: ext.typography.caption.copyWith(
                                     color: ext.inkSecondary,
                                   ),
@@ -1698,7 +1681,7 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
           const SizedBox(height: SellOxSpacing.md),
           Builder(
             builder: (privacyCtx) {
-              final isMl = Localizations.localeOf(privacyCtx).languageCode == 'ml';
+              final pL10n = AppLocalizations.of(privacyCtx);
               return Container(
             padding: const EdgeInsets.all(SellOxSpacing.md),
             decoration: BoxDecoration(
@@ -1715,9 +1698,7 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
                     const SizedBox(width: SellOxSpacing.xs),
                     Expanded(
                       child: Text(
-                        isMl
-                            ? 'സ്വകാര്യതയ്ക്കായി ലൊക്കേഷൻ മാറ്റുക (3 കി.മീ വരെ)'
-                            : 'Privacy location shift (up to 3 km)',
+                        pL10n.sellPrivacyShiftTitle,
                         style: ext.typography.title,
                       ),
                     ),
@@ -1725,9 +1706,7 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
                 ),
                 const SizedBox(height: SellOxSpacing.xs),
                 Text(
-                  isMl
-                      ? 'വീടിന്റെ കൃത്യമായ വിലാസം മറയ്ക്കാൻ അടുത്തുള്ള പൊതു സ്ഥലത്തേക്ക് (3 കി.മീ വരെ) പിൻ മാറ്റാം.'
-                      : 'Hide your exact home by shifting the public pin up to 3 km to a nearby area. Your true anchor is never saved or shown to buyers.',
+                  pL10n.sellPrivacyShiftBody,
                   style: ext.typography.bodySm.copyWith(color: ext.inkSecondary),
                 ),
                 const SizedBox(height: SellOxSpacing.sm),
@@ -1735,9 +1714,9 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
                   spacing: SellOxSpacing.xs,
                   runSpacing: SellOxSpacing.xs,
                   children: <(int, String)>[
-                    (0, isMl ? 'സാധാരണം (250–600m)' : 'Standard (250–600m)'),
-                    (1000, isMl ? '1 കി.മീ വരെ' : 'Within 1 km'),
-                    (3000, isMl ? '3 കി.മീ വരെ' : 'Within 3 km'),
+                    (0, pL10n.sellPrivacyRadiusStandard),
+                    (1000, pL10n.sellPrivacyRadius1Km),
+                    (3000, pL10n.sellPrivacyRadius3Km),
                   ].map((option) {
                     final (radiusM, label) = option;
                     return ChoiceChip(
@@ -1751,9 +1730,10 @@ class _SellWizardScreenState extends ConsumerState<SellWizardScreen> {
                 if (draft.privacyRadiusM > 0) ...<Widget>[
                   const SizedBox(height: SellOxSpacing.sm),
                   Text(
-                    isMl
-                        ? 'പരമാവധി പരിധി: ${(draft.privacyRadiusM / 1000).toStringAsFixed(0)} കി.മീ · നിലവിലെ മാറ്റം: ${(draft.privacyOffsetMeters / 1000).toStringAsFixed(2)} കി.മീ'
-                        : 'Max radius: ${(draft.privacyRadiusM / 1000).toStringAsFixed(0)} km · Current shift: ${(draft.privacyOffsetMeters / 1000).toStringAsFixed(2)} km',
+                    pL10n.sellPrivacyShiftStatus(
+                      (draft.privacyRadiusM / 1000).toStringAsFixed(0),
+                      (draft.privacyOffsetMeters / 1000).toStringAsFixed(2),
+                    ),
                     style: ext.typography.caption.copyWith(
                       color: ext.inkSecondary,
                       fontWeight: FontWeight.w600,

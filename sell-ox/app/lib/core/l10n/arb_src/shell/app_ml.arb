@@ -1,0 +1,75 @@
+{
+  "@@locale": "ml",
+  "shellExitDialogTitle": "Sell-Ox-ൽ നിന്ന് പുറത്തുകടക്കണോ?",
+  "shellExitDialogBody": "നിങ്ങൾക്ക് ആപ്പിൽ നിന്ന് പുറത്തുകടക്കണോ?",
+  "shellExitDialogDontAsk": "വീണ്ടും ചോദിക്കരുത്",
+  "shellExitDialogCancel": "റദ്ദാക്കുക",
+  "shellExitDialogConfirm": "പുറത്തുകടക്കുക",
+  "shellExitBackAgainHint": "പുറത്തുകടക്കാൻ വീണ്ടും ബാക്ക് അമർത്തുക",
+
+  "shellModePickerTitle": "വിപണി വിഭാഗം തിരഞ്ഞെടുക്കുക",
+  "shellComingSoon": "ഉടൻ വരുന്നു",
+  "shellComingSoonTag": "ഉടൻ വരുന്നു",
+  "shellRadiusKmShort": "{km} കി.മീ",
+  "shellModeTileSemantics": "{title}, {description}, സാധാരണ പരിധി {km} കിലോമീറ്റർ",
+  "shellModeTileComingSoonSemantics": "{title}, ഉടൻ വരുന്നു",
+
+  "shellCurrentModeSemantics": "നിലവിലെ വിഭാഗം: {modeLabel}. വിഭാഗം മാറ്റാൻ ടാപ്പ് ചെയ്യുക",
+  "shellAiAssistantLabel": "Sell-Ox AI സഹായി",
+  "shellNotificationsLabel": "അറിയിപ്പുകൾ",
+  "shellNotificationsUnreadSemantics": "അറിയിപ്പുകൾ, {count} വായിക്കാത്തവ",
+
+  "shellNavTabSemantics": "{label} ടാബ്",
+  "shellNavDealsUnreadSemantics": "{label} ടാബ്, {count} വായിക്കാത്ത സന്ദേശങ്ങൾ",
+  "shellNavMePendingSemantics": "{label} ടാബ്, ശ്രദ്ധിക്കേണ്ട നടപടി ഉണ്ട്",
+  "shellNavSellSemantics": "പുതിയ പരസ്യം ചേർക്കുക ({label})",
+
+  "shellFiltersTitle": "ഫിൽട്ടറുകൾ",
+  "shellFiltersReset": "പുനഃസജ്ജമാക്കുക",
+  "shellFiltersShowCount": "{count} പരസ്യങ്ങൾ കാണിക്കുക",
+  "shellFiltersApply": "ഫിൽട്ടറുകൾ പ്രയോഗിക്കുക",
+  "shellFiltersEmpty": "ഈ വിഭാഗത്തിന് അധിക ഫിൽട്ടറുകളില്ല.",
+  "shellPlotAreaLabel": "പ്ലോട്ട് വിസ്തീർണ്ണം",
+  "shellUnitCentsSuffix": " (സെന്റ്)",
+  "shellFilterYesPrefix": "അതെ · {label}",
+
+  "shellFairPriceGreatCompact": "മികച്ച വില",
+  "shellFairPriceGreat": "മികച്ച ഡീൽ",
+  "shellFairPriceFairCompact": "ന്യായവില",
+  "shellFairPriceFair": "ന്യായമായ വില",
+  "shellFairPriceHighCompact": "അൽപ്പം കൂടുതൽ",
+  "shellFairPriceHigh": "വിപണിയേക്കാൾ കൂടുതൽ",
+  "shellFairPriceOverpriced": "അമിതവില",
+  "shellFairPriceUnknownCompact": "കണക്കാക്കിയില്ല",
+  "shellFairPriceUnknown": "വില വിവരം ലഭ്യമല്ല",
+  "shellFairPriceSemantic": "വില വിലയിരുത്തൽ: {verdict}",
+
+  "shellForceUpdateTitle": "അപ്‌ഡേറ്റ് ആവശ്യമാണ്",
+  "shellForceUpdateBody": "Sell-Ox സുരക്ഷിതമായി തുടർന്നും ഉപയോഗിക്കാൻ Google Play-യിൽ നിന്ന് ഏറ്റവും പുതിയ പതിപ്പിലേക്ക് അപ്‌ഡേറ്റ് ചെയ്യുക.",
+  "shellForceUpdateButton": "Google Play-യിൽ അപ്‌ഡേറ്റ് ചെയ്യുക",
+  "shellForceUpdateLatestVersion": "പുതിയ പതിപ്പ്: {version}",
+
+  "shellListingTotalPrice": "ആകെ {price}",
+  "shellWatchlistRemove": "സേവ് ചെയ്തത് നീക്കം ചെയ്യുക",
+  "shellWatchlistAdd": "സേവ് ചെയ്യുക",
+  "shellListingReserved": "റിസർവ് ചെയ്തു",
+
+  "shellOfflineUpdatedAge": "പുതുക്കിയത്: {age}",
+
+  "shellPricePinWithBoundary": "അതിർത്തി സഹിതം",
+  "shellPricePinPromoted": "പ്രൊമോട്ട് ചെയ്തത്",
+
+  "shellSafetyReport": "റിപ്പോർട്ട് ചെയ്യുക",
+  "shellSafetyDismissTooltip": "മുന്നറിയിപ്പ് അടയ്ക്കുക",
+  "shellSafetyPrefixInfo": "സുരക്ഷാ നിർദ്ദേശം",
+  "shellSafetyPrefixWarning": "ജാഗ്രതാ മുന്നറിയിപ്പ്",
+  "shellSafetyPrefixDanger": "സുരക്ഷാ മുന്നറിയിപ്പ്",
+
+  "shellSelectOptionPlaceholder": "തിരഞ്ഞെടുക്കുക",
+  "shellSelectDatePlaceholder": "തീയതി തിരഞ്ഞെടുക്കുക",
+  "shellAiSuggestedBadge": "AI നിർദ്ദേശം",
+  "shellSearchEllipsisHint": "തിരയുക...",
+
+  "shellReferralPrompt": "റഫറൽ കോഡ് ഉണ്ടോ?",
+  "shellReferralCodeLabel": "റഫറൽ കോഡ്"
+}

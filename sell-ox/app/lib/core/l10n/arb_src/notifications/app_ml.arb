@@ -1,0 +1,21 @@
+{
+  "@@locale": "ml",
+  "notifTitle": "അറിയിപ്പുകൾ",
+  "notifMarkAllRead": "എല്ലാം വായിച്ചതായി അടയാളപ്പെടുത്തുക",
+  "notifFilterAll": "എല്ലാം",
+  "notifFilterUnread": "വായിക്കാത്തവ",
+  "notifEmptyTitle": "പുതിയ അറിയിപ്പുകളൊന്നുമില്ല!",
+  "notifEmptySubtitle": "സേവ് ചെയ്ത തിരയലുകളും ചാറ്റുകളും ഓഫറുകളും ഇവിടെ കാണാം.",
+  "notifLoadError": "അറിയിപ്പുകൾ ലോഡ് ചെയ്യാനായില്ല",
+  "notifMarkAllError": "അറിയിപ്പുകൾ അപ്‌ഡേറ്റ് ചെയ്യാനായില്ല",
+  "notifRetry": "വീണ്ടും ശ്രമിക്കുക",
+  "notifActionOpenChat": "ചാറ്റ് തുറക്കുക",
+  "notifActionViewOffer": "ഓഫർ കാണുക",
+  "notifActionViewVisit": "സന്ദർശനം കാണുക",
+  "notifActionReviewAction": "നടപടി പരിശോധിക്കുക",
+  "notifActionViewListing": "ലിസ്റ്റിംഗ് കാണുക",
+  "notifActionViewAlerts": "അലേർട്ടുകൾ കാണുക",
+  "notifActionViewReview": "റിവ്യൂ കാണുക",
+  "notifActionSecuritySettings": "സുരക്ഷാ ക്രമീകരണങ്ങൾ",
+  "notifActionViewDetails": "വിശദാംശങ്ങൾ കാണുക"
+}

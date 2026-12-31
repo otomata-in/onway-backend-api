@@ -1,3 +1,5 @@
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/features/notifications/domain/notification_models.dart';
@@ -76,8 +78,8 @@ void main() {
         ],
       );
       expect(page.unreadInPage, 1);
-      expect(NotificationsStrings.of(false).markAllRead, 'Mark all read');
-      expect(NotificationsStrings.of(true).title, 'അറിയിപ്പുകൾ');
+      expect(NotificationsStrings.of(lookupAppLocalizations(const Locale('en'))).markAllRead, 'Mark all read');
+      expect(NotificationsStrings.of(lookupAppLocalizations(const Locale('ml'))).title, 'അറിയിപ്പുകൾ');
     });
   });
 }

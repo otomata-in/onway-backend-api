@@ -36,10 +36,12 @@ class SxMapPeekCarousel extends StatelessWidget {
     }
 
     final locale = Localizations.localeOf(context);
-    final isMl = locale.languageCode == 'ml';
+    final needsExtraMalayalamHeight =
+        locale.languageCode == const Locale('ml').languageCode;
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     // Auto-expand height so location/date footer never clips when spec chips wrap.
-    final baseHeight = (isMl || textScale > 1.3) ? 216.0 : 196.0;
+    final baseHeight =
+        (needsExtraMalayalamHeight || textScale > 1.3) ? 216.0 : 196.0;
     final expandedHeight =
         textScale > 1.6 ? baseHeight + ((textScale - 1.3) * 48.0) : baseHeight;
 

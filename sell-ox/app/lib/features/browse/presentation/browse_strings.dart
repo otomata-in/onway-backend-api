@@ -1,72 +1,80 @@
 import 'package:flutter/widgets.dart';
 import 'package:sellox/core/api/generated/enums.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 
-/// Bilingual (`en` / `ml`) UI copy for `features/browse/` (`P1-APP-09`).
+/// Localized UI copy for `features/browse/` backed by ARB resources.
 class BrowseStrings {
-  const BrowseStrings({required this.isMl});
+  const BrowseStrings(this._l);
 
-  factory BrowseStrings.of(BuildContext context) {
-    return BrowseStrings(
-      isMl: Localizations.localeOf(context).languageCode == 'ml',
-    );
-  }
+  factory BrowseStrings.of(AppLocalizations l) => BrowseStrings(l);
 
   factory BrowseStrings.forLocale(Locale locale) {
-    return BrowseStrings(isMl: locale.languageCode == 'ml');
+    return BrowseStrings(lookupAppLocalizations(locale));
   }
 
-  final bool isMl;
+  final AppLocalizations _l;
 
-  String get filters => isMl ? 'ഫിൽട്ടറുകൾ' : 'Filters';
-  String get sort => isMl ? 'ക്രമം' : 'Sort';
-  String get mapView => isMl ? 'മാപ്പ്' : 'Map';
-  String get resetAll => isMl ? 'എല്ലാം മാറ്റുക' : 'Reset all';
-  String get allCategories => isMl ? 'എല്ലാം' : 'All';
-  String get gridTooltip => isMl ? 'ഗ്രിഡ് കാഴ്ച' : 'Grid view';
-  String get listTooltip => isMl ? 'ലിസ്റ്റ് കാഴ്ച' : 'List view';
-  String get emptyTitle => isMl
-      ? 'ഈ ഫിൽട്ടറുകൾക്ക് യോജിക്കുന്ന പരസ്യങ്ങളൊന്നുമില്ല'
-      : 'No matches for these filters';
-  String emptySubtitle(int radiusKm) => isMl
-      ? '$radiusKm കി.മീ ചുറ്റളവിൽ ഇപ്പോൾ പരസ്യങ്ങളില്ല.'
-      : 'No listings found within $radiusKm km right now.';
-  String emptySubtitleForArea(String areaLabel) => isMl
-      ? '$areaLabel പരിധിയിൽ ഇപ്പോൾ പരസ്യങ്ങളില്ല.'
-      : 'No listings found in $areaLabel right now.';
-  String get allIndiaLabel => isMl ? 'ഇന്ത്യ മുഴുവൻ' : 'All India';
-  String get widenRadius => isMl ? 'ദൂരം കൂട്ടുക' : 'Widen area';
-  String get clearFilters =>
-      isMl ? 'ഫിൽട്ടറുകൾ മാറ്റുക' : 'Clear filters';
-  String get retry => isMl ? 'വീണ്ടും ശ്രമിക്കുക' : 'Retry';
-  String get retryLoadMore =>
-      isMl ? 'കൂടുതൽ ലോഡ് ചെയ്യാൻ ശ്രമിക്കുക' : 'Retry loading more';
-  String get endOfFeed => isMl
-      ? 'ഇവിടെയുള്ള എല്ലാ പരസ്യങ്ങളും കണ്ടു'
-      : 'You have seen all matching listings';
-  String get offlineBanner => isMl
-      ? 'ഓഫ്‌ലൈൻ — സേവ് ചെയ്ത പരസ്യങ്ങൾ കാണിക്കുന്നു'
-      : 'Offline — showing cached listings';
-  String get errorLoading => isMl
-      ? 'പരസ്യങ്ങൾ ലോഡ് ചെയ്യാനായില്ല'
-      : 'Could not load listings right now';
-  String get selectCategoryHint => isMl
-      ? 'വിശദ ഫിൽട്ടറുകൾക്കായി ഒരു വിഭാഗം തിരഞ്ഞെടുക്കുക'
-      : 'Pick a sub-category for dynamic schema filters';
-  String resultsCount(int count) =>
-      isMl ? '$count ഫലങ്ങൾ' : '$count results';
+  String get filters => _l.browseFilters;
+  String get sort => _l.browseSort;
+  String get mapView => _l.browseMapView;
+  String get resetAll => _l.browseResetAll;
+  String get allCategories => _l.browseAllCategories;
+  String get gridTooltip => _l.browseGridTooltip;
+  String get listTooltip => _l.browseListTooltip;
+  String get emptyTitle => _l.browseEmptyTitle;
+  String emptySubtitle(int radiusKm) => _l.browseEmptySubtitle(radiusKm);
+  String emptySubtitleForArea(String areaLabel) =>
+      _l.browseEmptySubtitleForArea(areaLabel);
+  String get allIndiaLabel => _l.browseAllIndiaLabel;
+  String get widenRadius => _l.browseWidenRadius;
+  String get clearFilters => _l.browseClearFilters;
+  String get retry => _l.browseRetry;
+  String get retryLoadMore => _l.browseRetryLoadMore;
+  String get endOfFeed => _l.browseEndOfFeed;
+  String get offlineBanner => _l.browseOfflineBanner;
+  String get errorLoading => _l.browseErrorLoading;
+  String get selectCategoryHint => _l.browseSelectCategoryHint;
+  String resultsCount(int count) => _l.browseResultsCount(count);
 
   String sortLabel(SortOrder order) {
     return switch (order) {
-      SortOrder.newest => isMl ? 'ഏറ്റവും പുതിയത്' : 'Newest',
-      SortOrder.nearest => isMl ? 'അടുത്തുള്ളത്' : 'Nearest',
-      SortOrder.priceAsc =>
-        isMl ? 'വില: കുറവ് → കൂടുതൽ' : 'Price: Low to High',
-      SortOrder.priceDesc =>
-        isMl ? 'വില: കൂടുതൽ → കുറവ്' : 'Price: High to Low',
-      SortOrder.relevance => isMl ? 'ഏറ്റവും പ്രസക്തം' : 'Relevance',
-      SortOrder.bestValue => isMl ? 'മികച്ച മൂല്യം' : 'Best Value',
-      SortOrder.mostSaved => isMl ? 'കൂടുതൽ സേവ് ചെയ്തവ' : 'Most Saved',
-      SortOrder.unknown => isMl ? 'അടുത്തുള്ളത്' : 'Nearest',
+      SortOrder.newest => _l.browseSortNewest,
+      SortOrder.nearest => _l.browseSortNearest,
+      SortOrder.priceAsc => _l.browseSortPriceAsc,
+      SortOrder.priceDesc => _l.browseSortPriceDesc,
+      SortOrder.relevance => _l.browseSortRelevance,
+      SortOrder.bestValue => _l.browseSortBestValue,
+      SortOrder.mostSaved => _l.browseSortMostSaved,
+      SortOrder.unknown => _l.browseSortNearest,
     };
   }
+
+  String sortSubtitle(SortOrder order) {
+    return switch (order) {
+      SortOrder.bestValue => _l.browseSortSubtitleBestValue,
+      SortOrder.newest => _l.browseSortSubtitleNewest,
+      SortOrder.nearest => _l.browseSortSubtitleNearest,
+      SortOrder.priceAsc => _l.browseSortSubtitlePriceAsc,
+      SortOrder.priceDesc => _l.browseSortSubtitlePriceDesc,
+      SortOrder.relevance => _l.browseSortSubtitleRelevance,
+      SortOrder.mostSaved => _l.browseSortSubtitleMostSaved,
+      SortOrder.unknown => _l.browseSortSubtitleNearest,
+    };
+  }
+
+  String get railRecentlyViewed => _l.browseRailRecentlyViewed;
+  String get railBecauseYouSaved => _l.browseRailBecauseYouSaved;
+
+  String get reset => _l.browseReset;
+  String get distanceAndArea => _l.browseDistanceAndArea;
+  String get offAnyArea => _l.browseOffAnyArea;
+  String get listingType => _l.browseListingType;
+  String get listingTypeSale => _l.browseListingTypeSale;
+  String get listingTypeRent => _l.browseListingTypeRent;
+  String get listingTypeFree => _l.browseListingTypeFree;
+  String get condition => _l.browseCondition;
+  String get browseByCategory => _l.browseByCategory;
+  String get pickSubCategoryHint => _l.browsePickSubCategoryHint;
+  String get applyFilters => _l.browseApplyFilters;
+  String get distance => _l.browseDistance;
 }

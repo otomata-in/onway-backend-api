@@ -1,0 +1,271 @@
+{
+  "@@locale": "en",
+  "sellTitle": "Sell an Item",
+  "sellEditTitle": "Edit {code}",
+  "@sellEditTitle": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "sellStepPhotos": "Photos",
+  "sellStepSpecs": "Specs",
+  "sellStepLocation": "Location",
+  "sellStepPrice": "Price",
+  "sellStepReview": "Review",
+  "sellPhoneGateTitle": "Verify your phone first",
+  "sellPhoneGateSubtitle": "To keep Sell-Ox safe, phone OTP verification is required before creating a listing.",
+  "sellVerifyNow": "Verify phone now",
+  "sellPickModeTitle": "Choose a category mode",
+  "sellPickCategoryTitle": "Select category",
+  "sellAddFromCamera": "Camera",
+  "sellAddFromGallery": "Gallery",
+  "sellCoverBadge": "Cover",
+  "sellInAppBadge": "In-app",
+  "sellProcessingBadge": "Processing...",
+  "sellFailedBadge": "Failed",
+  "sellWaitingForCategory": "Uploads after you choose a category",
+  "sellWaitingToUpload": "Waiting to upload",
+  "sellRetryUpload": "Retry upload",
+  "sellPhotosInProgress": "Your photos are still being prepared. You can publish once they are ready.",
+  "sellPhotoHint": "Add at least 1 photo (max 15). Drag tiles to reorder cover photo.",
+  "sellCannotDeleteLastActivePhoto": "Cannot delete the final photo of an active listing.",
+  "sellListingTypeLabel": "Listing type",
+  "sellTypeSale": "Sale",
+  "sellTypeRent": "Rent",
+  "sellTypeGiveaway": "Giveaway",
+  "sellConditionLabel": "Condition",
+  "sellTitleLabel": "Title *",
+  "sellTitleHint": "e.g. Honda Activa 6G 2022",
+  "sellDescriptionLabel": "Description",
+  "sellDescriptionHint": "Include key details, age, and any defects.",
+  "sellLocalitySearchHint": "Search locality across India",
+  "sellUseGps": "Use GPS",
+  "sellOutsideServiceArea": "Please select a valid location within India. You can still save as draft.",
+  "sellPrivacyLabel": "Location privacy",
+  "sellPrecisionApproximate": "Approximate (250–600m)",
+  "sellPrecisionApproximateDesc": "Recommended. Fuzzes exact pin by 250–600m and hides plot boundary.",
+  "sellPrecisionExact": "Exact location",
+  "sellPrecisionExactWarning": "Warning: your exact pin and plot boundary will be visible publicly.",
+  "sellBoundaryTitle": "Plot boundary drawer",
+  "sellBoundaryHint": "Tap corners on the map to outline the plot (min 3 vertices).",
+  "sellBoundarySelfIntersectError": "Boundary lines cannot cross each other.",
+  "sellBoundaryApproxWarning": "Plot boundaries are hidden publicly unless location precision is set to Exact.",
+  "sellUndo": "Undo",
+  "sellClear": "Clear",
+  "sellApplyArea": "Apply area to listing",
+  "sellPriceLabel": "Price (₹ INR) *",
+  "sellItemPriceLabel": "Item Price (₹ INR)",
+  "sellItemPriceHelper": "Full price for the item",
+  "sellMonthlyRentLabel": "Monthly Rent (₹ / month)",
+  "sellTotalPlotPriceLabel": "Total Plot Price (₹)",
+  "sellTotalLotPriceLabel": "Total Lot Price (₹)",
+  "sellTotalPropertyPriceLabel": "Total Property Price (₹)",
+  "sellTotalPriceSegment": "Total Price",
+  "sellPricePerUnitLabel": "Price per {unitTitle} (₹)",
+  "@sellPricePerUnitLabel": {
+    "placeholders": {
+      "unitTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "sellPlotAreaInlineLabel": "Plot Area",
+  "sellLotQuantityInlineLabel": "Lot Quantity",
+  "sellUnitInlineLabel": "Unit",
+  "sellUseDrawnPlotAreaChip": "Use drawn plot area ({centsText} cents)",
+  "@sellUseDrawnPlotAreaChip": {
+    "placeholders": {
+      "centsText": {
+        "type": "String"
+      }
+    }
+  },
+  "sellEnterPlotAreaPrompt": "Enter plot area in {unitPlural} above to calculate total listing price.",
+  "@sellEnterPlotAreaPrompt": {
+    "placeholders": {
+      "unitPlural": {
+        "type": "String"
+      }
+    }
+  },
+  "sellEnterLotQtyPrompt": "Enter lot quantity (2+) above to calculate total listing price.",
+  "sellPerUnitRateHeading": "Per-Unit Rate",
+  "sellTotalListingPriceHeading": "Total Price",
+  "sellFreeGiveawayNote": "Giveaway listings are locked to ₹0 (Free).",
+  "sellMissingZeroWarning": "This price looks much lower than similar listings. Did you miss a zero?",
+  "sellNegotiableLabel": "Price negotiable",
+  "sellExchangeLabel": "Open to exchange",
+  "sellReviewTitle": "Ready to publish?",
+  "sellCheckPhotos": "At least 1 ready photo",
+  "sellCheckCategory": "Category selected",
+  "sellCheckTitle": "Title (5+ characters)",
+  "sellCheckPrice": "Valid integer INR price",
+  "sellCheckArea": "Valid location pin",
+  "sellCheckBoundary": "Valid boundary polygon",
+  "sellOfflineSavedHint": "Draft saved locally — will sync when online.",
+  "sellConnectToPublish": "Connect to internet to publish",
+  "sellBack": "Back",
+  "sellNext": "Next",
+  "sellSaveDraft": "Save Draft",
+  "sellPublish": "Publish Listing",
+  "sellSaveChanges": "Save Changes",
+  "sellDiscardDraft": "Discard Draft",
+  "sellSaveAndExit": "Save Draft & Exit",
+  "sellExitConfirmTitle": "Save your draft before leaving?",
+  "sellPublishedTitle": "Listing is live!",
+  "sellPendingReviewTitle": "Listing submitted for review",
+  "sellDone": "Done",
+  "sellVideoErrAlreadyAttached": "Only 1 short video can be attached per listing.",
+  "sellVideoErrUnsupportedFormat": "Unsupported format. Use MP4, MOV, or WebM.",
+  "sellVideoErrUnsupportedMime": "Unsupported MIME type. Use MP4, MOV, or WebM.",
+  "sellVideoErrInvalidDuration": "Video duration must be greater than 0 seconds.",
+  "sellVideoErrTooLong": "Video must be 30 seconds or shorter. Paste a YouTube link for longer walkthroughs.",
+  "sellVideoErrInvalidSize": "Video file appears to be empty.",
+  "sellVideoErrRawTooLarge": "Raw video must be 200 MB or smaller. Use a YouTube link for larger videos.",
+  "sellVideoErrCompressedTooLarge": "Compressed video is still over 50 MB. Please trim it or use a YouTube link.",
+  "sellVideoErrPickerUnavailable": "Video picker is unavailable on this device.",
+  "sellVoiceLangEn": "English",
+  "sellVoiceLangMl": "മലയാളം",
+  "sellVoiceListening": "Listening... Tap to stop",
+  "sellVoiceDictate": "Dictate description",
+  "sellHintNoPhotosTitle": "Add at least 1 photo",
+  "sellHintNoPhotosBody": "Listings require a clear cover photo before publishing.",
+  "sellHintFewPhotosTitle": "Add more angles for faster replies",
+  "sellHintFewPhotosBody": "Listings with 3+ photos typically receive more buyer chats.",
+  "sellHintShortDescTitle": "Expand your description",
+  "sellHintShortDescBody": "Mention age, condition, and included accessories or use voice input.",
+  "sellHintPriceMissingZeroTitle": "Price looks unusually low",
+  "sellHintPriceMissingZeroBody": "Double-check whether a zero is missing compared to similar local listings.",
+  "sellHintPriceAboveMarketTitle": "Above typical local price",
+  "sellHintPriceAboveMarketBody": "Consider competitive pricing or mark the price as negotiable.",
+  "sellVoiceSheetTitle": "Voice description ({localeId})",
+  "@sellVoiceSheetTitle": {
+    "placeholders": {
+      "localeId": {
+        "type": "String"
+      }
+    }
+  },
+  "sellVoiceSheetHint": "Use keyboard mic or type spoken highlights...",
+  "sellVoiceSheetAppend": "Append to description",
+  "sellGpsUnavailable": "Could not read live GPS — please check Location permission/GPS.",
+  "sellModeConflictMessage": "This looks like {suggestedLabel} instead of {currentLabel}.",
+  "@sellModeConflictMessage": {
+    "placeholders": {
+      "suggestedLabel": {
+        "type": "String"
+      },
+      "currentLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "sellModeConflictSwitch": "Switch to {suggestedLabel}",
+  "@sellModeConflictSwitch": {
+    "placeholders": {
+      "suggestedLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "sellModeConflictKeep": "Keep current",
+  "sellEnglishOnlyMessage": "Please write listing details in English. Buyers see them in their own language settings automatically.",
+  "sellAutoCalculatedSqft": "Auto-calculated: {formatted} sq.ft",
+  "@sellAutoCalculatedSqft": {
+    "placeholders": {
+      "formatted": {
+        "type": "String"
+      }
+    }
+  },
+  "sellPrivacyShiftTitle": "Privacy location shift (up to 3 km)",
+  "sellPrivacyShiftBody": "Hide your exact home by shifting the public pin up to 3 km to a nearby area. Your true anchor is never saved or shown to buyers.",
+  "sellPrivacyRadiusStandard": "Standard (250–600m)",
+  "sellPrivacyRadius1Km": "Within 1 km",
+  "sellPrivacyRadius3Km": "Within 3 km",
+  "sellPrivacyShiftStatus": "Max radius: {maxKm} km · Current shift: {offsetKm} km",
+  "@sellPrivacyShiftStatus": {
+    "placeholders": {
+      "maxKm": {
+        "type": "String"
+      },
+      "offsetKm": {
+        "type": "String"
+      }
+    }
+  },
+  "sellAiDraftTitle": "AI Photo Draft",
+  "sellAiDraftCta": "Auto-fill with AI",
+  "sellAiDraftApplyAll": "Apply all",
+  "sellAiDraftPromptLabel": "Add quick details for AI (optional)",
+  "sellAiDraftPromptHint": "e.g. 10 cent plot 2L/cent · iPhone 14 Pro Max 256GB ₹35,000 · Dell i5 ₹30k",
+  "sellAiDraftIdleBody": "AI fills category, title, description, price & specs from your photos and notes.",
+  "sellAiDraftSubmitting": "Submitting photos for AI analysis...",
+  "sellAiDraftPolling": "Analyzing photos... (poll {attempts})",
+  "@sellAiDraftPolling": {
+    "placeholders": {
+      "attempts": {
+        "type": "int"
+      }
+    }
+  },
+  "sellAiDraftContinueManually": "Continue manually",
+  "sellAiDraftContinueManuallyShort": "Continue manually",
+  "sellAiDraftModeLockedWarning": "Category is locked on published listings. Create a new listing to post in {suggestedLabel}.",
+  "@sellAiDraftModeLockedWarning": {
+    "placeholders": {
+      "suggestedLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "sellAiDraftModeMismatchWarning": "Looks like {suggestedLabel} instead of {currentLabel}. Tap \"Apply all\" to switch automatically.",
+  "@sellAiDraftModeMismatchWarning": {
+    "placeholders": {
+      "suggestedLabel": {
+        "type": "String"
+      },
+      "currentLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "sellAiDraftRegenerate": "Regenerate",
+  "sellAiDraftTimeout": "AI auto-fill timed out. Fill in details manually or retry.",
+  "sellAiDraftFailed": "AI auto-fill failed. Continue manually or retry.",
+  "sellAiDraftRetry": "Retry",
+  "sellHintsBannerTitle": "Before you publish",
+  "sellBoundaryAreaLabel": "{cents} cents · {sqft} sq ft",
+  "@sellBoundaryAreaLabel": {
+    "placeholders": {
+      "cents": {
+        "type": "String"
+      },
+      "sqft": {
+        "type": "int"
+      }
+    }
+  },
+  "sellBoundaryFitPlot": "Fit plot",
+  "sellVideoExternalUrlInvalid": "Enter a valid YouTube, Instagram Reel, or Facebook video link",
+  "sellVideoTitle": "Short video (optional)",
+  "sellVideoSubtitle": "<= 30s · auto-compressed <= 30 MB (max 50 MB)",
+  "sellVideoCancel": "Cancel",
+  "sellVideoAttach": "Attach",
+  "sellVideoRemoveTooltip": "Remove video",
+  "sellVideoOptimizing": "Optimizing video for faster upload… {percent}% ({tier})",
+  "@sellVideoOptimizing": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "tier": {
+        "type": "String"
+      }
+    }
+  },
+  "sellVideoExternalUrlLabel": "Or YouTube / Instagram / Facebook link",
+  "sellVideoExternalUrlHelper": "Any video length allowed (optional)"
+}

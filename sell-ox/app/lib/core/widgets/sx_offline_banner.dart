@@ -36,8 +36,7 @@ class SxOfflineBanner extends StatelessWidget {
     }
 
     final locale = Localizations.localeOf(context);
-    final isMl = locale.languageCode == 'ml';
-    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final l10n = AppLocalizations.of(context);
     final modeTheme = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -50,11 +49,7 @@ class SxOfflineBanner extends StatelessWidget {
     final borderColor =
         SellOxColors.cautionAmber.withValues(alpha: isDark ? 0.45 : 0.35);
 
-    final baseMessage = customMessage ??
-        l10n?.statusOfflineBanner ??
-        (isMl
-            ? 'നിങ്ങൾ ഓഫ്‌ലൈനിലാണ്. സേവ് ചെയ്ത വിവരങ്ങൾ കാണിക്കുന്നു.'
-            : 'You are offline. Showing cached listings.');
+    final baseMessage = customMessage ?? l10n.statusOfflineBanner;
 
     String fullMessage = baseMessage;
     final timestamp = cachedAt;
@@ -64,13 +59,11 @@ class SxOfflineBanner extends StatelessWidget {
         now: now,
         locale: locale,
       );
-      final updatedLabel =
-          isMl ? 'പുതുക്കിയത്: $relativeAge' : 'Updated $relativeAge';
+      final updatedLabel = l10n.shellOfflineUpdatedAge(relativeAge);
       fullMessage = '$baseMessage · $updatedLabel';
     }
 
-    final retryLabel =
-        l10n?.actionRetry ?? (isMl ? 'വീണ്ടും ശ്രമിക്കുക' : 'Retry');
+    final retryLabel = l10n.actionRetry;
 
     return Semantics(
       liveRegion: true,

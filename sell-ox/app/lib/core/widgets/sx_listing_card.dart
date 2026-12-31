@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/api/generated/models.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/mode/mode_key.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
@@ -127,20 +128,19 @@ class _SxListingCardState extends State<SxListingCard> {
   }
 
   Widget _buildPriceBlock({
+    required AppLocalizations l10n,
     required SellOxModeThemeExtension ext,
     required Locale locale,
     required String formattedPrice,
     Widget? trailingBadge,
   }) {
     final resolvedUnit = _resolveCardUnitPrice(locale);
-    final isMl = locale.languageCode == 'ml';
     final isLandPrimary =
         widget.listing.categoryKey.trim().toLowerCase() == 'real_estate.land' &&
             resolvedUnit != null;
 
     if (isLandPrimary) {
-      final totalCaption =
-          isMl ? 'ആകെ $formattedPrice' : 'Total $formattedPrice';
+      final totalCaption = l10n.shellListingTotalPrice(formattedPrice);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -283,13 +283,11 @@ class _SxListingCardState extends State<SxListingCard> {
 
   Widget _buildWatchButton({
     required bool overlaid,
-    required Locale locale,
+    required AppLocalizations l10n,
     required SellOxModeThemeExtension ext,
   }) {
-    final isMl = locale.languageCode == 'ml';
-    final label = _isWatched
-        ? (isMl ? 'സേവ് ചെയ്തത് നീക്കം ചെയ്യുക' : 'Remove from watchlist')
-        : (isMl ? 'സേവ് ചെയ്യുക' : 'Save to watchlist');
+    final label =
+        _isWatched ? l10n.shellWatchlistRemove : l10n.shellWatchlistAdd;
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
 
     final icon = AnimatedScale(
@@ -383,16 +381,16 @@ class _SxListingCardState extends State<SxListingCard> {
   }
 
   Widget _buildTopBadge({
+    required AppLocalizations l10n,
     required Locale locale,
     required SellOxModeThemeExtension ext,
     required Brightness brightness,
   }) {
-    final isMl = locale.languageCode == 'ml';
     final isDark = brightness == Brightness.dark;
 
     if (widget.listing.status == ListingStatus.sold) {
       return _MicroTag(
-        label: isMl ? 'വിറ്റു' : 'Sold',
+        label: l10n.statusSold,
         bg: const Color(0xCC0F172A),
         fg: Colors.white,
         typography: ext.typography,
@@ -400,7 +398,7 @@ class _SxListingCardState extends State<SxListingCard> {
     }
     if (widget.listing.status == ListingStatus.reserved) {
       return _MicroTag(
-        label: isMl ? 'റിസർവ് ചെയ്തു' : 'Reserved',
+        label: l10n.shellListingReserved,
         bg: const Color(0xCC0F172A),
         fg: Colors.white,
         typography: ext.typography,
@@ -408,7 +406,7 @@ class _SxListingCardState extends State<SxListingCard> {
     }
     if (widget.listing.isPromoted) {
       return _MicroTag(
-        label: isMl ? 'പ്രൊമോട്ട് ചെയ്തത്' : 'Promoted',
+        label: l10n.badgePromoted,
         bg: isDark
             ? SellOxColors.goldAmberSoftDark
             : SellOxColors.goldAmberSoftLight,
@@ -435,6 +433,7 @@ class _SxListingCardState extends State<SxListingCard> {
   @override
   Widget build(BuildContext context) {
     final ext = SellOxModeThemeExtension.of(context);
+    final l10n = AppLocalizations.of(context);
     final brightness = Theme.of(context).brightness;
     final isDark = brightness == Brightness.dark;
     final activeLocale = widget.locale ?? Localizations.localeOf(context);
@@ -477,6 +476,7 @@ class _SxListingCardState extends State<SxListingCard> {
 
     final inner = switch (widget.variant) {
       SxListingCardVariant.grid => _buildGridContent(
+          l10n: l10n,
           ext: ext,
           brightness: brightness,
           locale: activeLocale,
@@ -488,6 +488,7 @@ class _SxListingCardState extends State<SxListingCard> {
       SxListingCardVariant.list ||
       SxListingCardVariant.carousel =>
         _buildHorizontalContent(
+          l10n: l10n,
           ext: ext,
           brightness: brightness,
           locale: activeLocale,
@@ -518,6 +519,7 @@ class _SxListingCardState extends State<SxListingCard> {
   }
 
   Widget _buildGridContent({
+    required AppLocalizations l10n,
     required SellOxModeThemeExtension ext,
     required Brightness brightness,
     required Locale locale,
@@ -527,6 +529,7 @@ class _SxListingCardState extends State<SxListingCard> {
     required bool showVerdict,
   }) {
     final topBadge = _buildTopBadge(
+      l10n: l10n,
       locale: locale,
       ext: ext,
       brightness: brightness,
@@ -562,7 +565,7 @@ class _SxListingCardState extends State<SxListingCard> {
                 right: 0,
                 child: _buildWatchButton(
                   overlaid: true,
-                  locale: locale,
+                  l10n: l10n,
                   ext: ext,
                 ),
               ),
@@ -590,6 +593,7 @@ class _SxListingCardState extends State<SxListingCard> {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               _buildPriceBlock(
+                l10n: l10n,
                 ext: ext,
                 locale: locale,
                 formattedPrice: formattedPrice,
@@ -627,6 +631,7 @@ class _SxListingCardState extends State<SxListingCard> {
   }
 
   Widget _buildHorizontalContent({
+    required AppLocalizations l10n,
     required SellOxModeThemeExtension ext,
     required Brightness brightness,
     required Locale locale,
@@ -638,6 +643,7 @@ class _SxListingCardState extends State<SxListingCard> {
     final thumbSize =
         widget.variant == SxListingCardVariant.carousel ? 104.0 : 112.0;
     final topBadge = _buildTopBadge(
+      l10n: l10n,
       locale: locale,
       ext: ext,
       brightness: brightness,
@@ -689,6 +695,7 @@ class _SxListingCardState extends State<SxListingCard> {
                   children: <Widget>[
                     Expanded(
                       child: _buildPriceBlock(
+                        l10n: l10n,
                         ext: ext,
                         locale: locale,
                         formattedPrice: formattedPrice,
@@ -703,7 +710,7 @@ class _SxListingCardState extends State<SxListingCard> {
                     ),
                     _buildWatchButton(
                       overlaid: false,
-                      locale: locale,
+                      l10n: l10n,
                       ext: ext,
                     ),
                   ],

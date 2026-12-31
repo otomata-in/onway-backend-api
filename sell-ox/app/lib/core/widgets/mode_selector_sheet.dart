@@ -68,8 +68,7 @@ class ModeSelectorSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final locale = Localizations.localeOf(context);
-    final isMl = locale.languageCode == 'ml';
-    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    final l10n = AppLocalizations.of(context);
     final brightness = Theme.of(context).brightness;
     final isDark = brightness == Brightness.dark;
     final modeTheme = SellOxModeThemeExtension.of(context);
@@ -79,10 +78,9 @@ class ModeSelectorSheet extends ConsumerWidget {
     final enabledModes = catalog.enabledModes;
     final comingSoonModes = catalog.comingSoonModes;
 
-    final headerTitle =
-        isMl ? 'വിപണി വിഭാഗം തിരഞ്ഞെടുക്കുക' : 'Choose Marketplace Mode';
-    final comingSoonHeader = isMl ? 'ഉടൻ വരുന്നു' : 'Coming Soon';
-    final closeLabel = l10n?.actionClose ?? (isMl ? 'അടയ്ക്കുക' : 'Close');
+    final headerTitle = l10n.shellModePickerTitle;
+    final comingSoonHeader = l10n.shellComingSoon;
+    final closeLabel = l10n.actionClose;
 
     return Material(
       color: modeTheme.surfaceElevated,
@@ -308,18 +306,15 @@ class _ModeGridTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isMl = locale.languageCode == 'ml';
+    final l10n = AppLocalizations.of(context);
     final title = mode.localizedName(locale);
     final description = mode.localizedDescription(locale);
-    final radiusLabel =
-        isMl ? '${mode.defaultRadiusKm} കി.മീ' : '${mode.defaultRadiusKm} km';
-    final comingSoonTag = isMl ? 'ഉടൻ വരുന്നു' : 'Coming soon';
+    final radiusLabel = l10n.shellRadiusKmShort(mode.defaultRadiusKm);
+    final comingSoonTag = l10n.shellComingSoonTag;
 
     final semanticsLabel = isEnabled
-        ? (isMl
-            ? '$title, $description, സാധാരണ പരിധി ${mode.defaultRadiusKm} കിലോമീറ്റർ'
-            : '$title, $description, default radius ${mode.defaultRadiusKm} kilometres')
-        : (isMl ? '$title, ഉടൻ വരുന്നു' : '$title, coming soon');
+        ? l10n.shellModeTileSemantics(title, description, mode.defaultRadiusKm)
+        : l10n.shellModeTileComingSoonSemantics(title);
 
     final backgroundColor = isSelected
         ? tilePalette.primarySoft

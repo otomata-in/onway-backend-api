@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sellox/core/api/generated/enums.dart';
+import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/mode/active_mode_provider.dart';
 import 'package:sellox/core/mode/mode_key.dart';
 import 'package:sellox/core/router/route_paths.dart';
@@ -23,8 +24,8 @@ class AlertsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final locale = Localizations.localeOf(context);
-    final isMl = locale.languageCode == 'ml';
-    final s = AlertsStrings.of(isMl);
+    final l10n = AppLocalizations.of(context);
+    final s = AlertsStrings.of(l10n);
     final ext = SellOxModeThemeExtension.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final alertsAsync = ref.watch(alertsControllerProvider);
@@ -546,7 +547,10 @@ class _SavedSearchCard extends StatelessWidget {
                   ),
                   selected: selected,
                   label: Text(
-                    AlertFrequencyP2Helper.labelFor(freq, locale: locale),
+                    AlertFrequencyP2Helper.labelFor(
+                      freq,
+                      AppLocalizations.of(context),
+                    ),
                   ),
                   onSelected: (isOffline || alert.isPaused)
                       ? null

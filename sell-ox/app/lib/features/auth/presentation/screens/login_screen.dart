@@ -379,9 +379,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         : Icons.card_giftcard_rounded,
                     size: 18,
                   ),
-                  label: Text(
-                    isMl ? 'റഫറൽ കോഡ് ഉണ്ടോ?' : 'Have a referral code?',
-                  ),
+                  label: Text(l10n.shellReferralPrompt),
                   style: TextButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
                       horizontal: SellOxSpacing.xs,
@@ -401,7 +399,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   style: modeTheme.typography.mono,
                   decoration: InputDecoration(
                     hintText: 'SX-XXXXXX',
-                    labelText: isMl ? 'റഫറൽ കോഡ്' : 'Referral Code',
+                    labelText: l10n.shellReferralCodeLabel,
                     prefixIcon: const Icon(Icons.redeem_rounded, size: 20),
                     suffixIcon: _referralController.text.trim().isNotEmpty
                         ? IconButton(
