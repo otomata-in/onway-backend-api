@@ -13,6 +13,7 @@ import 'package:sellox/core/api/generated/models.dart';
 import 'package:sellox/core/api/interceptors/idempotency_key_interceptor.dart';
 import 'package:sellox/core/api/models/token_pair.dart';
 import 'package:sellox/core/mode/active_mode_provider.dart';
+import 'package:sellox/core/mode/mode_config_provider.dart';
 import 'package:sellox/core/mode/mode_key.dart';
 import 'package:sellox/core/router/deep_link_normalizer.dart';
 import 'package:sellox/core/router/route_paths.dart';
@@ -80,11 +81,14 @@ void main() {
       () async {
         final mockRepo = _MockSellRepository();
         final draftCache = DiskJsonCache.inMemory(namespace: 'p1_qa_06_drafts');
+        final metaCache = DiskJsonCache.inMemory(namespace: 'p1_qa_06_meta');
 
         final container = ProviderContainer(
           overrides: <Override>[
             sellRepositoryProvider.overrideWithValue(mockRepo),
             draftDiskJsonCacheProvider.overrideWithValue(draftCache),
+            diskJsonCacheProvider.overrideWithValue(metaCache),
+            modeConfigAutoRevalidateProvider.overrideWithValue(false),
           ],
         );
         addTearDown(container.dispose);

@@ -165,7 +165,7 @@ void main() {
     expect(repo.filters.last.radiusKm, 25);
   });
 
-  testWidgets('BrowseFeedScreen shows Widen radius & Clear filters on 0 results',
+  testWidgets('BrowseFeedScreen shows Widen area & Clear filters on 0 results',
       (tester) async {
     final repo = _FakeBrowseRepository()..page1 = <ListingCardDto>[];
     final themeExt = SellOxModeThemeExtension.resolve(
@@ -187,7 +187,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Widen radius'), findsOneWidget);
+    expect(find.text('Widen area'), findsOneWidget);
     expect(find.text('Clear filters'), findsOneWidget);
   });
 }

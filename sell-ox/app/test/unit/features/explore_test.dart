@@ -119,6 +119,7 @@ class _FakeExploreRepository implements ExploreRepository {
     if (shouldThrow) {
       throw DioException(
         requestOptions: RequestOptions(path: '/v1/map/listings'),
+        type: DioExceptionType.connectionError,
         message: 'offline',
       );
     }
@@ -142,6 +143,7 @@ class _FakeExploreRepository implements ExploreRepository {
     if (shouldThrow) {
       throw DioException(
         requestOptions: RequestOptions(path: '/v1/search'),
+        type: DioExceptionType.connectionError,
         message: 'offline',
       );
     }
@@ -194,7 +196,8 @@ void main() {
     expect(next.radiusKm, SellOxModeKey.motors.defaultRadiusKm);
   });
 
-  test('ExploreMapController enforces 300ms pan debounce & loop guards', () async {
+  test('ExploreMapController enforces 1.5s auto-search debounce & loop guards',
+      () async {
     final fakeRepo = _FakeExploreRepository()
       ..nextListings = <ListingCardDto>[
         _sampleCard(id: 'lst_1'),
@@ -209,6 +212,7 @@ void main() {
     final controller = container.read(exploreMapControllerProvider.notifier);
     await controller.fetchViewport(bounds: _kSampleBounds, zoom: 14);
     expect(container.read(exploreMapControllerProvider).listings.length, 2);
+    expect(fakeRepo.viewportCallCount, 1);
 
     // Pin tap sets programmatic scroll guard; carousel echo is suppressed.
     controller.selectFromPin('lst_2');
@@ -231,20 +235,22 @@ void main() {
       isFalse,
     );
 
-    // Real user pan shows "Search this area" pill after 300ms debounce.
+    // Real user pan shows "Search this area" pill immediately and auto-searches
+    // after the 1.5s idle debounce.
     controller.onCameraMoveEnd(bounds: _kSampleBounds, zoom: 14);
-    expect(
-      container.read(exploreMapControllerProvider).showSearchThisArea,
-      isFalse,
-    );
-    await Future<void>.delayed(const Duration(milliseconds: 350));
     expect(
       container.read(exploreMapControllerProvider).showSearchThisArea,
       isTrue,
     );
+    await Future<void>.delayed(const Duration(milliseconds: 1600));
+    expect(fakeRepo.viewportCallCount, 2);
+    expect(
+      container.read(exploreMapControllerProvider).showSearchThisArea,
+      isFalse,
+    );
   });
 
-  test('visibleExactBoundaryPins renders real_estate EXACT polygons only at z>=15',
+  test('visibleExactBoundaryPins renders real_estate EXACT polygons only at z>=14',
       () {
     const polygon = GeoPolygon(
       type: GeoPolygonType.polygon,
@@ -273,13 +279,13 @@ void main() {
     );
 
     final lowZoom = ExploreMapState(
-      zoom: 14,
+      zoom: 13,
       pins: <MapPinDto>[exactPlot, approxPlot],
     );
     expect(lowZoom.visibleExactBoundaryPins, isEmpty);
 
     final highZoom = ExploreMapState(
-      zoom: 15,
+      zoom: 14,
       pins: <MapPinDto>[exactPlot, approxPlot],
     );
     expect(

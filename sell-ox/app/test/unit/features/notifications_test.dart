@@ -33,7 +33,7 @@ void main() {
         'createdAt': '2026-12-22T10:00:00.000Z',
       });
 
-      expect(evil.resolveTargetRoute(), '/explore');
+      expect(evil.resolveTargetRoute(), isNull);
     });
 
     test('falls back deterministically by NotificationType when deepLink missing', () {

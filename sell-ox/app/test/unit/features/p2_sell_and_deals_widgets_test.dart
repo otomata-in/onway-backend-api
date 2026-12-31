@@ -67,36 +67,36 @@ class _FakeAiDraftDataSource implements AiDraftDataSource {
 
 void main() {
   group('P2-APP-04 VideoAttachmentValidator', () {
-    test('accepts valid MP4/MOV/WebM within 60s and 100 MB', () {
+    test('accepts valid MP4/MOV/WebM within 30s and 50 MB', () {
       for (final ext in <String>['mp4', 'mov', 'webm']) {
         final result = VideoAttachmentValidator.validate(
           VideoAttachmentDescriptor(
             fileName: 'walkaround.$ext',
-            sizeBytes: 100 * 1024 * 1024,
-            durationSeconds: 60.0,
+            sizeBytes: VideoAttachmentValidator.maxBytes,
+            durationSeconds: VideoAttachmentValidator.maxDurationSeconds,
           ),
         );
         expect(result.isValid, isTrue, reason: 'expected $ext to be valid');
       }
     });
 
-    test('rejects duration > 60s', () {
+    test('rejects duration > 30s', () {
       final result = VideoAttachmentValidator.validate(
         const VideoAttachmentDescriptor(
           fileName: 'clip.mp4',
           sizeBytes: 5 * 1024 * 1024,
-          durationSeconds: 60.1,
+          durationSeconds: 30.1,
         ),
       );
       expect(result.isValid, isFalse);
       expect(result.error, VideoValidationError.tooLong);
     });
 
-    test('rejects size > 100 MB', () {
+    test('rejects size > 50 MB', () {
       final result = VideoAttachmentValidator.validate(
         const VideoAttachmentDescriptor(
           fileName: 'clip.mov',
-          sizeBytes: (100 * 1024 * 1024) + 1,
+          sizeBytes: VideoAttachmentValidator.maxBytes + 1,
           durationSeconds: 30,
         ),
       );
@@ -150,7 +150,8 @@ void main() {
         ),
       );
 
-      await controller.requestAutoFill(mediaIds: const <String>['m1']);
+      const serverMediaId = '11111111-1111-4111-8111-111111111111';
+      await controller.requestAutoFill(mediaIds: const <String>[serverMediaId]);
       expect(controller.state.status, AiDraftStatus.completed);
       expect(controller.state.pollAttempts, 2);
       expect(controller.state.suggestions['title']?.accepted, isFalse);
@@ -161,6 +162,7 @@ void main() {
     });
 
     test('falls back to manual on timeout and error', () async {
+      const serverMediaId = '11111111-1111-4111-8111-111111111111';
       final timeoutController = AiDraftController(
         pollInterval: Duration.zero,
         maxPolls: 2,
@@ -170,7 +172,8 @@ void main() {
           ],
         ),
       );
-      await timeoutController.requestAutoFill(mediaIds: const <String>['m1']);
+      await timeoutController
+          .requestAutoFill(mediaIds: const <String>[serverMediaId]);
       expect(timeoutController.state.status, AiDraftStatus.timeout);
       expect(timeoutController.state.isManualFallback, isTrue);
       timeoutController.continueManually();
@@ -182,7 +185,8 @@ void main() {
         maxPolls: 2,
         dataSource: _FakeAiDraftDataSource(throwOnCreate: true),
       );
-      await errorController.requestAutoFill(mediaIds: const <String>['m1']);
+      await errorController
+          .requestAutoFill(mediaIds: const <String>[serverMediaId]);
       expect(errorController.state.status, AiDraftStatus.error);
       expect(errorController.state.isManualFallback, isTrue);
       errorController.dispose();
@@ -223,8 +227,7 @@ void main() {
           ),
         ),
       );
-      expect(find.textContaining('AI suggested'), findsOneWidget);
-      expect(find.textContaining('87%'), findsOneWidget);
+      expect(find.text('Title: iPhone 13 128GB (87%)'), findsOneWidget);
       await tester.tap(find.byType(ActionChip));
       expect(applied?.fieldKey, 'title');
 

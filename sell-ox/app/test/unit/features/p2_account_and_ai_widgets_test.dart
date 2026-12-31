@@ -11,8 +11,8 @@ import 'package:sellox/features/settings/presentation/widgets/settings_p2_widget
 
 Widget _wrap(Widget child) {
   return MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -232,15 +232,20 @@ void main() {
       expect(find.text('Promoted'), findsOneWidget);
       expect(find.textContaining('<= 2 per page'), findsOneWidget);
       expect(find.textContaining('BOOST_3D'), findsOneWidget);
-      expect(find.textContaining('BOOST_7D'), findsWidgets);
+      expect(find.textContaining('BOOST_7D'), findsOneWidget);
       expect(find.textContaining('TOP_7D'), findsOneWidget);
+      expect(find.text('₹349'), findsOneWidget);
 
       await tester.tap(find.textContaining('TOP_7D'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.textContaining('Continue with TOP_7D'));
-      expect(selected?.planCode, 'TOP_7D');
-      expect(selected?.priceInr, 349);
+      // Paid boost checkout CTA is intentionally disabled ("Coming soon").
+      final checkoutButton = tester.widget<FilledButton>(
+        find.byType(FilledButton),
+      );
+      expect(checkoutButton.onPressed, isNull);
+      expect(find.text('Paid Boost Checkout · Coming soon'), findsOneWidget);
+      expect(selected, isNull);
     });
 
     testWidgets('SellerPriceDropNudgeCard formats INR and fires Apply/Dismiss',

@@ -241,6 +241,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Try Manglish & Malayalam'), findsOneWidget);
-    expect(find.text('വാഷിംഗ് മെഷീൻ'), findsOneWidget);
+    expect(find.text('5 cent plot under 40L in Kochi'), findsOneWidget);
   });
 }

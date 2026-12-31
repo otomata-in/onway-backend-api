@@ -217,11 +217,29 @@ void main() {
       final router = container.read(appRouterProvider);
       final registered = _collectRoutePaths(router.configuration.routes);
 
-      for (final alias in RoutePaths.redirectAliases.keys) {
+      // GoRouter-registered redirect routes (07 §4.2, DEC-001 PCC-12-Flutter).
+      const expectedRouterAliases = <String>[
+        '/auth/login',
+        '/auth/otp',
+        '/deals/agent-actions',
+        '/me/notifications',
+        '/me/connect-ai',
+      ];
+      for (final alias in expectedRouterAliases) {
         expect(
           registered,
           contains(alias),
-          reason: 'Redirect alias "$alias" must be registered',
+          reason: 'Redirect alias "$alias" must be registered in GoRouter',
+        );
+      }
+
+      // All canonical aliases (including deep-link shorthands like /agent-actions
+      // and /actions) must normalize to their target route via DeepLinkNormalizer.
+      for (final entry in RoutePaths.redirectAliases.entries) {
+        expect(
+          DeepLinkNormalizer.normalize(entry.key),
+          equals(entry.value),
+          reason: 'Alias "${entry.key}" must normalize to "${entry.value}"',
         );
       }
     });

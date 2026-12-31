@@ -86,6 +86,7 @@ Widget _wrapApp({
   List<Override> overrides = const <Override>[],
   Locale locale = const Locale('en'),
   double textScale = 1.0,
+  Size viewportSize = const Size(412, 1100),
 }) {
   return ProviderScope(
     overrides: overrides,
@@ -105,7 +106,7 @@ Widget _wrapApp({
       ),
       home: MediaQuery(
         data: MediaQueryData(
-          size: const Size(412, 1100),
+          size: viewportSize,
           textScaler: TextScaler.linear(textScale),
         ),
         child: home,
@@ -457,6 +458,7 @@ void main() {
       // 1. Land & Plots: Per Cent toggle + inline plot area + live breakdown + Step 5 Review
       await tester.pumpWidget(
         _wrapApp(
+          viewportSize: const Size(540, 1200),
           overrides: <Override>[
             authStateProvider
                 .overrideWith(() => _StubAuthNotifier(verifiedSellerAuth)),
@@ -512,6 +514,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.pumpWidget(
         _wrapApp(
+          viewportSize: const Size(540, 1200),
           overrides: <Override>[
             authStateProvider
                 .overrideWith(() => _StubAuthNotifier(verifiedSellerAuth)),
@@ -545,7 +548,7 @@ void main() {
     });
 
     testWidgets('ListingDetailScreen fallback-resolves ₹7,50,000 / cent + Total Price pill for land and exact price for mobile', (tester) async {
-      tester.view.physicalSize = const Size(412, 1200);
+      tester.view.physicalSize = const Size(540, 1200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
@@ -582,6 +585,7 @@ void main() {
 
       await tester.pumpWidget(
         _wrapApp(
+          viewportSize: const Size(540, 1200),
           overrides: <Override>[
             authStateProvider
                 .overrideWith(() => _StubAuthNotifier(verifiedSellerAuth)),

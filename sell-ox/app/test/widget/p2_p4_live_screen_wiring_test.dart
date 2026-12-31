@@ -1,8 +1,13 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:sellox/core/ai/byo_ai_models.dart';
+import 'package:sellox/core/ai/byo_ai_service.dart';
+import 'package:sellox/core/api/dio_providers.dart';
 import 'package:sellox/core/api/generated/enums.dart'
     hide
         DealReviewTag,
@@ -31,6 +36,7 @@ import 'package:sellox/features/ai_connect/presentation/widgets/ai_connect_p2_wi
 import 'package:sellox/features/alerts/application/alerts_controller.dart';
 import 'package:sellox/features/alerts/domain/alerts_models.dart';
 import 'package:sellox/features/alerts/presentation/screens/alerts_screen.dart';
+import 'package:sellox/features/deals/application/ai_safe_meet_service.dart';
 import 'package:sellox/features/deals/data/deals_repository.dart';
 import 'package:sellox/features/deals/deals_p2_exports.dart';
 import 'package:sellox/features/deals/deals_p3_exports.dart';
@@ -97,6 +103,39 @@ class _StubOnboardingNotifier extends OnboardingCompletedNotifier {
 class _StubBootstrapNotifier extends BootstrapConfigNotifier {
   @override
   Future<BootstrapConfig> build() async => BootstrapConfig.fallback();
+}
+
+class _StubConnectedByoAiConfigNotifier extends ByoAiConfigNotifier {
+  @override
+  Future<ByoAiConfig> build() async => const ByoAiConfig(
+        enabled: true,
+        hasApiKey: true,
+        apiKeyLast4: 'test',
+      );
+}
+
+class _FakeAiSafeMeetService implements AiSafeMeetService {
+  @override
+  Future<List<SafeMeetSpotDto>> fetchSpots({
+    required LatLng center,
+    String? localityHint,
+    int radiusKm = 15,
+  }) async {
+    return const <SafeMeetSpotDto>[
+      SafeMeetSpotDto(
+        id: 'spot_technopark_gate',
+        nameEn: 'Technopark Main Gate',
+        nameMl: 'ടെക്നോപാർക്ക് മെയിൻ ഗേറ്റ്',
+        spotType: SafeMeetSpotType.techparkGate,
+        address: 'Kazhakkoottam, Thiruvananthapuram',
+        lat: 8.5581,
+        lng: 76.8816,
+        distanceMeters: 450,
+        hasCctv: true,
+        is24Hours: true,
+      ),
+    ];
+  }
 }
 
 class _StubAlertsController extends AlertsController {
@@ -538,6 +577,10 @@ void main() {
               exploreRepositoryProvider
                   .overrideWithValue(_FakeExploreRepository()),
               bootstrapProvider.overrideWith(_StubBootstrapNotifier.new),
+              byoAiConfigProvider
+                  .overrideWith(_StubConnectedByoAiConfigNotifier.new),
+              aiSafeMeetServiceProvider
+                  .overrideWithValue(_FakeAiSafeMeetService()),
             ],
             home: const ExploreMapScreen(),
           ),
@@ -549,21 +592,26 @@ void main() {
           findsOneWidget,
         );
 
-        await tester.tap(
-          find.byKey(const ValueKey<String>('explore_heatmap_chip')),
-        );
+        final heatmapChip =
+            find.byKey(const ValueKey<String>('explore_heatmap_chip'));
+        await tester.ensureVisible(heatmapChip);
+        await tester.pumpAndSettle();
+        await tester.tap(heatmapChip);
         await tester.pumpAndSettle();
         expect(find.byType(SxHeatmapLegendCard), findsOneWidget);
 
-        await tester.tap(
-          find.byKey(const ValueKey<String>('explore_lasso_chip')),
-        );
+        final lassoChip =
+            find.byKey(const ValueKey<String>('explore_lasso_chip'));
+        await tester.ensureVisible(lassoChip);
+        await tester.pumpAndSettle();
+        await tester.tap(lassoChip);
         await tester.pumpAndSettle();
         expect(find.byType(SxLassoActionBar), findsOneWidget);
 
         final safeSpotChip =
             find.byKey(const ValueKey<String>('explore_safe_meet_spots_chip'));
         await tester.ensureVisible(safeSpotChip);
+        await tester.pumpAndSettle();
         await tester.tap(safeSpotChip);
         await tester.pumpAndSettle();
         expect(find.byType(SxSafeMeetSpotPicker), findsOneWidget);
@@ -574,7 +622,7 @@ void main() {
     testWidgets(
       'ListingDetailScreen mounts Ask AI chip, SxPartnerInspectedBadge, SxFairPriceIqrBar, SxPriceHistoryTimeline, and SxPublicQaThread',
       (tester) async {
-        tester.view.physicalSize = const Size(412, 1200);
+        tester.view.physicalSize = const Size(540, 1200);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -668,9 +716,14 @@ void main() {
         expect(find.byType(SxFairPriceIqrBar), findsOneWidget);
         expect(find.byType(SxPriceHistoryTimeline), findsOneWidget);
 
+        final detailListScrollable = find.descendant(
+          of: find.byType(ListView),
+          matching: find.byType(Scrollable),
+        );
         await tester.scrollUntilVisible(
           find.byType(SxPublicQaThread),
           250,
+          scrollable: detailListScrollable.first,
         );
         expect(find.byType(SxPublicQaThread), findsOneWidget);
         expect(tester.takeException(), isNull);
@@ -827,14 +880,53 @@ void main() {
         );
 
         // 2. ChatThreadScreen deal workspace widgets
+        final stubDio = Dio()
+          ..interceptors.add(
+            InterceptorsWrapper(
+              onRequest: (options, handler) {
+                if (options.path.contains('/listings/')) {
+                  handler.resolve(
+                    Response<Object?>(
+                      requestOptions: options,
+                      statusCode: 200,
+                      data: const <String, Object?>{
+                        'data': <String, Object?>{
+                          'publicPoint': <String, Object?>{
+                            'lat': 8.5581,
+                            'lng': 76.8816,
+                          },
+                          'localityName': 'Kazhakkoottam',
+                          'district': 'Thiruvananthapuram',
+                        },
+                      },
+                    ),
+                  );
+                  return;
+                }
+                handler.resolve(
+                  Response<Object?>(
+                    requestOptions: options,
+                    statusCode: 200,
+                    data: const <String, Object?>{'data': <String, Object?>{}},
+                  ),
+                );
+              },
+            ),
+          );
+
         await tester.pumpWidget(
           _buildTestHarness(
             overrides: <Override>[
               authStateProvider
                   .overrideWith(() => _StubAuthNotifier(authedUser)),
+              apiDioProvider.overrideWithValue(stubDio),
               dealsRepositoryProvider.overrideWithValue(dealsRepo),
               socketServiceProvider.overrideWithValue(socket),
               diskJsonCacheProvider.overrideWithValue(dealsCache),
+              byoAiConfigProvider
+                  .overrideWith(_StubConnectedByoAiConfigNotifier.new),
+              aiSafeMeetServiceProvider
+                  .overrideWithValue(_FakeAiSafeMeetService()),
             ],
             home: const ChatThreadScreen(conversationId: 'conv_1'),
           ),

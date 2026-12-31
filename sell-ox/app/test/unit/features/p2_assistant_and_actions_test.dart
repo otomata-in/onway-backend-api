@@ -2,8 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sellox/core/ai/byo_ai_models.dart';
+import 'package:sellox/core/ai/byo_ai_service.dart';
 import 'package:sellox/core/api/app_failure.dart';
+import 'package:sellox/core/storage/disk_json_cache.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
+import 'package:sellox/features/ai_connect/application/ai_connect_controller.dart';
+import 'package:sellox/features/ai_connect/domain/ai_connect_models.dart';
+import 'package:sellox/features/assistant/data/assistant_session_store.dart';
 import 'package:sellox/features/agent_actions/application/agent_actions_controller.dart';
 import 'package:sellox/features/agent_actions/data/agent_actions_repository.dart';
 import 'package:sellox/features/agent_actions/domain/agent_actions_models.dart';
@@ -12,6 +18,26 @@ import 'package:sellox/features/assistant/application/assistant_controller.dart'
 import 'package:sellox/features/assistant/data/assistant_repository.dart';
 import 'package:sellox/features/assistant/domain/assistant_models.dart';
 import 'package:sellox/features/assistant/presentation/screens/assistant_screen.dart';
+
+class _StubDisconnectedByoAiConfigNotifier extends ByoAiConfigNotifier {
+  @override
+  Future<ByoAiConfig> build() async => const ByoAiConfig();
+}
+
+class _StubConnectedMcpController extends AiConnectController {
+  @override
+  AiConnectState build() => AiConnectState(
+        tokens: <ApiTokenMetaDto>[
+          ApiTokenMetaDto(
+            id: 'pat_test_1',
+            name: 'Test MCP Client',
+            tokenPrefix: 'sx_pat_test',
+            scopes: const <String>['listings:read'],
+            createdAt: DateTime.utc(2026, 12, 1),
+          ),
+        ],
+      );
+}
 
 class _FakeAssistantRepository implements AssistantRepository {
   List<AssistantSseEvent> eventsToEmit = const <AssistantSseEvent>[];
@@ -278,6 +304,13 @@ void main() {
         ProviderScope(
           overrides: [
             assistantRepositoryProvider.overrideWithValue(repo),
+            assistantSessionDiskCacheProvider.overrideWithValue(
+              DiskJsonCache.inMemory(namespace: 'assistant_sessions_test'),
+            ),
+            byoAiConfigProvider
+                .overrideWith(_StubDisconnectedByoAiConfigNotifier.new),
+            aiConnectControllerProvider
+                .overrideWith(_StubConnectedMcpController.new),
           ],
           child: MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -294,11 +327,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Is this a fair price?'), findsOneWidget);
-      await tester.tap(find.text('Is this a fair price?'));
+      expect(find.text('Fair price?'), findsOneWidget);
+      await tester.tap(find.text('Fair price?'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Here is a matching scooter.'), findsOneWidget);
+      expect(
+        find.text('Here is a matching scooter.', findRichText: true),
+        findsOneWidget,
+      );
       expect(find.text('Honda Activa 6G 2022'), findsOneWidget);
       expect(find.text('Send offer of ₹45,000'), findsOneWidget);
       expect(tester.takeException(), isNull);
