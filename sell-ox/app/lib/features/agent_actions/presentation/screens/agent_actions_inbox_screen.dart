@@ -110,7 +110,7 @@ class _AgentActionsInboxScreenState
           if (pendingBadgeCount > 0)
             Center(
               child: Padding(
-                padding: const EdgeInsets.only(right: SellOxSpacing.xs),
+                padding: const EdgeInsetsDirectional.only(end: SellOxSpacing.xs),
                 child: Chip(
                   visualDensity: VisualDensity.compact,
                   label: Text(
@@ -189,7 +189,7 @@ class _AgentActionsInboxScreenState
                   ].map((entry) {
                     final selected = state.selectedStatus == entry.status;
                     return Padding(
-                      padding: const EdgeInsets.only(right: SellOxSpacing.sm),
+                      padding: const EdgeInsetsDirectional.only(end: SellOxSpacing.sm),
                       child: ChoiceChip(
                         label: Text(entry.label),
                         selected: selected,

@@ -120,7 +120,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       final active = i == state.stepIndex;
                       return AnimatedContainer(
                         duration: SellOxDurations.modeSwitch,
-                        margin: const EdgeInsets.only(right: 6),
+                        margin: const EdgeInsetsDirectional.only(end: 6),
                         width: active ? 24 : 8,
                         height: 8,
                         decoration: BoxDecoration(

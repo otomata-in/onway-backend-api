@@ -1388,7 +1388,7 @@ class _ChatBubbleRow extends StatelessWidget {
                   )
                 else
                   Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: Text(
                       message.body ?? strings.photoLabel,
                       textHeightBehavior: SellOxTypography.safeTextHeightBehavior,

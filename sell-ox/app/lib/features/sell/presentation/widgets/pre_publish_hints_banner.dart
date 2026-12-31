@@ -105,7 +105,7 @@ class PrePublishHintsBanner extends StatelessWidget {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(left: SellOxSpacing.md),
+                      padding: const EdgeInsetsDirectional.only(start: SellOxSpacing.md),
                       child: Text(
                         hint.bodyFor(l10n),
                         textHeightBehavior:

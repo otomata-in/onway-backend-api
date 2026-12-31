@@ -247,6 +247,7 @@ class SxPricePin extends StatelessWidget {
                     Text(
                       priceLabel,
                       maxLines: 1,
+                      textDirection: TextDirection.ltr,
                       textHeightBehavior: SellOxTypography.safeTextHeightBehavior,
                       style: pinTheme.typography.pricePin.copyWith(
                         color: fgColor,
@@ -289,9 +290,9 @@ class SxPricePin extends StatelessWidget {
             ),
           ),
           if (isNewSince)
-            Positioned(
+            PositionedDirectional(
               top: -2,
-              right: -2,
+              end: -2,
               child: Container(
                 width: 8,
                 height: 8,

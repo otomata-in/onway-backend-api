@@ -109,7 +109,7 @@ class _LanguagePickerSheetState extends ConsumerState<LanguagePickerSheet> {
                             ),
                           if (lang.code == current)
                             const Padding(
-                              padding: EdgeInsets.only(left: 8),
+                              padding: EdgeInsetsDirectional.only(start: 8),
                               child: Icon(Icons.check_circle_rounded),
                             ),
                         ],

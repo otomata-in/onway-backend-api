@@ -752,9 +752,7 @@ ThemeData buildSellOxTheme({
     colorScheme: colorScheme,
     scaffoldBackgroundColor: modeTheme.canvas,
     dividerColor: modeTheme.borderSubtle,
-    fontFamily: locale.languageCode == 'ml'
-        ? SellOxTypography.malayalamFamily
-        : SellOxTypography.displayFamily,
+    fontFamily: ScriptMetrics.forLanguage(locale.languageCode).primaryFamily,
     textTheme: modeTheme.typography.toMaterialTextTheme(),
     materialTapTargetSize: MaterialTapTargetSize.padded,
     extensions: <ThemeExtension<dynamic>>[modeTheme],

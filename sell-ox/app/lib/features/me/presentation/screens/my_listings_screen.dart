@@ -134,7 +134,7 @@ class MyListingsScreen extends ConsumerWidget {
               children: sellerInventoryTabs.map((status) {
                 final selected = status == activeTab;
                 return Padding(
-                  padding: const EdgeInsets.only(right: SellOxSpacing.sm),
+                  padding: const EdgeInsetsDirectional.only(end: SellOxSpacing.sm),
                   child: FilterChip(
                     selected: selected,
                     label: Text(s.statusLabel(status)),

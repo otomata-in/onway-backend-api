@@ -2442,7 +2442,7 @@ class _WizardProgressBar extends StatelessWidget {
         children: <Widget>[
           for (var i = 0; i < labels.length; i++)
             Padding(
-              padding: const EdgeInsets.only(right: SellOxSpacing.xs),
+              padding: const EdgeInsetsDirectional.only(end: SellOxSpacing.xs),
               child: ChoiceChip(
                 label: Text('${i + 1}. ${labels[i]}'),
                 selected: i == currentIndex,

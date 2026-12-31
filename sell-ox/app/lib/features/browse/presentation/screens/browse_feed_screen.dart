@@ -449,7 +449,7 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
               child: Row(
                 children: <Widget>[
                   Padding(
-                    padding: const EdgeInsets.only(right: SellOxSpacing.xs),
+                    padding: const EdgeInsetsDirectional.only(end: SellOxSpacing.xs),
                     child: ChoiceChip(
                       label: Text(
                         strings.allCategories,
@@ -468,7 +468,7 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
                     ...topLevelModes.map((mode) {
                       final modeEnum = SellOxModeKey.fromWire(mode.key);
                       return Padding(
-                        padding: const EdgeInsets.only(right: SellOxSpacing.xs),
+                        padding: const EdgeInsetsDirectional.only(end: SellOxSpacing.xs),
                         child: ChoiceChip(
                           label: Text(
                             mode.localizedName(locale),
@@ -490,7 +490,7 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
                     ...subCategories.map((cat) {
                       final selected = filter.categoryKey == cat.key;
                       return Padding(
-                        padding: const EdgeInsets.only(right: SellOxSpacing.xs),
+                        padding: const EdgeInsetsDirectional.only(end: SellOxSpacing.xs),
                         child: ChoiceChip(
                           label: Text(
                             cat.localizedName(locale),

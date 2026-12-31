@@ -235,7 +235,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                         direction: DismissDirection.endToStart,
                         background: Container(
                           color: SellOxColors.dangerRed,
-                          alignment: Alignment.centerRight,
+                          alignment: AlignmentDirectional.centerEnd,
                           padding: const EdgeInsets.symmetric(horizontal: 20),
                           child: const Icon(
                             Icons.delete_outline_rounded,

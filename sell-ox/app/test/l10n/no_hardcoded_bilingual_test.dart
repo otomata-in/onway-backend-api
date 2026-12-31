@@ -10,8 +10,6 @@ const Set<String> _allowList = <String>{
   'lib/core/mode/mode_key.dart', // labelForLocale pure enum helper
   'lib/core/mode/visible_when_evaluator.dart', // static validation helper (no BuildContext)
   'lib/core/push/fcm_service.dart', // wire locale header 'ml' | 'en'
-  'lib/core/theme/sellox_mode_theme_extension.dart', // Phase 3 ScriptMetrics
-  'lib/core/theme/sellox_typography.dart', // Phase 3 ScriptMetrics
   'lib/core/utils/inr_formatter.dart', // pure currency formatter (no BuildContext)
   'lib/core/utils/ist_date_formatter.dart', // pure date formatter (no BuildContext)
   'lib/core/utils/unit_pricing.dart', // pure unit formatter (no BuildContext)

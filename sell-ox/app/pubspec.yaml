@@ -93,6 +93,26 @@ flutter:
           weight: 600
         - asset: assets/fonts/NotoSansMalayalam-Bold.ttf
           weight: 700
+    - family: NotoSansOlChiki
+      fonts:
+        - asset: assets/fonts/NotoSansOlChiki-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSansOlChiki-Regular.ttf
+          weight: 500
+        - asset: assets/fonts/NotoSansOlChiki-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/NotoSansOlChiki-SemiBold.ttf
+          weight: 700
+    - family: NotoSansMeeteiMayek
+      fonts:
+        - asset: assets/fonts/NotoSansMeeteiMayek-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSansMeeteiMayek-Regular.ttf
+          weight: 500
+        - asset: assets/fonts/NotoSansMeeteiMayek-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/NotoSansMeeteiMayek-SemiBold.ttf
+          weight: 700
     - family: JetBrainsMono
       fonts:
         - asset: assets/fonts/JetBrainsMono-Regular.ttf

@@ -1022,7 +1022,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                             .take(3)
                             .map(
                               (chip) => Padding(
-                                padding: const EdgeInsets.only(right: 6),
+                                padding: const EdgeInsetsDirectional.only(end: 6),
                                 child: ActionChip(
                                   visualDensity: VisualDensity.compact,
                                   label: Text(

@@ -538,7 +538,7 @@ class _CompactPromptChipStrip extends StatelessWidget {
       child: Row(
         children: chips.map((chip) {
           return Padding(
-            padding: const EdgeInsets.only(right: SellOxSpacing.sm),
+            padding: const EdgeInsetsDirectional.only(end: SellOxSpacing.sm),
             child: ActionChip(
               label: Text(strings.chipLabel(chip)),
               onPressed: onChipTap == null
@@ -635,7 +635,7 @@ class _MessageBubble extends StatelessWidget {
                 children: message.listings
                     .map(
                       (listing) => Padding(
-                        padding: const EdgeInsets.only(right: SellOxSpacing.sm),
+                        padding: const EdgeInsetsDirectional.only(end: SellOxSpacing.sm),
                         child: _MiniListingCard(
                           listing: listing,
                           locale: locale,

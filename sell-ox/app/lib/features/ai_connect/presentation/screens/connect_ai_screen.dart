@@ -307,7 +307,7 @@ class _ConnectAiScreenState extends ConsumerState<ConnectAiScreen> {
                       children: McpSnippetClient.values.map((client) {
                         final selected = client == selectedClient;
                         return Padding(
-                          padding: const EdgeInsets.only(right: SellOxSpacing.sm),
+                          padding: const EdgeInsetsDirectional.only(end: SellOxSpacing.sm),
                           child: ChoiceChip(
                             label: Text(client.label),
                             selected: selected,
@@ -446,7 +446,7 @@ class _ConnectAiScreenState extends ConsumerState<ConnectAiScreen> {
                       ].map((tool) {
                         final selected = state.selectedToolFilter == tool;
                         return Padding(
-                          padding: const EdgeInsets.only(right: SellOxSpacing.sm),
+                          padding: const EdgeInsetsDirectional.only(end: SellOxSpacing.sm),
                           child: ChoiceChip(
                             label: Text(tool ?? s.allTools),
                             selected: selected,

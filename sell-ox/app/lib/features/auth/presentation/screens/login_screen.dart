@@ -365,7 +365,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
               // Optional Collapsible Referral Code Input
               Align(
-                alignment: Alignment.centerLeft,
+                alignment: AlignmentDirectional.centerStart,
                 child: TextButton.icon(
                   key: LoginScreen.referralToggleKey,
                   onPressed: flowState.isBusy
