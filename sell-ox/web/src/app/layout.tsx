@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
 import './globals.css';
-import { LocaleProvider, WEB_LOCALE_COOKIE } from '../components/LocaleProvider';
+import { LocaleProvider } from '../components/LocaleProvider';
 import { MobileBottomNav } from '../components/MobileBottomNav';
 import { WebTopNav } from '../components/WebTopNav';
 import {
@@ -58,7 +58,7 @@ export default async function RootLayout({
 }) {
   const cookieStore = await cookies();
   const initialLocale = normalizeAvailableWebLocale(
-    cookieStore.get(WEB_LOCALE_COOKIE)?.value,
+    cookieStore.get('sellox_lang')?.value,
   );
   const initialDir = WEB_LOCALE_METADATA[initialLocale].dir;
   return (
