@@ -1,6 +1,10 @@
 # D1: Search the Map Like a Pro (upload details)
 
-Status: rendered, **not uploaded yet**.
+Status: **uploaded, public** (2026-12-31).
+
+- Full episode: https://www.youtube.com/watch?v=-ztvur0pLeI
+- Short: https://www.youtube.com/watch?v=qQ0S9xuz458
+- Not added to the playlist yet (YouTubeMCP has no playlist tool).
 
 | | Full episode | Short |
 |---|---|---|
