@@ -292,7 +292,7 @@ describe('@sellox/web — Per-Unit Land/Property Pricing vs Single-Item Product 
       createElement(CompareMatrixView, { data: plotVsAptCompare! }),
     );
     expect(compareHtml).toContain('₹7.5 L/cent');
-    expect(compareHtml).toContain('Total: ₹45,00,000');
+    expect(compareHtml).toContain('₹45,00,000');
     expect(compareHtml).toContain('₹5,476/sqft');
     expect(compareHtml).toContain('₹14,25,000');
   });

@@ -27,6 +27,7 @@ import type {
 } from '@sellox/contracts';
 import Link from 'next/link';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import { useT } from '../../components/LocaleProvider';
 import {
   ConsumerApiError,
   MODE_THEMES,
@@ -198,6 +199,7 @@ function InventoryListingThumbnail({
 }
 
 export default function AccountDashboardPage() {
+  const t = useT();
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
@@ -1051,7 +1053,7 @@ export default function AccountDashboardPage() {
   if (!hydrated) {
     return (
       <div style={{ padding: '32px', color: 'var(--sx-ink-secondary)', fontSize: '15px' }}>
-        Loading account dashboard…
+        {t('statusLoading')}
       </div>
     );
   }
@@ -1068,10 +1070,10 @@ export default function AccountDashboardPage() {
         }}
       >
         <h1 style={{ margin: '0 0 8px', fontSize: '24px', fontWeight: 800, color: 'var(--sx-ink)' }}>
-          Sign in to your Sell-Ox Account &amp; Seller Console
+          {t('meGuestTitle')}
         </h1>
         <p style={{ margin: '0 0 20px', color: 'var(--sx-ink-secondary)', fontSize: '14.5px' }}>
-          Manage your active listings, track views-to-deals conversion analytics, verify trust badges, and connect MCP AI agents.
+          {t('meGuestSubtitle')}
         </p>
         <Link
           href="/login"
@@ -1085,11 +1087,45 @@ export default function AccountDashboardPage() {
             textDecoration: 'none',
           }}
         >
-          Sign In
+          {t('meSignInCta')}
         </Link>
       </section>
     );
   }
+
+  const inventoryTabLabel = (tab: InventoryTab): string => {
+    switch (tab) {
+      case 'ACTIVE':
+        return t('meStatusActive');
+      case 'RESERVED':
+        return t('meStatusReserved');
+      case 'DRAFT':
+        return t('meStatusDraft');
+      case 'PAUSED':
+        return t('meStatusPaused');
+      case 'SOLD':
+        return t('meStatusSold');
+      case 'EXPIRED':
+        return t('meStatusExpired');
+    }
+  };
+
+  const inventoryEmptyLabel = (tab: InventoryTab): string => {
+    switch (tab) {
+      case 'ACTIVE':
+        return t('meEmptyActive');
+      case 'RESERVED':
+        return t('meEmptyReserved');
+      case 'DRAFT':
+        return t('meEmptyDraft');
+      case 'PAUSED':
+        return t('meEmptyPaused');
+      case 'SOLD':
+        return t('meEmptySold');
+      case 'EXPIRED':
+        return t('meEmptyExpired');
+    }
+  };
 
   const maxFunnelValue = Math.max(
     1,
@@ -1103,35 +1139,35 @@ export default function AccountDashboardPage() {
   const funnelStages = [
     {
       key: 'views',
-      label: 'Views',
+      label: t('meFunnelStageViews'),
       count: analytics?.views ?? 0,
       color: '#5B3FC0',
       sub: 'Session-deduplicated impressions',
     },
     {
       key: 'saves',
-      label: 'Saves',
+      label: t('meFunnelStageSaves'),
       count: analytics?.saves ?? 0,
       color: '#4338CA',
       sub: `${analytics?.conversionRates?.viewToSavePct ?? 0}% of views`,
     },
     {
       key: 'chats',
-      label: 'Chats',
+      label: t('meFunnelStageChats'),
       count: analytics?.chats ?? 0,
       color: '#0369A1',
       sub: `${analytics?.conversionRates?.viewToChatPct ?? 0}% of views`,
     },
     {
       key: 'offers',
-      label: 'Offers',
+      label: t('meFunnelStageOffers'),
       count: analytics?.offers ?? 0,
       color: '#B45309',
       sub: `${analytics?.conversionRates?.chatToOfferPct ?? 0}% of chats`,
     },
     {
       key: 'deals',
-      label: 'Deals Closed',
+      label: t('meFunnelStageDeals'),
       count: analytics?.deals ?? 0,
       color: '#047857',
       sub: `${analytics?.conversionRates?.offerToDealPct ?? 0}% of offers`,
@@ -1371,7 +1407,7 @@ export default function AccountDashboardPage() {
                     marginBottom: '5px',
                   }}
                 >
-                  <span>Trust Score · {trustLabel}</span>
+                  <span>{t('verificationTrustScoreTitle')} · {trustLabel}</span>
                   <span style={{ color: trustScore >= 80 ? '#6EE7B7' : '#FDE68A' }}>
                     {trustScore} / 100
                   </span>
@@ -1422,7 +1458,7 @@ export default function AccountDashboardPage() {
                 textDecoration: 'none',
               }}
             >
-              View Public Profile
+              {t('meViewPublicProfile')}
             </Link>
             <Link
               href="/me/settings"
@@ -1437,7 +1473,7 @@ export default function AccountDashboardPage() {
                 textDecoration: 'none',
               }}
             >
-              Settings
+              {t('meTileSettings')}
             </Link>
             <Link
               href="/sell"
@@ -1451,7 +1487,7 @@ export default function AccountDashboardPage() {
                 textDecoration: 'none',
               }}
             >
-              + Post New Listing
+              + {t('meNewListing')}
             </Link>
           </div>
         </div>
@@ -1466,17 +1502,17 @@ export default function AccountDashboardPage() {
         >
           {[
             {
-              label: 'Active',
+              label: t('meStatActive'),
               value: String(sellerStats?.activeCount ?? profile?.quotas.activeListingsUsed ?? 0),
               sub: 'Live listings',
             },
             {
-              label: 'Sold',
+              label: t('meStatSold'),
               value: String(sellerStats?.soldCount ?? 0),
               sub: 'Completed deals',
             },
             {
-              label: 'Rating ★',
+              label: `${t('meStatRating')} ★`,
               value:
                 sellerStats?.ratingAvg != null
                   ? `${sellerStats.ratingAvg.toFixed(1)} ★`
@@ -1487,7 +1523,7 @@ export default function AccountDashboardPage() {
                   : 'No reviews yet',
             },
             {
-              label: 'Avg Reply',
+              label: t('meStatAvgReply'),
               value: avgReplyLabel,
               sub: 'Typical response',
             },
@@ -1516,12 +1552,12 @@ export default function AccountDashboardPage() {
         <nav aria-label="Account Quick Links">
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
             {[
-              { href: '/me/saved', label: 'Saved Watchlist', bg: '#1E293B', border: '#334155' },
-              { href: '/me/alerts', label: 'Saved Searches & Alerts', bg: '#1E293B', border: '#334155' },
-              { href: '/me/settings', label: 'Settings & Privacy', bg: '#1E293B', border: '#334155' },
-              { href: '/me/ai', label: 'Connect Your AI (MCP & Keys)', bg: '#7459D9', border: '#C4B5FD' },
-              { href: '/inbox/agent-actions', label: 'HITL Agent Action Inbox', bg: '#7C2D12', border: '#F97316' },
-              { href: '/assistant', label: 'In-App AI Assistant', bg: '#312E81', border: '#6366F1' },
+              { href: '/me/saved', label: t('meTileSaved'), bg: '#1E293B', border: '#334155' },
+              { href: '/me/alerts', label: t('meTileAlerts'), bg: '#1E293B', border: '#334155' },
+              { href: '/me/settings', label: t('meTileSettings'), bg: '#1E293B', border: '#334155' },
+              { href: '/me/ai', label: t('meTileAi'), bg: '#7459D9', border: '#C4B5FD' },
+              { href: '/inbox/agent-actions', label: t('meTileAgentApprovals'), bg: '#7C2D12', border: '#F97316' },
+              { href: '/assistant', label: t('meTileAssistant'), bg: '#312E81', border: '#6366F1' },
             ].map((item) => (
               <Link
                 key={item.href}
@@ -1623,7 +1659,7 @@ export default function AccountDashboardPage() {
               id="referrals-free-boosts-heading"
               style={{ margin: '0 0 6px', fontSize: '22px', fontWeight: 900 }}
             >
-              Refer Friends &amp; Unlock Free Ad Boosts
+              {t('meReferralHeroTitle')}
             </h2>
             <p style={{ margin: 0, fontSize: '13.5px', color: '#E2E8F0', lineHeight: 1.5 }}>
               Invite friends to Sell-Ox. Every phone-verified friend counts toward{' '}
@@ -1644,7 +1680,7 @@ export default function AccountDashboardPage() {
               }}
             >
               <div style={{ fontSize: '11px', color: '#93C5FD', fontWeight: 700 }}>
-                MONTHLY AD QUOTA
+                {t('meReferralMonthlyAdLimitLabel')}
               </div>
               <div style={{ fontSize: '18px', fontWeight: 900, marginTop: '2px' }}>
                 {monthlyAdsUsed} / {monthlyAdsLimit}{' '}
@@ -1664,10 +1700,10 @@ export default function AccountDashboardPage() {
               }}
             >
               <div style={{ fontSize: '11px', color: '#FDE68A', fontWeight: 700 }}>
-                {boostDurationDays}-DAY BOOST CREDITS
+                {t('meReferralFreeBoostCreditsLabel', { days: boostDurationDays })}
               </div>
               <div style={{ fontSize: '18px', fontWeight: 900, marginTop: '2px', color: '#FEF3C7' }}>
-                {boostCreditsAvailable} available
+                {t('meReferralBoostCreditsAvailable', { count: boostCreditsAvailable })}
               </div>
             </div>
           </div>
@@ -1690,7 +1726,7 @@ export default function AccountDashboardPage() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', minWidth: '220px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <span style={{ fontSize: '12px', color: '#CBD5E1', fontWeight: 700 }}>
-                Your Code:
+                {t('meReferralYourCodeLabel')}:
               </span>
               <code
                 style={{
@@ -1720,7 +1756,7 @@ export default function AccountDashboardPage() {
                   cursor: 'pointer',
                 }}
               >
-                {copiedCodeNotice ? '✓ Code Copied' : 'Copy Code'}
+                {copiedCodeNotice ? `✓ ${t('actionCopied')}` : t('meReferralCopyCode')}
               </button>
               {referrals?.referredByCode && (
                 <span
@@ -1772,7 +1808,7 @@ export default function AccountDashboardPage() {
                 cursor: 'pointer',
               }}
             >
-              {copiedInviteNotice ? '✓ Invite Link Copied!' : 'Copy Link'}
+              {copiedInviteNotice ? `✓ ${t('actionCopied')}` : t('meReferralShareInviteLink')}
             </button>
 
             <a
@@ -1791,7 +1827,7 @@ export default function AccountDashboardPage() {
                 textDecoration: 'none',
               }}
             >
-              Share on WhatsApp
+              {t('meReferralShareWhatsApp')}
             </a>
           </div>
         </div>
@@ -1893,7 +1929,7 @@ export default function AccountDashboardPage() {
             }}
           >
             <div style={{ fontSize: '12px', fontWeight: 800, color: '#CBD5E1', textTransform: 'uppercase' }}>
-              Recent Referrals ({referrals.recentReferrals.length})
+              {t('meReferralRecentTitle')} ({referrals.recentReferrals.length})
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
               {referrals.recentReferrals.map((refItem) => (
@@ -1958,7 +1994,7 @@ export default function AccountDashboardPage() {
               htmlFor="claim-referral-code-input"
               style={{ fontSize: '13px', fontWeight: 700, color: '#F8FAFC' }}
             >
-              Were you invited by a friend? Enter their code:
+              {t('meReferralClaimTitle')}
             </label>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <input
@@ -2001,7 +2037,7 @@ export default function AccountDashboardPage() {
                       : 'pointer',
                 }}
               >
-                {claimingReferral ? 'Claiming…' : 'Claim Invite Code'}
+                {claimingReferral ? t('statusLoading') : t('meReferralApplyCode')}
               </button>
             </div>
           </form>
@@ -2030,14 +2066,14 @@ export default function AccountDashboardPage() {
             id="profile-edit-heading"
             style={{ margin: '0 0 14px', fontSize: '18px', fontWeight: 800, color: 'var(--sx-ink)' }}
           >
-            Profile Summary &amp; Preferences
+            {t('meEditProfileTitle')}
           </h2>
           <form
             onSubmit={(e) => void handleSaveProfile(e)}
             style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
           >
             <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
-              Display Name
+              {t('meDisplayNameLabel')}
               <input
                 type="text"
                 required
@@ -2095,7 +2131,7 @@ export default function AccountDashboardPage() {
                   cursor: savingProfile ? 'not-allowed' : 'pointer',
                 }}
               >
-                {savingProfile ? 'Saving…' : 'Save Profile'}
+                {savingProfile ? t('statusLoading') : t('meSave')}
               </button>
 
               <button
@@ -2113,7 +2149,7 @@ export default function AccountDashboardPage() {
                   cursor: exportingData ? 'not-allowed' : 'pointer',
                 }}
               >
-                {exportingData ? 'Preparing JSON…' : 'Export My Data (DPDP JSON)'}
+                {exportingData ? t('statusLoading') : t('settingsExportDataTitle')}
               </button>
             </div>
           </form>
@@ -2145,7 +2181,7 @@ export default function AccountDashboardPage() {
               id="verification-centre-heading"
               style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--sx-ink)' }}
             >
-              Verification Centre
+              {t('verificationAppBarTitle')}
             </h2>
             <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--sx-ink-muted)' }}>
               {[
@@ -3030,7 +3066,7 @@ export default function AccountDashboardPage() {
               id="funnel-analytics-heading"
               style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}
             >
-              Seller Conversion Funnel Analytics
+              {t('meFunnelTitle')}
             </h2>
             <p style={{ margin: '2px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
               Views → Saves → Chats → Offers → Completed Deals over the selected window.
@@ -3066,7 +3102,7 @@ export default function AccountDashboardPage() {
                     cursor: loadingAnalytics ? 'not-allowed' : 'pointer',
                   }}
                 >
-                  Last {win}
+                  {win === '7d' ? t('meFunnelWindow7d') : win === '30d' ? t('meFunnelWindow30d') : t('meFunnelWindow90d')}
                 </button>
               );
             })}
@@ -3175,7 +3211,7 @@ export default function AccountDashboardPage() {
                 cursor: 'pointer',
               }}
             >
-              Close
+              {t('actionClose')}
             </button>
           </div>
 
@@ -3408,8 +3444,8 @@ export default function AccountDashboardPage() {
                   }}
                 >
                   {redeemingReferralBoost
-                    ? 'Activating Free Boost…'
-                    : 'Activate 5-Day Free Ad Boost'}
+                    ? t('statusLoading')
+                    : t('meReferralBoostActivate', { days: boostDurationDays })}
                 </button>
               </div>
 
@@ -3536,7 +3572,7 @@ export default function AccountDashboardPage() {
           }}
         >
           <h2 id="inventory-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
-            My Listings Inventory
+            {t('meMyListingsTitle')}
           </h2>
 
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
@@ -3558,7 +3594,7 @@ export default function AccountDashboardPage() {
                     cursor: 'pointer',
                   }}
                 >
-                  {tab}
+                  {inventoryTabLabel(tab)}
                 </button>
               );
             })}
@@ -3567,7 +3603,7 @@ export default function AccountDashboardPage() {
 
         {loadingListings ? (
           <div style={{ padding: '28px', textAlign: 'center', color: 'var(--sx-ink-secondary)' }}>
-            Loading {inventoryTab.toLowerCase()} listings…
+            {t('statusLoading')}
           </div>
         ) : listings.length === 0 ? (
           <div
@@ -3580,7 +3616,7 @@ export default function AccountDashboardPage() {
               fontSize: '14px',
             }}
           >
-            No listings with status <strong>{inventoryTab}</strong>.
+            {inventoryEmptyLabel(inventoryTab)}
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -3658,7 +3694,7 @@ export default function AccountDashboardPage() {
                               fontWeight: 800,
                             }}
                           >
-                            Expires in {expiryDays} {expiryDays === 1 ? 'day' : 'days'}
+                            {t('meExpiresInDays', { days: expiryDays })}
                           </span>
                         )}
                       </div>
@@ -3707,7 +3743,7 @@ export default function AccountDashboardPage() {
                           textDecoration: 'none',
                         }}
                       >
-                        Edit
+                        {t('meActionEdit')}
                       </Link>
                     )}
 
@@ -3727,7 +3763,7 @@ export default function AccountDashboardPage() {
                           cursor: isBusy ? 'not-allowed' : 'pointer',
                         }}
                       >
-                        Publish
+                        {t('meActionPublish')}
                       </button>
                     )}
 
@@ -3756,7 +3792,7 @@ export default function AccountDashboardPage() {
                             cursor: isBusy ? 'not-allowed' : 'pointer',
                           }}
                         >
-                          Boost
+                          {t('meActionBoost')}
                         </button>
                         <button
                           type="button"
@@ -3773,7 +3809,7 @@ export default function AccountDashboardPage() {
                             cursor: isBusy ? 'not-allowed' : 'pointer',
                           }}
                         >
-                          Reserve
+                          {t('meActionReserve')}
                         </button>
                         <button
                           type="button"
@@ -3790,7 +3826,7 @@ export default function AccountDashboardPage() {
                             cursor: isBusy ? 'not-allowed' : 'pointer',
                           }}
                         >
-                          Pause
+                          {t('meActionPause')}
                         </button>
                         <button
                           type="button"
@@ -3807,7 +3843,7 @@ export default function AccountDashboardPage() {
                             cursor: isBusy ? 'not-allowed' : 'pointer',
                           }}
                         >
-                          Renew
+                          {t('meActionRenew')}
                         </button>
                       </>
                     )}
@@ -3828,7 +3864,7 @@ export default function AccountDashboardPage() {
                           cursor: isBusy ? 'not-allowed' : 'pointer',
                         }}
                       >
-                        Release Hold
+                        {t('meActionReleaseReservation')}
                       </button>
                     )}
 
@@ -3848,7 +3884,7 @@ export default function AccountDashboardPage() {
                           cursor: isBusy ? 'not-allowed' : 'pointer',
                         }}
                       >
-                        {item.status === 'PAUSED' ? 'Resume' : 'Renew'}
+                        {item.status === 'PAUSED' ? t('meActionResume') : t('meActionRenew')}
                       </button>
                     )}
 
@@ -3876,7 +3912,7 @@ export default function AccountDashboardPage() {
                           cursor: isBusy ? 'not-allowed' : 'pointer',
                         }}
                       >
-                        Mark Sold
+                        {t('meActionMarkSold')}
                       </button>
                     )}
 
@@ -3894,8 +3930,8 @@ export default function AccountDashboardPage() {
                       }}
                     >
                       {item.status === 'SOLD' || item.status === 'EXPIRED'
-                        ? 'Relist'
-                        : 'Duplicate'}
+                        ? t('meActionRelist')
+                        : t('meActionDuplicate')}
                     </Link>
 
                     <button
@@ -3913,7 +3949,7 @@ export default function AccountDashboardPage() {
                         cursor: isBusy ? 'not-allowed' : 'pointer',
                       }}
                     >
-                      Delete
+                      {t('meActionDelete')}
                     </button>
                   </div>
                 </article>
@@ -3959,7 +3995,7 @@ export default function AccountDashboardPage() {
                 id="mark-sold-modal-heading"
                 style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}
               >
-                Mark Listing as Sold
+                {t('meMarkSoldTitle')}
               </h2>
               <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--sx-ink-secondary)' }}>
                 {markSoldTarget.title} ({markSoldTarget.publicCode})
@@ -3985,12 +4021,12 @@ export default function AccountDashboardPage() {
                   }}
                 >
                   <option value="SELLOX_CHAT">Sell-Ox Chat / Offer</option>
-                  <option value="EXTERNAL">External / Offline Buyer</option>
+                  <option value="EXTERNAL">{t('meSoldOutsideOption')}</option>
                 </select>
               </label>
 
               <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
-                Final Sold Price in ₹ (optional)
+                {t('meSoldPriceLabel')}
                 <input
                   type="number"
                   min={0}
@@ -4028,7 +4064,7 @@ export default function AccountDashboardPage() {
                     cursor: 'pointer',
                   }}
                 >
-                  Cancel
+                  {t('meCancel')}
                 </button>
                 <button
                   type="submit"
@@ -4044,7 +4080,7 @@ export default function AccountDashboardPage() {
                     cursor: submittingMarkSold ? 'not-allowed' : 'pointer',
                   }}
                 >
-                  {submittingMarkSold ? 'Saving…' : 'Confirm Sold'}
+                  {submittingMarkSold ? t('statusLoading') : t('meConfirmMarkSold')}
                 </button>
               </div>
             </form>

@@ -24,7 +24,7 @@ import {
   WEB_LOCALE_METADATA,
   type SupportedWebLocale,
 } from '../../../lib/seoMetadata';
-import { useWebLocale } from '../../../components/LocaleProvider';
+import { useT, useWebLocale } from '../../../components/LocaleProvider';
 
 type ThemeChoice = 'light' | 'dark' | 'system';
 
@@ -35,47 +35,47 @@ const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=app.sellox
 
 const FEEDBACK_CATEGORIES: readonly {
   readonly key: AppFeedbackCategory;
-  readonly label: string;
+  readonly labelKey: string;
 }[] = [
-  { key: 'BUG', label: 'Bug Report' },
-  { key: 'IDEA', label: 'Feature Idea' },
-  { key: 'PRAISE', label: 'Praise' },
-  { key: 'OTHER', label: 'Other' },
+  { key: 'BUG', labelKey: 'settingsFeedbackCategoryBug' },
+  { key: 'IDEA', labelKey: 'settingsFeedbackCategoryIdea' },
+  { key: 'PRAISE', labelKey: 'settingsFeedbackCategoryPraise' },
+  { key: 'OTHER', labelKey: 'settingsFeedbackCategoryOther' },
 ];
 
 const NOTIFICATION_CHANNELS: readonly {
   readonly key: string;
-  readonly label: string;
+  readonly labelKey: string;
   readonly description: string;
 }[] = [
   {
     key: 'newMessages',
-    label: 'Chat & Messages',
+    labelKey: 'settingsNotifMessages',
     description: 'Instant alerts when buyers or sellers reply to your conversations.',
   },
   {
     key: 'offers',
-    label: 'Offers & Counter-Offers',
+    labelKey: 'settingsNotifOffers',
     description: 'Notifications when someone submits, accepts, or counters an offer.',
   },
   {
     key: 'priceDrops',
-    label: 'Watchlist Price Drops',
+    labelKey: 'settingsNotifPriceDrop',
     description: 'Alerts when a seller lowers the asking price on a saved listing.',
   },
   {
     key: 'savedSearchAlerts',
-    label: 'Saved Search Matches',
+    labelKey: 'settingsNotifNewMatch',
     description: 'Geo-fenced alerts matching your saved keywords and radius.',
   },
   {
     key: 'visitReminders',
-    label: 'Visit & Inspection Reminders',
+    labelKey: 'settingsNotifOffers',
     description: 'Scheduled meeting confirmations and reminders.',
   },
   {
     key: 'marketing',
-    label: 'Product Updates & Tips',
+    labelKey: 'settingsNotifMarketing',
     description: 'Occasional marketplace tips, referral milestones, and feature news.',
   },
 ];
@@ -129,6 +129,7 @@ function getInitials(name: string): string {
 }
 
 export default function AccountSettingsPage() {
+  const t = useT();
   const { locale, setLocale } = useWebLocale();
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -460,8 +461,8 @@ export default function AccountSettingsPage() {
   const handleSubmitFeedback = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmed = feedbackMessage.trim();
-    if (!trimmed) {
-      setFeedbackError('Please enter a short message before sending feedback.');
+    if (trimmed.length < 3) {
+      setFeedbackError(t('settingsFeedbackMessageTooShort'));
       return;
     }
     setSubmittingFeedback(true);
@@ -477,12 +478,12 @@ export default function AccountSettingsPage() {
       });
       setFeedbackMessage('');
       setFeedbackRating(undefined);
-      setFeedbackSuccess('Thank you! Your feedback has been received.');
+      setFeedbackSuccess(t('settingsFeedbackSuccessTitle'));
     } catch (err) {
       setFeedbackError(
         err instanceof ConsumerApiError
           ? err.message
-          : 'Could not send feedback right now. Please try again later.',
+          : t('settingsFeedbackError'),
       );
     } finally {
       setSubmittingFeedback(false);
@@ -492,7 +493,7 @@ export default function AccountSettingsPage() {
   if (!hydrated) {
     return (
       <div style={{ padding: '32px', color: 'var(--sx-ink-secondary)', fontSize: '15px' }}>
-        Loading settings…
+        {t('statusLoading')}
       </div>
     );
   }
@@ -523,7 +524,7 @@ export default function AccountSettingsPage() {
             </Link>
           </div>
           <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 800, color: 'var(--sx-ink)' }}>
-            Settings &amp; Preferences
+            {t('settingsAppBarTitle')}
           </h1>
           <p style={{ margin: '4px 0 0', color: 'var(--sx-ink-secondary)', fontSize: '14px' }}>
             Appearance, Indian languages, location privacy, blocked users, quiet hours, and device sessions.
@@ -544,7 +545,7 @@ export default function AccountSettingsPage() {
               textDecoration: 'none',
             }}
           >
-            View Public Profile →
+            {t('meViewPublicProfile')} →
           </Link>
         ) : null}
       </header>
@@ -601,7 +602,7 @@ export default function AccountSettingsPage() {
             id="settings-appearance-heading"
             style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--sx-ink)' }}
           >
-            Appearance
+            {t('settingsSectionAppearance')}
           </h2>
           <p style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
             Choose how Sell-Ox looks on this device. Syncs immediately across all pages.
@@ -619,9 +620,9 @@ export default function AccountSettingsPage() {
         >
           {(
             [
-              { key: 'light', title: 'Light', desc: 'Crisp daylight surfaces' },
-              { key: 'dark', title: 'Dark', desc: 'Low-glare night palette' },
-              { key: 'system', title: 'System', desc: 'Matches OS appearance' },
+              { key: 'light', title: t('settingsThemeLight'), desc: 'Crisp daylight surfaces' },
+              { key: 'dark', title: t('settingsThemeDark'), desc: 'Low-glare night palette' },
+              { key: 'system', title: t('settingsThemeSystem'), desc: 'Matches OS appearance' },
             ] as const
           ).map((opt) => {
             const active = themeChoice === opt.key;
@@ -679,7 +680,7 @@ export default function AccountSettingsPage() {
             id="settings-language-heading"
             style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--sx-ink)' }}
           >
-            Language ({SUPPORTED_WEB_LOCALES.length} Indian Languages)
+            {t('settingsSectionLanguage')} ({SUPPORTED_WEB_LOCALES.length})
           </h2>
           <p style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
             Select your preferred display language across web and mobile notifications.
@@ -742,10 +743,10 @@ export default function AccountSettingsPage() {
             id="settings-support-heading"
             style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--sx-ink)' }}
           >
-            Support &amp; About
+            {t('settingsSectionSupportAbout')}
           </h2>
           <p style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
-            Share Sell-Ox, get the Android app, read FAQs, or send feedback directly to our team.
+            {t('settingsShareAppSubtitle')}
           </p>
         </div>
 
@@ -772,11 +773,11 @@ export default function AccountSettingsPage() {
               gap: '4px',
             }}
           >
-            <strong style={{ fontSize: '14px', fontWeight: 800 }}>Share Sell-Ox</strong>
+            <strong style={{ fontSize: '14px', fontWeight: 800 }}>{t('settingsShareAppTitle')}</strong>
             <span style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
               {session && referralCode
                 ? `Invite friends with code ${referralCode}`
-                : 'Share the Google Play download link'}
+                : t('settingsShareAppSubtitle')}
             </span>
           </button>
 
@@ -798,10 +799,10 @@ export default function AccountSettingsPage() {
             }}
           >
             <strong style={{ fontSize: '14px', fontWeight: 800 }}>
-              Get the app / Rate us on Google Play ↗
+              {t('settingsRateAppTitle')} ↗
             </strong>
             <span style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
-              Sell-Ox for Android on Google Play Store
+              {t('settingsRateAppSubtitle')}
             </span>
           </a>
 
@@ -820,9 +821,9 @@ export default function AccountSettingsPage() {
               gap: '4px',
             }}
           >
-            <strong style={{ fontSize: '14px', fontWeight: 800 }}>Help &amp; FAQ →</strong>
+            <strong style={{ fontSize: '14px', fontWeight: 800 }}>{t('settingsHelpFaqTitle')} →</strong>
             <span style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
-              Map privacy, AI drafts, verification &amp; safety
+              {t('settingsHelpFaqSubtitle')}
             </span>
           </Link>
         </div>
@@ -859,20 +860,20 @@ export default function AccountSettingsPage() {
         >
           <div>
             <strong style={{ fontSize: '14.5px', color: 'var(--sx-ink)', display: 'block' }}>
-              Send Feedback
+              {t('settingsSendFeedbackTitle')}
             </strong>
             <span style={{ fontSize: '12.5px', color: 'var(--sx-ink-muted)' }}>
-              Tell us about a bug, suggest a feature, or share how Sell-Ox is working for you.
+              {t('settingsSendFeedbackSubtitle')}
             </span>
           </div>
 
           <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
             <label style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
               <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--sx-ink-secondary)' }}>
-                Category
+                {t('settingsFeedbackCategoryLabel')}
               </span>
               <select
-                aria-label="Feedback category"
+                aria-label={t('settingsFeedbackCategoryLabel')}
                 value={feedbackCategory}
                 disabled={submittingFeedback}
                 onChange={(e) => setFeedbackCategory(e.target.value as AppFeedbackCategory)}
@@ -889,7 +890,7 @@ export default function AccountSettingsPage() {
               >
                 {FEEDBACK_CATEGORIES.map((cat) => (
                   <option key={cat.key} value={cat.key}>
-                    {cat.label}
+                    {t(cat.labelKey)}
                   </option>
                 ))}
               </select>
@@ -897,7 +898,7 @@ export default function AccountSettingsPage() {
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
               <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--sx-ink-secondary)' }}>
-                Rating (optional)
+                {t('settingsFeedbackRatingLabel')}
               </span>
               <div role="group" aria-label="Optional star rating" style={{ display: 'flex', gap: '6px' }}>
                 {[1, 2, 3, 4, 5].map((star) => {
@@ -947,7 +948,7 @@ export default function AccountSettingsPage() {
               disabled={submittingFeedback}
               value={feedbackMessage}
               onChange={(e) => setFeedbackMessage(e.target.value)}
-              placeholder="Write your feedback here…"
+              placeholder={t('settingsFeedbackMessageHint')}
               style={{
                 padding: '10px 12px',
                 borderRadius: '10px',
@@ -1010,7 +1011,7 @@ export default function AccountSettingsPage() {
                 cursor: submittingFeedback ? 'not-allowed' : 'pointer',
               }}
             >
-              {submittingFeedback ? 'Sending…' : 'Submit Feedback'}
+              {submittingFeedback ? t('statusLoading') : t('settingsFeedbackSubmit')}
             </button>
           </div>
         </form>
@@ -1044,7 +1045,7 @@ export default function AccountSettingsPage() {
               textDecoration: 'none',
             }}
           >
-            Sign In
+            {t('actionSignIn')}
           </Link>
         </section>
       ) : (
@@ -1067,7 +1068,7 @@ export default function AccountSettingsPage() {
                 id="settings-privacy-heading"
                 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--sx-ink)' }}
               >
-                Privacy &amp; Safety
+                {t('settingsSectionPrivacy')}
               </h2>
               <p style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
                 Control default map pin fuzzing, phone visibility, and blocked accounts.
@@ -1090,7 +1091,7 @@ export default function AccountSettingsPage() {
             >
               <div style={{ maxWidth: '520px' }}>
                 <strong style={{ fontSize: '14px', color: 'var(--sx-ink)', display: 'block' }}>
-                  Default Location Precision
+                  {t('settingsLocationPrecisionTitle')}
                 </strong>
                 <span style={{ fontSize: '12.5px', color: 'var(--sx-ink-muted)' }}>
                   APPROXIMATE protects your privacy with a 250–600m neighbourhood ring. EXACT pins the precise spot.
@@ -1137,7 +1138,7 @@ export default function AccountSettingsPage() {
                         cursor: savingPrefs ? 'not-allowed' : 'pointer',
                       }}
                     >
-                      {prec}
+                      {prec === 'APPROXIMATE' ? t('settingsPrecisionApprox') : t('settingsPrecisionExact')}
                     </button>
                   );
                 })}
@@ -1160,7 +1161,7 @@ export default function AccountSettingsPage() {
             >
               <div>
                 <strong style={{ fontSize: '14px', color: 'var(--sx-ink)', display: 'block' }}>
-                  Show Phone Number on Approved Deals
+                  {t('settingsShowPhoneTitle')}
                 </strong>
                 <span style={{ fontSize: '12.5px', color: 'var(--sx-ink-muted)' }}>
                   Only share your phone number with a buyer after you explicitly approve their offer or visit request.
@@ -1200,10 +1201,10 @@ export default function AccountSettingsPage() {
             >
               <div>
                 <strong style={{ fontSize: '14px', color: 'var(--sx-ink)', display: 'block' }}>
-                  Low Data Mode
+                  {t('settingsLowDataTitle')}
                 </strong>
                 <span style={{ fontSize: '12.5px', color: 'var(--sx-ink-muted)' }}>
-                  Prefer compact 320px thumbnails on slower mobile connections.
+                  {t('settingsLowDataSubtitle')}
                 </span>
               </div>
               <input
@@ -1244,7 +1245,7 @@ export default function AccountSettingsPage() {
               >
                 <div>
                   <strong style={{ fontSize: '14.5px', color: 'var(--sx-ink)', display: 'block' }}>
-                    Blocked Users ({blockedUsers.length})
+                    {t('settingsBlockedUsersTitle')} ({blockedUsers.length})
                   </strong>
                   <span style={{ fontSize: '12.5px', color: 'var(--sx-ink-muted)' }}>
                     Blocked accounts cannot message you, submit offers, or view your contact details.
@@ -1265,13 +1266,13 @@ export default function AccountSettingsPage() {
                     cursor: loadingBlocks ? 'not-allowed' : 'pointer',
                   }}
                 >
-                  {loadingBlocks ? 'Refreshing…' : 'Refresh'}
+                  {loadingBlocks ? t('statusLoading') : t('agentActionsRefresh')}
                 </button>
               </div>
 
               {blockedUsers.length === 0 ? (
                 <div style={{ fontSize: '13px', color: 'var(--sx-ink-muted)', padding: '8px 0' }}>
-                  You haven&apos;t blocked any users.
+                  {t('settingsNoBlockedUsers')}
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -1341,7 +1342,7 @@ export default function AccountSettingsPage() {
                           cursor: unblockingId === u.userId ? 'not-allowed' : 'pointer',
                         }}
                       >
-                        {unblockingId === u.userId ? 'Unblocking…' : 'Unblock'}
+                        {unblockingId === u.userId ? t('statusLoading') : t('settingsUnblock')}
                       </button>
                     </div>
                   ))}
@@ -1368,7 +1369,7 @@ export default function AccountSettingsPage() {
                 id="settings-notifications-heading"
                 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--sx-ink)' }}
               >
-                Notifications &amp; Quiet Hours
+                {t('settingsSectionNotifications')}
               </h2>
               <p style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
                 Choose which updates reach you and silence non-urgent push notifications overnight (IST).
@@ -1395,7 +1396,7 @@ export default function AccountSettingsPage() {
                   >
                     <div>
                       <strong style={{ fontSize: '13.5px', color: 'var(--sx-ink)', display: 'block' }}>
-                        {ch.label}
+                        {t(ch.labelKey)}
                       </strong>
                       <span style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
                         {ch.description}
@@ -1410,7 +1411,7 @@ export default function AccountSettingsPage() {
                         setNotifications(nextMap);
                         void savePreferencesPatch(
                           { notifications: nextMap },
-                          `${ch.label} notifications ${e.target.checked ? 'enabled' : 'muted'}.`,
+                          `${t(ch.labelKey)} notifications ${e.target.checked ? 'enabled' : 'muted'}.`,
                         );
                       }}
                       style={{ width: '18px', height: '18px', accentColor: 'var(--sx-brand)' }}
@@ -1443,10 +1444,10 @@ export default function AccountSettingsPage() {
               >
                 <div>
                   <strong style={{ fontSize: '14px', color: 'var(--sx-ink)', display: 'block' }}>
-                    Quiet Hours (IST)
+                    {t('settingsQuietHoursIstTitle')}
                   </strong>
                   <span style={{ fontSize: '12.5px', color: 'var(--sx-ink-muted)' }}>
-                    Hold push alerts during sleeping hours and deliver them in the morning.
+                    {t('quietHoursSubtitle')}
                   </span>
                 </div>
                 <input
@@ -1476,7 +1477,7 @@ export default function AccountSettingsPage() {
               {quietHoursEnabled && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
                   <label style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--sx-ink-secondary)' }}>
-                    Start (IST):{' '}
+                    {t('quietHoursStartLabel')}:{' '}
                     <input
                       type="time"
                       value={quietStartIst}
@@ -1493,7 +1494,7 @@ export default function AccountSettingsPage() {
                     />
                   </label>
                   <label style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--sx-ink-secondary)' }}>
-                    End (IST):{' '}
+                    {t('quietHoursEndLabel')}:{' '}
                     <input
                       type="time"
                       value={quietEndIst}
@@ -1521,7 +1522,7 @@ export default function AccountSettingsPage() {
                             endIst: quietEndIst,
                           },
                         },
-                        `Quiet Hours updated to ${quietStartIst}–${quietEndIst} IST.`,
+                        t('quietHoursSaved'),
                       )
                     }
                     style={{
@@ -1535,7 +1536,7 @@ export default function AccountSettingsPage() {
                       cursor: savingPrefs ? 'not-allowed' : 'pointer',
                     }}
                   >
-                    Save Quiet Hours
+                    {t('actionSave')}
                   </button>
                 </div>
               )}
@@ -1560,7 +1561,7 @@ export default function AccountSettingsPage() {
                 id="settings-account-heading"
                 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--sx-ink)' }}
               >
-                Account &amp; Session Controls
+                {t('settingsSectionAccount')}
               </h2>
               <p style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
                 Sign out across all active web &amp; mobile sessions or initiate DPDP 2023 account deletion.
@@ -1583,7 +1584,7 @@ export default function AccountSettingsPage() {
                   cursor: loggingOutAll ? 'not-allowed' : 'pointer',
                 }}
               >
-                {loggingOutAll ? 'Logging out all devices…' : 'Logout All Devices'}
+                {loggingOutAll ? t('statusLoading') : t('settingsLogoutAllDevices')}
               </button>
 
               <Link
@@ -1599,7 +1600,7 @@ export default function AccountSettingsPage() {
                   textDecoration: 'none',
                 }}
               >
-                Delete Account →
+                {t('settingsDeleteAccountTitle')} →
               </Link>
             </div>
           </section>

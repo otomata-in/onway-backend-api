@@ -20,6 +20,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useT } from '../../components/LocaleProvider';
 import {
   ConsumerApiError,
   MODE_THEMES,
@@ -1080,15 +1081,18 @@ function isProposalExpired(expiresAt: string): boolean {
   return Number.isFinite(ts) && ts <= Date.now();
 }
 
-function formatRelativeTime(iso: string): string {
+function formatRelativeTime(
+  iso: string,
+  t: (key: string, params?: Readonly<Record<string, string | number | boolean | null | undefined>>) => string,
+): string {
   const diffMs = Date.now() - new Date(iso).getTime();
-  if (Number.isNaN(diffMs) || diffMs < 60_000) return 'just now';
+  if (Number.isNaN(diffMs) || diffMs < 60_000) return t('timeJustNow');
   const mins = Math.floor(diffMs / 60_000);
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 60) return t('timeMinutesAgo', { minutes: mins });
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
+  if (hrs < 24) return t('timeHoursAgo', { hours: hrs });
   const days = Math.floor(hrs / 24);
-  if (days < 7) return `${days}d ago`;
+  if (days < 7) return t('timeDaysAgo', { days });
   return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }
 
@@ -1097,6 +1101,7 @@ function formatRelativeTime(iso: string): string {
 // ============================================================================
 
 function InAppAssistantContent() {
+  const t = useT();
   const searchParams = useSearchParams();
   const urlListingId = searchParams.get('listingId')?.trim() || undefined;
   const urlListingTitle = searchParams.get('listingTitle')?.trim() || undefined;
@@ -1658,7 +1663,7 @@ function InAppAssistantContent() {
               const errMessage =
                 typeof payload.message === 'string'
                   ? payload.message
-                  : 'Assistant stream encountered an error.';
+                  : t('assistantError');
               updateAssistantTurn(
                 (prev) => ({
                   ...prev,
@@ -1980,7 +1985,7 @@ function InAppAssistantContent() {
                 </span>
               )}
               <span style={{ fontSize: '10.5px', color: 'var(--sx-ink-muted)', marginLeft: 'auto' }}>
-                {formatRelativeTime(entry.updatedAt)}
+                {formatRelativeTime(entry.updatedAt, t)}
               </span>
             </div>
           </button>
@@ -2026,7 +2031,7 @@ function InAppAssistantContent() {
           </button>
           <button
             type="button"
-            title="Delete session"
+            title={t('actionDelete')}
             onClick={() => handleDeleteSession(entry.id)}
             style={{
               padding: '2px 7px',
@@ -2039,7 +2044,7 @@ function InAppAssistantContent() {
               cursor: 'pointer',
             }}
           >
-            Delete
+            {t('actionDelete')}
           </button>
         </div>
       </div>
@@ -2072,7 +2077,7 @@ function InAppAssistantContent() {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <h1 style={{ margin: 0, fontSize: '23px', fontWeight: 800, color: 'var(--sx-ink)' }}>
-                Sell-Ox In-App AI Shopping &amp; Selling Assistant
+                {t('assistantAppBarTitle')}
               </h1>
               {memoryActive && (
                 <button
@@ -2110,7 +2115,7 @@ function InAppAssistantContent() {
               )}
             </div>
             <p style={{ margin: '4px 0 0', fontSize: '13.5px', color: 'var(--sx-ink-secondary)' }}>
-              Persistent multi-thread SSE assistant with 3-tier memory, fair-price intelligence, and Human-in-the-Loop write safety.
+              {t('assistantSubtitle')}
             </p>
           </div>
 
@@ -2146,7 +2151,7 @@ function InAppAssistantContent() {
                 textDecoration: 'none',
               }}
             >
-              Connect External AI (MCP)
+              {t('aiConnectAppBarTitle')}
             </Link>
             <Link
               href="/inbox/agent-actions"
@@ -2161,7 +2166,7 @@ function InAppAssistantContent() {
                 textDecoration: 'none',
               }}
             >
-              HITL Inbox
+              {t('agentActionsAppBarTitle')}
             </Link>
           </div>
         </div>
@@ -2206,7 +2211,7 @@ function InAppAssistantContent() {
                   textDecoration: 'underline',
                 }}
               >
-                View Listing →
+                {t('notifActionViewListing')} →
               </Link>
             </div>
             <button
@@ -2223,7 +2228,7 @@ function InAppAssistantContent() {
                 cursor: 'pointer',
               }}
             >
-              Switch to General Chat
+              {t('assistantClearScope')}
             </button>
           </div>
         )}
@@ -2370,7 +2375,7 @@ function InAppAssistantContent() {
                   cursor: gpsLocating ? 'wait' : 'pointer',
                 }}
               >
-                {gpsLocating ? 'Locating…' : gpsAnchor ? '📍 GPS Active' : '📍 Use My GPS'}
+                {gpsLocating ? t('statusLoading') : gpsAnchor ? '📍 GPS Active' : `📍 ${t('sellUseGps')}`}
               </button>
               {gpsAnchor && (
                 <button
@@ -2433,8 +2438,8 @@ function InAppAssistantContent() {
                 fontSize: '13.5px',
               }}
             >
-              <option value="en">English (en)</option>
-              <option value="ml">മലയാളം / Malayalam (ml)</option>
+              <option value="en">{t('languageEnglish')} (en)</option>
+              <option value="ml">{t('languageMalayalam')} (ml)</option>
             </select>
           </label>
         </div>
@@ -2489,7 +2494,7 @@ function InAppAssistantContent() {
       </section>
 
       {!hydrated ? (
-        <div style={{ padding: '28px', color: 'var(--sx-ink-secondary)' }}>Loading assistant…</div>
+        <div style={{ padding: '28px', color: 'var(--sx-ink-secondary)' }}>{t('statusLoading')}</div>
       ) : !authSession ? (
         <section
           style={{
@@ -2501,10 +2506,10 @@ function InAppAssistantContent() {
           }}
         >
           <h2 style={{ margin: '0 0 8px', fontSize: '21px', fontWeight: 800, color: 'var(--sx-ink)' }}>
-            Sign in to chat with the Sell-Ox AI Assistant
+            {t('assistantAppBarTitle')}
           </h2>
           <p style={{ margin: '0 0 18px', color: 'var(--sx-ink-secondary)', fontSize: '14px' }}>
-            Stream live search recommendations, fair-price checks, and HITL-protected listing &amp; offer drafts.
+            {t('assistantSubtitle')}
           </p>
           <Link
             href="/login"
@@ -2518,7 +2523,7 @@ function InAppAssistantContent() {
               textDecoration: 'none',
             }}
           >
-            Sign In
+            {t('actionSignIn')}
           </Link>
         </section>
       ) : (
@@ -2693,7 +2698,7 @@ function InAppAssistantContent() {
                           cursor: 'pointer',
                         }}
                       >
-                        Confirm Clear
+                        {t('actionConfirm')}
                       </button>
                       <button
                         type="button"
@@ -2709,7 +2714,7 @@ function InAppAssistantContent() {
                           cursor: 'pointer',
                         }}
                       >
-                        Cancel
+                        {t('actionCancel')}
                       </button>
                     </div>
                   ) : (
@@ -2727,7 +2732,7 @@ function InAppAssistantContent() {
                         cursor: 'pointer',
                       }}
                     >
-                      Clear All
+                      {t('searchClearAll')}
                     </button>
                   )}
                 </div>
@@ -2837,13 +2842,13 @@ function InAppAssistantContent() {
                     }}
                   >
                     {activeSession.scopeKind === 'listing'
-                      ? `Ask about ${activeSession.scopedListingTitle ?? 'this listing'}`
-                      : 'Ask anything about listings across India'}
+                      ? `${t('assistantListingContextPrefix')} ${activeSession.scopedListingTitle ?? ''}`
+                      : t('assistantAskAiTitle')}
                   </div>
                   <p style={{ margin: 0, fontSize: '13.5px' }}>
                     {activeSession.scopeKind === 'listing'
-                      ? 'Check fair-market valuation, compare nearby alternatives, or draft a safe HITL counter-offer.'
-                      : 'Click one of the prompt chips above or ask in English or Malayalam to compare prices, discover nearby plots/vehicles/gadgets, or draft an offer.'}
+                      ? t('assistantAskAiSubtitle')
+                      : t('assistantWelcome')}
                   </p>
                 </div>
               ) : (
@@ -2878,7 +2883,7 @@ function InAppAssistantContent() {
                         ) : turn.text ? (
                           <FormattedAssistantText text={turn.text} />
                         ) : turn.streaming ? (
-                          <span style={{ color: 'var(--sx-ink-muted)' }}>Thinking…</span>
+                          <span style={{ color: 'var(--sx-ink-muted)' }}>{t('assistantThinking')}</span>
                         ) : turn.errorText ? null : (
                           <span style={{ color: 'var(--sx-ink-muted)' }}>(No text reply)</span>
                         )}
@@ -3008,7 +3013,7 @@ function InAppAssistantContent() {
                                     fontWeight: 800,
                                   }}
                                 >
-                                  HITL APPROVAL REQUIRED · {proposal.kind}
+                                  {t('assistantApprovalRequired')} · {proposal.kind}
                                 </span>
                                 {isExpired && (
                                   <span
@@ -3022,7 +3027,7 @@ function InAppAssistantContent() {
                                       fontWeight: 800,
                                     }}
                                   >
-                                    Expired
+                                    {t('statusExpired')}
                                   </span>
                                 )}
                               </div>
@@ -3075,7 +3080,7 @@ function InAppAssistantContent() {
                                       cursor: isDeciding || isExpired ? 'not-allowed' : 'pointer',
                                     }}
                                   >
-                                    {isDeciding ? 'Submitting…' : 'Approve & Execute'}
+                                    {isDeciding ? t('statusLoading') : t('assistantApprove')}
                                   </button>
                                   <button
                                     type="button"
@@ -3095,7 +3100,7 @@ function InAppAssistantContent() {
                                       cursor: isDeciding || isExpired ? 'not-allowed' : 'pointer',
                                     }}
                                   >
-                                    Reject
+                                    {t('assistantReject')}
                                   </button>
                                   <Link
                                     href="/inbox/agent-actions"
@@ -3218,8 +3223,8 @@ function InAppAssistantContent() {
                 onChange={(e) => setInputText(e.target.value)}
                 placeholder={
                   activeSession.scopeKind === 'listing'
-                    ? 'Ask about this listing’s price, seller, or draft an offer…'
-                    : 'Ask for plots, cars, mobiles, fair price checks, or listing help…'
+                    ? t('assistantComposerHint')
+                    : t('assistantInputHint')
                 }
                 maxLength={2000}
                 disabled={isStreaming}
@@ -3249,7 +3254,7 @@ function InAppAssistantContent() {
                     cursor: 'pointer',
                   }}
                 >
-                  Stop
+                  {t('assistantStop')}
                 </button>
               ) : (
                 <button
@@ -3268,7 +3273,7 @@ function InAppAssistantContent() {
                     cursor: inputText.trim() ? 'pointer' : 'not-allowed',
                   }}
                 >
-                  Send
+                  {t('assistantSend')}
                 </button>
               )}
             </form>
@@ -3280,11 +3285,12 @@ function InAppAssistantContent() {
 }
 
 export default function InAppAssistantPage() {
+  const t = useT();
   return (
     <Suspense
       fallback={
         <div style={{ padding: '32px', color: 'var(--sx-ink-secondary)', fontSize: '14.5px' }}>
-          Loading Sell-Ox AI Assistant…
+          {t('statusLoading')}
         </div>
       }
     >

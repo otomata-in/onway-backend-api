@@ -38,6 +38,7 @@ import {
   subscribeWebSession,
   type WebAuthSession,
 } from '../../lib/consumerApi';
+import { useT } from '../../components/LocaleProvider';
 
 // ============================================================================
 // Types & Constants
@@ -939,6 +940,7 @@ const BROKER_WORKSPACE_CSS = `
 // ============================================================================
 
 export default function BrokerProWorkspacePage() {
+  const t = useT();
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
@@ -1440,7 +1442,7 @@ export default function BrokerProWorkspacePage() {
       <div className="sx-broker-root">
         <style>{BROKER_WORKSPACE_CSS}</style>
         <div className="sx-broker-card" style={{ textAlign: 'center', padding: '48px 24px' }}>
-          Loading Sell-Ox Broker Pro Workspace…
+          {t('statusLoading')}
         </div>
       </div>
     );
@@ -1522,7 +1524,7 @@ export default function BrokerProWorkspacePage() {
                 textDecoration: 'none',
               }}
             >
-              Sign In to Open Broker Pro →
+              {t('actionSignIn')} →
             </Link>
             <Link
               href="/explore"
@@ -1539,7 +1541,7 @@ export default function BrokerProWorkspacePage() {
                 textDecoration: 'none',
               }}
             >
-              Explore Live Market Map
+              {t('alertsExploreMap')}
             </Link>
           </div>
         </section>
@@ -1581,7 +1583,7 @@ export default function BrokerProWorkspacePage() {
               </p>
             </div>
             <Link href="/login?from=/broker" className="sx-broker-btn sx-broker-btn-primary">
-              Sign In to Open Broker Pro
+              {t('actionSignIn')}
             </Link>
           </div>
         </section>
@@ -1606,13 +1608,13 @@ export default function BrokerProWorkspacePage() {
 
   const funnelStages = [
     {
-      label: 'Views',
+      label: t('meFunnelStageViews'),
       value: analytics?.views ?? stats?.totalViews ?? 0,
       convLabel: 'Top of funnel',
       color: '#7459d9',
     },
     {
-      label: 'Saves',
+      label: t('meFunnelStageSaves'),
       value: analytics?.saves ?? stats?.totalSaves ?? 0,
       convLabel:
         analytics?.conversionRates?.viewToSavePct !== undefined
@@ -1621,7 +1623,7 @@ export default function BrokerProWorkspacePage() {
       color: '#0284c7',
     },
     {
-      label: 'Chats',
+      label: t('meFunnelStageChats'),
       value: analytics?.chats ?? stats?.totalChats ?? 0,
       convLabel:
         analytics?.conversionRates?.viewToChatPct !== undefined
@@ -1630,7 +1632,7 @@ export default function BrokerProWorkspacePage() {
       color: '#0d9488',
     },
     {
-      label: 'Offers',
+      label: t('meFunnelStageOffers'),
       value: analytics?.offers ?? 0,
       convLabel:
         analytics?.conversionRates?.chatToOfferPct !== undefined
@@ -1639,7 +1641,7 @@ export default function BrokerProWorkspacePage() {
       color: '#d97706',
     },
     {
-      label: 'Deals',
+      label: t('meFunnelStageDeals'),
       value: analytics?.deals ?? stats?.soldCount ?? 0,
       convLabel:
         analytics?.conversionRates?.offerToDealPct !== undefined
@@ -1648,6 +1650,33 @@ export default function BrokerProWorkspacePage() {
       color: '#059669',
     },
   ];
+
+  const statusLabel = (status: string): string => {
+    switch (status) {
+      case 'ALL':
+        return t('agentActionsAll');
+      case 'ACTIVE':
+        return t('meStatusActive');
+      case 'DRAFT':
+        return t('meStatusDraft');
+      case 'PENDING_REVIEW':
+        return t('meStatusPendingReview');
+      case 'PAUSED':
+        return t('meStatusPaused');
+      case 'RESERVED':
+        return t('meStatusReserved');
+      case 'SOLD':
+        return t('meStatusSold');
+      case 'EXPIRED':
+        return t('meStatusExpired');
+      case 'REMOVED':
+        return t('meStatusRemoved');
+      case 'REJECTED':
+        return t('meStatusRejected');
+      default:
+        return t('meStatusUnknown');
+    }
+  };
   const maxFunnelValue = Math.max(1, ...funnelStages.map((s) => s.value));
 
   const sidebarTabs: readonly {
@@ -1754,13 +1783,13 @@ export default function BrokerProWorkspacePage() {
             }}
           >
             <Link href="/sell" className="sx-broker-btn sx-broker-btn-primary" style={{ width: '100%' }}>
-              + Post Single Listing
+              + {t('meNewListing')}
             </Link>
             <Link href="/me#verification" className="sx-broker-btn" style={{ width: '100%' }}>
-              GST / RERA Verification
+              {t('verificationDealerSheetTitle')}
             </Link>
             <Link href="/me" className="sx-broker-btn" style={{ width: '100%' }}>
-              Account Settings
+              {t('settingsAppBarTitle')}
             </Link>
           </div>
         </aside>
@@ -1798,7 +1827,7 @@ export default function BrokerProWorkspacePage() {
                   cursor: 'pointer',
                   fontWeight: 800,
                 }}
-                aria-label="Dismiss message"
+                aria-label={t('agentActionsDismiss')}
               >
                 ✕
               </button>
@@ -1887,7 +1916,11 @@ export default function BrokerProWorkspacePage() {
                         className={`sx-broker-btn ${analyticsWindow === win ? 'sx-broker-btn-primary' : ''}`}
                         onClick={() => setAnalyticsWindow(win)}
                       >
-                        {win.toUpperCase()}
+                        {win === '7d'
+                          ? t('meFunnelWindow7d')
+                          : win === '90d'
+                            ? t('meFunnelWindow90d')
+                            : t('meFunnelWindow30d')}
                       </button>
                     ))}
                   </div>
@@ -1935,7 +1968,7 @@ export default function BrokerProWorkspacePage() {
                     }}
                   >
                     <div style={{ fontSize: '12px', color: 'var(--bk-muted)', fontWeight: 600 }}>
-                      Avg Response Time
+                      {t('meStatAvgReply')}
                     </div>
                     <div style={{ fontSize: '24px', fontWeight: 800, margin: '4px 0' }}>
                       {stats?.avgResponseTimeMinutes !== null && stats?.avgResponseTimeMinutes !== undefined
@@ -1962,10 +1995,12 @@ export default function BrokerProWorkspacePage() {
                       {activeBoostsCount} Live
                     </div>
                     <div style={{ fontSize: '12px', color: 'var(--bk-muted)' }}>
-                      {referrals?.boostCreditsAvailable ??
-                        profile?.quotas.referralBoostCreditsAvailable ??
-                        0}{' '}
-                      boost credit(s) available
+                      {t('meReferralBoostCreditsAvailable', {
+                        count:
+                          referrals?.boostCreditsAvailable ??
+                          profile?.quotas.referralBoostCreditsAvailable ??
+                          0,
+                      })}
                     </div>
                   </div>
 
@@ -1978,7 +2013,7 @@ export default function BrokerProWorkspacePage() {
                     }}
                   >
                     <div style={{ fontSize: '12px', color: 'var(--bk-muted)', fontWeight: 600 }}>
-                      Seller Reputation
+                      {t('meStatRating')}
                     </div>
                     <div style={{ fontSize: '24px', fontWeight: 800, margin: '4px 0' }}>
                       {stats?.ratingAvg !== null && stats?.ratingAvg !== undefined
@@ -2002,10 +2037,10 @@ export default function BrokerProWorkspacePage() {
                     }}
                   >
                     <h2 style={{ margin: 0, fontSize: '16px' }}>
-                      Conversion Funnel ({analyticsWindow.toUpperCase()})
+                      {t('meFunnelTitle')} ({analyticsWindow.toUpperCase()})
                     </h2>
                     {loadingDashboard && (
-                      <span style={{ fontSize: '12px', color: 'var(--bk-muted)' }}>Refreshing…</span>
+                      <span style={{ fontSize: '12px', color: 'var(--bk-muted)' }}>{t('statusLoading')}</span>
                     )}
                   </div>
 
@@ -2108,7 +2143,7 @@ export default function BrokerProWorkspacePage() {
                       onClick={() => void loadInventory()}
                       disabled={loadingListings}
                     >
-                      {loadingListings ? 'Refreshing…' : '↻ Refresh'}
+                      {loadingListings ? t('statusLoading') : `↻ ${t('agentActionsRefresh')}`}
                     </button>
                   </div>
                 </div>
@@ -2235,8 +2270,8 @@ export default function BrokerProWorkspacePage() {
                             onClick={() => void handleBatchCreateDrafts()}
                           >
                             {importingDrafts
-                              ? 'Creating Drafts…'
-                              : `Create ${parsedImportRows.length} Draft Listing(s)`}
+                              ? t('statusLoading')
+                              : t('meBatchQueueCreate', { count: parsedImportRows.length })}
                           </button>
                         </div>
 
@@ -2330,7 +2365,7 @@ export default function BrokerProWorkspacePage() {
                         onClick={() => setInventoryStatusFilter(st)}
                         style={{ padding: '6px 10px', fontSize: '12px' }}
                       >
-                        {st}
+                        {statusLabel(st)}
                       </button>
                     ))}
                   </div>
@@ -2352,7 +2387,7 @@ export default function BrokerProWorkspacePage() {
                   }}
                 >
                   <span style={{ fontSize: '13px', fontWeight: 700 }}>
-                    {selectedIds.length} selected
+                    {t('meBatchQueueSelected', { count: selectedIds.length })}
                   </span>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
                     <button
@@ -2361,7 +2396,7 @@ export default function BrokerProWorkspacePage() {
                       disabled={selectedIds.length === 0 || bulkBusy}
                       onClick={() => void handleBulkAction('PUBLISH')}
                     >
-                      Publish
+                      {t('meActionPublish')}
                     </button>
                     <button
                       type="button"
@@ -2369,7 +2404,7 @@ export default function BrokerProWorkspacePage() {
                       disabled={selectedIds.length === 0 || bulkBusy}
                       onClick={() => void handleBulkAction('PAUSE')}
                     >
-                      Pause
+                      {t('meActionPause')}
                     </button>
                     <button
                       type="button"
@@ -2377,7 +2412,7 @@ export default function BrokerProWorkspacePage() {
                       disabled={selectedIds.length === 0 || bulkBusy}
                       onClick={() => void handleBulkAction('RENEW')}
                     >
-                      Renew (+30d)
+                      {t('meActionRenew')} (+30d)
                     </button>
                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                       <input
@@ -2403,7 +2438,7 @@ export default function BrokerProWorkspacePage() {
                       disabled={selectedIds.length === 0 || bulkBusy}
                       onClick={() => void handleBulkAction('DELETE')}
                     >
-                      Delete
+                      {t('meActionDelete')}
                     </button>
                   </div>
                 </div>
@@ -2448,7 +2483,7 @@ export default function BrokerProWorkspacePage() {
                             onClick={() => toggleSort('priceInr')}
                             style={{ background: 'none', border: 'none', color: 'inherit', fontWeight: 700, cursor: 'pointer', padding: 0 }}
                           >
-                            Price {sortKey === 'priceInr' ? (sortAsc ? '↑' : '↓') : ''}
+                            {t('compareRowPrice')} {sortKey === 'priceInr' ? (sortAsc ? '↑' : '↓') : ''}
                           </button>
                         </th>
                         <th>
@@ -2457,7 +2492,7 @@ export default function BrokerProWorkspacePage() {
                             onClick={() => toggleSort('views')}
                             style={{ background: 'none', border: 'none', color: 'inherit', fontWeight: 700, cursor: 'pointer', padding: 0 }}
                           >
-                            Views / Chats {sortKey === 'views' ? (sortAsc ? '↑' : '↓') : ''}
+                            {t('meStatViews')} / {t('meStatChats')} {sortKey === 'views' ? (sortAsc ? '↑' : '↓') : ''}
                           </button>
                         </th>
                         <th>Actions</th>
@@ -2512,7 +2547,7 @@ export default function BrokerProWorkspacePage() {
                                         : 'var(--bk-muted)',
                                 }}
                               >
-                                {item.status}
+                                {statusLabel(item.status)}
                               </span>
                             </td>
                             <td style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
@@ -2530,7 +2565,7 @@ export default function BrokerProWorkspacePage() {
                                 className="sx-broker-btn"
                                 style={{ padding: '4px 9px', fontSize: '12px' }}
                               >
-                                View
+                                {t('assistantViewListing')}
                               </Link>
                             </td>
                           </tr>
@@ -2571,7 +2606,7 @@ export default function BrokerProWorkspacePage() {
                   onClick={() => void loadLeads()}
                   disabled={loadingLeads}
                 >
-                  {loadingLeads ? 'Syncing…' : '↻ Sync Leads'}
+                  {loadingLeads ? t('statusLoading') : `↻ ${t('agentActionsRefresh')}`}
                 </button>
               </div>
 
@@ -2606,9 +2641,9 @@ export default function BrokerProWorkspacePage() {
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
                 {(
                   [
-                    { key: 'ALL', label: 'All' },
+                    { key: 'ALL', label: t('agentActionsAll') },
                     { key: 'NEW', label: 'New' },
-                    { key: 'OFFER', label: 'Offer' },
+                    { key: 'OFFER', label: t('meFunnelStageOffers') },
                     { key: 'VISIT', label: 'Visit' },
                     { key: 'CLOSED', label: 'Closed' },
                   ] as const
@@ -2677,7 +2712,7 @@ export default function BrokerProWorkspacePage() {
                                   color: 'var(--bk-emerald)',
                                 }}
                               >
-                                ✓ Verified Buyer
+                                ✓ {t('badgeVerified')}
                               </span>
                             )}
                             <span
@@ -2708,7 +2743,7 @@ export default function BrokerProWorkspacePage() {
                             )}
                           </div>
                           <div style={{ fontSize: '13px', color: 'var(--bk-muted)', marginTop: '3px' }}>
-                            Listing: <strong>{lead.listingTitle}</strong>
+                            {t('assistantListingContextPrefix')} <strong>{lead.listingTitle}</strong>
                             {lead.listingPriceInr !== null ? ` · ${formatCompactInr(lead.listingPriceInr)}` : ''}
                           </div>
                         </div>
@@ -2839,15 +2874,15 @@ export default function BrokerProWorkspacePage() {
                   </label>
 
                   <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', fontWeight: 600 }}>
-                    Listing Type
+                    {t('sellListingTypeLabel')}
                     <select
                       className="sx-broker-select"
                       value={intelListingType}
                       onChange={(e) => setIntelListingType(e.target.value as ListingType)}
                     >
-                      <option value="SALE">SALE</option>
-                      <option value="RENT">RENT</option>
-                      <option value="GIVEAWAY">GIVEAWAY</option>
+                      <option value="SALE">{t('sellTypeSale')}</option>
+                      <option value="RENT">{t('sellTypeRent')}</option>
+                      <option value="GIVEAWAY">{t('sellTypeGiveaway')}</option>
                     </select>
                   </label>
 
@@ -2922,7 +2957,7 @@ export default function BrokerProWorkspacePage() {
                       }}
                     >
                       <strong style={{ fontSize: '15px' }}>
-                        Fair-Price Valuation Band · {selectedCity.label}
+                        {t('fairPriceTitle')} · {selectedCity.label}
                       </strong>
                       <span
                         style={{
@@ -3055,7 +3090,7 @@ export default function BrokerProWorkspacePage() {
                         marginBottom: '10px',
                       }}
                     >
-                      <h2 style={{ margin: 0, fontSize: '15px' }}>Area Heatmap Summary</h2>
+                      <h2 style={{ margin: 0, fontSize: '15px' }}>{t('exploreHeatmapTitle')}</h2>
                       <select
                         className="sx-broker-select"
                         value={heatmapMetric}
@@ -3235,17 +3270,17 @@ export default function BrokerProWorkspacePage() {
                       Broker Referral Rewards
                     </div>
                     <h3 style={{ margin: '4px 0 6px', fontSize: '17px' }}>
-                      Invite Fellow Brokers &amp; Earn Free 5-Day Ad Boosts
+                      {t('meReferralHeroTitle')}
                     </h3>
                     <p style={{ margin: '0 0 8px', fontSize: '13px', color: 'var(--bk-muted)' }}>
                       &ldquo;Join Sell-Ox as a Verified Broker — 60 days Pro free, 0% commission, exclusive 1-to-1 leads!&rdquo;
                     </p>
                     <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', fontSize: '12.5px', fontWeight: 700 }}>
                       <span>
-                        Your Code: <code>{referrals?.referralCode ?? 'Loading…'}</code>
+                        {t('meReferralYourCodeLabel')}: <code>{referrals?.referralCode ?? t('statusLoading')}</code>
                       </span>
-                      <span>Qualified Referrals: {referrals?.qualifiedReferralsCount ?? 0}</span>
-                      <span>Boost Credits Available: {referrals?.boostCreditsAvailable ?? 0}</span>
+                      <span>{t('meReferralVerifiedLabel')}: {referrals?.qualifiedReferralsCount ?? 0}</span>
+                      <span>{t('meReferralFreeBoostCreditsLabel', { days: 5 })}: {referrals?.boostCreditsAvailable ?? 0}</span>
                     </div>
                   </div>
                   <button
@@ -3253,7 +3288,7 @@ export default function BrokerProWorkspacePage() {
                     className="sx-broker-btn sx-broker-btn-primary"
                     onClick={() => void handleCopyBrokerReferral()}
                   >
-                    {copiedReferral ? '✓ Share Message Copied!' : '📋 Copy Broker Invite Message'}
+                    {copiedReferral ? `✓ ${t('actionCopied')}` : `📋 ${t('meReferralShareInviteLink')}`}
                   </button>
                 </div>
               </section>
@@ -3283,17 +3318,17 @@ export default function BrokerProWorkspacePage() {
                 </div>
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   <Link href="/me/ai" className="sx-broker-btn sx-broker-btn-primary">
-                    Configure MCP &amp; API Keys (/me/ai)
+                    {t('aiConnectAppBarTitle')} (/me/ai)
                   </Link>
                   <Link href="/inbox/agent-actions" className="sx-broker-btn">
-                    Agent Approvals Inbox →
+                    {t('agentActionsAppBarTitle')} →
                   </Link>
                 </div>
               </div>
 
               {loadingAiHub && !mcpStatus ? (
                 <div style={{ padding: '24px', textAlign: 'center', color: 'var(--bk-muted)' }}>
-                  Loading MCP &amp; API status…
+                  {t('statusLoading')}
                 </div>
               ) : (
                 <>
@@ -3320,7 +3355,11 @@ export default function BrokerProWorkspacePage() {
                               : 'var(--bk-amber)',
                         }}
                       >
-                        {mcpStatus?.serverStatus ?? 'READY'}
+                        {mcpStatus?.serverStatus === 'ONLINE'
+                          ? t('aiConnectServerOnline')
+                          : mcpStatus?.serverStatus === 'OFFLINE'
+                            ? t('aiConnectServerOffline')
+                            : (mcpStatus?.serverStatus ?? 'READY')}
                       </div>
                       <div style={{ fontSize: '11.5px', color: 'var(--bk-muted)', wordBreak: 'break-all' }}>
                         {mcpStatus?.mcpEndpointUrl ?? 'https://onwaymarket.in/mcp'}
@@ -3356,7 +3395,7 @@ export default function BrokerProWorkspacePage() {
                       }}
                     >
                       <div style={{ fontSize: '12px', color: 'var(--bk-muted)', fontWeight: 600 }}>
-                        Connected AI Clients &amp; PATs
+                        {t('oauthClientsTitle')}
                       </div>
                       <div style={{ fontSize: '20px', fontWeight: 800, margin: '4px 0' }}>
                         {mcpStatus?.activePatCount ?? 0} PAT · {mcpStatus?.connectedOauthClientsCount ?? 0} OAuth

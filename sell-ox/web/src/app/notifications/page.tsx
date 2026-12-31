@@ -4,6 +4,7 @@ import type { NotificationDto, NotificationType } from '@sellox/contracts';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { useT } from '../../components/LocaleProvider';
 import {
   ConsumerApiError,
   deleteNotification,
@@ -45,25 +46,25 @@ const NOTIFICATION_META: Readonly<Record<NotificationType, NotificationVisualMet
 
 function resolveNotificationRoute(item: NotificationDto): {
   readonly href: string;
-  readonly ctaLabel: string;
+  readonly ctaKey: string;
 } {
   const entityType = (item.entityType ?? '').toUpperCase();
   const entityId = item.entityId ?? '';
   const deepLink = item.deepLink ?? '';
 
   if (entityType === 'CONVERSATION' && entityId) {
-    return { href: `/deals?c=${encodeURIComponent(entityId)}`, ctaLabel: 'Open deal chat' };
+    return { href: `/deals?c=${encodeURIComponent(entityId)}`, ctaKey: 'notifActionOpenChat' };
   }
   if (entityType === 'LISTING' && entityId) {
-    return { href: `/listing/${encodeURIComponent(entityId)}`, ctaLabel: 'View listing' };
+    return { href: `/listing/${encodeURIComponent(entityId)}`, ctaKey: 'notifActionViewListing' };
   }
   if (entityType === 'AGENT_ACTION') {
-    return { href: '/inbox/agent-actions', ctaLabel: 'Review AI approval' };
+    return { href: '/inbox/agent-actions', ctaKey: 'notifActionReviewAction' };
   }
   if (entityType === 'VISIT') {
     return {
       href: entityId ? `/deals?c=${encodeURIComponent(entityId)}` : '/deals',
-      ctaLabel: 'Open visit details',
+      ctaKey: 'notifActionViewVisit',
     };
   }
 
@@ -77,70 +78,77 @@ function resolveNotificationRoute(item: NotificationDto): {
         segment === 'chat') &&
       id
     ) {
-      return { href: `/deals?c=${encodeURIComponent(id)}`, ctaLabel: 'Open deal chat' };
+      return { href: `/deals?c=${encodeURIComponent(id)}`, ctaKey: 'notifActionOpenChat' };
     }
     if ((segment === 'listings' || segment === 'listing') && id) {
-      return { href: `/listing/${encodeURIComponent(id)}`, ctaLabel: 'View listing' };
+      return { href: `/listing/${encodeURIComponent(id)}`, ctaKey: 'notifActionViewListing' };
     }
     if (segment === 'agent-actions' || segment === 'approvals') {
-      return { href: '/inbox/agent-actions', ctaLabel: 'Review AI approval' };
+      return { href: '/inbox/agent-actions', ctaKey: 'notifActionReviewAction' };
     }
     if (segment === 'sell') {
-      return { href: '/sell', ctaLabel: 'Manage listings' };
+      return { href: '/sell', ctaKey: 'notifActionViewDetails' };
     }
     if (segment === 'alerts' || segment === 'saved-searches') {
-      return { href: '/me/alerts', ctaLabel: 'View alerts' };
+      return { href: '/me/alerts', ctaKey: 'notifActionViewAlerts' };
     }
     if (segment === 'me' || segment === 'profile') {
-      return { href: '/me', ctaLabel: 'Open account' };
+      return { href: '/me', ctaKey: 'notifActionViewDetails' };
     }
   }
 
   switch (item.type) {
     case 'NEW_MESSAGE':
+      return { href: '/deals', ctaKey: 'notifActionOpenChat' };
     case 'OFFER_RECEIVED':
     case 'OFFER_UPDATED':
+      return { href: '/deals', ctaKey: 'notifActionViewOffer' };
     case 'VISIT_REQUESTED':
     case 'VISIT_UPDATED':
     case 'VISIT_REMINDER':
-      return { href: '/deals', ctaLabel: 'Open Deals & Chat' };
+      return { href: '/deals', ctaKey: 'notifActionViewVisit' };
     case 'AGENT_ACTION_PENDING':
     case 'AGENT_ACTION_RESULT':
-      return { href: '/inbox/agent-actions', ctaLabel: 'Open AI Approvals' };
+      return { href: '/inbox/agent-actions', ctaKey: 'notifActionReviewAction' };
     case 'NEW_MATCH':
-      return { href: '/me/alerts', ctaLabel: 'View Saved Alerts' };
+      return { href: '/me/alerts', ctaKey: 'notifActionViewAlerts' };
     case 'LISTING_EXPIRING':
     case 'LISTING_EXPIRED':
     case 'LISTING_REJECTED':
-      return { href: '/sell', ctaLabel: 'Manage My Listings' };
+      return { href: '/sell', ctaKey: 'notifActionViewListing' };
     case 'PRICE_DROP':
     case 'LISTING_APPROVED':
     case 'LISTING_SOLD_WATCHED':
-      return { href: '/explore', ctaLabel: 'Explore Listings' };
+      return { href: '/explore', ctaKey: 'notifActionViewListing' };
     case 'REVIEW_RECEIVED':
+      return { href: '/me', ctaKey: 'notifActionViewReview' };
     case 'SAFETY_ALERT':
+      return { href: '/me/settings', ctaKey: 'notifActionSecuritySettings' };
     case 'SYSTEM':
     default:
-      return { href: '/me', ctaLabel: 'Open My Account' };
+      return { href: '/me', ctaKey: 'notifActionViewDetails' };
   }
 }
 
-function formatTimestamp(iso: string): string {
+function formatTimestamp(
+  iso: string,
+  t: (key: string, params?: Readonly<Record<string, string | number | boolean | null | undefined>>) => string,
+): string {
   const ts = Date.parse(iso);
   if (Number.isNaN(ts)) {
     return iso;
   }
   const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
   if (diffSec < 60) {
-    return 'Just now';
+    return t('timeJustNow');
   }
   const diffMin = Math.floor(diffSec / 60);
   if (diffMin < 60) {
-    return `${diffMin}m ago`;
+    return t('timeMinutesAgo', { minutes: diffMin });
   }
   const diffHr = Math.floor(diffMin / 60);
   if (diffHr < 24) {
-    return `${diffHr}h ago`;
+    return t('timeHoursAgo', { hours: diffHr });
   }
   return new Date(ts).toLocaleString('en-IN', {
     day: 'numeric',
@@ -152,6 +160,7 @@ function formatTimestamp(iso: string): string {
 }
 
 export default function NotificationsPage() {
+  const t = useT();
   const router = useRouter();
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [sessionReady, setSessionReady] = useState<boolean>(false);
@@ -178,12 +187,12 @@ export default function NotificationsPage() {
       const msg =
         err instanceof ConsumerApiError
           ? err.message
-          : 'Unable to load notifications right now.';
+          : t('notifLoadError');
       setError(msg);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (sessionReady && session) {
@@ -231,7 +240,7 @@ export default function NotificationsPage() {
       setError(
         err instanceof ConsumerApiError
           ? err.message
-          : 'Failed to mark all notifications as read.',
+          : t('notifMarkAllError'),
       );
     } finally {
       setMarkingAll(false);
@@ -273,7 +282,7 @@ export default function NotificationsPage() {
     return (
       <section style={{ maxWidth: '880px', margin: '0 auto', padding: '16px 0' }}>
         <p style={{ color: 'var(--sx-ink-muted)', fontSize: '14px' }}>
-          Loading notifications…
+          {t('statusLoading')}
         </p>
       </section>
     );
@@ -316,7 +325,7 @@ export default function NotificationsPage() {
             fontSize: '14px',
           }}
         >
-          Sign In
+          {t('actionSignIn')}
         </Link>
       </section>
     );
@@ -338,10 +347,10 @@ export default function NotificationsPage() {
       >
         <div>
           <h1 style={{ margin: 0, fontSize: '26px', color: 'var(--sx-ink)' }}>
-            Notifications
+            {t('notifTitle')}
           </h1>
           <p style={{ margin: '4px 0 0', fontSize: '13.5px', color: 'var(--sx-ink-muted)' }}>
-            Real-time updates for deals, offers, saved alerts, visits, and AI approvals.
+            {t('notifEmptySubtitle')}
           </p>
         </div>
 
@@ -361,7 +370,7 @@ export default function NotificationsPage() {
               cursor: loading ? 'wait' : 'pointer',
             }}
           >
-            {loading ? 'Refreshing…' : 'Refresh'}
+            {loading ? t('statusLoading') : t('agentActionsRefresh')}
           </button>
           <button
             type="button"
@@ -379,7 +388,7 @@ export default function NotificationsPage() {
               cursor: markingAll || unreadInView === 0 ? 'not-allowed' : 'pointer',
             }}
           >
-            {markingAll ? 'Marking…' : 'Mark all read'}
+            {markingAll ? t('statusLoading') : t('notifMarkAllRead')}
           </button>
         </div>
       </header>
@@ -387,7 +396,7 @@ export default function NotificationsPage() {
       {/* Filter Tabs */}
       <div
         role="tablist"
-        aria-label="Notification filters"
+        aria-label={t('notifTitle')}
         style={{
           display: 'flex',
           gap: '8px',
@@ -398,18 +407,18 @@ export default function NotificationsPage() {
       >
         {(
           [
-            { key: 'all', label: 'All' },
-            { key: 'unread', label: 'Unread' },
+            { key: 'all', label: t('notifFilterAll') },
+            { key: 'unread', label: t('notifFilterUnread') },
           ] as const
-        ).map((t) => {
-          const active = tab === t.key;
+        ).map((tabItem) => {
+          const active = tab === tabItem.key;
           return (
             <button
-              key={t.key}
+              key={tabItem.key}
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setTab(t.key)}
+              onClick={() => setTab(tabItem.key)}
               style={{
                 padding: '7px 14px',
                 borderRadius: '999px',
@@ -425,8 +434,8 @@ export default function NotificationsPage() {
                 cursor: 'pointer',
               }}
             >
-              {t.label}
-              {t.key === 'unread' && unreadInView > 0 ? ` (${unreadInView})` : ''}
+              {tabItem.label}
+              {tabItem.key === 'unread' && unreadInView > 0 ? ` (${unreadInView})` : ''}
             </button>
           );
         })}
@@ -461,7 +470,7 @@ export default function NotificationsPage() {
             fontSize: '14px',
           }}
         >
-          Loading notifications…
+          {t('statusLoading')}
         </div>
       ) : items.length === 0 ? (
         <div
@@ -477,12 +486,10 @@ export default function NotificationsPage() {
             {tab === 'unread' ? '✨' : '🔔'}
           </div>
           <h2 style={{ margin: '0 0 6px', fontSize: '17px', color: 'var(--sx-ink)' }}>
-            {tab === 'unread' ? 'No unread notifications' : 'No notifications yet'}
+            {t('notifEmptyTitle')}
           </h2>
           <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--sx-ink-muted)' }}>
-            {tab === 'unread'
-              ? 'You are all caught up! Switch to "All" to browse past alerts.'
-              : 'When buyers message you, make offers, or saved searches match, alerts will appear here.'}
+            {t('notifEmptySubtitle')}
           </p>
         </div>
       ) : (
@@ -578,7 +585,7 @@ export default function NotificationsPage() {
                         marginLeft: 'auto',
                       }}
                     >
-                      {formatTimestamp(item.createdAt)}
+                      {formatTimestamp(item.createdAt, t)}
                     </span>
                   </div>
 
@@ -640,7 +647,7 @@ export default function NotificationsPage() {
                         cursor: 'pointer',
                       }}
                     >
-                      {route.ctaLabel} →
+                      {t(route.ctaKey)} →
                     </button>
 
                     {!item.isRead && (
@@ -680,7 +687,7 @@ export default function NotificationsPage() {
                         marginLeft: 'auto',
                       }}
                     >
-                      Delete
+                      {t('actionDelete')}
                     </button>
                   </div>
                 </div>

@@ -8,6 +8,7 @@ import type {
 } from '@sellox/contracts';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { useT } from '../../../components/LocaleProvider';
 import {
   ConsumerApiError,
   apiFetch,
@@ -62,21 +63,31 @@ function getActionKindMeta(kind: string): {
   );
 }
 
-function formatCountdown(expiresAtIso: string, nowMs: number): {
+function formatCountdown(
+  expiresAtIso: string,
+  nowMs: number,
+  t: (key: string, params?: Readonly<Record<string, string | number | boolean | null | undefined>>) => string,
+): {
   readonly label: string;
   readonly expired: boolean;
   readonly urgent: boolean;
 } {
   const diffMs = new Date(expiresAtIso).getTime() - nowMs;
   if (Number.isNaN(diffMs) || diffMs <= 0) {
-    return { label: 'Expired (24h window elapsed)', expired: true, urgent: false };
+    return { label: t('agentActionsCountdownExpired'), expired: true, urgent: false };
   }
   const totalSec = Math.floor(diffMs / 1000);
   const hours = Math.floor(totalSec / 3600);
   const minutes = Math.floor((totalSec % 3600) / 60);
   const seconds = totalSec % 60;
+  const label =
+    hours > 0
+      ? t('agentActionsCountdownHoursMinutes', { hours, minutes })
+      : minutes > 0
+        ? t('agentActionsCountdownMinutesSeconds', { minutes, seconds })
+        : t('agentActionsCountdownSeconds', { seconds });
   return {
-    label: `${hours}h ${String(minutes).padStart(2, '0')}m ${String(seconds).padStart(2, '0')}s remaining`,
+    label,
     expired: false,
     urgent: hours < 2,
   };
@@ -91,6 +102,7 @@ function parseOptionalInr(raw: string): number | undefined {
 }
 
 export default function HitlAgentActionsInboxPage() {
+  const t = useT();
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
@@ -325,10 +337,46 @@ export default function HitlAgentActionsInboxPage() {
     }
   };
 
+  const getStatusTabLabel = (tab: StatusFilter): string => {
+    switch (tab) {
+      case 'ALL':
+        return t('agentActionsAll');
+      case 'PENDING':
+        return t('agentActionsPending');
+      case 'EXECUTED':
+        return t('agentActionStatusExecuted');
+      case 'REJECTED':
+        return t('agentActionsRejected');
+      case 'FAILED':
+        return t('assistantToolFailed');
+      case 'EXPIRED':
+        return t('agentActionsExpired');
+    }
+  };
+
+  const getActionStatusLabel = (status: string): string => {
+    switch (status) {
+      case 'PENDING':
+        return t('agentActionStatusPending');
+      case 'APPROVED':
+        return t('agentActionStatusApproved');
+      case 'EXECUTED':
+        return t('agentActionStatusExecuted');
+      case 'REJECTED':
+        return t('agentActionStatusRejected');
+      case 'EXPIRED':
+        return t('agentActionStatusExpired');
+      case 'FAILED':
+        return t('assistantToolFailed');
+      default:
+        return status;
+    }
+  };
+
   if (!hydrated) {
     return (
       <div style={{ padding: '32px', color: 'var(--sx-ink-secondary)', fontSize: '15px' }}>
-        Loading HITL Agent Action Inbox…
+        {t('statusLoading')}
       </div>
     );
   }
@@ -346,10 +394,10 @@ export default function HitlAgentActionsInboxPage() {
         }}
       >
         <h1 style={{ margin: '0 0 8px', fontSize: '24px', fontWeight: 800, color: 'var(--sx-ink)' }}>
-          Sign in to review Human-in-the-Loop AI Proposals
+          {t('agentActionsTitle')}
         </h1>
         <p style={{ margin: '0 0 20px', color: 'var(--sx-ink-secondary)', fontSize: '14.5px' }}>
-          No AI agent can publish listings, pause/delete inventory, change prices, or send offers without your explicit SHA-256 digest-verified approval.
+          {t('agentActionHitlNotice')}
         </p>
         <Link
           href="/login"
@@ -363,7 +411,7 @@ export default function HitlAgentActionsInboxPage() {
             textDecoration: 'none',
           }}
         >
-          Sign In
+          {t('actionSignIn')}
         </Link>
       </section>
     );
@@ -395,10 +443,10 @@ export default function HitlAgentActionsInboxPage() {
             </Link>
           </div>
           <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 800, color: 'var(--sx-ink)' }}>
-            HITL Agent Action Inbox ({pendingCount} Pending)
+            {t('agentActionsAppBarTitle')} ({t('agentActionsPendingBadge', { count: pendingCount })})
           </h1>
           <p style={{ margin: '4px 0 0', color: 'var(--sx-ink-secondary)', fontSize: '13.5px' }}>
-            Inspect proposed MCP &amp; assistant writes, override INR prices/amounts before execution, or reject proposals within their 24h TTL.
+            {t('agentActionsSubtitle')}
           </p>
         </div>
 
@@ -417,7 +465,7 @@ export default function HitlAgentActionsInboxPage() {
             cursor: loading ? 'not-allowed' : 'pointer',
           }}
         >
-          {loading ? 'Refreshing…' : 'Refresh Inbox'}
+          {loading ? t('statusLoading') : t('agentActionsRefresh')}
         </button>
       </header>
 
@@ -441,7 +489,7 @@ export default function HitlAgentActionsInboxPage() {
                 cursor: 'pointer',
               }}
             >
-              {tab}
+              {getStatusTabLabel(tab)}
               {tab === 'PENDING' && pendingCount > 0 ? ` (${pendingCount})` : ''}
             </button>
           );
@@ -493,7 +541,7 @@ export default function HitlAgentActionsInboxPage() {
             color: 'var(--sx-ink-secondary)',
           }}
         >
-          Loading HITL proposals…
+          {t('statusLoading')}
         </div>
       ) : actions.length === 0 ? (
         <div
@@ -506,10 +554,10 @@ export default function HitlAgentActionsInboxPage() {
           }}
         >
           <h2 style={{ margin: '0 0 8px', fontSize: '18px', fontWeight: 700, color: 'var(--sx-ink)' }}>
-            No {statusFilter !== 'ALL' ? statusFilter.toLowerCase() : ''} agent actions
+            {t('agentActionsEmptyState')}
           </h2>
           <p style={{ margin: 0, color: 'var(--sx-ink-muted)', fontSize: '14px' }}>
-            When an MCP client or the In-App AI Assistant proposes a write action, it appears here for your review.
+            {t('agentActionHitlNotice')}
           </p>
         </div>
       ) : (
@@ -517,7 +565,7 @@ export default function HitlAgentActionsInboxPage() {
           {actions.map((item) => {
             const isPending = item.status === 'PENDING';
             const isBusy = busyId === item.id;
-            const countdown = formatCountdown(item.expiresAt, nowMs);
+            const countdown = formatCountdown(item.expiresAt, nowMs, t);
             const staleWarning = staleDigestWarnings[item.id];
             const kindMeta = getActionKindMeta(item.kind);
             const draft = overrides[item.id] ?? {
@@ -617,12 +665,12 @@ export default function HitlAgentActionsInboxPage() {
                                 : 'var(--sx-ink-secondary)',
                       }}
                     >
-                      {item.status}
+                      {getActionStatusLabel(item.status)}
                     </span>
 
                     {item.clientName && (
                       <span style={{ fontSize: '12.5px', color: 'var(--sx-ink-secondary)', fontWeight: 600 }}>
-                        via <strong>{item.clientName}</strong>
+                        {t('agentActionRequestedBy', { clientName: item.clientName })}
                       </span>
                     )}
                   </div>
@@ -666,7 +714,7 @@ export default function HitlAgentActionsInboxPage() {
                           href={`/listing/${item.targetListingId}`}
                           style={{ color: 'var(--sx-brand)', fontWeight: 700 }}
                         >
-                          Target Listing →
+                          {t('notifActionViewListing')} →
                         </Link>
                       </>
                     )}
@@ -704,7 +752,7 @@ export default function HitlAgentActionsInboxPage() {
                   }}
                 >
                   <div style={{ fontSize: '12px', fontWeight: 700, color: '#94A3B8' }}>
-                    Proposed Payload &amp; Live Override Diff
+                    {t('agentActionsProposedChanges')}
                   </div>
 
                   <pre
@@ -919,10 +967,10 @@ export default function HitlAgentActionsInboxPage() {
                         }}
                       >
                         {isBusy
-                          ? 'Executing…'
+                          ? t('statusLoading')
                           : priceChanged || amountChanged
-                            ? 'Approve with Override & Execute'
-                            : 'Approve & Execute'}
+                            ? t('agentActionsEditAndApprove')
+                            : t('agentActionsApprove')}
                       </button>
 
                       <button
@@ -940,7 +988,7 @@ export default function HitlAgentActionsInboxPage() {
                           cursor: isBusy ? 'not-allowed' : 'pointer',
                         }}
                       >
-                        Reject Proposal
+                        {t('agentActionsReject')}
                       </button>
                     </div>
                   </div>

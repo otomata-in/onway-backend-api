@@ -19,6 +19,7 @@ import type {
 } from '@sellox/contracts';
 import Link from 'next/link';
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { useT } from '../../../components/LocaleProvider';
 import {
   ConsumerApiError,
   apiFetch,
@@ -236,6 +237,7 @@ const STARTER_PROMPTS: readonly {
 ];
 
 export default function ConnectYourAiPage() {
+  const t = useT();
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
@@ -956,12 +958,10 @@ export default function ConnectYourAiPage() {
             Streamable HTTP MCP · OAuth 2.1 + PKCE S256 · Public OpenAPI 3.1 Keys
           </div>
           <h1 style={{ margin: 0, fontSize: '26px', fontWeight: 800 }}>
-            Connect Your AI — Live MCP &amp; Developer Keys
+            {t('aiConnectAppBarTitle')}
           </h1>
           <p style={{ margin: '8px 0 0', fontSize: '14px', color: '#CBD5E1' }}>
-            Mint read-only Personal Access Tokens (<code>sx_pat_*</code>), govern OAuth 2.1 write agents with
-            Human-in-the-Loop approval rules, issue tiered Public REST API keys (<code>sx_pub_test_*</code> /{' '}
-            <code>sx_pub_live_*</code>), and inspect live MCP tool audit trails.
+            {t('aiConnectHeroHeadline')} — {t('aiConnectHeroSubhead')}
           </p>
           <div style={{ marginTop: '10px', fontSize: '13px', color: '#E2E8F0' }}>
             Live MCP Endpoint:{' '}
@@ -993,7 +993,7 @@ export default function ConnectYourAiPage() {
               textDecoration: 'none',
             }}
           >
-            HITL Approvals Inbox
+            {t('agentActionsAppBarTitle')}
           </Link>
           <Link
             href="/developers"
@@ -1351,7 +1351,7 @@ export default function ConnectYourAiPage() {
                     cursor: 'pointer',
                   }}
                 >
-                  Cancel
+                  {t('aiConnectCancel')}
                 </button>
               </div>
             )}
@@ -1381,7 +1381,7 @@ export default function ConnectYourAiPage() {
         >
           <div>
             <h2 id="mcp-snippets-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
-              Ready-to-Copy MCP Client Configurations (6 Clients)
+              {t('aiConnectConfigSnippetsTitle')} (6)
             </h2>
             <p style={{ margin: '2px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
               Configured for <code>{liveMcpEndpointUrl}</code> with strict zero-PII redaction.
@@ -1484,7 +1484,7 @@ export default function ConnectYourAiPage() {
                 cursor: 'pointer',
               }}
             >
-              {copiedTag === `snippet-${activeSnippetHost}` ? 'Copied JSON!' : 'Copy JSON'}
+              {copiedTag === `snippet-${activeSnippetHost}` ? t('aiConnectCopiedToast') : t('aiConnectCopyConfig')}
             </button>
           </div>
           <pre
@@ -1692,7 +1692,7 @@ export default function ConnectYourAiPage() {
       >
         <div style={{ marginBottom: '14px' }}>
           <h2 id="try-asking-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
-            Try Asking Your Connected AI
+            {t('aiConnectTryAskingTitle')}
           </h2>
           <p style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
             Copy any starter prompt into Claude, Gemini CLI, Cursor, or launch it directly in the Sell-Ox AI Assistant.
@@ -1757,7 +1757,7 @@ export default function ConnectYourAiPage() {
                     cursor: 'pointer',
                   }}
                 >
-                  {copiedTag === `prompt-${card.id}` ? '✓ Copied!' : 'Copy Prompt'}
+                  {copiedTag === `prompt-${card.id}` ? `✓ ${t('actionCopied')}` : t('actionCopy')}
                 </button>
                 <Link
                   href={`/assistant?prompt=${encodeURIComponent(card.prompt)}`}
@@ -1780,7 +1780,7 @@ export default function ConnectYourAiPage() {
       </section>
 
       {!hydrated ? (
-        <div style={{ padding: '28px', color: 'var(--sx-ink-secondary)' }}>Loading authentication state…</div>
+        <div style={{ padding: '28px', color: 'var(--sx-ink-secondary)' }}>{t('statusLoading')}</div>
       ) : !session ? (
         <section
           style={{
@@ -1809,7 +1809,7 @@ export default function ConnectYourAiPage() {
               textDecoration: 'none',
             }}
           >
-            Sign In
+            {t('actionSignIn')}
           </Link>
         </section>
       ) : (
@@ -1893,7 +1893,7 @@ export default function ConnectYourAiPage() {
                             : 'var(--sx-danger)',
                     }}
                   >
-                    ● {mcpStatus.serverStatus}
+                    ● {mcpStatus.serverStatus === 'ONLINE' ? t('aiConnectServerOnline') : mcpStatus.serverStatus === 'OFFLINE' ? t('aiConnectServerOffline') : mcpStatus.serverStatus}
                   </span>
                 )}
               </div>
@@ -1913,7 +1913,7 @@ export default function ConnectYourAiPage() {
                   cursor: loading ? 'not-allowed' : 'pointer',
                 }}
               >
-                {loading ? 'Refreshing…' : 'Refresh Telemetry'}
+                {loading ? t('statusLoading') : t('aiConnectRefresh')}
               </button>
             </div>
 
@@ -1934,7 +1934,11 @@ export default function ConnectYourAiPage() {
                   }}
                 >
                   <div style={{ fontSize: '12px', color: 'var(--sx-ink-muted)', fontWeight: 600 }}>
-                    Daily Tool Calls ({mcpStatus.quota.tier})
+                    {t('aiConnectDailyCalls', {
+                      used: mcpStatus.quota.dailyUsed.toLocaleString('en-IN'),
+                      limit: mcpStatus.quota.dailyLimit.toLocaleString('en-IN'),
+                      tier: mcpStatus.quota.tier,
+                    })}
                   </div>
                   <div style={{ fontSize: '20px', fontWeight: 800, margin: '4px 0 8px', color: 'var(--sx-ink)' }}>
                     {mcpStatus.quota.dailyUsed.toLocaleString('en-IN')} /{' '}
@@ -1974,7 +1978,7 @@ export default function ConnectYourAiPage() {
                     {mcpStatus.quota.exportsDailyLimitRows.toLocaleString('en-IN')}
                   </div>
                   <div style={{ fontSize: '11.5px', color: 'var(--sx-ink-muted)' }}>
-                    Resets {new Date(mcpStatus.quota.resetAt).toLocaleString('en-IN')}
+                    {t('aiConnectResetsAtIst')}
                   </div>
                 </div>
 
@@ -2028,10 +2032,10 @@ export default function ConnectYourAiPage() {
             >
               <div>
                 <h2 id="pat-section-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
-                  Personal Access Tokens (<code>sx_pat_*</code>)
+                  {t('aiConnectPatSectionTitle')} (<code>sx_pat_*</code>)
                 </h2>
                 <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
-                  Read-only bearer tokens hashed with SHA-256 at rest. Plaintext is returned once in browser RAM only.
+                  {t('aiConnectShowOnceBody')}
                 </p>
               </div>
 
@@ -2054,7 +2058,7 @@ export default function ConnectYourAiPage() {
                   opacity: patTokens.length === 0 && oauthClients.length === 0 ? 0.55 : 1,
                 }}
               >
-                {revokingAllPats ? 'Revoking All…' : 'Emergency Revoke All PATs'}
+                {revokingAllPats ? t('statusLoading') : t('aiConnectRevokeAllTitle')}
               </button>
             </div>
 
@@ -2072,7 +2076,7 @@ export default function ConnectYourAiPage() {
                 }}
               >
                 <div style={{ fontWeight: 800, color: 'var(--sx-gold)', fontSize: '14px' }}>
-                  Copy your new Personal Access Token now — it will never be shown again!
+                  {t('aiConnectShowOnceTitle')}
                 </div>
                 <div
                   style={{
@@ -2111,7 +2115,7 @@ export default function ConnectYourAiPage() {
                       cursor: 'pointer',
                     }}
                   >
-                    {copiedTag === 'minted-pat' ? 'Copied!' : '1-Click Copy Token'}
+                    {copiedTag === 'minted-pat' ? t('actionCopied') : t('aiConnectCopyToken')}
                   </button>
                   <button
                     type="button"
@@ -2130,7 +2134,7 @@ export default function ConnectYourAiPage() {
                       cursor: 'pointer',
                     }}
                   >
-                    Clear from RAM
+                    {t('aiConnectDismiss')}
                   </button>
                 </div>
               </div>
@@ -2157,7 +2161,7 @@ export default function ConnectYourAiPage() {
                 }}
               >
                 <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
-                  Token Name
+                  {t('aiConnectTokenLabel')}
                   <input
                     type="text"
                     required
@@ -2165,7 +2169,7 @@ export default function ConnectYourAiPage() {
                     maxLength={60}
                     value={patName}
                     onChange={(e) => setPatName(e.target.value)}
-                    placeholder="e.g. Claude Desktop MacBook"
+                    placeholder={t('aiConnectTokenLabelHint')}
                     style={{
                       padding: '8px 11px',
                       borderRadius: '8px',
@@ -2178,7 +2182,7 @@ export default function ConnectYourAiPage() {
                 </label>
 
                 <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
-                  Expiry Window
+                  {t('aiConnectExpiryLabel')}
                   <select
                     value={patExpiryDays}
                     onChange={(e) => setPatExpiryDays(Number(e.target.value))}
@@ -2191,10 +2195,10 @@ export default function ConnectYourAiPage() {
                       color: 'var(--sx-ink)',
                     }}
                   >
-                    <option value={30}>30 days</option>
-                    <option value={90}>90 days (Recommended)</option>
-                    <option value={180}>180 days</option>
-                    <option value={365}>365 days</option>
+                    <option value={30}>{t('aiConnectDaysLabel', { days: 30 })}</option>
+                    <option value={90}>{t('aiConnectDaysLabel', { days: 90 })}</option>
+                    <option value={180}>{t('aiConnectDaysLabel', { days: 180 })}</option>
+                    <option value={365}>{t('aiConnectDaysLabel', { days: 365 })}</option>
                   </select>
                 </label>
               </div>
@@ -2210,7 +2214,7 @@ export default function ConnectYourAiPage() {
                 }}
               >
                 <legend style={{ fontSize: '13px', fontWeight: 700, marginBottom: '4px', color: 'var(--sx-ink)' }}>
-                  Read-Only Scopes (at least 1 required)
+                  {t('aiConnectScopesLabel')}
                 </legend>
                 {PAT_READ_SCOPES.map((item) => (
                   <label
@@ -2249,7 +2253,7 @@ export default function ConnectYourAiPage() {
                     cursor: mintingPat ? 'not-allowed' : 'pointer',
                   }}
                 >
-                  {mintingPat ? 'Minting sx_pat_*…' : '+ Mint New PAT'}
+                  {mintingPat ? t('statusLoading') : `+ ${t('aiConnectGeneratePat')}`}
                 </button>
               </div>
             </form>
@@ -2257,13 +2261,13 @@ export default function ConnectYourAiPage() {
             {/* Active PAT List */}
             {patTokens.length === 0 ? (
               <div style={{ fontSize: '13.5px', color: 'var(--sx-ink-muted)' }}>
-                No active Personal Access Tokens yet. Mint one above to connect Claude, Gemini CLI, Cursor, or VS Code.
+                {t('aiConnectNoTokensYet')}
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                {patTokens.map((t) => (
+                {patTokens.map((token) => (
                   <div
-                    key={t.id}
+                    key={token.id}
                     style={{
                       border: '1px solid var(--sx-border)',
                       borderRadius: '10px',
@@ -2277,7 +2281,7 @@ export default function ConnectYourAiPage() {
                   >
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                        <strong style={{ fontSize: '14.5px', color: 'var(--sx-ink)' }}>{t.name}</strong>
+                        <strong style={{ fontSize: '14.5px', color: 'var(--sx-ink)' }}>{token.name}</strong>
                         <code
                           style={{
                             padding: '2px 7px',
@@ -2287,25 +2291,25 @@ export default function ConnectYourAiPage() {
                             fontSize: '12px',
                           }}
                         >
-                          {t.tokenPrefix}…
+                          {token.tokenPrefix}…
                         </code>
                         <span style={{ fontSize: '12px', color: 'var(--sx-ink-secondary)' }}>
-                          Scopes: {t.scopes.join(', ')}
+                          Scopes: {token.scopes.join(', ')}
                         </span>
                       </div>
                       <div style={{ fontSize: '12px', color: 'var(--sx-ink-muted)', marginTop: '3px' }}>
-                        Created {new Date(t.createdAt).toLocaleDateString('en-IN')}
-                        {t.expiresAt &&
-                          ` · Expires ${new Date(t.expiresAt).toLocaleDateString('en-IN')}`}
-                        {t.lastUsedAt
-                          ? ` · Last used ${new Date(t.lastUsedAt).toLocaleString('en-IN')}`
-                          : ' · Never used yet'}
+                        Created {new Date(token.createdAt).toLocaleDateString('en-IN')}
+                        {token.expiresAt &&
+                          ` · Expires ${new Date(token.expiresAt).toLocaleDateString('en-IN')}`}
+                        {token.lastUsedAt
+                          ? ` · Last used ${new Date(token.lastUsedAt).toLocaleString('en-IN')}`
+                          : ` · ${t('aiConnectNeverUsed')}`}
                       </div>
                     </div>
 
                     <button
                       type="button"
-                      onClick={() => void handleRevokePat(t.id, t.tokenPrefix)}
+                      onClick={() => void handleRevokePat(token.id, token.tokenPrefix)}
                       style={{
                         padding: '7px 13px',
                         borderRadius: '8px',
@@ -2317,7 +2321,7 @@ export default function ConnectYourAiPage() {
                         cursor: 'pointer',
                       }}
                     >
-                      Revoke
+                      {t('aiConnectRevoke')}
                     </button>
                   </div>
                 ))}
@@ -2340,11 +2344,10 @@ export default function ConnectYourAiPage() {
           >
             <div>
               <h2 id="oauth-clients-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
-                Connected OAuth 2.1 Clients &amp; Per-Client Approval Policies
+                {t('aiConnectConnectedOauthTitle')}
               </h2>
               <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
-                Control whether OAuth-connected AI agents must always ask in your HITL Inbox (<code>ALWAYS_ASK</code>),
-                auto-allow low-risk proposals (<code>ALLOW_LOW_RISK</code>), or block writes (<code>NEVER_ALLOW</code>).
+                {t('aiConnectOauthWriteNotice')}
               </p>
             </div>
 
@@ -2358,7 +2361,7 @@ export default function ConnectYourAiPage() {
                   color: 'var(--sx-ink-secondary)',
                 }}
               >
-                No OAuth 2.1 MCP clients currently connected. You can also pre-configure a policy by Client ID below.
+                {t('aiConnectOauthEmpty')}
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -2433,7 +2436,7 @@ export default function ConnectYourAiPage() {
                             cursor: 'pointer',
                           }}
                         >
-                          Disconnect
+                          {t('aiConnectOauthDisconnect')}
                         </button>
                       </div>
                     </div>
@@ -2966,7 +2969,7 @@ export default function ConnectYourAiPage() {
               }}
             >
               <h2 id="mcp-audit-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
-                Live MCP Tool Invocation Audit Trail
+                {t('aiConnectAuditTitle')}
               </h2>
 
               <form
@@ -3003,7 +3006,7 @@ export default function ConnectYourAiPage() {
                     cursor: 'pointer',
                   }}
                 >
-                  Filter
+                  {t('actionFilter')}
                 </button>
               </form>
             </div>
@@ -3031,7 +3034,7 @@ export default function ConnectYourAiPage() {
                       cursor: 'pointer',
                     }}
                   >
-                    {chip.label}
+                    {chip.value === '' ? t('aiConnectAllTools') : chip.label}
                   </button>
                 );
               })}
@@ -3048,7 +3051,7 @@ export default function ConnectYourAiPage() {
                   fontSize: '13.5px',
                 }}
               >
-                No MCP tool invocations recorded yet for your account.
+                {t('aiConnectAuditEmpty')}
               </div>
             ) : (
               <div style={{ overflowX: 'auto' }}>

@@ -57,6 +57,7 @@ import {
   subscribeWebSession,
   type WebAuthSession,
 } from '../../lib/consumerApi';
+import { useT } from '../../components/LocaleProvider';
 
 type ConcreteModeKey = Exclude<ModeKey, 'all'>;
 
@@ -1039,6 +1040,7 @@ export function computeSingleItemPriceMeta(params: {
 
 export default function SellWizardPage() {
   const router = useRouter();
+  const t = useT();
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [sessionChecked, setSessionChecked] = useState<boolean>(false);
 
@@ -3768,7 +3770,7 @@ export default function SellWizardPage() {
           fontWeight: 700,
         }}
       >
-        ✨ AI suggested
+        ✨ {t('shellAiSuggestedBadge')}
       </span>
     );
   };
@@ -4065,7 +4067,7 @@ export default function SellWizardPage() {
   if (!sessionChecked) {
     return (
       <div style={{ padding: '32px', color: 'var(--sx-ink-secondary)', fontSize: '14px' }}>
-        Checking seller session…
+        {t('statusLoading')}
       </div>
     );
   }
@@ -4097,16 +4099,13 @@ export default function SellWizardPage() {
             marginBottom: '12px',
           }}
         >
-          ✨ AI-Assisted Schema-Driven Sell Wizard
+          ✨ {t('sellAiDraftTitle')}
         </div>
         <h1 style={{ margin: '0 0 10px', fontSize: '26px', color: 'var(--sx-ink)' }}>
-          Sign in to list on Sell-Ox
+          {t('authSignInTitle')}
         </h1>
         <p style={{ margin: '0 0 22px', fontSize: '15px', color: 'var(--sx-ink-secondary)' }}>
-          Post across 10 specialized modes — Real Estate (with interactive OSM map plot
-          polygon boundaries), Motors, Gadgets, Appliances, Furniture, Fashion, Hobbies,
-          Pets, Commercial, and Free Giveaways — with 1-click AI photo auto-fill and up to
-          3 km privacy location shift.
+          {t('authReasonSell')}
         </p>
         <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
           <Link
@@ -4123,7 +4122,7 @@ export default function SellWizardPage() {
               fontWeight: 700,
             }}
           >
-            Sign In with Phone OTP →
+            {t('actionSignIn')} →
           </Link>
           <Link
             href="/"
@@ -4140,7 +4139,7 @@ export default function SellWizardPage() {
               fontWeight: 600,
             }}
           >
-            Browse Listings
+            {t('listingBrowseNearby')}
           </Link>
         </div>
       </div>
@@ -4188,10 +4187,10 @@ export default function SellWizardPage() {
         </div>
         <h1 style={{ margin: '0 0 8px', fontSize: '26px', color: 'var(--sx-ink)' }}>
           {publishedResult.wasEdit
-            ? 'Listing Updated Successfully!'
+            ? t('sellSaveChanges')
             : isPendingReview
-              ? 'Listing Submitted for Quick Review'
-              : 'Your Listing is Live on Sell-Ox!'}
+              ? t('sellPendingReviewTitle')
+              : t('sellPublishedTitle')}
         </h1>
         <p
           style={{
@@ -4234,7 +4233,7 @@ export default function SellWizardPage() {
               fontWeight: 800,
             }}
           >
-            View Listing →
+            {t('notifActionViewListing')} →
           </Link>
           <Link
             href={`/me?boost=${encodeURIComponent(publishedResult.id)}`}
@@ -4251,7 +4250,7 @@ export default function SellWizardPage() {
               fontWeight: 700,
             }}
           >
-            ⚡ Boost Listing
+            ⚡ {t('boostTitle')}
           </Link>
           <button
             type="button"
@@ -4336,10 +4335,12 @@ export default function SellWizardPage() {
           </div>
           <h1 style={{ margin: '4px 0 0', fontSize: '24px', color: 'var(--sx-ink)' }}>
             {editingOriginalStatus === 'ACTIVE' || editingOriginalStatus === 'RESERVED'
-              ? `Edit Listing${draftPublicCode ? ` (${draftPublicCode})` : ''}`
-              : draftListingId
-                ? `Continue Draft${draftPublicCode ? ` (${draftPublicCode})` : ''}`
-                : 'Create Hyperlocal Listing'}
+              ? draftPublicCode
+                ? t('sellEditTitle', { code: draftPublicCode })
+                : t('sellSaveChanges')
+              : draftListingId && draftPublicCode
+                ? t('sellEditTitle', { code: draftPublicCode })
+                : t('sellTitle')}
           </h1>
           {draftSaveNotice && (
             <div
@@ -4368,7 +4369,7 @@ export default function SellWizardPage() {
                 fontWeight: 700,
               }}
             >
-              {editingOriginalStatus === 'ACTIVE' ? 'Live' : 'Draft'}: {draftPublicCode}
+              {editingOriginalStatus === 'ACTIVE' ? 'Live' : t('statusDraft')}: {draftPublicCode}
             </span>
           )}
           <button
@@ -4388,7 +4389,7 @@ export default function SellWizardPage() {
               opacity: savingDraft || !selectedCategoryKey ? 0.65 : 1,
             }}
           >
-            {savingDraft ? 'Saving…' : '💾 Save Draft'}
+            {savingDraft ? t('statusLoading') : `💾 ${t('sellSaveDraft')}`}
           </button>
           <span style={{ fontSize: '13px', color: 'var(--sx-ink-secondary)', fontWeight: 600 }}>
             Seller: {session.user.displayName}
@@ -4470,7 +4471,7 @@ export default function SellWizardPage() {
                 cursor: 'pointer',
               }}
             >
-              Discard
+              {t('sellDiscardDraft')}
             </button>
           </div>
         </div>
@@ -4488,11 +4489,11 @@ export default function SellWizardPage() {
       >
         {(
           [
-            { num: 1 as const, title: '1. Mode & Category' },
-            { num: 2 as const, title: '2. Photos & AI Draft' },
-            { num: 3 as const, title: '3. Dynamic Details' },
-            { num: 4 as const, title: '4. Location & Map' },
-            { num: 5 as const, title: '5. Review & Publish' },
+            { num: 1 as const, title: `1. ${t('sellPickCategoryTitle')}` },
+            { num: 2 as const, title: `2. ${t('sellStepPhotos')}` },
+            { num: 3 as const, title: `3. ${t('sellStepSpecs')} & ${t('sellStepPrice')}` },
+            { num: 4 as const, title: `4. ${t('sellStepLocation')}` },
+            { num: 5 as const, title: `5. ${t('sellStepReview')}` },
           ] as const
         ).map((item) => {
           const isCurrent = step === item.num;
@@ -4572,7 +4573,7 @@ export default function SellWizardPage() {
           }}
         >
           <h2 style={{ margin: '0 0 6px', fontSize: '19px', color: 'var(--sx-ink)' }}>
-            Step 1 — Choose Marketplace Mode &amp; Category
+            1. {t('sellPickModeTitle')}
           </h2>
           <p style={{ margin: '0 0 18px', fontSize: '13.5px', color: 'var(--sx-ink-secondary)' }}>
             Each mode unlocks tailored specs, price intelligence, and privacy defaults.
@@ -4663,7 +4664,7 @@ export default function SellWizardPage() {
           </div>
 
           <h3 style={{ margin: '0 0 10px', fontSize: '15.5px', color: 'var(--sx-ink)' }}>
-            Select {activeTheme.label} Category
+            {t('sellPickCategoryTitle')} · {activeTheme.label}
           </h3>
 
           {categoriesLoading ? (
@@ -4754,8 +4755,7 @@ export default function SellWizardPage() {
                 marginBottom: '18px',
               }}
             >
-              🎁 Free / Giveaway Mode selected: Listing type is automatically locked to{' '}
-              <code>GIVEAWAY</code> at <strong>₹0 (Free)</strong>.
+              🎁 {t('sellFreeGiveawayNote')}
             </div>
           )}
 
@@ -4777,7 +4777,7 @@ export default function SellWizardPage() {
                 cursor: !selectedCategoryKey ? 'not-allowed' : 'pointer',
               }}
             >
-              Next: Photos &amp; AI Auto-Fill →
+              {t('sellNext')}: {t('sellStepPhotos')} →
             </button>
           </div>
         </section>
@@ -4796,11 +4796,10 @@ export default function SellWizardPage() {
           }}
         >
           <h2 style={{ margin: '0 0 6px', fontSize: '19px', color: 'var(--sx-ink)' }}>
-            Step 2 — Direct Presigned Photo Upload &amp; AI Auto-Fill
+            2. {t('sellStepPhotos')} &amp; {t('sellAiDraftTitle')}
           </h2>
           <p style={{ margin: '0 0 18px', fontSize: '13.5px', color: 'var(--sx-ink-secondary)' }}>
-            Upload up to {MAX_PHOTOS} photos (JPEG, PNG, or WebP · max 15 MB each). Drag &amp;
-            drop or use the arrow/cover controls to reorder your gallery.
+            {t('sellPhotoHint')}
           </p>
 
           <div
@@ -4927,7 +4926,7 @@ export default function SellWizardPage() {
                             fontWeight: 700,
                           }}
                         >
-                          ★ Cover
+                          ★ {t('sellCoverBadge')}
                         </span>
                       )}
                       <span
@@ -4963,10 +4962,10 @@ export default function SellWizardPage() {
                         {photo.status === 'UPLOADING'
                           ? `Uploading ${photo.progressPct ?? 25}%…`
                           : photo.status === 'PROCESSING'
-                            ? '✓ Uploaded (Processing)'
+                            ? `✓ ${t('sellProcessingBadge')}`
                             : photo.status === 'READY'
                               ? '✓ Ready'
-                              : '✕ Upload Failed'}
+                              : `✕ ${t('sellFailedBadge')}`}
                       </div>
 
                       {photo.status === 'UPLOADING' && (
@@ -5066,7 +5065,7 @@ export default function SellWizardPage() {
                               cursor: 'pointer',
                             }}
                           >
-                            ★ Cover
+                            ★ {t('sellCoverBadge')}
                           </button>
                         )}
                         {photo.status === 'FAILED' && (
@@ -5085,7 +5084,7 @@ export default function SellWizardPage() {
                               cursor: 'pointer',
                             }}
                           >
-                            ↻ Retry
+                            ↻ {t('sellRetryUpload')}
                           </button>
                         )}
                         <button
@@ -5102,7 +5101,7 @@ export default function SellWizardPage() {
                             cursor: 'pointer',
                           }}
                         >
-                          Remove
+                          {t('savedRemove')}
                         </button>
                       </div>
                     </div>
@@ -5137,7 +5136,7 @@ export default function SellWizardPage() {
                 htmlFor="sell-short-video-input"
                 style={{ fontSize: '14px', fontWeight: 800, color: 'var(--sx-ink)' }}
               >
-                🎥 Direct Short Video Upload (≤ 30s · ≤ 30 MB target / 50 MB max) — Optional
+                🎥 {t('sellVideoTitle')}
               </label>
               {shortVideo && (
                 <span
@@ -5164,12 +5163,12 @@ export default function SellWizardPage() {
                   }}
                 >
                   {shortVideo.status === 'UPLOADING'
-                    ? 'Uploading video…'
+                    ? t('videoUploading')
                     : shortVideo.status === 'PROCESSING'
-                      ? '✓ Uploaded (Processing)'
+                      ? `✓ ${t('videoProcessing')}`
                       : shortVideo.status === 'READY'
-                        ? `✓ Ready · ${shortVideo.durationSec}s`
-                        : '✕ Upload Failed'}
+                        ? `✓ ${t('videoReady')} · ${shortVideo.durationSec}s`
+                        : `✕ ${t('sellFailedBadge')}`}
                 </span>
               )}
             </div>
@@ -5181,8 +5180,7 @@ export default function SellWizardPage() {
                 marginBottom: '10px',
               }}
             >
-              Upload a quick MP4, WebM, or MOV walkthrough clip directly into your listing
-              photo gallery (max 30 seconds).
+              {t('sellVideoSubtitle')}
             </div>
 
             {!shortVideo ? (
@@ -5202,7 +5200,7 @@ export default function SellWizardPage() {
                   cursor: 'pointer',
                 }}
               >
-                <span>📹 Choose Short Video (MP4 / WebM / MOV)</span>
+                <span>📹 {t('videoAddButton')}</span>
                 <input
                   id="sell-short-video-input"
                   type="file"
@@ -5263,7 +5261,7 @@ export default function SellWizardPage() {
                       cursor: 'pointer',
                     }}
                   >
-                    Remove Video
+                    {t('videoRemoveButton')}
                   </button>
                 </div>
                 {shortVideo.sizeWarning && (
@@ -5323,7 +5321,7 @@ export default function SellWizardPage() {
                 htmlFor="sell-external-video-url"
                 style={{ fontSize: '14px', fontWeight: 800, color: 'var(--sx-ink)' }}
               >
-                🎬 Video Link (YouTube / Instagram Reels / Facebook Video) — Optional
+                🎬 {t('sellVideoExternalUrlLabel')}
               </label>
               {parsedExternalVideo.valid && parsedExternalVideo.platformLabel && (
                 <span
@@ -5352,8 +5350,7 @@ export default function SellWizardPage() {
                 marginBottom: '10px',
               }}
             >
-              Paste a walkthrough or demo video URL of any length. Stored in{' '}
-              <code>external_video_url</code> and shown as a 16:9 Video Card on your listing.
+              {t('sellVideoExternalUrlHelper')}
             </div>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <input
@@ -5403,7 +5400,7 @@ export default function SellWizardPage() {
                     cursor: 'pointer',
                   }}
                 >
-                  Clear
+                  {t('actionClear')}
                 </button>
               )}
             </div>
@@ -5443,7 +5440,7 @@ export default function SellWizardPage() {
             >
               <div style={{ maxWidth: '540px' }}>
                 <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--sx-ink)' }}>
-                  ✨ Auto-Fill Listing Details from Photos
+                  ✨ {t('sellAiDraftTitle')}
                 </div>
                 <div
                   style={{
@@ -5452,8 +5449,7 @@ export default function SellWizardPage() {
                     marginTop: '3px',
                   }}
                 >
-                  Analyzes your uploaded photos via <code>POST /v1/ai/listing-draft</code> to
-                  pre-populate title, description, condition, and category schema specs.
+                  {t('sellAiDraftIdleBody')}
                 </div>
               </div>
 
@@ -5477,10 +5473,10 @@ export default function SellWizardPage() {
                 }}
               >
                 {aiPolling
-                  ? '✨ Analyzing Photos…'
+                  ? `✨ ${t('sellProcessingBadge')}`
                   : aiJob?.status === 'SUCCEEDED'
-                    ? '↻ Regenerate AI Draft'
-                    : '✨ Auto-Fill with AI'}
+                    ? `↻ ${t('sellAiDraftRegenerate')}`
+                    : `✨ ${t('sellAiDraftCta')}`}
               </button>
             </div>
 
@@ -5488,7 +5484,7 @@ export default function SellWizardPage() {
               <input
                 type="text"
                 maxLength={500}
-                placeholder="Optional note for AI (e.g. '2021 single owner, 32,000 km, full service history')"
+                placeholder={t('sellAiDraftPromptHint')}
                 value={aiUserNote}
                 onChange={(e) => setAiUserNote(e.target.value)}
                 style={{
@@ -5523,13 +5519,14 @@ export default function SellWizardPage() {
                 }}
               >
                 <div style={{ fontSize: '13px', fontWeight: 700 }}>
-                  ⚠️ AI detected a{' '}
-                  <strong>
-                    {MODE_THEMES[pendingAiModeConflict.detectedMode]?.label ??
-                      pendingAiModeConflict.detectedMode}
-                  </strong>{' '}
-                  item (<code>{pendingAiModeConflict.detectedCategoryKey}</code>). Switch mode or
-                  keep current ({activeTheme.label})?
+                  ⚠️{' '}
+                  {t('sellModeConflictMessage', {
+                    suggestedLabel:
+                      MODE_THEMES[pendingAiModeConflict.detectedMode]?.label ??
+                      pendingAiModeConflict.detectedMode,
+                    currentLabel: activeTheme.label,
+                  })}{' '}
+                  (<code>{pendingAiModeConflict.detectedCategoryKey}</code>)
                 </div>
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   <button
@@ -5548,7 +5545,11 @@ export default function SellWizardPage() {
                       opacity: isCategoryLocked ? 0.5 : 1,
                     }}
                   >
-                    Switch Mode
+                    {t('sellModeConflictSwitch', {
+                      suggestedLabel:
+                        MODE_THEMES[pendingAiModeConflict.detectedMode]?.label ??
+                        pendingAiModeConflict.detectedMode,
+                    })}
                   </button>
                   <button
                     type="button"
@@ -5564,7 +5565,7 @@ export default function SellWizardPage() {
                       cursor: 'pointer',
                     }}
                   >
-                    Keep Current
+                    {t('sellModeConflictKeep')}
                   </button>
                 </div>
               </div>
@@ -5617,7 +5618,7 @@ export default function SellWizardPage() {
                           cursor: 'pointer',
                         }}
                       >
-                        ✓ Apply All
+                        ✓ {t('sellAiDraftApplyAll')}
                       </button>
                       <button
                         type="button"
@@ -5634,7 +5635,7 @@ export default function SellWizardPage() {
                           cursor: aiPolling ? 'not-allowed' : 'pointer',
                         }}
                       >
-                        ↻ Regenerate
+                        ↻ {t('sellAiDraftRegenerate')}
                       </button>
                     </div>
                   )}
@@ -5741,7 +5742,7 @@ export default function SellWizardPage() {
                 cursor: 'pointer',
               }}
             >
-              ← Back to Category
+              ← {t('sellBack')}
             </button>
             <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
               <button
@@ -5759,7 +5760,7 @@ export default function SellWizardPage() {
                   cursor: savingDraft ? 'not-allowed' : 'pointer',
                 }}
               >
-                {savingDraft ? 'Saving…' : '💾 Save Draft'}
+                {savingDraft ? t('statusLoading') : `💾 ${t('sellSaveDraft')}`}
               </button>
               <button
                 type="button"
@@ -5784,7 +5785,7 @@ export default function SellWizardPage() {
                   cursor: 'pointer',
                 }}
               >
-                Next: Core Details &amp; Specs →
+                {t('sellNext')}: {t('sellStepSpecs')} →
               </button>
             </div>
           </div>
@@ -5822,7 +5823,7 @@ export default function SellWizardPage() {
                 marginBottom: '8px',
               }}
             >
-              Listing Type
+              {t('sellListingTypeLabel')}
             </div>
             {isFreeMode ? (
               <div
@@ -5868,7 +5869,11 @@ export default function SellWizardPage() {
                         cursor: 'pointer',
                       }}
                     >
-                      {lt === 'SALE' ? 'For Sale' : lt === 'RENT' ? 'For Rent' : 'Free Giveaway'}
+                      {lt === 'SALE'
+                        ? t('sellTypeSale')
+                        : lt === 'RENT'
+                          ? t('sellTypeRent')
+                          : t('sellTypeGiveaway')}
                     </button>
                   );
                 })}
@@ -5889,7 +5894,7 @@ export default function SellWizardPage() {
                 marginBottom: '6px',
               }}
             >
-              <span>Listing Title (5–120 chars) *</span>
+              <span>{t('sellTitleLabel')}</span>
               {renderAiBadge('title')}
             </label>
             <input
@@ -5898,7 +5903,7 @@ export default function SellWizardPage() {
               minLength={5}
               maxLength={120}
               required
-              placeholder="e.g. 3 BHK Independent House in Bengaluru or iPhone 15 Pro 256GB"
+              placeholder={t('sellTitleHint')}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               style={{
@@ -5926,14 +5931,14 @@ export default function SellWizardPage() {
                 marginBottom: '6px',
               }}
             >
-              <span>Description</span>
+              <span>{t('sellDescriptionLabel')}</span>
               {renderAiBadge('description')}
             </label>
             <textarea
               id="sell-description-input"
               rows={4}
               maxLength={4000}
-              placeholder="Highlight ownership history, condition, included accessories, or landmark proximity (do not include phone numbers)."
+              placeholder={t('sellDescriptionHint')}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               style={{
@@ -5969,11 +5974,12 @@ export default function SellWizardPage() {
               }}
             >
               <div style={{ fontSize: '13px', fontWeight: 700 }}>
-                💡 This looks like a{' '}
-                <strong>
-                  {MODE_THEMES[typingModeConflict]?.label ?? typingModeConflict}
-                </strong>{' '}
-                listing (you are currently in <strong>{activeTheme.label}</strong>).
+                💡{' '}
+                {t('sellModeConflictMessage', {
+                  suggestedLabel:
+                    MODE_THEMES[typingModeConflict]?.label ?? typingModeConflict,
+                  currentLabel: activeTheme.label,
+                })}
               </div>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <button
@@ -5995,7 +6001,10 @@ export default function SellWizardPage() {
                     opacity: isCategoryLocked ? 0.5 : 1,
                   }}
                 >
-                  Switch Mode
+                  {t('sellModeConflictSwitch', {
+                    suggestedLabel:
+                      MODE_THEMES[typingModeConflict]?.label ?? typingModeConflict,
+                  })}
                 </button>
                 <button
                   type="button"
@@ -6011,7 +6020,7 @@ export default function SellWizardPage() {
                     cursor: 'pointer',
                   }}
                 >
-                  Keep Current
+                  {t('sellModeConflictKeep')}
                 </button>
               </div>
             </div>
@@ -6356,7 +6365,7 @@ export default function SellWizardPage() {
                   >
                     <div>
                       <div style={{ fontSize: '11px', fontWeight: 700, color: '#047857' }}>
-                        PER-{primaryUnitPricing.meta.unitDisplayTitle.toUpperCase()} RATE
+                        {t('sellPerUnitRateHeading').toUpperCase()}
                       </div>
                       <div style={{ fontSize: '14px', fontWeight: 800 }}>
                         {primaryUnitPricing.rateSummaryFormatted ??
@@ -6365,7 +6374,7 @@ export default function SellWizardPage() {
                     </div>
                     <div style={{ textAlign: 'right' }}>
                       <div style={{ fontSize: '11px', fontWeight: 700, color: '#047857' }}>
-                        {primaryUnitPricing.meta.toggleTotalLabel.toUpperCase()}
+                        {t('sellTotalListingPriceHeading').toUpperCase()}
                       </div>
                       <div style={{ fontSize: '14px', fontWeight: 800 }}>
                         {primaryUnitPricing.totalSummaryFormatted
@@ -6396,8 +6405,8 @@ export default function SellWizardPage() {
                   >
                     <span>
                       {effectiveListingType === 'RENT'
-                        ? 'Monthly Rent (₹ INR) *'
-                        : 'Total Property Price (₹ INR) *'}
+                        ? `${t('sellMonthlyRentLabel')} *`
+                        : `${t('sellTotalPropertyPriceLabel')} *`}
                     </span>
                     {renderAiBadge('priceInr')}
                   </label>
@@ -6544,7 +6553,7 @@ export default function SellWizardPage() {
                     checked={negotiable}
                     onChange={(e) => setNegotiable(e.target.checked)}
                   />
-                  Open to structured price offers (Negotiable)
+                  {t('sellNegotiableLabel')}
                 </label>
               )}
               <label
@@ -6563,7 +6572,7 @@ export default function SellWizardPage() {
                   checked={openToExchange}
                   onChange={(e) => setOpenToExchange(e.target.checked)}
                 />
-                Open to item exchange / swap proposals
+                {t('sellExchangeLabel')}
               </label>
             </div>
           </div>
@@ -6582,7 +6591,8 @@ export default function SellWizardPage() {
                 }}
               >
                 <span>
-                  Item Condition {categorySchema?.requiresCondition ? '*' : '(Optional)'}
+                  {t('sellConditionLabel')}{' '}
+                  {categorySchema?.requiresCondition ? '*' : '(Optional)'}
                 </span>
                 {renderAiBadge('condition')}
               </div>
@@ -6664,7 +6674,7 @@ export default function SellWizardPage() {
                 cursor: 'pointer',
               }}
             >
-              ← Back to Photos
+              ← {t('sellBack')}
             </button>
             <button
               type="button"
@@ -6684,7 +6694,7 @@ export default function SellWizardPage() {
                 cursor: 'pointer',
               }}
             >
-              Next: Location &amp; Publish →
+              {t('sellNext')}: {t('sellStepLocation')} →
             </button>
           </div>
         </section>
@@ -6703,7 +6713,7 @@ export default function SellWizardPage() {
           }}
         >
           <h2 style={{ margin: '0 0 6px', fontSize: '19px', color: 'var(--sx-ink)' }}>
-            Step 4 — Hyperlocal Location, Privacy Precision &amp; Publish
+            4. {t('sellStepLocation')} &amp; {t('sellPrivacyLabel')}
           </h2>
           <p style={{ margin: '0 0 18px', fontSize: '13.5px', color: 'var(--sx-ink-secondary)' }}>
             Pick a locality or search the gazetteer, click the coordinate pad to place your
@@ -6761,7 +6771,7 @@ export default function SellWizardPage() {
               <div style={{ flex: 1, minWidth: '240px', position: 'relative' }}>
                 <input
                   type="text"
-                  placeholder="Search any city, town, locality, or pincode across India…"
+                  placeholder={t('sellLocalitySearchHint')}
                   value={localitySearchQuery}
                   onChange={(e) => setLocalitySearchQuery(e.target.value)}
                   style={{
@@ -6829,7 +6839,7 @@ export default function SellWizardPage() {
                   cursor: 'pointer',
                 }}
               >
-                📍 Use My GPS
+                📍 {t('sellUseGps')}
               </button>
             </div>
           </div>
@@ -6982,7 +6992,7 @@ export default function SellWizardPage() {
                       cursor: 'pointer',
                     }}
                   >
-                    📐 Draw Plot Boundary Polygon ({boundaryVertices.length} pts)
+                    📐 {t('sellBoundaryTitle')} ({boundaryVertices.length} pts)
                   </button>
                 )}
               </div>
@@ -7088,7 +7098,7 @@ export default function SellWizardPage() {
                         cursor: boundaryVertices.length === 0 ? 'not-allowed' : 'pointer',
                       }}
                     >
-                      Undo Vertex
+                      {t('sellUndo')}
                     </button>
                     <button
                       type="button"
@@ -7104,7 +7114,7 @@ export default function SellWizardPage() {
                         cursor: boundaryVertices.length === 0 ? 'not-allowed' : 'pointer',
                       }}
                     >
-                      Clear Boundary
+                      {t('sellClear')}
                     </button>
                   </>
                 )}
@@ -7310,9 +7320,7 @@ export default function SellWizardPage() {
                 marginBottom: '8px',
               }}
             >
-              {isRealEstate
-                ? 'Public Property Location Precision'
-                : 'Privacy Location Shift (Up to 3 km)'}
+              {isRealEstate ? t('sellPrivacyLabel') : t('sellPrivacyShiftTitle')}
             </div>
 
             {isRealEstate ? (
@@ -7340,11 +7348,10 @@ export default function SellWizardPage() {
                   }}
                 >
                   <div style={{ fontSize: '14px', fontWeight: 800, color: '#5B3FC0' }}>
-                    🛡️ APPROXIMATE (≤ 600m Property Neighbourhood Circle)
+                    🛡️ {t('sellPrecisionApproximate')}
                   </div>
                   <div style={{ fontSize: '12.5px', color: 'var(--sx-ink-secondary)', marginTop: '4px' }}>
-                    Recommended for occupied homes. Public buyers only see a fuzzed
-                    neighbourhood circle until you confirm a visit.
+                    {t('sellPrecisionApproximateDesc')}
                   </div>
                 </button>
 
@@ -7364,11 +7371,10 @@ export default function SellWizardPage() {
                   }}
                 >
                   <div style={{ fontSize: '14px', fontWeight: 800, color: '#047857' }}>
-                    📍 EXACT (Plot Pin &amp; Polygon Boundary)
+                    📍 {t('sellPrecisionExact')}
                   </div>
                   <div style={{ fontSize: '12.5px', color: 'var(--sx-ink-secondary)', marginTop: '4px' }}>
-                    Best for land plots, commercial spaces, and storefronts where buyers inspect
-                    exact road frontage and plot boundaries on the map.
+                    {t('sellPrecisionExactWarning')}
                   </div>
                 </button>
               </div>
@@ -7387,7 +7393,7 @@ export default function SellWizardPage() {
                       radiusM: 0,
                       precision: 'EXACT' as const,
                       zoom: 16,
-                      title: '📍 Exact Location',
+                      title: `📍 ${t('sellPrecisionExact')}`,
                       subtitle: '0m shift — best for storefronts or public pickup points.',
                       accent: '#047857',
                       softBg: '#ECFDF5',
@@ -7396,7 +7402,7 @@ export default function SellWizardPage() {
                       radiusM: 1000,
                       precision: 'APPROXIMATE' as const,
                       zoom: 14,
-                      title: '🛡️ Within 1 km',
+                      title: `🛡️ ${t('sellPrivacyRadius1Km')}`,
                       subtitle: 'Shift pin up to 1 km from your anchor to protect home privacy.',
                       accent: '#5B3FC0',
                       softBg: '#F3EFFF',
@@ -7405,7 +7411,7 @@ export default function SellWizardPage() {
                       radiusM: 3000,
                       precision: 'APPROXIMATE' as const,
                       zoom: 12,
-                      title: '🛡️ Within 3 km',
+                      title: `🛡️ ${t('sellPrivacyRadius3Km')}`,
                       subtitle: 'Maximum privacy — shift pin up to 3 km within your locality.',
                       accent: '#4338CA',
                       softBg: '#EEF2FF',
@@ -7487,7 +7493,7 @@ export default function SellWizardPage() {
                 cursor: publishing ? 'not-allowed' : 'pointer',
               }}
             >
-              ← Back to Details
+              ← {t('sellBack')}
             </button>
 
             <button
@@ -7505,7 +7511,11 @@ export default function SellWizardPage() {
                 cursor: publishing ? 'not-allowed' : 'pointer',
               }}
             >
-              {publishing ? 'Publishing Listing…' : '🚀 Publish Listing Now'}
+              {publishing
+                ? t('statusLoading')
+                : editingOriginalStatus === 'ACTIVE' || editingOriginalStatus === 'RESERVED'
+                  ? t('sellSaveChanges')
+                  : `🚀 ${t('sellPublish')}`}
             </button>
           </div>
         </section>

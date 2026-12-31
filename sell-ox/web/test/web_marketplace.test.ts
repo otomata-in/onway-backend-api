@@ -629,10 +629,9 @@ describe('@sellox/web — Anonymous Consumer /v1/* Fallback, Slippy Map, Compare
     expect(polyPoints.split(' ')).toHaveLength(4);
 
     const exploreHtml = renderToStaticMarkup(createElement(ExploreMapPage));
-    expect(exploreHtml).toContain('Interactive Hyperlocal Explore Map');
+    expect(exploreHtml).toContain('Explore');
     expect(exploreHtml).toContain('OpenStreetMap contributors');
-    expect(exploreHtml).toContain('SafeMeetSpots');
-    expect(exploreHtml).toContain('Fair-Price Heatmap');
+    expect(exploreHtml).toContain('Overlays');
   });
 
   it('renders CompareMatrixView, SellerProfileView, and interactive ListingDetail actions with zero PII', () => {
@@ -645,7 +644,7 @@ describe('@sellox/web — Anonymous Consumer /v1/* Fallback, Slippy Map, Compare
     const cmpHtml = renderToStaticMarkup(
       createElement(CompareMatrixView, { data: cmpData! }),
     );
-    expect(cmpHtml).toContain('Side-by-Side Comparison (2 Listings)');
+    expect(cmpHtml).toContain('Compare (2 / 4)');
     expect(cmpHtml).toContain(FALLBACK_PUBLIC_LISTINGS[0]!.title);
     expect(cmpHtml).toContain(FALLBACK_PUBLIC_LISTINGS[1]!.title);
 

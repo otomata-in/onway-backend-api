@@ -9,6 +9,7 @@ import {
 } from '@sellox/contracts';
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useT } from '../../../components/LocaleProvider';
 import {
   ConsumerApiError,
   apiFetch,
@@ -49,6 +50,7 @@ const COUNTRY_PREFIX_OPTIONS: ReadonlyArray<{
 ];
 
 export default function AccountDeletePage() {
+  const t = useT();
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [authStep, setAuthStep] = useState<'PHONE' | 'OTP'>('PHONE');
 
@@ -85,9 +87,7 @@ export default function AccountDeletePage() {
 
       const candidate = normalizePhoneToE164(phoneInput, countryPrefix);
       if (!E164_PHONE_REGEX.test(candidate)) {
-        setErrorMessage(
-          'Enter a valid registered phone number in E.164 format (for example +919876543210).',
-        );
+        setErrorMessage(t('authMobileNumberInvalid'));
         return;
       }
 
@@ -106,22 +106,18 @@ export default function AccountDeletePage() {
         setChallenge(res);
         setOtpCode('');
         setAuthStep('OTP');
-        setStatusNotice(
-          `6-digit OTP sent to ${res.maskedPhone}. Verify below to proceed with deletion.`,
-        );
+        setStatusNotice(t('authOtpSentTo', { phone: res.maskedPhone }));
       } catch (err) {
         if (err instanceof ConsumerApiError) {
           setErrorMessage(`${err.message} (${err.code})`);
         } else {
-          setErrorMessage(
-            'Unable to send OTP right now. Please check your connection and try again.',
-          );
+          setErrorMessage(t('errorNetwork'));
         }
       } finally {
         setAuthSubmitting(false);
       }
     },
-    [phoneInput, countryPrefix],
+    [phoneInput, countryPrefix, t],
   );
 
   const handleOtpVerify = useCallback(
@@ -134,7 +130,7 @@ export default function AccountDeletePage() {
 
       const cleaned = otpCode.replace(/\D/g, '').slice(0, 6);
       if (!SIX_DIGIT_OTP_REGEX.test(cleaned)) {
-        setErrorMessage('Enter the complete 6-digit numeric OTP code.');
+        setErrorMessage(t('authOtpInvalid'));
         return;
       }
 
@@ -189,13 +185,13 @@ export default function AccountDeletePage() {
         if (err instanceof ConsumerApiError) {
           setErrorMessage(`${err.message} (${err.code})`);
         } else {
-          setErrorMessage('OTP verification failed. Please double-check the 6-digit code.');
+          setErrorMessage(t('authOtpInvalid'));
         }
       } finally {
         setAuthSubmitting(false);
       }
     },
-    [challenge, otpCode],
+    [challenge, otpCode, t],
   );
 
   const handleDeleteAccount = useCallback(
@@ -205,9 +201,7 @@ export default function AccountDeletePage() {
       setStatusNotice(null);
 
       if (confirmText !== 'DELETE') {
-        setErrorMessage(
-          'Please type DELETE in exact uppercase letters to confirm permanent erasure.',
-        );
+        setErrorMessage(t('settingsDeleteAccountWarning'));
         return;
       }
 
@@ -238,7 +232,7 @@ export default function AccountDeletePage() {
         setDeleting(false);
       }
     },
-    [confirmText, reason],
+    [confirmText, reason, t],
   );
 
   return (
@@ -281,10 +275,10 @@ export default function AccountDeletePage() {
           href="/legal/prohibited-items"
           style={{ color: 'var(--sx-ink-secondary)', fontWeight: 600, textDecoration: 'none' }}
         >
-          Prohibited Items
+          {t('settingsProhibitedTitle')}
         </Link>
         <span style={{ color: 'var(--sx-danger)', fontWeight: 800, textDecoration: 'underline' }}>
-          Delete Sell-Ox Account
+          {t('settingsDeleteAccountTitle')}
         </span>
       </nav>
 
@@ -314,7 +308,7 @@ export default function AccountDeletePage() {
           Google Play Data Deletion Portal · DPDP Act 2023 Right to Erasure
         </div>
         <h1 style={{ margin: '0 0 10px', fontSize: '28px', fontWeight: 800, color: 'var(--sx-ink)' }}>
-          Delete Your Sell-Ox Account (app.sellox.android / onwaymarket.in)
+          {t('settingsDeleteAccountTitle')} (app.sellox.android / onwaymarket.in)
         </h1>
         <p style={{ margin: 0, fontSize: '14.5px', color: 'var(--sx-ink-secondary)' }}>
           You can permanently delete your <strong>Sell-Ox</strong> account and scrub associated
@@ -560,8 +554,7 @@ export default function AccountDeletePage() {
           3. Authenticate &amp; Submit Permanent Account Deletion (DELETE /v1/me)
         </h2>
         <p style={{ margin: '0 0 18px', fontSize: '14px', color: 'var(--sx-ink-secondary)' }}>
-          This action is irreversible once submitted. Active listings will be unpublished immediately
-          and your phone/email PII will be scrubbed.
+          {t('settingsDeleteAccountWarning')}
         </p>
 
         {errorMessage && (
@@ -659,7 +652,7 @@ export default function AccountDeletePage() {
                     marginBottom: '6px',
                   }}
                 >
-                  Registered Mobile Number
+                  {t('authMobileNumberLabel')}
                 </label>
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
                   <select
@@ -689,7 +682,7 @@ export default function AccountDeletePage() {
                     inputMode="tel"
                     autoComplete="tel"
                     required
-                    placeholder="9876543210 or +919876543210"
+                    placeholder={t('authMobileNumberHint')}
                     value={phoneInput}
                     onChange={(e) => setPhoneInput(e.target.value)}
                     disabled={authSubmitting}
@@ -723,7 +716,7 @@ export default function AccountDeletePage() {
                         authSubmitting || phoneInput.trim().length < 6 ? 'not-allowed' : 'pointer',
                     }}
                   >
-                    {authSubmitting ? 'Sending OTP…' : 'Send 6-Digit OTP'}
+                    {authSubmitting ? t('authSendingOtp') : t('authSendOtp')}
                   </button>
                 </div>
               </form>
@@ -739,7 +732,7 @@ export default function AccountDeletePage() {
                     marginBottom: '6px',
                   }}
                 >
-                  Enter 6-Digit OTP sent to {challenge?.maskedPhone ?? normalizedPhoneE164}
+                  {t('authOtpSentTo', { phone: challenge?.maskedPhone ?? normalizedPhoneE164 })}
                 </label>
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
                   <input
@@ -750,7 +743,7 @@ export default function AccountDeletePage() {
                     pattern="\d{6}"
                     maxLength={6}
                     required
-                    placeholder="6-digit OTP"
+                    placeholder={t('verificationOtpHint')}
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     disabled={authSubmitting}
@@ -785,7 +778,7 @@ export default function AccountDeletePage() {
                         authSubmitting || otpCode.length !== 6 ? 'not-allowed' : 'pointer',
                     }}
                   >
-                    {authSubmitting ? 'Verifying…' : 'Verify OTP'}
+                    {authSubmitting ? t('authOtpVerifying') : t('authOtpVerifyButton')}
                   </button>
                   <button
                     type="button"
@@ -805,7 +798,7 @@ export default function AccountDeletePage() {
                       cursor: 'pointer',
                     }}
                   >
-                    Change Number
+                    {t('verificationChangeNumber')}
                   </button>
                 </div>
               </form>
@@ -846,7 +839,7 @@ export default function AccountDeletePage() {
                   cursor: 'pointer',
                 }}
               >
-                Sign Out / Switch Account
+                {t('actionSignOut')}
               </button>
             </div>
 
@@ -937,7 +930,7 @@ export default function AccountDeletePage() {
                 cursor: deleting || confirmText !== 'DELETE' ? 'not-allowed' : 'pointer',
               }}
             >
-              {deleting ? 'Deleting Account…' : 'Permanently Delete My Sell-Ox Account'}
+              {deleting ? t('statusLoading') : t('settingsConfirmDelete')}
             </button>
           </form>
         )}
@@ -954,8 +947,7 @@ export default function AccountDeletePage() {
           color: 'var(--sx-ink)',
         }}
       >
-        <strong>Need assistance or unable to access your phone number?</strong> Contact{' '}
-        <strong>Grievance Officer — Sell-Ox India</strong> at{' '}
+        <strong>{t('settingsGrievanceTitle')}</strong>:{' '}
         <a
           href="mailto:wavelet.in@gmail.com"
           style={{ color: 'var(--sx-brand)', fontWeight: 700 }}

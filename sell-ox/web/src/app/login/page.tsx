@@ -18,6 +18,7 @@ import {
   type FormEvent,
 } from 'react';
 import { PENDING_REFERRAL_STORAGE_KEY } from '../../components/InviteReferralPersister';
+import { useT } from '../../components/LocaleProvider';
 import {
   ConsumerApiError,
   apiFetch,
@@ -117,6 +118,7 @@ const COUNTRY_PREFIX_OPTIONS: ReadonlyArray<{
 ];
 
 function LoginContent() {
+  const t = useT();
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTarget = useMemo(
@@ -350,9 +352,7 @@ function LoginContent() {
     setStatusNotice(null);
 
     if (!E164_PHONE_REGEX.test(e164Phone)) {
-      setErrorMessage(
-        'Enter a valid E.164 phone number (for example +919876543210 or 10-digit Indian mobile).',
-      );
+      setErrorMessage(t('authMobileNumberInvalid'));
       return;
     }
 
@@ -372,19 +372,17 @@ function LoginContent() {
       setOtpCode('');
       setResendSecondsLeft(Math.max(0, res.resendAfterSec ?? 30));
       setStep('OTP');
-      setStatusNotice(`6-digit verification code sent to ${res.maskedPhone}.`);
+      setStatusNotice(t('authOtpSentTo', { phone: res.maskedPhone }));
     } catch (err) {
       if (err instanceof ConsumerApiError) {
         setErrorMessage(`${err.message} (${err.code})`);
       } else {
-        setErrorMessage(
-          'Unable to request OTP right now. Please check your connection and retry.',
-        );
+        setErrorMessage(t('errorNetwork'));
       }
     } finally {
       setSubmitting(false);
     }
-  }, []);
+  }, [t]);
 
   const handleRequestSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -401,7 +399,7 @@ function LoginContent() {
 
     const cleanedCode = otpCode.replace(/\D/g, '').slice(0, 6);
     if (!SIX_DIGIT_OTP_REGEX.test(cleanedCode)) {
-      setErrorMessage('Please enter the complete 6-digit numeric OTP code.');
+      setErrorMessage(t('authOtpInvalid'));
       return;
     }
 
@@ -434,9 +432,7 @@ function LoginContent() {
       if (err instanceof ConsumerApiError) {
         setErrorMessage(`${err.message} (${err.code})`);
       } else {
-        setErrorMessage(
-          'Verification failed. Please check the 6-digit code and try again.',
-        );
+        setErrorMessage(t('authOtpInvalid'));
       }
     } finally {
       setSubmitting(false);
@@ -492,7 +488,7 @@ function LoginContent() {
             letterSpacing: '-0.02em',
           }}
         >
-          {step === 'PHONE' ? 'Sign in to Sell-Ox' : 'Verify 6-Digit OTP'}
+          {step === 'PHONE' ? t('authSignInTitle') : t('authOtpTitle')}
         </h1>
         <p
           style={{
@@ -502,8 +498,8 @@ function LoginContent() {
           }}
         >
           {step === 'PHONE'
-            ? 'Your phone number is never shown publicly on listings or chat. Buyers and sellers connect safely via in-app chat, structured offers, and confirmed visits.'
-            : `Enter the 6-digit code sent to ${challenge?.maskedPhone ?? normalizedPhoneE164}.`}
+            ? t('authSignInSubtitle')
+            : t('authOtpSentTo', { phone: challenge?.maskedPhone ?? normalizedPhoneE164 })}
         </p>
 
         {redirectTarget !== '/' && (
@@ -681,7 +677,7 @@ function LoginContent() {
                   marginBottom: '6px',
                 }}
               >
-                Mobile Number (Indian +91 or International E.164)
+                {t('authMobileNumberLabel')}
               </label>
 
               <div
@@ -720,7 +716,7 @@ function LoginContent() {
                   inputMode="tel"
                   autoComplete="tel"
                   required
-                  placeholder="9876543210 or +919876543210"
+                  placeholder={t('authMobileNumberHint')}
                   value={phoneInput}
                   onChange={(e) => setPhoneInput(e.target.value)}
                   disabled={submitting || googleSubmitting}
@@ -764,7 +760,7 @@ function LoginContent() {
                     marginBottom: '6px',
                   }}
                 >
-                  Referral Code (Optional)
+                  {t('shellReferralCodeLabel')}
                 </label>
                 <input
                   id="referral-code-input"
@@ -820,7 +816,7 @@ function LoginContent() {
                       : 'pointer',
                 }}
               >
-                {submitting ? 'Sending OTP…' : 'Send 6-Digit OTP →'}
+                {submitting ? t('authSendingOtp') : t('authSendOtp')}
               </button>
             </form>
 
@@ -844,7 +840,7 @@ function LoginContent() {
                   marginBottom: '12px',
                 }}
               >
-                Or continue with Google
+                {t('authOr')} · {t('authContinueWithGoogle')}
               </div>
 
               {GOOGLE_CLIENT_ID ? (
@@ -873,7 +869,7 @@ function LoginContent() {
                         color: 'var(--sx-brand)',
                       }}
                     >
-                      Completing Google Sign-In…
+                      {t('authOtpVerifying')}
                     </span>
                   ) : !googleSdkReady ? (
                     <span
@@ -882,7 +878,7 @@ function LoginContent() {
                         color: 'var(--sx-ink-muted)',
                       }}
                     >
-                      Loading Google Sign-In…
+                      {t('statusLoading')}
                     </span>
                   ) : null}
                 </div>
@@ -907,7 +903,7 @@ function LoginContent() {
                       color: 'var(--sx-ink-secondary)',
                     }}
                   >
-                    Continue with Google
+                    {t('authContinueWithGoogle')}
                   </span>
                   <span
                     style={{
@@ -915,7 +911,7 @@ function LoginContent() {
                       color: 'var(--sx-ink-muted)',
                     }}
                   >
-                    Google OAuth not configured in this environment — use Phone OTP above.
+                    {t('authGoogleUnavailable')}
                   </span>
                 </div>
               )}
@@ -946,17 +942,14 @@ function LoginContent() {
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
-                  Expires in
-                </div>
                 <div
                   style={{
-                    fontSize: '14px',
+                    fontSize: '13px',
                     fontWeight: 700,
                     color: expirySecondsLeft <= 30 ? 'var(--sx-danger)' : 'var(--sx-brand)',
                   }}
                 >
-                  {formatMmSs(expirySecondsLeft)}
+                  {t('authOtpExpiresIn', { time: formatMmSs(expirySecondsLeft) })}
                 </div>
               </div>
             </div>
@@ -1060,7 +1053,7 @@ function LoginContent() {
                 marginBottom: '12px',
               }}
             >
-              {submitting ? 'Verifying…' : 'Verify & Sign In'}
+              {submitting ? t('authOtpVerifying') : t('authOtpVerifyButton')}
             </button>
 
             <div
@@ -1091,7 +1084,7 @@ function LoginContent() {
                   cursor: submitting ? 'not-allowed' : 'pointer',
                 }}
               >
-                ← Change Number
+                ← {t('verificationChangeNumber')}
               </button>
 
               <button
@@ -1115,8 +1108,8 @@ function LoginContent() {
                 }}
               >
                 {resendSecondsLeft > 0
-                  ? `Resend OTP in ${resendSecondsLeft}s`
-                  : 'Resend OTP'}
+                  ? t('authOtpResendIn', { seconds: resendSecondsLeft })
+                  : t('authOtpResendButton')}
               </button>
             </div>
           </form>
@@ -1132,14 +1125,15 @@ function LoginContent() {
             alignItems: 'center',
             fontSize: '12.5px',
             color: 'var(--sx-ink-muted)',
+            gap: '12px',
           }}
         >
-          <span>DPDP-compliant privacy protection</span>
+          <span>{t('authDpdpNotice')}</span>
           <Link
             href="/"
-            style={{ color: 'var(--sx-brand)', fontWeight: 600, textDecoration: 'none' }}
+            style={{ color: 'var(--sx-brand)', fontWeight: 600, textDecoration: 'none', whiteSpace: 'nowrap' }}
           >
-            Back to Browse
+            {t('actionBack')} · {t('navBrowse')}
           </Link>
         </div>
       </div>
@@ -1148,6 +1142,7 @@ function LoginContent() {
 }
 
 export default function LoginPage() {
+  const t = useT();
   return (
     <Suspense
       fallback={
@@ -1163,7 +1158,7 @@ export default function LoginPage() {
             fontSize: '14px',
           }}
         >
-          Loading Sell-Ox sign-in…
+          {t('statusLoading')}
         </div>
       }
     >

@@ -56,6 +56,7 @@ import {
   subscribeWebSession,
   type WebAuthSession,
 } from '../../lib/consumerApi';
+import { useT } from '../../components/LocaleProvider';
 
 interface DealTimelineStepSpec {
   readonly key: string;
@@ -390,6 +391,7 @@ function parseAiSafeSpotLines(
 function DealsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const t = useT();
   const activeConversationParam = searchParams?.get('c') ?? null;
 
   const [session, setSession] = useState<WebAuthSession | null>(null);
@@ -1717,7 +1719,7 @@ function DealsContent() {
   if (!sessionChecked) {
     return (
       <div style={{ padding: '32px', color: 'var(--sx-ink-muted)', fontSize: '14px' }}>
-        Loading Deals &amp; Chat hub…
+        {t('statusLoading')}
       </div>
     );
   }
@@ -1738,11 +1740,10 @@ function DealsContent() {
         }}
       >
         <h1 style={{ margin: '0 0 8px', fontSize: '24px', color: 'var(--sx-ink)' }}>
-          Sign in to view your Deals, Offers &amp; Visits
+          {t('authSignInTitle')}
         </h1>
         <p style={{ margin: '0 0 20px', fontSize: '14.5px', color: 'var(--sx-ink-secondary)' }}>
-          Negotiate structured INR offers, schedule CCTV-monitored SafeMeetSpot inspection
-          visits, and chat safely with built-in Scam Shield warnings.
+          {t('authReasonDeals')}
         </p>
         <Link
           href={`/login?from=${encodeURIComponent(returnHref)}`}
@@ -1758,7 +1759,7 @@ function DealsContent() {
             fontWeight: 700,
           }}
         >
-          Sign In with Phone OTP →
+          {t('actionSignIn')} →
         </Link>
       </div>
     );
@@ -1778,7 +1779,42 @@ function DealsContent() {
       activeConversation.status === 'ARCHIVED' ||
       localArchivedIds.has(activeConversation.id)
     : false;
-  const quickReplies = isViewerBuyer ? BUYER_QUICK_REPLIES : SELLER_QUICK_REPLIES;
+  const quickReplies = isViewerBuyer
+    ? [
+        t('dealsQuickReplyBuyer1'),
+        t('dealsQuickReplyBuyer2'),
+        t('dealsQuickReplyBuyer3'),
+        t('dealsQuickReplyBuyer4'),
+      ]
+    : [
+        t('dealsQuickReplySeller1'),
+        t('dealsQuickReplySeller2'),
+        t('dealsQuickReplySeller3'),
+        t('dealsQuickReplySeller4'),
+      ];
+
+  const localizedTimelineSteps: readonly DealTimelineStepSpec[] = [
+    { key: 'INQUIRY', label: `1. ${t('dealsTimelineInquiry')}`, matches: ['ENQUIRY'] },
+    { key: 'NEGOTIATING', label: `2. ${t('dealsTimelineNegotiating')}`, matches: ['NEGOTIATING'] },
+    {
+      key: 'VISIT_SCHEDULED',
+      label: `3. ${t('dealsTimelineVisitScheduled')}`,
+      matches: ['VISIT_SCHEDULED'],
+    },
+    { key: 'AGREED', label: `4. ${t('dealsTimelineAgreed')}`, matches: ['AGREED'] },
+    { key: 'COMPLETED', label: `5. ${t('dealsTimelineCompleted')}`, matches: ['COMPLETED'] },
+  ];
+
+  const localizedReviewTags: ReadonlyArray<{
+    readonly tag: DealReviewTag;
+    readonly label: string;
+  }> = [
+    { tag: 'PUNCTUAL', label: `⏰ ${t('sellerReviewTagPunctual')}` },
+    { tag: 'FAIR_PRICE', label: `🤝 ${t('sellerReviewTagFairPrice')}` },
+    { tag: 'ITEM_AS_DESCRIBED', label: `✅ ${t('sellerReviewTagItemAsDescribed')}` },
+    { tag: 'RESPONSIVE', label: `💬 ${t('sellerReviewTagResponsive')}` },
+    { tag: 'POLITE', label: `🙏 ${t('sellerReviewTagPolite')}` },
+  ];
 
   // On mobile (<= 820px), show Inbox full-screen when no conversation selected,
   // and full-screen Chat Thread when a conversation is selected.
@@ -1800,11 +1836,10 @@ function DealsContent() {
       >
         <div>
           <h1 style={{ margin: 0, fontSize: '23px', color: 'var(--sx-ink)' }}>
-            Deals Hub · Live Chat, Offers &amp; Visits
+            {t('dealsTitle')} · {t('actionChat')}, {t('offerTitle')} &amp; {t('dealsVisitScheduleLabel')}
           </h1>
           <div style={{ fontSize: '13px', color: 'var(--sx-ink-muted)', marginTop: '2px' }}>
-            Real-time Socket.IO · Scam Shield active · Exact address hidden until visit is
-            CONFIRMED
+            {t('dealsPrivacyHidden')}
           </div>
         </div>
 
@@ -1844,8 +1879,8 @@ function DealsContent() {
           {socketState === 'connected'
             ? 'Live Connected'
             : socketState === 'connecting'
-              ? 'Connecting to Live Chat…'
-              : 'Reconnecting… (20s fallback sync)'}
+              ? t('statusLoading')
+              : t('dealsReconnecting')}
         </div>
       </div>
 
@@ -1869,9 +1904,7 @@ function DealsContent() {
             flexWrap: 'wrap',
           }}
         >
-          <span>
-            ⚡ Live connection interrupted — automatically reconnecting (fallback sync every 20s).
-          </span>
+          <span>⚡ {t('dealsReconnecting')}</span>
           <button
             type="button"
             onClick={() => {
@@ -1890,7 +1923,7 @@ function DealsContent() {
               cursor: 'pointer',
             }}
           >
-            Retry Now
+            {t('actionRetry')}
           </button>
         </div>
       )}
@@ -2031,8 +2064,8 @@ function DealsContent() {
               >
                 {(
                   [
-                    { key: 'OPEN' as const, label: 'Open' },
-                    { key: 'ARCHIVED' as const, label: 'Archived' },
+                    { key: 'OPEN' as const, label: t('dealsStatusOpen') },
+                    { key: 'ARCHIVED' as const, label: t('dealsStatusArchived') },
                   ] as const
                 ).map((item) => {
                   const active = archiveTab === item.key;
@@ -2076,9 +2109,9 @@ function DealsContent() {
             >
               {(
                 [
-                  { key: 'all' as const, label: 'All' },
-                  { key: 'buyer' as const, label: 'Buying' },
-                  { key: 'seller' as const, label: 'Selling' },
+                  { key: 'all' as const, label: t('dealsRoleAll') },
+                  { key: 'buyer' as const, label: t('dealsRoleBuying') },
+                  { key: 'seller' as const, label: t('dealsRoleSelling') },
                 ] as const
               ).map((tab) => {
                 const active = roleTab === tab.key;
@@ -2111,7 +2144,7 @@ function DealsContent() {
             <div style={{ maxHeight: isMobileView ? 'none' : '680px', overflowY: 'auto' }}>
               {inboxLoading && filteredConversations.length === 0 ? (
                 <div style={{ padding: '24px', color: 'var(--sx-ink-muted)', fontSize: '13.5px' }}>
-                  Loading conversations…
+                  {t('statusLoading')}
                 </div>
               ) : filteredConversations.length === 0 ? (
                 <div style={{ padding: '24px', color: 'var(--sx-ink-muted)', fontSize: '13.5px' }}>
@@ -2123,12 +2156,12 @@ function DealsContent() {
                     }}
                   >
                     {archiveTab === 'ARCHIVED'
-                      ? 'No archived conversations'
-                      : 'No conversations in this tab yet'}
+                      ? t('dealsEmptyArchived')
+                      : t('dealsEmptyAllTitle')}
                   </div>
                   {archiveTab === 'ARCHIVED'
-                    ? 'Conversations you archive from the chat header menu appear here.'
-                    : 'Open any listing and click Chat / Make Offer to start a protected deal thread.'}
+                    ? t('dealsEmptyArchived')
+                    : t('dealsEmptyAllSubtitle')}
                 </div>
               ) : (
                 filteredConversations.map((conv) => {
@@ -2281,7 +2314,7 @@ function DealsContent() {
                               fontWeight: 600,
                             }}
                           >
-                            {isBuyer ? 'Buying' : 'Selling'}
+                            {isBuyer ? t('dealsRoleBuying') : t('dealsRoleSelling')}
                           </span>
                           {conv.listing.status === 'SOLD' && (
                             <span
@@ -2291,7 +2324,7 @@ function DealsContent() {
                                 color: 'var(--sx-success)',
                               }}
                             >
-                              · SOLD
+                              · {t('statusSold').toUpperCase()}
                             </span>
                           )}
                         </div>
@@ -2366,7 +2399,7 @@ function DealsContent() {
                           cursor: 'pointer',
                         }}
                       >
-                        ← Back to Deals
+                        ← {t('actionBack')} · {t('dealsTitle')}
                       </button>
                     </div>
                   )}
@@ -2400,7 +2433,9 @@ function DealsContent() {
                           </strong>
                         </span>
                         {activeConversation.counterpart.verifications.includes('PHONE') && (
-                          <span style={{ color: 'var(--sx-success)' }}>· ✓ Phone Verified</span>
+                          <span style={{ color: 'var(--sx-success)' }}>
+                            · ✓ {t('dealsPhoneVerified')}
+                          </span>
                         )}
                         {counterpartTyping && (
                           <span
@@ -2410,7 +2445,7 @@ function DealsContent() {
                               fontWeight: 800,
                             }}
                           >
-                            · typing…
+                            · {t('dealsTypingLabel')}
                           </span>
                         )}
                       </div>
@@ -2455,7 +2490,7 @@ function DealsContent() {
                             fontWeight: 800,
                           }}
                         >
-                          SOLD
+                          {t('statusSold').toUpperCase()}
                         </span>
                       )}
 
@@ -2471,7 +2506,7 @@ function DealsContent() {
                             fontWeight: 800,
                           }}
                         >
-                          CANCELLED
+                          {t('dealsCancelled').toUpperCase()}
                         </span>
                       )}
 
@@ -2491,7 +2526,7 @@ function DealsContent() {
                             cursor: 'pointer',
                           }}
                         >
-                          ✓ Mark Sold
+                          ✓ {t('dealsMarkSold')}
                         </button>
                       )}
 
@@ -2527,7 +2562,7 @@ function DealsContent() {
                               : 'pointer',
                         }}
                       >
-                        {maskedCallBusy ? '📞 Calling…' : '📞 Call'}
+                        {maskedCallBusy ? `📞 ${t('statusLoading')}` : `📞 ${t('dealsMaskedCall')}`}
                       </button>
 
                       <button
@@ -2563,7 +2598,7 @@ function DealsContent() {
                           cursor: 'pointer',
                         }}
                       >
-                        {chatOnlyMode ? '🔇 Chat Only' : '💬 Chat Only'}
+                        {chatOnlyMode ? `🔇 ${t('dealsChatOnly')}` : `💬 ${t('dealsChatOnly')}`}
                       </button>
 
                       <button
@@ -2623,8 +2658,8 @@ function DealsContent() {
                             }}
                           >
                             {isActiveArchived
-                              ? '📂 Unarchive Conversation'
-                              : '🗄️ Archive Conversation'}
+                              ? `📂 ${t('dealsStatusOpen')}`
+                              : `🗄️ ${t('dealsArchive')}`}
                           </button>
 
                           {isViewerSeller && activeConversation.listing.status !== 'SOLD' && (
@@ -2646,7 +2681,7 @@ function DealsContent() {
                                 cursor: 'pointer',
                               }}
                             >
-                              🏷️ Mark Listing Sold
+                              🏷️ {t('dealsMarkSold')}
                             </button>
                           )}
 
@@ -2670,7 +2705,7 @@ function DealsContent() {
                               cursor: 'pointer',
                             }}
                           >
-                            🚩 Report User
+                            🚩 {t('dealsReport')}
                           </button>
 
                           <button
@@ -2693,7 +2728,7 @@ function DealsContent() {
                               cursor: 'pointer',
                             }}
                           >
-                            🚫 Block User
+                            🚫 {t('dealsBlockUser')}
                           </button>
                         </div>
                       )}
@@ -2851,7 +2886,7 @@ function DealsContent() {
                             cursor: 'pointer',
                           }}
                         >
-                          Submit Report
+                          {t('dealsReport')}
                         </button>
                         <button
                           type="button"
@@ -2867,7 +2902,7 @@ function DealsContent() {
                             cursor: 'pointer',
                           }}
                         >
-                          Cancel
+                          {t('dealsCancel')}
                         </button>
                       </div>
                     </form>
@@ -2892,8 +2927,7 @@ function DealsContent() {
                       }}
                     >
                       <div style={{ fontSize: '13px', color: 'var(--sx-danger)', fontWeight: 700 }}>
-                        Block {activeConversation.counterpart.displayName}? They will no longer be
-                        able to message you or make offers on your listings.
+                        {t('dealsBlockConfirmTitle')} ({activeConversation.counterpart.displayName})
                       </div>
                       <div style={{ display: 'flex', gap: '8px' }}>
                         <button
@@ -2911,7 +2945,7 @@ function DealsContent() {
                             cursor: 'pointer',
                           }}
                         >
-                          Confirm Block
+                          {t('dealsConfirm')}
                         </button>
                         <button
                           type="button"
@@ -2927,7 +2961,7 @@ function DealsContent() {
                             cursor: 'pointer',
                           }}
                         >
-                          Cancel
+                          {t('dealsCancel')}
                         </button>
                       </div>
                     </div>
@@ -2947,7 +2981,7 @@ function DealsContent() {
                       gap: '6px',
                     }}
                   >
-                    {DEAL_TIMELINE_STEPS.map((st, idx) => {
+                    {localizedTimelineSteps.map((st, idx) => {
                       const isCancelled = activeConversation.dealStage === 'CANCELLED';
                       const isReached = !isCancelled && idx <= currentStageIndex;
                       const isActive = !isCancelled && idx === currentStageIndex;
@@ -2994,17 +3028,17 @@ function DealsContent() {
                   >
                     {(
                       [
-                        { key: 'CHAT' as const, label: `💬 Live Chat (${messages.length})` },
+                        { key: 'CHAT' as const, label: `💬 ${t('actionChat')} (${messages.length})` },
                         {
                           key: 'OFFERS' as const,
-                          label: `💰 Offers (${offers.length})`,
+                          label: `💰 ${t('offerTitle')} (${offers.length})`,
                         },
                         {
                           key: 'VISITS' as const,
-                          label: `📍 Visits (${visits.length})`,
+                          label: `📍 ${t('dealsVisitScheduleLabel')} (${visits.length})`,
                         },
                         ...(isDealCompletedForReview
-                          ? [{ key: 'REVIEW' as const, label: '⭐ Review' }]
+                          ? [{ key: 'REVIEW' as const, label: `⭐ ${t('dealsReview')}` }]
                           : []),
                       ] as const
                     ).map((btn) => {
@@ -3112,7 +3146,7 @@ function DealsContent() {
                                           cursor: 'pointer',
                                         }}
                                       >
-                                        ✓ Accept
+                                        ✓ {t('dealsOfferAccept')}
                                       </button>
                                       <button
                                         type="button"
@@ -3136,7 +3170,7 @@ function DealsContent() {
                                           cursor: 'pointer',
                                         }}
                                       >
-                                        ⇄ Counter
+                                        ⇄ {t('dealsOfferCounter')}
                                       </button>
                                       <button
                                         type="button"
@@ -3155,7 +3189,7 @@ function DealsContent() {
                                           cursor: 'pointer',
                                         }}
                                       >
-                                        ✕ Decline
+                                        ✕ {t('dealsOfferDecline')}
                                       </button>
                                     </>
                                   )}
@@ -3178,7 +3212,7 @@ function DealsContent() {
                                         cursor: 'pointer',
                                       }}
                                     >
-                                      Withdraw
+                                      {t('dealsOfferWithdraw')}
                                     </button>
                                   )}
                                 <button
@@ -3302,7 +3336,7 @@ function DealsContent() {
                                         cursor: 'pointer',
                                       }}
                                     >
-                                      ✓ Confirm
+                                      ✓ {t('dealsConfirm')}
                                     </button>
                                   )}
 
@@ -3322,7 +3356,7 @@ function DealsContent() {
                                         cursor: 'pointer',
                                       }}
                                     >
-                                      📅 .ics Invite
+                                      📅 {t('dealsVisitAddToCalendar')}
                                     </button>
                                     <button
                                       type="button"
@@ -3338,7 +3372,7 @@ function DealsContent() {
                                         cursor: 'pointer',
                                       }}
                                     >
-                                      🛡️ Safety Trip
+                                      🛡️ {t('dealsVisitShareSafety')}
                                     </button>
                                   </>
                                 )}
@@ -3363,7 +3397,7 @@ function DealsContent() {
                                       cursor: 'pointer',
                                     }}
                                   >
-                                    Cancel
+                                    {t('dealsCancel')}
                                   </button>
                                 )}
                               </div>
@@ -3396,8 +3430,7 @@ function DealsContent() {
                             padding: '24px',
                           }}
                         >
-                          No messages yet. Tap a quick-reply chip below or send a structured INR
-                          offer!
+                          {t('dealsStartSafelyPrompt')}
                         </div>
                       ) : (
                         messages.map((msg) => {
@@ -3434,11 +3467,10 @@ function DealsContent() {
                                     marginBottom: '4px',
                                   }}
                                 >
-                                  🛡️ Sell-Ox Scam Shield &amp; System Safety Alert
+                                  🛡️ {t('scamShieldTitle')}
                                 </div>
                                 <div style={{ fontSize: '13.5px', fontWeight: 700 }}>
-                                  {msg.body ??
-                                    'Never pay advance deposits, scan UPI QR codes to receive money, or share OTPs.'}
+                                  {msg.body ?? t('dealsScamBannerBody')}
                                 </div>
                               </div>
                             );
@@ -3466,7 +3498,7 @@ function DealsContent() {
                                     marginBottom: '6px',
                                   }}
                                 >
-                                  ⚠️ Scam Shield Warning:{' '}
+                                  ⚠️ {t('scamShieldTitle')}:{' '}
                                   {msg.riskWarnings.map((w) => w.bannerText).join(' · ')}
                                 </div>
                               )}
@@ -3640,7 +3672,7 @@ function DealsContent() {
                             fontWeight: 700,
                           }}
                         >
-                          {activeConversation.counterpart.displayName} is typing…
+                          {activeConversation.counterpart.displayName} · {t('dealsTypingLabel')}
                         </div>
                       )}
                     </div>
@@ -3732,9 +3764,7 @@ function DealsContent() {
                         maxLength={2000}
                         aria-label="Write a message"
                         placeholder={
-                          uploadingPhoto
-                            ? 'Uploading photo…'
-                            : 'Write a message (never share OTPs or pay advance UPI)…'
+                          uploadingPhoto ? t('statusLoading') : t('dealsTypeMessageHint')
                         }
                         value={messageDraft}
                         onChange={(e) => {
@@ -3783,7 +3813,7 @@ function DealsContent() {
                           flexShrink: 0,
                         }}
                       >
-                        {sendingMessage ? 'Sending…' : 'Send'}
+                        {sendingMessage ? t('statusLoading') : t('assistantSend')}
                       </button>
                     </form>
                   </div>
@@ -3795,7 +3825,7 @@ function DealsContent() {
                 {activePanel === 'OFFERS' && (
                   <div style={{ padding: '20px' }}>
                     <h2 style={{ margin: '0 0 6px', fontSize: '17px', color: 'var(--sx-ink)' }}>
-                      Structured INR Offers &amp; Turn-Taking Negotiation
+                      {t('offerTitle')}
                     </h2>
                     <p
                       style={{
@@ -3831,7 +3861,7 @@ function DealsContent() {
                           marginBottom: '8px',
                         }}
                       >
-                        Send New Structured Offer
+                        {t('offerSendTitle')}
                       </div>
 
                       {activeConversation.listing.price.amountInr > 0 && (
@@ -3891,7 +3921,7 @@ function DealsContent() {
                           min={1}
                           step={1}
                           required
-                          placeholder="Offer amount in ₹ INR"
+                          placeholder={t('dealsOfferAmountLabel')}
                           value={offerAmountInput}
                           onChange={(e) => setOfferAmountInput(e.target.value)}
                           style={{
@@ -3907,7 +3937,7 @@ function DealsContent() {
                         <input
                           type="text"
                           maxLength={500}
-                          placeholder="Optional exchange / swap proposal note"
+                          placeholder={t('dealsOfferNoteLabel')}
                           value={offerExchangeInput}
                           onChange={(e) => setOfferExchangeInput(e.target.value)}
                           style={{
@@ -3925,7 +3955,7 @@ function DealsContent() {
                         <input
                           type="text"
                           maxLength={500}
-                          placeholder="Optional note (e.g. Ready for immediate pickup after inspection)"
+                          placeholder={t('offerMessageHint')}
                           value={offerNoteInput}
                           onChange={(e) => setOfferNoteInput(e.target.value)}
                           style={{
@@ -3959,7 +3989,7 @@ function DealsContent() {
                                 : 'pointer',
                           }}
                         >
-                          Send Offer
+                          {t('dealsOfferSend')}
                         </button>
                       </div>
                     </form>
@@ -3968,7 +3998,7 @@ function DealsContent() {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                       {offers.length === 0 ? (
                         <div style={{ color: 'var(--sx-ink-muted)', fontSize: '13.5px' }}>
-                          No structured offers in this conversation yet.
+                          {t('offerEmptyState')}
                         </div>
                       ) : (
                         offers.map((offer) => {
@@ -4088,7 +4118,7 @@ function DealsContent() {
                                           cursor: 'pointer',
                                         }}
                                       >
-                                        ✓ Accept
+                                        ✓ {t('dealsOfferAccept')}
                                       </button>
                                       <button
                                         type="button"
@@ -4112,7 +4142,7 @@ function DealsContent() {
                                           cursor: 'pointer',
                                         }}
                                       >
-                                        ⇄ Counter
+                                        ⇄ {t('dealsOfferCounter')}
                                       </button>
                                       <button
                                         type="button"
@@ -4131,7 +4161,7 @@ function DealsContent() {
                                           cursor: 'pointer',
                                         }}
                                       >
-                                        ✕ Decline
+                                        ✕ {t('dealsOfferDecline')}
                                       </button>
                                     </>
                                   ) : (
@@ -4152,7 +4182,7 @@ function DealsContent() {
                                         cursor: 'pointer',
                                       }}
                                     >
-                                      Withdraw Offer
+                                      {t('dealsOfferWithdraw')}
                                     </button>
                                   )}
                                 </div>
@@ -4240,7 +4270,7 @@ function DealsContent() {
                 {activePanel === 'VISITS' && (
                   <div style={{ padding: '20px' }}>
                     <h2 style={{ margin: '0 0 6px', fontSize: '17px', color: 'var(--sx-ink)' }}>
-                      Inspection Visit Scheduling &amp; Public SafeMeetSpots
+                      {t('dealsScheduleVisit')}
                     </h2>
                     <p
                       style={{
@@ -4249,9 +4279,7 @@ function DealsContent() {
                         color: 'var(--sx-ink-secondary)',
                       }}
                     >
-                      Meet at curated CCTV-covered public landmarks, metro stations, malls, or
-                      police aid posts. Exact seller location is strictly suppressed until a visit
-                      is <strong>CONFIRMED</strong>.
+                      {t('dealsPrivacyHidden')}
                     </p>
 
                     {/* Propose Visit Form */}
@@ -4282,7 +4310,7 @@ function DealsContent() {
                             color: 'var(--sx-ink)',
                           }}
                         >
-                          Propose Inspection Visit
+                          {t('dealsProposeSafeMeetVisit')}
                         </div>
 
                         {hasListingPublicPoint && (
@@ -4513,7 +4541,7 @@ function DealsContent() {
                             }}
                           >
                             {aiSpotsLoading
-                              ? '✨ Finding Safe Spots…'
+                              ? `✨ ${t('dealsFindingSafeMeetSpots')}`
                               : '✨ Suggest Safe Meet Spots with AI'}
                           </button>
                         </div>
@@ -4604,7 +4632,7 @@ function DealsContent() {
                         <input
                           type="text"
                           maxLength={500}
-                          placeholder="Optional visit notes (e.g. Bringing mechanic for test drive)"
+                          placeholder={t('dealsMeetingNotesLabel')}
                           value={visitNotesInput}
                           onChange={(e) => setVisitNotesInput(e.target.value)}
                           style={{
@@ -4634,7 +4662,7 @@ function DealsContent() {
                             cursor: visitBusy ? 'not-allowed' : 'pointer',
                           }}
                         >
-                          Propose Visit
+                          {t('dealsProposeSafeMeetVisit')}
                         </button>
                       </div>
                     </form>
@@ -4761,7 +4789,7 @@ function DealsContent() {
                                     fontWeight: 700,
                                   }}
                                 >
-                                  📍 Exact Listing Location Revealed (Visit CONFIRMED)
+                                  📍 {t('dealsPrivacyRevealed')}
                                   {visit.revealedPoint && (
                                     <span>
                                       :{' '}
@@ -4780,8 +4808,7 @@ function DealsContent() {
                                     color: 'var(--sx-ink-muted)',
                                   }}
                                 >
-                                  🔒 Exact listing pin remains hidden until visit status is{' '}
-                                  <code>CONFIRMED</code>.
+                                  🔒 {t('dealsPrivacyHidden')}
                                 </div>
                               )}
 
@@ -4833,7 +4860,7 @@ function DealsContent() {
                                           cursor: 'pointer',
                                         }}
                                       >
-                                        ✓ Confirm Visit
+                                        ✓ {t('dealsVisitConfirm')}
                                       </button>
                                     </>
                                   )}
@@ -4854,7 +4881,7 @@ function DealsContent() {
                                           cursor: 'pointer',
                                         }}
                                       >
-                                        📅 Export .ics Calendar Invite
+                                        📅 {t('dealsVisitAddToCalendar')}
                                       </button>
                                       <button
                                         type="button"
@@ -4870,7 +4897,7 @@ function DealsContent() {
                                           cursor: 'pointer',
                                         }}
                                       >
-                                        🛡️ Share Safety Trip Summary
+                                        🛡️ {t('dealsVisitShareSafety')}
                                       </button>
                                     </>
                                   )}
@@ -4947,8 +4974,10 @@ function DealsContent() {
                         color: 'var(--sx-warning)',
                       }}
                     >
-                      ⭐ Verified Post-Deal Review for{' '}
-                      {activeConversation.counterpart.displayName}
+                      ⭐{' '}
+                      {t('sellerReviewRateDealTitle', {
+                        counterpartyName: activeConversation.counterpart.displayName,
+                      })}
                     </h2>
                     <p
                       style={{
@@ -5023,7 +5052,7 @@ function DealsContent() {
                             marginBottom: '12px',
                           }}
                         >
-                          {REVIEW_TAG_OPTIONS.map((item) => {
+                          {localizedReviewTags.map((item) => {
                             const selected = reviewTags.includes(item.tag);
                             return (
                               <button
@@ -5061,7 +5090,7 @@ function DealsContent() {
                           <input
                             type="text"
                             maxLength={600}
-                            placeholder="Share how the handover went (optional, up to 600 chars)…"
+                            placeholder={t('sellerReviewCommentHint')}
                             value={reviewComment}
                             onChange={(e) => setReviewComment(e.target.value)}
                             style={{
@@ -5091,7 +5120,7 @@ function DealsContent() {
                               cursor: reviewBusy ? 'not-allowed' : 'pointer',
                             }}
                           >
-                            {reviewBusy ? 'Submitting…' : 'Submit Verified Review'}
+                            {reviewBusy ? t('statusLoading') : t('sellerReviewSubmitVerified')}
                           </button>
                         </div>
                       </form>
@@ -5149,7 +5178,7 @@ function DealsContent() {
                 cursor: 'pointer',
               }}
             >
-              ✕ Close
+              ✕ {t('actionClose')}
             </button>
             <img
               src={lightboxImageUrl}

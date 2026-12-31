@@ -3,6 +3,7 @@
 import type { WatchlistItemDto } from '@sellox/contracts';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useT } from '../../../components/LocaleProvider';
 import {
   ConsumerApiError,
   MODE_THEMES,
@@ -96,6 +97,7 @@ function WatchlistThumbnail({
 }
 
 export default function WatchlistPage() {
+  const t = useT();
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [items, setItems] = useState<WatchlistItemDto[]>([]);
@@ -138,12 +140,12 @@ export default function WatchlistPage() {
       setErrorMsg(
         err instanceof ConsumerApiError
           ? err.message
-          : 'Failed to load your watchlist. Please try again.',
+          : t('savedLoadError'),
       );
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (session) {
@@ -171,7 +173,7 @@ export default function WatchlistPage() {
       setErrorMsg(
         err instanceof ConsumerApiError
           ? err.message
-          : 'Could not remove listing from watchlist.',
+          : t('savedUnwatchError'),
       );
     } finally {
       setRemovingId(null);
@@ -203,7 +205,7 @@ export default function WatchlistPage() {
       setErrorMsg(
         err instanceof ConsumerApiError
           ? err.message
-          : 'Could not restore listing to watchlist.',
+          : t('savedUnwatchError'),
       );
     } finally {
       setRestoringUndo(false);
@@ -225,7 +227,7 @@ export default function WatchlistPage() {
   if (!hydrated) {
     return (
       <div style={{ padding: '32px', color: 'var(--sx-ink-secondary)', fontSize: '15px' }}>
-        Loading watchlist…
+        {t('statusLoading')}
       </div>
     );
   }
@@ -259,7 +261,7 @@ export default function WatchlistPage() {
             textDecoration: 'none',
           }}
         >
-          Sign In
+          {t('actionSignIn')}
         </Link>
       </section>
     );
@@ -289,7 +291,7 @@ export default function WatchlistPage() {
             </Link>
           </div>
           <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 800, color: 'var(--sx-ink)' }}>
-            Saved Watchlist ({items.length})
+            {t('savedTitle', { count: items.length })}
           </h1>
           <p style={{ margin: '4px 0 0', color: 'var(--sx-ink-secondary)', fontSize: '14px' }}>
             Automatic price-at-watch tracking.{' '}
@@ -307,7 +309,7 @@ export default function WatchlistPage() {
           {/* Grid / List Toggle */}
           <div
             role="group"
-            aria-label="Watchlist layout"
+            aria-label={t('savedToggleLayoutTooltip')}
             style={{
               display: 'inline-flex',
               borderRadius: '8px',
@@ -333,7 +335,7 @@ export default function WatchlistPage() {
                     cursor: 'pointer',
                   }}
                 >
-                  {mode === 'grid' ? 'Grid' : 'List'}
+                  {mode === 'grid' ? t('browseGridTooltip') : t('browseListTooltip')}
                 </button>
               );
             })}
@@ -364,7 +366,7 @@ export default function WatchlistPage() {
                 cursor: 'pointer',
               }}
             >
-              {compareMode ? 'Exit Compare Mode' : 'Compare Mode'}
+              {compareMode ? t('actionCancel') : t('savedCompareToggle')}
             </button>
           )}
 
@@ -383,7 +385,7 @@ export default function WatchlistPage() {
               cursor: loading ? 'not-allowed' : 'pointer',
             }}
           >
-            {loading ? 'Refreshing…' : 'Refresh'}
+            {loading ? t('statusLoading') : t('agentActionsRefresh')}
           </button>
 
           <Link
@@ -398,7 +400,7 @@ export default function WatchlistPage() {
               textDecoration: 'none',
             }}
           >
-            Manage Search Alerts
+            {t('alertsTitle')}
           </Link>
         </div>
       </header>
@@ -431,7 +433,7 @@ export default function WatchlistPage() {
             color: 'var(--sx-ink-secondary)',
           }}
         >
-          Fetching watched listings…
+          {t('statusLoading')}
         </div>
       ) : items.length === 0 ? (
         <div
@@ -444,10 +446,10 @@ export default function WatchlistPage() {
           }}
         >
           <h2 style={{ margin: '0 0 8px', fontSize: '18px', fontWeight: 700, color: 'var(--sx-ink)' }}>
-            Your Watchlist is empty
+            {t('savedEmptyTitle')}
           </h2>
           <p style={{ margin: '0 0 18px', color: 'var(--sx-ink-secondary)', fontSize: '14px' }}>
-            Save listings while browsing to monitor price drops in real time.
+            {t('savedEmptySubtitle')}
           </p>
           <Link
             href="/explore"
@@ -462,7 +464,7 @@ export default function WatchlistPage() {
               textDecoration: 'none',
             }}
           >
-            Explore Listings
+            {t('savedExploreNearby')}
           </Link>
         </div>
       ) : (
@@ -543,7 +545,7 @@ export default function WatchlistPage() {
                         onChange={() => toggleCompareSelection(item.listingId)}
                         style={{ accentColor: 'var(--sx-brand)' }}
                       />
-                      Compare
+                      {t('savedCompareToggle')}
                     </label>
                   )}
 
@@ -615,7 +617,13 @@ export default function WatchlistPage() {
                                 : 'var(--sx-ink-secondary)',
                         }}
                       >
-                        {item.listing.status}
+                        {item.listing.status === 'SOLD'
+                          ? t('savedStatusSold')
+                          : item.listing.status === 'EXPIRED'
+                            ? t('savedStatusExpired')
+                            : item.listing.status === 'REMOVED'
+                              ? t('savedStatusRemoved')
+                              : item.listing.status}
                       </span>
                     </div>
 
@@ -682,7 +690,7 @@ export default function WatchlistPage() {
                               textDecoration: hasDrop ? 'line-through' : 'none',
                             }}
                           >
-                            {formatInr(item.priceAtWatchInr)}
+                            {t('savedWasPrice', { formatted: formatInr(item.priceAtWatchInr) })}
                           </span>
                         </div>
                       </div>
@@ -701,7 +709,7 @@ export default function WatchlistPage() {
                             fontWeight: 800,
                           }}
                         >
-                          ▼ Price Drop: Save {formatInr(item.priceDropInr)} ({item.priceDropPct}%)
+                          ▼ {t('savedPriceDropSinceSaved', { formattedDrop: formatInr(item.priceDropInr), pct: item.priceDropPct })}
                         </div>
                       ) : priceIncreased ? (
                         <div style={{ fontSize: '12px', color: 'var(--sx-warning)', fontWeight: 600 }}>
@@ -740,7 +748,7 @@ export default function WatchlistPage() {
                           textDecoration: 'none',
                         }}
                       >
-                        View Listing
+                        {t('notifActionViewListing')}
                       </Link>
 
                       {isUnavailable && (
@@ -757,7 +765,7 @@ export default function WatchlistPage() {
                             textDecoration: 'none',
                           }}
                         >
-                          Find Similar
+                          {t('savedFindSimilar')}
                         </Link>
                       )}
                     </div>
@@ -777,7 +785,7 @@ export default function WatchlistPage() {
                         cursor: removingId === item.listingId ? 'not-allowed' : 'pointer',
                       }}
                     >
-                      {removingId === item.listingId ? 'Removing…' : 'Remove'}
+                      {removingId === item.listingId ? t('statusLoading') : t('savedRemove')}
                     </button>
                   </div>
                 </div>
@@ -823,11 +831,11 @@ export default function WatchlistPage() {
                 textDecoration: 'none',
               }}
             >
-              Compare Selected ({selectedCompareIds.length}) →
+              {t('savedCompareCta', { count: selectedCompareIds.length })} →
             </Link>
           ) : (
             <span style={{ fontSize: '12.5px', color: '#94A3B8' }}>
-              Select at least 2 to compare
+              {t('savedCompareBanner')}
             </span>
           )}
           <button
@@ -842,7 +850,7 @@ export default function WatchlistPage() {
               cursor: 'pointer',
             }}
           >
-            Clear
+            {t('actionClear')}
           </button>
         </div>
       )}
@@ -869,7 +877,7 @@ export default function WatchlistPage() {
           }}
         >
           <span style={{ fontSize: '13px', fontWeight: 600 }}>
-            Removed &ldquo;{undoItem.listing.title.slice(0, 36)}
+            {t('savedRemovedToast')}: &ldquo;{undoItem.listing.title.slice(0, 36)}
             {undoItem.listing.title.length > 36 ? '…' : ''}&rdquo;
           </span>
           <button
@@ -888,7 +896,7 @@ export default function WatchlistPage() {
               whiteSpace: 'nowrap',
             }}
           >
-            {restoringUndo ? 'Restoring…' : 'Undo'}
+            {restoringUndo ? t('statusLoading') : t('savedUndo')}
           </button>
           <button
             type="button"

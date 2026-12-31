@@ -23,12 +23,24 @@ import {
   serializeJsonLdForScript,
   type SupportedWebLocale,
 } from '../../../lib/seoMetadata';
+import {
+  EN_MESSAGES,
+  formatWebMessage,
+  loadWebMessages,
+  type WebMessageCatalog,
+} from '../../../i18n/loader';
 import { createWebApiClient } from '../../../lib/webApiClient';
 
 export interface ListingDetailViewProps {
   readonly listing: PublicListingDto;
   readonly locale?: SupportedWebLocale;
+  readonly messages?: WebMessageCatalog;
 }
+
+type WebTranslateFn = (
+  key: string,
+  params?: Readonly<Record<string, string | number | boolean | null | undefined>>,
+) => string;
 
 function firstParam(
   value: string | string[] | undefined,
@@ -39,56 +51,63 @@ function firstParam(
   return value;
 }
 
-function formatVerificationBadge(verification: string): string {
+function formatVerificationBadge(
+  verification: string,
+  t: WebTranslateFn,
+): string {
   switch (verification.toUpperCase()) {
     case 'PHONE':
-      return 'Phone Verified';
+      return t('listingPhoneVerified');
     case 'EMAIL':
-      return 'Email Verified';
+      return t('listingEmailVerified');
     case 'GOVT_ID':
-      return 'ID Verified';
+      return t('listingIdVerified');
     case 'DEALER_GST':
-      return 'Verified Dealer (GST)';
+      return t('sellerDealerGstVerified');
     case 'RERA':
-      return 'RERA Verified';
+      return `RERA ${t('listingVerified')}`;
     default:
-      return `${verification.replace(/_/g, ' ')} Verified`;
+      return `${verification.replace(/_/g, ' ')} ${t('listingVerified')}`;
   }
 }
 
-function formatRelativePublishedAt(publishedAt: string | null): string | null {
+function formatRelativePublishedAt(
+  publishedAt: string | null,
+  t: WebTranslateFn,
+): string | null {
   if (!publishedAt) return null;
   const parsed = new Date(publishedAt);
   if (Number.isNaN(parsed.getTime())) return null;
   const diffMs = Date.now() - parsed.getTime();
   if (diffMs < 0) {
-    return `Posted ${parsed.toLocaleDateString('en-IN', {
+    return parsed.toLocaleDateString('en-IN', {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
-    })}`;
+    });
   }
   const diffMinutes = Math.floor(diffMs / 60_000);
   if (diffMinutes < 60) {
-    return `Posted ${Math.max(1, diffMinutes)}m ago`;
+    return t('timeMinutesAgo', { minutes: Math.max(1, diffMinutes) });
   }
   const diffHours = Math.floor(diffMinutes / 60);
   if (diffHours < 24) {
-    return `Posted ${diffHours}h ago`;
+    return t('timeHoursAgo', { hours: diffHours });
   }
   const diffDays = Math.floor(diffHours / 24);
   if (diffDays <= 30) {
-    return `Posted ${diffDays}d ago`;
+    return t('timeDaysAgo', { days: diffDays });
   }
-  return `Posted ${parsed.toLocaleDateString('en-IN', {
+  return parsed.toLocaleDateString('en-IN', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
-  })}`;
+  });
 }
 
 function describeFairPriceVerdict(
   verdict: PublicListingDto['fairPriceVerdict'],
+  t: WebTranslateFn,
 ): {
   readonly title: string;
   readonly bg: string;
@@ -98,28 +117,28 @@ function describeFairPriceVerdict(
   switch (verdict) {
     case 'GOOD':
       return {
-        title: 'Fair-Price Verdict: Great Deal (Below Local Median)',
+        title: t('shellFairPriceSemantic', { verdict: t('verdictGreatDeal') }),
         bg: 'rgba(5, 150, 105, 0.12)',
         fg: 'var(--sx-success)',
         border: 'rgba(5, 150, 105, 0.45)',
       };
     case 'FAIR':
       return {
-        title: 'Fair-Price Verdict: Fair Market Price',
+        title: t('shellFairPriceSemantic', { verdict: t('verdictFairPrice') }),
         bg: 'rgba(59, 130, 246, 0.12)',
         fg: 'var(--sx-ink)',
         border: 'rgba(59, 130, 246, 0.4)',
       };
     case 'HIGH':
       return {
-        title: 'Fair-Price Verdict: Above Neighbourhood Median',
+        title: t('shellFairPriceSemantic', { verdict: t('verdictAboveMarket') }),
         bg: 'rgba(217, 119, 6, 0.12)',
         fg: 'var(--sx-warning)',
         border: 'rgba(217, 119, 6, 0.45)',
       };
     default:
       return {
-        title: 'Fair-Price Verdict: Community Giveaway / Unrated',
+        title: t('shellFairPriceSemantic', { verdict: t('verdictUnknown') }),
         bg: 'var(--sx-surface-elevated)',
         fg: 'var(--sx-ink-secondary)',
         border: 'var(--sx-border)',
@@ -382,7 +401,10 @@ function buildDetailOsmMapModel(params: {
 export function ListingDetailView({
   listing,
   locale = 'en',
+  messages = EN_MESSAGES,
 }: ListingDetailViewProps) {
+  const t: WebTranslateFn = (key, params) =>
+    formatWebMessage(messages, locale, key, params);
   const pathname = `/listing/${encodeURIComponent(listing.id)}`;
   const switcher = buildLocaleSwitcherModel({
     locale,
@@ -393,7 +415,7 @@ export function ListingDetailView({
   const jsonLd = generateListingJsonLd(listing, locale);
   const canonicalUrl = buildCanonicalListingUrl(listing.id);
   const nativeAppDeepLink = buildNativeAppDeepLink(listing.id);
-  const verdictMeta = describeFairPriceVerdict(listing.fairPriceVerdict);
+  const verdictMeta = describeFairPriceVerdict(listing.fairPriceVerdict, t);
   const maxTokenHoldInr = computeMaxReservationHoldInr(listing.price.amountInr);
   const rawPrivacyRadiusAttr =
     typeof listing.attributes?.privacy_radius_m === 'number' &&
@@ -422,7 +444,7 @@ export function ListingDetailView({
       val !== undefined &&
       String(val) !== '',
   );
-  const relativePosted = formatRelativePublishedAt(listing.publishedAt);
+  const relativePosted = formatRelativePublishedAt(listing.publishedAt, t);
   const hasRiskBanner =
     Boolean(listing.riskNotice) ||
     Boolean(listing.riskSignals && listing.riskSignals.length > 0);
@@ -499,7 +521,7 @@ export function ListingDetailView({
                 href={locale !== 'en' ? `/?lang=${locale}` : '/'}
                 style={{ color: 'var(--sx-brand)', fontWeight: 700 }}
               >
-                Sell-Ox
+                {t('appTitle')}
               </Link>
             </li>
             <li aria-hidden="true">/</li>
@@ -546,8 +568,8 @@ export function ListingDetailView({
               </span>
               <span>
                 {listing.status === 'SOLD'
-                  ? 'This listing has been marked as SOLD. Browse similar listings below.'
-                  : 'This listing is currently RESERVED by another buyer.'}
+                  ? t('listingSoldBanner')
+                  : t('listingReservedBanner')}
               </span>
             </div>
           ) : null}
@@ -825,7 +847,7 @@ export function ListingDetailView({
                     border: '1px solid rgba(5, 150, 105, 0.4)',
                   }}
                 >
-                  ✓ Inspected · {catalog['chrome.inspectedBadge']}
+                  ✓ {t('listingInspectedBadge')} · {catalog['chrome.inspectedBadge']}
                 </span>
               ) : null}
 
@@ -840,7 +862,7 @@ export function ListingDetailView({
                     color: 'var(--sx-ink-secondary)',
                   }}
                 >
-                  Condition: {listing.condition.replace(/_/g, ' ')}
+                  {t('browseCondition')}: {listing.condition.replace(/_/g, ' ')}
                 </span>
               ) : null}
 
@@ -857,7 +879,7 @@ export function ListingDetailView({
                     border: '1px solid var(--sx-brand-border)',
                   }}
                 >
-                  🔄 Open to Exchange
+                  🔄 {t('listingOpenToExchange')}
                 </span>
               ) : null}
             </div>
@@ -972,7 +994,7 @@ export function ListingDetailView({
                   color: 'var(--sx-ink)',
                 }}
               >
-                Description
+                {t('listingDescriptionTitle')}
               </h2>
               <p
                 style={{
@@ -1003,7 +1025,7 @@ export function ListingDetailView({
                     color: 'var(--sx-ink)',
                   }}
                 >
-                  Full Category Specifications
+                  {t('listingSpecificationsTitle')}
                 </h2>
                 <dl
                   style={{
@@ -1128,7 +1150,7 @@ export function ListingDetailView({
                       color: 'var(--sx-ink-muted)',
                     }}
                   >
-                    Negotiable
+                    {t('listingNegotiable')}
                   </span>
                 ) : null}
               </div>
@@ -1174,7 +1196,7 @@ export function ListingDetailView({
                       color: 'var(--sx-ink-muted)',
                     }}
                   >
-                    Negotiable
+                    {t('listingNegotiable')}
                   </span>
                 ) : null}
               </div>
@@ -1304,13 +1326,17 @@ export function ListingDetailView({
                   }}
                 >
                   {listing.seller.ratingAvg !== null
-                    ? `★ ${listing.seller.ratingAvg.toFixed(1)} (${listing.seller.ratingCount} reviews)`
+                    ? `★ ${listing.seller.ratingAvg.toFixed(1)} (${listing.seller.ratingCount} ${t('sellerReviewsTab')})`
                     : 'New community member'}{' '}
-                  · Member since{' '}
-                  {new Date(listing.seller.memberSince).toLocaleDateString(
-                    'en-IN',
-                    { month: 'short', year: 'numeric' },
-                  )}
+                  ·{' '}
+                  {t('sellerMemberSince', {
+                    dateLabel: new Date(
+                      listing.seller.memberSince,
+                    ).toLocaleDateString('en-IN', {
+                      month: 'short',
+                      year: 'numeric',
+                    }),
+                  })}
                 </div>
               </div>
             </div>
@@ -1330,7 +1356,7 @@ export function ListingDetailView({
                       border: '1px solid rgba(5, 150, 105, 0.4)',
                     }}
                   >
-                    ✓ {formatVerificationBadge(v)}
+                    ✓ {formatVerificationBadge(v, t)}
                   </span>
                 ))}
               </div>
@@ -1346,7 +1372,7 @@ export function ListingDetailView({
                 textDecoration: 'underline',
               }}
             >
-              View Seller Profile, Active Listings &amp; Verified Reviews →
+              {t('listingViewProfile')} →
             </Link>
           </section>
 
@@ -1381,10 +1407,10 @@ export function ListingDetailView({
                   }}
                 >
                   {osmMap.polygonPoints
-                    ? 'Exact Plot Boundary Map'
+                    ? t('exploreExactPlotBoundary')
                     : listing.locationPrecision === 'EXACT'
-                      ? 'Exact Location Map'
-                      : 'Approximate Neighbourhood Map'}
+                      ? t('sellPrecisionExact')
+                      : t('exploreApproximatePrivacyRing')}
                 </h2>
                 <span
                   style={{
@@ -1400,10 +1426,10 @@ export function ListingDetailView({
                   }}
                 >
                   {osmMap.polygonPoints
-                    ? '📐 Plot Boundary'
+                    ? `📐 ${t('listingPlotBoundaryCaption')}`
                     : listing.locationPrecision === 'EXACT'
-                      ? '📍 Exact Pin'
-                      : `🛡️ ~${radiusLabel} Privacy Radius`}
+                      ? `📍 ${t('settingsPrecisionExact')}`
+                      : `🛡️ ${t('approximateAreaHint', { meters: radiusMeters })}`}
                 </span>
               </div>
               <p
@@ -1693,11 +1719,16 @@ export default async function ListingDetailPage({
   const sp = await searchParams;
   const locale = normalizeWebLocale(firstParam(sp['lang']));
   const client = createWebApiClient();
-  const { listing } = await client.loadListingDetail(id, locale);
+  const [{ listing }, messages] = await Promise.all([
+    client.loadListingDetail(id, locale),
+    loadWebMessages(locale),
+  ]);
 
   if (!listing) {
     notFound();
   }
 
-  return <ListingDetailView listing={listing} locale={locale} />;
+  return (
+    <ListingDetailView listing={listing} locale={locale} messages={messages} />
+  );
 }

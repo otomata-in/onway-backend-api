@@ -9,6 +9,7 @@ import type {
 } from '@sellox/contracts';
 import Link from 'next/link';
 import { use, useEffect, useState } from 'react';
+import { useT } from '../../../components/LocaleProvider';
 import {
   ConsumerApiError,
   MODE_THEMES,
@@ -26,35 +27,72 @@ import {
 } from '../../../lib/consumerApi';
 import { FALLBACK_PUBLIC_LISTINGS } from '../../../lib/webApiClient';
 
-const SELLER_REPORT_REASONS: readonly {
+const SELLER_REPORT_REASON_KEYS: readonly {
   readonly value: ReportReason;
-  readonly label: string;
+  readonly labelKey: string;
 }[] = [
-  { value: 'SCAM', label: 'Scam / Fraudulent Behaviour' },
-  { value: 'MISLEADING', label: 'Fake / Misleading Profile' },
-  { value: 'OFFENSIVE', label: 'Harassment / Offensive Conduct' },
-  { value: 'PROHIBITED_ITEM', label: 'Selling Prohibited Items' },
-  { value: 'OTHER', label: 'Other' },
+  { value: 'SCAM', labelKey: 'listingReasonScam' },
+  { value: 'MISLEADING', labelKey: 'listingReasonMisleading' },
+  { value: 'OFFENSIVE', labelKey: 'listingReasonOffensive' },
+  { value: 'PROHIBITED_ITEM', labelKey: 'listingReasonProhibitedItem' },
+  { value: 'OTHER', labelKey: 'listingReasonOther' },
 ];
 
-function formatSellerVerification(ver: string): string {
+type TranslateFn = ReturnType<typeof useT>;
+
+function formatSellerVerification(ver: string, t: TranslateFn): string {
   switch (ver.toUpperCase()) {
     case 'PHONE':
-      return 'Phone Verified';
+      return t('sellerPhoneVerified');
     case 'EMAIL':
-      return 'Email Verified';
+      return t('sellerEmailVerified');
     case 'GOVT_ID':
-      return 'ID Verified';
+      return t('sellerIdVerified');
     case 'DEALER_GST':
-      return 'Verified Dealer (GST)';
+      return t('sellerDealerGstVerified');
     case 'RERA':
-      return 'RERA Verified';
+      return `RERA ${t('badgeVerified')}`;
     default:
-      return `${ver.replace(/_/g, ' ')} Verified`;
+      return `${ver.replace(/_/g, ' ')} ${t('badgeVerified')}`;
+  }
+}
+
+function formatReviewTagLabel(tag: string, t: TranslateFn): string {
+  switch (tag.toUpperCase()) {
+    case 'PUNCTUAL':
+      return t('sellerReviewTagPunctual');
+    case 'FAIR_PRICE':
+      return t('sellerReviewTagFairPrice');
+    case 'ITEM_AS_DESCRIBED':
+      return t('sellerReviewTagItemAsDescribed');
+    case 'RESPONSIVE':
+      return t('sellerReviewTagResponsive');
+    case 'POLITE':
+      return t('sellerReviewTagPolite');
+    default:
+      return tag.replace(/_/g, ' ');
+  }
+}
+
+function formatCardVerdictLabel(
+  verdict: ListingCardDto['fairPriceVerdict'],
+  status: ListingCardDto['status'],
+  t: TranslateFn,
+): string {
+  switch (verdict) {
+    case 'GOOD':
+      return t('verdictGreatDeal');
+    case 'FAIR':
+      return t('verdictFairPrice');
+    case 'HIGH':
+      return t('verdictAboveMarket');
+    default:
+      return status;
   }
 }
 
 function SellerCardThumbnail({ item }: { readonly item: ListingCardDto }) {
+  const t = useT();
   const [failed, setFailed] = useState<boolean>(false);
   const src =
     item.thumbnail?.variants?.card720 ??
@@ -134,7 +172,7 @@ function SellerCardThumbnail({ item }: { readonly item: ListingCardDto }) {
             fontWeight: 800,
           }}
         >
-          SOLD
+          {t('savedStatusSold')}
         </span>
       ) : null}
     </div>
@@ -240,6 +278,7 @@ export function SellerProfileView({
   compareIds = [],
   onToggleCompare,
 }: SellerProfileViewProps) {
+  const t = useT();
   const [avatarFailed, setAvatarFailed] = useState<boolean>(false);
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [shareToast, setShareToast] = useState<string | null>(null);
@@ -331,7 +370,7 @@ export function SellerProfileView({
       setReportError(
         err instanceof ConsumerApiError
           ? err.message
-          : 'Could not submit report right now.',
+          : t('listingReportSubmitError'),
       );
     } finally {
       setReportBusy(false);
@@ -357,7 +396,7 @@ export function SellerProfileView({
       setBlockError(
         err instanceof ConsumerApiError
           ? err.message
-          : 'Could not block seller right now.',
+          : t('listingBlockSellerError'),
       );
     } finally {
       setBlockBusy(false);
@@ -481,7 +520,7 @@ export function SellerProfileView({
                       border: '1px solid rgba(5, 150, 105, 0.4)',
                     }}
                   >
-                    Verified Dealer
+                    {t('listingVerifiedDealer')}
                   </span>
                 ) : null}
               </div>
@@ -523,7 +562,7 @@ export function SellerProfileView({
                         border: '1px solid rgba(5, 150, 105, 0.4)',
                       }}
                     >
-                      ✓ {formatSellerVerification(ver)}
+                      ✓ {formatSellerVerification(ver, t)}
                     </span>
                   ))
                 ) : (
@@ -554,10 +593,14 @@ export function SellerProfileView({
                   </span>
                 ) : null}
                 <span>
-                  Member since{' '}
-                  {new Date(profile.memberSince).toLocaleDateString('en-IN', {
-                    month: 'short',
-                    year: 'numeric',
+                  {t('sellerMemberSince', {
+                    dateLabel: new Date(profile.memberSince).toLocaleDateString(
+                      'en-IN',
+                      {
+                        month: 'short',
+                        year: 'numeric',
+                      },
+                    ),
                   })}
                 </span>
                 {profile.responseTimeMinutes !== null ? (
@@ -597,7 +640,7 @@ export function SellerProfileView({
               <div
                 style={{ fontSize: '11.5px', color: 'var(--sx-ink-muted)' }}
               >
-                {profile.ratingCount} Reviews
+                {profile.ratingCount} {t('sellerReviewsTab')}
               </div>
             </div>
             <div style={{ textAlign: 'center' }}>
@@ -613,7 +656,7 @@ export function SellerProfileView({
               <div
                 style={{ fontSize: '11.5px', color: 'var(--sx-ink-muted)' }}
               >
-                Active
+                {t('meStatActive')}
               </div>
             </div>
             <div style={{ textAlign: 'center' }}>
@@ -629,7 +672,7 @@ export function SellerProfileView({
               <div
                 style={{ fontSize: '11.5px', color: 'var(--sx-ink-muted)' }}
               >
-                Sold
+                {t('sellerSoldCountLabel')}
               </div>
             </div>
           </div>
@@ -661,7 +704,7 @@ export function SellerProfileView({
               cursor: 'pointer',
             }}
           >
-            ↗ Share Profile
+            ↗ {t('actionShare')}
           </button>
 
           {!isOwnProfile ? (
@@ -690,7 +733,9 @@ export function SellerProfileView({
                   cursor: 'pointer',
                 }}
               >
-                {reportResult ? '✓ Seller Reported' : '🚩 Report Seller'}
+                {reportResult
+                  ? `✓ ${t('sellerReportSubmitted')}`
+                  : `🚩 ${t('sellerReportSeller')}`}
               </button>
 
               {sellerBlocked ? (
@@ -706,7 +751,7 @@ export function SellerProfileView({
                     fontWeight: 800,
                   }}
                 >
-                  ✓ Seller Blocked
+                  ✓ {t('sellerBlockedBanner')}
                 </span>
               ) : (
                 <button
@@ -725,7 +770,7 @@ export function SellerProfileView({
                     cursor: blockBusy ? 'wait' : 'pointer',
                   }}
                 >
-                  {blockBusy ? 'Blocking…' : '🚫 Block Seller'}
+                  {blockBusy ? t('statusLoading') : `🚫 ${t('sellerBlockSeller')}`}
                 </button>
               )}
             </>
@@ -808,7 +853,7 @@ export function SellerProfileView({
                   color: 'var(--sx-ink)',
                 }}
               >
-                🚩 Report {profile.displayName}
+                🚩 {t('actionReport')} {profile.displayName}
               </h3>
               <button
                 type="button"
@@ -824,7 +869,7 @@ export function SellerProfileView({
                   cursor: 'pointer',
                 }}
               >
-                Close
+                {t('actionClose')}
               </button>
             </div>
 
@@ -840,15 +885,14 @@ export function SellerProfileView({
                   fontSize: '13.5px',
                 }}
               >
-                <strong>Report submitted.</strong> Our Trust &amp; Safety team
-                will review this seller profile.
+                <strong>{t('sellerReportSubmitted')}</strong>
               </div>
             ) : (
               <form
                 onSubmit={(e) => void handleSubmitSellerReport(e)}
                 style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}
               >
-                {SELLER_REPORT_REASONS.map((opt) => (
+                {SELLER_REPORT_REASON_KEYS.map((opt) => (
                   <label
                     key={opt.value}
                     style={{
@@ -875,7 +919,7 @@ export function SellerProfileView({
                       checked={reportReason === opt.value}
                       onChange={() => setReportReason(opt.value)}
                     />
-                    <span>{opt.label}</span>
+                    <span>{t(opt.labelKey)}</span>
                   </label>
                 ))}
                 <textarea
@@ -883,7 +927,7 @@ export function SellerProfileView({
                   maxLength={1000}
                   value={reportDetails}
                   onChange={(e) => setReportDetails(e.target.value)}
-                  placeholder="Optional details…"
+                  placeholder={t('listingDetailsOptional')}
                   style={{
                     padding: '9px 11px',
                     borderRadius: '10px',
@@ -920,7 +964,7 @@ export function SellerProfileView({
                       cursor: 'pointer',
                     }}
                   >
-                    Cancel
+                    {t('sellerCancel')}
                   </button>
                   <button
                     type="submit"
@@ -936,7 +980,7 @@ export function SellerProfileView({
                       cursor: reportBusy ? 'wait' : 'pointer',
                     }}
                   >
-                    {reportBusy ? 'Submitting…' : 'Submit Report'}
+                    {reportBusy ? t('statusLoading') : t('listingSubmit')}
                   </button>
                 </div>
               </form>
@@ -984,8 +1028,8 @@ export function SellerProfileView({
             }}
           >
             {listingStatusTab === 'ACTIVE'
-              ? `Active Listings (${listings.length})`
-              : `Completed / Sold Listings (${listings.length})`}
+              ? `${t('sellerActiveTab')} (${listings.length})`
+              : `${t('sellerSoldTab')} (${listings.length})`}
           </h2>
 
           {onChangeStatusTab ? (
@@ -1016,7 +1060,7 @@ export function SellerProfileView({
                       cursor: 'pointer',
                     }}
                   >
-                    {st === 'ACTIVE' ? 'Active' : 'Sold History'}
+                    {st === 'ACTIVE' ? t('meStatActive') : t('sellerSoldTab')}
                   </button>
                 );
               })}
@@ -1036,7 +1080,9 @@ export function SellerProfileView({
               textAlign: 'center',
             }}
           >
-            No {listingStatusTab.toLowerCase()} listings published right now.
+            {listingStatusTab === 'ACTIVE'
+              ? t('sellerNoActiveListings')
+              : t('sellerNoSoldListings')}
           </div>
         ) : (
           <div
@@ -1102,9 +1148,11 @@ export function SellerProfileView({
                               : 'var(--sx-ink-muted)',
                         }}
                       >
-                        {item.fairPriceVerdict !== 'UNKNOWN'
-                          ? `${item.fairPriceVerdict} PRICE`
-                          : item.status}
+                        {formatCardVerdictLabel(
+                          item.fairPriceVerdict,
+                          item.status,
+                          t,
+                        )}
                       </span>
                     </div>
 
@@ -1216,7 +1264,7 @@ export function SellerProfileView({
                         fontWeight: 700,
                       }}
                     >
-                      View Listing
+                      {t('notifActionViewListing')}
                     </Link>
 
                     {onToggleCompare ? (
@@ -1236,7 +1284,9 @@ export function SellerProfileView({
                           cursor: 'pointer',
                         }}
                       >
-                        {inCmp ? '✓ In Compare' : '+ Compare'}
+                        {inCmp
+                          ? `✓ ${t('savedCompareToggle')}`
+                          : `+ ${t('savedCompareToggle')}`}
                       </button>
                     ) : null}
                   </div>
@@ -1266,7 +1316,7 @@ export function SellerProfileView({
             color: 'var(--sx-ink)',
           }}
         >
-          Verified Post-Deal Reviews ({reviews.length})
+          {t('sellerReviewsTab')} ({reviews.length})
         </h2>
 
         {reviews.length === 0 ? (
@@ -1279,7 +1329,7 @@ export function SellerProfileView({
           >
             {profile.ratingCount > 0 && profile.ratingAvg !== null
               ? `Rated ★ ${profile.ratingAvg.toFixed(1)} across ${profile.ratingCount} completed community handovers.`
-              : 'No written post-deal reviews published yet. Only buyers and sellers from completed deals can post verified reviews.'}
+              : t('sellerNoVerifiedDealReviews')}
           </p>
         ) : (
           <ul
@@ -1357,7 +1407,7 @@ export function SellerProfileView({
                           border: '1px solid rgba(5, 150, 105, 0.4)',
                         }}
                       >
-                        {tag.replace(/_/g, ' ')}
+                        {formatReviewTagLabel(tag, t)}
                       </span>
                     ))}
                   </div>
@@ -1411,6 +1461,7 @@ export default function PublicSellerProfilePage({
   readonly params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
+  const t = useT();
   const [profile, setProfile] = useState<PublicUserProfileDto | null>(null);
   const [listings, setListings] = useState<readonly ListingCardDto[]>([]);
   const [reviews, setReviews] = useState<readonly DealReviewDto[]>([]);
@@ -1457,8 +1508,8 @@ export default function PublicSellerProfilePage({
           setProfile(null);
           setErrorMsg(
             err instanceof ConsumerApiError && err.status === 404
-              ? 'Seller profile not found.'
-              : 'Unable to load seller profile right now.',
+              ? t('sellerUnavailableTitle')
+              : t('errorGeneric'),
           );
         }
       } finally {
@@ -1487,7 +1538,7 @@ export default function PublicSellerProfilePage({
           color: 'var(--sx-ink-muted)',
         }}
       >
-        Loading verified seller profile…
+        {t('statusLoading')}
       </div>
     );
   }
@@ -1512,13 +1563,13 @@ export default function PublicSellerProfilePage({
             color: 'var(--sx-ink)',
           }}
         >
-          {errorMsg ?? 'Seller Not Found'}
+          {errorMsg ?? t('sellerUnavailableTitle')}
         </h1>
         <Link
           href="/"
           style={{ color: 'var(--sx-brand)', fontWeight: 700, fontSize: '14px' }}
         >
-          ← Back to Sell-Ox Marketplace
+          ← {t('actionBack')} · {t('appTitle')}
         </Link>
       </div>
     );

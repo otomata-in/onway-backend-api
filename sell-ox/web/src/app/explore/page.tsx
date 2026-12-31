@@ -25,6 +25,7 @@ import {
 } from '@sellox/contracts';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useT } from '../../components/LocaleProvider';
 import { MapPricePin, ModePinIcon } from '../../components/MapPricePin';
 import {
   ConsumerApiError,
@@ -488,15 +489,29 @@ export function layoutMapPinsForZoom(
   return results;
 }
 
+const MODE_I18N_KEYS: Readonly<Record<ModeKey, string>> = {
+  all: 'modeAll',
+  real_estate: 'modeRealEstate',
+  motors: 'modeMotors',
+  gadgets: 'modeGadgets',
+  appliances: 'modeAppliances',
+  furniture: 'modeFurniture',
+  fashion: 'modeFashion',
+  hobbies: 'modeHobbies',
+  pets: 'modePets',
+  commercial: 'modeCommercial',
+  free: 'modeFree',
+};
+
 const EXPLORE_SORT_OPTIONS: readonly {
   readonly value: SortOrder;
-  readonly label: string;
+  readonly labelKey: string;
 }[] = [
-  { value: 'relevance', label: 'Relevance' },
-  { value: 'nearest', label: 'Nearest First' },
-  { value: 'newest', label: 'Newest First' },
-  { value: 'price_asc', label: 'Price: Low → High' },
-  { value: 'price_desc', label: 'Price: High → Low' },
+  { value: 'relevance', labelKey: 'browseSortRelevance' },
+  { value: 'nearest', labelKey: 'browseSortNearest' },
+  { value: 'newest', labelKey: 'browseSortNewest' },
+  { value: 'price_asc', labelKey: 'browseSortPriceAsc' },
+  { value: 'price_desc', labelKey: 'browseSortPriceDesc' },
 ];
 
 function serializeAttributeQueryParams(
@@ -547,18 +562,23 @@ function blurHashToGradient(
   return `linear-gradient(135deg, hsl(${h1}, 32%, 82%) 0%, hsl(${h2}, 30%, 68%) 100%)`;
 }
 
-function formatRelativeTime(isoDate: string | null | undefined): string {
+type TranslateFn = ReturnType<typeof useT>;
+
+function formatRelativeTime(
+  isoDate: string | null | undefined,
+  t: TranslateFn,
+): string {
   if (!isoDate) return '';
   const ts = Date.parse(isoDate);
   if (Number.isNaN(ts)) return '';
   const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
-  if (diffSec < 60) return 'Just now';
+  if (diffSec < 60) return t('timeJustNow');
   const mins = Math.floor(diffSec / 60);
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 60) return t('timeMinutesAgo', { minutes: mins });
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
+  if (hrs < 24) return t('timeHoursAgo', { hours: hrs });
   const days = Math.floor(hrs / 24);
-  if (days < 7) return `${days}d ago`;
+  if (days < 7) return t('timeDaysAgo', { days });
   const weeks = Math.floor(days / 7);
   if (weeks < 5) return `${weeks}w ago`;
   return `${Math.floor(days / 30)}mo ago`;
@@ -566,6 +586,7 @@ function formatRelativeTime(isoDate: string | null | undefined): string {
 
 function formatDistanceBadge(
   distanceMeters: number | null | undefined,
+  t: TranslateFn,
   fromPoint?: GeoPoint | null,
   toPoint?: GeoPoint | null,
 ): string {
@@ -574,23 +595,32 @@ function formatDistanceBadge(
     meters = Math.round(haversineDistanceKm(fromPoint, toPoint) * 1000);
   }
   if (meters === null || meters < 0) return '';
-  if (meters < 1000) return `${Math.max(50, Math.round(meters / 50) * 50)} m`;
+  if (meters < 1000) {
+    return t('distanceMeters', {
+      meters: Math.max(50, Math.round(meters / 50) * 50),
+    });
+  }
   const km = meters / 1000;
-  return km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`;
+  return t('distanceKilometers', {
+    km: km < 10 ? km.toFixed(1) : Math.round(km),
+  });
 }
 
-function getVerdictChip(verdict: PriceVerdict): {
+function getVerdictChip(
+  verdict: PriceVerdict,
+  t: TranslateFn,
+): {
   readonly label: string;
   readonly color: string;
   readonly bg: string;
 } | null {
   switch (verdict) {
     case 'GOOD':
-      return { label: 'Great Deal', color: '#15803D', bg: 'rgba(21, 128, 61, 0.14)' };
+      return { label: t('verdictGreatDeal'), color: '#15803D', bg: 'rgba(21, 128, 61, 0.14)' };
     case 'FAIR':
-      return { label: 'Fair Price', color: '#0F766E', bg: 'rgba(15, 118, 110, 0.14)' };
+      return { label: t('verdictFairPrice'), color: '#0F766E', bg: 'rgba(15, 118, 110, 0.14)' };
     case 'HIGH':
-      return { label: 'Above Avg', color: '#D97706', bg: 'rgba(217, 119, 6, 0.14)' };
+      return { label: t('verdictAboveMarket'), color: '#D97706', bg: 'rgba(217, 119, 6, 0.14)' };
     default:
       return null;
   }
@@ -602,6 +632,7 @@ interface SpiderfyState {
 }
 
 export default function ExploreMapPage() {
+  const t = useT();
   const defaultHub = MULTI_CITY_HUBS[0]!;
 
   // Filter & NL Search State
@@ -1402,7 +1433,7 @@ export default function ExploreMapPage() {
       if (watchlistBusyId === listingId) return;
       const session = readWebSession();
       if (!session) {
-        setWatchlistNotice('Sign in to save listings to your Watchlist.');
+        setWatchlistNotice(t('errorUnauthorized'));
         setTimeout(() => setWatchlistNotice(null), 3200);
         return;
       }
@@ -1417,18 +1448,18 @@ export default function ExploreMapPage() {
         });
       } catch {
         setWatchedMap((prev) => ({ ...prev, [listingId]: currentlyWatched }));
-        setWatchlistNotice('Could not update watchlist right now.');
+        setWatchlistNotice(t('savedUnwatchError'));
         setTimeout(() => setWatchlistNotice(null), 3200);
       } finally {
         setWatchlistBusyId((curr) => (curr === listingId ? null : curr));
       }
     },
-    [watchedMap, watchlistBusyId],
+    [t, watchedMap, watchlistBusyId],
   );
 
   const handleLocateMe = useCallback(() => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setGpsStatusNotice('Geolocation is not supported in this browser.');
+      setGpsStatusNotice(t('exploreGpsAcquireFailed'));
       setTimeout(() => setGpsStatusNotice(null), 3200);
       return;
     }
@@ -1455,12 +1486,12 @@ export default function ExploreMapPage() {
       },
       () => {
         setLocatingGps(false);
-        setGpsStatusNotice('Location permission denied — using map center.');
+        setGpsStatusNotice(t('exploreGpsPermissionBlocked'));
         setTimeout(() => setGpsStatusNotice(null), 3200);
       },
       { enableHighAccuracy: true, timeout: 8000 },
     );
-  }, [commitViewportNow]);
+  }, [commitViewportNow, t]);
 
   const handleSelectPanIndiaCity = (cityPreset: PanIndiaCityPreset) => {
     setActiveCity(cityPreset.key);
@@ -1639,7 +1670,7 @@ export default function ExploreMapPage() {
       setParseError(
         err instanceof ConsumerApiError
           ? err.message
-          : 'Live AI parser unavailable — searching by keyword in viewport.',
+          : t('searchParseFallbackNotice'),
       );
     } finally {
       setParsingNl(false);
@@ -1969,7 +2000,7 @@ export default function ExploreMapPage() {
   const activeOverlaysCount = (showSafeSpots ? 1 : 0) + (showHeatmap ? 1 : 0);
 
   const locationPillLabel = useMemo(() => {
-    if (distanceScope === 'india') return 'All India';
+    if (distanceScope === 'india') return t('exploreAllIndiaLabel');
     if (distanceScope === 'state' && selectedState) return selectedState;
     if (selectedLocalityLabel) return selectedLocalityLabel;
     if (activeCity) {
@@ -1978,9 +2009,9 @@ export default function ExploreMapPage() {
       const hubMatch = MULTI_CITY_HUBS.find((h) => h.key === activeCity);
       if (hubMatch) return hubMatch.label;
     }
-    if (userLocation) return 'Near Me';
-    return 'Map Area';
-  }, [activeCity, distanceScope, selectedLocalityLabel, selectedState, userLocation]);
+    if (userLocation) return t('exploreMyLocation');
+    return t('exploreOffMapArea');
+  }, [activeCity, distanceScope, selectedLocalityLabel, selectedState, t, userLocation]);
 
   const pricePillLabel = useMemo(() => {
     if (minPriceNum !== undefined && maxPriceNum !== undefined) {
@@ -1999,7 +2030,7 @@ export default function ExploreMapPage() {
     if (savingAlert) return;
     const session = readWebSession();
     if (!session) {
-      setAlertNotice('Sign in to save recurring search alerts for this map area.');
+      setAlertNotice(t('errorUnauthorized'));
       setOverlaysMenuOpen(false);
       setTimeout(() => setAlertNotice(null), 3600);
       return;
@@ -2034,7 +2065,7 @@ export default function ExploreMapPage() {
       setAlertNotice(
         err instanceof ConsumerApiError
           ? err.message
-          : 'Could not save alert right now.',
+          : t('alertsUpdateError'),
       );
       setTimeout(() => setAlertNotice(null), 3600);
     } finally {
@@ -2055,6 +2086,7 @@ export default function ExploreMapPage() {
     radiusKm,
     savingAlert,
     selectedCategoryKey,
+    t,
   ]);
 
   const handleResetAllFilters = () => {
@@ -2220,7 +2252,7 @@ export default function ExploreMapPage() {
             border: 0,
           }}
         >
-          Interactive Hyperlocal Explore Map
+          {t('navExplore')}
         </h1>
 
         {/* ROW 1: Unified Location Dropdown + AI NL Search Bar + Compare Tray + Mobile Controls */}
@@ -2303,7 +2335,7 @@ export default function ExploreMapPage() {
                       cursor: locatingGps ? 'wait' : 'pointer',
                     }}
                   >
-                    {locatingGps ? 'Locating…' : '📍 Near Me (GPS)'}
+                    {locatingGps ? t('statusLoading') : `📍 ${t('exploreMyLocation')}`}
                   </button>
                   <button
                     type="button"
@@ -2327,7 +2359,7 @@ export default function ExploreMapPage() {
                       cursor: 'pointer',
                     }}
                   >
-                    🇮🇳 All India
+                    🇮🇳 {t('exploreAllIndiaLabel')}
                   </button>
                 </div>
 
@@ -2337,8 +2369,8 @@ export default function ExploreMapPage() {
                     type="search"
                     value={localityQuery}
                     onChange={(e) => setLocalityQuery(e.target.value)}
-                    placeholder="Jump to any city or locality…"
-                    aria-label="Jump to any Indian city or locality"
+                    placeholder={t('onboardingLocalitySearchHint')}
+                    aria-label={t('onboardingLocalitySearchHint')}
                     style={{
                       width: '100%',
                       padding: '7px 10px',
@@ -2375,7 +2407,7 @@ export default function ExploreMapPage() {
                             color: 'var(--sx-ink-muted)',
                           }}
                         >
-                          Searching cities &amp; localities…
+                          {t('statusLoading')}
                         </div>
                       ) : (
                         localitySuggestions.map((loc) => (
@@ -2482,8 +2514,8 @@ export default function ExploreMapPage() {
               type="search"
               value={nlInput}
               onChange={(e) => setNlInput(e.target.value)}
-              placeholder='Ask AI: "petrol SUV under 15L Bengaluru" or "3BHK flat Kochi"'
-              aria-label="Natural language search query"
+              placeholder={t('searchPlaceholder')}
+              aria-label={t('searchPlaceholder')}
               style={{
                 flex: '1 1 auto',
                 minWidth: 0,
@@ -2512,7 +2544,7 @@ export default function ExploreMapPage() {
                 whiteSpace: 'nowrap',
               }}
             >
-              {parsingNl ? 'Parsing…' : '✨ Search'}
+              {parsingNl ? t('statusLoading') : `✨ ${t('actionSearch')}`}
             </button>
           </form>
 
@@ -2533,7 +2565,7 @@ export default function ExploreMapPage() {
                 whiteSpace: 'nowrap',
               }}
             >
-              Compare ({compareIds.length}/4) →
+              {t('compareTitleWithCount', { count: compareIds.length })} →
             </Link>
           ) : null}
 
@@ -2571,7 +2603,7 @@ export default function ExploreMapPage() {
                   cursor: 'pointer',
                 }}
               >
-                🗺 Map
+                🗺 {t('actionMapView')}
               </button>
               <button
                 type="button"
@@ -2590,7 +2622,7 @@ export default function ExploreMapPage() {
                   cursor: 'pointer',
                 }}
               >
-                ☰ List ({resultsCount})
+                ☰ {t('exploreListView')} ({resultsCount})
               </button>
             </div>
 
@@ -2620,7 +2652,7 @@ export default function ExploreMapPage() {
                 gap: '5px',
               }}
             >
-              <span>⚙ Filters</span>
+              <span>⚙ {t('actionFilter')}</span>
               {activeFilterCount > 0 ? (
                 <span
                   style={{
@@ -2670,7 +2702,7 @@ export default function ExploreMapPage() {
                 textTransform: 'uppercase',
               }}
             >
-              AI Parsed
+              {t('searchParsedFiltersLabel')}
               {parseMeta
                 ? ` (${Math.round(parseMeta.confidence * 100)}%)`
                 : ''}
@@ -2757,7 +2789,7 @@ export default function ExploreMapPage() {
           >
             {MODE_KEYS.map((modeKey) => (
               <option key={modeKey} value={modeKey}>
-                {modeKey === 'all' ? 'All Modes' : MODE_THEMES[modeKey].label}
+                {t(MODE_I18N_KEYS[modeKey])}
               </option>
             ))}
           </select>
@@ -2789,8 +2821,8 @@ export default function ExploreMapPage() {
             >
               <option value="">
                 {loadingCategories && activeModeCategories.length === 0
-                  ? 'Loading categories…'
-                  : `All ${activeTheme.label}`}
+                  ? t('statusLoading')
+                  : `${t('exploreAllSubCategories')} ${t(MODE_I18N_KEYS[activeMode])}`}
               </option>
               {activeModeCategories.map((cat) => (
                 <option key={cat.key} value={cat.key}>
@@ -2827,21 +2859,21 @@ export default function ExploreMapPage() {
               fontWeight: 700,
             }}
           >
-            <option value="viewport">Off (Map area)</option>
+            <option value="viewport">{t('exploreOffMapArea')}</option>
             {DISTANCE_RADIUS_STEPS.map((km) => (
               <option key={km} value={String(km)}>
-                Within {km} km
+                {t('exploreRadiusKm', { km })}
               </option>
             ))}
-            <option value="state">State / UT</option>
-            <option value="india">All India</option>
+            <option value="state">{t('exploreStateScopeLabel')}</option>
+            <option value="india">{t('exploreAllIndiaLabel')}</option>
           </select>
 
           {/* State <select> (shown only when distanceScope === 'state') */}
           {distanceScope === 'state' ? (
             <select
               id="explore-state-scope"
-              aria-label="Select Indian State or Union Territory"
+              aria-label={t('exploreSelectStateHint')}
               value={selectedState}
               onChange={(e) => handleSelectStateScope(e.target.value)}
               className="sx-toolbar-select"
@@ -2852,7 +2884,7 @@ export default function ExploreMapPage() {
                 fontWeight: 700,
               }}
             >
-              <option value="">Choose State / UT…</option>
+              <option value="">{t('exploreSelectStateHint')}</option>
               {INDIAN_STATES_AND_UTS.map((stateName) => (
                 <option key={stateName} value={stateName}>
                   {stateName}
@@ -2981,7 +3013,7 @@ export default function ExploreMapPage() {
                       cursor: 'pointer',
                     }}
                   >
-                    Clear
+                    {t('actionClear')}
                   </button>
                   <button
                     type="button"
@@ -3002,7 +3034,7 @@ export default function ExploreMapPage() {
                       cursor: 'pointer',
                     }}
                   >
-                    Apply
+                    {t('actionApply')}
                   </button>
                 </div>
               </div>
@@ -3012,14 +3044,14 @@ export default function ExploreMapPage() {
           {/* Sort <select> */}
           <select
             id="explore-sort"
-            aria-label="Sort results"
+            aria-label={t('actionSort')}
             value={sort}
             onChange={(e) => setSort(e.target.value as SortOrder)}
             className="sx-toolbar-select"
           >
             {EXPLORE_SORT_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
-                {opt.label}
+                {t(opt.labelKey)}
               </option>
             ))}
           </select>
@@ -3087,7 +3119,7 @@ export default function ExploreMapPage() {
                   checked={showHeatmap}
                   onChange={(e) => setShowHeatmap(e.target.checked)}
                 />
-                <span>🔥 Fair-Price Heatmap</span>
+                <span>🔥 {t('exploreHeatmapTitle')}</span>
               </label>
 
               <label
@@ -3108,7 +3140,7 @@ export default function ExploreMapPage() {
                   onChange={(e) => setShowSafeSpots(e.target.checked)}
                 />
                 <span>
-                  🛡 SafeMeetSpots {showSafeSpots ? `(${safeSpots.length})` : ''}
+                  🛡 {t('exploreSafeMeetSpot')} {showSafeSpots ? `(${safeSpots.length})` : ''}
                 </span>
               </label>
 
@@ -3134,7 +3166,7 @@ export default function ExploreMapPage() {
                     cursor: savingAlert ? 'wait' : 'pointer',
                   }}
                 >
-                  {savingAlert ? 'Saving Alert…' : '🔔 Save Alert for This View'}
+                  {savingAlert ? t('statusLoading') : `🔔 ${t('exploreLassoSaveArea')}`}
                 </button>
               </div>
             </div>
@@ -3152,7 +3184,7 @@ export default function ExploreMapPage() {
                 color: 'var(--sx-ink-secondary)',
               }}
             >
-              Reset
+              {t('browseReset')}
             </button>
           ) : null}
         </div>
@@ -3338,7 +3370,7 @@ export default function ExploreMapPage() {
                         fontSize={10.5}
                         fontWeight={800}
                       >
-                        {radiusKm} km
+                        {t('exploreRadiusKm', { km: radiusKm })}
                       </text>
                     </svg>
                   );
@@ -3397,7 +3429,7 @@ export default function ExploreMapPage() {
                         fontSize={9.5}
                         fontWeight={800}
                       >
-                        ~400m area
+                        {t('approximateAreaHint', { meters: 400 })}
                       </text>
                     </svg>
                   );
@@ -3885,11 +3917,11 @@ export default function ExploreMapPage() {
               }}
             >
               {loadingViewport
-                ? 'Refreshing viewport…'
-                : `${totalInViewport} in viewport · z=${zoom}`}
-              {distanceScope === 'radius' ? ` · ${radiusKm} km` : ''}
+                ? t('statusLoading')
+                : `${t('listingsInViewCount', { count: totalInViewport })} · z=${zoom}`}
+              {distanceScope === 'radius' ? ` · ${t('exploreRadiusKm', { km: radiusKm })}` : ''}
               {distanceScope === 'state' && selectedState ? ` · ${selectedState}` : ''}
-              {apiOfflineFallback ? ' · Listings unavailable right now' : ''}
+              {apiOfflineFallback ? ` · ${t('exploreErrorLoadingMap')}` : ''}
             </div>
 
             {/* Instant "Search this area" Pill during 1.5s Post-Idle Countdown */}
@@ -3914,7 +3946,7 @@ export default function ExploreMapPage() {
                   zIndex: 34,
                 }}
               >
-                ↻ Search this area
+                ↻ {t('exploreSearchThisArea')}
               </button>
             ) : null}
 
@@ -3945,9 +3977,11 @@ export default function ExploreMapPage() {
                 }}
               >
                 <span>
-                  Too many ads in this wide area — Showing {visiblePins.length}{' '}
-                  of {totalInViewport} listings. Zoom in to see all ads
-                  accurately.
+                  {t('exploreZoomInBannerTitle')} —{' '}
+                  {t('exploreZoomInBannerSubtitle', {
+                    shownCount: visiblePins.length,
+                    totalCount: totalInViewport,
+                  })}
                 </span>
                 <button
                   type="button"
@@ -3969,11 +4003,11 @@ export default function ExploreMapPage() {
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  Zoom in (+2)
+                  {t('exploreZoomIn')} (+2)
                 </button>
                 <button
                   type="button"
-                  aria-label="Dismiss wide area banner"
+                  aria-label={t('exploreDismiss')}
                   onClick={() => setTooManyDismissed(true)}
                   style={{
                     border: 'none',
@@ -4020,7 +4054,7 @@ export default function ExploreMapPage() {
                     color: 'var(--sx-ink)',
                   }}
                 >
-                  No listings in this {radiusKm} km radius
+                  {t('browseEmptySubtitle', { radiusKm })}
                 </div>
                 <div style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
                   Widen your distance filter or switch back to free map area
@@ -4041,7 +4075,7 @@ export default function ExploreMapPage() {
                       cursor: 'pointer',
                     }}
                   >
-                    Widen radius
+                    {t('browseWidenRadius')}
                   </button>
                   <button
                     type="button"
@@ -4057,7 +4091,7 @@ export default function ExploreMapPage() {
                       cursor: 'pointer',
                     }}
                   >
-                    Off (Map area)
+                    {t('exploreOffMapArea')}
                   </button>
                 </div>
               </div>
@@ -4095,7 +4129,7 @@ export default function ExploreMapPage() {
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  ↩ Zoom Back
+                  ↩ {t('exploreZoomBack')}
                 </button>
               ) : null}
 
@@ -4112,7 +4146,7 @@ export default function ExploreMapPage() {
               >
                 <button
                   type="button"
-                  aria-label="Zoom in"
+                  aria-label={t('exploreZoomIn')}
                   disabled={zoom >= MAX_EXPLORE_ZOOM}
                   onClick={() => handleZoomStep(1)}
                   style={{
@@ -4152,8 +4186,8 @@ export default function ExploreMapPage() {
               {/* Floating GPS "My Location" Button */}
               <button
                 type="button"
-                aria-label="Center map on my GPS location"
-                title={locatingGps ? 'Locating…' : 'My Location'}
+                aria-label={t('exploreMyLocation')}
+                title={locatingGps ? t('statusLoading') : t('exploreMyLocation')}
                 disabled={locatingGps}
                 onClick={handleLocateMe}
                 style={{
@@ -4261,14 +4295,16 @@ export default function ExploreMapPage() {
                     null;
                   const isBroken = Boolean(brokenImgMap[selectedPin.listingId]);
                   const isWatched = Boolean(watchedMap[selectedPin.listingId]);
-                  const verdictChip = getVerdictChip(selectedPin.priceVerdict);
+                  const verdictChip = getVerdictChip(selectedPin.priceVerdict, t);
                   const distLabel = formatDistanceBadge(
                     selectedCardMatch?.distanceMeters ?? selectedPin.distanceMeters,
+                    t,
                     userLocation ?? center,
                     selectedPin.publicLocation,
                   );
                   const relTime = formatRelativeTime(
                     selectedCardMatch?.publishedAt,
+                    t,
                   );
                   const sellerVerified =
                     (selectedCardMatch?.seller.verifications.length ?? 0) > 0;
@@ -4340,8 +4376,8 @@ export default function ExploreMapPage() {
                             type="button"
                             aria-label={
                               isWatched
-                                ? 'Remove from watchlist'
-                                : 'Save to watchlist'
+                                ? t('shellWatchlistRemove')
+                                : t('shellWatchlistAdd')
                             }
                             aria-pressed={isWatched}
                             disabled={watchlistBusyId === selectedPin.listingId}
@@ -4395,7 +4431,7 @@ export default function ExploreMapPage() {
                             </span>
                             <button
                               type="button"
-                              aria-label="Close preview"
+                              aria-label={t('actionClose')}
                               onClick={() => setSelectedPinId(null)}
                               style={{
                                 border: 'none',
@@ -4442,7 +4478,9 @@ export default function ExploreMapPage() {
                                     color: 'var(--sx-ink-secondary)',
                                   }}
                                 >
-                                  Total: {formatInr(selectedPin.priceInr)}
+                                  {t('shellListingTotalPrice', {
+                                    price: formatInr(selectedPin.priceInr),
+                                  })}
                                 </span>
                               </>
                             ) : (
@@ -4545,8 +4583,8 @@ export default function ExploreMapPage() {
                       >
                         <span>
                           {selectedPin.locationPrecision === 'EXACT'
-                            ? 'Exact pin'
-                            : '~400m privacy pin'}
+                            ? t('settingsPrecisionExact')
+                            : t('exploreApproximatePrivacyRing')}
                           {distLabel ? ` · ${distLabel}` : ''}
                           {relTime ? ` · ${relTime}` : ''}
                         </span>
@@ -4615,8 +4653,8 @@ export default function ExploreMapPage() {
                         >
                           {selectedPin.modeKey === 'real_estate' ||
                           selectedPin.hasBoundary
-                            ? '📐 Zoom to Plot'
-                            : '🔍 Zoom to Ad'}
+                            ? `📐 ${t('exploreZoomToPlot')}`
+                            : `🔍 ${t('exploreZoomToAd')}`}
                         </button>
                         {preZoomCamera ? (
                           <button
@@ -4635,7 +4673,7 @@ export default function ExploreMapPage() {
                               whiteSpace: 'nowrap',
                             }}
                           >
-                            ↩ Zoom Back
+                            ↩ {t('exploreZoomBack')}
                           </button>
                         ) : null}
                         <Link
@@ -4654,7 +4692,7 @@ export default function ExploreMapPage() {
                             whiteSpace: 'nowrap',
                           }}
                         >
-                          View Listing
+                          {t('notifActionViewListing')}
                         </Link>
                         <button
                           type="button"
@@ -4679,8 +4717,8 @@ export default function ExploreMapPage() {
                           }}
                         >
                           {compareIds.includes(selectedPin.listingId)
-                            ? '✓ Compare'
-                            : '+ Compare'}
+                            ? `✓ ${t('savedCompareToggle')}`
+                            : `+ ${t('savedCompareToggle')}`}
                         </button>
                       </div>
                     </div>
@@ -4744,7 +4782,9 @@ export default function ExploreMapPage() {
                   }}
                 >
                   {selectedSafeSpot.hasCctv ? '✓ CCTV Monitored ' : ''}
-                  {selectedSafeSpot.is24Hours ? '· ✓ 24×7 Open' : ''}
+                  {selectedSafeSpot.is24Hours
+                    ? `· ✓ ${t('exploreSafeMeetSpot24Hours')}`
+                    : ''}
                 </div>
               </div>
             ) : null}
@@ -4966,7 +5006,7 @@ export default function ExploreMapPage() {
                                   whiteSpace: 'nowrap',
                                 }}
                               >
-                                ↩ Back
+                                ↩ {t('actionBack')}
                               </button>
                             ) : null}
                             <Link
@@ -4979,7 +5019,7 @@ export default function ExploreMapPage() {
                                 textDecoration: 'none',
                               }}
                             >
-                              View →
+                              {t('assistantViewListing')} →
                             </Link>
                           </div>
                         </div>
@@ -5104,7 +5144,7 @@ export default function ExploreMapPage() {
                 color: 'var(--sx-ink)',
               }}
             >
-              Viewport Listings ({resultsCount})
+              {t('exploreListingsInView', { count: resultsCount })}
             </h2>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span style={{ fontSize: '11.5px', color: 'var(--sx-ink-muted)' }}>
@@ -5130,6 +5170,13 @@ export default function ExploreMapPage() {
                       key={mode}
                       type="button"
                       aria-pressed={active}
+                      title={
+                        mode === 'list'
+                          ? t('browseListTooltip')
+                          : mode === 'grid'
+                            ? t('browseGridTooltip')
+                            : 'Large'
+                      }
                       onClick={() => handleSetListViewMode(mode)}
                       style={{
                         padding: '3px 8px',
@@ -5162,13 +5209,14 @@ export default function ExploreMapPage() {
               const thumbUrl = resolveCardThumbUrl(card);
               const isBroken = Boolean(brokenImgMap[card.id]);
               const isWatched = Boolean(watchedMap[card.id]);
-              const verdictChip = getVerdictChip(card.fairPriceVerdict);
+              const verdictChip = getVerdictChip(card.fairPriceVerdict, t);
               const distLabel = formatDistanceBadge(
                 card.distanceMeters,
+                t,
                 userLocation ?? center,
                 card.publicPoint,
               );
-              const relTime = formatRelativeTime(card.publishedAt);
+              const relTime = formatRelativeTime(card.publishedAt, t);
               const sellerVerified = card.seller.verifications.length > 0;
               const specs = card.cardSpecs.slice(0, 3);
 
@@ -5305,7 +5353,7 @@ export default function ExploreMapPage() {
                           border: `1px solid ${cTheme.border}`,
                         }}
                       >
-                        {cTheme.label}
+                        {t(MODE_I18N_KEYS[card.modeKey] ?? 'modeAll')}
                       </span>
                       <span
                         style={{
@@ -5477,7 +5525,7 @@ export default function ExploreMapPage() {
                           textDecoration: 'underline',
                         }}
                       >
-                        View Listing →
+                        {t('notifActionViewListing')} →
                       </Link>
                       <button
                         type="button"
@@ -5498,7 +5546,9 @@ export default function ExploreMapPage() {
                           cursor: 'pointer',
                         }}
                       >
-                        {inCmp ? '✓ Compare' : '+ Compare'}
+                        {inCmp
+                          ? `✓ ${t('savedCompareToggle')}`
+                          : `+ ${t('savedCompareToggle')}`}
                       </button>
                     </div>
                   </div>
@@ -5514,6 +5564,7 @@ export default function ExploreMapPage() {
               const isWatched = Boolean(watchedMap[pin.listingId]);
               const distLabel = formatDistanceBadge(
                 pin.distanceMeters,
+                t,
                 userLocation ?? center,
                 pin.publicLocation,
               );
@@ -5612,7 +5663,9 @@ export default function ExploreMapPage() {
                         color: 'var(--sx-ink)',
                       }}
                     >
-                      <span style={{ color: pTheme.accent }}>{pTheme.label}</span>
+                      <span style={{ color: pTheme.accent }}>
+                        {t(MODE_I18N_KEYS[pin.modeKey] ?? 'modeAll')}
+                      </span>
                       <span style={{ fontVariantNumeric: 'tabular-nums' }}>
                         {pin.categoryKey === 'real_estate.land' &&
                         pin.shortPrice.includes('/')
@@ -5661,7 +5714,7 @@ export default function ExploreMapPage() {
                           color: 'var(--sx-brand)',
                         }}
                       >
-                        View Listing →
+                        {t('notifActionViewListing')} →
                       </Link>
                       <button
                         type="button"
@@ -5682,7 +5735,9 @@ export default function ExploreMapPage() {
                           cursor: 'pointer',
                         }}
                       >
-                        {inCmp ? '✓ Compare' : '+ Compare'}
+                        {inCmp
+                          ? `✓ ${t('savedCompareToggle')}`
+                          : `+ ${t('savedCompareToggle')}`}
                       </button>
                     </div>
                   </div>
@@ -5697,8 +5752,7 @@ export default function ExploreMapPage() {
                 color: 'var(--sx-ink-muted)',
               }}
             >
-              No active pins in this map viewport. Try zooming out or switching
-              city hubs above.
+              {t('exploreEmptyTitle')}
             </p>
           )}
         </section>

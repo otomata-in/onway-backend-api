@@ -8,6 +8,7 @@ import type {
 } from '@sellox/contracts';
 import Link from 'next/link';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import { useT } from '../../../components/LocaleProvider';
 import {
   ConsumerApiError,
   MODE_THEMES,
@@ -55,6 +56,7 @@ const MODE_KEYS: readonly ModeKey[] = [
 const FREQUENCIES: readonly AlertFrequency[] = ['INSTANT', 'DAILY', 'WEEKLY', 'OFF'];
 
 export default function SavedSearchesAlertsPage() {
+  const t = useT();
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [alerts, setAlerts] = useState<SavedSearchDto[]>([]);
@@ -101,12 +103,12 @@ export default function SavedSearchesAlertsPage() {
       setErrorMsg(
         err instanceof ConsumerApiError
           ? err.message
-          : 'Failed to load saved search alerts.',
+          : t('alertsLoadError'),
       );
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (session) {
@@ -176,7 +178,7 @@ export default function SavedSearchesAlertsPage() {
       setErrorMsg(
         err instanceof ConsumerApiError
           ? err.message
-          : 'Could not update alert frequency.',
+          : t('alertsUpdateError'),
       );
     } finally {
       setBusyId(null);
@@ -205,7 +207,7 @@ export default function SavedSearchesAlertsPage() {
       setErrorMsg(
         err instanceof ConsumerApiError
           ? err.message
-          : 'Could not update pause state.',
+          : t('alertsUpdateError'),
       );
     } finally {
       setBusyId(null);
@@ -231,7 +233,7 @@ export default function SavedSearchesAlertsPage() {
       setSuccessMsg(`Renamed alert to "${updated.name}".`);
     } catch (err) {
       setErrorMsg(
-        err instanceof ConsumerApiError ? err.message : 'Could not rename saved search.',
+        err instanceof ConsumerApiError ? err.message : t('alertsUpdateError'),
       );
     } finally {
       setBusyId(null);
@@ -258,7 +260,7 @@ export default function SavedSearchesAlertsPage() {
   if (!hydrated) {
     return (
       <div style={{ padding: '32px', color: 'var(--sx-ink-secondary)', fontSize: '15px' }}>
-        Loading saved searches…
+        {t('statusLoading')}
       </div>
     );
   }
@@ -292,11 +294,26 @@ export default function SavedSearchesAlertsPage() {
             textDecoration: 'none',
           }}
         >
-          Sign In
+          {t('actionSignIn')}
         </Link>
       </section>
     );
   }
+
+  const frequencyLabel = (freq: AlertFrequency): string => {
+    switch (freq) {
+      case 'INSTANT':
+        return t('alertsFrequencyInstant');
+      case 'DAILY':
+        return t('alertsFrequencyDaily');
+      case 'WEEKLY':
+        return t('alertsFrequencyWeekly');
+      case 'OFF':
+        return t('alertsFrequencyOff');
+      default:
+        return t('alertsFrequencyUnknown');
+    }
+  };
 
   const quotaPct = Math.min(
     100,
@@ -332,7 +349,7 @@ export default function SavedSearchesAlertsPage() {
               </Link>
             </div>
             <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 800, color: 'var(--sx-ink)' }}>
-              Saved Searches &amp; Alerts ({alerts.length})
+              {t('alertsTitle')} ({alerts.length})
             </h1>
             <p style={{ margin: '4px 0 0', color: 'var(--sx-ink-secondary)', fontSize: '14px' }}>
               Geo-fenced alerts across India — Bengaluru, Mumbai, Delhi NCR, Hyderabad, Chennai, Kochi &amp; more.
@@ -378,9 +395,11 @@ export default function SavedSearchesAlertsPage() {
               color: 'var(--sx-ink-secondary)',
             }}
           >
-            <span>Saved Search Quota</span>
+            <span>{t('alertsSettingsTooltip')}</span>
             <span>
-              {alerts.length} / {savedSearchLimit} alerts used ({quotaPct}%)
+              {alerts.length >= savedSearchLimit
+                ? t('alertsQuotaReached')
+                : `${t('alertsQuotaLabel', { used: alerts.length, limit: savedSearchLimit })} (${quotaPct}%)`}
             </span>
           </div>
           <div
@@ -465,7 +484,7 @@ export default function SavedSearchesAlertsPage() {
           }}
         >
           <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
-            Alert Label (optional)
+            {t('alertsNameFieldLabel')}
             <input
               type="text"
               value={name}
@@ -547,7 +566,7 @@ export default function SavedSearchesAlertsPage() {
           </label>
 
           <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
-            Radius ({radiusKm} km)
+            {t('alertsRadiusBadge', { radius: radiusKm })}
             <input
               type="number"
               min={1}
@@ -581,10 +600,18 @@ export default function SavedSearchesAlertsPage() {
                 color: 'var(--sx-ink)',
               }}
             >
-              <option value="INSTANT">INSTANT (Real-time push)</option>
-              <option value="DAILY">DAILY (Morning digest)</option>
-              <option value="WEEKLY">WEEKLY (Sunday roundup)</option>
-              <option value="OFF">OFF (Saved filter only)</option>
+              <option value="INSTANT">
+                {t('alertsFrequencyInstant')} — {t('alertsFrequencyInstantDesc')}
+              </option>
+              <option value="DAILY">
+                {t('alertsFrequencyDaily')} — {t('alertsFrequencyDailyDesc')}
+              </option>
+              <option value="WEEKLY">
+                {t('alertsFrequencyWeekly')} — {t('alertsFrequencyWeeklyDesc')}
+              </option>
+              <option value="OFF">
+                {t('alertsFrequencyOff')} — {t('alertsFrequencyOffDesc')}
+              </option>
             </select>
           </label>
 
@@ -602,7 +629,7 @@ export default function SavedSearchesAlertsPage() {
               cursor: creating ? 'not-allowed' : 'pointer',
             }}
           >
-            {creating ? 'Saving Alert…' : '+ Create Alert'}
+            {creating ? t('statusLoading') : `+ ${t('alertsSave')}`}
           </button>
         </form>
       </section>
@@ -647,13 +674,13 @@ export default function SavedSearchesAlertsPage() {
               cursor: loading ? 'not-allowed' : 'pointer',
             }}
           >
-            {loading ? 'Refreshing…' : 'Refresh'}
+            {loading ? t('statusLoading') : t('agentActionsRefresh')}
           </button>
         </div>
 
         {loading && alerts.length === 0 ? (
           <div style={{ padding: '24px', textAlign: 'center', color: 'var(--sx-ink-secondary)' }}>
-            Loading saved searches…
+            {t('statusLoading')}
           </div>
         ) : alerts.length === 0 ? (
           <div
@@ -664,9 +691,31 @@ export default function SavedSearchesAlertsPage() {
               borderRadius: '12px',
               color: 'var(--sx-ink-secondary)',
               fontSize: '14px',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '10px',
             }}
           >
-            No saved searches yet. Use the form above to create your first hyperlocal alert!
+            <strong style={{ color: 'var(--sx-ink)', fontSize: '15.5px' }}>
+              {t('alertsEmptyTitle')}
+            </strong>
+            <span>{t('alertsEmptySubtitle')}</span>
+            <Link
+              href="/explore"
+              style={{
+                display: 'inline-flex',
+                padding: '8px 14px',
+                borderRadius: '8px',
+                backgroundColor: 'var(--sx-brand)',
+                color: '#FFFFFF',
+                fontWeight: 700,
+                fontSize: '13px',
+                textDecoration: 'none',
+              }}
+            >
+              {t('alertsExploreMap')}
+            </Link>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -764,7 +813,7 @@ export default function SavedSearchesAlertsPage() {
                               cursor: 'pointer',
                             }}
                           >
-                            Save
+                            {t('alertsSave')}
                           </button>
                           <button
                             type="button"
@@ -780,7 +829,7 @@ export default function SavedSearchesAlertsPage() {
                               cursor: 'pointer',
                             }}
                           >
-                            Cancel
+                            {t('alertsCancel')}
                           </button>
                         </form>
                       ) : (
@@ -806,7 +855,7 @@ export default function SavedSearchesAlertsPage() {
                               cursor: 'pointer',
                             }}
                           >
-                            Rename
+                            {t('alertsRename')}
                           </button>
                         </>
                       )}
@@ -822,7 +871,7 @@ export default function SavedSearchesAlertsPage() {
                             fontWeight: 800,
                           }}
                         >
-                          PAUSED
+                          {t('alertsPausedLabel')}
                         </span>
                       )}
 
@@ -837,7 +886,7 @@ export default function SavedSearchesAlertsPage() {
                             fontWeight: 800,
                           }}
                         >
-                          {item.unreadMatchesCount} new
+                          {t('alertsNewMatches', { count: item.unreadMatchesCount })}
                         </span>
                       )}
                     </div>
@@ -849,7 +898,7 @@ export default function SavedSearchesAlertsPage() {
                           ? `"${item.queryText}"`
                           : 'Any listing in mode'}
                       </strong>
-                      {item.radiusKm !== null && ` · Radius: ${item.radiusKm} km`}
+                      {item.radiusKm !== null && ` · ${t('alertsRadiusBadge', { radius: item.radiusKm })}`}
                       {item.center &&
                         ` · Center (${item.center.lat.toFixed(3)}, ${item.center.lng.toFixed(3)})`}
                     </div>
@@ -896,7 +945,7 @@ export default function SavedSearchesAlertsPage() {
                               color: active ? '#FFFFFF' : 'var(--sx-ink-secondary)',
                             }}
                           >
-                            {freq}
+                            {frequencyLabel(freq)}
                           </button>
                         );
                       })}
@@ -922,7 +971,7 @@ export default function SavedSearchesAlertsPage() {
                         cursor: isBusy ? 'not-allowed' : 'pointer',
                       }}
                     >
-                      {item.isPaused ? 'Resume' : 'Pause'}
+                      {item.isPaused ? t('meActionResume') : t('meActionPause')}
                     </button>
 
                     {/* Split Browse Matches & Show on Map Links */}
@@ -939,7 +988,7 @@ export default function SavedSearchesAlertsPage() {
                         textDecoration: 'none',
                       }}
                     >
-                      Browse Matches
+                      {t('alertsViewMatches')}
                     </Link>
 
                     <Link
@@ -955,7 +1004,7 @@ export default function SavedSearchesAlertsPage() {
                         textDecoration: 'none',
                       }}
                     >
-                      Show on Map
+                      {t('alertsShowOnMap')}
                     </Link>
 
                     <button
@@ -973,7 +1022,7 @@ export default function SavedSearchesAlertsPage() {
                         cursor: isBusy ? 'not-allowed' : 'pointer',
                       }}
                     >
-                      Delete
+                      {t('alertsDelete')}
                     </button>
                   </div>
                 </article>

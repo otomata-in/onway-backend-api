@@ -7,6 +7,7 @@ import type {
 } from '@sellox/contracts';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { useT } from '../../components/LocaleProvider';
 import {
   ConsumerApiError,
   MODE_THEMES,
@@ -250,6 +251,7 @@ export function CompareMatrixView({
   onRemoveListing,
   onClearAll,
 }: CompareMatrixViewProps) {
+  const t = useT();
   const { listings, attributeRows, priceComparison } = data;
 
   return (
@@ -278,7 +280,7 @@ export function CompareMatrixView({
             id="compare-matrix-heading"
             style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}
           >
-            Side-by-Side Comparison ({listings.length} Listings)
+            {t('compareTitleWithCount', { count: listings.length })}
           </h2>
           <p style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-secondary)' }}>
             Zero seller PII or private addresses — comparing verified attributes,
@@ -301,7 +303,7 @@ export function CompareMatrixView({
               cursor: 'pointer',
             }}
           >
-            Clear All
+            {t('compareClearTray')}
           </button>
         ) : null}
       </div>
@@ -329,7 +331,7 @@ export function CompareMatrixView({
                 textTransform: 'uppercase',
               }}
             >
-              Specification
+              {t('compareMetricHeader')}
             </th>
             {listings.map((item) => {
               const mTheme = MODE_THEMES[item.modeKey] ?? MODE_THEMES.all;
@@ -387,7 +389,7 @@ export function CompareMatrixView({
                           cursor: 'pointer',
                         }}
                       >
-                        Remove ×
+                        {t('savedRemove')} ×
                       </button>
                     ) : null}
                   </div>
@@ -437,7 +439,7 @@ export function CompareMatrixView({
                           border: '1px solid #6EE7B7',
                         }}
                       >
-                        ★ Best Value
+                        ★ {t('browseSortBestValue')}
                       </span>
                     ) : null}
                     {isLowest ? (
@@ -466,7 +468,7 @@ export function CompareMatrixView({
           {/* Price Row */}
           <tr style={{ backgroundColor: 'var(--sx-surface-subtle)' }}>
             <th scope="row" style={rowHeaderStyle}>
-              Asking Price
+              {t('compareRowPrice')}
             </th>
             {listings.map((item) => (
               <td key={`price-${item.id}`} style={cellStyle}>
@@ -490,11 +492,13 @@ export function CompareMatrixView({
                         marginTop: '2px',
                       }}
                     >
-                      Total:{' '}
-                      {item.price.formatted || formatInr(item.price.amountInr)}
+                      {t('shellListingTotalPrice', {
+                        price:
+                          item.price.formatted || formatInr(item.price.amountInr),
+                      })}
                     </div>
                     <div style={{ fontSize: '12px', color: 'var(--sx-ink-secondary)' }}>
-                      {item.price.negotiable ? 'Negotiable' : 'Fixed Price'}
+                      {item.price.negotiable ? t('badgeNegotiable') : 'Fixed Price'}
                     </div>
                   </>
                 ) : (
@@ -521,7 +525,7 @@ export function CompareMatrixView({
                       </div>
                     ) : null}
                     <div style={{ fontSize: '12px', color: 'var(--sx-ink-secondary)' }}>
-                      {item.price.negotiable ? 'Negotiable' : 'Fixed Price'}
+                      {item.price.negotiable ? t('badgeNegotiable') : 'Fixed Price'}
                     </div>
                   </>
                 )}
@@ -532,17 +536,17 @@ export function CompareMatrixView({
           {/* Fair-Price Verdict Row */}
           <tr>
             <th scope="row" style={rowHeaderStyle}>
-              Fair-Price Verdict
+              {t('compareRowVerdict')}
             </th>
             {listings.map((item) => {
               const badgeColor =
                 item.fairPriceVerdict === 'GOOD'
-                  ? { bg: '#ECFDF5', fg: '#065F46', label: 'GOOD (Great Deal)' }
+                  ? { bg: '#ECFDF5', fg: '#065F46', label: t('verdictGreatDeal') }
                   : item.fairPriceVerdict === 'FAIR'
-                    ? { bg: '#EFF6FF', fg: '#1E40AF', label: 'FAIR Market Price' }
+                    ? { bg: '#EFF6FF', fg: '#1E40AF', label: t('verdictFairPrice') }
                     : item.fairPriceVerdict === 'HIGH'
-                      ? { bg: '#FFFBEB', fg: '#92400E', label: 'HIGH (Above Median)' }
-                      : { bg: 'var(--sx-surface-elevated)', fg: 'var(--sx-ink-secondary)', label: 'Unrated / Giveaway' };
+                      ? { bg: '#FFFBEB', fg: '#92400E', label: t('verdictAboveMarket') }
+                      : { bg: 'var(--sx-surface-elevated)', fg: 'var(--sx-ink-secondary)', label: t('verdictUnknown') };
               return (
                 <td key={`verdict-${item.id}`} style={cellStyle}>
                   <span
@@ -560,7 +564,9 @@ export function CompareMatrixView({
                   </span>
                   {item.fairPriceBand?.medianInr != null ? (
                     <div style={{ marginTop: '4px', fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
-                      Local median: {formatInr(item.fairPriceBand.medianInr)}
+                      {t('fairPriceMedianLabel', {
+                        median: formatInr(item.fairPriceBand.medianInr),
+                      })}
                     </div>
                   ) : null}
                 </td>
@@ -571,7 +577,7 @@ export function CompareMatrixView({
           {/* Locality Row */}
           <tr style={{ backgroundColor: 'var(--sx-surface-subtle)' }}>
             <th scope="row" style={rowHeaderStyle}>
-              Neighbourhood
+              {t('compareRowLocality')}
             </th>
             {listings.map((item) => (
               <td key={`loc-${item.id}`} style={cellStyle}>
@@ -579,8 +585,10 @@ export function CompareMatrixView({
                 <div style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
                   {item.district} ·{' '}
                   {item.locationPrecision === 'EXACT'
-                    ? 'Exact Plot'
-                    : `~${item.approxRadiusMeters ?? 400}m approx`}
+                    ? t('settingsPrecisionExact')
+                    : t('approximateAreaHint', {
+                        meters: item.approxRadiusMeters ?? 400,
+                      })}
                 </div>
               </td>
             ))}
@@ -589,7 +597,7 @@ export function CompareMatrixView({
           {/* Condition & Exchange Row */}
           <tr>
             <th scope="row" style={rowHeaderStyle}>
-              Condition &amp; Exchange
+              {t('compareRowCondition')}
             </th>
             {listings.map((item) => (
               <td key={`cond-${item.id}`} style={cellStyle}>
@@ -597,7 +605,7 @@ export function CompareMatrixView({
                   {item.condition ? item.condition.replace(/_/g, ' ') : 'N/A'}
                 </div>
                 <div style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
-                  Exchange: {item.openToExchange ? 'Open to Exchange' : 'Sale Only'}
+                  {item.openToExchange ? t('listingOpenToExchange') : 'Sale Only'}
                 </div>
               </td>
             ))}
@@ -606,7 +614,7 @@ export function CompareMatrixView({
           {/* Seller Row */}
           <tr style={{ backgroundColor: 'var(--sx-surface-subtle)' }}>
             <th scope="row" style={rowHeaderStyle}>
-              Verified Seller
+              {t('compareRowSeller')}
             </th>
             {listings.map((item) => (
               <td key={`seller-${item.id}`} style={cellStyle}>
@@ -685,7 +693,7 @@ export function CompareMatrixView({
                     fontWeight: 700,
                   }}
                 >
-                  Inspect &amp; Make Offer →
+                  {t('actionMakeOffer')} →
                 </Link>
               </td>
             ))}
@@ -713,6 +721,7 @@ const cellStyle = {
 } as const;
 
 export default function CompareListingsPage() {
+  const t = useT();
   const [ids, setIds] = useState<string[]>([]);
   const [addCodeInput, setAddCodeInput] = useState<string>('');
   const [compareData, setCompareData] =
@@ -785,7 +794,7 @@ export default function CompareListingsPage() {
           setErrorMsg(
             err instanceof ConsumerApiError
               ? err.message
-              : 'Unable to load comparison right now.',
+              : t('compareLoadError'),
           );
         }
       } finally {
@@ -799,7 +808,7 @@ export default function CompareListingsPage() {
     return () => {
       cancelled = true;
     };
-  }, [ids]);
+  }, [ids, t]);
 
   const handleRemove = (targetId: string) => {
     const currentStored = readCompareIds();
@@ -863,11 +872,10 @@ export default function CompareListingsPage() {
               color: 'var(--sx-ink)',
             }}
           >
-            Compare Marketplace Listings
+            {t('compareTitleWithCount', { count: ids.length })}
           </h1>
           <p style={{ margin: '4px 0 0', fontSize: '14px', color: 'var(--sx-ink-secondary)' }}>
-            Select 2 to 4 listings from the Explore Map or Listing Detail pages
-            to compare prices, fair-price verdicts, and category specifications.
+            {t('compareEmptyTitle')}
           </p>
         </div>
 
@@ -922,7 +930,7 @@ export default function CompareListingsPage() {
             color: 'var(--sx-ink-secondary)',
           }}
         >
-          Loading side-by-side specification matrix…
+          {t('statusLoading')}
         </div>
       ) : null}
 
@@ -960,9 +968,7 @@ export default function CompareListingsPage() {
           }}
         >
           <h2 style={{ margin: '0 0 8px', fontSize: '18px', fontWeight: 800, color: 'var(--sx-ink)' }}>
-            {ids.length === 1
-              ? '1 listing selected — add at least 1 more to compare'
-              : 'Your Compare Tray has fewer than 2 listings'}
+            {t('compareEmptyTitle')}
           </h2>
           {ids.length === 1 ? (
             <p style={{ margin: '0 0 14px', fontSize: '13.5px', color: 'var(--sx-ink-secondary)' }}>
@@ -980,10 +986,14 @@ export default function CompareListingsPage() {
                   textDecoration: 'underline',
                 }}
               >
-                Remove
+                {t('savedRemove')}
               </button>
             </p>
-          ) : null}
+          ) : (
+            <p style={{ margin: '0 0 14px', fontSize: '13.5px', color: 'var(--sx-ink-secondary)' }}>
+              {t('compareEmptySubtitle')}
+            </p>
+          )}
 
           <div
             style={{
@@ -1006,7 +1016,7 @@ export default function CompareListingsPage() {
                 fontWeight: 700,
               }}
             >
-              Pick Listings on Explore Map →
+              {t('alertsExploreMap')} →
             </Link>
             <Link
               href="/"
@@ -1021,7 +1031,7 @@ export default function CompareListingsPage() {
                 fontWeight: 700,
               }}
             >
-              Browse Marketplace
+              {t('compareBrowseListings')}
             </Link>
           </div>
         </section>

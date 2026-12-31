@@ -31,6 +31,7 @@ import {
   syncPartnerCatalogSource,
   updatePartnerLead,
 } from '../../lib/consumerApi';
+import { useT } from '../../components/LocaleProvider';
 
 // ============================================================================
 // Constants & Helpers
@@ -284,6 +285,7 @@ const secondaryButtonStyle: CSSProperties = {
 // ============================================================================
 
 export default function PartnersPortalPage() {
+  const t = useT();
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [activeTab, setActiveTab] = useState<PartnerTab>('discovery');
 
@@ -944,7 +946,7 @@ export default function PartnersPortalPage() {
         >
           <div>
             <div style={{ fontWeight: 700, fontSize: '14px', color: 'var(--sx-gold)' }}>
-              Sign in required for Partner Discovery &amp; Catalog Sync APIs
+              {t('errorUnauthorized')}
             </div>
             <div style={{ fontSize: '13px', color: 'var(--sx-ink-secondary)', marginTop: '2px' }}>
               Sign in with your Sell-Ox Partner / Admin account to run OpenStreetMap discovery,
@@ -958,7 +960,7 @@ export default function PartnersPortalPage() {
               textDecoration: 'none',
             }}
           >
-            Sign In to Continue →
+            {t('actionSignIn')} →
           </Link>
         </div>
       )}
@@ -1209,7 +1211,7 @@ export default function PartnersPortalPage() {
                         cursor: 'pointer',
                       }}
                     >
-                      {stage} ({count})
+                      {stage === 'ALL' ? t('agentActionsAll') : stage} ({count})
                     </button>
                   );
                 })}
@@ -1229,7 +1231,7 @@ export default function PartnersPortalPage() {
                   disabled={leadsLoading}
                   style={secondaryButtonStyle}
                 >
-                  {leadsLoading ? '...' : 'Refresh'}
+                  {leadsLoading ? '...' : t('agentActionsRefresh')}
                 </button>
               </div>
             </div>
@@ -1256,7 +1258,7 @@ export default function PartnersPortalPage() {
                     }}
                   >
                     <th style={{ padding: '10px 8px' }}>Showroom</th>
-                    <th style={{ padding: '10px 8px' }}>Locality / Address</th>
+                    <th style={{ padding: '10px 8px' }}>{t('compareRowLocality')}</th>
                     <th style={{ padding: '10px 8px' }}>Phone &amp; Website</th>
                     <th style={{ padding: '10px 8px' }}>Stage</th>
                     <th style={{ padding: '10px 8px' }}>CRM Notes</th>
@@ -1267,7 +1269,7 @@ export default function PartnersPortalPage() {
                   {leadsLoading && leads.length === 0 ? (
                     <tr>
                       <td colSpan={6} style={{ padding: '24px 8px', textAlign: 'center', color: 'var(--sx-ink-muted)' }}>
-                        Loading showroom leads...
+                        {t('statusLoading')}
                       </td>
                     </tr>
                   ) : leads.length === 0 ? (
@@ -1431,7 +1433,7 @@ export default function PartnersPortalPage() {
                                   fontSize: '12px',
                                 }}
                               >
-                                {isSaving ? '...' : 'Save'}
+                                {isSaving ? '...' : t('actionSave')}
                               </button>
                             </div>
                           </td>
@@ -2133,7 +2135,7 @@ export default function PartnersPortalPage() {
                         <th style={{ padding: '8px 6px' }}>Fuel</th>
                         <th style={{ padding: '8px 6px' }}>KM</th>
                         <th style={{ padding: '8px 6px' }}>Reg</th>
-                        <th style={{ padding: '8px 6px' }}>Price</th>
+                        <th style={{ padding: '8px 6px' }}>{t('compareRowPrice')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -2309,7 +2311,7 @@ export default function PartnersPortalPage() {
                       onClick={() => void copyToClipboard('json', dmsPushPayloadJson)}
                       style={{ ...secondaryButtonStyle, padding: '4px 10px', fontSize: '11px' }}
                     >
-                      {copiedSnippet === 'json' ? '✓ Copied' : 'Copy JSON'}
+                      {copiedSnippet === 'json' ? `✓ ${t('actionCopied')}` : `${t('actionCopy')} JSON`}
                     </button>
                   </div>
                   <pre
@@ -2346,7 +2348,7 @@ export default function PartnersPortalPage() {
                       onClick={() => void copyToClipboard('curl', dmsCurlSnippet)}
                       style={{ ...secondaryButtonStyle, padding: '4px 10px', fontSize: '11px' }}
                     >
-                      {copiedSnippet === 'curl' ? '✓ Copied' : 'Copy cURL'}
+                      {copiedSnippet === 'curl' ? `✓ ${t('actionCopied')}` : `${t('actionCopy')} cURL`}
                     </button>
                   </div>
                   <pre
@@ -2447,7 +2449,7 @@ export default function PartnersPortalPage() {
                 disabled={sourcesLoading}
                 style={secondaryButtonStyle}
               >
-                {sourcesLoading ? 'Refreshing...' : '↻ Refresh Status'}
+                {sourcesLoading ? t('statusLoading') : `↻ ${t('agentActionsRefresh')}`}
               </button>
             </div>
 
@@ -2518,7 +2520,7 @@ export default function PartnersPortalPage() {
                   {sourcesLoading && sources.length === 0 ? (
                     <tr>
                       <td colSpan={7} style={{ padding: '24px 8px', textAlign: 'center', color: 'var(--sx-ink-muted)' }}>
-                        Loading catalog sources...
+                        {t('statusLoading')}
                       </td>
                     </tr>
                   ) : sources.length === 0 ? (
