@@ -68,3 +68,11 @@ Thumbs.db
 *.swp
 *.swo
 *~
+
+# Local Play Store & YouTube raw captures / intermediate scenes / rendered MP4s
+app/store_listing/raw_captures/
+app/store_listing/video_scenes/
+app/store_listing/wave1_scenes/
+app/tool/store_assets/__pycache__/
+sell-ox-content-management/youtube/renders/
+docs/ops/play-store-listing/*.mp4
