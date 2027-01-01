@@ -39,6 +39,7 @@ import conversationsRoutes, {
 } from './conversations/routes.js';
 import feedbackRoutes from './feedback/routes.js';
 import grievancesRoutes, { type GrievancesRoutesOptions } from './grievances/routes.js';
+import importsRoutes, { type ImportsRoutesOptions } from './imports/routes.js';
 import priceEstimateRoutes, {
   type PriceEstimateRoutesOptions,
 } from './intel/priceEstimate.js';
@@ -386,6 +387,7 @@ export const PHASE4_MODULE_NAMES = [
   'public-api',
   'partners',
   'reservations',
+  'imports',
 ] as const;
 
 export type Phase4ModuleName = (typeof PHASE4_MODULE_NAMES)[number];
@@ -395,6 +397,7 @@ export interface Phase4ModulesOptions {
   readonly publicApi?: PublicApiRoutesOptions;
   readonly partners?: PartnersRoutesOptions;
   readonly reservations?: ReservationsRoutesOptions;
+  readonly imports?: ImportsRoutesOptions;
 }
 
 /**
@@ -409,6 +412,7 @@ export async function registerPhase4Modules(
   await app.register(publicApiRoutes, options.publicApi ?? {});
   await app.register(partnersRoutes, options.partners ?? {});
   await app.register(reservationsRoutes, options.reservations ?? {});
+  await app.register(importsRoutes, options.imports ?? {});
 }
 
 export {
@@ -430,6 +434,7 @@ export {
   govtIdVerificationRoutes,
   grievancesRoutes,
   heatmapRoutes,
+  importsRoutes,
   intelRoutes,
   internalMcpRoutes,
   listingPriceInsightRoutes,
@@ -483,6 +488,7 @@ export {
   type GrievancesRoutesOptions,
   type HeatmapRoutesOptions,
   type ImageSearchRoutesOptions,
+  type ImportsRoutesOptions,
   type IntelRoutesOptions,
   type InternalMcpRoutesOptions,
   type ListingPriceInsightRoutesOptions,

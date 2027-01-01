@@ -362,6 +362,7 @@ describe('P4-QA-01: Public Third-Party REST API, Partner Webhooks & Compliance-G
       'public-api',
       'partners',
       'reservations',
+      'imports',
     ]);
   });
 

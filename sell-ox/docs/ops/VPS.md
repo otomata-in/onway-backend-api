@@ -56,8 +56,9 @@ ssh sellox-vps 'journalctl -u sellox-api -f'
 # Restart (needed after editing /etc/sellox/sellox.env)
 ssh sellox-vps 'systemctl restart sellox-api sellox-workers sellox-mcp'
 
-# Admin console: tunnel, then open http://localhost:4300
-ssh -L 4300:127.0.0.1:4300 sellox-vps
+# Admin console: tunnel the page and the API, then open http://localhost:4300
+# (stop a local API on :4100 first)
+ssh -L 4300:127.0.0.1:4300 -L 4100:127.0.0.1:4100 sellox-vps
 
 # Database shell
 ssh -t sellox-vps 'docker exec -it sellox-postgres psql -U sellox sellox'

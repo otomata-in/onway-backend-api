@@ -6,9 +6,18 @@ import {
   ApiTokenKindSchema,
   CATEGORY_KEY_REGEX,
   CategorySchemaDtoSchema,
+  CreateListingImportBodySchema,
+  DecideListingImportBodySchema,
   DecideModerationAppealRequestSchema,
   GeoPointSchema,
   GeoPolygonSchema,
+  ListingImportActionResultDtoSchema,
+  ListingImportBatchDtoSchema,
+  ListingImportDetailDtoSchema,
+  ListingImportPhotoBodySchema,
+  ListingImportPhotoCompleteDtoSchema,
+  ListingImportPhotoUploadDtoSchema,
+  ListingImportSelectionBodySchema,
   LocalizedTextSchema,
   ModerateListingBodySchema,
   ModerateListingResponseSchema,
@@ -16,12 +25,15 @@ import {
   ModerationQueueItemDtoSchema,
   ModerationQueueQuerySchema,
   PaginationMetaSchema,
+  PublishListingImportBodySchema,
   QuotaTierSchema,
   RevokePatTokenResponseSchema,
   RiskLevelSchema,
   RiskSignalTypeSchema,
   SuspendUserBodySchema,
   SuspendUserResponseSchema,
+  UndoListingImportBodySchema,
+  UpdateListingImportItemBodySchema,
   VerificationStatusSchema,
   VerificationTypeSchema,
   apiSuccessSchema,
@@ -30,19 +42,29 @@ import {
   type AdminMetricsDto,
   type ApiErrorDetail,
   type CategorySchemaDto,
+  type CreateListingImportBody,
+  type DecideListingImportBody,
   type DecideModerationAppealRequest,
   type ErrorCode,
+  type ListingImportActionResultDto,
+  type ListingImportBatchDto,
+  type ListingImportDetailDto,
+  type ListingImportPhotoBody,
+  type ListingImportPhotoCompleteDto,
+  type ListingImportPhotoUploadDto,
+  type ListingImportSelectionBody,
   type ModerateListingBody,
   type ModerateListingResponse,
   type ModerationAppealDto,
   type ModerationQueueItemDto,
   type ModerationQueueQuery,
   type PaginationMeta,
+  type PublishListingImportBody,
   type RevokePatTokenResponse,
   type SuspendUserBody,
   type SuspendUserResponse,
-  type VerificationStatus,
-  type VerificationType,
+  type UndoListingImportBody,
+  type UpdateListingImportItemBody,
 } from '@sellox/contracts';
 import { z } from 'zod';
 
@@ -54,7 +76,7 @@ import { z } from 'zod';
 // schemas. Zero direct imports of `@sellox/db`, `@sellox/domain`, Prisma, or Redis.
 // ============================================================================
 
-export const DEFAULT_ADMIN_API_BASE_URL = 'http://localhost:4000';
+export const DEFAULT_ADMIN_API_BASE_URL = 'http://localhost:4100';
 
 export const AdminLocalityPatchBodySchema = z.object({
   name: z.string().trim().min(1).max(120).optional(),
@@ -223,6 +245,20 @@ const AdminVerificationObjectEnvelopeSchema = z.object({
   }),
 });
 
+const ListingImportListEnvelopeSchema = z.object({
+  data: z.array(ListingImportBatchDtoSchema),
+  meta: z.object({
+    nextCursor: z.string().nullable().default(null),
+    hasMore: z.boolean().default(false),
+  }),
+});
+
+export interface ListingImportListResult {
+  readonly items: ListingImportBatchDto[];
+  readonly nextCursor: string | null;
+  readonly hasMore: boolean;
+}
+
 const PaginatedQueueEnvelopeSchema = z.object({
   data: z.array(ModerationQueueItemDtoSchema),
   meta: PaginationMetaSchema.extend({
@@ -342,7 +378,8 @@ export class AdminApiClient {
       DEFAULT_ADMIN_API_BASE_URL;
     this.baseUrl = rawBase.replace(/\/+$/, '');
     this.tokenSource = options.accessToken;
-    this.fetchImpl = options.fetchImpl ?? globalThis.fetch;
+    // Browsers reject `fetch` when it is called as a method of another object.
+    this.fetchImpl = options.fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
   }
 
   private resolveToken(): string | null {
@@ -825,6 +862,185 @@ export class AdminApiClient {
         }
         return AdminVerificationDecisionResultSchema.parse(raw);
       },
+    });
+  }
+
+  // Listing Import Portal (`/v1/admin/imports*`, docs/16_LISTING_IMPORT_PORTAL.md)
+
+  private listingImportPath(batchId: string, suffix = ''): string {
+    return `/v1/admin/imports/${z.string().uuid().parse(batchId)}${suffix}`;
+  }
+
+  private async postListingImportAction(
+    batchId: string,
+    action: 'decide' | 'apply' | 'publish' | 'undo' | 'reopen',
+    body: unknown,
+  ): Promise<ListingImportActionResultDto> {
+    const envelopeSchema = apiSuccessSchema(ListingImportActionResultDtoSchema);
+    return this.requestJson({
+      method: 'POST',
+      path: this.listingImportPath(batchId, `/${action}`),
+      body,
+      parse: (raw) => envelopeSchema.parse(raw).data,
+    });
+  }
+
+  public async listListingImports(
+    query: { readonly limit?: number; readonly cursor?: string } = {},
+  ): Promise<ListingImportListResult> {
+    return this.requestJson({
+      method: 'GET',
+      path: '/v1/admin/imports',
+      query: { limit: query.limit, cursor: query.cursor },
+      parse: (raw) => {
+        const { data, meta } = ListingImportListEnvelopeSchema.parse(raw);
+        return {
+          items: data,
+          nextCursor: meta.nextCursor,
+          hasMore: meta.hasMore,
+        };
+      },
+    });
+  }
+
+  public async createListingImport(
+    body: CreateListingImportBody,
+  ): Promise<ListingImportDetailDto> {
+    const envelopeSchema = apiSuccessSchema(ListingImportDetailDtoSchema);
+    return this.requestJson({
+      method: 'POST',
+      path: '/v1/admin/imports',
+      body: CreateListingImportBodySchema.parse(body),
+      parse: (raw) => envelopeSchema.parse(raw).data,
+    });
+  }
+
+  public async getListingImport(
+    batchId: string,
+  ): Promise<ListingImportDetailDto> {
+    const envelopeSchema = apiSuccessSchema(ListingImportDetailDtoSchema);
+    return this.requestJson({
+      method: 'GET',
+      path: this.listingImportPath(batchId),
+      parse: (raw) => envelopeSchema.parse(raw).data,
+    });
+  }
+
+  public async updateListingImportItem(
+    batchId: string,
+    itemId: string,
+    body: UpdateListingImportItemBody,
+  ): Promise<ListingImportDetailDto> {
+    const id = z.string().uuid().parse(itemId);
+    const envelopeSchema = apiSuccessSchema(ListingImportDetailDtoSchema);
+    return this.requestJson({
+      method: 'PATCH',
+      path: this.listingImportPath(batchId, `/items/${id}`),
+      body: UpdateListingImportItemBodySchema.parse(body),
+      parse: (raw) => envelopeSchema.parse(raw).data,
+    });
+  }
+
+  public async revalidateListingImport(
+    batchId: string,
+  ): Promise<ListingImportDetailDto> {
+    const envelopeSchema = apiSuccessSchema(ListingImportDetailDtoSchema);
+    return this.requestJson({
+      method: 'POST',
+      path: this.listingImportPath(batchId, '/revalidate'),
+      body: {},
+      parse: (raw) => envelopeSchema.parse(raw).data,
+    });
+  }
+
+  public async decideListingImport(
+    batchId: string,
+    body: DecideListingImportBody,
+  ): Promise<ListingImportActionResultDto> {
+    return this.postListingImportAction(
+      batchId,
+      'decide',
+      DecideListingImportBodySchema.parse(body),
+    );
+  }
+
+  public async applyListingImport(
+    batchId: string,
+    body: ListingImportSelectionBody = {},
+  ): Promise<ListingImportActionResultDto> {
+    return this.postListingImportAction(
+      batchId,
+      'apply',
+      ListingImportSelectionBodySchema.parse(body),
+    );
+  }
+
+  public async publishListingImport(
+    batchId: string,
+    body: PublishListingImportBody,
+  ): Promise<ListingImportActionResultDto> {
+    return this.postListingImportAction(
+      batchId,
+      'publish',
+      PublishListingImportBodySchema.parse(body),
+    );
+  }
+
+  public async undoListingImport(
+    batchId: string,
+    body: UndoListingImportBody,
+  ): Promise<ListingImportActionResultDto> {
+    return this.postListingImportAction(
+      batchId,
+      'undo',
+      UndoListingImportBodySchema.parse(body),
+    );
+  }
+
+  public async reopenListingImport(
+    batchId: string,
+    body: ListingImportSelectionBody = {},
+  ): Promise<ListingImportActionResultDto> {
+    return this.postListingImportAction(
+      batchId,
+      'reopen',
+      ListingImportSelectionBodySchema.parse(body),
+    );
+  }
+
+  public async requestListingImportPhoto(
+    batchId: string,
+    itemId: string,
+    body: ListingImportPhotoBody,
+  ): Promise<ListingImportPhotoUploadDto> {
+    const id = z.string().uuid().parse(itemId);
+    const envelopeSchema = apiSuccessSchema(ListingImportPhotoUploadDtoSchema);
+    return this.requestJson({
+      method: 'POST',
+      path: this.listingImportPath(batchId, `/items/${id}/photos`),
+      body: ListingImportPhotoBodySchema.parse(body),
+      parse: (raw) => envelopeSchema.parse(raw).data,
+    });
+  }
+
+  public async completeListingImportPhoto(
+    batchId: string,
+    itemId: string,
+    mediaId: string,
+  ): Promise<ListingImportPhotoCompleteDto> {
+    const id = z.string().uuid().parse(itemId);
+    const media = z.string().uuid().parse(mediaId);
+    const envelopeSchema = apiSuccessSchema(
+      ListingImportPhotoCompleteDtoSchema,
+    );
+    return this.requestJson({
+      method: 'POST',
+      path: this.listingImportPath(
+        batchId,
+        `/items/${id}/photos/${media}/complete`,
+      ),
+      body: {},
+      parse: (raw) => envelopeSchema.parse(raw).data,
     });
   }
 }

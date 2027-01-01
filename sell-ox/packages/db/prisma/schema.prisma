@@ -1851,3 +1851,102 @@ model AppFeedback {
   @@index([createdAt])
   @@map("app_feedback")
 }
+
+// ============================================================================
+// 13. LISTING IMPORT PORTAL (docs/16_LISTING_IMPORT_PORTAL.md, DEC-002)
+// ============================================================================
+
+enum ListingImportOrigin {
+  FACEBOOK_MARKETPLACE
+  OLX
+  WHATSAPP
+  OWN_WEBSITE
+  OTHER
+}
+
+enum ListingImportPermission {
+  SELLER_DIRECT
+  DEALER_CATALOG
+  LICENSED_FEED
+}
+
+enum ListingImportBatchStatus {
+  OPEN
+  UNDONE
+}
+
+enum ListingImportItemStatus {
+  NEEDS_FIX
+  READY
+  REJECTED
+  APPROVED
+  APPLIED
+  PUBLISHED
+  UNDONE
+}
+
+enum ListingImportOperation {
+  CREATE
+  UPDATE
+}
+
+model ListingImportBatch {
+  id              String                   @id @default(uuid()) @db.Uuid
+  name            String
+  origin          ListingImportOrigin
+  permission      ListingImportPermission
+  permissionNote  String                   @map("permission_note")
+  staffMayPublish Boolean                  @default(false) @map("staff_may_publish")
+  status          ListingImportBatchStatus @default(OPEN)
+  // Staff member who created the batch and confirmed the seller's permission
+  createdById     String                   @map("created_by_id") @db.Uuid
+  createdAt       DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  items  ListingImportItem[]
+  events ListingImportEvent[]
+
+  @@index([createdAt(sort: Desc)])
+  @@map("listing_import_batches")
+}
+
+model ListingImportItem {
+  id             String                  @id @default(uuid()) @db.Uuid
+  batchId        String                  @map("batch_id") @db.Uuid
+  rowNumber      Int                     @map("row_number")
+  externalRef    String                  @map("external_ref")
+  status         ListingImportItemStatus @default(NEEDS_FIX)
+  operation      ListingImportOperation  @default(CREATE)
+  row            Json // ListingImportRow
+  issues         Json                    @default("[]") // ListingImportIssue[]
+  sellerId       String?                 @map("seller_id") @db.Uuid
+  sellerPhone    String?                 @map("seller_phone") // Cleared once sellerId is resolved
+  listingId      String?                 @map("listing_id") @db.Uuid
+  beforeSnapshot Json?                   @map("before_snapshot") // UPDATE only: values to restore on undo
+  afterSnapshot  Json?                   @map("after_snapshot") // UPDATE only: values this row wrote
+  lastError      String?                 @map("last_error")
+  version        Int                     @default(1)
+  createdAt      DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  batch ListingImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@unique([batchId, rowNumber])
+  @@index([sellerId, externalRef])
+  @@index([listingId])
+  @@map("listing_import_items")
+}
+
+model ListingImportEvent {
+  id        String   @id @default(uuid()) @db.Uuid
+  batchId   String   @map("batch_id") @db.Uuid
+  actorId   String   @map("actor_id") @db.Uuid
+  action    String // CREATED | EDITED | REVALIDATED | APPROVED | REJECTED | APPLIED | PHOTO_ADDED | PUBLISHED | UNDONE | REOPENED
+  details   Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  batch ListingImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@index([batchId, createdAt(sort: Desc)])
+  @@map("listing_import_events")
+}

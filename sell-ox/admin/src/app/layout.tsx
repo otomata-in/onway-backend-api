@@ -15,6 +15,7 @@ export const metadata: Metadata = {
 const NAV_LINKS = [
   { href: '/', label: 'KPI Overview', badge: null },
   { href: '/queue', label: 'Moderation Queue', badge: 'Q10a / pHash' },
+  { href: '/imports', label: 'Listing Imports', badge: null },
   { href: '/verifications', label: 'Verifications', badge: 'KYC / GST' },
   { href: '/appeals', label: 'Appeals (4-Eyes)', badge: '7d Window' },
   { href: '/geography', label: 'Geography & Boundaries', badge: 'ADMIN' },
