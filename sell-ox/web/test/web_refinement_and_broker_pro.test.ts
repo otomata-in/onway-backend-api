@@ -638,6 +638,19 @@ describe('@sellox/web — Static Parity Contract Invariants (Phase 1 & Phase 2)'
     expect(css).toContain('.sx-nav-mobile-drawer');
   });
 
+  it('deals header wraps its actions instead of squeezing the listing title', () => {
+    const css = readWebFile('src/app/globals.css');
+    const page = readWebFile('src/app/deals/page.tsx');
+    expect(css).toMatch(/\.sx-deal-header \{[^}]*flex-wrap: wrap/);
+    expect(css).toMatch(/\.sx-deal-header-info \{[^}]*flex: 1 1 260px/);
+    expect(css).toMatch(
+      /@media \(max-width: 820px\) \{\s*\.sx-deal-header-info,\s*\.sx-deal-header-actions \{\s*flex: 1 1 100%/,
+    );
+    for (const cls of ['sx-deal-header', 'sx-deal-header-info', 'sx-deal-header-actions']) {
+      expect(page).toContain(`className="${cls}"`);
+    }
+  });
+
   it('WebTopNav.tsx includes theme toggle, unread notification bell, and /broker target=_blank link', () => {
     const nav = readWebFile('src/components/WebTopNav.tsx');
     expect(nav).toContain('toggleTheme');

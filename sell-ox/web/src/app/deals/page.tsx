@@ -2404,17 +2404,8 @@ function DealsContent() {
                     </div>
                   )}
 
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'flex-start',
-                      flexWrap: 'wrap',
-                      gap: '10px',
-                      marginBottom: '12px',
-                    }}
-                  >
-                    <div style={{ minWidth: 0, flex: 1 }}>
+                  <div className="sx-deal-header">
+                    <div className="sx-deal-header-info">
                       <div
                         style={{
                           fontSize: '12px',
@@ -2451,17 +2442,15 @@ function DealsContent() {
                       </div>
                       <Link
                         href={`/listing/${activeConversation.listing.id}`}
-                        style={{
-                          fontSize: '16px',
-                          fontWeight: 800,
-                          color: 'var(--sx-ink)',
-                          textDecoration: 'none',
-                          display: 'inline-block',
-                          marginTop: '2px',
-                        }}
+                        className="sx-deal-header-listing"
                       >
-                        {activeConversation.listing.title} —{' '}
-                        <span style={{ color: 'var(--sx-success)' }}>
+                        <span
+                          className="sx-deal-header-title"
+                          title={activeConversation.listing.title}
+                        >
+                          {activeConversation.listing.title}
+                        </span>
+                        <span className="sx-deal-header-price">
                           {activeConversation.listing.price.formatted ||
                             formatInr(activeConversation.listing.price.amountInr)}
                         </span>
@@ -2469,15 +2458,7 @@ function DealsContent() {
                     </div>
 
                     {/* Header Status + Conversation Controls Menu */}
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '8px',
-                        position: 'relative',
-                        flexShrink: 0,
-                      }}
-                    >
+                    <div className="sx-deal-header-actions">
                       {activeConversation.listing.status === 'SOLD' && (
                         <span
                           style={{
@@ -2970,16 +2951,7 @@ function DealsContent() {
                   {/* 5-Stage DealStage Timeline Header */}
                   <ol
                     aria-label="5-stage DealStage progression"
-                    style={{
-                      listStyle: 'none',
-                      margin: 0,
-                      padding: 0,
-                      display: 'grid',
-                      gridTemplateColumns: isMobileView
-                        ? 'repeat(auto-fit, minmax(92px, 1fr))'
-                        : 'repeat(5, minmax(0, 1fr))',
-                      gap: '6px',
-                    }}
+                    className="sx-deal-stages"
                   >
                     {localizedTimelineSteps.map((st, idx) => {
                       const isCancelled = activeConversation.dealStage === 'CANCELLED';
@@ -3681,6 +3653,7 @@ function DealsContent() {
                     {activeConversation.canSendMessages !== false && (
                       <div
                         aria-label="Quick reply suggestions"
+                        className="sx-scrollbar-hidden"
                         style={{
                           padding: '8px 16px',
                           borderTop: '1px solid var(--sx-border-subtle)',
