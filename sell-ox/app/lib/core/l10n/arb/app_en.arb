@@ -2612,7 +2612,7 @@
   },
   "shellFiltersTitle": "Filters",
   "shellFiltersReset": "Reset",
-  "shellFiltersShowCount": "Show {count} Listings",
+  "shellFiltersShowCount": "{count, plural, =1{Show 1 Listing} other{Show {count} Listings}}",
   "@shellFiltersShowCount": {
     "placeholders": {
       "count": {

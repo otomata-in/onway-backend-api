@@ -23,6 +23,8 @@ import 'package:sellox/core/widgets/sx_loading_mark.dart';
 import 'package:sellox/core/widgets/sx_offline_banner.dart';
 import 'package:sellox/core/widgets/sx_toast.dart';
 import 'package:sellox/features/browse/application/browse_controller.dart';
+import 'package:sellox/features/browse/application/saved_suggestions_provider.dart';
+import 'package:sellox/features/browse/domain/attribute_chip_label.dart';
 import 'package:sellox/features/browse/domain/browse_models.dart';
 import 'package:sellox/features/browse/domain/browse_p2_models.dart';
 import 'package:sellox/features/browse/presentation/browse_strings.dart';
@@ -137,7 +139,9 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
         context,
         schema: schemaDto,
         initialFilters: filter.attributes,
-        liveCount: ref.read(browseFeedControllerProvider).totalApprox,
+        countFor: ref
+            .read(browseFeedControllerProvider.notifier)
+            .countForAttributes,
       );
       if (updated != null && mounted) {
         ref.read(discoveryFilterProvider.notifier).setAttributes(updated);
@@ -662,8 +666,12 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
           // Feed content
           Expanded(
             child: RefreshIndicator(
-              onRefresh: () =>
-                  ref.read(browseFeedControllerProvider.notifier).refresh(),
+              onRefresh: () {
+                ref.invalidate(browseSavedListingsProvider);
+                return ref
+                    .read(browseFeedControllerProvider.notifier)
+                    .refresh();
+              },
               child: _buildFeedBody(context, ext, locale, strings, filter, feed),
             ),
           ),
@@ -777,8 +785,8 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
     }
 
     final isGrid = feed.layoutMode == BrowseLayoutMode.grid;
-    final railItems = feed.items
-        .take(4)
+    final railItems = ref
+        .watch(savedSuggestionsProvider)
         .map(
           (item) => DiscoveryRailItem(
             id: item.id,
@@ -953,13 +961,21 @@ class _BrowseFeedScreenState extends ConsumerState<BrowseFeedScreen> {
         ),
       );
     }
+    final categoryKey = filter.categoryKey;
+    final schema = filter.attributes.isEmpty ||
+            categoryKey == null ||
+            categoryKey.isEmpty
+        ? null
+        : ref.watch(categorySchemaProvider(categoryKey)).valueOrNull;
     for (final entry in filter.attributes.entries) {
-      final cleanKey = entry.key.startsWith('attr.')
-          ? entry.key.substring(5)
-          : entry.key;
       chips.add(
         _RemovableChip(
-          label: '$cleanKey: ${entry.value}',
+          label: attributeChipLabel(
+            key: entry.key,
+            value: entry.value,
+            schema: schema,
+            languageCode: locale.languageCode,
+          ),
           onRemove: () => notifier.removeAttribute(entry.key),
         ),
       );

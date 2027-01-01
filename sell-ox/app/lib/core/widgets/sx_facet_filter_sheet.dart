@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/api/generated/models.dart';
@@ -17,6 +19,7 @@ class SxFacetFilterSheet extends StatefulWidget {
     required this.schema,
     this.initialFilters = const <String, Object?>{},
     this.liveCount,
+    this.countFor,
     this.locale,
     required this.onApply,
     this.onReset,
@@ -27,6 +30,10 @@ class SxFacetFilterSheet extends StatefulWidget {
   /// Initial filter map keyed by `attr.<fieldKey>` (e.g. `{'attr.fuel': ['petrol']}`).
   final Map<String, Object?> initialFilters;
   final int? liveCount;
+
+  /// Resolves how many listings match a draft. When set, the Apply button
+  /// follows the draft instead of showing the fixed [liveCount].
+  final Future<int?> Function(Map<String, Object?> draft)? countFor;
   final Locale? locale;
   final ValueChanged<Map<String, Object?>> onApply;
   final VoidCallback? onReset;
@@ -41,6 +48,7 @@ class SxFacetFilterSheet extends StatefulWidget {
     required CategorySchemaDto schema,
     Map<String, Object?> initialFilters = const <String, Object?>{},
     int? liveCount,
+    Future<int?> Function(Map<String, Object?> draft)? countFor,
     Locale? locale,
   }) {
     return showModalBottomSheet<Map<String, Object?>>(
@@ -52,6 +60,7 @@ class SxFacetFilterSheet extends StatefulWidget {
         schema: schema,
         initialFilters: initialFilters,
         liveCount: liveCount,
+        countFor: countFor,
         locale: locale,
         onApply: (filters) => Navigator.of(sheetCtx).pop(filters),
         onReset: () => Navigator.of(sheetCtx).pop(<String, Object?>{}),
@@ -64,12 +73,82 @@ class SxFacetFilterSheet extends StatefulWidget {
 }
 
 class _SxFacetFilterSheetState extends State<SxFacetFilterSheet> {
+  static const Duration _countDebounce = Duration(milliseconds: 350);
+
   late Map<String, Object?> _draft;
+  final Map<String, TextEditingController> _textControllers =
+      <String, TextEditingController>{};
+  Timer? _countTimer;
+  int _countGeneration = 0;
+
+  /// Matches for the current draft; null while pending or unavailable.
+  int? _draftCount;
 
   @override
   void initState() {
     super.initState();
     _draft = Map<String, Object?>.of(widget.initialFilters);
+    unawaited(_loadCount(++_countGeneration));
+  }
+
+  @override
+  void dispose() {
+    _countTimer?.cancel();
+    for (final controller in _textControllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  /// Applies a draft change and refreshes the live count after a short pause.
+  void _updateDraft(VoidCallback change) {
+    setState(() {
+      change();
+      _draftCount = null;
+    });
+    _countTimer?.cancel();
+    final generation = ++_countGeneration;
+    if (widget.countFor != null) {
+      _countTimer = Timer(
+        _countDebounce,
+        () => unawaited(_loadCount(generation)),
+      );
+    }
+  }
+
+  Future<void> _loadCount(int generation) async {
+    final countFor = widget.countFor;
+    if (countFor == null) {
+      return;
+    }
+    int? count;
+    try {
+      count = await countFor(Map<String, Object?>.unmodifiable(_draft));
+    } on Object {
+      count = null;
+    }
+    if (mounted && generation == _countGeneration) {
+      setState(() => _draftCount = count);
+    }
+  }
+
+  static bool _isTextFacet(CategoryFacetConfig facet, CategoryFieldDef field) =>
+      facet.filterType != CategoryFacetFilterType.range &&
+      facet.filterType != CategoryFacetFilterType.boolean &&
+      (field.type == CategoryFieldType.string ||
+          field.type == CategoryFieldType.text) &&
+      (field.options?.isEmpty ?? true);
+
+  /// Whether the facet has any control to show; option facets need options.
+  bool _isUsableFacet(CategoryFacetConfig facet) {
+    final field = _fieldFor(facet.fieldKey);
+    if (field == null) {
+      return false;
+    }
+    return facet.filterType == CategoryFacetFilterType.range ||
+        facet.filterType == CategoryFacetFilterType.boolean ||
+        _isTextFacet(facet, field) ||
+        (field.options?.isNotEmpty ?? false);
   }
 
   CategoryFieldDef? _fieldFor(String fieldKey) {
@@ -82,9 +161,10 @@ class _SxFacetFilterSheetState extends State<SxFacetFilterSheet> {
   }
 
   void _resetAll() {
-    setState(() {
-      _draft = <String, Object?>{};
-    });
+    for (final controller in _textControllers.values) {
+      controller.clear();
+    }
+    _updateDraft(() => _draft = <String, Object?>{});
     widget.onReset?.call();
   }
 
@@ -115,18 +195,23 @@ class _SxFacetFilterSheetState extends State<SxFacetFilterSheet> {
       widget.schema.facets.where(
         // Hide internal sq.ft normalization field from user-facing filters;
         // land/plots are filtered in cents by default.
-        (f) => f.fieldKey != 'area_sqft_normalized',
+        (f) => f.fieldKey != 'area_sqft_normalized' && _isUsableFacet(f),
       ),
     )..sort((a, b) => a.priority.compareTo(b.priority));
 
     final headerTitle = l10n.shellFiltersTitle;
     final resetLabel = l10n.shellFiltersReset;
-    final applyLabel = widget.liveCount != null
-        ? l10n.shellFiltersShowCount(widget.liveCount!)
+    final shownCount =
+        widget.countFor != null ? _draftCount : widget.liveCount;
+    final applyLabel = shownCount != null
+        ? l10n.shellFiltersShowCount(shownCount)
         : l10n.shellFiltersApply;
     final closeTooltip = l10n.actionClose;
 
-    return Container(
+    return Padding(
+      // Keep text facets and the Apply bar above the keyboard.
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: Container(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * 0.88,
       ),
@@ -296,6 +381,7 @@ class _SxFacetFilterSheetState extends State<SxFacetFilterSheet> {
           ),
         ],
       ),
+      ),
     );
   }
 
@@ -343,6 +429,13 @@ class _SxFacetFilterSheetState extends State<SxFacetFilterSheet> {
               label: label,
               ext: ext,
             ),
+          _ when _isTextFacet(facet, field) => _buildTextFacet(
+              attrKey: attrKey,
+              field: field,
+              label: label,
+              ext: ext,
+              isMl: isMl,
+            ),
           CategoryFacetFilterType.exact ||
           CategoryFacetFilterType.multiEnum ||
           CategoryFacetFilterType.unknown =>
@@ -354,6 +447,59 @@ class _SxFacetFilterSheetState extends State<SxFacetFilterSheet> {
             ),
         },
       ],
+    );
+  }
+
+  Widget _buildTextFacet({
+    required String attrKey,
+    required CategoryFieldDef field,
+    required String label,
+    required SellOxModeThemeExtension ext,
+    required bool isMl,
+  }) {
+    final controller = _textControllers.putIfAbsent(attrKey, () {
+      final raw = _draft[attrKey];
+      final initial = raw is List ? (raw.isEmpty ? null : raw.first) : raw;
+      return TextEditingController(text: initial?.toString() ?? '');
+    });
+    final placeholder = field.uiHint?.placeholder;
+    return Semantics(
+      label: label,
+      child: TextField(
+        key: ValueKey<String>('facet_text_${field.key}'),
+        controller: controller,
+        textCapitalization: TextCapitalization.words,
+        textInputAction: TextInputAction.done,
+        autocorrect: false,
+        style: ext.typography.body.copyWith(color: ext.inkPrimary),
+        decoration: InputDecoration(
+          hintText: placeholder == null
+              ? null
+              : (isMl ? placeholder.ml : placeholder.en),
+          constraints: const BoxConstraints(minHeight: SellOxSpacing.touchMin),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(SellOxRadius.pill),
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: SellOxSpacing.lg,
+            vertical: SellOxSpacing.md,
+          ),
+        ),
+        onChanged: (text) {
+          // The API reads commas as a list separator, so never send them.
+          final value = text
+              .replaceAll(',', ' ')
+              .replaceAll(RegExp(r'\s+'), ' ')
+              .trim();
+          _updateDraft(() {
+            if (value.isEmpty) {
+              _draft.remove(attrKey);
+            } else {
+              _draft[attrKey] = value;
+            }
+          });
+        },
+      ),
     );
   }
 
@@ -413,7 +559,7 @@ class _SxFacetFilterSheetState extends State<SxFacetFilterSheet> {
                 selectedColor: ext.primarySoft,
                 materialTapTargetSize: MaterialTapTargetSize.padded,
                 onSelected: (selected) {
-                  setState(() {
+                  _updateDraft(() {
                     if (selected) {
                       _draft[attrKey] = <String, num>{
                         if (preset.min != null)
@@ -469,7 +615,7 @@ class _SxFacetFilterSheetState extends State<SxFacetFilterSheet> {
                 : 20,
             labels: RangeLabels(fmt(currentMin), fmt(currentMax)),
             onChanged: (values) {
-              setState(() {
+              _updateDraft(() {
                 if (values.start <= minBound && values.end >= maxBound) {
                   _draft.remove(attrKey);
                 } else {
@@ -525,7 +671,7 @@ class _SxFacetFilterSheetState extends State<SxFacetFilterSheet> {
             width: isSelected ? 1.5 : 1.0,
           ),
           onSelected: (selected) {
-            setState(() {
+            _updateDraft(() {
               final next = Set<String>.of(selectedSet);
               if (selected) {
                 next.add(opt.value);
@@ -565,7 +711,7 @@ class _SxFacetFilterSheetState extends State<SxFacetFilterSheet> {
           checkmarkColor: ext.badgeText,
           materialTapTargetSize: MaterialTapTargetSize.padded,
           onSelected: (selected) {
-            setState(() {
+            _updateDraft(() {
               if (selected) {
                 _draft[attrKey] = true;
               } else {

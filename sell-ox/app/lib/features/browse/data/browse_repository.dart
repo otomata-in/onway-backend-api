@@ -16,6 +16,9 @@ abstract interface class BrowseRepository {
     CancelToken? cancelToken,
   });
 
+  /// Latest listings saved by the signed-in user (`GET /v1/watchlist`).
+  Future<List<ListingCardDto>> fetchSavedListings();
+
   Future<List<ListingCardDto>> readCachedFeed(String modeKey);
 
   Future<void> writeCachedFeed(String modeKey, List<ListingCardDto> items);
@@ -65,6 +68,25 @@ class BrowseRepositoryImpl implements BrowseRepository {
       );
     }
     throw const FormatException('Invalid browse search response envelope.');
+  }
+
+  @override
+  Future<List<ListingCardDto>> fetchSavedListings() async {
+    final response = await _dio.get<Object?>(
+      Endpoints.watchlist,
+      queryParameters: <String, Object?>{'limit': 20},
+    );
+    final raw = response.data;
+    final data = raw is Map<Object?, Object?> ? raw['data'] : null;
+    if (data is! List<Object?>) {
+      throw const FormatException('Invalid watchlist response envelope.');
+    }
+    return data
+        .whereType<Map<Object?, Object?>>()
+        .map(
+          (e) => WatchlistItemDto.fromJson(Map<String, dynamic>.from(e)).listing,
+        )
+        .toList(growable: false);
   }
 
   @override

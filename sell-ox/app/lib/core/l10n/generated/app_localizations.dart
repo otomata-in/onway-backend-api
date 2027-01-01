@@ -8353,7 +8353,7 @@ abstract class AppLocalizations {
   /// No description provided for @shellFiltersShowCount.
   ///
   /// In en, this message translates to:
-  /// **'Show {count} Listings'**
+  /// **'{count, plural, =1{Show 1 Listing} other{Show {count} Listings}}'**
   String shellFiltersShowCount(int count);
 
   /// No description provided for @shellFiltersApply.

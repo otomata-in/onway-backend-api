@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -392,6 +394,171 @@ void main() {
       expect(find.text('ഫിൽട്ടറുകൾ'), findsOneWidget);
       expect(find.text('12 പരസ്യങ്ങൾ കാണിക്കുക'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    Future<void> pumpSheet(
+      WidgetTester tester, {
+      CategorySchemaDto? schema,
+      Future<int?> Function(Map<String, Object?>)? countFor,
+      Map<String, Object?> initialFilters = const <String, Object?>{},
+      ValueChanged<Map<String, Object?>>? onApply,
+    }) async {
+      await tester.pumpWidget(
+        _wrap(
+          locale: const Locale('en'),
+          child: SxFacetFilterSheet(
+            schema: schema ?? _sampleSchema(),
+            initialFilters: initialFilters,
+            countFor: countFor,
+            onApply: onApply ?? (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    CategorySchemaDto schemaWithFacets(
+      List<CategoryFacetConfig> facets, {
+      List<CategoryFieldDef> extraFields = const <CategoryFieldDef>[],
+    }) {
+      final base = _sampleSchema();
+      return base.copyWith(
+        fields: <CategoryFieldDef>[...base.fields, ...extraFields],
+        facets: facets,
+      );
+    }
+
+    testWidgets('live count follows the draft', (tester) async {
+      final drafts = <Map<String, Object?>>[];
+      await pumpSheet(
+        tester,
+        countFor: (draft) async {
+          drafts.add(draft);
+          return draft.containsKey('attr.fuel_type') ? 1 : 6;
+        },
+      );
+      expect(find.text('Show 6 Listings'), findsOneWidget);
+
+      await tester.tap(find.text('Petrol'));
+      await tester.pump();
+      expect(find.text('Apply Filters'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      expect(find.text('Show 1 Listing'), findsOneWidget);
+      expect(drafts.last['attr.fuel_type'], <String>['petrol']);
+
+      await tester.tap(find.text('Reset').last);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      expect(find.text('Show 6 Listings'), findsOneWidget);
+    });
+
+    testWidgets('ignores a stale count that arrives late', (tester) async {
+      final replies = <Completer<int?>>[];
+      await pumpSheet(
+        tester,
+        countFor: (_) {
+          final reply = Completer<int?>();
+          replies.add(reply);
+          return reply.future;
+        },
+      );
+      await tester.tap(find.text('Petrol'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(replies, hasLength(2));
+
+      replies[1].complete(3);
+      await tester.pump();
+      replies[0].complete(99);
+      await tester.pump();
+      expect(find.text('Show 3 Listings'), findsOneWidget);
+
+      await tester.tap(find.text('Diesel'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpWidget(const SizedBox.shrink());
+      replies[2].complete(5);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('null or failed count falls back to a working Apply button',
+        (tester) async {
+      var applied = 0;
+      await pumpSheet(
+        tester,
+        countFor: (draft) async =>
+            draft.isEmpty ? null : throw StateError('offline'),
+        onApply: (_) => applied++,
+      );
+      await tester.tap(find.text('Apply Filters'));
+      await tester.tap(find.text('Petrol'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      await tester.tap(find.text('Apply Filters'));
+      expect(applied, 2);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('brand is a text filter that applies, prefills and resets',
+        (tester) async {
+      Map<String, Object?>? applied;
+      await pumpSheet(
+        tester,
+        schema: schemaWithFacets(const <CategoryFacetConfig>[
+          CategoryFacetConfig(
+            fieldKey: 'brand',
+            filterType: CategoryFacetFilterType.exact,
+            priority: 1,
+          ),
+        ]),
+        initialFilters: const <String, Object?>{
+          'attr.brand': <String>['Honda'],
+        },
+        onApply: (filters) => applied = filters,
+      );
+      final field = find.byKey(const ValueKey<String>('facet_text_brand'));
+      expect(find.text('Honda'), findsOneWidget);
+      expect(
+        tester.getSize(field).height,
+        greaterThanOrEqualTo(48),
+      );
+
+      await tester.enterText(field, '  Maruti, Suzuki ');
+      await tester.tap(find.text('Apply Filters'));
+      expect(applied, <String, Object?>{'attr.brand': 'Maruti Suzuki'});
+
+      await tester.tap(find.text('Reset').last);
+      await tester.pump();
+      expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+      await tester.tap(find.text('Apply Filters'));
+      expect(applied, isEmpty);
+    });
+
+    testWidgets('hides an option facet that has no options', (tester) async {
+      await pumpSheet(
+        tester,
+        schema: schemaWithFacets(
+          const <CategoryFacetConfig>[
+            CategoryFacetConfig(
+              fieldKey: 'colour',
+              filterType: CategoryFacetFilterType.multiEnum,
+              priority: 1,
+            ),
+          ],
+          extraFields: const <CategoryFieldDef>[
+            CategoryFieldDef(
+              key: 'colour',
+              type: CategoryFieldType.enumValue,
+              label: LocalizedText(en: 'Colour', ml: 'നിറം'),
+            ),
+          ],
+        ),
+      );
+      expect(find.text('Colour'), findsNothing);
+      expect(
+        find.text('No additional filters for this category.'),
+        findsOneWidget,
+      );
     });
   });
 }

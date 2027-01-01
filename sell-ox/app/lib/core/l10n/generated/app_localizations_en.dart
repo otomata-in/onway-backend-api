@@ -4676,7 +4676,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String shellFiltersShowCount(int count) {
-    return 'Show $count Listings';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show $count Listings',
+      one: 'Show 1 Listing',
+    );
+    return '$_temp0';
   }
 
   @override

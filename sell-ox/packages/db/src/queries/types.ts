@@ -78,6 +78,7 @@ export function validateAttributeFilterKey(key: string): string {
 /**
  * Builds 100% parameterized `Prisma.Sql` JSONB predicates for `l.attributes`
  * using validated keys and bound parameters (zero `Prisma.raw` user-input interpolation).
+ * Text comparisons ignore letter case and surrounding spaces (`hyundai` matches `Hyundai`).
  */
 export function buildAttributeFilterSql(
   filters?: readonly AttrFilterClause[] | undefined,
@@ -93,16 +94,22 @@ export function buildAttributeFilterSql(
 
     switch (filter.kind) {
       case 'enum_in': {
-        const cleanValues = filter.values.filter((v) => typeof v === 'string' && v.length > 0);
+        const cleanValues = filter.values.filter(
+          (v) => typeof v === 'string' && v.trim().length > 0,
+        );
         if (cleanValues.length > 0) {
           clauses.push(Prisma.sql`AND (
-            (l.attributes ->> ${key}) = ANY(${cleanValues}::text[])
+            lower(btrim(l.attributes ->> ${key})) IN (
+              SELECT lower(btrim(v)) FROM unnest(${cleanValues}::text[]) AS v
+            )
             OR (
               jsonb_typeof(l.attributes -> ${key}) = 'array'
               AND EXISTS (
                 SELECT 1
                 FROM jsonb_array_elements_text(l.attributes -> ${key}) AS elem
-                WHERE elem = ANY(${cleanValues}::text[])
+                WHERE lower(btrim(elem)) IN (
+                  SELECT lower(btrim(v)) FROM unnest(${cleanValues}::text[]) AS v
+                )
               )
             )
           )`);
@@ -131,7 +138,9 @@ export function buildAttributeFilterSql(
             END
           ) = ${filter.value}::double precision`);
         } else {
-          clauses.push(Prisma.sql`AND (l.attributes ->> ${key}) = ${String(filter.value)}`);
+          clauses.push(
+            Prisma.sql`AND lower(btrim(l.attributes ->> ${key})) = lower(btrim(${String(filter.value)}::text))`,
+          );
         }
         break;
       }

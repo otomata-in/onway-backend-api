@@ -298,6 +298,25 @@ class BrowseFeedController extends Notifier<BrowseFeedState> {
     }
   }
 
+  /// Number of listings that would match with [attributes] applied, for the
+  /// filter sheet's live count. Returns `null` when it cannot be determined.
+  Future<int?> countForAttributes(Map<String, Object?> attributes) async {
+    try {
+      final page = await ref.read(browseRepositoryProvider).fetchListings(
+            filter: ref
+                .read(discoveryFilterProvider)
+                .copyWith(attributes: attributes),
+            limit: 50,
+          );
+      // Browse queries report the page size as `totalApprox`, so it is only a
+      // real total when everything fits on the page or it exceeds the page.
+      final total = page.totalApprox ?? page.items.length;
+      return page.hasMore && total <= page.items.length ? null : total;
+    } on Object {
+      return null;
+    }
+  }
+
   /// Widens the shared discovery radius to 25 km (or 50 km if already >= 25 km).
   void widenRadius() {
     ref.read(discoveryFilterProvider.notifier).widenRadius(targetKm: 25);
