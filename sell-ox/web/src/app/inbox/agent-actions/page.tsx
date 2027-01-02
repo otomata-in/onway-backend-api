@@ -17,8 +17,11 @@ import {
   subscribeWebSession,
   type WebAuthSession,
 } from '../../../lib/consumerApi';
+import { MobileLoadingState } from '../../me/saved/MobileLoadingState';
+import { MobileSignInState } from '../../me/saved/MobileSignInState';
+import { AgentActionsMobileView, type AgentApprovalInput } from './AgentActionsMobileView';
 
-type StatusFilter = 'ALL' | 'PENDING' | 'EXECUTED' | 'REJECTED' | 'FAILED' | 'EXPIRED';
+type StatusFilter = 'ALL' | 'PENDING' | 'APPROVED' | 'EXECUTED' | 'REJECTED' | 'FAILED' | 'EXPIRED';
 
 const STATUS_TABS: readonly StatusFilter[] = [
   'PENDING',
@@ -27,6 +30,17 @@ const STATUS_TABS: readonly StatusFilter[] = [
   'FAILED',
   'EXPIRED',
   'ALL',
+];
+
+/** The app's chips, then the two filters only the web has. */
+const MOBILE_STATUS_TABS: readonly StatusFilter[] = [
+  'ALL',
+  'PENDING',
+  'APPROVED',
+  'REJECTED',
+  'EXPIRED',
+  'EXECUTED',
+  'FAILED',
 ];
 
 interface ActionOverrideDraft {
@@ -125,6 +139,10 @@ export default function HitlAgentActionsInboxPage() {
 
   useEffect(() => {
     setSession(readWebSession());
+    // The app opens this inbox on "All"; set before the first load, so nothing flashes.
+    if (window.matchMedia('(max-width: 900px)').matches) {
+      setStatusFilter('ALL');
+    }
     setHydrated(true);
     return subscribeWebSession(() => {
       setSession(readWebSession());
@@ -241,7 +259,7 @@ export default function HitlAgentActionsInboxPage() {
     }
   };
 
-  const handleApprove = async (item: AgentActionDto) => {
+  const handleApprove = async (item: AgentActionDto, input?: AgentApprovalInput) => {
     setBusyId(item.id);
     setErrorMsg(null);
     setSuccessMsg(null);
@@ -251,7 +269,7 @@ export default function HitlAgentActionsInboxPage() {
       return copy;
     });
 
-    const draft = overrides[item.id];
+    const draft = input ?? overrides[item.id];
     const parsedPrice = draft ? parseOptionalInr(draft.priceInr) : undefined;
     const parsedAmount = draft ? parseOptionalInr(draft.amountInr) : undefined;
     const origPrice =
@@ -303,11 +321,11 @@ export default function HitlAgentActionsInboxPage() {
     }
   };
 
-  const handleReject = async (item: AgentActionDto) => {
+  const handleReject = async (item: AgentActionDto, mobileReason?: string) => {
     setBusyId(item.id);
     setErrorMsg(null);
     setSuccessMsg(null);
-    const reason = overrides[item.id]?.rejectReason?.trim();
+    const reason = (mobileReason ?? overrides[item.id]?.rejectReason)?.trim();
     try {
       const res = await apiFetch<AgentActionDecisionResponse>(
         `/v1/agent-actions/${item.id}/reject`,
@@ -343,6 +361,8 @@ export default function HitlAgentActionsInboxPage() {
         return t('agentActionsAll');
       case 'PENDING':
         return t('agentActionsPending');
+      case 'APPROVED':
+        return t('agentActionsApproved');
       case 'EXECUTED':
         return t('agentActionStatusExecuted');
       case 'REJECTED':
@@ -375,15 +395,21 @@ export default function HitlAgentActionsInboxPage() {
 
   if (!hydrated) {
     return (
-      <div style={{ padding: '32px', color: 'var(--sx-ink-secondary)', fontSize: '15px' }}>
-        {t('statusLoading')}
-      </div>
+      <>
+        <MobileLoadingState />
+        <div className="sx-desktop-only" style={{ padding: '32px', color: 'var(--sx-ink-secondary)', fontSize: '15px' }}>
+          {t('statusLoading')}
+        </div>
+      </>
     );
   }
 
   if (!session) {
     return (
+      <>
+      <MobileSignInState icon="smart_toy" text={t('agentActionHitlNotice')} from="/inbox/agent-actions" />
       <section
+        className="sx-desktop-only"
         style={{
           backgroundColor: 'var(--sx-surface)',
           border: '1px solid var(--sx-border)',
@@ -414,11 +440,31 @@ export default function HitlAgentActionsInboxPage() {
           {t('actionSignIn')}
         </Link>
       </section>
+      </>
     );
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+    <>
+    <AgentActionsMobileView
+      actions={actions}
+      pendingCount={pendingCount}
+      loading={loading}
+      error={errorMsg}
+      busyId={busyId}
+      filters={MOBILE_STATUS_TABS}
+      filter={statusFilter}
+      staleMessages={Object.values(staleDigestWarnings)}
+      filterLabel={getStatusTabLabel}
+      statusLabel={getActionStatusLabel}
+      countdownFor={(item) => formatCountdown(item.expiresAt, nowMs, t)}
+      onFilter={setStatusFilter}
+      onRefresh={() => void loadActions(statusFilter)}
+      onDismissStale={() => setStaleDigestWarnings({})}
+      onApprove={(item, input) => void handleApprove(item, input)}
+      onReject={(item, reason) => void handleReject(item, reason)}
+    />
+    <div className="sx-desktop-only" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <header
         style={{
           backgroundColor: 'var(--sx-surface)',
@@ -999,5 +1045,6 @@ export default function HitlAgentActionsInboxPage() {
         </div>
       )}
     </div>
+    </>
   );
 }

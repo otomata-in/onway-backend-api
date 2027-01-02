@@ -14,6 +14,9 @@ import {
   subscribeWebSession,
   type WebAuthSession,
 } from '../../lib/consumerApi';
+import { MobileLoadingState } from '../me/saved/MobileLoadingState';
+import { MobileSignInState } from '../me/saved/MobileSignInState';
+import { NotificationsMobileView } from './NotificationsMobileView';
 
 const NOTIF_SYNC_EVENT = 'sellox:notifications-updated';
 
@@ -280,17 +283,26 @@ export default function NotificationsPage() {
 
   if (!sessionReady) {
     return (
-      <section style={{ maxWidth: '880px', margin: '0 auto', padding: '16px 0' }}>
-        <p style={{ color: 'var(--sx-ink-muted)', fontSize: '14px' }}>
-          {t('statusLoading')}
-        </p>
-      </section>
+      <>
+        <MobileLoadingState />
+        <section
+          className="sx-desktop-only"
+          style={{ maxWidth: '880px', margin: '0 auto', padding: '16px 0' }}
+        >
+          <p style={{ color: 'var(--sx-ink-muted)', fontSize: '14px' }}>
+            {t('statusLoading')}
+          </p>
+        </section>
+      </>
     );
   }
 
   if (!session) {
     return (
+      <>
+      <MobileSignInState icon="notifications" text={t('notifEmptySubtitle')} from="/notifications" />
       <section
+        className="sx-desktop-only"
         style={{
           maxWidth: '580px',
           margin: '32px auto',
@@ -328,13 +340,32 @@ export default function NotificationsPage() {
           {t('actionSignIn')}
         </Link>
       </section>
+      </>
     );
   }
 
   const unreadInView = items.filter((item) => !item.isRead).length;
 
   return (
-    <section style={{ maxWidth: '900px', margin: '0 auto' }}>
+    <>
+    <NotificationsMobileView
+      items={items}
+      tab={tab}
+      loading={loading}
+      error={error}
+      busyId={busyId}
+      markingAll={markingAll}
+      unreadCount={unreadInView}
+      ctaKeyFor={(item) => resolveNotificationRoute(item).ctaKey}
+      onTab={setTab}
+      onMarkAllRead={() => void handleMarkAllRead()}
+      onMarkRead={(id) => void handleMarkRead(id)}
+      onOpen={(item) => void handleOpenItem(item)}
+      onDelete={(id) => void handleDelete(id)}
+      onRetry={() => void loadNotifications(tab === 'unread')}
+      onDismissError={() => setError(null)}
+    />
+    <section className="sx-desktop-only" style={{ maxWidth: '900px', margin: '0 auto' }}>
       <header
         style={{
           display: 'flex',
@@ -697,5 +728,6 @@ export default function NotificationsPage() {
         </ul>
       )}
     </section>
+    </>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { MobileBarTitle } from '../../../components/MobileBarSlot';
 import { SELLOX_CANONICAL_ORIGIN } from '../../../lib/seoMetadata';
 
 type LegalLang = 'en' | 'ml';
@@ -179,6 +180,7 @@ export default async function PrivacyPolicyPage({
   return (
     <article
       lang={isMl ? 'ml' : 'en'}
+      className="sx-info-page sx-info-legal"
       style={{
         maxWidth: '960px',
         margin: '0 auto',
@@ -187,45 +189,49 @@ export default async function PrivacyPolicyPage({
         gap: '24px',
       }}
     >
+      <MobileBarTitle title={isMl ? 'സ്വകാര്യതാ നയം' : 'Privacy Policy'} />
       {/* Top Language Toggle & Policy Nav */}
       <div
+        className="sx-info-legal-nav"
         style={{
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
           flexWrap: 'wrap',
           gap: '12px',
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '12px',
           padding: '12px 16px',
         }}
       >
         <nav
           aria-label="Legal policies navigation"
+          className="sx-info-tabs"
           style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', fontSize: '13.5px' }}
         >
           <Link
             href={`/legal/privacy?lang=${lang}`}
-            style={{ color: '#5B3FC0', fontWeight: 800, textDecoration: 'underline' }}
+            aria-current="page"
+            style={{ color: 'var(--sx-brand-hover)', fontWeight: 800, textDecoration: 'underline' }}
           >
             {isMl ? 'സ്വകാര്യതാ നയം' : 'Privacy Policy'}
           </Link>
           <Link
             href={`/legal/terms?lang=${lang}`}
-            style={{ color: '#334155', fontWeight: 600, textDecoration: 'none' }}
+            style={{ color: 'var(--sx-ink-secondary)', fontWeight: 600, textDecoration: 'none' }}
           >
             {isMl ? 'ഉപയോഗ നിബന്ധനകൾ' : 'Terms of Use'}
           </Link>
           <Link
             href={`/legal/prohibited-items?lang=${lang}`}
-            style={{ color: '#334155', fontWeight: 600, textDecoration: 'none' }}
+            style={{ color: 'var(--sx-ink-secondary)', fontWeight: 600, textDecoration: 'none' }}
           >
             {isMl ? 'നിരോധിത ഉൽപ്പന്നങ്ങൾ' : 'Prohibited Items'}
           </Link>
           <Link
             href="/account/delete"
-            style={{ color: '#B91C1C', fontWeight: 700, textDecoration: 'none' }}
+            style={{ color: 'var(--sx-info-red)', fontWeight: 700, textDecoration: 'none' }}
           >
             {isMl ? 'അക്കൗണ്ട് ഇല്ലാതാക്കുക' : 'Account Deletion'}
           </Link>
@@ -245,9 +251,9 @@ export default async function PrivacyPolicyPage({
               fontSize: '13px',
               fontWeight: 700,
               textDecoration: 'none',
-              backgroundColor: !isMl ? '#7459D9' : '#F1F5F9',
-              color: !isMl ? '#FFFFFF' : '#334155',
-              border: !isMl ? '1px solid #7459D9' : '1px solid #CBD5E1',
+              backgroundColor: !isMl ? '#7459D9' : 'var(--sx-surface-elevated)',
+              color: !isMl ? '#FFFFFF' : 'var(--sx-ink-secondary)',
+              border: !isMl ? '1px solid #7459D9' : '1px solid var(--sx-border)',
             }}
           >
             English
@@ -261,9 +267,9 @@ export default async function PrivacyPolicyPage({
               fontSize: '13px',
               fontWeight: 700,
               textDecoration: 'none',
-              backgroundColor: isMl ? '#7459D9' : '#F1F5F9',
-              color: isMl ? '#FFFFFF' : '#334155',
-              border: isMl ? '1px solid #7459D9' : '1px solid #CBD5E1',
+              backgroundColor: isMl ? '#7459D9' : 'var(--sx-surface-elevated)',
+              color: isMl ? '#FFFFFF' : 'var(--sx-ink-secondary)',
+              border: isMl ? '1px solid #7459D9' : '1px solid var(--sx-border)',
             }}
           >
             മലയാളം
@@ -273,6 +279,7 @@ export default async function PrivacyPolicyPage({
 
       {/* Hero Header */}
       <header
+        className="sx-info-legal-intro"
         style={{
           backgroundColor: '#0F172A',
           color: '#F8FAFC',
@@ -310,8 +317,8 @@ export default async function PrivacyPolicyPage({
       {/* 1. Data Fiduciary & Zero-Tracking Commitment */}
       <section
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '16px',
           padding: '24px',
         }}
@@ -321,7 +328,7 @@ export default async function PrivacyPolicyPage({
             ? '1. ഡാറ്റാ ഫിഡ്യൂഷ്യറിയും പൂജ്യം പരസ്യ ട്രാക്കിംഗ് ഉറപ്പും'
             : '1. Data Fiduciary Notice & Zero-Tracking Commitment'}
         </h2>
-        <p style={{ margin: '0 0 12px', fontSize: '14.5px', color: '#334155' }}>
+        <p style={{ margin: '0 0 12px', fontSize: '14.5px', color: 'var(--sx-ink-secondary)' }}>
           {isMl
             ? 'ഇന്ത്യയിലെ ഡിജിറ്റൽ പേഴ്സണൽ ഡാറ്റ പ്രൊട്ടക്ഷൻ ആക്ട്, 2023 (DPDP Act 2023) പ്രകാരം Sell-Ox ("ഡാറ്റാ ഫിഡ്യൂഷ്യറി") നിങ്ങളുടെ വ്യക്തിഗത വിവരങ്ങൾ വ്യക്തമായ ആവശ്യങ്ങൾക്ക് മാത്രമായി സുരക്ഷിതമായി കൈകാര്യം ചെയ്യുന്നു.'
             : 'Under the Digital Personal Data Protection Act, 2023 (DPDP Act 2023, India), Sell-Ox operates as a Data Fiduciary for personal data processed across onwaymarket.in and the Sell-Ox mobile application (app.sellox.android). We practice strict data minimization and privacy-by-default engineering:'}
@@ -330,7 +337,7 @@ export default async function PrivacyPolicyPage({
           style={{
             margin: 0,
             paddingLeft: '20px',
-            color: '#1E293B',
+            color: 'var(--sx-info-body)',
             fontSize: '14px',
             display: 'flex',
             flexDirection: 'column',
@@ -373,8 +380,8 @@ export default async function PrivacyPolicyPage({
       {/* 2. Exact Data Categories & Purpose Limitation Table */}
       <section
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '16px',
           padding: '24px',
         }}
@@ -396,8 +403,8 @@ export default async function PrivacyPolicyPage({
             <thead>
               <tr
                 style={{
-                  backgroundColor: '#F1F5F9',
-                  borderBottom: '2px solid #CBD5E1',
+                  backgroundColor: 'var(--sx-surface-elevated)',
+                  borderBottom: '2px solid var(--sx-border)',
                 }}
               >
                 <th style={{ padding: '10px 12px' }}>
@@ -418,14 +425,14 @@ export default async function PrivacyPolicyPage({
               {rows.map((row) => (
                 <tr
                   key={row.category}
-                  style={{ borderBottom: '1px solid #E2E8F0', verticalAlign: 'top' }}
+                  style={{ borderBottom: '1px solid var(--sx-border-subtle)', verticalAlign: 'top' }}
                 >
-                  <td style={{ padding: '10px 12px', fontWeight: 700, color: '#0F172A' }}>
+                  <td style={{ padding: '10px 12px', fontWeight: 700, color: 'var(--sx-ink)' }}>
                     {row.category}
                   </td>
-                  <td style={{ padding: '10px 12px', color: '#334155' }}>{row.collected}</td>
-                  <td style={{ padding: '10px 12px', color: '#334155' }}>{row.purpose}</td>
-                  <td style={{ padding: '10px 12px', color: '#065F46', fontWeight: 600 }}>
+                  <td style={{ padding: '10px 12px', color: 'var(--sx-ink-secondary)' }}>{row.collected}</td>
+                  <td style={{ padding: '10px 12px', color: 'var(--sx-ink-secondary)' }}>{row.purpose}</td>
+                  <td style={{ padding: '10px 12px', color: 'var(--sx-info-green)', fontWeight: 600 }}>
                     {row.sharing}
                   </td>
                 </tr>
@@ -438,8 +445,8 @@ export default async function PrivacyPolicyPage({
       {/* 3. Location Fuzzing, EXIF Stripping & MCP PAT Security */}
       <section
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '16px',
           padding: '24px',
         }}
@@ -460,16 +467,16 @@ export default async function PrivacyPolicyPage({
             style={{
               padding: '16px',
               borderRadius: '12px',
-              backgroundColor: '#F3EFFF',
-              border: '1px solid #DDD6FE',
+              backgroundColor: 'var(--sx-info-lilac-soft)',
+              border: '1px solid var(--sx-info-lilac-border)',
             }}
           >
-            <strong style={{ display: 'block', color: '#5B3FC0', marginBottom: '6px' }}>
+            <strong style={{ display: 'block', color: 'var(--sx-brand-hover)', marginBottom: '6px' }}>
               {isMl
                 ? '250–600 മീറ്റർ ഏകദേശ ലൊക്കേഷൻ മാത്രം'
                 : 'Foreground whileInUse & 250–600 m Pin Fuzzing'}
             </strong>
-            <p style={{ margin: 0, fontSize: '13.5px', color: '#1E293B' }}>
+            <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--sx-info-body)' }}>
               {isMl
                 ? 'Sell-Ox ഒരിക്കലും ബാക്ക്ഗ്രൗണ്ട് ലൊക്കേഷൻ ആവശ്യപ്പെടില്ല. പരസ്യങ്ങളുടെ പൊതു ലൊക്കേഷൻ HMAC വഴി 250–600 മീറ്റർ മാറ്റി സുരക്ഷിതമാക്കുന്നു. റിയൽ എസ്റ്റേറ്റ് പ്ലോട്ടുകൾക്ക് വിൽപ്പനക്കാരൻ EXACT തിരഞ്ഞെടുക്കുമ്പോൾ മാത്രമേ അതിരുകൾ കാണിക്കൂ.'
                 : 'Sell-Ox requests foreground location (whileInUse) only when browsing nearby map listings or placing an item—never background location. Every public pin is deterministically offset by 250–600 m via keyed HMAC; plot boundaries are published only if a seller explicitly chooses EXACT precision.'}
@@ -480,16 +487,16 @@ export default async function PrivacyPolicyPage({
             style={{
               padding: '16px',
               borderRadius: '12px',
-              backgroundColor: '#ECFDF5',
-              border: '1px solid #6EE7B7',
+              backgroundColor: 'var(--sx-fp-great-deal-soft)',
+              border: '1px solid var(--sx-info-green-border)',
             }}
           >
-            <strong style={{ display: 'block', color: '#065F46', marginBottom: '6px' }}>
+            <strong style={{ display: 'block', color: 'var(--sx-info-green)', marginBottom: '6px' }}>
               {isMl
                 ? 'ഫോട്ടോ GPS / EXIF മെറ്റാഡാറ്റ നീക്കംചെയ്യൽ'
                 : 'Unconditional Server-Side EXIF/GPS Stripping'}
             </strong>
-            <p style={{ margin: 0, fontSize: '13.5px', color: '#1E293B' }}>
+            <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--sx-info-body)' }}>
               {isMl
                 ? 'അപ്‌ലോഡ് ചെയ്യുന്ന എല്ലാ ചിത്രങ്ങളിലെയും വീഡിയോകളിലെയും GPS കോർഡിനേറ്റുകൾ, EXIF, XMP, ക്യാമറ സീരിയൽ വിവരങ്ങൾ എന്നിവ പബ്ലിക് CDN-ൽ എത്തുന്നതിന് മുമ്പ് സെർവർ നീക്കം ചെയ്യുന്നു.'
                 : 'Before any uploaded listing photo or avatar reaches public CDN storage, our media processing pipeline re-encodes images and strips 100% of embedded GPS coordinates, EXIF, XMP, and device serial metadata.'}
@@ -500,16 +507,16 @@ export default async function PrivacyPolicyPage({
             style={{
               padding: '16px',
               borderRadius: '12px',
-              backgroundColor: '#F8FAFC',
-              border: '1px solid #CBD5E1',
+              backgroundColor: 'var(--sx-surface-subtle)',
+              border: '1px solid var(--sx-border)',
             }}
           >
-            <strong style={{ display: 'block', color: '#0F172A', marginBottom: '6px' }}>
+            <strong style={{ display: 'block', color: 'var(--sx-ink)', marginBottom: '6px' }}>
               {isMl
                 ? 'SHA-256 ഹാഷ് ചെയ്ത MCP ടോക്കണുകൾ (sx_pat_*)'
                 : 'SHA-256 Hashed MCP Personal Access Tokens'}
             </strong>
-            <p style={{ margin: 0, fontSize: '13.5px', color: '#334155' }}>
+            <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--sx-ink-secondary)' }}>
               {isMl
                 ? 'AI അസിസ്റ്റന്റുകൾക്കായുള്ള sx_pat_* ടോക്കണുകൾ സൃഷ്ടിക്കുമ്പോൾ ഒരു തവണ മാത്രമേ കാണിക്കൂ; ഡാറ്റാബേസിൽ SHA-256 ഹാഷ് മാത്രമേ സൂക്ഷിക്കൂ.'
                 : 'Personal Access Tokens (sx_pat_*) created under Connect Your AI are displayed once at issuance and persisted solely as one-way SHA-256 digests, with instant revocation and Human-in-the-Loop write confirmation.'}
@@ -521,8 +528,8 @@ export default async function PrivacyPolicyPage({
       {/* 4. Retention, Data Principal Rights & Account Deletion */}
       <section
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '16px',
           padding: '24px',
         }}
@@ -532,7 +539,7 @@ export default async function PrivacyPolicyPage({
             ? '4. ഡാറ്റാ സംരക്ഷണ കാലാവധിയും അക്കൗണ്ട് ഡിലീഷൻ അവകാശങ്ങളും'
             : '4. Data Retention, DPDP Principal Rights & Account Deletion'}
         </h2>
-        <p style={{ margin: '0 0 12px', fontSize: '14.5px', color: '#334155' }}>
+        <p style={{ margin: '0 0 12px', fontSize: '14.5px', color: 'var(--sx-ink-secondary)' }}>
           {isMl
             ? 'DPDP ആക്ട് 2023 പ്രകാരം നിങ്ങളുടെ ഡാറ്റ പകർപ്പ് ഡൗൺലോഡ് ചെയ്യാനും (POST /v1/me/export), തിരുത്താനും, അനുമതി പിൻവലിക്കാനും, അക്കൗണ്ട് പൂർണ്ണമായി ഇല്ലാതാക്കാനും നിങ്ങൾക്ക് അവകാശമുണ്ട്:'
             : 'As a Data Principal under the DPDP Act 2023, you have the right to export a machine-readable archive of your account data (POST /v1/me/export), update inaccurate profile details, withdraw optional consents, and request full account erasure at any time:'}
@@ -542,7 +549,7 @@ export default async function PrivacyPolicyPage({
             margin: '0 0 14px',
             paddingLeft: '20px',
             fontSize: '14px',
-            color: '#1E293B',
+            color: 'var(--sx-info-body)',
             display: 'flex',
             flexDirection: 'column',
             gap: '8px',
@@ -556,7 +563,7 @@ export default async function PrivacyPolicyPage({
             <strong>{isMl ? 'വെബ് വഴി:' : 'On the Web (Google Play External Deletion URL):'}</strong>{' '}
             <Link
               href="/account/delete"
-              style={{ color: '#5B3FC0', fontWeight: 700, textDecoration: 'underline' }}
+              style={{ color: 'var(--sx-brand-hover)', fontWeight: 700, textDecoration: 'underline' }}
             >
               https://onwaymarket.in/account/delete
             </Link>
@@ -574,7 +581,7 @@ export default async function PrivacyPolicyPage({
       <section
         aria-labelledby="grievance-officer-heading"
         style={{
-          backgroundColor: '#FFFBEB',
+          backgroundColor: 'var(--sx-fp-slightly-high-soft)',
           border: '1px solid #F59E0B',
           borderRadius: '16px',
           padding: '24px',
@@ -582,25 +589,25 @@ export default async function PrivacyPolicyPage({
       >
         <h2
           id="grievance-officer-heading"
-          style={{ margin: '0 0 12px', fontSize: '20px', fontWeight: 800, color: '#78350F' }}
+          style={{ margin: '0 0 12px', fontSize: '20px', fontWeight: 800, color: 'var(--sx-info-amber)' }}
         >
           {isMl
             ? '5. ഗ്രീവൻസ് ഓഫീസർ — ഇന്ത്യ (IT Rules 2021 & DPDP Act 2023)'
             : '5. Statutory Grievance Officer (IT Rules 2021 & DPDP Act 2023)'}
         </h2>
-        <p style={{ margin: '0 0 12px', fontSize: '14px', color: '#78350F' }}>
+        <p style={{ margin: '0 0 12px', fontSize: '14px', color: 'var(--sx-info-amber)' }}>
           {isMl
             ? 'ഇൻഫർമേഷൻ ടെക്നോളജി (ഇന്റർമീഡിയറി ഗൈഡ്‌ലൈൻസ് ആൻഡ് ഡിജിറ്റൽ മീഡിയ എത്തിക്സ് കോഡ്) റൂൾസ്, 2021 പ്രകാരമുള്ള ഗ്രീവൻസ് ഓഫീസർ വിവരങ്ങൾ:'
             : 'In accordance with the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021 and the Digital Personal Data Protection Act, 2023, privacy complaints, content takedown requests, or data rights inquiries may be addressed to:'}
         </p>
         <div
           style={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #FCD34D',
+            backgroundColor: 'var(--sx-surface)',
+            border: '1px solid var(--sx-gold-border)',
             borderRadius: '12px',
             padding: '16px',
             fontSize: '14px',
-            color: '#0F172A',
+            color: 'var(--sx-ink)',
             display: 'grid',
             gap: '6px',
           }}
@@ -612,7 +619,7 @@ export default async function PrivacyPolicyPage({
             <strong>{isMl ? 'ഇമെയിൽ:' : 'Email:'}</strong>{' '}
             <a
               href="mailto:wavelet.in@gmail.com"
-              style={{ color: '#5B3FC0', fontWeight: 700 }}
+              style={{ color: 'var(--sx-brand-hover)', fontWeight: 700 }}
             >
               wavelet.in@gmail.com
             </a>{' '}
@@ -621,7 +628,7 @@ export default async function PrivacyPolicyPage({
           <div>
             <strong>{isMl ? 'തപാൽ വിലാസം:' : 'Postal Address:'}</strong> Sell-Ox Trust &amp; Legal Operations, Technopark Campus, Kazhakkoottam, Thiruvananthapuram, Kerala 695581, India
           </div>
-          <div style={{ marginTop: '6px', paddingTop: '8px', borderTop: '1px solid #E2E8F0' }}>
+          <div style={{ marginTop: '6px', paddingTop: '8px', borderTop: '1px solid var(--sx-border-subtle)' }}>
             <strong>{isMl ? 'പരിഹാര സമയപരിധി (SLAs):' : 'Statutory Response & Resolution SLAs:'}</strong>
             <ul style={{ margin: '6px 0 0', paddingLeft: '20px' }}>
               <li>

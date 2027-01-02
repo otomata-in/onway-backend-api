@@ -349,6 +349,7 @@ export function MapPricePin({
 
       {hasHint ? (
         <span
+          className="sx-explore-pin-hint"
           style={{
             fontSize: '9.5px',
             fontWeight: 600,

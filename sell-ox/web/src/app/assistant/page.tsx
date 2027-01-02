@@ -21,6 +21,9 @@ import {
   useState,
 } from 'react';
 import { useT } from '../../components/LocaleProvider';
+import { MobileBarActions } from '../../components/MobileBarSlot';
+import { SxIcon } from '../../components/SxIcon';
+import { useChatViewport } from '../../components/useChatViewport';
 import {
   ConsumerApiError,
   MODE_THEMES,
@@ -103,6 +106,22 @@ const PROMPT_CHIPS: readonly {
     cityKey: 'pune',
   },
 ];
+
+/** The app's three default suggestions, shown on phones. */
+const APP_PROMPT_CHIPS: readonly { readonly labelKey: string; readonly promptKey: string }[] = [
+  {
+    labelKey: 'assistantDefaultFairDealsLabel',
+    promptKey: 'assistantDefaultFairDealsPrompt',
+  },
+  { labelKey: 'assistantDefaultCompareLabel', promptKey: 'assistantDefaultComparePrompt' },
+  {
+    labelKey: 'assistantDefaultDraftOfferLabel',
+    promptKey: 'assistantDefaultDraftOfferPrompt',
+  },
+];
+
+/** Written by the "Connect your AI" page (`/me/ai`). */
+const BYO_AI_STORAGE_KEY = 'sellox_byo_ai_config_v1';
 
 const MODE_LISTING_PROMPT_CHIPS: Readonly<Partial<Record<ModeKey, readonly string[]>>> = {
   real_estate: [
@@ -1119,6 +1138,10 @@ function InAppAssistantContent() {
   const [sessionReady, setSessionReady] = useState(false);
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  // The phone history sheet is separate: it starts closed while the sidebar starts open.
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [isPhone, setIsPhone] = useState(false);
+  const [byoAiConnected, setByoAiConnected] = useState(false);
   const [searchFilter, setSearchFilter] = useState('');
   const [renamingSessionId, setRenamingSessionId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
@@ -1146,10 +1169,25 @@ function InAppAssistantContent() {
   useEffect(() => {
     setAuthSession(readWebSession());
     setHydrated(true);
+    try {
+      setByoAiConnected(Boolean(window.localStorage.getItem(BYO_AI_STORAGE_KEY)));
+    } catch {
+      // Storage blocked: keep offering the connect card.
+    }
     return subscribeWebSession(() => {
       setAuthSession(readWebSession());
     });
   }, []);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 900px)');
+    const update = () => setIsPhone(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+
+  useChatViewport();
 
   // Hydrate or auto-resume per-user sessions whenever userId or URL listing scope changes
   useEffect(() => {
@@ -1264,6 +1302,7 @@ function InAppAssistantContent() {
     if (loaded) {
       setActiveSession(loaded);
       setShowMemoryDetails(false);
+      setHistoryOpen(false);
     }
   };
 
@@ -1289,6 +1328,7 @@ function InAppAssistantContent() {
     });
     persistSession(fresh);
     setShowMemoryDetails(false);
+    setHistoryOpen(false);
   };
 
   const handleTogglePin = (targetId: string) => {
@@ -1992,7 +2032,10 @@ function InAppAssistantContent() {
         )}
 
         {/* Row Actions */}
-        <div style={{ display: 'flex', gap: '4px', justifyContent: 'flex-end' }}>
+        <div
+          className="sx-chat-history-actions"
+          style={{ display: 'flex', gap: '4px', justifyContent: 'flex-end' }}
+        >
           <button
             type="button"
             title={entry.pinned ? 'Unpin session' : 'Pin session'}
@@ -2052,9 +2095,142 @@ function InAppAssistantContent() {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+    <div
+      className="sx-chat-assistant"
+      style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}
+    >
+      {authSession && (
+        <MobileBarActions>
+          <button
+            type="button"
+            className="sx-mobile-bar-btn"
+            aria-label="Chat history"
+            onClick={() => setHistoryOpen(true)}
+          >
+            <SxIcon name="history" size={22} />
+          </button>
+          <button
+            type="button"
+            className="sx-mobile-bar-btn"
+            aria-label="New chat"
+            onClick={() => handleCreateNewChat({ scopeKind: 'general' })}
+          >
+            <SxIcon name="add_comment" size={22} />
+          </button>
+        </MobileBarActions>
+      )}
+
+      {/* Phone context strip: each pill is also the selector for its value */}
+      <div className="sx-chat-mobile sx-chat-context">
+        <label className="sx-chat-pill">
+          <SxIcon name="layers" size={14} />
+          <span>{activeSession.modeKey.replaceAll('_', ' ').toUpperCase()}</span>
+          <select
+            aria-label="Mode Context"
+            value={activeSession.modeKey}
+            onChange={(e) => {
+              const modeKey = e.target.value as ModeKey;
+              setActiveSession((prev) => ({ ...prev, modeKey }));
+            }}
+          >
+            {MODE_KEYS.map((k) => (
+              <option key={k} value={k}>
+                {MODE_THEMES[k].label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="sx-chat-pill">
+          <SxIcon name="translate" size={14} />
+          <span>{activeSession.locale.toUpperCase()}</span>
+          <select
+            aria-label="Response Language"
+            value={activeSession.locale}
+            onChange={(e) => {
+              const nextLocale = e.target.value as Language;
+              setActiveSession((prev) => ({ ...prev, locale: nextLocale }));
+            }}
+          >
+            <option value="en">{t('languageEnglish')}</option>
+            <option value="ml">{t('languageMalayalam')}</option>
+          </select>
+        </label>
+        <label className="sx-chat-pill">
+          <SxIcon name="location_on" size={14} />
+          <span>
+            {
+              (
+                gpsAnchor?.label ??
+                CITY_CONTEXTS.find((c) => c.key === activeSession.cityKey)?.label ??
+                activeSession.cityKey
+              ).split(' (')[0]
+            }
+          </span>
+          <select
+            aria-label="City / Corridor Anchor"
+            value={activeSession.cityKey}
+            onChange={(e) => {
+              const cityKey = e.target.value;
+              setGpsAnchor(null);
+              setGpsError(null);
+              setActiveSession((prev) => ({ ...prev, cityKey }));
+            }}
+          >
+            {CITY_CONTEXTS.map((c) => (
+              <option key={c.key} value={c.key}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          className="sx-chat-pill"
+          data-on={Boolean(gpsAnchor)}
+          aria-pressed={Boolean(gpsAnchor)}
+          aria-label={t('sellUseGps')}
+          disabled={gpsLocating}
+          onClick={() => (gpsAnchor ? setGpsAnchor(null) : handleUseMyGps())}
+        >
+          <SxIcon name={gpsLocating ? 'hourglass' : 'my_location'} size={16} />
+        </button>
+        {memoryActive && (
+          <button
+            type="button"
+            className="sx-chat-pill"
+            data-on="true"
+            aria-expanded={showMemoryDetails}
+            onClick={() => setShowMemoryDetails((prev) => !prev)}
+          >
+            <SxIcon name="auto_awesome" size={14} />
+            <span>Memory active</span>
+          </button>
+        )}
+        {activeSession.scopeKind === 'listing' && activeSession.scopedListingId && (
+          <span className="sx-chat-pill sx-chat-scope">
+            <SxIcon name="sell" size={16} color="var(--sx-mode-primary)" />
+            <Link href={`/listing/${activeSession.scopedListingId}`}>
+              {t('assistantListingContextPrefix')}{' '}
+              {activeSession.scopedListingTitle ?? activeSession.scopedListingId.slice(0, 8)}
+            </Link>
+            <button
+              type="button"
+              aria-label={t('assistantClearScope')}
+              onClick={() => handleCreateNewChat({ scopeKind: 'general' })}
+            >
+              <SxIcon name="close" size={16} />
+            </button>
+          </span>
+        )}
+        {gpsError && <span className="sx-chat-context-error">{gpsError}</span>}
+        {showMemoryDetails && memoryActive && (
+          <div className="sx-chat-memory">{activeSession.rollingSummary}</div>
+        )}
+      </div>
+
       {/* Header & Context Bar */}
       <section
+        className="sx-desktop-only"
         style={{
           backgroundColor: 'var(--sx-surface)',
           border: '1px solid var(--sx-border)',
@@ -2494,9 +2670,15 @@ function InAppAssistantContent() {
       </section>
 
       {!hydrated ? (
-        <div style={{ padding: '28px', color: 'var(--sx-ink-secondary)' }}>{t('statusLoading')}</div>
+        <div
+          className="sx-chat-empty"
+          style={{ padding: '28px', color: 'var(--sx-ink-secondary)' }}
+        >
+          {t('statusLoading')}
+        </div>
       ) : !authSession ? (
         <section
+          className="sx-chat-guest"
           style={{
             backgroundColor: 'var(--sx-surface)',
             border: '1px solid var(--sx-border)',
@@ -2528,6 +2710,7 @@ function InAppAssistantContent() {
         </section>
       ) : (
         <div
+          className="sx-chat-assistant-main"
           style={{
             display: 'flex',
             gap: '16px',
@@ -2535,10 +2718,19 @@ function InAppAssistantContent() {
             flexWrap: 'wrap',
           }}
         >
+          {historyOpen && (
+            <div
+              className="sx-chat-mobile sx-chat-sheet-backdrop"
+              onClick={() => setHistoryOpen(false)}
+            />
+          )}
           {/* Persistent Sessions History Sidebar / Drawer */}
-          {sidebarOpen && (
+          {(sidebarOpen || historyOpen) && (
             <aside
               aria-label="Chat Sessions History"
+              className="sx-chat-history"
+              data-sidebar={sidebarOpen}
+              data-sheet={historyOpen}
               style={{
                 width: '290px',
                 flex: '0 0 290px',
@@ -2552,7 +2744,29 @@ function InAppAssistantContent() {
                 maxHeight: '680px',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div className="sx-chat-mobile sx-chat-history-head">
+                <h2>Chat history</h2>
+                <button
+                  type="button"
+                  className="sx-chat-btn sx-chat-btn-primary"
+                  onClick={() => handleCreateNewChat({ scopeKind: 'general' })}
+                >
+                  <SxIcon name="add_comment" size={18} />
+                  New chat
+                </button>
+                <button
+                  type="button"
+                  className="sx-chat-sheet-close"
+                  aria-label={t('actionClose')}
+                  onClick={() => setHistoryOpen(false)}
+                >
+                  <SxIcon name="close" size={22} />
+                </button>
+              </div>
+              <div
+                className="sx-desktop-only"
+                style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+              >
                 <button
                   type="button"
                   onClick={() => handleCreateNewChat({ scopeKind: 'general' })}
@@ -2670,6 +2884,7 @@ function InAppAssistantContent() {
               {/* Footer: Session Count + Clear All */}
               {sessionIndex.length > 0 && (
                 <div
+                  className="sx-chat-history-actions"
                   style={{
                     borderTop: '1px solid var(--sx-border-subtle)',
                     paddingTop: '10px',
@@ -2743,6 +2958,7 @@ function InAppAssistantContent() {
           {/* Main Conversation Stream */}
           <section
             aria-label="Assistant Conversation Stream"
+            className="sx-chat-thread"
             style={{
               flex: '1 1 480px',
               minWidth: '300px',
@@ -2757,6 +2973,7 @@ function InAppAssistantContent() {
           >
             {/* Active Session Sub-header */}
             <div
+              className="sx-desktop-only"
               style={{
                 padding: '11px 18px',
                 borderBottom: '1px solid var(--sx-border-subtle)',
@@ -2813,6 +3030,7 @@ function InAppAssistantContent() {
 
             {/* Messages Stream */}
             <div
+              className="sx-chat-messages sx-chat-ai-messages"
               style={{
                 flex: 1,
                 padding: '22px',
@@ -2823,8 +3041,67 @@ function InAppAssistantContent() {
                 overflowY: 'auto',
               }}
             >
+              {activeSession.turns.length === 0 && (
+                <div className="sx-chat-mobile sx-chat-ai-start">
+                  {!byoAiConnected && (
+                    <div className="sx-chat-connect">
+                      <strong>
+                        <SxIcon name="key" size={18} />
+                        Connect AI or MCP to chat
+                      </strong>
+                      <p>
+                        Add your Gemini/OpenAI/Anthropic key on-device or link an MCP client to use
+                        your own AI.
+                      </p>
+                      <Link href="/me/ai" className="sx-chat-btn sx-chat-btn-primary">
+                        <SxIcon name="key" size={16} />
+                        Connect your AI
+                      </Link>
+                      <Link href="/me/ai" className="sx-chat-btn">
+                        <SxIcon name="hub" size={16} />
+                        Connect MCP
+                      </Link>
+                    </div>
+                  )}
+                  <div className="sx-chat-ask">
+                    <strong>
+                      <SxIcon name="auto_awesome" size={24} color="var(--sx-mode-primary)" />
+                      {t('assistantAskAiTitle')}
+                    </strong>
+                    <p>{t('assistantAskAiSubtitle')}</p>
+                  </div>
+                  <div className="sx-chat-choices">
+                    {activeSession.scopeKind === 'listing'
+                      ? listingPromptChips.map((prompt) => (
+                          <button
+                            key={prompt}
+                            type="button"
+                            className="sx-chat-chip"
+                            disabled={isStreaming}
+                            onClick={() => void sendChatMessage(prompt)}
+                          >
+                            <SxIcon name="chat_bubble" size={16} color="var(--sx-mode-primary)" />
+                            {prompt}
+                          </button>
+                        ))
+                      : APP_PROMPT_CHIPS.map((chip) => (
+                          <button
+                            key={chip.labelKey}
+                            type="button"
+                            className="sx-chat-chip"
+                            disabled={isStreaming}
+                            onClick={() => void sendChatMessage(t(chip.promptKey))}
+                          >
+                            <SxIcon name="chat_bubble" size={16} color="var(--sx-mode-primary)" />
+                            {t(chip.labelKey)}
+                          </button>
+                        ))}
+                  </div>
+                </div>
+              )}
               {activeSession.turns.length === 0 ? (
                 <div
+                  className="sx-desktop-only"
                   style={{
                     margin: 'auto',
                     textAlign: 'center',
@@ -2857,6 +3134,8 @@ function InAppAssistantContent() {
                   return (
                     <div
                       key={turn.id}
+                      className="sx-chat-turn"
+                      data-user={isUser}
                       style={{
                         alignSelf: isUser ? 'flex-end' : 'flex-start',
                         maxWidth: isUser ? '76%' : '92%',
@@ -2866,6 +3145,7 @@ function InAppAssistantContent() {
                       }}
                     >
                       <div
+                        className="sx-chat-turn-bubble"
                         style={{
                           padding: '13px 16px',
                           borderRadius: '14px',
@@ -2957,6 +3237,7 @@ function InAppAssistantContent() {
                             </div>
                           )}
                           <div
+                            className="sx-chat-ai-cards sx-scrollbar-hidden"
                             style={{
                               display: 'grid',
                               gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))',
@@ -3059,7 +3340,10 @@ function InAppAssistantContent() {
                                     This proposal has expired. Ask the assistant to generate a fresh proposal.
                                   </div>
                                 )}
-                                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                                <div
+                                  className="sx-chat-hitl-actions"
+                                  style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}
+                                >
                                   <button
                                     type="button"
                                     disabled={isDeciding || isExpired}
@@ -3146,6 +3430,8 @@ function InAppAssistantContent() {
             {/* Pinned Follow-Up Prompt Strip (always accessible above composer) */}
             <div
               aria-label="Quick follow-up prompts"
+              className="sx-chat-replies sx-chat-followups sx-scrollbar-hidden"
+              data-phone={activeSession.scopeKind === 'listing' && activeSession.turns.length > 0}
               style={{
                 borderTop: '1px solid var(--sx-border-subtle)',
                 backgroundColor: 'var(--sx-surface-subtle)',
@@ -3209,6 +3495,8 @@ function InAppAssistantContent() {
             {/* Chat Composer */}
             <form
               onSubmit={handleSubmit}
+              className="sx-chat-composer"
+              data-divider="true"
               style={{
                 backgroundColor: 'var(--sx-surface-subtle)',
                 padding: '10px 18px 14px',
@@ -3222,7 +3510,7 @@ function InAppAssistantContent() {
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
                 placeholder={
-                  activeSession.scopeKind === 'listing'
+                  isPhone || activeSession.scopeKind === 'listing'
                     ? t('assistantComposerHint')
                     : t('assistantInputHint')
                 }
@@ -3243,6 +3531,8 @@ function InAppAssistantContent() {
                 <button
                   type="button"
                   onClick={() => abortRef.current?.abort()}
+                  className="sx-chat-send"
+                  aria-label={t('assistantStop')}
                   style={{
                     padding: '11px 16px',
                     borderRadius: '10px',
@@ -3254,12 +3544,14 @@ function InAppAssistantContent() {
                     cursor: 'pointer',
                   }}
                 >
-                  {t('assistantStop')}
+                  {isPhone ? <SxIcon name="stop" size={24} /> : t('assistantStop')}
                 </button>
               ) : (
                 <button
                   type="submit"
                   disabled={!inputText.trim()}
+                  className="sx-chat-send"
+                  aria-label={t('assistantSend')}
                   style={{
                     padding: '11px 20px',
                     borderRadius: '10px',
@@ -3273,7 +3565,7 @@ function InAppAssistantContent() {
                     cursor: inputText.trim() ? 'pointer' : 'not-allowed',
                   }}
                 >
-                  {t('assistantSend')}
+                  {isPhone ? <SxIcon name="send" size={22} /> : t('assistantSend')}
                 </button>
               )}
             </form>

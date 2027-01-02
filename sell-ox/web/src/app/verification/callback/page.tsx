@@ -40,8 +40,8 @@ function getStatusPresentation(status: CallbackKycStatus): StatusPresentation {
         iconSymbol: '✓',
         iconBg: '#DCFCE7',
         iconColor: '#15803D',
-        badgeBg: '#ECFDF5',
-        badgeColor: '#047857',
+        badgeBg: 'var(--sx-fp-great-deal-soft)',
+        badgeColor: 'var(--sx-info-emerald)',
         borderColor: '#86EFAC',
       };
     case 'failed':
@@ -53,8 +53,8 @@ function getStatusPresentation(status: CallbackKycStatus): StatusPresentation {
         iconSymbol: '!',
         iconBg: '#FEE2E2',
         iconColor: '#B91C1C',
-        badgeBg: '#FEF2F2',
-        badgeColor: '#B91C1C',
+        badgeBg: 'var(--sx-danger-soft)',
+        badgeColor: 'var(--sx-info-red)',
         borderColor: '#FCA5A5',
       };
     case 'pending':
@@ -66,9 +66,9 @@ function getStatusPresentation(status: CallbackKycStatus): StatusPresentation {
         iconSymbol: '…',
         iconBg: '#FEF3C7',
         iconColor: '#B45309',
-        badgeBg: '#FFFBEB',
-        badgeColor: '#B45309',
-        borderColor: '#FCD34D',
+        badgeBg: 'var(--sx-fp-slightly-high-soft)',
+        badgeColor: 'var(--sx-gold)',
+        borderColor: 'var(--sx-gold-border)',
       };
   }
 }
@@ -99,12 +99,13 @@ function VerificationCallbackContent() {
   return (
     <section
       aria-labelledby="kyc-callback-heading"
+      className="sx-info-kyc"
       style={{
         maxWidth: '480px',
         margin: '24px auto 40px',
         padding: '28px 24px',
         borderRadius: '16px',
-        backgroundColor: '#FFFFFF',
+        backgroundColor: 'var(--sx-surface)',
         border: `1px solid ${presentation.borderColor}`,
         boxShadow: '0 8px 24px rgba(15, 23, 42, 0.06)',
         textAlign: 'center',
@@ -150,7 +151,7 @@ function VerificationCallbackContent() {
           margin: '14px 0 8px',
           fontSize: '22px',
           fontWeight: 800,
-          color: '#0F172A',
+          color: 'var(--sx-ink)',
           letterSpacing: '-0.02em',
         }}
       >
@@ -161,7 +162,7 @@ function VerificationCallbackContent() {
         style={{
           margin: '0 0 18px',
           fontSize: '14px',
-          color: '#475569',
+          color: 'var(--sx-info-note)',
           lineHeight: 1.55,
         }}
       >
@@ -175,9 +176,9 @@ function VerificationCallbackContent() {
             marginBottom: '20px',
             padding: '12px 14px',
             borderRadius: '10px',
-            backgroundColor: status === 'failed' ? '#FEF2F2' : '#F1F5F9',
-            border: `1px solid ${status === 'failed' ? '#FECACA' : '#CBD5E1'}`,
-            color: status === 'failed' ? '#991B1B' : '#334155',
+            backgroundColor: status === 'failed' ? 'var(--sx-danger-soft)' : 'var(--sx-surface-elevated)',
+            border: `1px solid ${status === 'failed' ? '#FECACA' : 'var(--sx-border)'}`,
+            color: status === 'failed' ? 'var(--sx-info-red)' : 'var(--sx-ink-secondary)',
             fontSize: '13px',
             textAlign: 'left',
           }}
@@ -196,6 +197,7 @@ function VerificationCallbackContent() {
       >
         <a
           href={deepLinkHref}
+          className="sx-info-pill"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -215,6 +217,7 @@ function VerificationCallbackContent() {
 
         <Link
           href="/me"
+          className="sx-info-pill-outlined"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -222,9 +225,9 @@ function VerificationCallbackContent() {
             minHeight: '46px',
             padding: '11px 20px',
             borderRadius: '10px',
-            backgroundColor: '#F8FAFC',
-            border: '1px solid #CBD5E1',
-            color: '#0F172A',
+            backgroundColor: 'var(--sx-surface-subtle)',
+            border: '1px solid var(--sx-border)',
+            color: 'var(--sx-ink)',
             fontWeight: 600,
             fontSize: '14px',
             textDecoration: 'none',
@@ -239,7 +242,7 @@ function VerificationCallbackContent() {
           style={{
             margin: '18px 0 0',
             fontSize: '12px',
-            color: '#64748B',
+            color: 'var(--sx-ink-muted)',
           }}
         >
           Attempting to open the Sell-Ox app automatically. If nothing happens,
@@ -255,15 +258,16 @@ export default function VerificationCallbackPage() {
     <Suspense
       fallback={
         <section
+          className="sx-info-kyc"
           style={{
             maxWidth: '480px',
             margin: '24px auto 40px',
             padding: '28px 24px',
             borderRadius: '16px',
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #CBD5E1',
+            backgroundColor: 'var(--sx-surface)',
+            border: '1px solid var(--sx-border)',
             textAlign: 'center',
-            color: '#475569',
+            color: 'var(--sx-info-note)',
             fontSize: '14px',
           }}
         >

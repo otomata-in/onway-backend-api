@@ -33,6 +33,8 @@ export type SxIconName =
   | 'open_in_new'
   | 'arrow_forward'
   | 'arrow_back'
+  | 'checklist'
+  | 'category'
   | 'chevron_down'
   | 'chevron_right'
   | 'check'
@@ -63,6 +65,68 @@ export type SxIconName =
   | 'storefront'
   | 'videocam'
   | 'share'
+  | 'translate'
+  | 'feedback'
+  | 'lock'
+  | 'list'
+  | 'layers'
+  | 'radar'
+  | 'public'
+  | 'refresh'
+  | 'undo'
+  | 'zoom_in'
+  | 'zoom_in_map'
+  | 'edit'
+  | 'visibility'
+  | 'inventory'
+  | 'notifications_active'
+  | 'assistant'
+  | 'fact_check'
+  | 'insights'
+  | 'rocket_launch'
+  | 'pause_circle'
+  | 'play_circle'
+  | 'autorenew'
+  | 'copy'
+  | 'delete'
+  | 'error'
+  | 'mail'
+  | 'block'
+  | 'key'
+  | 'data_saver'
+  | 'help'
+  | 'publish'
+  | 'lock_open'
+  | 'download'
+  | 'badge'
+  | 'circle'
+  | 'more_vert'
+  | 'view_list'
+  | 'notifications_off'
+  | 'hourglass'
+  | 'list_alt'
+  | 'photo_camera'
+  | 'photo_library'
+  | 'add_photo'
+  | 'edit_note'
+  | 'link'
+  | 'mic'
+  | 'straighten'
+  | 'payments'
+  | 'polyline'
+  | 'history'
+  | 'send'
+  | 'visibility_off'
+  | 'timeline'
+  | 'phone_in_talk'
+  | 'phone_disabled'
+  | 'add_comment'
+  | 'chat_bubble'
+  | 'stop'
+  | 'sort'
+  | 'near_me'
+  | 'search_off'
+  | 'image'
   | 'info';
 
 export interface SxIconProps {
@@ -270,6 +334,16 @@ function renderIconPaths(name: string): ReactNode {
       );
     case 'arrow_forward':
       return <path d="M5 12h14M13 6l6 6-6 6" />;
+    case 'category':
+      return (
+        <>
+          <path d="M12 3.5l4 6.5H8l4-6.5z" />
+          <circle cx="17.2" cy="17" r="3.3" />
+          <path d="M4 14h6v6H4z" />
+        </>
+      );
+    case 'checklist':
+      return <path d="M3.5 6.5L5 8l3-3M3.5 16.5L5 18l3-3M12 7h9M12 17h9" />;
     case 'arrow_back':
       return <path d="M19 12H5M11 6l-6 6 6 6" />;
     case 'chevron_down':
@@ -437,6 +511,227 @@ function renderIconPaths(name: string): ReactNode {
           <circle cx="18" cy="18.5" r="2.2" />
           <path d="M8 10.9l8-4.3M8 13.1l8 4.3" />
         </>
+      );
+    case 'translate':
+      return (
+        <path d="M3 5.5h11M8.5 3v2.5M12 5.5c-1 4-4.2 7.6-8.5 9.5M5.5 8.5c1.2 2.8 3.4 5 6 6.2M11.5 21l4.5-11 4.5 11M13.2 17h5.6" />
+      );
+    case 'feedback':
+      return (
+        <path d="M4.5 3.5h15a1.5 1.5 0 0 1 1.5 1.5v11a1.5 1.5 0 0 1-1.5 1.5H7L3 21V5a1.5 1.5 0 0 1 1.5-1.5zM12 7v4M12 13.8h.01" />
+      );
+    case 'lock':
+      return (
+        <>
+          <rect x="5" y="10.5" width="14" height="10" rx="2" />
+          <path d="M8 10.5V7a4 4 0 0 1 8 0v3.5M12 14.5v2" />
+        </>
+      );
+    case 'list':
+      return <path d="M8.5 6.5H20M8.5 12H20M8.5 17.5H20M4 6.5h.01M4 12h.01M4 17.5h.01" />;
+    case 'layers':
+      return <path d="M12 3.5l8.5 5L12 13.5 3.5 8.5zM4 13.5l8 4.7 8-4.7" />;
+    case 'radar':
+      return (
+        <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.2" /></>
+      );
+    case 'public':
+      return (
+        <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c5 5.5 5 12.5 0 18M12 3c-5 5.5-5 12.5 0 18" /></>
+      );
+    case 'refresh':
+      return <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9.2M20 4.5v4.7h-4.7" />;
+    case 'undo':
+      return <path d="M8 4.5L4 8.5l4 4M4.5 8.5H14a5.5 5.5 0 0 1 0 11H8" />;
+    case 'zoom_in':
+      return (
+        <><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L20.5 20.5M10.5 8v5M8 10.5h5" /></>
+      );
+    case 'zoom_in_map':
+      return <path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5M9 9L4 4M15 9l5-5M9 15l-5 5M15 15l5 5" />;
+    case 'edit':
+      return <path d="M4 20l1-4.2L16.2 4.6a1.6 1.6 0 0 1 2.3 0l.9.9a1.6 1.6 0 0 1 0 2.3L8.2 19 4 20zM14.5 6.5l3 3" />;
+    case 'visibility':
+      return (<><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></>);
+    case 'inventory':
+      return (<><rect x="3.5" y="4" width="17" height="4.5" rx="1" /><path d="M5 8.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8.5M9.5 12.5h5" /></>);
+    case 'notifications_active':
+      return <path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5l1.5-1.5zM10 20.5a2 2 0 0 0 4 0M3 9.5A8 8 0 0 1 6 4M21 9.5A8 8 0 0 0 18 4" />;
+    case 'assistant':
+      return <path d="M5.5 3.5h13A1.5 1.5 0 0 1 20 5v12a1.5 1.5 0 0 1-1.5 1.5H15l-3 3-3-3H5.5A1.5 1.5 0 0 1 4 17V5a1.5 1.5 0 0 1 1.5-1.5zM12 6.5l1.2 3.3 3.3 1.2-3.3 1.2L12 15.500l-1.2-3.300L7.500 11l3.300-1.200L12 6.500z" />;
+    case 'fact_check':
+      return (<><rect x="3" y="4.500" width="18" height="15" rx="1.800" /><path d="M6.500 9h4M6.500 12.500h4M6.500 16h2.500M13.500 12.200l1.800 1.800 3-3.600" /></>);
+    case 'insights':
+      return (<><path d="M3.500 17l5-6 4.500 3.500L20 7" /><path d="M6 4l.6 1.700L8.300 6.300l-1.700.6L6 8.600l-.6-1.700-1.700-.6 1.700-.6L6 4z" /></>);
+    case 'rocket_launch':
+      return (<><path d="M9 15c0-5.500 4-10.500 11-11 .5 0 .5 0 .5.500-.5 7-5.500 11-11 11L9 15zM9.500 9H6l-2.500 3.500 4 .8M15 14.500V18l-3.500 2.500-.8-4M5.500 16c-1.300.8-1.800 2.500-2 4.500 2-.2 3.700-.7 4.500-2" /><circle cx="14.800" cy="9.200" r="1.500" /></>);
+    case 'pause_circle':
+      return (<><circle cx="12" cy="12" r="9" /><path d="M10 9v6M14 9v6" /></>);
+    case 'play_circle':
+      return (<><circle cx="12" cy="12" r="9" /><path d="M10.300 8.800l5 3.200-5 3.200V8.800z" /></>);
+    case 'autorenew':
+      return <path d="M5.500 14.500A7 7 0 0 1 15 5.700M18.500 9.500A7 7 0 0 1 9 18.300M13 3l2.500 2.700L13 8.500M11 21l-2.500-2.700L11 15.500" />;
+    case 'copy':
+      return (<><rect x="8" y="7.500" width="11.500" height="13" rx="1.800" /><path d="M5 16.500V5.500a2 2 0 0 1 2-2h8.500" /></>);
+    case 'delete':
+      return <path d="M4.500 6.500h15M9 6.500V4h6v2.500M6.500 6.500V19A1.500 1.500 0 0 0 8 20.500h8a1.500 1.500 0 0 0 1.500-1.500V6.500M10 10.500v6M14 10.500v6" />;
+    case 'error':
+      return (<><circle cx="12" cy="12" r="9" /><path d="M12 7.500V13M12 16h.01" /></>);
+    case 'mail':
+      return (<><rect x="3" y="5" width="18" height="14" rx="1.800" /><path d="M3.500 7l8.500 6 8.500-6" /></>);
+    case 'block':
+      return (<><circle cx="12" cy="12" r="9" /><path d="M5.700 5.700l12.600 12.600" /></>);
+    case 'key':
+      return (<><circle cx="7.500" cy="12" r="3.800" /><path d="M11.300 12H21M17.500 12v3.500M14.500 12v2.500" /></>);
+    case 'data_saver':
+      return (<><path d="M13 3.100A9 9 0 1 1 4 16M3.200 12.500A9 9 0 0 1 9.500 3.400" /><path d="M12 8.500v7M8.500 12h7" /></>);
+    case 'help':
+      return (<><circle cx="12" cy="12" r="9" /><path d="M9.500 9.700a2.500 2.500 0 1 1 3.700 2.200c-.8.400-1.200.9-1.200 1.800M12 16.800h.01" /></>);
+    case 'publish':
+      return <path d="M5 4h14M12 20V8M7 12.500l5-5 5 5" />;
+    case 'lock_open':
+      return (<><rect x="5" y="10.500" width="14" height="10" rx="2" /><path d="M8 10.500V7a4 4 0 0 1 7.700-1.500M12 14.500v2" /></>);
+    case 'download':
+      return <path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14" />;
+    case 'badge':
+      return (<><rect x="3" y="7" width="18" height="13" rx="1.800" /><path d="M9.500 7V4h5v3M13.500 12h4M13.500 15.500h4" /><circle cx="8.500" cy="12.300" r="1.600" /><path d="M5.800 17c.4-1.400 1.400-2 2.700-2s2.300.6 2.700 2" /></>);
+    case 'circle':
+      return <circle cx="12" cy="12" r="8.500" />;
+    case 'more_vert':
+      return (
+        <>
+          <circle cx="12" cy="5.5" r="1.7" fill="currentColor" stroke="none" />
+          <circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none" />
+          <circle cx="12" cy="18.5" r="1.7" fill="currentColor" stroke="none" />
+        </>
+      );
+    case 'view_list':
+      return <path d="M4 6h3M4 12h3M4 18h3M10.5 6H20M10.5 12H20M10.5 18H20" strokeWidth="3.4" strokeLinecap="butt" />;
+    case 'notifications_off':
+      return <path d="M7.3 7.6A5.6 5.6 0 0 0 6.5 10.5V16L5 18h13M9.2 5.6A5.5 5.5 0 0 1 17.5 10.5v3.8M10.2 20.5a2 2 0 0 0 3.6 0M4 4l16 16.5" />;
+    case 'hourglass':
+      return <path d="M7 3.5h10M7 20.5h10M8 3.5v4l4 4.5-4 4.5v4M16 3.5v4L12 12l4 4.5v4" />;
+    case 'list_alt':
+      return <path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM7.5 8.5h1M7.5 12h1M7.5 15.5h1M11 8.5h5.5M11 12h5.5M11 15.5h5.5" />;
+    case 'photo_camera':
+      return (
+        <>
+          <path d="M4.5 7.5h3L9 5.5h6l1.5 2h3a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5V9a1.5 1.5 0 0 1 1.5-1.5z" />
+          <circle cx="12" cy="13" r="3.2" />
+        </>
+      );
+    case 'photo_library':
+      return (
+        <>
+          <rect x="7" y="3.5" width="13.5" height="13.5" rx="1.8" />
+          <path d="M3.5 7.5v11A1.5 1.5 0 0 0 5 20h11.5" />
+          <path d="M9.5 14l2.8-3.5 2 2.3 1.5-1.8L18 14z" />
+        </>
+      );
+    case 'add_photo':
+      return (
+        <>
+          <path d="M13 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+          <path d="M6 17.5l3-4 2.3 2.8 1.7-2.1 3 3.3z" />
+          <path d="M19 2v6M16 5h6" />
+        </>
+      );
+    case 'edit_note':
+      return (
+        <>
+          <path d="M4 7h11M4 11h11M4 15h6" />
+          <path d="M12.5 19.5v-2.2l6-6 2.2 2.2-6 6z" />
+        </>
+      );
+    case 'link':
+      return (
+        <>
+          <path d="M10 8H7.5a4 4 0 0 0 0 8H10M14 8h2.5a4 4 0 0 1 0 8H14M8.5 12h7" />
+        </>
+      );
+    case 'mic':
+      return (
+        <>
+          <rect x="9" y="3" width="6" height="11" rx="3" />
+          <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" />
+        </>
+      );
+    case 'straighten':
+      return (
+        <>
+          <rect x="2.5" y="7.5" width="19" height="9" rx="1.5" />
+          <path d="M6.5 7.5v4M10 7.5v3M14 7.5v4M17.5 7.5v3" />
+        </>
+      );
+    case 'payments':
+      return (
+        <>
+          <rect x="2.5" y="6" width="16" height="10.5" rx="1.5" />
+          <circle cx="10.5" cy="11.2" r="2.2" />
+          <path d="M21.5 9v9.5a1 1 0 0 1-1 1H6" />
+        </>
+      );
+    case 'polyline':
+      return (
+        <>
+          <path d="M6 17.5L9.5 7.5l8 2.5-2 8z" />
+          <circle cx="6" cy="17.5" r="1.8" />
+          <circle cx="9.5" cy="6.5" r="1.8" />
+          <circle cx="18" cy="10" r="1.8" />
+          <circle cx="15.5" cy="18" r="1.8" />
+        </>
+      );
+    case 'history':
+      return (
+        <>
+          <path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5" />
+          <path d="M4 4.5v4h4M12 8v4.5l3 1.8" />
+        </>
+      );
+    case 'image':
+      return (
+        <>
+          <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+          <path d="M6.5 16.5l3.5-4.5 2.5 3 2-2.500 3 4" />
+        </>
+      );
+    case 'sort':
+      return <path d="M4 7h16M4 12h11M4 17h6" />;
+    case 'near_me':
+      return <path d="M20 4L4 10.8l7 2.2 2.2 7L20 4z" />;
+    case 'search_off':
+      return <path d="M10 4.5a6 6 0 0 1 5.4 8.6M15 15l5.5 5.5M10 16.5a6 6 0 0 1-5.4-8.6M3.5 3.5l14 14" />;
+    case 'send':
+      return (
+        <path d="M3.5 20.5L21 12 3.5 3.5v6.6L15 12 3.5 13.9v6.6z" fill="currentColor" strokeWidth="0.6" />
+      );
+    case 'visibility_off':
+      return (
+        <path d="M4 4l16 16M9.9 5.7A9.6 9.6 0 0 1 12 5.5c4.4 0 7.9 2.7 9.5 6.5a10.6 10.6 0 0 1-2.8 3.9M6.3 7.7A10.7 10.7 0 0 0 2.5 12c1.6 3.8 5.1 6.5 9.5 6.5 1.5 0 2.9-.3 4.2-.9M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+      );
+    case 'timeline':
+      return (
+        <path d="M5.6 16a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0zM11.1 9.5a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0zM16.1 14a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0zM21.6 7a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0zM5.1 14.8l3.3-4M10.7 10.6l2.6 2.3M15.5 12.7l3.5-4.4" />
+      );
+    case 'phone_in_talk':
+      return (
+        <path d="M7.7 3.5H4.6a1.1 1.1 0 0 0-1.1 1.2C4 13 11 20 19.3 20.5a1.1 1.1 0 0 0 1.2-1.1v-3.1l-4-1.3-1.9 1.9a14 14 0 0 1-7.5-7.5L9 7.5zM14 3.8a6.2 6.2 0 0 1 6.2 6.2M14 7.3a2.7 2.7 0 0 1 2.7 2.7" />
+      );
+    case 'phone_disabled':
+      return (
+        <path d="M4 4l16 16M7.7 3.5H4.6a1.1 1.1 0 0 0-1.1 1.2c.3 4.3 2.3 8.3 5.3 11.2M13 18.9c2 .9 4.1 1.5 6.3 1.6a1.1 1.1 0 0 0 1.2-1.1v-3.1l-4-1.3" />
+      );
+    case 'add_comment':
+      return (
+        <path d="M4.5 3.5h15A1.5 1.5 0 0 1 21 5v15.5L17.5 17h-13A1.5 1.5 0 0 1 3 15.5V5a1.5 1.5 0 0 1 1.5-1.5zM12 6.8v6.8M8.6 10.2h6.8" />
+      );
+    case 'chat_bubble':
+      return (
+        <path d="M4.5 3.5h15A1.5 1.5 0 0 1 21 5v11a1.5 1.5 0 0 1-1.5 1.5H7L3 21V5a1.5 1.5 0 0 1 1.5-1.5z" />
+      );
+    case 'stop':
+      return (
+        <rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor" />
       );
     case 'info':
     default:

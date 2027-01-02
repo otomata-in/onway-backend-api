@@ -57,6 +57,17 @@ import {
   type WebAuthSession,
 } from '../../lib/consumerApi';
 import { useT } from '../../components/LocaleProvider';
+import { MobileBarActions } from '../../components/MobileBarSlot';
+import { SxIcon } from '../../components/SxIcon';
+import { useChatViewport } from '../../components/useChatViewport';
+import { useMobileBarTitle } from '../../lib/mobileBar';
+import {
+  DealPanel,
+  DealThumb,
+  MobileDealStageCard,
+  MobileDealsInbox,
+  dealPriceLabel,
+} from './MobileDeals';
 
 interface DealTimelineStepSpec {
   readonly key: string;
@@ -108,6 +119,31 @@ const REPORT_REASON_OPTIONS: ReadonlyArray<{
   { value: 'ALREADY_SOLD', label: 'Item already sold / ghosting' },
   { value: 'OTHER', label: 'Other safety concern' },
 ];
+
+const OFFER_STATUS_KEYS: Readonly<Record<string, string>> = {
+  PENDING: 'offerStatusPending',
+  ACCEPTED: 'offerStatusAccepted',
+  DECLINED: 'offerStatusRejected',
+  REJECTED: 'offerStatusRejected',
+  COUNTERED: 'offerStatusCountered',
+  WITHDRAWN: 'offerStatusWithdrawn',
+  EXPIRED: 'offerStatusExpired',
+};
+
+const VISIT_STATUS_KEYS: Readonly<Record<string, string>> = {
+  PROPOSED: 'dealsVisitProposed',
+  RESCHEDULED: 'dealsVisitRescheduled',
+  CONFIRMED: 'dealsVisitConfirmed',
+  COMPLETED: 'dealsVisitCompleted',
+  CANCELLED: 'dealsCancelled',
+  NO_SHOW: 'dealsVisitNoShow',
+};
+
+/** Ordinary system notes are neutral; only payment and scam warnings are alarming. */
+function isScamSystemMessage(msg: MessageDto): boolean {
+  if (Array.isArray(msg.riskWarnings) && msg.riskWarnings.length > 0) return true;
+  return /scam|advance|upi|\bqr\b|otp|warning|മുൻകൂർ/i.test(msg.body ?? '');
+}
 
 function formatStageLabel(stage: DealStage): string {
   switch (stage) {
@@ -397,7 +433,7 @@ function DealsContent() {
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [sessionChecked, setSessionChecked] = useState<boolean>(false);
 
-  // Responsive mobile viewport detection (<= 820px)
+  // Phone layout (<= 900px, the breakpoint of the mobile bar and bottom navigation)
   const [isMobileView, setIsMobileView] = useState<boolean>(false);
 
   // Left pane: Inbox list & filters
@@ -463,6 +499,7 @@ function DealsContent() {
   const lastMarkedReadIdRef = useRef<string | null>(null);
 
   // Chat header overflow controls & Report / Block modal state
+  const [stageCardOpen, setStageCardOpen] = useState<boolean>(false);
   const [controlsMenuOpen, setControlsMenuOpen] = useState<boolean>(false);
   const [controlsBusy, setControlsBusy] = useState<boolean>(false);
   const [reportModalOpen, setReportModalOpen] = useState<boolean>(false);
@@ -516,10 +553,10 @@ function DealsContent() {
     });
   }, []);
 
-  // Track <= 820px mobile breakpoint
+  // Track the mobile breakpoint
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const mq = window.matchMedia('(max-width: 820px)');
+    const mq = window.matchMedia('(max-width: 900px)');
     const update = () => setIsMobileView(mq.matches);
     update();
     mq.addEventListener('change', update);
@@ -536,16 +573,45 @@ function DealsContent() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [lightboxImageUrl]);
 
-  // Sync URL ?c=<conversationId> into state
+  // Sync URL ?c=<conversationId> into state. On phones the URL alone decides whether
+  // a chat is open, so the bar's back arrow and the system back both reach the inbox.
   useEffect(() => {
     if (activeConversationParam && activeConversationParam !== selectedId) {
       setSelectedId(activeConversationParam);
+    } else if (isMobileView && !activeConversationParam && selectedId) {
+      setSelectedId(null);
+      setActivePanel('CHAT');
+      setControlsMenuOpen(false);
+      setReportModalOpen(false);
+      setBlockConfirmOpen(false);
+      setMaskedCallResult(null);
+      setMaskedCallNotice(null);
     }
-  }, [activeConversationParam, selectedId]);
+  }, [activeConversationParam, selectedId, isMobileView]);
+
+  useChatViewport();
+  useMobileBarTitle(
+    activeConversationParam && activeConversation?.id === activeConversationParam
+      ? activeConversation.counterpart.displayName
+      : null,
+  );
+
+  // The phone menu closes on any tap outside it
+  useEffect(() => {
+    if (!isMobileView || !controlsMenuOpen) return;
+    const onPointerDown = (ev: PointerEvent) => {
+      if (!(ev.target instanceof Element) || !ev.target.closest('.sx-chat-menu-wrap')) {
+        setControlsMenuOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [isMobileView, controlsMenuOpen]);
 
   const selectConversation = useCallback(
     (id: string | null) => {
-      setSelectedId(id);
+      // On phones the selection follows the URL once it has changed.
+      if (!isMobileView) setSelectedId(id);
       setErrorMessage(null);
       setActionNotice(null);
       setSubmittedReview(null);
@@ -558,13 +624,17 @@ function DealsContent() {
       setMaskedCallNotice(null);
       setAiSuggestedSpots([]);
       setAiSpotsNotice(null);
-      if (id) {
+      if (id && isMobileView) {
+        setActivePanel('CHAT');
+        setStageCardOpen(false);
+        router.push(`/deals?c=${encodeURIComponent(id)}`);
+      } else if (id) {
         router.replace(`/deals?c=${encodeURIComponent(id)}`, { scroll: false });
       } else {
         router.replace('/deals', { scroll: false });
       }
     },
-    [router],
+    [router, isMobileView],
   );
 
   // Load conversations list
@@ -1306,6 +1376,7 @@ function DealsContent() {
       setOfferNoteInput('');
       setOfferExchangeInput('');
       setActionNotice(`Sent structured offer of ${formatInr(amountInr)}.`);
+      if (isMobileView) setActivePanel('CHAT');
       await loadActiveWorkspace(selectedId, true);
     } catch (err) {
       if (err instanceof ConsumerApiError) {
@@ -1414,6 +1485,7 @@ function DealsContent() {
       setActionNotice(
         'Inspection visit proposed! Exact listing location remains private until confirmed.',
       );
+      if (isMobileView) setActivePanel('CHAT');
       await loadActiveWorkspace(selectedId, true);
     } catch (err) {
       if (err instanceof ConsumerApiError) {
@@ -1730,6 +1802,7 @@ function DealsContent() {
       : '/deals';
     return (
       <div
+        className="sx-chat-guest"
         style={{
           maxWidth: '620px',
           margin: '28px auto',
@@ -1816,15 +1889,33 @@ function DealsContent() {
     { tag: 'POLITE', label: `🙏 ${t('sellerReviewTagPolite')}` },
   ];
 
-  // On mobile (<= 820px), show Inbox full-screen when no conversation selected,
+  const offerStatusLabel = (status: string) => {
+    const key = isMobileView ? OFFER_STATUS_KEYS[status] : undefined;
+    return key ? t(key) : status;
+  };
+  const visitTimeLabel = (iso: string) =>
+    isMobileView
+      ? new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+      : new Date(iso).toLocaleString();
+  const visitStatusLabel = (status: string) => {
+    const key = isMobileView ? VISIT_STATUS_KEYS[status] : undefined;
+    return key ? t(key) : status;
+  };
+
+  // On mobile (<= 900px), show Inbox full-screen when no conversation selected,
   // and full-screen Chat Thread when a conversation is selected.
   const showInboxPane = !isMobileView || !selectedId;
   const showWorkspacePane = !isMobileView || Boolean(selectedId);
 
   return (
-    <div style={{ marginBottom: '28px', maxWidth: '100%', overflowX: 'hidden' }}>
+    <div
+      className="sx-chat-page"
+      data-view={selectedId ? 'thread' : 'inbox'}
+      style={{ marginBottom: '28px', maxWidth: '100%', overflowX: 'hidden' }}
+    >
       {/* Header Row + Live Socket.IO Connection Status Pill */}
       <div
+        className="sx-chat-heading"
         style={{
           display: 'flex',
           justifyContent: 'space-between',
@@ -1834,7 +1925,7 @@ function DealsContent() {
           marginBottom: '14px',
         }}
       >
-        <div>
+        <div className="sx-page-heading">
           <h1 style={{ margin: 0, fontSize: '23px', color: 'var(--sx-ink)' }}>
             {t('dealsTitle')} · {t('actionChat')}, {t('offerTitle')} &amp; {t('dealsVisitScheduleLabel')}
           </h1>
@@ -1846,6 +1937,7 @@ function DealsContent() {
         <div
           role="status"
           aria-live="polite"
+          className="sx-desktop-only"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -1888,6 +1980,7 @@ function DealsContent() {
       {(socketState === 'reconnecting' || socketState === 'disconnected') && (
         <div
           role="status"
+          className="sx-chat-offline"
           style={{
             padding: '10px 14px',
             borderRadius: '10px',
@@ -1931,6 +2024,7 @@ function DealsContent() {
       {errorMessage && (
         <div
           role="alert"
+          className="sx-chat-notice"
           style={{
             padding: '12px 14px',
             borderRadius: '10px',
@@ -1968,6 +2062,7 @@ function DealsContent() {
       {actionNotice && !errorMessage && (
         <div
           role="status"
+          className="sx-chat-notice"
           style={{
             padding: '11px 14px',
             borderRadius: '10px',
@@ -2002,7 +2097,7 @@ function DealsContent() {
         </div>
       )}
 
-      {/* Split-Pane Grid (100% responsive <= 820px) */}
+      {/* Split-Pane Grid (one pane at a time on phones) */}
       <div
         className="sx-deals-grid"
         style={{
@@ -2017,7 +2112,18 @@ function DealsContent() {
         {/* ================================================================ */}
         {/* LEFT PANE: CONVERSATIONS INBOX                                   */}
         {/* ================================================================ */}
-        {showInboxPane && (
+        {showInboxPane && isMobileView && (
+          <MobileDealsInbox
+            conversations={filteredConversations}
+            loading={inboxLoading}
+            roleTab={roleTab}
+            onRoleTab={setRoleTab}
+            archived={archiveTab === 'ARCHIVED'}
+            onArchived={(next) => setArchiveTab(next ? 'ARCHIVED' : 'OPEN')}
+            onOpen={selectConversation}
+          />
+        )}
+        {showInboxPane && !isMobileView && (
           <aside
             aria-label="Conversations Inbox"
             style={{
@@ -2141,7 +2247,7 @@ function DealsContent() {
               })}
             </div>
 
-            <div style={{ maxHeight: isMobileView ? 'none' : '680px', overflowY: 'auto' }}>
+            <div style={{ maxHeight: '680px', overflowY: 'auto' }}>
               {inboxLoading && filteredConversations.length === 0 ? (
                 <div style={{ padding: '24px', color: 'var(--sx-ink-muted)', fontSize: '13.5px' }}>
                   {t('statusLoading')}
@@ -2343,6 +2449,7 @@ function DealsContent() {
         {showWorkspacePane && (
           <section
             aria-label="Active Deal Workspace"
+            className="sx-chat-thread"
             style={{
               backgroundColor: 'var(--sx-surface)',
               border: '1px solid var(--sx-border)',
@@ -2353,26 +2460,319 @@ function DealsContent() {
           >
             {!selectedId || (!activeConversation && !workspaceLoading) ? (
               <div
+                className="sx-chat-thread-state"
                 style={{
                   padding: '48px 28px',
                   textAlign: 'center',
                   color: 'var(--sx-ink-secondary)',
                 }}
               >
-                <div style={{ fontSize: '17px', fontWeight: 700, color: 'var(--sx-ink)' }}>
+                {isMobileView && (
+                  <>
+                    <span>{t('dealsLoadError')}</span>
+                    {selectedId && (
+                      <button
+                        type="button"
+                        className="sx-chat-btn sx-chat-btn-primary"
+                        onClick={() => void loadActiveWorkspace(selectedId, false)}
+                      >
+                        {t('dealsRetry')}
+                      </button>
+                    )}
+                  </>
+                )}
+                <div
+                  className="sx-desktop-only"
+                  style={{ fontSize: '17px', fontWeight: 700, color: 'var(--sx-ink)' }}
+                >
                   Select a conversation to view chat, structured offers, and scheduled visits
                 </div>
-                <p style={{ margin: '8px 0 0', fontSize: '13.5px', color: 'var(--sx-ink-muted)' }}>
+                <p
+                  className="sx-desktop-only"
+                  style={{ margin: '8px 0 0', fontSize: '13.5px', color: 'var(--sx-ink-muted)' }}
+                >
                   Choose a thread on the left or start one from any marketplace listing page.
                 </p>
               </div>
             ) : workspaceLoading && !activeConversation ? (
-              <div style={{ padding: '40px 28px', color: 'var(--sx-ink-muted)', fontSize: '14px' }}>
-                Loading deal workspace…
+              <div
+                className="sx-chat-thread-state"
+                style={{ padding: '40px 28px', color: 'var(--sx-ink-muted)', fontSize: '14px' }}
+              >
+                {isMobileView ? t('statusLoading') : 'Loading deal workspace…'}
               </div>
             ) : activeConversation ? (
-              <div>
-                {/* Header: Back (mobile) + Listing + Counterpart + Controls Menu + 5-Stage Timeline */}
+              <div className="sx-chat-thread-body">
+                {isMobileView && (
+                  <>
+                    <MobileBarActions>
+                      <span className="sx-chat-menu-wrap">
+                        <button
+                          type="button"
+                          className="sx-mobile-bar-btn"
+                          aria-label="Conversation actions menu"
+                          aria-haspopup="menu"
+                          aria-expanded={controlsMenuOpen}
+                          onClick={() => setControlsMenuOpen((prev) => !prev)}
+                        >
+                          <SxIcon name="more_vert" size={22} />
+                        </button>
+                        {controlsMenuOpen && (
+                          <div role="menu" className="sx-chat-menu">
+                            {isViewerSeller && activeConversation.listing.status !== 'SOLD' && (
+                              <button
+                                type="button"
+                                role="menuitem"
+                                disabled={controlsBusy}
+                                onClick={() => void handleMarkListingSold()}
+                              >
+                                {t('dealsMarkSold')}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              role="menuitem"
+                              disabled={controlsBusy}
+                              onClick={() => void handleToggleArchive()}
+                            >
+                              {t(isActiveArchived ? 'dealsStatusOpen' : 'dealsArchive')}
+                            </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                setControlsMenuOpen(false);
+                                setReportModalOpen(true);
+                              }}
+                            >
+                              {t('dealsReport')}
+                            </button>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="sx-chat-danger"
+                              onClick={() => {
+                                setControlsMenuOpen(false);
+                                setBlockConfirmOpen(true);
+                              }}
+                            >
+                              {t('dealsBlockUser')}
+                            </button>
+                          </div>
+                        )}
+                      </span>
+                    </MobileBarActions>
+
+                    <Link
+                      href={`/listing/${activeConversation.listing.id}`}
+                      className="sx-chat-listing"
+                    >
+                      <DealThumb listing={activeConversation.listing} size={44} />
+                      <span className="sx-chat-listing-text">
+                        <span className="sx-chat-listing-title">
+                          {activeConversation.listing.title}
+                        </span>
+                        <span className="sx-chat-listing-price">
+                          {dealPriceLabel(activeConversation.listing.price)}
+                        </span>
+                      </span>
+                      <span className="sx-chat-stage-badge">
+                        {activeConversation.listing.status === 'SOLD'
+                          ? t('statusSold').toUpperCase()
+                          : activeConversation.dealStage.replaceAll('_', ' ')}
+                      </span>
+                    </Link>
+
+                    <div className="sx-chat-toolbar">
+                      <button
+                        type="button"
+                        className="sx-chat-chip"
+                        onClick={() => setActivePanel('OFFERS')}
+                      >
+                        <SxIcon name="local_offer" size={16} color="var(--sx-mode-primary)" />
+                        {t('dealsMakeOffer')}
+                      </button>
+                      <button
+                        type="button"
+                        className="sx-chat-chip"
+                        onClick={() => setActivePanel('VISITS')}
+                      >
+                        <SxIcon name="calendar_today" size={16} color="var(--sx-mode-primary)" />
+                        {t('dealsScheduleVisit')}
+                      </button>
+                      <button
+                        type="button"
+                        className="sx-chat-chip"
+                        aria-pressed={stageCardOpen}
+                        onClick={() => setStageCardOpen((prev) => !prev)}
+                      >
+                        <SxIcon
+                          name={stageCardOpen ? 'check' : 'timeline'}
+                          size={16}
+                          color="var(--sx-mode-primary)"
+                        />
+                        {t('dealsStageToggle')}
+                      </button>
+                      {isDealCompletedForReview && (
+                        <button
+                          type="button"
+                          className="sx-chat-chip"
+                          onClick={() => setActivePanel('REVIEW')}
+                        >
+                          <SxIcon name="star" size={16} color="var(--sx-mode-primary)" />
+                          {t('dealsReview')}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        data-testid="masked-call-btn"
+                        className="sx-chat-call"
+                        aria-label={t(
+                          chatOnlyMode ? 'dealsCallsDisabledSemantics' : 'dealsMaskedCallSemantics',
+                        )}
+                        disabled={
+                          maskedCallBusy ||
+                          chatOnlyMode ||
+                          activeConversation.dealStage === 'CANCELLED'
+                        }
+                        onClick={() => void handleInitiateMaskedCall()}
+                      >
+                        <SxIcon name={chatOnlyMode ? 'phone_disabled' : 'phone_in_talk'} size={18} />
+                        {maskedCallBusy
+                          ? t('statusLoading')
+                          : t(chatOnlyMode ? 'dealsChatOnly' : 'dealsMaskedCall')}
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="chat-only-toggle"
+                        className="sx-chat-chip"
+                        aria-pressed={chatOnlyMode}
+                        onClick={() => {
+                          setChatOnlyMode((prev) => !prev);
+                          setMaskedCallResult(null);
+                          setMaskedCallNotice(null);
+                        }}
+                      >
+                        <SxIcon
+                          name={chatOnlyMode ? 'check' : 'chat_bubble'}
+                          size={16}
+                          color="var(--sx-mode-primary)"
+                        />
+                        {t('dealsChatOnly')}
+                      </button>
+                    </div>
+
+                    {(maskedCallResult || maskedCallNotice) && (
+                      <div data-testid="masked-call-banner" role="status" className="sx-chat-relay">
+                        <SxIcon name="phone_in_talk" size={18} />
+                        <span>
+                          {maskedCallResult ? (
+                            <a href={`tel:${maskedCallResult.maskedNumber.replace(/[^+\d]/g, '')}`}>
+                              {maskedCallResult.maskedNumber}
+                            </a>
+                          ) : (
+                            maskedCallNotice
+                          )}
+                        </span>
+                        <button
+                          type="button"
+                          className="sx-chat-sheet-close"
+                          aria-label={t('actionClose')}
+                          onClick={() => {
+                            setMaskedCallResult(null);
+                            setMaskedCallNotice(null);
+                          }}
+                        >
+                          <SxIcon name="close" size={18} />
+                        </button>
+                      </div>
+                    )}
+
+                    {stageCardOpen && (
+                      <MobileDealStageCard
+                        stage={activeConversation.dealStage}
+                        activeIndex={currentStageIndex}
+                      />
+                    )}
+
+                    {reportModalOpen && (
+                      <DealPanel
+                        sheet
+                        label={t('dealsReport')}
+                        onClose={() => setReportModalOpen(false)}
+                      >
+                        <form
+                          className="sx-chat-report"
+                          onSubmit={(e) => void handleReportCounterpart(e)}
+                        >
+                          <h2>{t('dealsReport')}</h2>
+                          <div className="sx-chat-choices" role="group" aria-label="Report reason">
+                            {REPORT_REASON_OPTIONS.map((opt) => (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                className="sx-chat-chip"
+                                aria-pressed={reportReason === opt.value}
+                                onClick={() => setReportReason(opt.value)}
+                              >
+                                {reportReason === opt.value && <SxIcon name="check" size={18} />}
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                          <textarea
+                            rows={2}
+                            maxLength={500}
+                            aria-label={t('dealsReport')}
+                            value={reportDetails}
+                            onChange={(e) => setReportDetails(e.target.value)}
+                          />
+                          <button type="submit" disabled={controlsBusy}>
+                            {t('dealsSubmit')}
+                          </button>
+                        </form>
+                      </DealPanel>
+                    )}
+
+                    {blockConfirmOpen && (
+                      <div
+                        className="sx-chat-sheet-backdrop sx-chat-dialog-backdrop"
+                        onClick={() => setBlockConfirmOpen(false)}
+                      >
+                        <div
+                          role="alertdialog"
+                          aria-modal="true"
+                          aria-label={t('dealsBlockConfirmTitle')}
+                          className="sx-chat-dialog"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <h2>{t('dealsBlockConfirmTitle')}</h2>
+                          <p>{activeConversation.counterpart.displayName}</p>
+                          <div>
+                            <button
+                              type="button"
+                              className="sx-chat-btn"
+                              onClick={() => setBlockConfirmOpen(false)}
+                            >
+                              {t('dealsCancel')}
+                            </button>
+                            <button
+                              type="button"
+                              className="sx-chat-btn sx-chat-btn-danger"
+                              disabled={controlsBusy}
+                              onClick={() => void handleBlockCounterpart()}
+                            >
+                              {t('dealsConfirm')}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {/* Desktop header: Listing + Counterpart + Controls Menu + 5-Stage Timeline */}
+                {!isMobileView && (
                 <div
                   style={{
                     padding: '14px 18px',
@@ -2380,30 +2780,6 @@ function DealsContent() {
                     borderBottom: '1px solid var(--sx-border-subtle)',
                   }}
                 >
-                  {isMobileView && (
-                    <div style={{ marginBottom: '10px' }}>
-                      <button
-                        type="button"
-                        onClick={() => selectConversation(null)}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          padding: '6px 12px',
-                          borderRadius: '8px',
-                          border: '1px solid var(--sx-border)',
-                          backgroundColor: 'var(--sx-surface)',
-                          color: 'var(--sx-ink)',
-                          fontSize: '13px',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        ← {t('actionBack')} · {t('dealsTitle')}
-                      </button>
-                    </div>
-                  )}
-
                   <div className="sx-deal-header">
                     <div className="sx-deal-header-info">
                       <div
@@ -3041,16 +3417,18 @@ function DealsContent() {
                     })}
                   </div>
                 </div>
+                )}
 
                 {/* ============================================================ */}
                 {/* PANEL A: LIVE CHAT + PINNED OFFER/VISIT CARDS + COMPOSER     */}
                 {/* ============================================================ */}
-                {activePanel === 'CHAT' && (
-                  <div>
+                {(activePanel === 'CHAT' || isMobileView) && (
+                  <div className="sx-chat-stream">
                     {/* Pinned Inline Offer & Visit Action Cards */}
                     {(pinnedOffer || pinnedVisit) && (
                       <div
                         aria-label="Pinned active offer and visit summary"
+                        className="sx-chat-pinned"
                         style={{
                           padding: '10px 16px',
                           backgroundColor: 'var(--sx-surface-elevated)',
@@ -3079,7 +3457,15 @@ function DealsContent() {
                               }}
                             >
                               <div style={{ fontSize: '13px', color: 'var(--sx-ink)' }}>
-                                <strong>💰 {pinnedOffer.status} Offer:</strong>{' '}
+                                <strong>
+                                  {isMobileView
+                                    ? `${t(
+                                        pinnedOffer.senderId === session.user.id
+                                          ? 'dealsOfferYours'
+                                          : 'dealsOfferReceived',
+                                      )} · ${offerStatusLabel(pinnedOffer.status)}:`
+                                    : `💰 ${pinnedOffer.status} Offer:`}
+                                </strong>{' '}
                                 <span
                                   style={{
                                     fontSize: '14.5px',
@@ -3089,7 +3475,10 @@ function DealsContent() {
                                 >
                                   {formatInr(pinnedOffer.amountInr)}
                                 </span>{' '}
-                                <span style={{ color: 'var(--sx-ink-muted)', fontSize: '12px' }}>
+                                <span
+                                  className="sx-desktop-only"
+                                  style={{ color: 'var(--sx-ink-muted)', fontSize: '12px' }}
+                                >
                                   by{' '}
                                   {pinnedOffer.senderId === session.user.id
                                     ? 'You'
@@ -3278,8 +3667,12 @@ function DealsContent() {
                               }}
                             >
                               <div style={{ fontSize: '12.5px', color: 'var(--sx-ink)' }}>
-                                <strong>📍 Visit ({pinnedVisit.status}):</strong>{' '}
-                                {new Date(pinnedVisit.scheduledAt).toLocaleString()} ·{' '}
+                                <strong>
+                                  {isMobileView
+                                    ? `${t('dealsVisitScheduledTitle')} · ${visitStatusLabel(pinnedVisit.status)}:`
+                                    : `📍 Visit (${pinnedVisit.status}):`}
+                                </strong>{' '}
+                                {visitTimeLabel(pinnedVisit.scheduledAt)} ·{' '}
                                 <span style={{ color: 'var(--sx-ink-secondary)' }}>
                                   {pinnedVisit.safeMeetSpot?.name ??
                                     pinnedVisit.customLocation?.label ??
@@ -3382,6 +3775,7 @@ function DealsContent() {
                     {/* Messages Stream */}
                     <div
                       ref={chatScrollRef}
+                      className="sx-chat-messages"
                       style={{
                         padding: '18px 18px',
                         maxHeight: '440px',
@@ -3417,6 +3811,14 @@ function DealsContent() {
                           const isReadByCounterpart =
                             isMine && readCutoffMs > 0 && Date.parse(msg.createdAt) <= readCutoffMs;
 
+                          if (isSystem && isMobileView && !isScamSystemMessage(msg)) {
+                            return (
+                              <div key={msg.id} className="sx-chat-system">
+                                {msg.body}
+                              </div>
+                            );
+                          }
+
                           if (isSystem) {
                             return (
                               <div
@@ -3451,6 +3853,8 @@ function DealsContent() {
                           return (
                             <div
                               key={msg.id}
+                              className="sx-chat-msg"
+                              data-mine={isMine}
                               style={{
                                 alignSelf: isMine ? 'flex-end' : 'flex-start',
                                 maxWidth: '84%',
@@ -3476,6 +3880,7 @@ function DealsContent() {
                               )}
 
                               <div
+                                className="sx-chat-bubble"
                                 style={{
                                   padding: msg.type === 'IMAGE' ? '8px' : '10px 14px',
                                   borderRadius: '14px',
@@ -3549,8 +3954,9 @@ function DealsContent() {
                                       fontWeight: 700,
                                     }}
                                   >
-                                    💰 Offer: {formatInr(msg.offer.amountInr)} (
-                                    {msg.offer.status})
+                                    {isMobileView ? t('offerTitle') : '💰 Offer'}:{' '}
+                                    {formatInr(msg.offer.amountInr)} (
+                                    {offerStatusLabel(msg.offer.status)})
                                     {msg.offer.exchangeText && (
                                       <div style={{ fontSize: '12px', fontWeight: 500 }}>
                                         Swap note: {msg.offer.exchangeText}
@@ -3572,8 +3978,9 @@ function DealsContent() {
                                       fontWeight: 700,
                                     }}
                                   >
-                                    📍 Visit ({msg.visit.status}):{' '}
-                                    {new Date(msg.visit.scheduledAt).toLocaleString()}
+                                    {isMobileView ? t('dealsVisitScheduledTitle') : '📍 Visit'} (
+                                    {visitStatusLabel(msg.visit.status)}):{' '}
+                                    {visitTimeLabel(msg.visit.scheduledAt)}
                                   </div>
                                 )}
 
@@ -3592,6 +3999,7 @@ function DealsContent() {
                               </div>
 
                               <div
+                                className="sx-chat-meta"
                                 style={{
                                   fontSize: '11px',
                                   color: 'var(--sx-ink-muted)',
@@ -3604,7 +4012,7 @@ function DealsContent() {
                               >
                                 <span>
                                   {new Date(msg.createdAt).toLocaleTimeString([], {
-                                    hour: '2-digit',
+                                    hour: isMobileView ? 'numeric' : '2-digit',
                                     minute: '2-digit',
                                   })}
                                 </span>
@@ -3653,7 +4061,7 @@ function DealsContent() {
                     {activeConversation.canSendMessages !== false && (
                       <div
                         aria-label="Quick reply suggestions"
-                        className="sx-scrollbar-hidden"
+                        className="sx-scrollbar-hidden sx-chat-replies"
                         style={{
                           padding: '8px 16px',
                           borderTop: '1px solid var(--sx-border-subtle)',
@@ -3689,9 +4097,15 @@ function DealsContent() {
                       </div>
                     )}
 
+                    {isMobileView && activeConversation.canSendMessages === false && (
+                      <div className="sx-chat-blocked">{t('dealsBlockedBanner')}</div>
+                    )}
+
                     {/* Message Composer with Photo Attach */}
                     <form
                       onSubmit={(e) => void handleSendMessage(e)}
+                      className="sx-chat-composer"
+                      data-blocked={activeConversation.canSendMessages === false}
                       style={{
                         padding: '12px 16px',
                         borderTop: '1px solid var(--sx-border-subtle)',
@@ -3712,6 +4126,7 @@ function DealsContent() {
                         type="button"
                         aria-label="Attach photo"
                         title="Attach photo"
+                        className="sx-chat-attach"
                         disabled={
                           uploadingPhoto ||
                           sendingMessage ||
@@ -3729,7 +4144,13 @@ function DealsContent() {
                           flexShrink: 0,
                         }}
                       >
-                        {uploadingPhoto ? '⏳' : '📷'}
+                        {isMobileView ? (
+                          <SxIcon name={uploadingPhoto ? 'hourglass' : 'photo_camera'} size={24} />
+                        ) : uploadingPhoto ? (
+                          '⏳'
+                        ) : (
+                          '📷'
+                        )}
                       </button>
 
                       <input
@@ -3768,6 +4189,8 @@ function DealsContent() {
                           !messageDraft.trim() ||
                           activeConversation.canSendMessages === false
                         }
+                        className="sx-chat-send"
+                        aria-label={t('assistantSend')}
                         style={{
                           padding: '11px 18px',
                           borderRadius: '10px',
@@ -3786,7 +4209,13 @@ function DealsContent() {
                           flexShrink: 0,
                         }}
                       >
-                        {sendingMessage ? t('statusLoading') : t('assistantSend')}
+                        {isMobileView ? (
+                          <SxIcon name="send" size={22} />
+                        ) : sendingMessage ? (
+                          t('statusLoading')
+                        ) : (
+                          t('assistantSend')
+                        )}
                       </button>
                     </form>
                   </div>
@@ -3796,11 +4225,17 @@ function DealsContent() {
                 {/* PANEL B: STRUCTURED OFFERS DRAWER                            */}
                 {/* ============================================================ */}
                 {activePanel === 'OFFERS' && (
+                  <DealPanel
+                    sheet={isMobileView}
+                    label={t('offerTitle')}
+                    onClose={() => setActivePanel('CHAT')}
+                  >
                   <div style={{ padding: '20px' }}>
                     <h2 style={{ margin: '0 0 6px', fontSize: '17px', color: 'var(--sx-ink)' }}>
                       {t('offerTitle')}
                     </h2>
                     <p
+                      className="sx-desktop-only"
                       style={{
                         margin: '0 0 16px',
                         fontSize: '13px',
@@ -4035,7 +4470,7 @@ function DealsContent() {
                                     color: 'var(--sx-ink)',
                                   }}
                                 >
-                                  {offer.status}
+                                  {offerStatusLabel(offer.status)}
                                 </span>
                               </div>
 
@@ -4235,12 +4670,18 @@ function DealsContent() {
                       )}
                     </div>
                   </div>
+                  </DealPanel>
                 )}
 
                 {/* ============================================================ */}
                 {/* PANEL C: VISIT SCHEDULING & SAFEMEETSPOT PICKER              */}
                 {/* ============================================================ */}
                 {activePanel === 'VISITS' && (
+                  <DealPanel
+                    sheet={isMobileView}
+                    label={t('dealsScheduleVisit')}
+                    onClose={() => setActivePanel('CHAT')}
+                  >
                   <div style={{ padding: '20px' }}>
                     <h2 style={{ margin: '0 0 6px', fontSize: '17px', color: 'var(--sx-ink)' }}>
                       {t('dealsScheduleVisit')}
@@ -4302,8 +4743,14 @@ function DealsContent() {
                               fontWeight: 700,
                             }}
                           >
-                            📍 Anchored to seller&apos;s listing area
-                            {listingLocalityLabel ? ` · ${listingLocalityLabel}` : ''}
+                            {isMobileView && listingLocalityLabel ? (
+                              t('dealsSuggestedNearListing', { locality: listingLocalityLabel })
+                            ) : (
+                              <>
+                                📍 Anchored to seller&apos;s listing area
+                                {listingLocalityLabel ? ` · ${listingLocalityLabel}` : ''}
+                              </>
+                            )}
                           </span>
                         )}
                       </div>
@@ -4694,7 +5141,7 @@ function DealsContent() {
                                     color: 'var(--sx-ink)',
                                   }}
                                 >
-                                  🗓️ {new Date(visit.scheduledAt).toLocaleString()}
+                                  🗓️ {visitTimeLabel(visit.scheduledAt)}
                                 </div>
                                 <span
                                   style={{
@@ -4707,7 +5154,7 @@ function DealsContent() {
                                     fontWeight: 800,
                                   }}
                                 >
-                                  {visit.status}
+                                  {visitStatusLabel(visit.status)}
                                 </span>
                               </div>
 
@@ -4926,13 +5373,19 @@ function DealsContent() {
                       )}
                     </div>
                   </div>
+                  </DealPanel>
                 )}
 
                 {/* ============================================================ */}
                 {/* PANEL D: POST-DEAL 1–5★ VERIFIED REVIEW FORM                 */}
                 {/* ============================================================ */}
                 {(activePanel === 'REVIEW' ||
-                  (isDealCompletedForReview && activePanel === 'CHAT')) && (
+                  (isDealCompletedForReview && activePanel === 'CHAT' && !isMobileView)) && (
+                  <DealPanel
+                    sheet={isMobileView}
+                    label={t('dealsReview')}
+                    onClose={() => setActivePanel('CHAT')}
+                  >
                   <div
                     style={{
                       padding: '20px',
@@ -5099,6 +5552,7 @@ function DealsContent() {
                       </form>
                     )}
                   </div>
+                  </DealPanel>
                 )}
               </div>
             ) : null}

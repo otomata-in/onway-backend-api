@@ -39,6 +39,7 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  Fragment,
   useCallback,
   useEffect,
   useMemo,
@@ -57,7 +58,11 @@ import {
   subscribeWebSession,
   type WebAuthSession,
 } from '../../lib/consumerApi';
-import { useT } from '../../components/LocaleProvider';
+import { useWebLocale } from '../../components/LocaleProvider';
+import { MobileBarActions } from '../../components/MobileBarSlot';
+import { SxIcon } from '../../components/SxIcon';
+import { useMobileBarTitle } from '../../lib/mobileBar';
+import { LocalName, MobileStepChips, SwitchRow, stepVisibility, type MobileStep } from './mobileSell';
 
 type ConcreteModeKey = Exclude<ModeKey, 'all'>;
 
@@ -691,6 +696,9 @@ function estimatePlotAreaSqFt(vertices: readonly GeoPoint[]): {
 
 type WizardStep = 1 | 2 | 3 | 4 | 5;
 
+const MOBILE_STEP_FOR: Readonly<Record<WizardStep, MobileStep>> = { 1: 2, 2: 1, 3: 2, 4: 3, 5: 5 };
+const DESKTOP_STEP_FOR: Readonly<Record<MobileStep, WizardStep>> = { 1: 2, 2: 3, 3: 4, 4: 3, 5: 5 };
+
 export type SellPricingBasis = 'PER_UNIT' | 'TOTAL';
 
 const DEFAULT_LAND_AREA_UNITS: ReadonlyArray<{
@@ -702,6 +710,21 @@ const DEFAULT_LAND_AREA_UNITS: ReadonlyArray<{
   { value: 'sqft', label: 'Sq.ft' },
   { value: 'sqm', label: 'Sq.m' },
 ];
+
+const PRIVACY_RADIUS_VIEW: Readonly<
+  Record<0 | 1000 | 3000, { readonly precision: LocationPrecision; readonly zoom: number }>
+> = {
+  0: { precision: 'EXACT', zoom: 16 },
+  1000: { precision: 'APPROXIMATE', zoom: 14 },
+  3000: { precision: 'APPROXIMATE', zoom: 12 },
+};
+
+const AREA_UNIT_SQFT: Readonly<Record<string, number>> = {
+  cent: 435.56,
+  acre: 43560,
+  sqm: 10.7639,
+  sqft: 1,
+};
 
 const DEFAULT_LOT_UNITS: ReadonlyArray<{
   readonly value: string;
@@ -1040,11 +1063,19 @@ export function computeSingleItemPriceMeta(params: {
 
 export default function SellWizardPage() {
   const router = useRouter();
-  const t = useT();
+  const { tArb: t, locale } = useWebLocale();
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [sessionChecked, setSessionChecked] = useState<boolean>(false);
 
   const [step, setStep] = useState<WizardStep>(1);
+  // The mobile layout follows the app's step order (Photos, Specs, Location, Price,
+  // Review); both step numbers are kept so CSS alone decides which layout shows.
+  const [mobileStep, setMobileStep] = useState<MobileStep>(1);
+
+  const goToStep = (next: WizardStep, mobile: MobileStep = MOBILE_STEP_FOR[next]) => {
+    setStep(next);
+    setMobileStep(mobile);
+  };
 
   // Step 1: Modes & Categories
   const [modes, setModes] = useState<readonly ModeSummaryDto[]>([]);
@@ -2887,7 +2918,11 @@ export default function SellWizardPage() {
     [mapZoom, mapProjection.originWorldX, mapProjection.originWorldY],
   );
 
-  const handleCanvasClick = (e: MouseEvent<SVGSVGElement>) => {
+  const handleCanvasClick = (
+    e: MouseEvent<SVGSVGElement>,
+    tool: 'PIN' | 'POLYGON',
+    recenter: boolean,
+  ) => {
     const rect = e.currentTarget.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
     const relX = (e.clientX - rect.left) / rect.width;
@@ -2899,7 +2934,7 @@ export default function SellWizardPage() {
     const clickedLat = Number(worldYToLat(worldY, mapZoom).toFixed(6));
     const clickedPt: GeoPoint = { lat: clickedLat, lng: clickedLng };
 
-    if (canvasTool === 'POLYGON' && isRealEstate) {
+    if (tool === 'POLYGON' && isRealEstate) {
       if (boundaryVertices.length >= 60) return;
       setBoundaryVertices((prev) => [...prev, clickedPt]);
       return;
@@ -2907,6 +2942,7 @@ export default function SellWizardPage() {
 
     if (!isRealEstate) {
       if (privacyRadiusM === 0) {
+        if (recenter) setMapCenter(clickedPt);
         setPinPoint(clickedPt);
         setAnchorLocation(clickedPt);
         setPinClampNotice(null);
@@ -2914,6 +2950,7 @@ export default function SellWizardPage() {
         const maxRadius = Math.min(privacyRadiusM, MAX_PRIVACY_OFFSET_METERS);
         const res = clampPointWithinMeters(anchorLocation, clickedPt, maxRadius);
         setPinPoint(res.point);
+        if (recenter) setMapCenter(res.point);
         setPinClampNotice(
           res.clamped
             ? `Pin clamped to within ${maxRadius >= 1000 ? `${maxRadius / 1000} km` : `${maxRadius}m`} of your anchor location.`
@@ -2926,6 +2963,7 @@ export default function SellWizardPage() {
     setPinPoint(clickedPt);
     setAnchorLocation(clickedPt);
     setPinClampNotice(null);
+    if (recenter) setMapCenter(clickedPt);
   };
 
   const closedPlotPolygon = useMemo(
@@ -3127,6 +3165,23 @@ export default function SellWizardPage() {
       },
       { enableHighAccuracy: true, timeout: 6000 },
     );
+  };
+
+  const handleAutoRect = () => {
+    const d = 0.00035;
+    const corner = (lat: number, lng: number): GeoPoint => ({
+      lat: Number((pinPoint.lat + lat).toFixed(6)),
+      lng: Number((pinPoint.lng + lng).toFixed(6)),
+    });
+    setBoundaryVertices([corner(-d, -d), corner(-d, d), corner(d, d), corner(d, -d)]);
+  };
+
+  const handleFitPlot = () => {
+    if (boundaryVertices.length === 0) return;
+    const mean = (pick: (v: GeoPoint) => number) =>
+      boundaryVertices.reduce((sum, v) => sum + pick(v), 0) / boundaryVertices.length;
+    setMapCenter({ lat: mean((v) => v.lat), lng: mean((v) => v.lng) });
+    setMapZoom(18);
   };
 
   const handleApplyDrawnAreaToSpecs = () => {
@@ -3516,7 +3571,7 @@ export default function SellWizardPage() {
     setDraftPublicCode(null);
     setEditingOriginalStatus(null);
     setDraftSaveNotice(null);
-    setStep(1);
+    goToStep(1, 1);
     setTitle('');
     setDescription('');
     setPriceInrInput('');
@@ -3549,12 +3604,12 @@ export default function SellWizardPage() {
     setValidationDetails([]);
 
     if (!validateStep3BeforeAdvance()) {
-      setStep(3);
+      goToStep(3);
       return;
     }
     if (uploadedMediaIds.length === 0) {
       setErrorMessage('Please upload at least 1 photo in Step 2 before publishing.');
-      setStep(2);
+      goToStep(2);
       return;
     }
     const parsedVideo = parseExternalVideoLink(externalVideoUrl);
@@ -3562,14 +3617,14 @@ export default function SellWizardPage() {
       setErrorMessage(
         parsedVideo.error ?? 'Please fix the external video link in Step 2 before publishing.',
       );
-      setStep(2);
+      goToStep(2);
       return;
     }
     if (isRealEstate && boundaryVertices.length > 0 && boundaryVertices.length < 3) {
       setErrorMessage(
         'A Real Estate plot boundary requires at least 3 distinct vertices (or clear the boundary).',
       );
-      setStep(4);
+      goToStep(4);
       return;
     }
 
@@ -3784,6 +3839,9 @@ export default function SellWizardPage() {
     return (
       <div
         key={field.key}
+        className={
+          field.key === 'area_sqft_normalized' ? 'sx-desktop-only' : 'sx-sell-spec'
+        }
         style={{
           padding: '14px',
           borderRadius: '12px',
@@ -3793,6 +3851,7 @@ export default function SellWizardPage() {
       >
         <label
           htmlFor={`schema-field-${field.key}`}
+          className={field.type === 'boolean' ? 'sx-desktop-only' : undefined}
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -3804,8 +3863,8 @@ export default function SellWizardPage() {
           }}
         >
           <span>
-            {field.label.en}
-            {unitLabel ? ` (${unitLabel})` : ''}
+            <LocalName en={field.label.en} ml={field.label.ml} locale={locale} />
+            {unitLabel ? <span className="sx-desktop-only"> ({unitLabel})</span> : null}
           </span>
           {isRequired && (
             <span style={{ color: 'var(--sx-danger)', marginLeft: '4px' }} aria-label="required">
@@ -3816,7 +3875,20 @@ export default function SellWizardPage() {
         </label>
 
         {field.type === 'boolean' && (
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <SwitchRow
+            label={
+              <>
+                <LocalName en={field.label.en} ml={field.label.ml} locale={locale} />
+                {isRequired ? ' *' : ''}
+                {renderAiBadge(badgeKey)}
+              </>
+            }
+            checked={val === true}
+            onChange={(next) => setAttributeValue(field.key, next)}
+          />
+        )}
+        {field.type === 'boolean' && (
+          <div className="sx-desktop-only" style={{ display: 'flex', gap: '8px' }}>
             {[
               { boolVal: true, text: 'Yes' },
               { boolVal: false, text: 'No' },
@@ -3849,13 +3921,18 @@ export default function SellWizardPage() {
 
         {field.type === 'enum' && field.options && (
           field.options.length <= 6 && field.uiHint?.widget !== 'dropdown' ? (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            <div
+              className="sx-sell-chips"
+              style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}
+            >
               {field.options.map((opt) => {
                 const active = val === opt.value;
                 return (
                   <button
                     key={opt.value}
                     type="button"
+                    className="sx-sell-chip"
+                    aria-pressed={active}
                     onClick={() =>
                       setAttributeValue(field.key, active && !isRequired ? undefined : opt.value)
                     }
@@ -3872,13 +3949,28 @@ export default function SellWizardPage() {
                       cursor: 'pointer',
                     }}
                   >
-                    {opt.label.en}
+                    <LocalName en={opt.label.en} ml={opt.label.ml} locale={locale} />
                   </button>
                 );
               })}
             </div>
           ) : (
+            <>
             <select
+              className="sx-sell-m sx-sell-select"
+              aria-label={locale === 'ml' ? field.label.ml : field.label.en}
+              value={typeof val === 'string' ? val : ''}
+              onChange={(e) => setAttributeValue(field.key, e.target.value || undefined)}
+            >
+              <option value="">{t('shellSelectOptionPlaceholder')}</option>
+              {field.options.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {locale === 'ml' ? opt.label.ml : opt.label.en}
+                </option>
+              ))}
+            </select>
+            <select
+              className="sx-desktop-only"
               id={`schema-field-${field.key}`}
               value={typeof val === 'string' ? val : ''}
               onChange={(e) => setAttributeValue(field.key, e.target.value || undefined)}
@@ -3899,11 +3991,15 @@ export default function SellWizardPage() {
                 </option>
               ))}
             </select>
+            </>
           )
         )}
 
         {field.type === 'multi_enum' && field.options && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+          <div
+            className="sx-sell-chips"
+            style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}
+          >
             {field.options.map((opt) => {
               const currentArr = Array.isArray(val)
                 ? val.filter((v): v is string => typeof v === 'string')
@@ -3913,6 +4009,8 @@ export default function SellWizardPage() {
                 <button
                   key={opt.value}
                   type="button"
+                  className="sx-sell-chip"
+                  aria-pressed={selected}
                   onClick={() => {
                     const nextArr = selected
                       ? currentArr.filter((v) => v !== opt.value)
@@ -3932,8 +4030,8 @@ export default function SellWizardPage() {
                     cursor: 'pointer',
                   }}
                 >
-                  {selected ? '✓ ' : '+ '}
-                  {opt.label.en}
+                  <span className="sx-desktop-only">{selected ? '✓ ' : '+ '}</span>
+                  <LocalName en={opt.label.en} ml={opt.label.ml} locale={locale} />
                 </button>
               );
             })}
@@ -3941,7 +4039,10 @@ export default function SellWizardPage() {
         )}
 
         {(field.type === 'integer' || field.type === 'number') && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div
+            className="sx-sell-number"
+            style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+          >
             <input
               id={`schema-field-${field.key}`}
               type="number"
@@ -3985,7 +4086,7 @@ export default function SellWizardPage() {
                   fontWeight: 700,
                 }}
               >
-                {unitLabel}
+                <LocalName en={unitLabel} ml={field.unit?.ml} locale={locale} />
               </span>
             )}
           </div>
@@ -4052,7 +4153,10 @@ export default function SellWizardPage() {
         )}
 
         {(field.validation?.min !== undefined || field.validation?.max !== undefined) && (
-          <div style={{ marginTop: '4px', fontSize: '11.5px', color: 'var(--sx-ink-muted)' }}>
+          <div
+            className="sx-desktop-only"
+            style={{ marginTop: '4px', fontSize: '11.5px', color: 'var(--sx-ink-muted)' }}
+          >
             {field.validation.min !== undefined ? `Min: ${field.validation.min}` : ''}
             {field.validation.min !== undefined && field.validation.max !== undefined
               ? ' · '
@@ -4062,6 +4166,126 @@ export default function SellWizardPage() {
         )}
       </div>
     );
+  };
+
+  const parsedExternalVideo = useMemo(
+    () => parseExternalVideoLink(externalVideoUrl),
+    [externalVideoUrl],
+  );
+  const pinOffsetMeters = useMemo(
+    () => Math.round(geoDistanceMeters(anchorLocation, pinPoint)),
+    [anchorLocation, pinPoint],
+  );
+  useMobileBarTitle(draftPublicCode ? t('sellEditTitle', { code: draftPublicCode }) : null);
+
+  const areaValue = parsePositiveWizardNumber(attributes.area_value);
+  const sqFtPerAreaUnit =
+    AREA_UNIT_SQFT[normalizeAreaUnitLabels(String(attributes.area_unit ?? 'cents')).singular];
+  const enteredAreaSqFt =
+    visibleSchemaFields.some((f) => f.key === 'area_sqft_normalized') &&
+    areaValue !== null &&
+    sqFtPerAreaUnit !== undefined
+      ? Math.round(areaValue * sqFtPerAreaUnit)
+      : null;
+
+  const isLiveEdit = editingOriginalStatus === 'ACTIVE' || editingOriginalStatus === 'RESERVED';
+  const missingZeroWarning = prePublishQualityHints.some((h) => h.id.startsWith('low-price-'));
+  const canPublish =
+    !publishing && uploadedMediaIds.length > 0 && reviewChecklist.every((item) => item.ok);
+  const supportsBoundary =
+    isRealEstate && (categorySchema?.supportsBoundary !== false || boundaryVertices.length > 0);
+  const boundaryInvalid = boundaryVertices.length >= 3 && !closedPlotPolygon;
+
+  const publishLabel = publishing
+    ? t('statusLoading')
+    : isLiveEdit
+      ? t('sellSaveChanges')
+      : t('sellPublish');
+
+  const checkOk = (id: string) => reviewChecklist.some((item) => item.id === id && item.ok);
+  // Price and condition have their own rows in the app's checklist.
+  const specErrors = categorySchema
+    ? validateListingAttributesAgainstSchema(attributes, categorySchema, effectiveListingType, {
+        priceInr: Number.isNaN(parsedPriceInr) ? undefined : parsedPriceInr,
+        condition: isRealEstate ? null : condition,
+      }).errors.filter((e) => e.field !== 'priceInr' && e.field !== 'condition')
+    : [];
+  const specErrorLabels = [
+    ...new Set(
+      specErrors.map((e) => {
+        const key = e.field?.replace(/^attributes\./, '');
+        const label = categorySchema?.fields.find((f) => f.key === key)?.label;
+        return label ? (locale === 'ml' ? label.ml : label.en) : e.message;
+      }),
+    ),
+  ];
+  const reviewChecks: ReadonlyArray<{
+    readonly label: string;
+    readonly ok: boolean;
+    readonly step: MobileStep;
+    readonly detail?: string;
+  }> = [
+    {
+      label: t('sellCheckPhotos'),
+      ok: checkOk('photos'),
+      step: 1,
+      // A failed upload blocks publishing even when other photos are ready.
+      detail:
+        uploadedMediaIds.length > 0
+          ? reviewChecklist.find((item) => item.id === 'photos' && !item.ok)?.detail
+          : undefined,
+    },
+    { label: t('sellCheckCategory'), ok: checkOk('category'), step: 2 },
+    ...(isRealEstate
+      ? []
+      : [
+          {
+            label: t('sellConditionLabel'),
+            ok: !categorySchema?.requiresCondition || condition !== null,
+            step: 2 as const,
+          },
+        ]),
+    { label: t('sellCheckTitle'), ok: checkOk('title'), step: 2 },
+    {
+      label: t('sellStepSpecs'),
+      ok: specErrors.length === 0,
+      step: 2,
+      detail: specErrorLabels.join(', '),
+    },
+    { label: t('sellCheckPrice'), ok: checkOk('price'), step: 4 },
+    { label: t('sellCheckArea'), ok: checkOk('location'), step: 3 },
+    ...(boundaryVertices.length > 0
+      ? [{ label: t('sellCheckBoundary'), ok: closedPlotPolygon !== null, step: 3 as const }]
+      : []),
+  ];
+
+  /** `sellHint<Key>Title` / `sellHint<Key>Body` catalog entries, in the app's order. */
+  const reviewHints = [
+    uploadedMediaIds.length === 0 ? 'NoPhotos' : uploadedMediaIds.length < 3 ? 'FewPhotos' : null,
+    description.trim().length < 20 ? 'ShortDesc' : null,
+    missingZeroWarning ? 'PriceMissingZero' : null,
+  ].filter((key): key is string => key !== null);
+
+  const goToMobileStep = (next: MobileStep) => {
+    // A switch left untouched reads as "off", so store that answer for required fields.
+    if (mobileStep === 2 || next === 5) {
+      const unanswered = visibleSchemaFields.filter(
+        (f) =>
+          f.type === 'boolean' &&
+          (f.requiredForPublish || f.required === true) &&
+          attributes[f.key] === undefined,
+      );
+      if (unanswered.length > 0) {
+        setAttributes((prev) => ({
+          ...prev,
+          ...Object.fromEntries(unanswered.map((f) => [f.key, false])),
+        }));
+      }
+    }
+    goToStep(DESKTOP_STEP_FOR[next], next);
+    setErrorMessage(null);
+    setValidationDetails([]);
+    window.scrollTo(0, 0);
   };
 
   if (!sessionChecked) {
@@ -4076,6 +4300,7 @@ export default function SellWizardPage() {
   if (!session) {
     return (
       <div
+        className="sx-sell-gate"
         style={{
           maxWidth: '640px',
           margin: '28px auto',
@@ -4086,7 +4311,9 @@ export default function SellWizardPage() {
           boxShadow: 'var(--sx-shadow-sm)',
         }}
       >
+        <SxIcon name="verified" size={56} className="sx-sell-m sx-sell-gate-icon" />
         <div
+          className="sx-desktop-only"
           style={{
             display: 'inline-block',
             padding: '4px 11px',
@@ -4110,6 +4337,7 @@ export default function SellWizardPage() {
         <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
           <Link
             href="/login?from=/sell"
+            className="sx-sell-btn sx-sell-btn-fill"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -4122,10 +4350,12 @@ export default function SellWizardPage() {
               fontWeight: 700,
             }}
           >
-            {t('actionSignIn')} →
+            {t('actionSignIn')}
+            <span className="sx-desktop-only">&nbsp;→</span>
           </Link>
           <Link
             href="/"
+            className="sx-sell-btn"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -4152,6 +4382,7 @@ export default function SellWizardPage() {
     return (
       <div
         data-testid="publish-celebration-view"
+        className="sx-sell-gate"
         style={{
           maxWidth: '680px',
           margin: '28px auto 48px',
@@ -4163,10 +4394,17 @@ export default function SellWizardPage() {
           textAlign: 'center',
         }}
       >
-        <div style={{ fontSize: '44px', marginBottom: '10px' }}>
+        <SxIcon
+          name={isPendingReview ? 'schedule' : 'check_circle'}
+          size={64}
+          color={isPendingReview ? 'var(--sx-warning)' : 'var(--sx-success)'}
+          className="sx-sell-m"
+        />
+        <div className="sx-desktop-only" style={{ fontSize: '44px', marginBottom: '10px' }}>
           {isPendingReview ? '🛡️' : '🎉'}
         </div>
         <div
+          className="sx-desktop-only"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -4192,7 +4430,11 @@ export default function SellWizardPage() {
               ? t('sellPendingReviewTitle')
               : t('sellPublishedTitle')}
         </h1>
+        {publishedResult.publicCode && (
+          <div className="sx-sell-m sx-sell-code">{publishedResult.publicCode}</div>
+        )}
         <p
+          className="sx-desktop-only"
           style={{
             margin: '0 auto 22px',
             maxWidth: '520px',
@@ -4221,6 +4463,7 @@ export default function SellWizardPage() {
         >
           <Link
             href={`/listing/${publishedResult.id}`}
+            className="sx-sell-btn sx-sell-btn-fill"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -4233,10 +4476,12 @@ export default function SellWizardPage() {
               fontWeight: 800,
             }}
           >
-            {t('notifActionViewListing')} →
+            {t('notifActionViewListing')}
+            <span className="sx-desktop-only">&nbsp;→</span>
           </Link>
           <Link
             href={`/me?boost=${encodeURIComponent(publishedResult.id)}`}
+            className="sx-sell-btn"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -4250,11 +4495,13 @@ export default function SellWizardPage() {
               fontWeight: 700,
             }}
           >
-            ⚡ {t('boostTitle')}
+            <span className="sx-desktop-only">⚡&nbsp;</span>
+            {t('boostTitle')}
           </Link>
           <button
             type="button"
             onClick={handleResetForPostAnother}
+            className="sx-sell-btn"
             style={{
               padding: '12px 18px',
               borderRadius: '10px',
@@ -4294,19 +4541,219 @@ export default function SellWizardPage() {
   const currentModeCategories = categoriesByMode[selectedMode] ?? [];
   const pinCanvasCoords = geoToCanvas(pinPoint);
   const anchorCanvasCoords = geoToCanvas(anchorLocation);
-  const parsedExternalVideo = useMemo(
-    () => parseExternalVideoLink(externalVideoUrl),
-    [externalVideoUrl],
-  );
-  const pinOffsetMeters = useMemo(
-    () => Math.round(geoDistanceMeters(anchorLocation, pinPoint)),
-    [anchorLocation, pinPoint],
+
+  const renderMapCanvas = (tool: 'PIN' | 'POLYGON', recenter = false) => (
+      <svg
+        role="application"
+        aria-label="Interactive OpenStreetMap pin and plot boundary canvas"
+        viewBox={`0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`}
+        onClick={(e) => handleCanvasClick(e, tool, recenter)}
+        style={{
+          width: '100%',
+          height: 'auto',
+          maxHeight: '360px',
+          borderRadius: '10px',
+          border: '1px solid var(--sx-border)',
+          backgroundColor: 'var(--sx-border-subtle)',
+          cursor: 'crosshair',
+          display: 'block',
+          userSelect: 'none',
+        }}
+      >
+        {/* Real OpenStreetMap slippy map tiles */}
+        {mapProjection.tiles.map((tile) => (
+          <image
+            key={tile.key}
+            href={tile.url}
+            x={tile.x}
+            y={tile.y}
+            width={OSM_TILE_SIZE}
+            height={OSM_TILE_SIZE}
+          />
+        ))}
+
+        {/* Privacy radius circle (3 km / 1 km for non-real-estate, <= 600m for real-estate APPROXIMATE) */}
+        {(!isRealEstate && privacyRadiusM > 0) ||
+        (isRealEstate && locationPrecision === 'APPROXIMATE') ? (
+          <circle
+            cx={isRealEstate ? pinCanvasCoords.x : anchorCanvasCoords.x}
+            cy={isRealEstate ? pinCanvasCoords.y : anchorCanvasCoords.y}
+            r={Math.max(
+              18,
+              Math.min(
+                240,
+                (isRealEstate ? 400 : privacyRadiusM) / mapProjection.metersPerPx,
+              ),
+            )}
+            fill="rgba(116, 89, 217, 0.14)"
+            stroke="#7459D9"
+            strokeWidth={2}
+            strokeDasharray="6 4"
+          />
+        ) : null}
+
+        {/* Anchor marker when non-real-estate pin is shifted */}
+        {!isRealEstate && privacyRadiusM > 0 && (
+          <g>
+            <circle
+              cx={anchorCanvasCoords.x}
+              cy={anchorCanvasCoords.y}
+              r={5}
+              fill="#475569"
+              stroke="#FFFFFF"
+              strokeWidth={1.8}
+            />
+          </g>
+        )}
+
+        {/* Real Estate Plot Boundary Polygon */}
+        {isRealEstate && !recenter && boundaryVertices.length >= 2 && (
+          <polygon
+            points={boundaryVertices
+              .map((v) => {
+                const c = geoToCanvas(v);
+                return `${c.x},${c.y}`;
+              })
+              .join(' ')}
+            fill="rgba(4, 120, 87, 0.26)"
+            stroke="#047857"
+            strokeWidth={2.8}
+          />
+        )}
+
+        {isRealEstate &&
+          !recenter &&
+          boundaryVertices.map((v, idx) => {
+            const c = geoToCanvas(v);
+            return (
+              <g key={`vertex-${idx}-${v.lat}-${v.lng}`}>
+                <circle
+                  cx={c.x}
+                  cy={c.y}
+                  r={5.5}
+                  fill="#047857"
+                  stroke="#FFFFFF"
+                  strokeWidth={2}
+                />
+                <text
+                  x={c.x + 8}
+                  y={c.y - 6}
+                  fontSize="11"
+                  fontWeight="800"
+                  fill="#064E3B"
+                  stroke="#FFFFFF"
+                  strokeWidth={2.5}
+                  paintOrder="stroke"
+                >
+                  V{idx + 1}
+                </text>
+              </g>
+            );
+          })}
+
+        {/* Active Pin Marker */}
+        <path
+          className="sx-sell-m sx-sell-pin"
+          transform={`translate(${pinCanvasCoords.x - 28} ${pinCanvasCoords.y - 54}) scale(2.35)`}
+          d="M12 2a7 7 0 0 0-7 7c0 5.2 7 14 7 14s7-8.8 7-14a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"
+        />
+        <circle
+          className="sx-desktop-only"
+          cx={pinCanvasCoords.x}
+          cy={pinCanvasCoords.y}
+          r={8}
+          fill={activeTheme.accent}
+          stroke="#FFFFFF"
+          strokeWidth={2.5}
+        />
+        <text
+          className="sx-desktop-only"
+          x={pinCanvasCoords.x + 12}
+          y={pinCanvasCoords.y + 4}
+          fontSize="12"
+          fontWeight="800"
+          fill="#0F172A"
+          stroke="#FFFFFF"
+          strokeWidth={3}
+          paintOrder="stroke"
+        >
+          Pin ({pinPoint.lat.toFixed(4)}, {pinPoint.lng.toFixed(4)})
+        </text>
+      </svg>
   );
 
+  /** The app's square map buttons: locate, zoom in, zoom out. */
+  const mapButtons = (
+    <div className="sx-sell-map-buttons">
+      <button type="button" aria-label={t('sellUseGps')} onClick={handleUseBrowserGps}>
+        <SxIcon name="my_location" size={18} />
+      </button>
+      <button
+        type="button"
+        aria-label="Zoom in map"
+        onClick={() => setMapZoom((z) => Math.min(18, z + 1))}
+      >
+        <SxIcon name="add" size={18} />
+      </button>
+      <button
+        type="button"
+        aria-label="Zoom out map"
+        onClick={() => setMapZoom((z) => Math.max(11, z - 1))}
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.9" aria-hidden>
+          <path d="M6 12h12" />
+        </svg>
+      </button>
+    </div>
+  );
+
+  const applyPrivacyRadius = (radiusM: 0 | 1000 | 3000) => {
+    const opt = PRIVACY_RADIUS_VIEW[radiusM];
+    setPrivacyRadiusM(radiusM);
+    setLocationPrecision(opt.precision);
+    setMapZoom(opt.zoom);
+    if (radiusM === 0) {
+      setPinPoint(anchorLocation);
+      setPinClampNotice(null);
+      return;
+    }
+    const clamped = clampPointWithinMeters(anchorLocation, pinPoint, radiusM);
+    setPinPoint(clamped.point);
+    setPinClampNotice(
+      clamped.clamped ? `Pin adjusted to stay within ${radiusM / 1000} km of your anchor.` : null,
+    );
+  };
+
   return (
-    <div style={{ maxWidth: '980px', margin: '0 auto 40px' }}>
+    <div id="sell-wizard" className="sx-sell-root" style={{ maxWidth: '980px', margin: '0 auto 40px' }}>
+      <MobileBarActions>
+        <button
+          type="button"
+          className="sx-sell-bar-action"
+          disabled={savingDraft || !selectedCategoryKey}
+          onClick={() => void handleSaveDraft()}
+        >
+          {t('sellSaveDraft')}
+        </button>
+      </MobileBarActions>
+      <h1 className="sx-sell-m sx-page-heading">
+        {draftPublicCode ? t('sellEditTitle', { code: draftPublicCode }) : t('sellTitle')}
+      </h1>
+      <MobileStepChips
+        labels={[
+          t('sellStepPhotos'),
+          t('sellStepSpecs'),
+          t('sellStepLocation'),
+          t('sellStepPrice'),
+          t('sellStepReview'),
+        ]}
+        current={mobileStep}
+        onStep={goToMobileStep}
+      />
+
       {/* Themed Wizard Banner */}
       <div
+        className="sx-desktop-only"
         style={{
           padding: '22px 26px',
           borderRadius: '16px',
@@ -4397,6 +4844,12 @@ export default function SellWizardPage() {
         </div>
       </div>
 
+      {draftSaveNotice && !errorMessage && (
+        <div role="status" className="sx-sell-m sx-sell-saved">
+          <SxIcon name="check" size={16} /> {draftSaveNotice}
+        </div>
+      )}
+
       {hydratingDraft && (
         <div
           style={{
@@ -4417,6 +4870,7 @@ export default function SellWizardPage() {
       {localBackupPreview && (
         <div
           data-testid="local-draft-resume-banner"
+          className="sx-sell-resume"
           style={{
             padding: '14px 18px',
             borderRadius: '12px',
@@ -4480,6 +4934,7 @@ export default function SellWizardPage() {
       {/* 5-Step Stepper */}
       <nav
         aria-label="Sell Wizard Steps"
+        className="sx-desktop-only"
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
@@ -4507,7 +4962,7 @@ export default function SellWizardPage() {
                   if (item.num >= 4 && step === 3 && !validateStep3BeforeAdvance()) {
                     return;
                   }
-                  setStep(item.num);
+                  goToStep(item.num);
                 }
               }}
               style={{
@@ -4538,6 +4993,7 @@ export default function SellWizardPage() {
       {errorMessage && (
         <div
           role="alert"
+          className="sx-sell-error"
           style={{
             padding: '14px 16px',
             borderRadius: '12px',
@@ -4563,8 +5019,9 @@ export default function SellWizardPage() {
       {/* ==================================================================== */}
       {/* STEP 1: MODE & CATEGORY                                              */}
       {/* ==================================================================== */}
-      {step === 1 && (
+      {(step === 1 || mobileStep === 2) && (
         <section
+          className={`sx-sell-step ${stepVisibility(step === 1, mobileStep === 2)}`}
           style={{
             backgroundColor: 'var(--sx-surface)',
             border: '1px solid var(--sx-border)',
@@ -4573,9 +5030,13 @@ export default function SellWizardPage() {
           }}
         >
           <h2 style={{ margin: '0 0 6px', fontSize: '19px', color: 'var(--sx-ink)' }}>
-            1. {t('sellPickModeTitle')}
+            <span className="sx-desktop-only">1. </span>
+            {t('sellPickModeTitle')}
           </h2>
-          <p style={{ margin: '0 0 18px', fontSize: '13.5px', color: 'var(--sx-ink-secondary)' }}>
+          <p
+            className="sx-desktop-only"
+            style={{ margin: '0 0 18px', fontSize: '13.5px', color: 'var(--sx-ink-secondary)' }}
+          >
             Each mode unlocks tailored specs, price intelligence, and privacy defaults.
           </p>
 
@@ -4606,6 +5067,7 @@ export default function SellWizardPage() {
           )}
 
           <div
+            className="sx-sell-chips"
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fill, minmax(165px, 1fr))',
@@ -4620,6 +5082,8 @@ export default function SellWizardPage() {
                 <button
                   key={m.key}
                   type="button"
+                  className="sx-sell-chip"
+                  aria-pressed={active}
                   disabled={isCategoryLocked && !active}
                   onClick={() => {
                     if (isCategoryLocked) return;
@@ -4645,10 +5109,11 @@ export default function SellWizardPage() {
                       color: theme.accent,
                     }}
                   >
-                    {m.label}
+                    <LocalName en={m.label} ml={m.mlName} locale={locale} />
                   </div>
                   {m.mlName && (
                     <div
+                      className="sx-desktop-only"
                       style={{
                         fontSize: '12px',
                         color: 'var(--sx-ink-secondary)',
@@ -4664,7 +5129,8 @@ export default function SellWizardPage() {
           </div>
 
           <h3 style={{ margin: '0 0 10px', fontSize: '15.5px', color: 'var(--sx-ink)' }}>
-            {t('sellPickCategoryTitle')} · {activeTheme.label}
+            {t('sellPickCategoryTitle')}
+            <span className="sx-desktop-only"> · {activeTheme.label}</span>
           </h3>
 
           {categoriesLoading ? (
@@ -4677,6 +5143,7 @@ export default function SellWizardPage() {
             </div>
           ) : (
             <div
+              className="sx-sell-chips"
               style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))',
@@ -4690,6 +5157,8 @@ export default function SellWizardPage() {
                   <button
                     key={cat.key}
                     type="button"
+                    className="sx-sell-chip"
+                    aria-pressed={isSelected}
                     disabled={isCategoryLocked && !isSelected}
                     onClick={() => {
                       if (isCategoryLocked) return;
@@ -4724,9 +5193,14 @@ export default function SellWizardPage() {
                     }}
                   >
                     <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--sx-ink)' }}>
-                      {cat.names?.en ?? cat.name}
+                      <LocalName
+                        en={cat.names?.en ?? cat.name}
+                        ml={cat.names?.ml}
+                        locale={locale}
+                      />
                     </div>
                     <div
+                      className="sx-desktop-only"
                       style={{
                         fontSize: '11.5px',
                         color: 'var(--sx-ink-muted)',
@@ -4755,15 +5229,16 @@ export default function SellWizardPage() {
                 marginBottom: '18px',
               }}
             >
-              🎁 {t('sellFreeGiveawayNote')}
+              <span className="sx-desktop-only">🎁 </span>
+              {t('sellFreeGiveawayNote')}
             </div>
           )}
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <div className="sx-desktop-only" style={{ display: 'flex', justifyContent: 'flex-end' }}>
             <button
               type="button"
               disabled={!selectedCategoryKey}
-              onClick={() => setStep(2)}
+              onClick={() => goToStep(2)}
               style={{
                 padding: '12px 22px',
                 borderRadius: '10px',
@@ -4786,8 +5261,9 @@ export default function SellWizardPage() {
       {/* ==================================================================== */}
       {/* STEP 2: PHOTOS & AI DRAFT AUTO-FILL                                  */}
       {/* ==================================================================== */}
-      {step === 2 && (
+      {(step === 2 || mobileStep === 1) && (
         <section
+          className={`sx-sell-step ${stepVisibility(step === 2, mobileStep === 1)}`}
           style={{
             backgroundColor: 'var(--sx-surface)',
             border: '1px solid var(--sx-border)',
@@ -4795,14 +5271,40 @@ export default function SellWizardPage() {
             padding: '24px',
           }}
         >
-          <h2 style={{ margin: '0 0 6px', fontSize: '19px', color: 'var(--sx-ink)' }}>
+          <h2 className="sx-desktop-only" style={{ margin: '0 0 6px', fontSize: '19px', color: 'var(--sx-ink)' }}>
             2. {t('sellStepPhotos')} &amp; {t('sellAiDraftTitle')}
           </h2>
-          <p style={{ margin: '0 0 18px', fontSize: '13.5px', color: 'var(--sx-ink-secondary)' }}>
+          <p className="sx-sell-hint" style={{ margin: '0 0 18px', fontSize: '13.5px', color: 'var(--sx-ink-secondary)' }}>
             {t('sellPhotoHint')}
           </p>
 
+          <div className="sx-sell-m sx-sell-pick">
+            <label className="sx-sell-btn sx-sell-btn-fill" data-disabled={photos.length >= MAX_PHOTOS}>
+              <SxIcon name="photo_camera" size={20} />
+              {t('sellAddFromCamera')}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                capture="environment"
+                disabled={photos.length >= MAX_PHOTOS}
+                onChange={(e) => void handlePhotoFilesSelected(e)}
+              />
+            </label>
+            <label className="sx-sell-btn" data-disabled={photos.length >= MAX_PHOTOS}>
+              <SxIcon name="photo_library" size={20} />
+              {t('sellAddFromGallery')}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                disabled={photos.length >= MAX_PHOTOS}
+                onChange={(e) => void handlePhotoFilesSelected(e)}
+              />
+            </label>
+          </div>
+
           <div
+            className="sx-desktop-only"
             style={{
               padding: '22px',
               borderRadius: '14px',
@@ -4843,9 +5345,79 @@ export default function SellWizardPage() {
             </div>
           </div>
 
+          {photos.length === 0 ? (
+            <div className="sx-sell-m sx-sell-photos sx-sell-photos-empty">
+              <SxIcon name="add_photo" size={40} />
+              {t('sellPhotoHint')}
+            </div>
+          ) : (
+            <ul className="sx-sell-m sx-sell-photos">
+              {photos.map((photo, index) => (
+                <li key={photo.localId}>
+                  {photo.previewUrl ? (
+                    <img src={photo.previewUrl} alt={photo.filename} />
+                  ) : (
+                    <span className="sx-sell-photo-blank">
+                      <SxIcon name="photo_library" size={24} />
+                    </span>
+                  )}
+                  <div className="sx-sell-photo-text">
+                    {index === 0 && <span className="sx-sell-cover">{t('sellCoverBadge')}</span>}
+                    {photo.status === 'UPLOADING' ? (
+                      <progress max={100} value={photo.progressPct ?? 25} />
+                    ) : photo.status === 'FAILED' ? (
+                      <span className="sx-sell-danger">
+                        {photo.errorText ?? t('sellFailedBadge')}
+                      </span>
+                    ) : (
+                      <span>
+                        {photo.status === 'PROCESSING' ? t('sellProcessingBadge') : photo.filename}
+                      </span>
+                    )}
+                  </div>
+                  {photo.status === 'FAILED' && (
+                    <button
+                      type="button"
+                      aria-label={t('sellRetryUpload')}
+                      onClick={() => void handleRetryPhoto(photo)}
+                    >
+                      <SxIcon name="refresh" size={20} />
+                    </button>
+                  )}
+                  {index > 0 && (
+                    <button
+                      type="button"
+                      aria-label={`Move photo ${index + 1} up`}
+                      onClick={() => handleMovePhoto(index, -1)}
+                    >
+                      <SxIcon name="arrow_back" size={20} style={{ rotate: '90deg' }} />
+                    </button>
+                  )}
+                  {index < photos.length - 1 && (
+                    <button
+                      type="button"
+                      aria-label={`Move photo ${index + 1} down`}
+                      onClick={() => handleMovePhoto(index, 1)}
+                    >
+                      <SxIcon name="arrow_forward" size={20} style={{ rotate: '90deg' }} />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    aria-label={t('savedRemove')}
+                    onClick={() => void handleRemovePhoto(photo)}
+                  >
+                    <SxIcon name="delete" size={20} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
           {photos.length > 0 && (
             <div
               data-testid="photo-gallery-grid"
+              className="sx-desktop-only"
               style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))',
@@ -5114,6 +5686,7 @@ export default function SellWizardPage() {
           {/* Optional Direct Short Video Upload (<=30s, <=30MB target / <=50MB hard cap) */}
           <div
             data-testid="direct-short-video-card"
+            className="sx-sell-video"
             style={{
               padding: '16px 18px',
               borderRadius: '14px',
@@ -5122,7 +5695,29 @@ export default function SellWizardPage() {
               marginBottom: '16px',
             }}
           >
+            <div className="sx-sell-m sx-sell-video-head">
+              <SxIcon name="videocam" size={20} />
+              <div>
+                <strong>{t('sellVideoTitle')}</strong>
+                <span>{t('sellVideoSubtitle')}</span>
+              </div>
+              {shortVideo ? (
+                <button
+                  type="button"
+                  aria-label={t('sellVideoRemoveTooltip')}
+                  onClick={() => void handleRemoveShortVideo()}
+                >
+                  <SxIcon name="delete" size={22} />
+                </button>
+              ) : (
+                <label htmlFor="sell-short-video-input">
+                  <SxIcon name="add" size={18} />
+                  {t('sellVideoAttach')}
+                </label>
+              )}
+            </div>
             <div
+              className={shortVideo ? 'sx-sell-video-status' : 'sx-desktop-only'}
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
@@ -5134,6 +5729,7 @@ export default function SellWizardPage() {
             >
               <label
                 htmlFor="sell-short-video-input"
+                className="sx-desktop-only"
                 style={{ fontSize: '14px', fontWeight: 800, color: 'var(--sx-ink)' }}
               >
                 🎥 {t('sellVideoTitle')}
@@ -5174,6 +5770,7 @@ export default function SellWizardPage() {
             </div>
 
             <div
+              className="sx-desktop-only"
               style={{
                 fontSize: '12.5px',
                 color: 'var(--sx-ink-secondary)',
@@ -5186,6 +5783,7 @@ export default function SellWizardPage() {
             {!shortVideo ? (
               <label
                 htmlFor="sell-short-video-input"
+                className="sx-desktop-only"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -5250,6 +5848,7 @@ export default function SellWizardPage() {
                   <button
                     type="button"
                     onClick={() => void handleRemoveShortVideo()}
+                    className="sx-desktop-only"
                     style={{
                       padding: '6px 12px',
                       borderRadius: '8px',
@@ -5299,6 +5898,7 @@ export default function SellWizardPage() {
           {/* Optional External Video Link (YouTube / Instagram Reels / Facebook Video) */}
           <div
             data-testid="external-video-link-card"
+            className="sx-sell-link"
             style={{
               padding: '16px 18px',
               borderRadius: '14px',
@@ -5308,6 +5908,7 @@ export default function SellWizardPage() {
             }}
           >
             <div
+              className="sx-sell-link-top"
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
@@ -5319,6 +5920,7 @@ export default function SellWizardPage() {
             >
               <label
                 htmlFor="sell-external-video-url"
+                className="sx-desktop-only"
                 style={{ fontSize: '14px', fontWeight: 800, color: 'var(--sx-ink)' }}
               >
                 🎬 {t('sellVideoExternalUrlLabel')}
@@ -5344,6 +5946,7 @@ export default function SellWizardPage() {
               )}
             </div>
             <div
+              className="sx-sell-link-help"
               style={{
                 fontSize: '12.5px',
                 color: 'var(--sx-ink-secondary)',
@@ -5352,7 +5955,11 @@ export default function SellWizardPage() {
             >
               {t('sellVideoExternalUrlHelper')}
             </div>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <div
+              className="sx-sell-field sx-sell-field-icon sx-sell-link-row"
+              style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}
+            >
+              <SxIcon name="link" size={20} className="sx-sell-m" />
               <input
                 id="sell-external-video-url"
                 type="url"
@@ -5382,6 +5989,9 @@ export default function SellWizardPage() {
                   color: 'var(--sx-ink)',
                 }}
               />
+              <label htmlFor="sell-external-video-url" className="sx-sell-m">
+                {t('sellVideoExternalUrlLabel')}
+              </label>
               {externalVideoUrl.trim().length > 0 && (
                 <button
                   type="button"
@@ -5421,6 +6031,7 @@ export default function SellWizardPage() {
 
           {/* AI Auto-Fill Card */}
           <div
+            className="sx-sell-ai"
             style={{
               padding: '18px',
               borderRadius: '14px',
@@ -5430,6 +6041,7 @@ export default function SellWizardPage() {
             }}
           >
             <div
+              className="sx-sell-ai-row"
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
@@ -5438,11 +6050,17 @@ export default function SellWizardPage() {
                 gap: '12px',
               }}
             >
-              <div style={{ maxWidth: '540px' }}>
-                <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--sx-ink)' }}>
-                  ✨ {t('sellAiDraftTitle')}
+              <div className="sx-sell-ai-row" style={{ maxWidth: '540px' }}>
+                <div
+                  className="sx-sell-ai-title"
+                  style={{ fontSize: '15px', fontWeight: 800, color: 'var(--sx-ink)' }}
+                >
+                  <span className="sx-desktop-only">✨ </span>
+                  <SxIcon name="auto_awesome" size={20} className="sx-sell-m" />
+                  {t('sellAiDraftTitle')}
                 </div>
                 <div
+                  className="sx-sell-ai-body"
                   style={{
                     fontSize: '12.5px',
                     color: 'var(--sx-ink-secondary)',
@@ -5455,6 +6073,26 @@ export default function SellWizardPage() {
 
               <button
                 type="button"
+                className="sx-sell-m sx-sell-btn sx-sell-btn-fill sx-sell-ai-cta"
+                disabled={aiPolling}
+                onClick={() => {
+                  if (uploadedMediaIds.length === 0) {
+                    setErrorMessage(t('sellHintNoPhotosTitle'));
+                    return;
+                  }
+                  void handleAutoFillWithAi();
+                }}
+              >
+                <SxIcon name="auto_awesome" size={18} />
+                {aiPolling
+                  ? t('sellAiDraftSubmitting')
+                  : aiJob?.status === 'SUCCEEDED'
+                    ? t('sellAiDraftRegenerate')
+                    : t('sellAiDraftCta')}
+              </button>
+              <button
+                type="button"
+                className="sx-desktop-only"
                 disabled={aiPolling || uploadedMediaIds.length === 0}
                 onClick={() => void handleAutoFillWithAi()}
                 style={{
@@ -5480,8 +6118,13 @@ export default function SellWizardPage() {
               </button>
             </div>
 
-            <div style={{ marginTop: '12px' }}>
+            <div
+              className="sx-sell-field sx-sell-field-icon sx-sell-ai-note"
+              style={{ marginTop: '12px' }}
+            >
+              <SxIcon name="edit_note" size={20} className="sx-sell-m" />
               <input
+                id="sell-ai-note"
                 type="text"
                 maxLength={500}
                 placeholder={t('sellAiDraftPromptHint')}
@@ -5498,12 +6141,16 @@ export default function SellWizardPage() {
                   color: 'var(--sx-ink)',
                 }}
               />
+              <label htmlFor="sell-ai-note" className="sx-sell-m">
+                {t('sellAiDraftPromptLabel')}
+              </label>
             </div>
 
             {pendingAiModeConflict && (
               <div
                 role="alert"
                 data-testid="ai-mode-conflict-banner"
+                className="sx-sell-caution"
                 style={{
                   marginTop: '12px',
                   padding: '12px 14px',
@@ -5519,14 +6166,16 @@ export default function SellWizardPage() {
                 }}
               >
                 <div style={{ fontSize: '13px', fontWeight: 700 }}>
-                  ⚠️{' '}
+                  <span className="sx-desktop-only">⚠️ </span>
                   {t('sellModeConflictMessage', {
                     suggestedLabel:
                       MODE_THEMES[pendingAiModeConflict.detectedMode]?.label ??
                       pendingAiModeConflict.detectedMode,
                     currentLabel: activeTheme.label,
                   })}{' '}
-                  (<code>{pendingAiModeConflict.detectedCategoryKey}</code>)
+                  <span className="sx-desktop-only">
+                    (<code>{pendingAiModeConflict.detectedCategoryKey}</code>)
+                  </span>
                 </div>
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   <button
@@ -5573,6 +6222,7 @@ export default function SellWizardPage() {
 
             {aiJob && (
               <div
+                className="sx-sell-ai-result"
                 style={{
                   marginTop: '12px',
                   padding: '12px 14px',
@@ -5592,7 +6242,10 @@ export default function SellWizardPage() {
                     gap: '8px',
                   }}
                 >
-                  <div>
+                  {aiJob.status === 'FAILED' && (
+                    <div className="sx-sell-m">{t('sellAiDraftFailed')}</div>
+                  )}
+                  <div className="sx-desktop-only">
                     <strong>AI Job Status:</strong> {aiJob.status}
                     {aiJob.suggestion && (
                       <span>
@@ -5720,6 +6373,7 @@ export default function SellWizardPage() {
           </div>
 
           <div
+            className="sx-desktop-only"
             style={{
               display: 'flex',
               justifyContent: 'space-between',
@@ -5730,7 +6384,7 @@ export default function SellWizardPage() {
           >
             <button
               type="button"
-              onClick={() => setStep(1)}
+              onClick={() => goToStep(1)}
               style={{
                 padding: '11px 18px',
                 borderRadius: '10px',
@@ -5772,7 +6426,7 @@ export default function SellWizardPage() {
                     return;
                   }
                   setErrorMessage(null);
-                  setStep(3);
+                  goToStep(3);
                 }}
                 style={{
                   padding: '12px 22px',
@@ -5795,8 +6449,9 @@ export default function SellWizardPage() {
       {/* ==================================================================== */}
       {/* STEP 3: CORE DETAILS & DYNAMIC SCHEMA ATTRIBUTES                     */}
       {/* ==================================================================== */}
-      {step === 3 && (
+      {(step === 3 || (mobileStep === 2 || mobileStep === 4)) && (
         <section
+          className={`sx-sell-step ${stepVisibility(step === 3, (mobileStep === 2 || mobileStep === 4))}`}
           style={{
             backgroundColor: 'var(--sx-surface)',
             border: '1px solid var(--sx-border)',
@@ -5804,17 +6459,20 @@ export default function SellWizardPage() {
             padding: '24px',
           }}
         >
-          <h2 style={{ margin: '0 0 6px', fontSize: '19px', color: 'var(--sx-ink)' }}>
+          <h2
+            className="sx-desktop-only"
+            style={{ margin: '0 0 6px', fontSize: '19px', color: 'var(--sx-ink)' }}
+          >
             Step 3 — Core Details &amp; Dynamic {categorySchema?.name.en ?? selectedCategoryKey}{' '}
             Specs
           </h2>
-          <p style={{ margin: '0 0 20px', fontSize: '13.5px', color: 'var(--sx-ink-secondary)' }}>
+          <p className="sx-desktop-only" style={{ margin: '0 0 20px', fontSize: '13.5px', color: 'var(--sx-ink-secondary)' }}>
             Schema v{categorySchema?.schemaVersion ?? 1} · Fields adapt live to listing type
             and conditional <code>visibleWhen</code> rules.
           </p>
 
           {/* Listing Type */}
-          <div style={{ marginBottom: '18px' }}>
+          <div className={mobileStep === 4 ? 'sx-desktop-only' : 'sx-sell-group'} style={{ marginBottom: '18px' }}>
             <div
               style={{
                 fontSize: '13.5px',
@@ -5825,8 +6483,16 @@ export default function SellWizardPage() {
             >
               {t('sellListingTypeLabel')}
             </div>
+            {isFreeMode && (
+              <div className="sx-sell-m sx-sell-chips">
+                <span className="sx-sell-chip" data-selected="true">
+                  {t('sellTypeGiveaway')}
+                </span>
+              </div>
+            )}
             {isFreeMode ? (
               <div
+                className="sx-desktop-only"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -5843,13 +6509,18 @@ export default function SellWizardPage() {
                 🔒 GIVEAWAY (Locked for Free Mode · ₹0)
               </div>
             ) : (
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <div
+                className="sx-sell-chips"
+                style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}
+              >
                 {(categorySchema?.allowedListingTypes ?? ['SALE']).map((lt) => {
                   const active = listingType === lt;
                   return (
                     <button
                       key={lt}
                       type="button"
+                      className="sx-sell-chip"
+                      aria-pressed={active}
                       onClick={() => {
                         setListingType(lt);
                         if (lt === 'GIVEAWAY') {
@@ -5882,7 +6553,7 @@ export default function SellWizardPage() {
           </div>
 
           {/* Title */}
-          <div style={{ marginBottom: '18px' }}>
+          <div className={mobileStep === 4 ? 'sx-desktop-only' : 'sx-sell-field sx-sell-order-3'} style={{ marginBottom: '18px' }}>
             <label
               htmlFor="sell-title-input"
               style={{
@@ -5916,10 +6587,15 @@ export default function SellWizardPage() {
                 color: 'var(--sx-ink)',
               }}
             />
+            {containsNonEnglishScript(title) && (
+              <div className="sx-sell-m sx-sell-help sx-sell-danger">
+                {t('sellEnglishOnlyMessage')}
+              </div>
+            )}
           </div>
 
           {/* Description */}
-          <div style={{ marginBottom: '18px' }}>
+          <div className={mobileStep === 4 ? 'sx-desktop-only' : 'sx-sell-field sx-sell-order-3'} style={{ marginBottom: '18px' }}>
             <label
               htmlFor="sell-description-input"
               style={{
@@ -5952,13 +6628,47 @@ export default function SellWizardPage() {
                 fontFamily: 'inherit',
               }}
             />
+            {containsNonEnglishScript(description) && (
+              <div className="sx-sell-m sx-sell-help sx-sell-danger">
+                {t('sellEnglishOnlyMessage')}
+              </div>
+            )}
           </div>
+
+          {voiceSupported && mobileStep === 2 && (
+            <div className="sx-sell-m sx-sell-voice sx-sell-order-3">
+              <button
+                type="button"
+                className="sx-sell-btn"
+                aria-pressed={voiceListening}
+                onClick={handleToggleVoiceDictation}
+              >
+                <SxIcon name="mic" size={20} />
+                {voiceListening ? t('sellVoiceListening') : t('sellVoiceDictate')}
+              </button>
+              <button
+                type="button"
+                className="sx-sell-chip"
+                disabled={voiceListening}
+                aria-pressed={voiceLang === 'ml-IN'}
+                onClick={() => setVoiceLang((prev) => (prev === 'en-IN' ? 'ml-IN' : 'en-IN'))}
+              >
+                {voiceLang === 'ml-IN' ? t('sellVoiceLangMl') : t('sellVoiceLangEn')}
+              </button>
+              {voiceStatusText && !voiceListening && (
+                <div role="status" className="sx-sell-help">
+                  {voiceStatusText}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Live Mode-Conflict Detector While Typing */}
           {typingModeConflict && dismissedTypingConflictMode !== typingModeConflict && (
             <div
               role="status"
               data-testid="live-typing-mode-conflict-banner"
+              className={mobileStep === 4 ? 'sx-desktop-only' : 'sx-sell-caution sx-sell-order-0'}
               style={{
                 marginBottom: '18px',
                 padding: '12px 14px',
@@ -5974,7 +6684,7 @@ export default function SellWizardPage() {
               }}
             >
               <div style={{ fontSize: '13px', fontWeight: 700 }}>
-                💡{' '}
+                <span className="sx-desktop-only">💡 </span>
                 {t('sellModeConflictMessage', {
                   suggestedLabel:
                     MODE_THEMES[typingModeConflict]?.label ?? typingModeConflict,
@@ -6028,6 +6738,7 @@ export default function SellWizardPage() {
 
           {/* Price INR & Negotiable / Exchange */}
           <div
+            className={mobileStep === 4 ? 'sx-sell-price' : 'sx-desktop-only'}
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
@@ -6042,6 +6753,7 @@ export default function SellWizardPage() {
                   <div
                     role="group"
                     aria-label="Unit Pricing Mode Toggle"
+                    className="sx-sell-segment"
                     style={{
                       display: 'inline-flex',
                       flexWrap: 'wrap',
@@ -6084,7 +6796,12 @@ export default function SellWizardPage() {
                         cursor: 'pointer',
                       }}
                     >
-                      {primaryUnitPricing.meta.togglePerUnitLabel}
+                      <SxIcon name="straighten" size={18} className="sx-sell-m" />
+                      {locale === 'ml'
+                        ? t('sellPricePerUnitLabel', {
+                            unitTitle: primaryUnitPricing.meta.unitDisplayTitle,
+                          }).replace(/\s*\(₹\)$/, '')
+                        : primaryUnitPricing.meta.togglePerUnitLabel}
                     </button>
                     <button
                       type="button"
@@ -6105,12 +6822,17 @@ export default function SellWizardPage() {
                         cursor: 'pointer',
                       }}
                     >
-                      {primaryUnitPricing.meta.toggleTotalLabel}
+                      <SxIcon name="payments" size={18} className="sx-sell-m" />
+                      <span className="sx-desktop-only">
+                        {primaryUnitPricing.meta.toggleTotalLabel}
+                      </span>
+                      <span className="sx-sell-m">{t('sellTotalPriceSegment')}</span>
                     </button>
                   </div>
 
                   {/* Side-by-Side Inline Quantity + Per-Unit / Total Price Inputs */}
                   <div
+                    className="sx-sell-unit-grid"
                     style={{
                       display: 'grid',
                       gridTemplateColumns: 'minmax(160px, 1fr) minmax(190px, 1.25fr)',
@@ -6118,7 +6840,7 @@ export default function SellWizardPage() {
                       alignItems: 'start',
                     }}
                   >
-                    <div>
+                    <div className="sx-sell-unit-qty">
                       <label
                         htmlFor="sell-inline-unit-qty"
                         style={{
@@ -6129,8 +6851,16 @@ export default function SellWizardPage() {
                           marginBottom: '6px',
                         }}
                       >
-                        {primaryUnitPricing.meta.quantityLabel} *
+                        <span className="sx-desktop-only">
+                          {primaryUnitPricing.meta.quantityLabel} *
+                        </span>
+                        <span className="sx-sell-m">
+                          {primaryUnitPricing.meta.isLand
+                            ? t('sellPlotAreaInlineLabel')
+                            : t('sellLotQuantityInlineLabel')}
+                        </span>
                       </label>
+                      <span className="sx-sell-m sx-sell-unit-label">{t('sellUnitInlineLabel')}</span>
                       <div style={{ display: 'flex', gap: '6px' }}>
                         <input
                           id="sell-inline-unit-qty"
@@ -6230,8 +6960,22 @@ export default function SellWizardPage() {
                           ))}
                         </select>
                       </div>
+                      {isRealEstate &&
+                        plotAreaEstimate.cents > 0 &&
+                        attributes.area_value !== plotAreaEstimate.cents && (
+                          <button
+                            type="button"
+                            className="sx-sell-m sx-sell-chip"
+                            onClick={handleApplyDrawnAreaToSpecs}
+                          >
+                            {t('sellUseDrawnPlotAreaChip', {
+                              centsText: plotAreaEstimate.cents.toFixed(2),
+                            })}
+                          </button>
+                        )}
                       {primaryUnitPricing.meta.usingBoundaryFallback && (
                         <div
+                          className="sx-desktop-only"
                           style={{
                             marginTop: '4px',
                             fontSize: '11.5px',
@@ -6244,7 +6988,7 @@ export default function SellWizardPage() {
                       )}
                     </div>
 
-                    <div>
+                    <div className="sx-sell-field sx-sell-money">
                       <label
                         htmlFor="sell-price-inr"
                         style={{
@@ -6256,7 +7000,16 @@ export default function SellWizardPage() {
                           marginBottom: '6px',
                         }}
                       >
-                        <span>
+                        <span className="sx-sell-m">
+                          {pricingBasis === 'PER_UNIT'
+                            ? t('sellPricePerUnitLabel', {
+                                unitTitle: primaryUnitPricing.meta.unitDisplayTitle,
+                              })
+                            : primaryUnitPricing.meta.isLand
+                              ? t('sellTotalPlotPriceLabel')
+                              : t('sellTotalLotPriceLabel')}
+                        </span>
+                        <span className="sx-desktop-only">
                           {pricingBasis === 'PER_UNIT'
                             ? `${primaryUnitPricing.meta.togglePerUnitLabel} (₹ INR) *`
                             : `${primaryUnitPricing.meta.toggleTotalLabel} (₹ INR) *`}
@@ -6347,8 +7100,35 @@ export default function SellWizardPage() {
                   </div>
 
                   {/* Crisp Emerald / Accent Live Breakdown Box */}
+                  <div className="sx-sell-m sx-sell-breakdown">
+                    {primaryUnitPricing.meta.quantity === null ? (
+                      primaryUnitPricing.meta.isLand ? (
+                        t('sellEnterPlotAreaPrompt', {
+                          unitPlural: primaryUnitPricing.meta.unitPlural,
+                        })
+                      ) : (
+                        t('sellEnterLotQtyPrompt')
+                      )
+                    ) : (
+                      <>
+                        <strong>
+                          {t('sellPerUnitRateHeading')}:{' '}
+                          {primaryUnitPricing.rateSummaryFormatted ?? '—'}
+                        </strong>
+                        <span>
+                          {t('sellTotalListingPriceHeading')}:{' '}
+                          {primaryUnitPricing.totalSummaryFormatted ?? '—'}
+                          {primaryUnitPricing.totalSummaryFormatted &&
+                          primaryUnitPricing.quantitySummaryFormatted
+                            ? ` (${primaryUnitPricing.quantitySummaryFormatted})`
+                            : ''}
+                        </span>
+                      </>
+                    )}
+                  </div>
                   <div
                     data-testid="unit-pricing-breakdown"
+                    className="sx-desktop-only"
                     style={{
                       marginTop: '10px',
                       padding: '11px 14px',
@@ -6391,7 +7171,7 @@ export default function SellWizardPage() {
                   </div>
                 </div>
               ) : pricingKind === 'AREA_RATE' ? (
-                <div>
+                <div className="sx-sell-field sx-sell-money">
                   <label
                     htmlFor="sell-price-inr"
                     style={{
@@ -6405,8 +7185,9 @@ export default function SellWizardPage() {
                   >
                     <span>
                       {effectiveListingType === 'RENT'
-                        ? `${t('sellMonthlyRentLabel')} *`
-                        : `${t('sellTotalPropertyPriceLabel')} *`}
+                        ? t('sellMonthlyRentLabel')
+                        : t('sellTotalPropertyPriceLabel')}
+                      <span className="sx-desktop-only"> *</span>
                     </span>
                     {renderAiBadge('priceInr')}
                   </label>
@@ -6446,7 +7227,13 @@ export default function SellWizardPage() {
                       fontWeight: 700,
                     }}
                   >
-                    <span>
+                    <span
+                      className={
+                        Number.isFinite(parsedPriceInr) && parsedPriceInr > 0
+                          ? undefined
+                          : 'sx-desktop-only'
+                      }
+                    >
                       {Number.isFinite(parsedPriceInr) && parsedPriceInr > 0
                         ? effectiveListingType === 'RENT'
                           ? `${formatInr(parsedPriceInr)} / month`
@@ -6471,7 +7258,7 @@ export default function SellWizardPage() {
                   </div>
                 </div>
               ) : (
-                <div>
+                <div className="sx-sell-field sx-sell-money">
                   <label
                     htmlFor="sell-price-inr"
                     style={{
@@ -6483,7 +7270,12 @@ export default function SellWizardPage() {
                       marginBottom: '6px',
                     }}
                   >
-                    <span>{singleItemPriceMeta.label}</span>
+                    <span className="sx-desktop-only">{singleItemPriceMeta.label}</span>
+                    <span className="sx-sell-m">
+                      {effectiveListingType === 'RENT'
+                        ? t('sellMonthlyRentLabel')
+                        : t('sellItemPriceLabel')}
+                    </span>
                     {renderAiBadge('priceInr')}
                   </label>
                   <input
@@ -6514,7 +7306,20 @@ export default function SellWizardPage() {
                       color: 'var(--sx-ink)',
                     }}
                   />
+                  <div className="sx-sell-m sx-sell-help">
+                    {effectiveListingType === 'GIVEAWAY'
+                      ? t('sellFreeGiveawayNote')
+                      : [
+                          Number.isFinite(parsedPriceInr) && parsedPriceInr > 0
+                            ? formatInr(parsedPriceInr)
+                            : null,
+                          effectiveListingType === 'RENT' ? null : t('sellItemPriceHelper'),
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                  </div>
                   <div
+                    className="sx-desktop-only"
                     style={{
                       marginTop: '4px',
                       fontSize: '12px',
@@ -6528,7 +7333,14 @@ export default function SellWizardPage() {
               )}
             </div>
 
+            {missingZeroWarning && (
+              <div role="status" className="sx-sell-m sx-sell-caution">
+                {t('sellMissingZeroWarning')}
+              </div>
+            )}
+
             <div
+              className="sx-sell-switches"
               style={{
                 display: 'flex',
                 flexDirection: 'column',
@@ -6538,6 +7350,7 @@ export default function SellWizardPage() {
             >
               {effectiveListingType !== 'GIVEAWAY' && (
                 <label
+                  className="sx-sell-switch"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -6557,6 +7370,7 @@ export default function SellWizardPage() {
                 </label>
               )}
               <label
+                className="sx-sell-switch"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -6579,7 +7393,7 @@ export default function SellWizardPage() {
 
           {/* Item Condition — strictly hidden for real_estate.* */}
           {!isRealEstate && (
-            <div style={{ marginBottom: '22px' }}>
+            <div className={mobileStep === 4 ? 'sx-desktop-only' : 'sx-sell-group sx-sell-order-2'} style={{ marginBottom: '22px' }}>
               <div
                 style={{
                   display: 'flex',
@@ -6591,18 +7405,26 @@ export default function SellWizardPage() {
                 }}
               >
                 <span>
-                  {t('sellConditionLabel')}{' '}
-                  {categorySchema?.requiresCondition ? '*' : '(Optional)'}
+                  {t('sellConditionLabel')}
+                  <span className="sx-desktop-only">
+                    {' '}
+                    {categorySchema?.requiresCondition ? '*' : '(Optional)'}
+                  </span>
                 </span>
                 {renderAiBadge('condition')}
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+              <div
+                className="sx-sell-chips"
+                style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}
+              >
                 {ITEM_CONDITIONS.map((item) => {
                   const active = condition === item.value;
                   return (
                     <button
                       key={item.value}
                       type="button"
+                      className="sx-sell-chip"
+                      aria-pressed={active}
                       onClick={() => setCondition(item.value)}
                       style={{
                         padding: '9px 13px',
@@ -6615,7 +7437,9 @@ export default function SellWizardPage() {
                         cursor: 'pointer',
                       }}
                     >
+                      <span className="sx-sell-m">{item.value.replace(/_/g, ' ')}</span>
                       <div
+                        className="sx-desktop-only"
                         style={{
                           fontSize: '13px',
                           fontWeight: 700,
@@ -6624,7 +7448,12 @@ export default function SellWizardPage() {
                       >
                         {item.label}
                       </div>
-                      <div style={{ fontSize: '11px', color: 'var(--sx-ink-muted)' }}>{item.hint}</div>
+                      <div
+                        className="sx-desktop-only"
+                        style={{ fontSize: '11px', color: 'var(--sx-ink-muted)' }}
+                      >
+                        {item.hint}
+                      </div>
                     </button>
                   );
                 })}
@@ -6633,17 +7462,24 @@ export default function SellWizardPage() {
           )}
 
           {/* Dynamic Category Schema Fields */}
-          <div style={{ borderTop: '1px solid var(--sx-border-subtle)', paddingTop: '18px', marginBottom: '24px' }}>
-            <h3 style={{ margin: '0 0 12px', fontSize: '16px', color: 'var(--sx-ink)' }}>
+          <div
+            className={mobileStep === 4 ? 'sx-desktop-only' : 'sx-sell-specs sx-sell-order-4'}
+            style={{ borderTop: '1px solid var(--sx-border-subtle)', paddingTop: '18px', marginBottom: '24px' }}
+          >
+            <h3 className="sx-desktop-only" style={{ margin: '0 0 12px', fontSize: '16px', color: 'var(--sx-ink)' }}>
               Category Specifications ({visibleSchemaFields.length} active fields)
             </h3>
 
             {schemaLoading ? (
               <div style={{ padding: '16px', color: 'var(--sx-ink-muted)', fontSize: '13.5px' }}>
-                Loading dynamic schema fields…
+                <span className="sx-sell-m">{t('statusLoading')}</span>
+                <span className="sx-desktop-only">Loading dynamic schema fields…</span>
               </div>
             ) : visibleSchemaFields.length === 0 ? (
-              <div style={{ padding: '14px', color: 'var(--sx-ink-muted)', fontSize: '13.5px' }}>
+              <div
+                className="sx-desktop-only"
+                style={{ padding: '14px', color: 'var(--sx-ink-muted)', fontSize: '13.5px' }}
+              >
                 No additional category attributes required for this selection.
               </div>
             ) : (
@@ -6654,15 +7490,29 @@ export default function SellWizardPage() {
                   gap: '12px',
                 }}
               >
-                {visibleSchemaFields.map(renderDynamicSchemaField)}
+                {visibleSchemaFields.map((field) => (
+                  <Fragment key={field.key}>
+                    {renderDynamicSchemaField(field)}
+                    {field.key === 'area_sqft_normalized' && enteredAreaSqFt !== null && (
+                      <div className="sx-sell-m sx-sell-help">
+                        {t('sellAutoCalculatedSqft', {
+                          formatted: enteredAreaSqFt.toLocaleString('en-IN'),
+                        })}
+                      </div>
+                    )}
+                  </Fragment>
+                ))}
               </div>
             )}
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
+          <div
+            className="sx-desktop-only"
+            style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}
+          >
             <button
               type="button"
-              onClick={() => setStep(2)}
+              onClick={() => goToStep(2)}
               style={{
                 padding: '11px 18px',
                 borderRadius: '10px',
@@ -6680,7 +7530,7 @@ export default function SellWizardPage() {
               type="button"
               onClick={() => {
                 if (validateStep3BeforeAdvance()) {
-                  setStep(4);
+                  goToStep(4);
                 }
               }}
               style={{
@@ -6703,8 +7553,9 @@ export default function SellWizardPage() {
       {/* ==================================================================== */}
       {/* STEP 4: HYPERLOCAL LOCATION, PLOT POLYGON DRAWER & PUBLISH           */}
       {/* ==================================================================== */}
-      {step === 4 && (
+      {(step === 4 || mobileStep === 3) && (
         <section
+          className={`sx-sell-step ${stepVisibility(step === 4, mobileStep === 3)}`}
           style={{
             backgroundColor: 'var(--sx-surface)',
             border: '1px solid var(--sx-border)',
@@ -6712,18 +7563,189 @@ export default function SellWizardPage() {
             padding: '24px',
           }}
         >
-          <h2 style={{ margin: '0 0 6px', fontSize: '19px', color: 'var(--sx-ink)' }}>
+          <h2 className="sx-desktop-only" style={{ margin: '0 0 6px', fontSize: '19px', color: 'var(--sx-ink)' }}>
             4. {t('sellStepLocation')} &amp; {t('sellPrivacyLabel')}
           </h2>
-          <p style={{ margin: '0 0 18px', fontSize: '13.5px', color: 'var(--sx-ink-secondary)' }}>
+          <p className="sx-desktop-only" style={{ margin: '0 0 18px', fontSize: '13.5px', color: 'var(--sx-ink-secondary)' }}>
             Pick a locality or search the gazetteer, click the coordinate pad to place your
             pin{isRealEstate ? ' or draw a closed CCW Real Estate plot boundary polygon' : ''},
             and choose public location precision.
           </p>
 
-          {/* City/Locality Presets + Gazetteer Search */}
-          <div style={{ marginBottom: '18px' }}>
+          <div className="sx-sell-m sx-sell-order-0">
+            <div className="sx-sell-map">
+              {renderMapCanvas('PIN', true)}
+              {mapButtons}
+              <span className="sx-sell-osm">© OpenStreetMap</span>
+            </div>
+            <div className="sx-sell-locality">
+              <span>{selectedLocalityLabel}</span>
+              <button type="button" className="sx-sell-text-btn" onClick={handleUseBrowserGps}>
+                <SxIcon name="my_location" size={18} />
+                {t('sellUseGps')}
+              </button>
+            </div>
+            {pinClampNotice && (
+              <div role="status" className="sx-sell-help">
+                {pinClampNotice}
+              </div>
+            )}
+          </div>
+
+          <div className="sx-sell-m sx-sell-order-2 sx-sell-privacy">
+            {isRealEstate ? (
+              <>
+                <h3>{t('sellPrivacyLabel')}</h3>
+                <div role="radiogroup" aria-label={t('sellPrivacyLabel')}>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={locationPrecision === 'APPROXIMATE'}
+                    className="sx-sell-radio"
+                    onClick={() => setLocationPrecision('APPROXIMATE')}
+                  >
+                    <span>
+                      {t('sellPrecisionApproximate')}
+                      <small>{t('sellPrecisionApproximateDesc')}</small>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={locationPrecision === 'EXACT'}
+                    className="sx-sell-radio"
+                    onClick={() => setLocationPrecision('EXACT')}
+                  >
+                    <span>{t('sellPrecisionExact')}</span>
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="sx-sell-shift">
+                <h3>
+                  <SxIcon name="shield" size={18} />
+                  {t('sellPrivacyShiftTitle')}
+                </h3>
+                <p>{t('sellPrivacyShiftBody')}</p>
+                <div className="sx-sell-chips">
+                  {(
+                    [
+                      [0, t('sellPrecisionExact')],
+                      [1000, t('sellPrivacyRadius1Km')],
+                      [3000, t('sellPrivacyRadius3Km')],
+                    ] as const
+                  ).map(([radiusM, label]) => (
+                    <button
+                      key={radiusM}
+                      type="button"
+                      className="sx-sell-chip"
+                      aria-pressed={privacyRadiusM === radiusM}
+                      onClick={() => applyPrivacyRadius(radiusM)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {privacyRadiusM > 0 && (
+                  <div className="sx-sell-help">
+                    {t('sellPrivacyShiftStatus', {
+                      maxKm: (privacyRadiusM / 1000).toFixed(0),
+                      offsetKm: (pinOffsetMeters / 1000).toFixed(2),
+                    })}
+                  </div>
+                )}
+                {pinOffsetMeters > 0 && (
+                  <button
+                    type="button"
+                    className="sx-sell-text-btn"
+                    onClick={() => {
+                      setPinPoint(anchorLocation);
+                      setMapCenter(anchorLocation);
+                      setPinClampNotice(null);
+                    }}
+                  >
+                    Reset to Anchor
+                  </button>
+                )}
+              </div>
+            )}
+            {locationPrecision === 'EXACT' && (
+              <div className="sx-sell-caution">{t('sellPrecisionExactWarning')}</div>
+            )}
+          </div>
+
+          {supportsBoundary && (
             <div
+              className="sx-sell-m sx-sell-order-3 sx-sell-boundary"
+              data-invalid={boundaryInvalid}
+            >
+              <h3>
+                <SxIcon name="polyline" size={20} />
+                {t('sellBoundaryTitle')}
+                {boundaryVertices.length > 0 && (
+                  <button type="button" className="sx-sell-text-btn" onClick={handleFitPlot}>
+                    {t('sellBoundaryFitPlot')}
+                  </button>
+                )}
+              </h3>
+              <p>{t('sellBoundaryHint')}</p>
+              <div className="sx-sell-map sx-sell-map-tall">
+                {renderMapCanvas('POLYGON')}
+                {mapButtons}
+                <span className="sx-sell-osm">© OpenStreetMap</span>
+              </div>
+              <div className="sx-sell-chips">
+                {closedPlotPolygon && (
+                  <span className="sx-sell-area">
+                    {t('sellBoundaryAreaLabel', {
+                      cents: plotAreaEstimate.cents.toFixed(2),
+                      sqft: plotAreaEstimate.sqFt.toLocaleString('en-IN'),
+                    })}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="sx-sell-text-btn"
+                  disabled={boundaryVertices.length === 0}
+                  onClick={() => setBoundaryVertices((prev) => prev.slice(0, -1))}
+                >
+                  <SxIcon name="undo" size={18} />
+                  {t('sellUndo')}
+                </button>
+                <button
+                  type="button"
+                  className="sx-sell-text-btn"
+                  disabled={boundaryVertices.length === 0}
+                  onClick={() => setBoundaryVertices([])}
+                >
+                  <SxIcon name="delete" size={18} />
+                  {t('sellClear')}
+                </button>
+                <button type="button" className="sx-sell-text-btn" onClick={handleAutoRect}>
+                  Auto-Rect Around Pin
+                </button>
+              </div>
+              {closedPlotPolygon && (
+                <button type="button" className="sx-sell-btn" onClick={handleApplyDrawnAreaToSpecs}>
+                  <SxIcon
+                    name={
+                      appliedDrawnAreaCents === plotAreaEstimate.cents ? 'check' : 'check_circle'
+                    }
+                    size={18}
+                  />
+                  {t('sellApplyArea')}
+                </button>
+              )}
+              {boundaryVertices.length > 0 && locationPrecision === 'APPROXIMATE' && (
+                <div className="sx-sell-caution">{t('sellBoundaryApproxWarning')}</div>
+              )}
+            </div>
+          )}
+
+          {/* City/Locality Presets + Gazetteer Search */}
+          <div className="sx-sell-search sx-sell-order-1" style={{ marginBottom: '18px' }}>
+            <div
+              className="sx-desktop-only"
               style={{
                 fontSize: '13.5px',
                 fontWeight: 700,
@@ -6734,6 +7756,7 @@ export default function SellWizardPage() {
               Pan-India City &amp; Locality Presets (All India Enabled)
             </div>
             <div
+              className="sx-sell-presets"
               style={{
                 display: 'flex',
                 flexWrap: 'wrap',
@@ -6747,6 +7770,8 @@ export default function SellWizardPage() {
                   <button
                     key={preset.id}
                     type="button"
+                    className="sx-sell-chip"
+                    aria-pressed={active}
                     onClick={() => handleSelectPreset(preset)}
                     style={{
                       padding: '6px 11px',
@@ -6761,14 +7786,19 @@ export default function SellWizardPage() {
                       cursor: 'pointer',
                     }}
                   >
-                    🟢 {preset.locality} ({preset.city})
+                    <span className="sx-desktop-only">🟢 </span>
+                    {preset.locality} ({preset.city})
                   </button>
                 );
               })}
             </div>
 
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              <div style={{ flex: 1, minWidth: '240px', position: 'relative' }}>
+              <div
+                className="sx-sell-search-box"
+                style={{ flex: 1, minWidth: '240px', position: 'relative' }}
+              >
+                <SxIcon name="search" size={20} className="sx-sell-m" />
                 <input
                   type="text"
                   placeholder={t('sellLocalitySearchHint')}
@@ -6828,6 +7858,7 @@ export default function SellWizardPage() {
               <button
                 type="button"
                 onClick={handleUseBrowserGps}
+                className="sx-desktop-only"
                 style={{
                   padding: '10px 14px',
                   borderRadius: '10px',
@@ -6846,6 +7877,7 @@ export default function SellWizardPage() {
 
           {/* Manual Lat/Lng Inputs */}
           <div
+            className="sx-sell-coords sx-sell-order-4"
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
@@ -6853,12 +7885,12 @@ export default function SellWizardPage() {
               marginBottom: '16px',
             }}
           >
-            <div>
+            <div className="sx-sell-field">
               <label
                 htmlFor="pin-lat-input"
                 style={{ display: 'block', fontSize: '12.5px', fontWeight: 700, marginBottom: '4px' }}
               >
-                Latitude (WGS84)
+                Latitude<span className="sx-desktop-only"> (WGS84)</span>
               </label>
               <input
                 id="pin-lat-input"
@@ -6886,12 +7918,12 @@ export default function SellWizardPage() {
                 }}
               />
             </div>
-            <div>
+            <div className="sx-sell-field">
               <label
                 htmlFor="pin-lng-input"
                 style={{ display: 'block', fontSize: '12.5px', fontWeight: 700, marginBottom: '4px' }}
               >
-                Longitude (WGS84)
+                Longitude<span className="sx-desktop-only"> (WGS84)</span>
               </label>
               <input
                 id="pin-lng-input"
@@ -6920,6 +7952,7 @@ export default function SellWizardPage() {
               />
             </div>
             <div
+              className="sx-desktop-only"
               style={{
                 padding: '10px 12px',
                 borderRadius: '8px',
@@ -6935,6 +7968,7 @@ export default function SellWizardPage() {
 
           {/* Interactive Pin & Real Estate Plot Polygon Boundary Drawer */}
           <div
+            className="sx-desktop-only"
             style={{
               border: '1px solid var(--sx-border)',
               borderRadius: '14px',
@@ -7062,15 +8096,7 @@ export default function SellWizardPage() {
                   <>
                     <button
                       type="button"
-                      onClick={() => {
-                        const d = 0.00035;
-                        setBoundaryVertices([
-                          { lat: Number((pinPoint.lat - d).toFixed(6)), lng: Number((pinPoint.lng - d).toFixed(6)) },
-                          { lat: Number((pinPoint.lat - d).toFixed(6)), lng: Number((pinPoint.lng + d).toFixed(6)) },
-                          { lat: Number((pinPoint.lat + d).toFixed(6)), lng: Number((pinPoint.lng + d).toFixed(6)) },
-                          { lat: Number((pinPoint.lat + d).toFixed(6)), lng: Number((pinPoint.lng - d).toFixed(6)) },
-                        ]);
-                      }}
+                      onClick={handleAutoRect}
                       style={{
                         padding: '6px 10px',
                         borderRadius: '6px',
@@ -7122,135 +8148,7 @@ export default function SellWizardPage() {
             </div>
 
             <div style={{ position: 'relative' }}>
-              <svg
-                role="application"
-                aria-label="Interactive OpenStreetMap pin and plot boundary canvas"
-                viewBox={`0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`}
-                onClick={handleCanvasClick}
-                style={{
-                  width: '100%',
-                  height: 'auto',
-                  maxHeight: '360px',
-                  borderRadius: '10px',
-                  border: '1px solid var(--sx-border)',
-                  backgroundColor: 'var(--sx-border-subtle)',
-                  cursor: 'crosshair',
-                  display: 'block',
-                  userSelect: 'none',
-                }}
-              >
-                {/* Real OpenStreetMap slippy map tiles */}
-                {mapProjection.tiles.map((tile) => (
-                  <image
-                    key={tile.key}
-                    href={tile.url}
-                    x={tile.x}
-                    y={tile.y}
-                    width={OSM_TILE_SIZE}
-                    height={OSM_TILE_SIZE}
-                  />
-                ))}
-
-                {/* Privacy radius circle (3 km / 1 km for non-real-estate, <= 600m for real-estate APPROXIMATE) */}
-                {(!isRealEstate && privacyRadiusM > 0) ||
-                (isRealEstate && locationPrecision === 'APPROXIMATE') ? (
-                  <circle
-                    cx={isRealEstate ? pinCanvasCoords.x : anchorCanvasCoords.x}
-                    cy={isRealEstate ? pinCanvasCoords.y : anchorCanvasCoords.y}
-                    r={Math.max(
-                      18,
-                      Math.min(
-                        240,
-                        (isRealEstate ? 400 : privacyRadiusM) / mapProjection.metersPerPx,
-                      ),
-                    )}
-                    fill="rgba(116, 89, 217, 0.14)"
-                    stroke="#7459D9"
-                    strokeWidth={2}
-                    strokeDasharray="6 4"
-                  />
-                ) : null}
-
-                {/* Anchor marker when non-real-estate pin is shifted */}
-                {!isRealEstate && privacyRadiusM > 0 && (
-                  <g>
-                    <circle
-                      cx={anchorCanvasCoords.x}
-                      cy={anchorCanvasCoords.y}
-                      r={5}
-                      fill="#475569"
-                      stroke="#FFFFFF"
-                      strokeWidth={1.8}
-                    />
-                  </g>
-                )}
-
-                {/* Real Estate Plot Boundary Polygon */}
-                {isRealEstate && boundaryVertices.length >= 2 && (
-                  <polygon
-                    points={boundaryVertices
-                      .map((v) => {
-                        const c = geoToCanvas(v);
-                        return `${c.x},${c.y}`;
-                      })
-                      .join(' ')}
-                    fill="rgba(4, 120, 87, 0.26)"
-                    stroke="#047857"
-                    strokeWidth={2.8}
-                  />
-                )}
-
-                {isRealEstate &&
-                  boundaryVertices.map((v, idx) => {
-                    const c = geoToCanvas(v);
-                    return (
-                      <g key={`vertex-${idx}-${v.lat}-${v.lng}`}>
-                        <circle
-                          cx={c.x}
-                          cy={c.y}
-                          r={5.5}
-                          fill="#047857"
-                          stroke="#FFFFFF"
-                          strokeWidth={2}
-                        />
-                        <text
-                          x={c.x + 8}
-                          y={c.y - 6}
-                          fontSize="11"
-                          fontWeight="800"
-                          fill="#064E3B"
-                          stroke="#FFFFFF"
-                          strokeWidth={2.5}
-                          paintOrder="stroke"
-                        >
-                          V{idx + 1}
-                        </text>
-                      </g>
-                    );
-                  })}
-
-                {/* Active Pin Marker */}
-                <circle
-                  cx={pinCanvasCoords.x}
-                  cy={pinCanvasCoords.y}
-                  r={8}
-                  fill={activeTheme.accent}
-                  stroke="#FFFFFF"
-                  strokeWidth={2.5}
-                />
-                <text
-                  x={pinCanvasCoords.x + 12}
-                  y={pinCanvasCoords.y + 4}
-                  fontSize="12"
-                  fontWeight="800"
-                  fill="#0F172A"
-                  stroke="#FFFFFF"
-                  strokeWidth={3}
-                  paintOrder="stroke"
-                >
-                  Pin ({pinPoint.lat.toFixed(4)}, {pinPoint.lng.toFixed(4)})
-                </text>
-              </svg>
+              {renderMapCanvas(canvasTool)}
               <span
                 style={{
                   position: 'absolute',
@@ -7311,7 +8209,7 @@ export default function SellWizardPage() {
           </div>
 
           {/* Location Privacy Selector */}
-          <div style={{ marginBottom: '24px' }}>
+          <div className="sx-desktop-only" style={{ marginBottom: '24px' }}>
             <div
               style={{
                 fontSize: '13.5px',
@@ -7391,8 +8289,6 @@ export default function SellWizardPage() {
                   [
                     {
                       radiusM: 0,
-                      precision: 'EXACT' as const,
-                      zoom: 16,
                       title: `📍 ${t('sellPrecisionExact')}`,
                       subtitle: '0m shift — best for storefronts or public pickup points.',
                       accent: '#047857',
@@ -7400,8 +8296,6 @@ export default function SellWizardPage() {
                     },
                     {
                       radiusM: 1000,
-                      precision: 'APPROXIMATE' as const,
-                      zoom: 14,
                       title: `🛡️ ${t('sellPrivacyRadius1Km')}`,
                       subtitle: 'Shift pin up to 1 km from your anchor to protect home privacy.',
                       accent: '#5B3FC0',
@@ -7409,8 +8303,6 @@ export default function SellWizardPage() {
                     },
                     {
                       radiusM: 3000,
-                      precision: 'APPROXIMATE' as const,
-                      zoom: 12,
                       title: `🛡️ ${t('sellPrivacyRadius3Km')}`,
                       subtitle: 'Maximum privacy — shift pin up to 3 km within your locality.',
                       accent: '#4338CA',
@@ -7424,27 +8316,7 @@ export default function SellWizardPage() {
                       key={opt.radiusM}
                       type="button"
                       aria-pressed={active}
-                      onClick={() => {
-                        setPrivacyRadiusM(opt.radiusM);
-                        setLocationPrecision(opt.precision);
-                        setMapZoom(opt.zoom);
-                        if (opt.radiusM === 0) {
-                          setPinPoint(anchorLocation);
-                          setPinClampNotice(null);
-                        } else {
-                          const clamped = clampPointWithinMeters(
-                            anchorLocation,
-                            pinPoint,
-                            opt.radiusM,
-                          );
-                          setPinPoint(clamped.point);
-                          setPinClampNotice(
-                            clamped.clamped
-                              ? `Pin adjusted to stay within ${opt.radiusM / 1000} km of your anchor.`
-                              : null,
-                          );
-                        }
-                      }}
+                      onClick={() => applyPrivacyRadius(opt.radiusM)}
                       style={{
                         padding: '14px',
                         borderRadius: '12px',
@@ -7470,6 +8342,7 @@ export default function SellWizardPage() {
           </div>
 
           <div
+            className="sx-desktop-only"
             style={{
               display: 'flex',
               justifyContent: 'space-between',
@@ -7481,7 +8354,7 @@ export default function SellWizardPage() {
             <button
               type="button"
               disabled={publishing}
-              onClick={() => setStep(3)}
+              onClick={() => goToStep(3)}
               style={{
                 padding: '11px 18px',
                 borderRadius: '10px',
@@ -7520,6 +8393,115 @@ export default function SellWizardPage() {
           </div>
         </section>
       )}
+
+      {/* ==================================================================== */}
+      {/* STEP 5: REVIEW                                                       */}
+      {/* ==================================================================== */}
+      {(step === 5 || mobileStep === 5) && (
+        <section
+          className={`sx-sell-step sx-sell-review ${stepVisibility(step === 5, mobileStep === 5)}`}
+        >
+          <h2>{t('sellReviewTitle')}</h2>
+          {reviewHints.length > 0 && (
+            <div className="sx-sell-hints" data-severe={uploadedMediaIds.length === 0}>
+              <h3>
+                <SxIcon name={uploadedMediaIds.length === 0 ? 'warning' : 'info'} size={20} />
+                {t('sellHintsBannerTitle')}
+              </h3>
+              <ul>
+                {reviewHints.map((key) => (
+                  <li key={key}>
+                    <strong>{t(`sellHint${key}Title`)}</strong>
+                    <span>{t(`sellHint${key}Body`)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="sx-sell-summary">
+            <div className="sx-sell-summary-title">{title.trim() || '—'}</div>
+            <div className="sx-sell-summary-price">
+              {effectiveListingType === 'GIVEAWAY'
+                ? t('sellTypeGiveaway')
+                : Number.isFinite(parsedPriceInr) && parsedPriceInr > 0
+                  ? [
+                      primaryUnitPricing?.compactRateFormatted,
+                      `${primaryUnitPricing?.compactRateFormatted ? `${t('sellTotalListingPriceHeading')} ` : ''}${formatInr(parsedPriceInr)}${effectiveListingType === 'RENT' ? ' / mo' : ''}`,
+                      areaRatePreview,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')
+                  : '₹0'}
+            </div>
+            <div className="sx-sell-summary-place">
+              {selectedLocalityLabel} ·{' '}
+              {locationPrecision === 'EXACT'
+                ? t('sellPrecisionExact')
+                : isRealEstate
+                  ? t('sellPrecisionApproximate')
+                  : t(privacyRadiusM >= 3000 ? 'sellPrivacyRadius3Km' : 'sellPrivacyRadius1Km')}
+            </div>
+          </div>
+
+          <ul className="sx-sell-checks">
+            {reviewChecks.map((check) => (
+              <li key={check.label}>
+                <button type="button" onClick={() => goToMobileStep(check.step)}>
+                  <span className="sx-sell-check-dot" data-ok={check.ok}>
+                    {check.ok && <SxIcon name="check" size={13} strokeWidth={3} />}
+                  </span>
+                  <span>
+                    {check.label}
+                    {check.detail && <small>{check.detail}</small>}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+
+          <div className="sx-desktop-only sx-sell-review-actions">
+            <button type="button" className="sx-sell-btn" onClick={() => goToStep(4)}>
+              {t('sellBack')}
+            </button>
+            <button
+              type="button"
+              className="sx-sell-btn sx-sell-btn-fill"
+              disabled={!canPublish}
+              onClick={() => void handleCreateAndPublish()}
+            >
+              {publishLabel}
+            </button>
+          </div>
+        </section>
+      )}
+
+      <div className="sx-sell-m sx-sell-bar">
+        {mobileStep > 1 && (
+          <button
+            type="button"
+            className="sx-sell-btn"
+            disabled={publishing}
+            onClick={() => goToMobileStep((mobileStep - 1) as MobileStep)}
+          >
+            {t('sellBack')}
+          </button>
+        )}
+        <button
+          type="button"
+          className="sx-sell-btn sx-sell-btn-fill"
+          disabled={mobileStep === 5 && !canPublish}
+          onClick={() => {
+            if (mobileStep === 5) {
+              void handleCreateAndPublish();
+            } else {
+              goToMobileStep((mobileStep + 1) as MobileStep);
+            }
+          }}
+        >
+          {mobileStep === 5 ? publishLabel : t('sellNext')}
+        </button>
+      </div>
     </div>
   );
 }

@@ -24,6 +24,8 @@ import {
   type ListingImageMediaItem,
   type ListingThumbnailBadge,
 } from './ListingThumbnail';
+import { useWebLocale } from './LocaleProvider';
+import { SxIcon, type SxIconName } from './SxIcon';
 
 export type ListingCardVariant = 'grid' | 'list' | 'carousel';
 
@@ -103,6 +105,86 @@ function getVerdictBadge(
   }
 }
 
+type Translate = ReturnType<typeof useWebLocale>['tArb'];
+
+const VERDICT_TAGS: Readonly<
+  Record<string, { readonly key: string; readonly icon: SxIconName }>
+> = {
+  GOOD: { key: 'shellFairPriceGreatCompact', icon: 'trending_down' },
+  FAIR: { key: 'shellFairPriceFairCompact', icon: 'check_circle' },
+  HIGH: { key: 'shellFairPriceHighCompact', icon: 'trending_up' },
+  UNKNOWN: { key: 'shellFairPriceUnknownCompact', icon: 'help' },
+};
+
+/** The app's compact fair-price badge, for the mobile layout. */
+export function VerdictTag({ verdict }: { readonly verdict?: PriceVerdict | undefined }) {
+  const { tArb } = useWebLocale();
+  const wire = verdict && VERDICT_TAGS[verdict] ? verdict : 'UNKNOWN';
+  const tag = VERDICT_TAGS[wire]!;
+  return (
+    <span className="sx-home-verdict" data-verdict={wire}>
+      <SxIcon name={tag.icon} size={13} strokeWidth={2.2} />
+      <span>{tArb(tag.key)}</span>
+    </span>
+  );
+}
+
+/** Short card price as the app writes it: `₹27,000`, `₹14.2 L`, `₹9,500/mo`. */
+export function formatCardPrice(
+  listing: Pick<ListingCardItem, 'price' | 'listingType'>,
+  t: Translate,
+): string {
+  const amount = listing.price.amountInr;
+  if (amount === 0 && listing.listingType === 'GIVEAWAY') {
+    return t('priceFree');
+  }
+  const short =
+    amount >= 10_000_000
+      ? `₹${Number((amount / 10_000_000).toFixed(2))} Cr`
+      : amount >= 100_000
+        ? `₹${Number((amount / 100_000).toFixed(1))} L`
+        : `₹${amount.toLocaleString('en-IN')}`;
+  return listing.listingType === 'RENT'
+    ? `${short}${t('pricePerMonthSuffix')}`
+    : short;
+}
+
+function formatCardDistance(meters: number, t: Translate): string {
+  if (meters < 1000) {
+    return t('distanceMeters', { meters: String(Math.max(0, Math.round(meters))) });
+  }
+  const km = meters / 1000;
+  return t('distanceKilometers', {
+    km: String(km < 10 ? Number(km.toFixed(1)) : Math.round(km)),
+  });
+}
+
+/** Relative age for a week, then the calendar date in India. */
+function formatCardAge(
+  iso: string | null | undefined,
+  locale: string,
+  t: Translate,
+): string | null {
+  const ts = iso ? Date.parse(iso) : Number.NaN;
+  if (Number.isNaN(ts)) {
+    return null;
+  }
+  const minutes = Math.max(0, Math.floor((Date.now() - ts) / 60_000));
+  if (minutes < 1) return t('timeJustNow');
+  if (minutes < 60) return t('timeMinutesAgo', { minutes });
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return t('timeHoursAgo', { hours });
+  const days = Math.floor(hours / 24);
+  if (days < 7) return t('timeDaysAgo', { days });
+  // India keeps UTC+05:30 all year, so shifted UTC fields are the local date.
+  const inIndia = (ms: number) => new Date(ms + 5.5 * 3_600_000);
+  const date = inIndia(ts);
+  const month = date.toLocaleDateString(`${locale}-IN`, { month: 'short', timeZone: 'UTC' });
+  const year = date.getUTCFullYear();
+  const sameYear = year === inIndia(Date.now()).getUTCFullYear();
+  return `${date.getUTCDate()} ${month}${sameYear ? '' : ` ${year}`}`;
+}
+
 function formatDistanceMeters(meters: number): string {
   if (meters < 1000) {
     return `${Math.max(50, Math.round(meters / 50) * 50)} m`;
@@ -151,6 +233,7 @@ export function ListingCard({
   inspectedLabel = 'Inspected',
   onWatchToggle,
 }: ListingCardProps) {
+  const { locale: uiLocale, tArb } = useWebLocale();
   const [isWatched, setIsWatched] = useState<boolean>(listing.isWatched ?? false);
   const [isPopping, setIsPopping] = useState<boolean>(false);
   const [isToggling, setIsToggling] = useState<boolean>(false);
@@ -168,8 +251,14 @@ export function ListingCard({
   const sellerHref = `/seller/${encodeURIComponent(listing.seller.id)}`;
 
   const imageUrl = resolveListingImageUrl(listing);
-  const verdictBadge = showFairPriceBadge
+  const baseVerdictBadge = showFairPriceBadge
     ? getVerdictBadge(listing.fairPriceVerdict)
+    : null;
+  const verdictBadge: ListingThumbnailBadge | null = baseVerdictBadge
+    ? {
+        ...baseVerdictBadge,
+        mobile: <VerdictTag verdict={listing.fairPriceVerdict} />,
+      }
     : null;
 
   const modeBadge: ListingThumbnailBadge | null = showModeBadge
@@ -228,6 +317,17 @@ export function ListingCard({
     metaParts.push(relTime);
   }
   const metaLine = metaParts.join(' · ');
+  const mobileMetaLine = [
+    listing.localityName,
+    typeof listing.distanceMeters === 'number' &&
+    Number.isFinite(listing.distanceMeters)
+      ? formatCardDistance(listing.distanceMeters, tArb)
+      : null,
+    formatCardAge(listing.publishedAt, uiLocale, tArb),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const mobilePrice = formatCardPrice(listing, tArb);
 
   const isSellerVerified = listing.seller.verifications.length > 0;
 
@@ -280,6 +380,7 @@ export function ListingCard({
       onClick={handleWatchClick}
       aria-label={isWatched ? 'Remove from watchlist' : 'Save to watchlist'}
       aria-pressed={isWatched}
+      className={overlaid ? 'sx-home-card-watch' : 'sx-home-card-watch-inline'}
       title={isWatched ? 'Remove from watchlist' : 'Save to watchlist'}
       style={{
         display: 'inline-flex',
@@ -337,6 +438,7 @@ export function ListingCard({
             }}
           >
             <span
+              className="sx-home-card-price"
               style={{
                 fontSize: variant === 'grid' ? '19px' : '17px',
                 fontWeight: 800,
@@ -350,6 +452,7 @@ export function ListingCard({
             </span>
             {listing.price.negotiable ? (
               <span
+                className="sx-desktop-only"
                 style={{
                   fontSize: '11px',
                   fontWeight: 600,
@@ -363,7 +466,11 @@ export function ListingCard({
               </span>
             ) : null}
             {inlineVerdict && verdictBadge ? (
+              <span className="sx-home-mobile-only">{verdictBadge.mobile}</span>
+            ) : null}
+            {inlineVerdict && verdictBadge ? (
               <span
+                className="sx-desktop-only"
                 style={{
                   fontSize: '10.5px',
                   fontWeight: 700,
@@ -381,6 +488,7 @@ export function ListingCard({
             ) : null}
           </div>
           <span
+            className="sx-desktop-only"
             style={{
               fontSize: '12px',
               fontWeight: 600,
@@ -388,7 +496,10 @@ export function ListingCard({
               fontVariantNumeric: 'tabular-nums',
             }}
           >
-            Total: {formattedTotalPrice}
+            {`Total: ${formattedTotalPrice}`}
+          </span>
+          <span className="sx-home-mobile-only sx-home-card-total sx-tabular">
+            {tArb('shellListingTotalPrice', { price: mobilePrice })}
           </span>
         </div>
       ) : (
@@ -402,6 +513,7 @@ export function ListingCard({
             }}
           >
             <span
+              className="sx-home-card-price"
               style={{
                 fontSize: variant === 'grid' ? '19px' : '17px',
                 fontWeight: 800,
@@ -411,10 +523,12 @@ export function ListingCard({
                 letterSpacing: '-0.01em',
               }}
             >
-              {formattedTotalPrice}
+              <span className="sx-desktop-only">{formattedTotalPrice}</span>
+              <span className="sx-home-mobile-only">{mobilePrice}</span>
             </span>
             {listing.price.negotiable ? (
               <span
+                className="sx-desktop-only"
                 style={{
                   fontSize: '11px',
                   fontWeight: 600,
@@ -428,7 +542,11 @@ export function ListingCard({
               </span>
             ) : null}
             {inlineVerdict && verdictBadge ? (
+              <span className="sx-home-mobile-only">{verdictBadge.mobile}</span>
+            ) : null}
+            {inlineVerdict && verdictBadge ? (
               <span
+                className="sx-desktop-only"
                 style={{
                   fontSize: '10.5px',
                   fontWeight: 700,
@@ -446,16 +564,22 @@ export function ListingCard({
             ) : null}
           </div>
           {secondaryUnitText ? (
-            <span
-              style={{
-                fontSize: '12px',
-                fontWeight: 600,
-                color: 'var(--sx-ink-muted, #64748B)',
-                fontVariantNumeric: 'tabular-nums',
-              }}
-            >
-              ({secondaryUnitText})
-            </span>
+            <>
+              <span
+                className="sx-desktop-only"
+                style={{
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  color: 'var(--sx-ink-muted, #64748B)',
+                  fontVariantNumeric: 'tabular-nums',
+                }}
+              >
+                ({secondaryUnitText})
+              </span>
+              <span className="sx-home-mobile-only sx-home-card-total sx-tabular">
+                {secondaryUnitText}
+              </span>
+            </>
           ) : null}
         </>
       )}
@@ -469,6 +593,7 @@ export function ListingCard({
     return (
       <div
         aria-label="Key Listing Specifications"
+        className="sx-home-card-specs"
         style={{
           display: 'flex',
           flexWrap: 'wrap',
@@ -478,6 +603,7 @@ export function ListingCard({
       >
         {listing.isInspected ? (
           <span
+            className="sx-home-card-inspected"
             style={{
               fontSize: '11px',
               fontWeight: 700,
@@ -516,8 +642,20 @@ export function ListingCard({
     );
   };
 
+  const renderMeta = () => (
+    <>
+      <div className="sx-desktop-only" style={metaStyle} title={metaLine}>
+        {metaLine}
+      </div>
+      <div className="sx-home-mobile-only sx-home-card-meta" suppressHydrationWarning>
+        {mobileMetaLine}
+      </div>
+    </>
+  );
+
   const renderSellerFooter = () => (
     <div
+      className="sx-home-card-seller"
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -626,7 +764,7 @@ export function ListingCard({
 
   if (variant === 'grid') {
     return (
-      <article style={cardStyle}>
+      <article className="sx-home-card" data-selected={isSelected} style={cardStyle}>
         <Link
           href={detailHref}
           aria-label={listing.title}
@@ -649,6 +787,7 @@ export function ListingCard({
         </Link>
 
         <div
+          className="sx-home-card-body"
           style={{
             padding: '12px 14px 14px',
             display: 'flex',
@@ -661,14 +800,12 @@ export function ListingCard({
           <div>
             {renderPriceBlock(false)}
             <h3 style={{ margin: 0 }}>
-              <Link href={detailHref} style={titleLinkStyle}>
+              <Link href={detailHref} className="sx-home-card-title" style={titleLinkStyle}>
                 {listing.title}
               </Link>
             </h3>
             {renderSpecs()}
-            <div style={metaStyle} title={metaLine}>
-              {metaLine}
-            </div>
+            {renderMeta()}
           </div>
 
           {renderSellerFooter()}
@@ -682,6 +819,8 @@ export function ListingCard({
 
   return (
     <article
+      className="sx-home-card"
+      data-selected={isSelected}
       style={{
         ...cardStyle,
         padding: '12px',
@@ -731,15 +870,13 @@ export function ListingCard({
         </div>
 
         <h3 style={{ margin: 0 }}>
-          <Link href={detailHref} style={titleLinkStyle}>
+          <Link href={detailHref} className="sx-home-card-title" style={titleLinkStyle}>
             {listing.title}
           </Link>
         </h3>
 
         {renderSpecs()}
-        <div style={metaStyle} title={metaLine}>
-          {metaLine}
-        </div>
+        {renderMeta()}
         {renderSellerFooter()}
       </div>
     </article>

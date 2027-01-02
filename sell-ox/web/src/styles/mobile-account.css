@@ -1,0 +1,2029 @@
+/* Mobile (<=900px) layout: Me, Connect AI, settings */
+
+/* Blocks that mirror an app screen and have their own desktop counterpart. */
+.sx-account-only {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .sx-account-only {
+    display: inline-flex;
+  }
+
+  div.sx-account-only,
+  h2.sx-account-only,
+  h3.sx-account-only {
+    display: block;
+  }
+
+  /* ---------- Tones: one set of soft background + readable text pairs ---------- */
+  .sx-account-page,
+  .sx-account-guest,
+  .sx-account-ai-page,
+  .sx-account-settings {
+    --sx-account-success-soft: #DCFCE7;
+    --sx-account-success-ink: #166534;
+    --sx-account-amber-soft: #FEF3C7;
+    --sx-account-amber-ink: #78350F;
+    --sx-account-danger-soft: #FEE2E2;
+    --sx-account-danger-ink: #991B1B;
+    --sx-account-outline: #7A889B;
+  }
+
+  :root[data-theme="dark"] .sx-account-page,
+  :root[data-theme="dark"] .sx-account-guest,
+  :root[data-theme="dark"] .sx-account-ai-page,
+  :root[data-theme="dark"] .sx-account-settings {
+    --sx-account-success-soft: #052E16;
+    --sx-account-success-ink: #86EFAC;
+    --sx-account-amber-soft: #451A03;
+    --sx-account-amber-ink: #FCD34D;
+    --sx-account-danger-soft: #450A0A;
+    --sx-account-danger-ink: #FCA5A5;
+    --sx-account-outline: #64748B;
+  }
+
+  /* ---------- Shared pieces ---------- */
+  .sx-account-page {
+    gap: 12px !important;
+  }
+
+  .sx-account-overview {
+    display: flex !important;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .sx-account-card {
+    min-width: 0;
+    padding: 16px !important;
+    border: 1px solid var(--sx-border-subtle) !important;
+    border-radius: 12px !important;
+    background: var(--sx-surface) !important;
+    box-shadow: none !important;
+    color: var(--sx-ink);
+    text-decoration: none;
+  }
+
+  .sx-account-grow {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .sx-account-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .sx-account-row-top {
+    align-items: flex-start;
+  }
+
+  .sx-account-between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .sx-account-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sx-account-name {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--sx-ink);
+    overflow-wrap: anywhere;
+  }
+
+  .sx-account-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--sx-ink);
+  }
+
+  .sx-account-heading {
+    margin: 0 !important;
+    font-size: 16px !important;
+    font-weight: 700 !important;
+    line-height: 1.5 !important;
+    color: var(--sx-ink) !important;
+  }
+
+  .sx-account-sub {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--sx-ink-secondary);
+    overflow-wrap: anywhere;
+  }
+
+  .sx-account-caption {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sx-ink);
+  }
+
+  .sx-account-textbtn {
+    display: inline-flex !important;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--sx-mode-primary);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .sx-account-textbtn-start {
+    align-self: flex-start;
+    padding-left: 0;
+  }
+
+  .sx-account-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 24px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background-color: var(--sx-surface-elevated);
+    color: var(--sx-ink-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: none;
+  }
+
+  a.sx-account-badge {
+    position: relative;
+  }
+
+  /* Larger tap area than the visible chip. */
+  a.sx-account-badge::after {
+    position: absolute;
+    inset: -11px -4px;
+    content: '';
+  }
+
+  .sx-account-badge[data-tone="primary"] {
+    background-color: var(--sx-mode-soft);
+    color: var(--sx-mode-badge);
+  }
+
+  .sx-account-badge[data-tone="success"] {
+    background-color: var(--sx-account-success-soft);
+    color: var(--sx-account-success-ink);
+  }
+
+  .sx-account-badge[data-tone="warning"],
+  .sx-account-badge[data-tone="gold"] {
+    background-color: var(--sx-account-amber-soft);
+    color: var(--sx-account-amber-ink);
+  }
+
+  .sx-account-badge[data-tone="danger"] {
+    background-color: var(--sx-account-danger-soft);
+    color: var(--sx-account-danger-ink);
+  }
+
+  .sx-account-chip {
+    display: inline-flex !important;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 36px;
+    max-width: 100%;
+    padding: 5px 16px !important;
+    border: 1px solid var(--sx-border-subtle) !important;
+    border-radius: 999px !important;
+    background-color: var(--sx-surface) !important;
+    color: var(--sx-ink) !important;
+    font: inherit;
+    font-size: 14px !important;
+    font-weight: 400 !important;
+    line-height: 1.4;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .sx-account-chip[aria-pressed="true"],
+  .sx-account-chip[aria-checked="true"] {
+    border-color: transparent !important;
+    background-color: var(--sx-mode-soft) !important;
+  }
+
+  .sx-account-chip[aria-pressed="true"]:not([data-icon])::before,
+  .sx-account-chip[aria-checked="true"]:not([data-icon])::before {
+    flex-shrink: 0;
+    width: 7px;
+    height: 12px;
+    margin: -4px 4px 0 2px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(42deg);
+    content: '';
+  }
+
+  .sx-account-chiprow {
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    margin: 0 -12px;
+    padding: 4px 12px;
+    overflow-x: auto;
+  }
+
+  .sx-account-pill {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    max-width: 100%;
+    padding: 6px 16px !important;
+    border: 1px solid var(--sx-account-outline) !important;
+    border-radius: 999px !important;
+    background-color: transparent !important;
+    color: var(--sx-ink) !important;
+    font: inherit;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    line-height: 1.3;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .sx-account-pill[data-kind="primary"] {
+    border-color: transparent !important;
+    background-color: var(--sx-mode-cta) !important;
+    color: var(--sx-mode-on-cta) !important;
+  }
+
+  .sx-account-pill[data-kind="danger"] {
+    color: var(--sx-danger) !important;
+  }
+
+  .sx-account-pill[data-block="true"] {
+    width: 100%;
+  }
+
+  .sx-account-pill:disabled,
+  .sx-account-textbtn:disabled {
+    opacity: 0.55;
+  }
+
+  .sx-account-meter {
+    height: 8px;
+    overflow: hidden;
+    border-radius: 999px;
+    background-color: var(--sx-surface-elevated);
+  }
+
+  .sx-account-meter > span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background-color: var(--sx-mode-primary);
+  }
+
+  .sx-account-meter[data-tone="danger"] > span {
+    background-color: #DC2626;
+  }
+
+  .sx-account-meter[data-tone="warning"] > span {
+    background-color: #D97706;
+  }
+
+  .sx-account-meter[data-tone="gold"] > span {
+    background-color: #B45309;
+  }
+
+  .sx-account-meter[data-tone="success"] > span {
+    background-color: #15803D;
+  }
+
+  .sx-account-meter[data-tone="muted"] > span {
+    background-color: var(--sx-ink-muted);
+  }
+
+  /* Snackbar: results stay visible wherever the page is scrolled, then fade. */
+  .sx-account-toast {
+    position: fixed;
+    right: 12px;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    left: 12px;
+    z-index: 150;
+    padding: 14px 16px !important;
+    border: none !important;
+    border-radius: 8px !important;
+    background-color: var(--sx-ink) !important;
+    color: var(--sx-canvas) !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    overflow-wrap: anywhere;
+    box-shadow: var(--sx-shadow-lg);
+    animation: sxAccountToast 6s ease-in forwards;
+  }
+
+  body:has(.sx-mobile-bottom-nav[data-hidden="true"]) .sx-account-toast {
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+
+  /* ---------- Bottom sheets (forms that are inline on desktop) ---------- */
+  .sx-account-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 130;
+    background-color: rgba(2, 6, 23, 0.68);
+  }
+
+  .sx-account-sheet {
+    display: none !important;
+  }
+
+  .sx-account-sheet[data-open="true"] {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 140;
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    gap: 16px !important;
+    max-height: calc(100dvh - 48px);
+    padding: 20px 16px calc(16px + env(safe-area-inset-bottom)) !important;
+    overflow-y: auto;
+    border: none !important;
+    border-radius: 20px 20px 0 0 !important;
+    background: var(--sx-surface) !important;
+    box-shadow: var(--sx-shadow-lg);
+  }
+
+  body:has(.sx-account-sheet[data-open="true"]),
+  body:has(.sx-account-modal) {
+    overflow: hidden;
+  }
+
+  .sx-account-sheet-title,
+  .sx-account-sheet > h2 {
+    margin: 0 !important;
+    font-size: 18px !important;
+    font-weight: 700 !important;
+    color: var(--sx-ink) !important;
+  }
+
+  .sx-account-sheet input:not([type="checkbox"]):not([type="radio"]),
+  .sx-account-sheet select,
+  .sx-account-sheet textarea,
+  .sx-account-modal-panel input,
+  .sx-account-modal-panel select {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 48px;
+    border-radius: 8px !important;
+  }
+
+  .sx-account-sheet > input {
+    flex: none !important;
+  }
+
+  /* The sheet forms keep the desktop buttons; give them the app's pill shape. */
+  .sx-account-sheet button[type="submit"],
+  .sx-account-modal-panel button[type="submit"] {
+    flex: 1 1 auto;
+    min-height: 48px;
+    border-radius: 999px !important;
+    background-color: var(--sx-mode-cta) !important;
+    color: var(--sx-mode-on-cta) !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+  }
+
+  .sx-account-sheet button[type="submit"]:disabled {
+    opacity: 0.55;
+  }
+
+  .sx-account-sheet button[type="button"]:not(.sx-account-textbtn, .sx-account-pill, .sx-account-chip, .sx-account-tile-row, .sx-account-star),
+  .sx-account-modal-panel button[type="button"] {
+    min-height: 48px;
+    padding: 0 16px !important;
+    border: none !important;
+    background: transparent !important;
+    color: var(--sx-mode-primary) !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+  }
+
+  .sx-account-sheet > div[style*="grid"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .sx-account-boost > div {
+    margin: 0 !important;
+  }
+
+  .sx-account-boost > div:first-child {
+    align-items: flex-start !important;
+  }
+
+  .sx-account-boost > div:nth-child(2) {
+    padding: 0 !important;
+    border: none !important;
+  }
+
+  .sx-account-boost .sx-account-pill {
+    flex: 1 1 100%;
+  }
+
+  .sx-account-boost > div:nth-child(2) > div:last-child > div:last-child {
+    width: 100%;
+  }
+
+  .sx-account-sheet-actions {
+    flex-wrap: nowrap !important;
+    justify-content: flex-end;
+  }
+
+  .sx-account-sheet-actions button[type="submit"] {
+    flex: 0 1 auto !important;
+    min-width: 96px;
+  }
+
+  .sx-account-modal {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+
+  .sx-account-modal-panel {
+    width: 100% !important;
+    max-height: calc(100dvh - 48px);
+    padding: 20px 16px calc(16px + env(safe-area-inset-bottom)) !important;
+    overflow-y: auto;
+    border: none !important;
+    border-radius: 20px 20px 0 0 !important;
+  }
+
+  /* ---------- /me: identity, quota, stats, funnel, tiles ---------- */
+  .sx-account-overview > section.sx-account-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .sx-account-avatar {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 60px;
+    height: 60px;
+    overflow: hidden;
+    border-radius: 999px;
+    background-color: var(--sx-mode-soft);
+    color: var(--sx-mode-primary);
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .sx-account-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .sx-account-row > .sx-account-textbtn {
+    margin-right: -8px;
+  }
+
+  .sx-account-notice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 12px;
+    background-color: var(--sx-account-amber-soft);
+    color: var(--sx-account-amber-ink);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .sx-account-row .sx-account-sub.sx-tabular {
+    white-space: nowrap;
+  }
+
+  .sx-account-code > .sx-account-grow {
+    flex: 1 1 140px;
+  }
+
+  .sx-account-quota {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sx-account-quota-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .sx-account-quota-note {
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+
+  [data-tone="danger"] > .sx-account-quota-label,
+  .sx-account-quota-note {
+    color: var(--sx-danger);
+  }
+
+  .sx-account-referral {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    border-radius: 12px;
+    background-color: var(--sx-account-amber-soft);
+    color: var(--sx-account-amber-ink);
+    text-decoration: none;
+  }
+
+  .sx-account-referral-icon {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    background-color: rgba(180, 83, 9, 0.2);
+  }
+
+  .sx-account-referral strong {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .sx-account-referral .sx-account-grow > span {
+    display: block;
+    margin-top: 2px;
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+
+  .sx-account-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .sx-account-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    padding: 12px 4px;
+    border: 1px solid var(--sx-border-subtle);
+    border-radius: 12px;
+    background-color: var(--sx-surface);
+    text-align: center;
+  }
+
+  .sx-account-stat strong {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .sx-account-stat span {
+    max-width: 100%;
+    font-size: 12.5px;
+    line-height: 1.35;
+    color: var(--sx-ink-secondary);
+    overflow-wrap: break-word;
+  }
+
+  .sx-account-funnel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .sx-account-funnel-head .sx-account-wrap {
+    gap: 4px;
+  }
+
+  .sx-account-funnel-head .sx-account-chip {
+    padding: 5px 11px !important;
+  }
+
+  .sx-account-stage > div:first-child {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+
+  .sx-account-stage-value {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .sx-account-stage-value small {
+    padding: 2px 6px;
+    border-radius: 999px;
+    background-color: var(--sx-surface-elevated);
+    color: var(--sx-ink-secondary);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+
+  .sx-account-stage-value strong {
+    font-size: 15px;
+  }
+
+  .sx-account-ai {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--sx-border-subtle);
+    border-radius: 12px;
+    background-color: var(--sx-mode-soft);
+    color: var(--sx-mode-badge);
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .sx-account-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .sx-account-tile {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    min-height: 84px;
+    padding: 12px;
+    border: 1px solid var(--sx-border-subtle);
+    border-radius: 12px;
+    background-color: var(--sx-surface);
+    color: var(--sx-ink);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+    text-decoration: none;
+    overflow-wrap: break-word;
+  }
+
+  .sx-account-tiles > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .sx-account-tile-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .sx-account-tile-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background-color: var(--sx-mode-soft);
+    color: var(--sx-mode-primary);
+  }
+
+  .sx-account-tile-badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background-color: var(--sx-surface-elevated);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  /* ---------- /me: sections that are separate screens in the app ---------- */
+  .sx-account-section {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    min-width: 0;
+    margin-top: 12px;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    color: var(--sx-ink) !important;
+    scroll-margin-top: 68px;
+  }
+
+  /* The long listing inventory goes last so every other section stays in reach. */
+  .sx-account-o2 { order: 2; }
+  .sx-account-o3 { order: 3; }
+  .sx-account-o4 { order: 4; }
+  .sx-account-o5 { order: 5; }
+  .sx-account-o6 { order: 6; }
+
+  .sx-account-contents {
+    display: contents !important;
+  }
+
+  .sx-account-page .sx-account-card:not(.sx-account-quota):not(section) {
+    display: flex !important;
+    flex-direction: column;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+  }
+
+  .sx-account-page .sx-account-card.sx-account-only > .sx-account-gift {
+    align-self: flex-start;
+  }
+
+  .sx-account-step {
+    display: flex !important;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .sx-account-score {
+    font-size: 18px;
+    color: var(--sx-mode-primary);
+  }
+
+  .sx-account-caption + .sx-account-sub {
+    margin-top: -8px;
+  }
+
+  .sx-account-page .sx-account-verify div[style*="#92400E"],
+  .sx-account-page .sx-account-verify div[style*="rgb(146, 64, 14)"],
+  .sx-account-page .sx-account-verify a[style] {
+    color: var(--sx-account-amber-ink) !important;
+  }
+
+  .sx-account-page .sx-account-verify div[style*="rgb(153, 27, 27)"] {
+    color: var(--sx-account-danger-ink) !important;
+  }
+
+  .sx-account-page .sx-account-verify div[style*="rgb(6, 95, 70)"] {
+    color: var(--sx-account-success-ink) !important;
+  }
+
+  .sx-account-gift {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background-color: var(--sx-account-amber-soft);
+    color: var(--sx-account-amber-ink);
+  }
+
+  .sx-account-code {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 4px 12px 16px;
+    border: 1.5px solid color-mix(in srgb, var(--sx-mode-primary) 45%, transparent);
+    border-radius: 12px;
+    background-color: var(--sx-mode-soft);
+    color: var(--sx-mode-badge);
+  }
+
+  .sx-account-code span {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .sx-account-code strong {
+    display: block;
+    font-family: var(--sx-font-mono);
+    font-size: 22px;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+
+  .sx-account-code .sx-account-textbtn {
+    padding: 0 10px;
+    color: var(--sx-mode-badge);
+  }
+
+  .sx-account-reward {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .sx-account-reward + .sx-account-reward {
+    padding-top: 12px;
+    border-top: 1px solid var(--sx-border-subtle);
+  }
+
+  .sx-account-reward > span {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    background-color: color-mix(in srgb, currentColor 14%, transparent);
+    color: var(--sx-mode-primary);
+  }
+
+  .sx-account-reward[data-tone="gold"] > span {
+    color: var(--sx-warning);
+  }
+
+  .sx-account-reward[data-tone="success"] > span {
+    color: var(--sx-success);
+  }
+
+  .sx-account-reward .sx-account-grow > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--sx-ink-secondary);
+  }
+
+  .sx-account-reward strong {
+    font-size: 15px;
+    color: var(--sx-ink);
+  }
+
+  .sx-account-reward small {
+    display: block;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--sx-ink-secondary);
+  }
+
+  .sx-account-milestones-title {
+    margin-top: 4px !important;
+    font-size: 18px !important;
+  }
+
+  .sx-account-milestones {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  .sx-account-milestone-card {
+    padding: 16px !important;
+    border: 1px solid var(--sx-border-subtle) !important;
+  }
+
+  .sx-account-milestone {
+    display: flex !important;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sx-account-milestone .sx-account-meter {
+    margin-top: 4px;
+  }
+
+  .sx-account-recent,
+  .sx-account-claim {
+    border: 1px solid var(--sx-border-subtle) !important;
+    background-color: var(--sx-surface) !important;
+  }
+
+  .sx-account-recent,
+  .sx-account-recent *,
+  .sx-account-claim label {
+    color: var(--sx-ink) !important;
+  }
+
+  .sx-account-recent > div > div {
+    background-color: transparent !important;
+  }
+
+  .sx-account-claim {
+    padding: 16px !important;
+  }
+
+  .sx-account-claim > div {
+    flex: 1 1 100%;
+  }
+
+  .sx-account-claim input {
+    flex: 1 1 140px;
+    width: auto !important;
+    min-width: 0;
+    min-height: 48px;
+    background-color: var(--sx-surface-subtle) !important;
+    color: var(--sx-ink) !important;
+  }
+
+  .sx-account-claim button {
+    min-height: 48px;
+    padding: 0 20px !important;
+    border-radius: 999px !important;
+    background-color: var(--sx-mode-cta) !important;
+    color: var(--sx-mode-on-cta) !important;
+  }
+
+  .sx-account-claim button:disabled {
+    opacity: 0.55;
+  }
+
+  .sx-account-broker {
+    margin-top: 12px;
+    padding: 16px !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+  }
+
+  .sx-account-broker h2 {
+    font-size: 16px !important;
+    line-height: 1.4;
+  }
+
+  :root .sx-account-page .sx-account-broker > a {
+    color: #0F172A !important;
+  }
+
+  .sx-account-broker > a {
+    justify-content: center;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 16px !important;
+    border-radius: 999px !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+    white-space: normal !important;
+  }
+
+  .sx-account-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+
+  /* ---------- /me: My Listings ---------- */
+  .sx-account-inventory-head {
+    flex-direction: column;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    margin-bottom: 0 !important;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--sx-border-subtle);
+  }
+
+  .sx-account-inventory-summary {
+    display: flex !important;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sx-account-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .sx-account-kpis > div {
+    min-width: 0;
+    padding: 8px 4px;
+    border-radius: 8px;
+    background-color: var(--sx-surface-elevated);
+    text-align: center;
+  }
+
+  .sx-account-kpis strong,
+  .sx-account-kpis span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sx-account-kpis strong {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .sx-account-kpis span {
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--sx-ink-secondary);
+  }
+
+  .sx-account-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 40px 16px !important;
+    background: none !important;
+    color: var(--sx-ink) !important;
+    font-size: 18px !important;
+    font-weight: 700;
+  }
+
+  .sx-account-page .sx-account-listing {
+    padding: 12px !important;
+    gap: 8px !important;
+  }
+
+  .sx-account-listing-main,
+  .sx-account-listing-info {
+    min-width: 0 !important;
+  }
+
+  .sx-account-listing-main {
+    flex: none !important;
+    gap: 12px !important;
+  }
+
+  .sx-account-listing-info {
+    gap: 2px !important;
+  }
+
+  .sx-account-thumb {
+    width: 72px !important;
+    min-width: 72px !important;
+    height: 72px !important;
+    border-radius: 8px !important;
+  }
+
+  .sx-account-listing-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .sx-account-listing-price {
+    font-size: 15px;
+    color: var(--sx-ink);
+  }
+
+  .sx-account-listing-code {
+    margin-left: 8px;
+    font-size: 12.5px;
+    color: var(--sx-ink-muted);
+  }
+
+  .sx-account-metrics {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+
+  .sx-account-metrics span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12.5px;
+    color: var(--sx-ink-secondary);
+  }
+
+  .sx-account-actions {
+    gap: 6px !important;
+  }
+
+  .sx-account-actions .sx-account-pill {
+    gap: 6px;
+    padding: 6px 12px !important;
+  }
+
+  /* Same button order as the app; the markup keeps the desktop order. */
+  .sx-account-actions [data-act="edit"] { order: 1; }
+  .sx-account-actions [data-act="publish"] { order: 2; }
+  .sx-account-actions [data-act="pause"] { order: 3; }
+  .sx-account-actions [data-act="resume"] { order: 4; }
+  .sx-account-actions [data-act="reserve"] { order: 5; }
+  .sx-account-actions [data-act="boost"] { order: 6; }
+  .sx-account-actions [data-act="release"] { order: 7; }
+  .sx-account-actions [data-act="sold"] { order: 8; }
+  .sx-account-actions [data-act="renew"] { order: 9; }
+  .sx-account-actions [data-act="duplicate"] { order: 10; }
+  .sx-account-actions [data-act="delete"] { order: 11; }
+
+  /* ---------- /me: guest ---------- */
+  .sx-account-guest {
+    padding: 24px !important;
+    border-color: var(--sx-border-subtle) !important;
+    border-radius: 12px !important;
+    text-align: start !important;
+  }
+
+  .sx-account-guest h1 {
+    margin-bottom: 4px !important;
+    font-size: 22px !important;
+    font-weight: 700 !important;
+  }
+
+  .sx-account-guest-icon {
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    margin-bottom: 12px;
+    border-radius: 999px;
+    background-color: var(--sx-mode-soft);
+    color: var(--sx-mode-primary);
+  }
+
+  .sx-account-guest > a {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    border-radius: 999px !important;
+    background-color: var(--sx-mode-cta) !important;
+    color: var(--sx-mode-on-cta) !important;
+    font-weight: 600 !important;
+  }
+
+  .sx-account-guest-tile {
+    display: flex;
+    margin-top: 12px;
+  }
+  /* ---------- /me/settings ---------- */
+  .sx-account-settings {
+    gap: 20px !important;
+  }
+
+  .sx-account-settings .sx-account-section {
+    gap: 8px !important;
+    margin-top: 0;
+  }
+
+  .sx-account-s1 { order: 1; }
+  .sx-account-s2 { order: 2; }
+  .sx-account-s3 { order: 3; }
+  .sx-account-s4 { order: 4; }
+  .sx-account-s5 { order: 5; }
+  .sx-account-s6 { order: 6; }
+  .sx-account-s7 { order: 7; }
+  .sx-account-s8 { order: 8; }
+
+  .sx-account-settings .sx-account-card {
+    display: flex !important;
+    flex-direction: column;
+    gap: 12px !important;
+    padding: 12px !important;
+  }
+
+  .sx-account-settings .sx-account-chips,
+  .sx-account-settings .sx-account-themes {
+    display: flex !important;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px !important;
+  }
+
+  .sx-account-block-row .sx-account-chips {
+    overflow: visible !important;
+    border: none !important;
+  }
+
+  .sx-account-themes > .sx-account-caption {
+    flex: 1 1 100%;
+  }
+
+  .sx-account-themes strong {
+    font-size: 14px !important;
+    font-weight: 400 !important;
+  }
+
+  .sx-account-themes .sx-account-chip {
+    flex-direction: row !important;
+    gap: 8px !important;
+  }
+
+  .sx-account-themes [data-theme-choice="system"] { order: 1; }
+  .sx-account-themes [data-theme-choice="light"] { order: 2; }
+  .sx-account-themes [data-theme-choice="dark"] { order: 3; }
+
+  /* One card holding list rows separated by hairlines. */
+  .sx-account-group {
+    display: block !important;
+    flex-shrink: 0;
+    overflow: hidden;
+    border: 1px solid var(--sx-border-subtle);
+    border-radius: 12px;
+    background-color: var(--sx-surface);
+  }
+
+  .sx-account-group > *:not(:first-child) {
+    border-top: 1px solid var(--sx-border-subtle) !important;
+  }
+
+  .sx-account-channels {
+    display: flex !important;
+    gap: 0 !important;
+  }
+
+  .sx-account-channels > .sx-account-tile-row {
+    border-top: none !important;
+  }
+
+  .sx-account-tile-row {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 0 16px !important;
+    width: 100%;
+    min-height: 56px;
+    padding: 8px 16px !important;
+    border: none;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: var(--sx-ink) !important;
+    font: inherit;
+    font-size: 15px !important;
+    font-weight: 400 !important;
+    line-height: 1.4;
+    text-align: start !important;
+    text-decoration: none !important;
+    cursor: pointer;
+  }
+
+  .sx-account-group > .sx-account-tile-row {
+    border-width: 0 !important;
+  }
+
+  .sx-account-group:not(.sx-account-channels) > .sx-account-tile-row:not(:first-child) {
+    border-top-width: 1px !important;
+  }
+
+  label.sx-account-group.sx-account-tile-row {
+    border: 1px solid var(--sx-border-subtle) !important;
+    border-radius: 12px !important;
+    background-color: var(--sx-surface) !important;
+  }
+
+  label.sx-account-group.sx-account-tile-row > * {
+    border-top: none !important;
+  }
+
+  label.sx-account-group.sx-account-tile-row > .sx-account-switch {
+    border: 2px solid var(--sx-account-outline) !important;
+  }
+
+  label.sx-account-group.sx-account-tile-row > .sx-account-switch:checked {
+    border-color: var(--sx-mode-primary) !important;
+  }
+
+  .sx-account-tile-row > svg,
+  .sx-account-tile-row > .sx-account-only > svg {
+    color: var(--sx-ink-secondary);
+  }
+
+  .sx-account-tile-row[data-danger="true"],
+  .sx-account-tile-row[data-danger="true"] svg {
+    color: var(--sx-danger) !important;
+  }
+
+  .sx-account-tile-row > div:not([class]) {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .sx-account-tile-row strong {
+    font-size: 15px !important;
+    font-weight: 400 !important;
+  }
+
+  label.sx-account-group.sx-account-tile-row strong {
+    display: block;
+    font-weight: 600 !important;
+  }
+
+  .sx-account-tile-row small {
+    display: block;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--sx-ink-secondary);
+    overflow-wrap: anywhere;
+  }
+
+  /* Icon, title over subtitle, trailing icon: the desktop markup is flat. */
+  #support-about .sx-account-group > .sx-account-tile-row {
+    display: grid !important;
+    grid-template-columns: 24px minmax(0, 1fr) 24px;
+    align-content: center;
+  }
+
+  #support-about .sx-account-tile-row > .sx-account-only {
+    grid-row: 1 / span 2;
+    justify-content: center;
+  }
+
+  #support-about .sx-account-tile-row > strong,
+  #support-about .sx-account-tile-row > strong + span {
+    grid-column: 2;
+  }
+
+  #support-about .sx-account-tile-row > strong + span {
+    font-size: 13px !important;
+    color: var(--sx-ink-secondary) !important;
+  }
+
+  #support-about .sx-account-tile-row > .sx-account-trail {
+    grid-column: 3;
+  }
+
+  .sx-account-block-row {
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 8px !important;
+    padding: 12px !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: none !important;
+  }
+
+  .sx-account-block-row .sx-account-caption {
+    font-size: 12px !important;
+  }
+
+  .sx-account-channels > [data-channel="savedSearchAlerts"] { order: 1; }
+  .sx-account-channels > [data-channel="priceDrops"] { order: 2; }
+  .sx-account-channels > [data-channel="newMessages"] { order: 3; }
+  .sx-account-channels > [data-channel="offers"] { order: 4; }
+  .sx-account-channels > [data-channel="visitReminders"] { order: 5; }
+  .sx-account-channels > [data-channel="marketing"] { order: 6; }
+
+  .sx-account-switch {
+    position: relative;
+    flex-shrink: 0;
+    width: 52px !important;
+    height: 32px !important;
+    margin: 0;
+    appearance: none;
+    border: 2px solid var(--sx-account-outline);
+    border-radius: 999px;
+    background-color: var(--sx-surface-elevated);
+    cursor: pointer;
+    transition: background-color 150ms ease;
+  }
+
+  .sx-account-switch::before {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    background-color: var(--sx-account-outline);
+    transition: transform 150ms ease;
+    content: '';
+  }
+
+  .sx-account-switch:checked {
+    border-color: var(--sx-mode-primary);
+    background-color: var(--sx-mode-primary);
+  }
+
+  .sx-account-switch:checked::before {
+    background-color: var(--sx-surface);
+    transform: translateX(20px) scale(1.5);
+  }
+
+  .sx-account-switch:focus-visible {
+    outline: 2px solid var(--sx-mode-primary);
+    outline-offset: 2px;
+  }
+
+  .sx-account-switch:disabled {
+    opacity: 0.6;
+  }
+
+  .sx-account-settings .sx-account-quiet {
+    padding: 16px !important;
+  }
+
+  .sx-account-quiet-head strong {
+    font-weight: 600;
+  }
+
+  .sx-account-quiet-times {
+    gap: 8px !important;
+  }
+
+  .sx-account-quiet-times > label {
+    display: flex;
+    flex: 1 1 120px;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .sx-account-quiet-times input {
+    width: 100%;
+    min-height: 48px;
+    margin-left: 0 !important;
+  }
+
+  .sx-account-quiet-times > .sx-account-pill {
+    flex: 1 1 100%;
+  }
+
+  .sx-account-quiet .sx-account-notice {
+    display: flex;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 400;
+  }
+
+  .sx-account-sheet-head {
+    display: flex !important;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .sx-account-sheet-head .sx-account-textbtn {
+    margin: -8px -8px -8px 0;
+    color: var(--sx-ink-secondary);
+  }
+
+  .sx-account-field {
+    flex-shrink: 0;
+    padding: 0 12px;
+    border: 1px solid var(--sx-border);
+    background-color: var(--sx-surface-subtle);
+    color: var(--sx-ink);
+  }
+
+  .sx-account-lang-list {
+    min-height: 40dvh;
+    margin: 0 -16px;
+    overflow-y: auto;
+  }
+
+  .sx-account-sheet .sx-account-star {
+    width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    border: 1px solid var(--sx-border) !important;
+    font-size: 22px !important;
+  }
+
+  .sx-account-settings .sx-account-guest h2 {
+    font-size: 16px !important;
+    line-height: 1.4;
+  }
+
+  /* ---------- /me/ai ---------- */
+  .sx-account-ai-page {
+    gap: 24px !important;
+  }
+
+  .sx-account-ai-page .sx-account-section {
+    gap: 8px !important;
+    margin-top: 0;
+  }
+
+  .sx-account-ai-page .sx-account-section > div {
+    margin-bottom: 0 !important;
+  }
+
+  .sx-account-ai-hero { order: 1; }
+  .sx-account-ai-guest { order: 2; }
+  .sx-account-ai-status { order: 3; }
+  .sx-account-ai-snippets { order: 4; }
+  .sx-account-ai-pat { order: 5; }
+  .sx-account-ai-oauth { order: 6; }
+  .sx-account-ai-audit { order: 7; }
+  .sx-account-ai-revoke { order: 8; }
+  .sx-account-ai-byo { order: 9; }
+  .sx-account-ai-starters { order: 10; }
+  .sx-account-ai-pubkeys { order: 11; }
+  .sx-account-ai-catalog { order: 12; }
+  .sx-account-ai-more { order: 13; }
+
+  .sx-account-ai-page code {
+    overflow-wrap: anywhere;
+  }
+
+  div.sx-account-ai-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px;
+    border: 1px solid color-mix(in srgb, var(--sx-mode-primary) 35%, transparent);
+    border-radius: 16px;
+    background-color: var(--sx-mode-soft);
+    color: var(--sx-mode-badge);
+  }
+
+  .sx-account-ai-hero h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .sx-account-ai-hero h2 > svg {
+    flex-shrink: 0;
+    color: var(--sx-mode-primary);
+  }
+
+  .sx-account-ai-hero p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--sx-ink-secondary);
+  }
+
+  .sx-account-ai-hero h3 {
+    margin: 8px 0 4px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  .sx-account-ai-prompt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 8px 12px;
+    border: 1px solid var(--sx-border-subtle);
+    border-radius: 8px;
+    background-color: var(--sx-surface);
+    color: var(--sx-ink-muted);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .sx-account-ai-prompt > svg {
+    flex-shrink: 0;
+  }
+
+  .sx-account-ai-prompt strong {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--sx-ink);
+  }
+
+  .sx-account-ai-prompt .sx-account-grow > span {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--sx-ink-secondary);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  /* Server status */
+  div.sx-account-ai-status {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .sx-account-ai-online {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .sx-account-ai-online::before {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background-color: #DC2626;
+    content: '';
+  }
+
+  .sx-account-ai-online[data-online="true"]::before {
+    background-color: #15803D;
+  }
+
+  .sx-account-ai-url {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--sx-border-subtle);
+  }
+
+  .sx-account-ai-url .sx-account-textbtn {
+    margin-right: -12px;
+  }
+
+  .sx-account-ai-url code {
+    min-width: 0;
+    font-size: 12px;
+  }
+
+  .sx-account-ai-calls {
+    color: var(--sx-ink);
+  }
+
+  .sx-account-ai-resets {
+    color: var(--sx-ink-muted);
+  }
+
+  /* Config snippet: code wraps, the copy button closes the box. */
+  .sx-account-ai-code {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px !important;
+    border: 1px solid var(--sx-border-subtle);
+    background-color: var(--sx-surface-elevated) !important;
+    color: var(--sx-ink) !important;
+  }
+
+  .sx-account-ai-code span,
+  .sx-account-ai-code strong {
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--sx-ink-secondary) !important;
+  }
+
+  .sx-account-ai-code pre {
+    overflow: visible !important;
+    font-size: 12px !important;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .sx-account-ai-code .sx-account-pill {
+    align-self: flex-end;
+    order: 2;
+  }
+
+  .sx-account-ai-code .sx-account-pill span {
+    color: inherit !important;
+  }
+
+  /* Tokens, clients, keys */
+  .sx-account-ai-pat > div:first-child {
+    flex-direction: column;
+    gap: 8px !important;
+  }
+
+  .sx-account-ai-pubkeys > .sx-account-pill {
+    align-self: flex-start;
+  }
+
+  .sx-account-ai-page div.sx-account-card {
+    font-size: 14px !important;
+    line-height: 1.45;
+    text-align: start !important;
+  }
+
+  .sx-account-ai-page .sx-account-section > .sx-account-card {
+    color: var(--sx-ink-secondary) !important;
+  }
+
+  .sx-account-ai-item {
+    gap: 4px 8px !important;
+    padding: 12px !important;
+  }
+
+  .sx-account-ai-item > div:first-child {
+    flex: 1 1 180px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .sx-account-ai-item select {
+    min-height: 48px;
+    max-width: 100%;
+  }
+
+  .sx-account-textbtn[data-danger="true"] {
+    border: none !important;
+    background: transparent !important;
+    color: var(--sx-danger) !important;
+    font-size: 15px !important;
+  }
+
+  .sx-account-ai-once {
+    border-width: 1px !important;
+  }
+
+  .sx-account-ai-once code {
+    flex: 1 1 100% !important;
+    min-width: 0 !important;
+  }
+
+  .sx-account-ai-check {
+    display: flex !important;
+    align-items: center;
+    gap: 12px !important;
+    min-height: 48px;
+  }
+
+  .sx-account-ai-page input[type="checkbox"] {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    accent-color: var(--sx-mode-primary);
+  }
+
+  .sx-account-ai-scope {
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .sx-account-ai-scope strong {
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--sx-ink);
+  }
+
+  .sx-account-ai-scope small {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .sx-account-ai-days {
+    margin-top: 8px;
+  }
+
+  .sx-account-ai-page .sx-account-sheet button[type="submit"] {
+    width: 100%;
+  }
+
+  .sx-account-ai-page .sx-account-sheet > label:not(.sx-account-ai-check) {
+    width: 100%;
+  }
+
+  .sx-account-ai-oauth .sx-account-sheet {
+    align-items: stretch !important;
+  }
+
+  /* Approval policy */
+  .sx-account-ai-page div.sx-account-ai-policy {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .sx-account-ai-policy h3 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--sx-ink);
+  }
+
+  .sx-account-ai-policy h3 > svg {
+    flex-shrink: 0;
+    color: var(--sx-mode-primary);
+  }
+
+  .sx-account-ai-rule {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--sx-border-subtle);
+    border-radius: 8px;
+    background-color: transparent;
+    color: var(--sx-ink-secondary);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.4;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .sx-account-ai-rule::before {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--sx-account-outline);
+    border-radius: 999px;
+    content: '';
+  }
+
+  .sx-account-ai-rule[aria-checked="true"] {
+    padding: 11px;
+    border: 2px solid var(--sx-mode-primary);
+    background-color: var(--sx-surface-elevated);
+  }
+
+  .sx-account-ai-rule[aria-checked="true"]::before {
+    border-color: var(--sx-mode-primary);
+    background: radial-gradient(circle, var(--sx-mode-primary) 48%, transparent 54%);
+  }
+
+  .sx-account-ai-rule > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .sx-account-ai-rule strong {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--sx-ink);
+  }
+
+  .sx-account-ai-policy .sx-account-notice {
+    font-size: 13px;
+    font-weight: 400;
+  }
+
+  /* Audit log */
+  .sx-account-ai-audit > .sx-account-contents > h2 { order: 0; }
+  .sx-account-ai-audit > .sx-account-chiprow { order: 1; }
+  .sx-account-ai-audit > .sx-account-card,
+  .sx-account-ai-audit > .sx-account-group { order: 2; }
+
+  .sx-account-ai-filter {
+    order: 3;
+  }
+
+  .sx-account-ai-filter input {
+    flex: 1;
+    min-width: 0;
+    min-height: 48px;
+  }
+
+  .sx-account-ai-filter button {
+    min-height: 48px;
+  }
+
+  .sx-account-ai-log {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .sx-account-ai-log code {
+    font-size: 13px;
+    color: var(--sx-ink);
+  }
+
+  .sx-account-ai-log small {
+    display: block;
+    margin-top: 2px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--sx-ink-secondary);
+  }
+
+  .sx-account-ai-log .sx-account-badge {
+    flex-shrink: 0;
+    max-width: 45%;
+    overflow-wrap: anywhere;
+  }
+
+  /* Revoke all */
+  .sx-account-ai-revoke h2 {
+    margin: 0 0 4px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--sx-danger);
+  }
+
+  .sx-account-ai-revoke p {
+    margin: 0 0 12px;
+    color: var(--sx-ink-secondary);
+  }
+
+  .sx-account-ai-revoke .sx-account-pill {
+    border-color: var(--sx-danger) !important;
+  }
+
+  /* Web-only parts, below the app's content */
+  .sx-account-ai-form {
+    padding: 12px !important;
+  }
+
+  .sx-account-ai-form input:not([type="checkbox"]) {
+    min-height: 48px;
+  }
+
+  .sx-account-ai-form > div:last-child > .sx-account-pill {
+    flex: 1 1 100%;
+  }
+
+  .sx-account-ai-starter-row {
+    display: flex !important;
+    gap: 8px !important;
+    margin: 0 -12px;
+    padding: 0 12px;
+    overflow-x: auto;
+  }
+
+  .sx-account-ai-starter-row > article {
+    flex: 0 0 min(280px, 84%);
+    padding: 12px !important;
+  }
+
+  .sx-account-ai-starter-row .sx-account-pill {
+    flex: 1 1 auto;
+    font-size: 14px !important;
+  }
+
+  .sx-account-ai-catalog > div[style*="margin-top"] div[style*="grid"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .sx-account-ai-guest h2 {
+    font-size: 16px !important;
+    line-height: 1.4;
+  }
+
+  .sx-account-ai-facts {
+    padding: 12px 16px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--sx-ink-secondary);
+  }
+}
+
+@keyframes sxAccountToast {
+  0% { opacity: 0; transform: translateY(8px); }
+  4%, 90% { opacity: 1; transform: none; visibility: visible; }
+  100% { opacity: 0; visibility: hidden; }
+}

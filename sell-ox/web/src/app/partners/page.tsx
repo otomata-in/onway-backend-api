@@ -32,6 +32,7 @@ import {
   updatePartnerLead,
 } from '../../lib/consumerApi';
 import { useT } from '../../components/LocaleProvider';
+import { useMobileBarTitle } from '../../lib/mobileBar';
 
 // ============================================================================
 // Constants & Helpers
@@ -286,6 +287,7 @@ const secondaryButtonStyle: CSSProperties = {
 
 export default function PartnersPortalPage() {
   const t = useT();
+  useMobileBarTitle('Partners');
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [activeTab, setActiveTab] = useState<PartnerTab>('discovery');
 
@@ -735,6 +737,7 @@ export default function PartnersPortalPage() {
 
   return (
     <div
+      className="sx-info-page sx-info-partners"
       style={{
         maxWidth: '1240px',
         margin: '0 auto',
@@ -744,6 +747,7 @@ export default function PartnersPortalPage() {
     >
       {/* Executive Header */}
       <header
+        className="sx-info-intro"
         style={{
           ...cardStyle,
           marginBottom: '20px',
@@ -755,6 +759,7 @@ export default function PartnersPortalPage() {
         }}
       >
         <div
+          className="sx-desktop-only"
           style={{
             display: 'flex',
             flexWrap: 'wrap',
@@ -850,6 +855,7 @@ export default function PartnersPortalPage() {
 
         {/* KPI Strip */}
         <div
+          className="sx-info-kpis"
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
@@ -968,6 +974,7 @@ export default function PartnersPortalPage() {
       {/* 3-Tab Switcher */}
       <nav
         aria-label="Partner portal sections"
+        className="sx-info-chip-row sx-info-partner-tabs"
         style={{
           display: 'flex',
           flexWrap: 'wrap',
@@ -1001,6 +1008,7 @@ export default function PartnersPortalPage() {
             <button
               key={tab.key}
               type="button"
+              aria-pressed={isActive}
               onClick={() => setActiveTab(tab.key)}
               style={{
                 display: 'inline-flex',
@@ -1054,7 +1062,10 @@ export default function PartnersPortalPage() {
                 gap: '14px',
               }}
             >
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: '12px' }}>
+              <div
+                className="sx-info-stack"
+                style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: '12px' }}
+              >
                 <div style={{ minWidth: '220px' }}>
                   <label
                     htmlFor="kerala-district-select"
@@ -1186,7 +1197,10 @@ export default function PartnersPortalPage() {
                 marginBottom: '14px',
               }}
             >
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+              <div
+                className="sx-info-chip-row"
+                style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}
+              >
                 {STAGE_FILTER_OPTIONS.map((stage) => {
                   const isSelected = stageFilter === stage;
                   const count =
@@ -1195,6 +1209,7 @@ export default function PartnersPortalPage() {
                     <button
                       key={stage}
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => setStageFilter(stage)}
                       style={{
                         padding: '6px 11px',
@@ -1217,7 +1232,10 @@ export default function PartnersPortalPage() {
                 })}
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: '260px', flex: '0 1 340px' }}>
+              <div
+                className="sx-info-search-row"
+                style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: '260px', flex: '0 1 340px' }}
+              >
                 <input
                   type="search"
                   value={searchQuery}
@@ -2290,7 +2308,7 @@ export default function PartnersPortalPage() {
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))',
                   gap: '14px',
                 }}
               >

@@ -16,6 +16,7 @@ import {
   useState,
   type CSSProperties,
   type FormEvent,
+  type ReactNode,
 } from 'react';
 import { ConsumerApiError, apiFetch } from '@/lib/consumerApi';
 import {
@@ -27,6 +28,9 @@ import {
   PAN_INDIA_POPULAR_CITIES,
   resolvePanIndiaCity,
 } from '@/lib/webApiClient';
+import { saveListingView, useListingView } from './HomeListingsBoard';
+import { useWebLocale } from './LocaleProvider';
+import { SxIcon } from './SxIcon';
 
 const RECENT_SEARCHES_KEY = 'sellox_recent_searches_v1';
 const MAX_RECENT_SEARCHES = 6;
@@ -77,6 +81,46 @@ const PRICE_PRESETS: readonly {
   { label: 'Under ₹5L', maxPrice: 500_000 },
   { label: 'Under ₹25L', maxPrice: 2_500_000 },
   { label: 'Under ₹1Cr', maxPrice: 10_000_000 },
+];
+
+/** Sort orders in the app's sort sheet, in its order. */
+const MOBILE_SORTS: readonly { readonly value: SortOrder; readonly key: string }[] = [
+  { value: 'best_value', key: 'browseSortBestValue' },
+  { value: 'newest', key: 'browseSortNewest' },
+  { value: 'nearest', key: 'browseSortNearest' },
+  { value: 'price_asc', key: 'browseSortPriceAsc' },
+  { value: 'price_desc', key: 'browseSortPriceDesc' },
+  { value: 'relevance', key: 'browseSortRelevance' },
+];
+
+const MOBILE_LISTING_TYPES: readonly {
+  readonly value: ListingType | 'ALL';
+  readonly key: string;
+}[] = [
+  { value: 'ALL', key: 'browseAllCategories' },
+  { value: 'SALE', key: 'browseListingTypeSale' },
+  { value: 'RENT', key: 'browseListingTypeRent' },
+  { value: 'GIVEAWAY', key: 'browseListingTypeFree' },
+];
+
+/**
+ * City filters behind the texts `searchAreaSuggestion1..5`. Text search does not
+ * know the translated city names, so the chips filter by city instead. The
+ * Malayalam texts list the cities in their own order.
+ */
+function searchAreaCities(locale: string): readonly string[] {
+  return locale === 'ml'
+    ? ['kochi', 'bengaluru', 'mumbai', 'hyderabad', 'delhi']
+    : ['bengaluru', 'mumbai', 'delhi', 'hyderabad', 'kochi'];
+}
+
+/** Starter queries of the app's Search screen (not translated there either). */
+const SEARCH_EXAMPLES: readonly string[] = [
+  '2019+ Activa under 55k in Bengaluru',
+  '5 cent plot under 40L in Kochi',
+  '2BHK flat rent in Hyderabad',
+  'iPhone 14 under 45k in Mumbai',
+  'Royal Enfield Classic 350 Delhi',
 ];
 
 interface SpeechRecognitionEventLike {
@@ -184,6 +228,57 @@ function formatPricePillLabel(minStr: string, maxStr: string): string {
   return 'Price: Any';
 }
 
+function MobileChip({
+  selected = false,
+  icon,
+  onClick,
+  children,
+}: {
+  readonly selected?: boolean;
+  readonly icon?: string;
+  readonly onClick: () => void;
+  readonly children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className="sx-home-chip"
+      aria-pressed={icon ? undefined : selected}
+      data-selected={selected}
+      onClick={onClick}
+    >
+      {icon ? <SxIcon name={icon} size={16} className="sx-home-chip-icon" /> : null}
+      {selected ? <SxIcon name="check" size={18} strokeWidth={2.2} /> : null}
+      <span>{children}</span>
+    </button>
+  );
+}
+
+function MobileSheet({
+  title,
+  onClose,
+  action,
+  children,
+}: {
+  readonly title: string;
+  readonly onClose: () => void;
+  readonly action?: ReactNode;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div className="sx-home-mobile-only sx-home-sheet-layer" data-sheet-open="true">
+      <div className="sx-home-backdrop" aria-hidden="true" onClick={onClose} />
+      <div className="sx-home-sheet" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="sx-home-sheet-head">
+          <h2>{title}</h2>
+          {action}
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export interface HomeSearchBarProps {
   readonly locale?: string;
   readonly activeMode?: ModeKey;
@@ -205,6 +300,10 @@ export interface HomeSearchBarProps {
   readonly targetPath?: '/' | '/explore';
   readonly modes?: readonly ModeSummaryDto[];
   readonly exploreHref?: string;
+  /** Number of loaded listings; leave out when they could not be loaded. */
+  readonly resultCount?: number;
+  /** `/?focus=search`: on mobile, show the app's Search screen. */
+  readonly searchView?: boolean;
 }
 
 export function HomeSearchBar({
@@ -228,8 +327,12 @@ export function HomeSearchBar({
   targetPath = '/',
   modes = FALLBACK_PUBLIC_MODES,
   exploreHref,
+  resultCount,
+  searchView = false,
 }: HomeSearchBarProps) {
   const normalizedLocale = normalizeWebLocale(locale);
+  const { locale: uiLocale, tArb } = useWebLocale();
+  const listingView = useListingView();
 
   const [query, setQuery] = useState(initialQuery);
   const [mode, setMode] = useState<ModeKey>(activeMode);
@@ -252,6 +355,7 @@ export function HomeSearchBar({
   const [locationOpen, setLocationOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
   const [priceOpen, setPriceOpen] = useState(false);
+  const [mobileSheet, setMobileSheet] = useState<'filters' | 'sort' | null>(null);
 
   // Location popover search state
   const [localityQuery, setLocalityQuery] = useState('');
@@ -264,9 +368,61 @@ export function HomeSearchBar({
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [voiceSupported, setVoiceSupported] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  const [voiceLocaleOverride, setVoiceLocaleOverride] = useState<string | null>(null);
+  const voiceLocale = voiceLocaleOverride ?? uiLocale;
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const modeRailRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (searchView && window.matchMedia('(max-width: 900px)').matches) {
+      searchInputRef.current?.focus();
+    }
+  }, [searchView]);
+
+  // Bring the chosen category into view; scrollIntoView would also move the page.
+  useEffect(() => {
+    const rail = modeRailRef.current;
+    const chip = rail?.querySelector<HTMLElement>('[data-selected="true"]');
+    if (rail && chip) {
+      rail.scrollLeft = chip.offsetLeft - (rail.clientWidth - chip.offsetWidth) / 2;
+    }
+  }, [activeMode, uiLocale]);
+
+  const closeMobileSheet = useCallback(() => {
+    // Closing without Apply drops the draft.
+    setMobileSheet(null);
+    setListingType(initialListingType);
+    setCondition(initialCondition);
+    setInspectedOnly(initialInspectedOnly);
+    setMinPrice(initialMinPriceInr !== undefined ? String(initialMinPriceInr) : '');
+    setMaxPrice(initialMaxPriceInr !== undefined ? String(initialMaxPriceInr) : '');
+  }, [
+    initialCondition,
+    initialInspectedOnly,
+    initialListingType,
+    initialMaxPriceInr,
+    initialMinPriceInr,
+  ]);
+
+  const mobileLayerOpen = mobileSheet !== null || locationOpen;
+  useEffect(() => {
+    if (!mobileLayerOpen || !window.matchMedia('(max-width: 900px)').matches) {
+      return;
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeMobileSheet();
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [closeMobileSheet, mobileLayerOpen]);
 
   useEffect(() => {
     setRecentSearches(readRecentSearches());
@@ -303,9 +459,11 @@ export function HomeSearchBar({
     };
   }, [locationOpen, searchFocused, priceOpen]);
 
-  // Debounced locality / city / pincode search inside Location Popover
+  // Debounced locality / city / pincode search inside Location Popover, and for
+  // the text typed on the mobile Search screen.
+  const localityTerm = searchView && !locationOpen ? query : localityQuery;
   useEffect(() => {
-    const trimmed = localityQuery.trim();
+    const trimmed = localityTerm.trim();
     if (trimmed.length < 2) {
       setLocalities([]);
       setLoadingLocalities(false);
@@ -360,7 +518,7 @@ export function HomeSearchBar({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [localityQuery]);
+  }, [localityTerm]);
 
   const recordRecentSearch = useCallback((term: string) => {
     const cleaned = term.trim();
@@ -464,7 +622,12 @@ export function HomeSearchBar({
       if (nextInspectedOnly) {
         sp.set('inspectedOnly', 'true');
       }
-      if (nextSort && nextSort !== 'newest') {
+      // The page sorts by relevance when there is a search text and by newest
+      // otherwise; a sort the visitor did not choose must not follow into a search.
+      const defaultSort: SortOrder = nextQ ? 'relevance' : 'newest';
+      const sortWasDefault =
+        initialSort === (initialQuery.trim() ? 'relevance' : 'newest');
+      if (nextSort !== defaultSort && (overrides?.sort || !sortWasDefault)) {
         sp.set('sort', nextSort);
       }
       if (nextMinPrice && Number(nextMinPrice) > 0) {
@@ -479,6 +642,7 @@ export function HomeSearchBar({
       setLocationOpen(false);
       setSearchFocused(false);
       setPriceOpen(false);
+      setMobileSheet(null);
       if (typeof window !== 'undefined') {
         window.location.assign(dest);
       }
@@ -489,6 +653,8 @@ export function HomeSearchBar({
       initialLat,
       initialLng,
       initialLocalityLabel,
+      initialQuery,
+      initialSort,
       inspectedOnly,
       listingType,
       locale,
@@ -548,7 +714,7 @@ export function HomeSearchBar({
     }
 
     const recognition = new Ctor();
-    recognition.lang = locale && locale !== 'en' ? `${locale}-IN` : 'en-IN';
+    recognition.lang = `${voiceLocale}-IN`;
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
     recognition.onresult = (event) => {
@@ -690,9 +856,77 @@ export function HomeSearchBar({
     };
   };
 
+  const mobileAreaLabel = hasGpsFilter
+    ? locationPillLabel
+    : (activePanCity?.label ?? null);
+  const appliedMin = initialMinPriceInr ?? 0;
+  const appliedMax = initialMaxPriceInr ?? 0;
+  const appliedFilterCount =
+    (initialListingType !== 'ALL' ? 1 : 0) +
+    (initialCondition !== 'ALL' ? 1 : 0) +
+    (initialInspectedOnly ? 1 : 0) +
+    (appliedMin > 0 || appliedMax > 0 ? 1 : 0);
+  const sortKey =
+    MOBILE_SORTS.find((option) => option.value === sort)?.key ?? 'browseSortMostSaved';
+  const clearHref = locale !== 'en' ? `/?lang=${locale}` : '/';
+  const inr = (amount: number) => `₹${amount.toLocaleString('en-IN')}`;
+
+  const activeChips: readonly {
+    readonly label: string;
+    readonly remove: Parameters<typeof navigateWithFilters>[0];
+  }[] = [
+    ...(initialQuery.trim()
+      ? [{ label: `"${initialQuery.trim()}"`, remove: { q: '' } }]
+      : []),
+    ...(initialListingType !== 'ALL'
+      ? [
+          {
+            label: tArb(
+              MOBILE_LISTING_TYPES.find((o) => o.value === initialListingType)?.key ??
+                'browseListingType',
+            ),
+            remove: { listingType: 'ALL' as const },
+          },
+        ]
+      : []),
+    ...(initialCondition !== 'ALL'
+      ? [
+          {
+            label: initialCondition.replace('_', ' '),
+            remove: { condition: 'ALL' as const },
+          },
+        ]
+      : []),
+    ...(appliedMin > 0 || appliedMax > 0
+      ? [
+          {
+            label:
+              appliedMin > 0 && appliedMax > 0
+                ? `${inr(appliedMin)} – ${inr(appliedMax)}`
+                : appliedMax > 0
+                  ? `≤ ${inr(appliedMax)}`
+                  : `≥ ${inr(appliedMin)}`,
+            remove: { minPrice: '', maxPrice: '' },
+          },
+        ]
+      : []),
+    ...(initialInspectedOnly
+      ? [{ label: tArb('listingInspectedBadge'), remove: { inspectedOnly: false } }]
+      : []),
+  ];
+
+  const openLocation = () => {
+    closeMobileSheet();
+    setLocationOpen(true);
+  };
+
+  const selectableModes = modes.filter((m) => m.key !== 'all');
+
   return (
     <div
       ref={containerRef}
+      className="sx-home-search"
+      data-search-view={searchView}
       style={{
         display: 'flex',
         flexDirection: 'column',
@@ -706,6 +940,7 @@ export function HomeSearchBar({
           action={targetPath}
           method="get"
           role="search"
+          className="sx-home-search-form"
           aria-label="Search Marketplace Listings"
           onSubmit={handleSubmit}
           style={{
@@ -755,6 +990,7 @@ export function HomeSearchBar({
           {/* Location Dropdown Trigger Pill */}
           <button
             type="button"
+            className="sx-desktop-only"
             aria-label={`Location: ${locationPillLabel}. Change location`}
             aria-expanded={locationOpen}
             aria-haspopup="dialog"
@@ -826,6 +1062,7 @@ export function HomeSearchBar({
           </label>
           <span
             aria-hidden="true"
+            className="sx-desktop-only"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -850,8 +1087,11 @@ export function HomeSearchBar({
           </span>
           <input
             id="marketplace-q"
+            ref={searchInputRef}
+            className="sx-home-search-input"
             name="q"
             type="search"
+            enterKeyHint="search"
             autoComplete="off"
             value={query}
             onFocus={() => {
@@ -863,7 +1103,7 @@ export function HomeSearchBar({
               setQuery(event.target.value);
               setSearchFocused(true);
             }}
-            placeholder={searchPlaceholder}
+            placeholder={searchView ? tArb('searchHint') : searchPlaceholder}
             style={{
               flex: '1 1 120px',
               minWidth: 0,
@@ -881,6 +1121,7 @@ export function HomeSearchBar({
           {voiceSupported ? (
             <button
               type="button"
+              className="sx-desktop-only"
               onClick={handleVoiceToggle}
               aria-label={isListening ? 'Stop voice search' : 'Voice search'}
               title={isListening ? 'Listening… click to stop' : 'Voice search'}
@@ -923,6 +1164,7 @@ export function HomeSearchBar({
           {/* Primary Search CTA */}
           <button
             type="submit"
+            className="sx-desktop-only"
             style={{
               height: '38px',
               padding: '0 16px',
@@ -939,13 +1181,195 @@ export function HomeSearchBar({
           >
             {submitLabel}
           </button>
+          {query ? (
+            <button
+              type="button"
+              className="sx-home-mobile-only sx-home-search-suffix"
+              aria-label={tArb('actionClear')}
+              onClick={() => {
+                setQuery('');
+                searchInputRef.current?.focus();
+              }}
+            >
+              <SxIcon name="close" size={20} />
+            </button>
+          ) : (
+            <button
+              type="submit"
+              className="sx-home-mobile-only sx-home-search-suffix"
+              aria-label={tArb('searchActionLabel')}
+            >
+              <SxIcon name="search" size={20} />
+            </button>
+          )}
         </form>
+
+        {searchView ? (
+          <div className="sx-home-mobile-only sx-home-search-screen">
+            {voiceSupported ? (
+              <div className="sx-home-search-tools">
+                <button
+                  type="button"
+                  className="sx-home-voice"
+                  data-listening={isListening}
+                  aria-pressed={isListening}
+                  aria-label={
+                    isListening
+                      ? tArb('searchVoiceListening')
+                      : tArb('searchVoiceSearchTitle', { localeTag: `${voiceLocale}-IN` })
+                  }
+                  onClick={handleVoiceToggle}
+                >
+                  <SxIcon name="mic" size={20} />
+                  <span>{voiceLocale.toUpperCase()}</span>
+                </button>
+                <button
+                  type="button"
+                  className="sx-home-icon-btn"
+                  aria-label={tArb('searchVoiceSwitchLanguage')}
+                  onClick={() =>
+                    setVoiceLocaleOverride(
+                      voiceLocale === 'en' ? (uiLocale === 'en' ? 'ml' : uiLocale) : 'en',
+                    )
+                  }
+                >
+                  <SxIcon name="translate" size={18} />
+                </button>
+              </div>
+            ) : null}
+
+            <div className="sx-home-search-body">
+              {loadingLocalities ? <div className="sx-home-progress" /> : null}
+              {localities.length > 0 ? (
+                <ul className="sx-home-search-list">
+                  {localities.map((loc) => (
+                    <li key={loc.id}>
+                      <button
+                        type="button"
+                        className="sx-home-search-row"
+                        onClick={() =>
+                          navigateWithFilters({
+                            q: '',
+                            lat: loc.center.lat,
+                            lng: loc.center.lng,
+                            locality: `${loc.name}, ${loc.district}`,
+                            sort: 'nearest',
+                            clearCity: true,
+                          })
+                        }
+                      >
+                        <SxIcon name="location_on" size={22} color="var(--sx-mode-primary)" />
+                        <span className="sx-home-search-place">
+                          <span>{loc.name}</span>
+                          <small>
+                            {typeof loc.activeListingsCount === 'number'
+                              ? `${loc.district} · ${loc.activeListingsCount}`
+                              : loc.district}
+                          </small>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+
+              {recentSearches.length > 0 ? (
+                <section>
+                  <div className="sx-home-search-heading">
+                    <h2>{tArb('searchRecentSearches')}</h2>
+                    <button
+                      type="button"
+                      className="sx-home-text-btn"
+                      onClick={clearAllRecentSearches}
+                    >
+                      {tArb('searchClearAll')}
+                    </button>
+                  </div>
+                  <ul className="sx-home-search-list">
+                    {recentSearches.map((term) => (
+                      <li key={term}>
+                        <button
+                          type="button"
+                          className="sx-home-search-row"
+                          onClick={() => {
+                            setQuery(term);
+                            navigateWithFilters({ q: term });
+                          }}
+                        >
+                          <SxIcon
+                            name="history"
+                            size={22}
+                            color="var(--sx-ink-secondary)"
+                          />
+                          <span>{term}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="sx-home-icon-btn"
+                          aria-label={`${tArb('actionClear')}: ${term}`}
+                          onClick={() => removeRecentSearch(term)}
+                        >
+                          <SxIcon name="close" size={18} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+
+              <section>
+                <h2>{tArb('searchNearbyLocalities')}</h2>
+                <div className="sx-home-chip-wrap">
+                  {searchAreaCities(uiLocale).map((city, index) => (
+                    <MobileChip
+                      key={city}
+                      icon="near_me"
+                      onClick={() =>
+                        navigateWithFilters({ q: '', city, clearCoords: true })
+                      }
+                    >
+                      {tArb(`searchAreaSuggestion${index + 1}`)}
+                    </MobileChip>
+                  ))}
+                </div>
+              </section>
+
+              <section>
+                <h2>{tArb('searchTryExamples')}</h2>
+                <div className="sx-home-chip-wrap">
+                  {SEARCH_EXAMPLES.map((example) => (
+                    <MobileChip
+                      key={example}
+                      icon="auto_awesome"
+                      onClick={() => {
+                        setQuery(example);
+                        navigateWithFilters({ q: example });
+                      }}
+                    >
+                      {example}
+                    </MobileChip>
+                  ))}
+                </div>
+              </section>
+            </div>
+          </div>
+        ) : null}
+
+        {locationOpen ? (
+          <div
+            className="sx-home-mobile-only sx-home-backdrop"
+            data-sheet-open="true"
+            aria-hidden="true"
+            onClick={() => setLocationOpen(false)}
+          />
+        ) : null}
 
         {/* Location Popover (kept in DOM with hidden + display:none for 0px footprint & SEO/SSR accessibility) */}
         <div
           role="dialog"
           aria-label="Kerala and South India Locality Selector"
           hidden={!locationOpen}
+          className="sx-home-location"
           style={{
             display: locationOpen ? 'flex' : 'none',
             flexDirection: 'column',
@@ -963,6 +1387,18 @@ export function HomeSearchBar({
             padding: '12px',
           }}
         >
+          <div className="sx-home-mobile-only sx-home-sheet-head">
+            <h2>{tArb('browseDistanceAndArea')}</h2>
+            <button
+              type="button"
+              className="sx-home-icon-btn"
+              aria-label={tArb('actionClose')}
+              onClick={() => setLocationOpen(false)}
+            >
+              <SxIcon name="close" size={22} />
+            </button>
+          </div>
+
           {/* Quick Actions: Near Me GPS + All India */}
           <div
             style={{
@@ -1002,6 +1438,8 @@ export function HomeSearchBar({
             </button>
             <button
               type="button"
+              className="sx-home-all-india"
+              data-selected={activeCity === 'all' && !hasGpsFilter}
               onClick={() =>
                 navigateWithFilters({
                   clearCity: true,
@@ -1223,6 +1661,7 @@ export function HomeSearchBar({
         {searchFocused ? (
           <div
             role="listbox"
+            className="sx-desktop-only"
             aria-label="Search suggestions"
             style={{
               position: 'absolute',
@@ -1380,8 +1819,244 @@ export function HomeSearchBar({
         ) : null}
       </div>
 
+      {/* Mobile rails, sheets and result line (app Browse screen) */}
+      {searchView ? null : (
+        <div className="sx-home-mobile-only sx-home-rails">
+          <div className="sx-home-rail" ref={modeRailRef}>
+            <MobileChip
+              selected={activeMode === 'all'}
+              onClick={() => navigateWithFilters({ mode: 'all' })}
+            >
+              {tArb('browseAllCategories')}
+            </MobileChip>
+            {selectableModes.map((m) => (
+              <MobileChip
+                key={m.key}
+                selected={activeMode === m.key}
+                onClick={() =>
+                  navigateWithFilters({ mode: activeMode === m.key ? 'all' : m.key })
+                }
+              >
+                {getLocalizedModeLabel(m.key, uiLocale)}
+              </MobileChip>
+            ))}
+          </div>
+          <div className="sx-home-rail">
+            <MobileChip icon="tune" onClick={() => setMobileSheet('filters')}>
+              {appliedFilterCount > 0
+                ? `${tArb('browseFilters')} (${appliedFilterCount})`
+                : tArb('browseFilters')}
+            </MobileChip>
+            <MobileChip icon="radar" onClick={openLocation}>
+              {mobileAreaLabel ?? tArb('browseDistance')}
+            </MobileChip>
+            <MobileChip icon="sort" onClick={() => setMobileSheet('sort')}>
+              {tArb(sortKey)}
+            </MobileChip>
+            <a href={computedExploreHref} className="sx-home-chip">
+              <SxIcon name="map" size={16} className="sx-home-chip-icon" />
+              <span>{tArb('browseMapView')}</span>
+            </a>
+            <button
+              type="button"
+              className="sx-home-icon-btn"
+              aria-label={tArb(
+                listingView === 'list' ? 'browseGridTooltip' : 'browseListTooltip',
+              )}
+              onClick={() => saveListingView(listingView === 'list' ? 'grid' : 'list')}
+            >
+              <SxIcon name={listingView === 'list' ? 'grid_view' : 'list'} size={22} />
+            </button>
+          </div>
+          {resultCount !== undefined || activeChips.length > 0 ? (
+            <div className="sx-home-results">
+              {resultCount !== undefined ? (
+                <span className="sx-tabular">
+                  {tArb('browseResultsCount', { count: resultCount })}
+                </span>
+              ) : null}
+              {activeChips.length > 0 ? (
+                <div className="sx-home-rail">
+                  {activeChips.map((chip) => (
+                    <button
+                      key={chip.label}
+                      type="button"
+                      className="sx-home-chip"
+                      onClick={() => navigateWithFilters(chip.remove)}
+                    >
+                      <span>{chip.label}</span>
+                      <SxIcon name="close" size={16} />
+                    </button>
+                  ))}
+                  <a href={clearHref} className="sx-home-text-btn">
+                    {tArb('browseResetAll')}
+                  </a>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      )}
+
+      {mobileSheet === 'sort' ? (
+        <MobileSheet title={tArb('browseSort')} onClose={closeMobileSheet}>
+          <div role="radiogroup" aria-label={tArb('browseSort')} className="sx-home-sort">
+            {MOBILE_SORTS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                role="radio"
+                aria-checked={sort === option.value}
+                onClick={() => {
+                  setSort(option.value);
+                  navigateWithFilters({ sort: option.value });
+                }}
+              >
+                <span className="sx-home-radio" aria-hidden="true" />
+                {tArb(option.key)}
+              </button>
+            ))}
+          </div>
+        </MobileSheet>
+      ) : null}
+
+      {mobileSheet === 'filters' ? (
+        <MobileSheet
+          title={tArb('browseFilters')}
+          onClose={closeMobileSheet}
+          action={
+            <button
+              type="button"
+              className="sx-home-text-btn"
+              onClick={() =>
+                navigateWithFilters({
+                  listingType: 'ALL',
+                  condition: 'ALL',
+                  inspectedOnly: false,
+                  minPrice: '',
+                  maxPrice: '',
+                })
+              }
+            >
+              {tArb('browseReset')}
+            </button>
+          }
+        >
+          <div className="sx-home-sheet-body">
+            <button type="button" className="sx-home-area-row" onClick={openLocation}>
+              <SxIcon name="radar" size={24} />
+              <span>
+                {tArb('browseDistanceAndArea')}
+                <small>{mobileAreaLabel ?? tArb('browseOffAnyArea')}</small>
+              </span>
+              <SxIcon name="chevron_right" size={22} />
+            </button>
+
+            <h3>{tArb('browseListingType')}</h3>
+            <div className="sx-home-chip-wrap">
+              {MOBILE_LISTING_TYPES.map((option) => (
+                <MobileChip
+                  key={option.value}
+                  selected={listingType === option.value}
+                  onClick={() => setListingType(option.value)}
+                >
+                  {tArb(option.key)}
+                </MobileChip>
+              ))}
+            </div>
+
+            <h3>{tArb('browseCondition')}</h3>
+            <div className="sx-home-chip-wrap">
+              {CONDITION_OPTIONS.filter((option) => option.value !== 'ALL').map((option) => (
+                <MobileChip
+                  key={option.value}
+                  selected={condition === option.value}
+                  onClick={() =>
+                    setCondition(condition === option.value ? 'ALL' : option.value)
+                  }
+                >
+                  {option.value.replace('_', ' ')}
+                </MobileChip>
+              ))}
+              <MobileChip
+                selected={inspectedOnly}
+                onClick={() => setInspectedOnly(!inspectedOnly)}
+              >
+                {tArb('listingInspectedBadge')}
+              </MobileChip>
+            </div>
+
+            <h3>{tArb('compareRowPrice')}</h3>
+            <div className="sx-home-chip-wrap">
+              {PRICE_PRESETS.map((preset) => {
+                const isSelected =
+                  !minPrice.trim() && Number(maxPrice) === preset.maxPrice;
+                return (
+                  <MobileChip
+                    key={preset.label}
+                    selected={isSelected}
+                    onClick={() => {
+                      setMinPrice('');
+                      setMaxPrice(isSelected ? '' : String(preset.maxPrice));
+                    }}
+                  >
+                    ≤ {formatCompactInr(preset.maxPrice)}
+                  </MobileChip>
+                );
+              })}
+            </div>
+            <div className="sx-home-price-range">
+              <input
+                type="number"
+                inputMode="numeric"
+                min={0}
+                value={minPrice}
+                onChange={(e) => setMinPrice(e.target.value)}
+                placeholder="≥ ₹"
+                aria-label="Minimum Price in INR"
+              />
+              <span aria-hidden="true">–</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={0}
+                value={maxPrice}
+                onChange={(e) => setMaxPrice(e.target.value)}
+                placeholder="≤ ₹"
+                aria-label="Maximum Price in INR"
+              />
+            </div>
+
+            {activeMode === 'all' ? (
+              <>
+                <h3>{tArb('browseByCategory')}</h3>
+                <div className="sx-home-chip-wrap">
+                  {selectableModes.map((m) => (
+                    <MobileChip
+                      key={m.key}
+                      onClick={() => navigateWithFilters({ mode: m.key })}
+                    >
+                      {getLocalizedModeLabel(m.key, uiLocale)}
+                    </MobileChip>
+                  ))}
+                </div>
+              </>
+            ) : null}
+          </div>
+          <div className="sx-home-sheet-foot">
+            <button
+              type="button"
+              className="sx-home-btn"
+              onClick={() => navigateWithFilters()}
+            >
+              {tArb('browseApplyFilters')}
+            </button>
+          </div>
+        </MobileSheet>
+      ) : null}
+
       {/* ROW 2: Single-Line Compact Dropdown Filter Strip */}
-      <div style={{ position: 'relative', width: '100%' }}>
+      <div className="sx-desktop-only" style={{ position: 'relative', width: '100%' }}>
         <div
           aria-label="Marketplace Filters"
           style={{

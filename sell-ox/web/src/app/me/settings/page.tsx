@@ -25,6 +25,7 @@ import {
   type SupportedWebLocale,
 } from '../../../lib/seoMetadata';
 import { useT, useWebLocale } from '../../../components/LocaleProvider';
+import { SxIcon } from '../../../components/SxIcon';
 
 type ThemeChoice = 'light' | 'dark' | 'system';
 
@@ -131,6 +132,9 @@ function getInitials(name: string): string {
 export default function AccountSettingsPage() {
   const t = useT();
   const { locale, setLocale } = useWebLocale();
+  const [mobileSheet, setMobileSheet] = useState<'language' | 'feedback' | 'blocked' | null>(null);
+  const [languageQuery, setLanguageQuery] = useState('');
+  const [exportingData, setExportingData] = useState(false);
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
@@ -361,6 +365,14 @@ export default function AccountSettingsPage() {
     }
   };
 
+  const handleLowDataChange = (next: boolean) => {
+    setLowDataMode(next);
+    void savePreferencesPatch(
+      { lowDataMode: next },
+      next ? 'Low Data Mode enabled.' : 'Low Data Mode disabled.',
+    );
+  };
+
   const handleUnblockUser = async (user: BlockUserDto) => {
     setUnblockingId(user.userId);
     setErrorMsg(null);
@@ -415,6 +427,38 @@ export default function AccountSettingsPage() {
       );
     } finally {
       setLoggingOutAll(false);
+    }
+  };
+
+  const handleExportMyData = async () => {
+    setExportingData(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      const bundle = await apiFetch<Record<string, unknown>>('/v1/me/export', {
+        method: 'POST',
+      });
+      const url = URL.createObjectURL(
+        new Blob([JSON.stringify(bundle, null, 2)], {
+          type: 'application/json;charset=utf-8',
+        }),
+      );
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `sellox-dpdp-export-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      URL.revokeObjectURL(url);
+      setSuccessMsg(t('settingsExportReady'));
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ConsumerApiError
+          ? err.message
+          : 'Failed to export personal data bundle.',
+      );
+    } finally {
+      setExportingData(false);
     }
   };
 
@@ -498,10 +542,46 @@ export default function AccountSettingsPage() {
     );
   }
 
+  const normalizedLanguageQuery = languageQuery.trim().toLowerCase();
+  const pickerLocales = SUPPORTED_WEB_LOCALES.filter((code) => {
+    const meta = WEB_LOCALE_METADATA[code];
+    return (
+      normalizedLanguageQuery === '' ||
+      code === normalizedLanguageQuery ||
+      meta.englishName.toLowerCase().includes(normalizedLanguageQuery) ||
+      meta.nativeName.toLowerCase().includes(normalizedLanguageQuery)
+    );
+  });
+  const quickLocales: readonly SupportedWebLocale[] =
+    selectedLang === 'en' || selectedLang === 'ml' ? ['en', 'ml'] : [selectedLang, 'en', 'ml'];
+  const closeSheet = () => setMobileSheet(null);
+
+  const sheetHeader = (title: string) => (
+    <div className="sx-account-only sx-account-sheet-head">
+      <h3 className="sx-account-sheet-title">{title}</h3>
+      <button
+        type="button"
+        className="sx-account-textbtn"
+        aria-label={t('actionClose')}
+        onClick={closeSheet}
+      >
+        <SxIcon name="close" size={22} />
+      </button>
+    </div>
+  );
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
+    <div
+      className="sx-account-settings"
+      style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}
+    >
+      {mobileSheet ? (
+        <div className="sx-account-only sx-account-scrim" aria-hidden="true" onClick={closeSheet} />
+      ) : null}
+
       {/* Header */}
       <header
+        className="sx-desktop-only"
         style={{
           backgroundColor: 'var(--sx-surface)',
           border: '1px solid var(--sx-border)',
@@ -552,7 +632,9 @@ export default function AccountSettingsPage() {
 
       {errorMsg && (
         <div
+          key={errorMsg}
           role="alert"
+          className="sx-account-toast"
           style={{
             backgroundColor: 'var(--sx-danger-soft)',
             border: '1px solid var(--sx-danger)',
@@ -569,7 +651,9 @@ export default function AccountSettingsPage() {
 
       {successMsg && (
         <div
+          key={successMsg}
           role="status"
+          className="sx-account-toast"
           style={{
             backgroundColor: 'rgba(16, 185, 129, 0.12)',
             border: '1px solid var(--sx-success)',
@@ -586,6 +670,7 @@ export default function AccountSettingsPage() {
 
       {/* 1. Appearance */}
       <section
+        className="sx-account-section sx-account-s3"
         aria-labelledby="settings-appearance-heading"
         style={{
           backgroundColor: 'var(--sx-surface)',
@@ -600,11 +685,12 @@ export default function AccountSettingsPage() {
         <div>
           <h2
             id="settings-appearance-heading"
+            className="sx-account-heading"
             style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--sx-ink)' }}
           >
             {t('settingsSectionAppearance')}
           </h2>
-          <p style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
+          <p className="sx-desktop-only" style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
             Choose how Sell-Ox looks on this device. Syncs immediately across all pages.
           </p>
         </div>
@@ -612,12 +698,14 @@ export default function AccountSettingsPage() {
         <div
           role="radiogroup"
           aria-label="Theme preference"
+          className="sx-account-card sx-account-themes"
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
             gap: '12px',
           }}
         >
+          <span className="sx-account-only sx-account-caption">{t('settingsThemeTitle')}</span>
           {(
             [
               { key: 'light', title: t('settingsThemeLight'), desc: 'Crisp daylight surfaces' },
@@ -632,6 +720,8 @@ export default function AccountSettingsPage() {
                 type="button"
                 role="radio"
                 aria-checked={active}
+                className="sx-account-chip"
+                data-theme-choice={opt.key}
                 onClick={() => handleSelectTheme(opt.key)}
                 style={{
                   textAlign: 'left',
@@ -651,19 +741,36 @@ export default function AccountSettingsPage() {
                 }}
               >
                 <strong style={{ fontSize: '14.5px', fontWeight: 800 }}>
-                  {opt.title} {active ? '✓' : ''}
+                  {opt.title} {active ? <span className="sx-desktop-only">✓</span> : null}
                 </strong>
-                <span style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
+                <span className="sx-desktop-only" style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
                   {opt.desc}
                 </span>
               </button>
             );
           })}
         </div>
+        {session ? (
+          <label className="sx-account-only sx-account-group sx-account-tile-row">
+            <SxIcon name="data_saver" size={24} />
+            <span className="sx-account-grow">
+              <strong>{t('settingsLowDataModeTileTitle')}</strong>
+              <small>{t('settingsLowDataSubtitle')}</small>
+            </span>
+            <input
+              type="checkbox"
+              className="sx-account-switch"
+              checked={lowDataMode}
+              disabled={savingPrefs}
+              onChange={(e) => handleLowDataChange(e.target.checked)}
+            />
+          </label>
+        ) : null}
       </section>
 
       {/* 2. Language */}
       <section
+        className="sx-account-section sx-account-s1"
         aria-labelledby="settings-language-heading"
         style={{
           backgroundColor: 'var(--sx-surface)',
@@ -678,16 +785,100 @@ export default function AccountSettingsPage() {
         <div>
           <h2
             id="settings-language-heading"
+            className="sx-account-heading"
             style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--sx-ink)' }}
           >
-            {t('settingsSectionLanguage')} ({SUPPORTED_WEB_LOCALES.length})
+            {t('settingsSectionLanguage')}{' '}
+            <span className="sx-desktop-only">({SUPPORTED_WEB_LOCALES.length})</span>
           </h2>
-          <p style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
+          <p className="sx-desktop-only" style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
             Select your preferred display language across web and mobile notifications.
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+        <div className="sx-account-only sx-account-card sx-account-chips">
+          {quickLocales.map((code) => (
+            <button
+              key={code}
+              type="button"
+              className="sx-account-chip"
+              lang={WEB_LOCALE_METADATA[code].bcp47}
+              aria-pressed={selectedLang === code}
+              disabled={savingLang}
+              onClick={() => void handleLanguageChange(code)}
+            >
+              {WEB_LOCALE_METADATA[code].nativeName} ({code})
+            </button>
+          ))}
+          <button
+            type="button"
+            className="sx-account-chip"
+            data-icon="true"
+            disabled={savingLang}
+            onClick={() => {
+              setLanguageQuery('');
+              setMobileSheet('language');
+            }}
+          >
+            <SxIcon name="translate" size={18} color="var(--sx-mode-primary)" />
+            {t('settingsMoreLanguages')}
+          </button>
+        </div>
+
+        {mobileSheet === 'language' ? (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('languagePickerTitle')}
+            className="sx-account-only sx-account-sheet"
+            data-open="true"
+          >
+            {sheetHeader(t('languagePickerTitle'))}
+            <input
+              type="search"
+              value={languageQuery}
+              onChange={(e) => setLanguageQuery(e.target.value)}
+              placeholder={t('languageSearchHint')}
+              aria-label={t('languageSearchHint')}
+              className="sx-account-field"
+            />
+            <div className="sx-account-sub">{t('languageListingNote')}</div>
+            <div className="sx-account-lang-list">
+              {pickerLocales.map((code) => {
+                const meta = WEB_LOCALE_METADATA[code];
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    className="sx-account-tile-row"
+                    lang={meta.bcp47}
+                    aria-pressed={selectedLang === code}
+                    onClick={() => {
+                      closeSheet();
+                      void handleLanguageChange(code);
+                    }}
+                  >
+                    <span className="sx-account-grow">
+                      <span>{meta.nativeName}</span>
+                      <small>{meta.englishName}</small>
+                    </span>
+                    {meta.reviewed ? null : (
+                      <span className="sx-account-badge">{t('languageBetaBadge')}</span>
+                    )}
+                    {selectedLang === code ? (
+                      <SxIcon name="check_circle" size={22} color="var(--sx-mode-primary)" />
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+
+        <div
+          className="sx-desktop-only"
+          style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}
+        >
           <select
             aria-label="Preferred Marketplace Language"
             value={selectedLang}
@@ -724,9 +915,37 @@ export default function AccountSettingsPage() {
         </div>
       </section>
 
+      {/* Connect your AI: part of Settings in the app; desktop links it from the account page. */}
+      <section
+        className="sx-account-only sx-account-section sx-account-s2"
+        aria-labelledby="settings-ai-heading"
+      >
+        <h2 id="settings-ai-heading" className="sx-account-heading">
+          Connect your AI (Optional)
+        </h2>
+        <div className="sx-account-card">
+          <div className="sx-account-sub">
+            Keep Sell-Ox free — use your own AI key (Gemini, OpenAI, Anthropic, or custom HTTPS) for
+            Ask AI and listing translation. Stored only on this device; calls go directly to your AI
+            provider.
+          </div>
+          <div className="sx-account-wrap">
+            <Link href="/me/ai#byo-ai" className="sx-account-pill" data-kind="primary">
+              <SxIcon name="key" size={18} />
+              Connect AI key
+            </Link>
+            <Link href="/me/ai" className="sx-account-pill">
+              <SxIcon name="hub" size={18} />
+              Connect MCP
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* Support & About */}
       <section
         id="support-about"
+        className="sx-account-section sx-account-s6"
         aria-labelledby="settings-support-heading"
         style={{
           backgroundColor: 'var(--sx-surface)',
@@ -741,16 +960,18 @@ export default function AccountSettingsPage() {
         <div>
           <h2
             id="settings-support-heading"
+            className="sx-account-heading"
             style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--sx-ink)' }}
           >
             {t('settingsSectionSupportAbout')}
           </h2>
-          <p style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
+          <p className="sx-desktop-only" style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
             {t('settingsShareAppSubtitle')}
           </p>
         </div>
 
         <div
+          className="sx-account-group"
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
@@ -758,6 +979,7 @@ export default function AccountSettingsPage() {
           }}
         >
           <button
+            className="sx-account-tile-row"
             type="button"
             onClick={() => void handleShareSellOx()}
             style={{
@@ -773,15 +995,22 @@ export default function AccountSettingsPage() {
               gap: '4px',
             }}
           >
+            <span className="sx-account-only">
+              <SxIcon name="share" size={24} />
+            </span>
             <strong style={{ fontSize: '14px', fontWeight: 800 }}>{t('settingsShareAppTitle')}</strong>
             <span style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
               {session && referralCode
                 ? `Invite friends with code ${referralCode}`
                 : t('settingsShareAppSubtitle')}
             </span>
+            <span className="sx-account-only sx-account-trail">
+              <SxIcon name="chevron_right" size={24} />
+            </span>
           </button>
 
           <a
+            className="sx-account-tile-row"
             href={PLAY_STORE_URL}
             target="_blank"
             rel="noopener noreferrer"
@@ -798,15 +1027,22 @@ export default function AccountSettingsPage() {
               gap: '4px',
             }}
           >
+            <span className="sx-account-only">
+              <SxIcon name="star" size={24} />
+            </span>
             <strong style={{ fontSize: '14px', fontWeight: 800 }}>
-              {t('settingsRateAppTitle')} ↗
+              {t('settingsRateAppTitle')} <span className="sx-desktop-only">↗</span>
             </strong>
             <span style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
               {t('settingsRateAppSubtitle')}
             </span>
+            <span className="sx-account-only sx-account-trail">
+              <SxIcon name="open_in_new" size={18} />
+            </span>
           </a>
 
           <Link
+            className="sx-account-tile-row"
             href="/help"
             style={{
               textAlign: 'left',
@@ -821,15 +1057,38 @@ export default function AccountSettingsPage() {
               gap: '4px',
             }}
           >
-            <strong style={{ fontSize: '14px', fontWeight: 800 }}>{t('settingsHelpFaqTitle')} →</strong>
+            <span className="sx-account-only">
+              <SxIcon name="help" size={24} />
+            </span>
+            <strong style={{ fontSize: '14px', fontWeight: 800 }}>{t('settingsHelpFaqTitle')} <span className="sx-desktop-only">→</span></strong>
             <span style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
               {t('settingsHelpFaqSubtitle')}
             </span>
+            <span className="sx-account-only sx-account-trail">
+              <SxIcon name="chevron_right" size={24} />
+            </span>
           </Link>
+
+          <button
+            type="button"
+            className="sx-account-only sx-account-tile-row"
+            onClick={() => setMobileSheet('feedback')}
+          >
+            <span className="sx-account-only">
+              <SxIcon name="feedback" size={24} />
+            </span>
+            <strong>{t('settingsSendFeedbackTitle')}</strong>
+            <span>{t('settingsSendFeedbackSubtitle')}</span>
+            <span className="sx-account-only sx-account-trail">
+              <SxIcon name="chevron_right" size={24} />
+            </span>
+          </button>
         </div>
 
         {shareToast && (
           <div
+            key={shareToast}
+            className="sx-account-toast"
             role="status"
             style={{
               backgroundColor: 'rgba(16, 185, 129, 0.12)',
@@ -847,6 +1106,8 @@ export default function AccountSettingsPage() {
 
         {/* Inline Send Feedback Form */}
         <form
+          className="sx-account-sheet"
+          data-open={mobileSheet === 'feedback'}
           onSubmit={(e) => void handleSubmitFeedback(e)}
           style={{
             padding: '16px',
@@ -858,7 +1119,8 @@ export default function AccountSettingsPage() {
             gap: '14px',
           }}
         >
-          <div>
+          {sheetHeader(t('settingsSendFeedbackTitle'))}
+          <div className="sx-desktop-only">
             <strong style={{ fontSize: '14.5px', color: 'var(--sx-ink)', display: 'block' }}>
               {t('settingsSendFeedbackTitle')}
             </strong>
@@ -905,6 +1167,7 @@ export default function AccountSettingsPage() {
                   const selected = feedbackRating !== undefined && star <= feedbackRating;
                   return (
                     <button
+                      className="sx-account-star"
                       key={star}
                       type="button"
                       disabled={submittingFeedback}
@@ -1019,6 +1282,7 @@ export default function AccountSettingsPage() {
 
       {!session ? (
         <section
+          className="sx-account-guest sx-account-s4"
           style={{
             backgroundColor: 'var(--sx-surface)',
             border: '1px solid var(--sx-border)',
@@ -1052,6 +1316,7 @@ export default function AccountSettingsPage() {
         <>
           {/* 3. Privacy & Safety */}
           <section
+            className="sx-account-section sx-account-s4"
             aria-labelledby="settings-privacy-heading"
             style={{
               backgroundColor: 'var(--sx-surface)',
@@ -1066,17 +1331,20 @@ export default function AccountSettingsPage() {
             <div>
               <h2
                 id="settings-privacy-heading"
+                className="sx-account-heading"
                 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--sx-ink)' }}
               >
                 {t('settingsSectionPrivacy')}
               </h2>
-              <p style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
+              <p className="sx-desktop-only" style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
                 Control default map pin fuzzing, phone visibility, and blocked accounts.
               </p>
             </div>
 
             {/* Default Location Precision */}
+            <div className="sx-account-group" style={{ display: 'contents' }}>
             <div
+              className="sx-account-block-row"
               style={{
                 padding: '14px 16px',
                 borderRadius: '12px',
@@ -1090,10 +1358,13 @@ export default function AccountSettingsPage() {
               }}
             >
               <div style={{ maxWidth: '520px' }}>
-                <strong style={{ fontSize: '14px', color: 'var(--sx-ink)', display: 'block' }}>
+                <strong
+                  className="sx-account-caption"
+                  style={{ fontSize: '14px', color: 'var(--sx-ink)', display: 'block' }}
+                >
                   {t('settingsLocationPrecisionTitle')}
                 </strong>
-                <span style={{ fontSize: '12.5px', color: 'var(--sx-ink-muted)' }}>
+                <span className="sx-desktop-only" style={{ fontSize: '12.5px', color: 'var(--sx-ink-muted)' }}>
                   APPROXIMATE protects your privacy with a 250–600m neighbourhood ring. EXACT pins the precise spot.
                 </span>
               </div>
@@ -1101,6 +1372,7 @@ export default function AccountSettingsPage() {
               <div
                 role="group"
                 aria-label="Default location precision"
+                className="sx-account-chips"
                 style={{
                   display: 'inline-flex',
                   borderRadius: '8px',
@@ -1114,6 +1386,8 @@ export default function AccountSettingsPage() {
                     <button
                       key={prec}
                       type="button"
+                      className="sx-account-chip"
+                      aria-pressed={active}
                       disabled={savingPrefs}
                       onClick={() => {
                         setLocationPrecision(prec);
@@ -1147,6 +1421,7 @@ export default function AccountSettingsPage() {
 
             {/* Show Phone on Approved */}
             <label
+              className="sx-account-tile-row"
               style={{
                 padding: '14px 16px',
                 borderRadius: '12px',
@@ -1163,12 +1438,13 @@ export default function AccountSettingsPage() {
                 <strong style={{ fontSize: '14px', color: 'var(--sx-ink)', display: 'block' }}>
                   {t('settingsShowPhoneTitle')}
                 </strong>
-                <span style={{ fontSize: '12.5px', color: 'var(--sx-ink-muted)' }}>
+                <span className="sx-desktop-only" style={{ fontSize: '12.5px', color: 'var(--sx-ink-muted)' }}>
                   Only share your phone number with a buyer after you explicitly approve their offer or visit request.
                 </span>
               </div>
               <input
                 type="checkbox"
+                className="sx-account-switch"
                 checked={showPhoneOnApproved}
                 disabled={savingPrefs}
                 onChange={(e) => {
@@ -1187,6 +1463,7 @@ export default function AccountSettingsPage() {
 
             {/* Low Data Mode */}
             <label
+              className="sx-desktop-only"
               style={{
                 padding: '14px 16px',
                 borderRadius: '12px',
@@ -1209,22 +1486,32 @@ export default function AccountSettingsPage() {
               </div>
               <input
                 type="checkbox"
+                className="sx-account-switch"
                 checked={lowDataMode}
                 disabled={savingPrefs}
-                onChange={(e) => {
-                  const next = e.target.checked;
-                  setLowDataMode(next);
-                  void savePreferencesPatch(
-                    { lowDataMode: next },
-                    next ? 'Low Data Mode enabled.' : 'Low Data Mode disabled.',
-                  );
-                }}
+                onChange={(e) => handleLowDataChange(e.target.checked)}
                 style={{ width: '18px', height: '18px', accentColor: 'var(--sx-brand)' }}
               />
             </label>
 
+            <button
+              type="button"
+              className="sx-account-only sx-account-tile-row"
+              onClick={() => setMobileSheet('blocked')}
+            >
+              <SxIcon name="block" size={24} />
+              <span className="sx-account-grow">{t('settingsBlockedUsersTitle')}</span>
+              {blockedUsers.length > 0 ? (
+                <span className="sx-account-badge">{blockedUsers.length}</span>
+              ) : null}
+              <SxIcon name="chevron_right" size={24} />
+            </button>
+            </div>
+
             {/* Blocked Users Manager */}
             <div
+              className="sx-account-sheet"
+              data-open={mobileSheet === 'blocked'}
               style={{
                 padding: '16px',
                 borderRadius: '12px',
@@ -1235,7 +1522,9 @@ export default function AccountSettingsPage() {
                 gap: '12px',
               }}
             >
+              {sheetHeader(t('settingsBlockedUsersTitle'))}
               <div
+                className="sx-desktop-only"
                 style={{
                   display: 'flex',
                   justifyContent: 'space-between',
@@ -1353,6 +1642,7 @@ export default function AccountSettingsPage() {
 
           {/* 4. Notifications & Quiet Hours */}
           <section
+            className="sx-account-section sx-account-s5"
             aria-labelledby="settings-notifications-heading"
             style={{
               backgroundColor: 'var(--sx-surface)',
@@ -1367,21 +1657,27 @@ export default function AccountSettingsPage() {
             <div>
               <h2
                 id="settings-notifications-heading"
+                className="sx-account-heading"
                 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--sx-ink)' }}
               >
                 {t('settingsSectionNotifications')}
               </h2>
-              <p style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
+              <p className="sx-desktop-only" style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
                 Choose which updates reach you and silence non-urgent push notifications overnight (IST).
               </p>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div
+              className="sx-account-group sx-account-channels"
+              style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}
+            >
               {NOTIFICATION_CHANNELS.map((ch) => {
                 const checked = notifications[ch.key] !== false;
                 return (
                   <label
+                    className="sx-account-tile-row"
                     key={ch.key}
+                    data-channel={ch.key}
                     style={{
                       padding: '12px 14px',
                       borderRadius: '10px',
@@ -1396,14 +1692,24 @@ export default function AccountSettingsPage() {
                   >
                     <div>
                       <strong style={{ fontSize: '13.5px', color: 'var(--sx-ink)', display: 'block' }}>
-                        {t(ch.labelKey)}
+                        {/* Two channels share one label; without the desktop description the
+                            mobile rows need different names. */}
+                        {ch.key === 'visitReminders' ? (
+                          <>
+                            <span className="sx-desktop-only">{t(ch.labelKey)}</span>
+                            <span className="sx-account-only">{t('dealsVisitScheduledTitle')}</span>
+                          </>
+                        ) : (
+                          t(ch.labelKey)
+                        )}
                       </strong>
-                      <span style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
+                      <span className="sx-desktop-only" style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
                         {ch.description}
                       </span>
                     </div>
                     <input
                       type="checkbox"
+                      className="sx-account-switch"
                       checked={checked}
                       disabled={savingPrefs}
                       onChange={(e) => {
@@ -1423,6 +1729,7 @@ export default function AccountSettingsPage() {
 
             {/* Quiet Hours */}
             <div
+              className="sx-account-card sx-account-quiet"
               style={{
                 padding: '14px 16px',
                 borderRadius: '12px',
@@ -1434,6 +1741,7 @@ export default function AccountSettingsPage() {
               }}
             >
               <label
+                className="sx-account-quiet-head"
                 style={{
                   display: 'flex',
                   justifyContent: 'space-between',
@@ -1447,11 +1755,17 @@ export default function AccountSettingsPage() {
                     {t('settingsQuietHoursIstTitle')}
                   </strong>
                   <span style={{ fontSize: '12.5px', color: 'var(--sx-ink-muted)' }}>
-                    {t('quietHoursSubtitle')}
+                    <span className="sx-desktop-only">{t('quietHoursSubtitle')}</span>
+                    <span className="sx-account-only sx-tabular">
+                      {quietHoursEnabled
+                        ? `${quietStartIst}–${quietEndIst} IST`
+                        : t('settingsQuietHoursDisabled')}
+                    </span>
                   </span>
                 </div>
                 <input
                   type="checkbox"
+                  className="sx-account-switch"
                   checked={quietHoursEnabled}
                   disabled={savingPrefs}
                   onChange={(e) => {
@@ -1475,7 +1789,7 @@ export default function AccountSettingsPage() {
               </label>
 
               {quietHoursEnabled && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                <div className="sx-account-quiet-times" style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
                   <label style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--sx-ink-secondary)' }}>
                     {t('quietHoursStartLabel')}:{' '}
                     <input
@@ -1511,6 +1825,8 @@ export default function AccountSettingsPage() {
                     />
                   </label>
                   <button
+                    className="sx-account-pill"
+                    data-kind="primary"
                     type="button"
                     disabled={savingPrefs}
                     onClick={() =>
@@ -1540,11 +1856,20 @@ export default function AccountSettingsPage() {
                   </button>
                 </div>
               )}
+              {quietHoursEnabled ? (
+                <div className="sx-account-only sx-account-notice">
+                  <SxIcon name="shield" size={18} />
+                  <span className="sx-account-grow">
+                    {t('settingsQuietHoursBypassNotice', { alertCode: 'SAFETY_ALERT' })}
+                  </span>
+                </div>
+              ) : null}
             </div>
           </section>
 
           {/* 5. Account Controls */}
           <section
+            className="sx-account-section sx-account-s8"
             aria-labelledby="settings-account-heading"
             style={{
               backgroundColor: 'var(--sx-surface)',
@@ -1559,17 +1884,33 @@ export default function AccountSettingsPage() {
             <div>
               <h2
                 id="settings-account-heading"
+                className="sx-account-heading"
                 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--sx-ink)' }}
               >
                 {t('settingsSectionAccount')}
               </h2>
-              <p style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
+              <p className="sx-desktop-only" style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
                 Sign out across all active web &amp; mobile sessions or initiate DPDP 2023 account deletion.
               </p>
             </div>
 
-            <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <div
+              className="sx-account-group"
+              style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}
+            >
               <button
+                type="button"
+                className="sx-account-only sx-account-tile-row"
+                disabled={exportingData}
+                onClick={() => void handleExportMyData()}
+              >
+                <SxIcon name="download" size={24} />
+                <span className="sx-account-grow">
+                  {exportingData ? t('statusLoading') : t('settingsExportDataTitle')}
+                </span>
+              </button>
+              <button
+                className="sx-account-tile-row"
                 type="button"
                 disabled={loggingOutAll}
                 onClick={() => void handleLogoutAllDevices()}
@@ -1584,11 +1925,16 @@ export default function AccountSettingsPage() {
                   cursor: loggingOutAll ? 'not-allowed' : 'pointer',
                 }}
               >
+                <span className="sx-account-only">
+                  <SxIcon name="logout" size={24} />
+                </span>
                 {loggingOutAll ? t('statusLoading') : t('settingsLogoutAllDevices')}
               </button>
 
               <Link
                 href="/account/delete"
+                className="sx-account-tile-row"
+                data-danger="true"
                 style={{
                   padding: '10px 16px',
                   borderRadius: '10px',
@@ -1600,12 +1946,34 @@ export default function AccountSettingsPage() {
                   textDecoration: 'none',
                 }}
               >
-                {t('settingsDeleteAccountTitle')} →
+                <span className="sx-account-only">
+                  <SxIcon name="delete" size={24} />
+                </span>
+                {t('settingsDeleteAccountTitle')} <span className="sx-desktop-only">→</span>
               </Link>
             </div>
           </section>
         </>
       )}
+
+      <section
+        className="sx-account-only sx-account-section sx-account-s7"
+        aria-labelledby="settings-legal-heading"
+      >
+        <h2 id="settings-legal-heading" className="sx-account-heading">
+          {t('settingsSectionLegal')}
+        </h2>
+        <div className="sx-account-group">
+          <Link href="/legal/prohibited-items" className="sx-account-tile-row">
+            <SxIcon name="gavel" size={24} />
+            <span className="sx-account-grow">
+              <span>{t('settingsGrievanceTitle')}</span>
+              <small>grievance@onwaymarket.in</small>
+            </span>
+            <SxIcon name="chevron_right" size={24} />
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }

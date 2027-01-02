@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useT } from './LocaleProvider';
+import { SxIcon } from './SxIcon';
 
 export interface GalleryMediaItem {
   readonly id: string;
@@ -128,6 +130,8 @@ export function ListingPhotoGallery({
     return [];
   }, [media, thumbnail]);
 
+  const t = useT();
+  const trackRef = useRef<HTMLDivElement | null>(null);
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [failedIds, setFailedIds] = useState<ReadonlySet<string>>(
     () => new Set(),
@@ -206,6 +210,26 @@ export function ListingPhotoGallery({
     };
   }, [lightboxOpen]);
 
+  // Show the photo last viewed fullscreen once the lightbox closes.
+  useEffect(() => {
+    const track = trackRef.current;
+    if (lightboxOpen || !track) return;
+    const slide = track.children[safeIndex] as HTMLElement | undefined;
+    if (slide) {
+      track.scrollLeft = slide.offsetLeft;
+    }
+    // safeIndex is left out: it follows the finger while the track scrolls.
+  }, [lightboxOpen]);
+
+  const handleTrackScroll = () => {
+    const track = trackRef.current;
+    if (!track || track.clientWidth === 0) return;
+    // scrollLeft is negative in right-to-left languages.
+    setActiveIndex(
+      Math.round(Math.abs(track.scrollLeft) / track.clientWidth),
+    );
+  };
+
   const handleTouchStart = (e: React.TouchEvent) => {
     const touch = e.touches[0];
     if (!touch) return;
@@ -226,6 +250,9 @@ export function ListingPhotoGallery({
     const dy = touch.clientY - touchStartYRef.current;
     touchStartXRef.current = null;
     touchStartYRef.current = null;
+
+    // While zoomed in, a drag pans the photo.
+    if (zoomLevel > 1) return;
 
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
       if (dx < 0) {
@@ -250,10 +277,79 @@ export function ListingPhotoGallery({
   return (
     <div
       data-testid="listing-photo-gallery"
+      className="sx-listing-gallery"
       style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}
     >
+      {/* Mobile: swipeable full-bleed pages, like the app's PageView */}
+      <div className="sx-listing-m sx-listing-carousel">
+        <div
+          ref={trackRef}
+          className="sx-listing-track"
+          onScroll={handleTrackScroll}
+        >
+          {photos.length === 0 ? (
+            <div className="sx-listing-slide">
+              <SxIcon name="photo_library" size={44} strokeWidth={1.5} />
+            </div>
+          ) : (
+            photos.map((item, idx) => {
+              const isItemVideo = isVideoMediaItem(item);
+              const src = isItemVideo
+                ? resolvePosterUrl(item)
+                : resolveHeroUrl(item);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="sx-listing-slide"
+                  aria-label={`Open fullscreen photo ${idx + 1} of ${photos.length} for ${title}`}
+                  onClick={() => {
+                    setActiveIndex(idx);
+                    setZoomLevel(1);
+                    setLightboxOpen(true);
+                  }}
+                >
+                  {src && !failedIds.has(item.id) ? (
+                    <img
+                      src={src}
+                      alt=""
+                      loading="lazy"
+                      draggable={false}
+                      onError={() => markFailed(item.id)}
+                    />
+                  ) : (
+                    <SxIcon
+                      name={isItemVideo ? 'videocam' : 'photo_library'}
+                      size={44}
+                      strokeWidth={1.5}
+                    />
+                  )}
+                  {isItemVideo ? (
+                    <span className="sx-listing-play" aria-hidden="true">
+                      ▶
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })
+          )}
+        </div>
+        {currentPhoto?.takenInApp ? (
+          <span className="sx-listing-taken">
+            <SxIcon name="verified" size={14} strokeWidth={2.2} />
+            {t('listingTakenInAppBadge')}
+          </span>
+        ) : null}
+        {photos.length > 0 ? (
+          <span className="sx-listing-counter">
+            {safeIndex + 1} / {photos.length}
+          </span>
+        ) : null}
+      </div>
+
       {/* Hero Carousel Frame (16:10) */}
       <div
+        className="sx-desktop-only"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
         style={{
@@ -626,6 +722,7 @@ export function ListingPhotoGallery({
         <div
           role="list"
           aria-label="Listing media thumbnails"
+          className="sx-desktop-only"
           style={{
             display: 'flex',
             gap: '8px',
@@ -722,6 +819,7 @@ export function ListingPhotoGallery({
           aria-modal="true"
           aria-label={`Fullscreen photo viewer for ${title}`}
           data-testid="photo-lightbox-dialog"
+          className="sx-listing-lightbox"
           onClick={(e) => {
             if (e.target === e.currentTarget) {
               setLightboxOpen(false);
@@ -740,6 +838,7 @@ export function ListingPhotoGallery({
         >
           {/* Lightbox Top Bar */}
           <div
+            className="sx-listing-lightbox-bar"
             style={{
               display: 'flex',
               justifyContent: 'space-between',
@@ -764,6 +863,7 @@ export function ListingPhotoGallery({
               </span>
               {currentPhoto.takenInApp ? (
                 <span
+                  className="sx-desktop-only"
                   style={{
                     padding: '3px 10px',
                     borderRadius: '999px',
@@ -784,6 +884,7 @@ export function ListingPhotoGallery({
                 <div
                   role="group"
                   aria-label="Zoom level"
+                  className="sx-desktop-only"
                   style={{ display: 'flex', gap: '4px' }}
                 >
                   {ZOOM_LEVELS.map((lvl) => {
@@ -819,6 +920,7 @@ export function ListingPhotoGallery({
               <button
                 type="button"
                 aria-label="Close fullscreen photo viewer"
+                className="sx-listing-lightbox-close"
                 onClick={() => {
                   setLightboxOpen(false);
                   setZoomLevel(1);
@@ -834,7 +936,10 @@ export function ListingPhotoGallery({
                   cursor: 'pointer',
                 }}
               >
-                ✕ Close
+                <span className="sx-listing-m">
+                  <SxIcon name="close" size={24} />
+                </span>
+                <span className="sx-desktop-only">✕ Close</span>
               </button>
             </div>
           </div>
@@ -858,6 +963,7 @@ export function ListingPhotoGallery({
                 type="button"
                 onClick={goPrev}
                 aria-label="Previous photo in lightbox"
+                className="sx-listing-lightbox-arrow"
                 style={{
                   position: 'fixed',
                   left: '16px',
@@ -891,7 +997,7 @@ export function ListingPhotoGallery({
                 aria-label={`${title} — fullscreen video ${safeIndex + 1}`}
                 style={{
                   maxWidth: '100%',
-                  maxHeight: 'calc(100vh - 130px)',
+                  maxHeight: 'calc(100dvh - 130px)',
                   width: 'min(960px, 100%)',
                   borderRadius: '10px',
                   backgroundColor: '#020617',
@@ -905,7 +1011,7 @@ export function ListingPhotoGallery({
                 onError={() => markFailed(currentPhoto.id)}
                 style={{
                   maxWidth: zoomLevel === 1 ? '100%' : 'none',
-                  maxHeight: zoomLevel === 1 ? 'calc(100vh - 130px)' : 'none',
+                  maxHeight: zoomLevel === 1 ? 'calc(100dvh - 130px)' : 'none',
                   width: zoomLevel === 1 ? 'auto' : `${zoomLevel * 75}vw`,
                   objectFit: 'contain',
                   borderRadius: '8px',
@@ -920,6 +1026,7 @@ export function ListingPhotoGallery({
                 type="button"
                 onClick={goNext}
                 aria-label="Next photo in lightbox"
+                className="sx-listing-lightbox-arrow"
                 style={{
                   position: 'fixed',
                   right: '16px',
@@ -942,8 +1049,16 @@ export function ListingPhotoGallery({
             ) : null}
           </div>
 
+          {currentPhoto.takenInApp ? (
+            <span className="sx-listing-m sx-listing-taken" data-lightbox="true">
+              <SxIcon name="verified" size={16} strokeWidth={2.2} />
+              {t('listingTakenInAppBadge')}
+            </span>
+          ) : null}
+
           {/* Lightbox Footer Hint */}
           <div
+            className="sx-desktop-only"
             style={{
               padding: '10px 18px',
               textAlign: 'center',

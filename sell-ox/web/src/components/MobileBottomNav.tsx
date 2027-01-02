@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import {
   apiFetch,
@@ -10,6 +10,7 @@ import {
   subscribeWebSession,
   type WebAuthSession,
 } from '../lib/consumerApi';
+import { isMobileTabRoot } from '../lib/mobileBar';
 import { useWebLocale } from './LocaleProvider';
 import { SxIcon } from './SxIcon';
 
@@ -36,6 +37,7 @@ function hasAnyPendingAgentActions(payload: unknown): boolean {
 
 export function MobileBottomNav() {
   const pathname = usePathname() ?? '/';
+  const searchParams = useSearchParams();
   const { t } = useWebLocale();
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [unreadDeals, setUnreadDeals] = useState<number>(0);
@@ -127,7 +129,7 @@ export function MobileBottomNav() {
         minWidth: 0,
         textDecoration: 'none',
         padding: '4px 2px',
-        color: active ? 'var(--sx-mode-primary, #4F46E5)' : 'var(--sx-ink-muted)',
+        color: active ? 'var(--sx-mode-badge, #3730A3)' : 'var(--sx-ink-secondary)',
       }}
     >
       <span
@@ -136,7 +138,7 @@ export function MobileBottomNav() {
           display: 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
-          width: '44px',
+          width: '48px',
           height: '28px',
           borderRadius: '999px',
           backgroundColor: active ? 'var(--sx-mode-soft, #EEF2FF)' : 'transparent',
@@ -145,8 +147,8 @@ export function MobileBottomNav() {
       >
         <SxIcon
           name={iconName}
-          size={20}
-          color={active ? 'var(--sx-mode-primary, #4F46E5)' : 'currentColor'}
+          size={22}
+          color="currentColor"
         />
         {badgeCount > 0 && (
           <span
@@ -192,9 +194,12 @@ export function MobileBottomNav() {
       </span>
       <span
         style={{
-          fontSize: '11px',
-          fontWeight: active ? 700 : 600,
-          lineHeight: 1.1,
+          maxWidth: '100%',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          fontSize: '12px',
+          fontWeight: active ? 700 : 500,
+          lineHeight: 1.25,
           whiteSpace: 'nowrap',
         }}
       >
@@ -207,6 +212,7 @@ export function MobileBottomNav() {
     <nav
       aria-label="Mobile Bottom Navigation"
       className="sx-mobile-bottom-nav"
+      data-hidden={!isMobileTabRoot(pathname, searchParams)}
     >
       {renderTab('/explore', t('explore'), 'map', isExplore)}
       {renderTab('/', t('browse'), 'view_agenda', isBrowse)}
@@ -231,7 +237,7 @@ export function MobileBottomNav() {
             padding: '0 14px',
             borderRadius: '999px',
             backgroundColor: 'var(--sx-mode-cta, #4F46E5)',
-            color: '#FFFFFF',
+            color: 'var(--sx-mode-on-cta, #FFFFFF)',
             textDecoration: 'none',
             fontSize: '13px',
             fontWeight: 800,
@@ -240,7 +246,7 @@ export function MobileBottomNav() {
             whiteSpace: 'nowrap',
           }}
         >
-          <SxIcon name="add" size={18} color="#FFFFFF" strokeWidth={2.4} />
+          <SxIcon name="add" size={18} color="currentColor" strokeWidth={2.4} />
           <span>{t('sell')}</span>
         </Link>
       </div>

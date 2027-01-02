@@ -20,6 +20,8 @@ import type {
 import Link from 'next/link';
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { useT } from '../../../components/LocaleProvider';
+import { MobileBarActions } from '../../../components/MobileBarSlot';
+import { SxIcon } from '../../../components/SxIcon';
 import {
   ConsumerApiError,
   apiFetch,
@@ -200,6 +202,38 @@ function getProviderMeta(id: ByoAiProviderId) {
   return BYO_AI_PROVIDERS.find((p) => p.id === id) ?? BYO_AI_PROVIDERS[0]!;
 }
 
+/** The three starter prompts of the app's hero card. */
+const HERO_PROMPTS = [
+  { title: 'aiConnectStarterPlotsTitle', prompt: 'aiConnectStarterPlotsPrompt' },
+  { title: 'aiConnectStarterScooterTitle', prompt: 'aiConnectStarterScooterPrompt' },
+  { title: 'aiConnectStarterLaptopTitle', prompt: 'aiConnectStarterLaptopPrompt' },
+] as const;
+
+const APPROVAL_RULE_COPY = {
+  ALWAYS_ASK: { title: 'aiConnectRuleAlwaysAskTitle', desc: 'aiConnectRuleAlwaysAskDesc' },
+  ALLOW_LOW_RISK: {
+    title: 'aiConnectRuleAllowLowRiskTitle',
+    desc: 'aiConnectRuleAllowLowRiskDesc',
+  },
+  NEVER_ALLOW: { title: 'aiConnectRuleNeverAllowTitle', desc: 'aiConnectRuleNeverAllowDesc' },
+} as const;
+
+const PAT_SCOPE_COPY: Partial<
+  Record<Phase1McpReadScope, { readonly label: string; readonly desc: string }>
+> = {
+  'listings:read': {
+    label: 'aiConnectScopeListingsReadLabel',
+    desc: 'aiConnectScopeListingsReadDesc',
+  },
+  'market:read': { label: 'aiConnectScopeMarketReadLabel', desc: 'aiConnectScopeMarketReadDesc' },
+  'account:read': {
+    label: 'aiConnectScopeAccountReadLabel',
+    desc: 'aiConnectScopeAccountReadDesc',
+  },
+};
+
+const PAT_EXPIRY_DAYS = [30, 90, 180, 365] as const;
+
 const STARTER_PROMPTS: readonly {
   readonly id: string;
   readonly tag: string;
@@ -249,6 +283,7 @@ export default function ConnectYourAiPage() {
   const [auditEntries, setAuditEntries] = useState<McpAuditEntryDto[]>([]);
   const [auditToolFilter, setAuditToolFilter] = useState('');
   const [loading, setLoading] = useState(false);
+  const [mobileSheet, setMobileSheet] = useState<'pat' | 'policy' | 'publicKey' | null>(null);
 
   // BYO-AI Settings (stored strictly in localStorage: sellox_byo_ai_config_v1)
   const [byoProvider, setByoProvider] = useState<ByoAiProviderId>('gemini');
@@ -630,6 +665,7 @@ export default function ConnectYourAiPage() {
       // Store plaintext ONLY in ephemeral React component RAM — never in storage!
       setEphemeralPatPlaintext(created.plaintextToken);
       setPatName('');
+      setMobileSheet(null);
       setSuccessMsg(
         `Minted PAT "${created.name}" (${created.tokenPrefix}…). Copy the secret now — it is shown once only!`,
       );
@@ -770,6 +806,7 @@ export default function ConnectYourAiPage() {
       );
       setEphemeralPubKeyPlaintext(created.plaintextKey);
       setPubKeyName('');
+      setMobileSheet(null);
       setSuccessMsg(
         `Issued ${created.tier} Public REST API Key (${created.keyPrefix}…). Copy it now — shown once in RAM!`,
       );
@@ -937,10 +974,81 @@ export default function ConnectYourAiPage() {
       )
     : 0;
 
+  const closeSheet = () => setMobileSheet(null);
+  const sheetHeader = (title: string) => (
+    <div className="sx-account-only sx-account-sheet-head">
+      <h3 className="sx-account-sheet-title">{title}</h3>
+      <button
+        type="button"
+        className="sx-account-textbtn"
+        aria-label={t('actionClose')}
+        onClick={closeSheet}
+      >
+        <SxIcon name="close" size={22} />
+      </button>
+    </div>
+  );
+
+  // Like the app: the first connected client, or else the client chosen in the snippets.
+  const policyClientId = oauthClients[0]?.clientId ?? activeSnippetHost;
+  const policyClientName =
+    oauthClients[0]?.clientName ?? snippetsByHost[activeSnippetHost].title;
+  const policyClient = policyByClientId.get(policyClientId);
+  const policyClientRule = policyClient?.defaultRule ?? 'ALLOW_LOW_RISK';
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+    <div
+      className="sx-account-ai-page"
+      style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}
+    >
+      {mobileSheet ? (
+        <div className="sx-account-only sx-account-scrim" aria-hidden="true" onClick={closeSheet} />
+      ) : null}
+      {copiedTag ? (
+        <div key={copiedTag} role="status" className="sx-account-only sx-account-toast">
+          {t('aiConnectCopiedToast')}
+        </div>
+      ) : null}
+      {session ? (
+        <MobileBarActions>
+          <button
+            type="button"
+            className="sx-mobile-bar-btn"
+            aria-label={t('aiConnectRefresh')}
+            disabled={loading}
+            onClick={() => void loadAllAiConnectData(auditToolFilter)}
+          >
+            <SxIcon name="refresh" size={22} />
+          </button>
+        </MobileBarActions>
+      ) : null}
+
+      <div className="sx-account-only sx-account-ai-hero">
+        <h2>
+          <SxIcon name="auto_awesome" size={24} />
+          {t('aiConnectHeroHeadline')}
+        </h2>
+        <p>{t('aiConnectHeroSubhead')}</p>
+        <h3>{t('aiConnectTryAskingTitle')}</h3>
+        {HERO_PROMPTS.map((item) => (
+          <button
+            key={item.title}
+            type="button"
+            className="sx-account-ai-prompt"
+            onClick={() => void copyToClipboard(t(item.prompt), `hero-${item.title}`)}
+          >
+            <span className="sx-account-grow">
+              <strong>{t(item.title)}</strong>
+              <span>{t(item.prompt)}</span>
+            </span>
+            <SxIcon name="copy" size={18} />
+          </button>
+        ))}
+      </div>
+
       {/* Hero Banner */}
       <section
+        className="sx-desktop-only"
         style={{
           backgroundColor: '#0F172A',
           color: '#F8FAFC',
@@ -1014,6 +1122,8 @@ export default function ConnectYourAiPage() {
 
       {/* Bring Your Own AI (BYO-AI) On-Device Settings */}
       <section
+        id="byo-ai"
+        className="sx-account-section sx-account-ai-byo"
         aria-labelledby="byo-ai-heading"
         style={{
           backgroundColor: 'var(--sx-surface)',
@@ -1035,7 +1145,7 @@ export default function ConnectYourAiPage() {
           }}
         >
           <div>
-            <h2 id="byo-ai-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
+            <h2 id="byo-ai-heading" className="sx-account-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
               Bring Your Own AI Key (BYO-AI)
             </h2>
             <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
@@ -1078,11 +1188,13 @@ export default function ConnectYourAiPage() {
         </div>
 
         {/* Provider Selector Pills */}
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <div className="sx-account-chiprow sx-scrollbar-hidden" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           {BYO_AI_PROVIDERS.map((p) => {
             const active = byoProvider === p.id;
             return (
               <button
+                className="sx-account-chip"
+                aria-pressed={active}
                 key={p.id}
                 type="button"
                 onClick={() => handleSelectByoProvider(p.id)}
@@ -1104,6 +1216,7 @@ export default function ConnectYourAiPage() {
         </div>
 
         <form
+          className="sx-account-ai-form"
           onSubmit={handleSaveByoConfig}
           style={{
             backgroundColor: 'var(--sx-surface-subtle)',
@@ -1144,6 +1257,7 @@ export default function ConnectYourAiPage() {
                   }}
                 />
                 <button
+                  className="sx-account-pill"
                   type="button"
                   onClick={() => setByoShowKey((prev) => !prev)}
                   style={{
@@ -1264,6 +1378,7 @@ export default function ConnectYourAiPage() {
 
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
             <button
+              className="sx-account-pill"
               type="button"
               disabled={byoTesting}
               onClick={() => void handleTestByoConnection()}
@@ -1282,6 +1397,8 @@ export default function ConnectYourAiPage() {
             </button>
 
             <button
+              className="sx-account-pill"
+              data-kind="primary"
               type="submit"
               style={{
                 padding: '9px 18px',
@@ -1299,6 +1416,8 @@ export default function ConnectYourAiPage() {
 
             {byoSavedConfig && !byoConfirmRemove && (
               <button
+                className="sx-account-pill"
+                data-kind="danger"
                 type="button"
                 onClick={() => setByoConfirmRemove(true)}
                 style={{
@@ -1322,6 +1441,8 @@ export default function ConnectYourAiPage() {
                   Confirm removing key from this browser?
                 </span>
                 <button
+                  className="sx-account-pill"
+                  data-kind="danger"
                   type="button"
                   onClick={handleRemoveByoKey}
                   style={{
@@ -1338,6 +1459,7 @@ export default function ConnectYourAiPage() {
                   Yes, Remove
                 </button>
                 <button
+                  className="sx-account-pill"
                   type="button"
                   onClick={() => setByoConfirmRemove(false)}
                   style={{
@@ -1361,6 +1483,7 @@ export default function ConnectYourAiPage() {
 
       {/* Ready-to-Copy Client Snippets (Always visible so developers can preview immediately) */}
       <section
+        className="sx-account-section sx-account-ai-snippets"
         aria-labelledby="mcp-snippets-heading"
         style={{
           backgroundColor: 'var(--sx-surface)',
@@ -1380,10 +1503,10 @@ export default function ConnectYourAiPage() {
           }}
         >
           <div>
-            <h2 id="mcp-snippets-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
-              {t('aiConnectConfigSnippetsTitle')} (6)
+            <h2 id="mcp-snippets-heading" className="sx-account-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
+              {t('aiConnectConfigSnippetsTitle')} <span className="sx-desktop-only">(6)</span>
             </h2>
-            <p style={{ margin: '2px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
+            <p className="sx-desktop-only" style={{ margin: '2px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
               Configured for <code>{liveMcpEndpointUrl}</code> with strict zero-PII redaction.
             </p>
           </div>
@@ -1410,7 +1533,7 @@ export default function ConnectYourAiPage() {
           )}
         </div>
 
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
+        <div className="sx-account-chiprow sx-scrollbar-hidden" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
           {(
             [
               'claude_web',
@@ -1424,6 +1547,8 @@ export default function ConnectYourAiPage() {
             const active = activeSnippetHost === hostKey;
             return (
               <button
+                className="sx-account-chip"
+                aria-pressed={active}
                 key={hostKey}
                 type="button"
                 onClick={() => setActiveSnippetHost(hostKey)}
@@ -1445,6 +1570,7 @@ export default function ConnectYourAiPage() {
         </div>
 
         <div
+          className="sx-account-ai-code"
           style={{
             backgroundColor: '#0F172A',
             color: '#E2E8F0',
@@ -1453,6 +1579,7 @@ export default function ConnectYourAiPage() {
           }}
         >
           <div
+            className="sx-account-contents"
             style={{
               display: 'flex',
               justifyContent: 'space-between',
@@ -1466,6 +1593,7 @@ export default function ConnectYourAiPage() {
               Config: <strong style={{ color: '#F8FAFC' }}>{snippetsByHost[activeSnippetHost].fileHint}</strong>
             </span>
             <button
+              className="sx-account-pill"
               type="button"
               onClick={() =>
                 void copyToClipboard(
@@ -1484,6 +1612,9 @@ export default function ConnectYourAiPage() {
                 cursor: 'pointer',
               }}
             >
+              <span className="sx-account-only">
+                <SxIcon name="copy" size={18} />
+              </span>
               {copiedTag === `snippet-${activeSnippetHost}` ? t('aiConnectCopiedToast') : t('aiConnectCopyConfig')}
             </button>
           </div>
@@ -1503,6 +1634,7 @@ export default function ConnectYourAiPage() {
 
       {/* Collapsible 39 Live MCP Tools & Resources Catalog */}
       <section
+        className="sx-account-section sx-account-ai-catalog"
         aria-labelledby="mcp-catalog-heading"
         style={{
           backgroundColor: 'var(--sx-surface)',
@@ -1521,7 +1653,7 @@ export default function ConnectYourAiPage() {
           }}
         >
           <div>
-            <h2 id="mcp-catalog-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
+            <h2 id="mcp-catalog-heading" className="sx-account-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
               39 Live MCP Tools, 4 Resources &amp; 5 Prompts Catalog
             </h2>
             <p style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
@@ -1529,6 +1661,7 @@ export default function ConnectYourAiPage() {
             </p>
           </div>
           <button
+            className="sx-account-pill"
             type="button"
             aria-expanded={catalogExpanded}
             onClick={() => setCatalogExpanded((prev) => !prev)}
@@ -1682,6 +1815,7 @@ export default function ConnectYourAiPage() {
 
       {/* Starter "Try asking" Prompt Cards */}
       <section
+        className="sx-account-section sx-account-ai-starters"
         aria-labelledby="try-asking-heading"
         style={{
           backgroundColor: 'var(--sx-surface)',
@@ -1691,7 +1825,7 @@ export default function ConnectYourAiPage() {
         }}
       >
         <div style={{ marginBottom: '14px' }}>
-          <h2 id="try-asking-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
+          <h2 id="try-asking-heading" className="sx-account-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
             {t('aiConnectTryAskingTitle')}
           </h2>
           <p style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
@@ -1700,6 +1834,7 @@ export default function ConnectYourAiPage() {
         </div>
 
         <div
+          className="sx-account-ai-starter-row sx-scrollbar-hidden"
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
@@ -1744,6 +1879,7 @@ export default function ConnectYourAiPage() {
 
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <button
+                  className="sx-account-pill"
                   type="button"
                   onClick={() => void copyToClipboard(card.prompt, `prompt-${card.id}`)}
                   style={{
@@ -1760,6 +1896,8 @@ export default function ConnectYourAiPage() {
                   {copiedTag === `prompt-${card.id}` ? `✓ ${t('actionCopied')}` : t('actionCopy')}
                 </button>
                 <Link
+                  className="sx-account-pill"
+                  data-kind="primary"
                   href={`/assistant?prompt=${encodeURIComponent(card.prompt)}`}
                   style={{
                     padding: '6px 11px',
@@ -1783,6 +1921,7 @@ export default function ConnectYourAiPage() {
         <div style={{ padding: '28px', color: 'var(--sx-ink-secondary)' }}>{t('statusLoading')}</div>
       ) : !session ? (
         <section
+          className="sx-account-card sx-account-ai-guest"
           style={{
             backgroundColor: 'var(--sx-surface)',
             border: '1px solid var(--sx-border)',
@@ -1798,6 +1937,8 @@ export default function ConnectYourAiPage() {
             Anonymous MCP discovery supports 30 calls/hour. Sign in to unlock 600 Free / 10,000 Pro daily MCP calls.
           </p>
           <Link
+            className="sx-account-pill"
+            data-kind="primary"
             href="/login"
             style={{
               display: 'inline-flex',
@@ -1816,6 +1957,8 @@ export default function ConnectYourAiPage() {
         <>
           {errorMsg && (
             <div
+              key={errorMsg}
+              className="sx-account-toast"
               role="alert"
               style={{
                 backgroundColor: 'var(--sx-danger-soft)',
@@ -1833,6 +1976,8 @@ export default function ConnectYourAiPage() {
 
           {successMsg && (
             <div
+              key={successMsg}
+              className="sx-account-toast"
               role="status"
               style={{
                 backgroundColor: 'rgba(16, 185, 129, 0.12)',
@@ -1848,8 +1993,53 @@ export default function ConnectYourAiPage() {
             </div>
           )}
 
+          <div className="sx-account-only sx-account-card sx-account-ai-status">
+            {mcpStatus ? (
+              <>
+                <div
+                  className="sx-account-ai-online"
+                  data-online={mcpStatus.serverStatus !== 'OFFLINE'}
+                >
+                  {mcpStatus.serverStatus === 'ONLINE'
+                    ? t('aiConnectServerOnline')
+                    : mcpStatus.serverStatus === 'OFFLINE'
+                      ? t('aiConnectServerOffline')
+                      : mcpStatus.serverStatus}
+                </div>
+                <div className="sx-account-ai-url">
+                  <code>{liveMcpEndpointUrl}</code>
+                  <button
+                    type="button"
+                    className="sx-account-textbtn"
+                    onClick={() => void copyToClipboard(liveMcpEndpointUrl, 'endpoint-url')}
+                  >
+                    <SxIcon name="copy" size={16} />
+                    {t('aiConnectCopyUrl')}
+                  </button>
+                </div>
+                <div className="sx-account-ai-calls sx-tabular">
+                  {t('aiConnectDailyCalls', {
+                    used: mcpStatus.quota.dailyUsed.toLocaleString('en-IN'),
+                    limit: mcpStatus.quota.dailyLimit.toLocaleString('en-IN'),
+                    tier: mcpStatus.quota.tier.charAt(0) + mcpStatus.quota.tier.slice(1).toLowerCase(),
+                  })}
+                </div>
+                <div
+                  className="sx-account-meter"
+                  data-tone={quotaPct >= 100 ? 'danger' : quotaPct >= 80 ? 'warning' : undefined}
+                >
+                  <span style={{ width: `${quotaPct}%` }} />
+                </div>
+                <div className="sx-account-ai-resets">{t('aiConnectResetsAtIst')}</div>
+              </>
+            ) : (
+              t('statusLoading')
+            )}
+          </div>
+
           {/* Live MCP Status & Quota Meter */}
           <section
+            className="sx-desktop-only"
             aria-labelledby="mcp-status-heading"
             style={{
               backgroundColor: 'var(--sx-surface)',
@@ -2010,6 +2200,7 @@ export default function ConnectYourAiPage() {
 
           {/* Personal Access Tokens (sx_pat_*) */}
           <section
+            className="sx-account-section sx-account-ai-pat"
             aria-labelledby="pat-section-heading"
             style={{
               backgroundColor: 'var(--sx-surface)',
@@ -2031,15 +2222,19 @@ export default function ConnectYourAiPage() {
               }}
             >
               <div>
-                <h2 id="pat-section-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
-                  {t('aiConnectPatSectionTitle')} (<code>sx_pat_*</code>)
+                <h2 id="pat-section-heading" className="sx-account-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
+                  {t('aiConnectPatSectionTitle')}{' '}
+                  <span className="sx-desktop-only">
+                    (<code>sx_pat_*</code>)
+                  </span>
                 </h2>
-                <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
+                <p className="sx-desktop-only" style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
                   {t('aiConnectShowOnceBody')}
                 </p>
               </div>
 
               <button
+                className="sx-desktop-only"
                 type="button"
                 disabled={revokingAllPats || (patTokens.length === 0 && oauthClients.length === 0)}
                 onClick={() => void handleEmergencyRevokeAllPats()}
@@ -2060,10 +2255,20 @@ export default function ConnectYourAiPage() {
               >
                 {revokingAllPats ? t('statusLoading') : t('aiConnectRevokeAllTitle')}
               </button>
+              <button
+                type="button"
+                className="sx-account-only sx-account-pill"
+                data-kind="primary"
+                onClick={() => setMobileSheet('pat')}
+              >
+                <SxIcon name="add" size={18} />
+                {t('aiConnectGeneratePat')}
+              </button>
             </div>
 
             {ephemeralPatPlaintext && (
               <div
+                className="sx-account-ai-once"
                 role="alert"
                 style={{
                   backgroundColor: 'var(--sx-gold-soft)',
@@ -2102,6 +2307,8 @@ export default function ConnectYourAiPage() {
                     {ephemeralPatPlaintext}
                   </code>
                   <button
+                    className="sx-account-pill"
+                    data-kind="primary"
                     type="button"
                     onClick={() => void copyToClipboard(ephemeralPatPlaintext, 'minted-pat')}
                     style={{
@@ -2118,6 +2325,7 @@ export default function ConnectYourAiPage() {
                     {copiedTag === 'minted-pat' ? t('actionCopied') : t('aiConnectCopyToken')}
                   </button>
                   <button
+                    className="sx-account-textbtn"
                     type="button"
                     onClick={() => {
                       setEphemeralPatPlaintext(null);
@@ -2142,6 +2350,8 @@ export default function ConnectYourAiPage() {
 
             {/* Mint PAT Form */}
             <form
+              className="sx-account-sheet"
+              data-open={mobileSheet === 'pat'}
               onSubmit={(e) => void handleMintPat(e)}
               style={{
                 backgroundColor: 'var(--sx-surface-subtle)',
@@ -2153,6 +2363,7 @@ export default function ConnectYourAiPage() {
                 gap: '14px',
               }}
             >
+              {sheetHeader(t('aiConnectCreatePatTitle'))}
               <div
                 style={{
                   display: 'grid',
@@ -2181,7 +2392,7 @@ export default function ConnectYourAiPage() {
                   />
                 </label>
 
-                <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
+                <label className="sx-desktop-only" style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
                   {t('aiConnectExpiryLabel')}
                   <select
                     value={patExpiryDays}
@@ -2218,6 +2429,7 @@ export default function ConnectYourAiPage() {
                 </legend>
                 {PAT_READ_SCOPES.map((item) => (
                   <label
+                    className="sx-account-ai-check"
                     key={item.scope}
                     style={{
                       display: 'flex',
@@ -2233,10 +2445,31 @@ export default function ConnectYourAiPage() {
                       checked={patScopes.includes(item.scope)}
                       onChange={() => togglePatScope(item.scope)}
                     />
-                    <span>{item.label}</span>
+                    <span className="sx-desktop-only">{item.label}</span>
+                    <span className="sx-account-only sx-account-ai-scope">
+                      <strong>{t(PAT_SCOPE_COPY[item.scope]?.label ?? item.label)}</strong>
+                      <small>{t(PAT_SCOPE_COPY[item.scope]?.desc ?? item.scope)}</small>
+                    </span>
                   </label>
                 ))}
               </fieldset>
+
+              <div className="sx-account-only" role="group" aria-label={t('aiConnectExpiryLabel')}>
+                <div className="sx-account-title">{t('aiConnectExpiryLabel')}</div>
+                <div className="sx-account-wrap sx-account-ai-days">
+                  {PAT_EXPIRY_DAYS.map((days) => (
+                    <button
+                      key={days}
+                      type="button"
+                      className="sx-account-chip"
+                      aria-pressed={patExpiryDays === days}
+                      onClick={() => setPatExpiryDays(days)}
+                    >
+                      {t('aiConnectDaysLabel', { days })}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
               <div>
                 <button
@@ -2253,20 +2486,28 @@ export default function ConnectYourAiPage() {
                     cursor: mintingPat ? 'not-allowed' : 'pointer',
                   }}
                 >
-                  {mintingPat ? t('statusLoading') : `+ ${t('aiConnectGeneratePat')}`}
+                  {mintingPat ? (
+                    t('statusLoading')
+                  ) : (
+                    <>
+                      <span className="sx-desktop-only">+ </span>
+                      {t('aiConnectGeneratePat')}
+                    </>
+                  )}
                 </button>
               </div>
             </form>
 
             {/* Active PAT List */}
             {patTokens.length === 0 ? (
-              <div style={{ fontSize: '13.5px', color: 'var(--sx-ink-muted)' }}>
+              <div className="sx-account-card" style={{ fontSize: '13.5px', color: 'var(--sx-ink-muted)' }}>
                 {t('aiConnectNoTokensYet')}
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 {patTokens.map((token) => (
                   <div
+                    className="sx-account-card sx-account-ai-item"
                     key={token.id}
                     style={{
                       border: '1px solid var(--sx-border)',
@@ -2308,6 +2549,8 @@ export default function ConnectYourAiPage() {
                     </div>
 
                     <button
+                      className="sx-account-textbtn"
+                      data-danger="true"
                       type="button"
                       onClick={() => void handleRevokePat(token.id, token.tokenPrefix)}
                       style={{
@@ -2331,6 +2574,7 @@ export default function ConnectYourAiPage() {
 
           {/* Connected OAuth Clients & Per-Client HITL Approval Policies */}
           <section
+            className="sx-account-section sx-account-ai-oauth"
             aria-labelledby="oauth-clients-heading"
             style={{
               backgroundColor: 'var(--sx-surface)',
@@ -2343,16 +2587,17 @@ export default function ConnectYourAiPage() {
             }}
           >
             <div>
-              <h2 id="oauth-clients-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
+              <h2 id="oauth-clients-heading" className="sx-account-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
                 {t('aiConnectConnectedOauthTitle')}
               </h2>
-              <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
+              <p className="sx-desktop-only" style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
                 {t('aiConnectOauthWriteNotice')}
               </p>
             </div>
 
             {oauthClients.length === 0 && clientPolicies.length === 0 ? (
               <div
+                className="sx-account-card"
                 style={{
                   padding: '16px',
                   borderRadius: '10px',
@@ -2371,6 +2616,7 @@ export default function ConnectYourAiPage() {
                   const isSaving = savingPolicyClientId === client.clientId;
                   return (
                     <div
+                      className="sx-account-card sx-account-ai-item"
                       key={client.id}
                       style={{
                         border: '1px solid var(--sx-border)',
@@ -2423,6 +2669,8 @@ export default function ConnectYourAiPage() {
                         </select>
 
                         <button
+                          className="sx-account-textbtn"
+                          data-danger="true"
                           type="button"
                           onClick={() => void handleDisconnectOauthClient(client.clientId)}
                           style={{
@@ -2448,6 +2696,7 @@ export default function ConnectYourAiPage() {
                   .filter((p) => !oauthClients.some((c) => c.clientId === p.clientId))
                   .map((p) => (
                     <div
+                      className="sx-account-card sx-account-ai-item"
                       key={p.clientId}
                       style={{
                         border: '1px solid var(--sx-border)',
@@ -2501,8 +2750,44 @@ export default function ConnectYourAiPage() {
               </div>
             )}
 
+            <div
+              className="sx-account-only sx-account-card sx-account-ai-policy"
+              role="radiogroup"
+              aria-label={t('aiConnectPolicySemanticLabel', { clientName: policyClientName })}
+            >
+              <h3>
+                <SxIcon name="shield" size={20} />
+                {t('aiConnectPolicyHeader', { clientName: policyClientName })}
+              </h3>
+              {APPROVAL_RULES.map((rule) => (
+                <button
+                  key={rule}
+                  type="button"
+                  role="radio"
+                  className="sx-account-ai-rule"
+                  aria-checked={policyClientRule === rule}
+                  disabled={savingPolicyClientId !== null}
+                  onClick={() =>
+                    void handleSaveClientPolicy(policyClientId, rule, policyClient?.kindOverrides)
+                  }
+                >
+                  <span>
+                    <strong>{t(APPROVAL_RULE_COPY[rule].title)}</strong>
+                    <span>{t(APPROVAL_RULE_COPY[rule].desc)}</span>
+                  </span>
+                </button>
+              ))}
+              {policyClientRule === 'NEVER_ALLOW' ? (
+                <div className="sx-account-notice">
+                  {t('aiConnectPolicyNeverAllowWarning', { clientName: policyClientName })}
+                </div>
+              ) : null}
+            </div>
+
             {/* Direct Policy Upsert Form */}
             <form
+              className="sx-account-sheet"
+              data-open={mobileSheet === 'policy'}
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!policyClientIdInput.trim()) return;
@@ -2514,6 +2799,7 @@ export default function ConnectYourAiPage() {
                   policyDefaultRuleInput,
                   overrides,
                 );
+                setMobileSheet(null);
               }}
               style={{
                 backgroundColor: 'var(--sx-surface-subtle)',
@@ -2526,6 +2812,7 @@ export default function ConnectYourAiPage() {
                 alignItems: 'end',
               }}
             >
+              {sheetHeader(t('aiConnectPolicyHeader', { clientName: 'OAuth Client ID' }))}
               <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12.5px', fontWeight: 700, color: 'var(--sx-ink)' }}>
                 OAuth Client ID
                 <input
@@ -2653,6 +2940,7 @@ export default function ConnectYourAiPage() {
 
           {/* Public REST API Developer Keys (/public/v1/*) */}
           <section
+            className="sx-account-section sx-account-ai-pubkeys"
             aria-labelledby="public-api-keys-heading"
             style={{
               backgroundColor: 'var(--sx-surface)',
@@ -2665,7 +2953,7 @@ export default function ConnectYourAiPage() {
             }}
           >
             <div>
-              <h2 id="public-api-keys-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
+              <h2 id="public-api-keys-heading" className="sx-account-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
                 Public REST API Developer Keys (<code>/public/v1/*</code>)
               </h2>
               <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
@@ -2674,8 +2962,18 @@ export default function ConnectYourAiPage() {
               </p>
             </div>
 
+            <button
+              type="button"
+              className="sx-account-only sx-account-pill"
+              onClick={() => setMobileSheet('publicKey')}
+            >
+              <SxIcon name="add" size={18} />
+              Issue Public REST API Key
+            </button>
+
             {ephemeralPubKeyPlaintext && (
               <div
+                className="sx-account-ai-once"
                 role="alert"
                 style={{
                   backgroundColor: 'var(--sx-brand-soft)',
@@ -2707,6 +3005,8 @@ export default function ConnectYourAiPage() {
                     {ephemeralPubKeyPlaintext}
                   </code>
                   <button
+                    className="sx-account-pill"
+                    data-kind="primary"
                     type="button"
                     onClick={() =>
                       void copyToClipboard(ephemeralPubKeyPlaintext, 'minted-pubkey')
@@ -2725,6 +3025,7 @@ export default function ConnectYourAiPage() {
                     {copiedTag === 'minted-pubkey' ? 'Copied!' : '1-Click Copy API Key'}
                   </button>
                   <button
+                    className="sx-account-textbtn"
                     type="button"
                     onClick={() => setEphemeralPubKeyPlaintext(null)}
                     style={{
@@ -2745,6 +3046,8 @@ export default function ConnectYourAiPage() {
             )}
 
             <form
+              className="sx-account-sheet"
+              data-open={mobileSheet === 'publicKey'}
               onSubmit={(e) => void handleMintPublicKey(e)}
               style={{
                 backgroundColor: 'var(--sx-surface-subtle)',
@@ -2756,6 +3059,7 @@ export default function ConnectYourAiPage() {
                 gap: '12px',
               }}
             >
+              {sheetHeader('Issue Public REST API Key')}
               <div
                 style={{
                   display: 'grid',
@@ -2828,6 +3132,7 @@ export default function ConnectYourAiPage() {
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
                 {PUBLIC_KEY_SCOPES.map((sc) => (
                   <label
+                    className="sx-account-ai-check"
                     key={sc}
                     style={{
                       display: 'inline-flex',
@@ -2873,6 +3178,7 @@ export default function ConnectYourAiPage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 {publicKeys.map((k) => (
                   <div
+                    className="sx-account-card sx-account-ai-item"
                     key={k.id}
                     style={{
                       border: '1px solid var(--sx-border)',
@@ -2926,6 +3232,8 @@ export default function ConnectYourAiPage() {
 
                     {k.status === 'ACTIVE' && (
                       <button
+                        className="sx-account-textbtn"
+                        data-danger="true"
                         type="button"
                         onClick={() => void handleRevokePublicKey(k.id, k.keyPrefix)}
                         style={{
@@ -2950,6 +3258,7 @@ export default function ConnectYourAiPage() {
 
           {/* Live MCP Audit Activity Table */}
           <section
+            className="sx-account-section sx-account-ai-audit"
             aria-labelledby="mcp-audit-heading"
             style={{
               backgroundColor: 'var(--sx-surface)',
@@ -2959,6 +3268,7 @@ export default function ConnectYourAiPage() {
             }}
           >
             <div
+              className="sx-account-contents"
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
@@ -2968,11 +3278,12 @@ export default function ConnectYourAiPage() {
                 marginBottom: '14px',
               }}
             >
-              <h2 id="mcp-audit-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
+              <h2 id="mcp-audit-heading" className="sx-account-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
                 {t('aiConnectAuditTitle')}
               </h2>
 
               <form
+                className="sx-account-ai-filter"
                 onSubmit={(e) => {
                   e.preventDefault();
                   void loadAllAiConnectData(auditToolFilter);
@@ -3012,11 +3323,13 @@ export default function ConnectYourAiPage() {
             </div>
 
             {/* Quick Tool-Filter Chips */}
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '14px' }}>
+            <div className="sx-account-chiprow sx-scrollbar-hidden" style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '14px' }}>
               {AUDIT_QUICK_FILTERS.map((chip) => {
                 const active = auditToolFilter.trim() === chip.value;
                 return (
                   <button
+                    className="sx-account-chip"
+                    aria-pressed={active}
                     key={chip.label}
                     type="button"
                     onClick={() => {
@@ -3040,8 +3353,35 @@ export default function ConnectYourAiPage() {
               })}
             </div>
 
+            {auditEntries.length > 0 ? (
+              <div className="sx-account-only sx-account-group">
+                {auditEntries.map((entry) => (
+                  <div key={entry.id} className="sx-account-ai-log">
+                    <span className="sx-account-grow">
+                      <code>{entry.tool}</code>
+                      <small className="sx-tabular">
+                        {[
+                          entry.clientName ?? 'PAT Client',
+                          `${entry.durationMs}ms`,
+                          ...(entry.resultCount == null ? [] : [`${entry.resultCount} results`]),
+                          new Date(entry.createdAt).toLocaleString('en-IN'),
+                        ].join(' · ')}
+                      </small>
+                    </span>
+                    <span
+                      className="sx-account-badge"
+                      data-tone={entry.status === 'OK' ? 'success' : 'warning'}
+                    >
+                      {entry.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
             {auditEntries.length === 0 ? (
               <div
+                className="sx-account-card"
                 style={{
                   padding: '24px',
                   textAlign: 'center',
@@ -3054,7 +3394,7 @@ export default function ConnectYourAiPage() {
                 {t('aiConnectAuditEmpty')}
               </div>
             ) : (
-              <div style={{ overflowX: 'auto' }}>
+              <div className="sx-desktop-only" style={{ overflowX: 'auto' }}>
                 <table
                   style={{
                     width: '100%',
@@ -3128,8 +3468,60 @@ export default function ConnectYourAiPage() {
               </div>
             )}
           </section>
+
+          <div className="sx-account-only sx-account-card sx-account-ai-revoke">
+            <h2>{t('aiConnectRevokeAllTitle')}</h2>
+            <p>{t('aiConnectRevokeAllSubtitle')}</p>
+            <button
+              type="button"
+              className="sx-account-pill"
+              data-kind="danger"
+              data-block="true"
+              disabled={revokingAllPats || (patTokens.length === 0 && oauthClients.length === 0)}
+              onClick={() => void handleEmergencyRevokeAllPats()}
+            >
+              <SxIcon name="block" size={18} />
+              {revokingAllPats ? t('statusLoading') : t('aiConnectRevokeAllTitle')}
+            </button>
+          </div>
         </>
       )}
+
+      <div className="sx-account-only sx-account-group sx-account-ai-more">
+        <Link href="/inbox/agent-actions" className="sx-account-tile-row">
+          <SxIcon name="fact_check" size={24} />
+          <span className="sx-account-grow">{t('agentActionsAppBarTitle')}</span>
+          <SxIcon name="chevron_right" size={20} />
+        </Link>
+        {session ? (
+          <button
+            type="button"
+            className="sx-account-tile-row"
+            onClick={() => setMobileSheet('policy')}
+          >
+            <SxIcon name="shield" size={24} />
+            <span className="sx-account-grow">
+              {t('aiConnectPolicyHeader', { clientName: 'OAuth Client ID' })}
+            </span>
+            <SxIcon name="chevron_right" size={20} />
+          </button>
+        ) : null}
+        <Link href="/developers" className="sx-account-tile-row">
+          <SxIcon name="code" size={24} />
+          <span className="sx-account-grow">OpenAPI Docs</span>
+          <SxIcon name="chevron_right" size={20} />
+        </Link>
+        {mcpStatus ? (
+          <div className="sx-account-ai-facts">
+            Daily Export Rows: {mcpStatus.quota.exportsUsedRows.toLocaleString('en-IN')} /{' '}
+            {mcpStatus.quota.exportsDailyLimitRows.toLocaleString('en-IN')} ·{' '}
+            {mcpStatus.activePatCount} / {mcpStatus.maxActivePatLimit ?? 10} PATs ·{' '}
+            {mcpStatus.connectedOauthClientsCount} OAuth Clients · OAuth 2.1:{' '}
+            {mcpStatus.oauthEnabled ? 'Enabled' : 'Disabled'} · HITL Writes:{' '}
+            {mcpStatus.writesEnabled ? 'Enabled' : 'Read-Only'}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

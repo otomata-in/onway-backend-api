@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { MobileBarTitle } from '../../components/MobileBarSlot';
 import {
   LIVE_MCP_PROMPTS,
   LIVE_MCP_RESOURCES,
@@ -65,10 +66,15 @@ export function DeveloperPortalView({
     catalog.endpoints[0];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '28px', color: 'var(--sx-ink)' }}>
+    <div
+      className="sx-info-page sx-info-dev"
+      style={{ display: 'flex', flexDirection: 'column', gap: '28px', color: 'var(--sx-ink)' }}
+    >
+      <MobileBarTitle title="Developers" />
       {/* Portal Hero */}
       <section
         aria-labelledby="dev-portal-heading"
+        className="sx-info-intro"
         style={{
           backgroundColor: 'var(--sx-surface)',
           color: 'var(--sx-ink)',
@@ -79,6 +85,7 @@ export function DeveloperPortalView({
         }}
       >
         <div
+          className="sx-desktop-only"
           style={{
             display: 'inline-block',
             padding: '4px 10px',
@@ -117,6 +124,7 @@ export function DeveloperPortalView({
         <div style={{ marginTop: '16px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
           <Link
             href="/me/ai"
+            className="sx-info-pill"
             style={{
               padding: '9px 15px',
               borderRadius: '9px',
@@ -131,6 +139,7 @@ export function DeveloperPortalView({
           </Link>
           <Link
             href="/llms.txt"
+            className="sx-info-pill-outlined"
             style={{
               padding: '9px 15px',
               borderRadius: '9px',
@@ -239,6 +248,7 @@ export function DeveloperPortalView({
 
           <nav aria-label="Filter Endpoints by OpenAPI Tag">
             <ul
+              className="sx-info-chip-row"
               style={{
                 listStyle: 'none',
                 margin: 0,
@@ -295,7 +305,7 @@ export function DeveloperPortalView({
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))',
             gap: '18px',
           }}
         >
@@ -409,7 +419,7 @@ export function DeveloperPortalView({
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(340px, 100%), 1fr))',
           gap: '20px',
         }}
       >
@@ -547,7 +557,7 @@ export function DeveloperPortalView({
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(310px, 100%), 1fr))',
             gap: '14px',
           }}
         >
@@ -682,7 +692,7 @@ export function DeveloperPortalView({
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))',
             gap: '14px',
           }}
         >

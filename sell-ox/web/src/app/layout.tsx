@@ -1,8 +1,16 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import Link from 'next/link';
-import { Suspense, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import './globals.css';
+import '../styles/mobile-home.css';
+import '../styles/mobile-explore.css';
+import '../styles/mobile-listing.css';
+import '../styles/mobile-lists.css';
+import '../styles/mobile-sell.css';
+import '../styles/mobile-chat.css';
+import '../styles/mobile-account.css';
+import '../styles/mobile-info.css';
 import { LocaleProvider } from '../components/LocaleProvider';
 import { MobileBottomNav } from '../components/MobileBottomNav';
 import { WebTopNav } from '../components/WebTopNav';
@@ -90,7 +98,10 @@ export default async function RootLayout({
         <LocaleProvider initialLocale={initialLocale}>
           <header className="sx-site-header">
           <div className="sx-site-header-inner">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+            <div
+              className="sx-brand-link"
+              style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}
+            >
               <Link
                 href="/"
                 aria-label="Sell-Ox Marketplace Home"
@@ -130,9 +141,11 @@ export default async function RootLayout({
               </Link>
             </div>
 
-            <Suspense fallback={null}>
-              <WebTopNav />
-            </Suspense>
+            {/*
+              * No Suspense here: a boundary hydrates later than the page, and could
+              * then meet the loaded translation instead of the server's English text.
+              */}
+            <WebTopNav />
           </div>
         </header>
 
@@ -150,11 +163,10 @@ export default async function RootLayout({
           {children}
         </main>
 
-        <Suspense fallback={null}>
-          <MobileBottomNav />
-        </Suspense>
+        <MobileBottomNav />
 
         <footer
+          className="sx-site-footer"
           style={{
             backgroundColor: '#0F172A',
             color: '#F8FAFC',

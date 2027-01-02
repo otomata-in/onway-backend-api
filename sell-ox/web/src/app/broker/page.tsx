@@ -39,6 +39,7 @@ import {
   type WebAuthSession,
 } from '../../lib/consumerApi';
 import { useT } from '../../components/LocaleProvider';
+import { useMobileBarTitle } from '../../lib/mobileBar';
 
 // ============================================================================
 // Types & Constants
@@ -941,6 +942,7 @@ const BROKER_WORKSPACE_CSS = `
 
 export default function BrokerProWorkspacePage() {
   const t = useT();
+  useMobileBarTitle('Broker Pro');
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
@@ -1439,7 +1441,7 @@ export default function BrokerProWorkspacePage() {
 
   if (!hydrated) {
     return (
-      <div className="sx-broker-root">
+      <div className="sx-broker-root sx-info-broker">
         <style>{BROKER_WORKSPACE_CSS}</style>
         <div className="sx-broker-card" style={{ textAlign: 'center', padding: '48px 24px' }}>
           {t('statusLoading')}
@@ -1450,11 +1452,11 @@ export default function BrokerProWorkspacePage() {
 
   if (!session) {
     return (
-      <div className="sx-broker-root">
+      <div className="sx-broker-root sx-info-broker">
         <style>{BROKER_WORKSPACE_CSS}</style>
 
         <section
-          className="sx-broker-card"
+          className="sx-broker-card sx-info-broker-hero"
           style={{
             background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #4c1d95 100%)',
             color: '#ffffff',
@@ -1511,6 +1513,7 @@ export default function BrokerProWorkspacePage() {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
             <Link
               href="/login?from=/broker"
+              className="sx-info-pill"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -1528,6 +1531,7 @@ export default function BrokerProWorkspacePage() {
             </Link>
             <Link
               href="/explore"
+              className="sx-info-pill-outlined"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -1709,7 +1713,7 @@ export default function BrokerProWorkspacePage() {
   ];
 
   return (
-    <div className="sx-broker-root">
+    <div className="sx-broker-root sx-info-broker">
       <style>{BROKER_WORKSPACE_CSS}</style>
 
       <div className="sx-broker-shell">
@@ -1717,7 +1721,10 @@ export default function BrokerProWorkspacePage() {
         {/* Dedicated Left Sidebar                                           */}
         {/* ================================================================ */}
         <aside className="sx-broker-sidebar" aria-label="Broker Pro Workspace Navigation">
-          <div style={{ marginBottom: '16px', paddingBottom: '14px', borderBottom: '1px solid var(--bk-border-soft)' }}>
+          <div
+            className="sx-info-broker-id"
+            style={{ marginBottom: '16px', paddingBottom: '14px', borderBottom: '1px solid var(--bk-border-soft)' }}
+          >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
               <strong style={{ fontSize: '16px', letterSpacing: '-0.01em' }}>Broker Pro</strong>
               <span
@@ -1738,7 +1745,10 @@ export default function BrokerProWorkspacePage() {
             </div>
           </div>
 
-          <nav style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <nav
+            className="sx-info-chip-row"
+            style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}
+          >
             {sidebarTabs.map((tab) => (
               <button
                 key={tab.id}
@@ -1773,6 +1783,7 @@ export default function BrokerProWorkspacePage() {
           </nav>
 
           <div
+            className="sx-info-broker-links"
             style={{
               marginTop: '18px',
               paddingTop: '14px',
@@ -1841,6 +1852,7 @@ export default function BrokerProWorkspacePage() {
             <>
               {!isDealer && (
                 <section
+                  className="sx-info-broker-offer"
                   style={{
                     background: 'linear-gradient(135deg, #064e3b 0%, #047857 100%)',
                     color: '#ffffff',
@@ -1878,7 +1890,8 @@ export default function BrokerProWorkspacePage() {
                     style={{
                       padding: '10px 18px',
                       borderRadius: '10px',
-                      backgroundColor: '#ffffff',
+                      // `white`, because the dark theme repaints inline #ffffff backgrounds.
+                      backgroundColor: 'white',
                       color: '#065f46',
                       fontWeight: 800,
                       fontSize: '13.5px',
@@ -1908,7 +1921,7 @@ export default function BrokerProWorkspacePage() {
                       Live portfolio quota, buyer funnel velocity, and response SLAs.
                     </p>
                   </div>
-                  <div style={{ display: 'flex', gap: '6px' }}>
+                  <div className="sx-info-chip-row" style={{ display: 'flex', gap: '6px' }}>
                     {ANALYTICS_WINDOWS.map((win) => (
                       <button
                         key={win}
@@ -2053,6 +2066,7 @@ export default function BrokerProWorkspacePage() {
                       return (
                         <div
                           key={stage.label}
+                          className="sx-info-funnel-row"
                           style={{
                             display: 'grid',
                             gridTemplateColumns: '90px 1fr 140px',
@@ -2169,7 +2183,7 @@ export default function BrokerProWorkspacePage() {
                         marginBottom: '12px',
                       }}
                     >
-                      <div style={{ display: 'flex', gap: '8px' }}>
+                      <div className="sx-info-chip-row" style={{ display: 'flex', gap: '8px' }}>
                         <button
                           type="button"
                           className={`sx-broker-btn ${importerMode === 'csv' ? 'sx-broker-btn-primary' : ''}`}
@@ -2356,7 +2370,7 @@ export default function BrokerProWorkspacePage() {
                     placeholder="Filter by title, code, locality, category…"
                     style={{ minWidth: '250px', flex: '1 1 250px' }}
                   />
-                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                  <div className="sx-info-chip-row" style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                     {(['ALL', 'ACTIVE', 'DRAFT', 'PAUSED', 'SOLD', 'EXPIRED'] as const).map((st) => (
                       <button
                         key={st}
@@ -2638,7 +2652,10 @@ export default function BrokerProWorkspacePage() {
               </div>
 
               {/* Stage Filter Pills */}
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
+              <div
+                className="sx-info-chip-row"
+                style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}
+              >
                 {(
                   [
                     { key: 'ALL', label: t('agentActionsAll') },
@@ -2780,7 +2797,7 @@ export default function BrokerProWorkspacePage() {
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div className="sx-info-note" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <label
                           htmlFor={`note-${lead.id}`}
                           style={{ fontSize: '12px', fontWeight: 600, color: 'var(--bk-muted)', whiteSpace: 'nowrap' }}
@@ -3026,7 +3043,7 @@ export default function BrokerProWorkspacePage() {
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))',
                     gap: '14px',
                   }}
                 >

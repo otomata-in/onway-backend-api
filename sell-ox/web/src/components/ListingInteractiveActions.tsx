@@ -37,19 +37,57 @@ import {
   type SubmitUserReportResponse,
   type WebAuthSession,
 } from '../lib/consumerApi';
+import {
+  ListingMobileChips,
+  ListingMobileFairPrice,
+  ListingMobileMenu,
+  ListingMobilePriceHistory,
+  ListingMobileQa,
+  ListingMobileSimilar,
+  ListingSwapText,
+  type ListingMobilePriceEvent,
+} from './ListingMobileSections';
+import { useT } from './LocaleProvider';
+import { MobileBarActions } from './MobileBarSlot';
+import { SxIcon } from './SxIcon';
 
 const REPORT_REASON_OPTIONS: readonly {
   readonly value: ReportReason;
   readonly label: string;
+  readonly arbKey: string;
 }[] = [
-  { value: 'SCAM', label: 'Scam / Fraud' },
-  { value: 'PROHIBITED_ITEM', label: 'Prohibited / Illegal Item' },
-  { value: 'OFFENSIVE', label: 'Offensive / Inappropriate Content' },
-  { value: 'MISLEADING', label: 'Misleading / Fake Details' },
-  { value: 'WRONG_CATEGORY', label: 'Wrong Category' },
-  { value: 'DUPLICATE', label: 'Duplicate Listing' },
-  { value: 'ALREADY_SOLD', label: 'Already Sold' },
-  { value: 'OTHER', label: 'Other' },
+  { value: 'SCAM', label: 'Scam / Fraud', arbKey: 'listingReasonScam' },
+  {
+    value: 'PROHIBITED_ITEM',
+    label: 'Prohibited / Illegal Item',
+    arbKey: 'listingReasonProhibitedItem',
+  },
+  {
+    value: 'OFFENSIVE',
+    label: 'Offensive / Inappropriate Content',
+    arbKey: 'listingReasonOffensive',
+  },
+  {
+    value: 'MISLEADING',
+    label: 'Misleading / Fake Details',
+    arbKey: 'listingReasonMisleading',
+  },
+  {
+    value: 'WRONG_CATEGORY',
+    label: 'Wrong Category',
+    arbKey: 'listingReasonWrongCategory',
+  },
+  {
+    value: 'DUPLICATE',
+    label: 'Duplicate Listing',
+    arbKey: 'listingReasonDuplicate',
+  },
+  {
+    value: 'ALREADY_SOLD',
+    label: 'Already Sold',
+    arbKey: 'listingReasonAlreadySold',
+  },
+  { value: 'OTHER', label: 'Other', arbKey: 'listingReasonOther' },
 ];
 
 interface PriceHistoryPoint {
@@ -134,6 +172,9 @@ export interface ListingInteractiveActionsProps {
   readonly status?: string;
   readonly publicPoint?: { readonly lat: number; readonly lng: number };
   readonly section?: 'all' | 'primary' | 'secondary';
+  readonly negotiable?: boolean;
+  readonly openToExchange?: boolean;
+  readonly publishedAt?: string | null;
 }
 
 function defaultPartnerTypeForMode(modeKey: ModeKey): PartnerType {
@@ -265,7 +306,11 @@ export function ListingInteractiveActions({
   status = 'ACTIVE',
   publicPoint,
   section = 'all',
+  negotiable = false,
+  openToExchange = false,
+  publishedAt = null,
 }: ListingInteractiveActionsProps) {
+  const t = useT();
   const theme = MODE_THEMES[modeKey] ?? MODE_THEMES.all;
   const showPrimary = section === 'all' || section === 'primary';
   const showSecondary = section === 'all' || section === 'secondary';
@@ -279,6 +324,14 @@ export function ListingInteractiveActions({
   const [isWatched, setIsWatched] = useState<boolean>(false);
   const [watchBusy, setWatchBusy] = useState<boolean>(false);
   const [watchMessage, setWatchMessage] = useState<string | null>(null);
+
+  // Mobile-only: bar menu, translated snackbar, collapsed partner quotes
+  const [menuOpen, setMenuOpen] = useState<boolean>(false);
+  const [mobileNotice, setMobileNotice] = useState<{
+    readonly id: number;
+    readonly text: string;
+  } | null>(null);
+  const [partnerOpen, setPartnerOpen] = useState<boolean>(false);
 
   // Share toast state
   const [shareToast, setShareToast] = useState<string | null>(null);
@@ -347,6 +400,13 @@ export function ListingInteractiveActions({
   const isOwner = Boolean(session?.user.id && session.user.id === sellerId);
   const inCompare = compareIds.includes(listingId);
   const askAiChips = useMemo(() => getAskAiQuickChips(modeKey), [modeKey]);
+
+  const assistantHref = `/assistant?listingId=${encodeURIComponent(listingId)}&listingTitle=${encodeURIComponent(title)}`;
+
+  const notifyMobile = useCallback((text: string) => {
+    setMobileNotice({ id: Date.now(), text });
+  }, []);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
 
   const navigateTo = useCallback((href: string) => {
     if (typeof window !== 'undefined') {
@@ -559,6 +619,7 @@ export function ListingInteractiveActions({
         );
         setIsWatched(false);
         setWatchMessage('Removed from Watchlist');
+        notifyMobile(t('savedRemovedToast'));
       } else {
         const saved = await apiFetch<WatchUpsertResponse>(
           `/v1/watchlist/${encodeURIComponent(listingId)}`,
@@ -568,12 +629,16 @@ export function ListingInteractiveActions({
         setWatchMessage(
           `Saved! Tracking drops from ${formatInr(saved.priceAtWatchInr)}`,
         );
+        notifyMobile(t('listingSaved'));
       }
     } catch (err) {
       setWatchMessage(
         err instanceof ConsumerApiError
           ? err.message
           : 'Could not update watchlist right now.',
+      );
+      notifyMobile(
+        err instanceof ConsumerApiError ? err.message : t('savedUnwatchError'),
       );
     } finally {
       setWatchBusy(false);
@@ -612,11 +677,14 @@ export function ListingInteractiveActions({
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(shareUrl);
         showToast('Link copied to clipboard!');
+        notifyMobile(t('actionCopied'));
       } else {
         showToast(`Copy link: ${shareUrl}`);
+        notifyMobile(shareUrl);
       }
     } catch {
       showToast('Could not copy link automatically.');
+      notifyMobile(shareUrl);
     }
   };
 
@@ -706,28 +774,32 @@ export function ListingInteractiveActions({
       });
       navigateTo(`/deals?c=${encodeURIComponent(conv.id)}`);
     } catch (err) {
-      setChatError(
+      const message =
         err instanceof ConsumerApiError
           ? err.message
-          : 'Unable to start conversation. Verify phone sign-in and try again.',
-      );
+          : 'Unable to start conversation. Verify phone sign-in and try again.';
+      setChatError(message);
+      notifyMobile(message);
     } finally {
       setChatBusy(false);
     }
   };
 
-  const handleAskQuestion = async (e: React.FormEvent) => {
+  const requireSession = (): boolean => {
+    if (readWebSession()) return true;
+    navigateTo(`/login?from=${encodeURIComponent(`/listing/${listingId}`)}`);
+    return false;
+  };
+
+  /** Resolves to true once the question is posted. */
+  const handleAskQuestion = async (e: React.FormEvent): Promise<boolean> => {
     e.preventDefault();
     setQaError(null);
-    const currentSession = readWebSession();
-    if (!currentSession) {
-      navigateTo(`/login?from=${encodeURIComponent(`/listing/${listingId}`)}`);
-      return;
-    }
+    if (!requireSession()) return false;
     const trimmed = newQuestionBody.trim();
     if (trimmed.length < 5) {
       setQaError('Question must be at least 5 characters.');
-      return;
+      return false;
     }
 
     setAskBusy(true);
@@ -745,12 +817,14 @@ export function ListingInteractiveActions({
       setQuestions((prev) => [created, ...prev]);
       setQuestionsTotal((prev) => prev + 1);
       setNewQuestionBody('');
+      return true;
     } catch (err) {
       setQaError(
         err instanceof ConsumerApiError
           ? err.message
           : 'Could not submit your question.',
       );
+      return false;
     } finally {
       setAskBusy(false);
     }
@@ -898,8 +972,29 @@ export function ListingInteractiveActions({
     };
   }, [askingPriceInr, initialFairPriceBand, priceInsight]);
 
+  const mobilePriceEvents = useMemo<readonly ListingMobilePriceEvent[]>(
+    () =>
+      priceHistory.length > 0
+        ? priceHistory.map((pt) => ({
+            id: pt.id,
+            kind: pt.newPriceInr > pt.oldPriceInr ? 'raised' : 'dropped',
+            priceInr: pt.newPriceInr,
+            occurredAt: pt.changedAt,
+          }))
+        : [
+            {
+              id: 'listed',
+              kind: 'listed',
+              priceInr: askingPriceInr,
+              occurredAt: publishedAt,
+            },
+          ],
+    [askingPriceInr, priceHistory, publishedAt],
+  );
+
   return (
     <div
+      className="sx-listing-parts"
       data-testid={
         section === 'secondary'
           ? 'listing-interactive-secondary'
@@ -907,36 +1002,104 @@ export function ListingInteractiveActions({
       }
       style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}
     >
-      {/* Responsive style for Sticky Mobile Bottom CTA (<768px) */}
-      {showPrimary ? (
-        <style>{`
-          .sx-mobile-sticky-cta {
-            display: none;
-          }
-          @media (max-width: 767px) {
-            .sx-mobile-sticky-cta {
-              display: flex;
-              position: fixed;
-              left: 0;
-              right: 0;
-              bottom: 0;
-              z-index: 55;
-              align-items: center;
-              gap: 10px;
-              padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
-              background-color: var(--sx-surface);
-              border-top: 1px solid var(--sx-border);
-              box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.14);
-            }
-          }
-        `}</style>
-      ) : null}
-
       {/* 1. Primary Action Bar: Chat/Offer, Watchlist, Share, Compare, Ask AI, Report */}
       {showPrimary ? (
         <>
+          <MobileBarActions>
+            <button
+              type="button"
+              className="sx-mobile-bar-btn"
+              aria-label={t(isWatched ? 'listingSaved' : 'listingSave')}
+              aria-pressed={isWatched}
+              disabled={watchBusy}
+              onClick={() => void handleToggleWatch()}
+            >
+              <SxIcon
+                name="favorite"
+                size={24}
+                style={
+                  isWatched
+                    ? { fill: 'currentColor', color: 'var(--sx-danger)' }
+                    : undefined
+                }
+              />
+            </button>
+            <button
+              type="button"
+              className="sx-mobile-bar-btn"
+              aria-label={`${t('actionShare')}, ${t('listingReport')}`}
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(true)}
+            >
+              <SxIcon name="more_vert" size={24} />
+            </button>
+          </MobileBarActions>
+
+          {menuOpen ? (
+            <ListingMobileMenu onClose={closeMenu}>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => void handleShareListing()}
+              >
+                <SxIcon name="share" size={20} />
+                {t('actionShare')}
+              </button>
+              <button
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={inCompare}
+                onClick={handleToggleCompare}
+              >
+                <SxIcon name={inCompare ? 'check' : 'compare_arrows'} size={20} />
+                {t('savedCompareToggle')}
+              </button>
+              {compareIds.length >= 2 ? (
+                <Link
+                  role="menuitem"
+                  href={`/compare?ids=${encodeURIComponent(compareIds.join(','))}`}
+                >
+                  <SxIcon name="compare_arrows" size={20} />
+                  {t('compareTitleWithCount', { count: compareIds.length })}
+                </Link>
+              ) : null}
+              {!isOwner ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handleOpenReportModal}
+                >
+                  <SxIcon name="warning" size={20} />
+                  {t('listingReport')}
+                </button>
+              ) : null}
+            </ListingMobileMenu>
+          ) : null}
+
+          {mobileNotice ? (
+            <div
+              key={mobileNotice.id}
+              role="status"
+              className="sx-listing-m sx-listing-snackbar"
+              data-above-cta={!isOwner}
+            >
+              {mobileNotice.text}
+            </div>
+          ) : null}
+
+          <ListingMobileChips
+            assistantHref={assistantHref}
+            modeKey={modeKey}
+            prompts={askAiChips}
+            negotiable={negotiable}
+            openToExchange={openToExchange}
+          />
+
           <section
             aria-label="Interactive Listing Actions"
+            className="sx-listing-actions"
+            data-owner={isOwner}
             style={{
               backgroundColor: 'var(--sx-surface)',
               border: '1px solid var(--sx-border)',
@@ -950,6 +1113,7 @@ export function ListingInteractiveActions({
             {/* Chat / Make Offer Launcher */}
             {isOwner ? (
               <div
+                className="sx-listing-owner-note"
                 style={{
                   padding: '12px',
                   borderRadius: '10px',
@@ -1293,7 +1457,7 @@ export function ListingInteractiveActions({
             ) : null}
           </section>
 
-          {/* Sticky Mobile Bottom CTA Bar (<768px) */}
+          {/* Sticky mobile bottom bar: Save + Chat with Seller */}
           {!isOwner ? (
             <div
               className="sx-mobile-sticky-cta"
@@ -1303,52 +1467,28 @@ export function ListingInteractiveActions({
             >
               <button
                 type="button"
+                className="sx-listing-btn sx-listing-cta-save"
                 onClick={() => void handleToggleWatch()}
                 disabled={watchBusy}
                 aria-pressed={isWatched}
-                style={{
-                  padding: '11px 16px',
-                  borderRadius: '10px',
-                  border: `1px solid ${isWatched ? 'var(--sx-danger)' : 'var(--sx-border)'}`,
-                  backgroundColor: isWatched
-                    ? 'var(--sx-danger-soft)'
-                    : 'var(--sx-surface-elevated)',
-                  color: isWatched ? 'var(--sx-danger)' : 'var(--sx-ink)',
-                  fontSize: '13.5px',
-                  fontWeight: 800,
-                  cursor: watchBusy ? 'wait' : 'pointer',
-                  flexShrink: 0,
-                }}
               >
-                {isWatched ? '♥ Saved' : '♡ Save'}
+                <SxIcon
+                  name="favorite"
+                  size={18}
+                  style={isWatched ? { fill: 'currentColor' } : undefined}
+                />
+                {t(isWatched ? 'listingSaved' : 'listingSave')}
               </button>
               <button
                 type="button"
+                className="sx-listing-btn sx-listing-cta-chat"
+                data-primary="true"
                 onClick={() => void handleStartConversation()}
                 disabled={chatBusy || isSold}
-                style={{
-                  flex: 1,
-                  padding: '11px 16px',
-                  borderRadius: '10px',
-                  border: 'none',
-                  backgroundColor: isSold
-                    ? 'var(--sx-surface-elevated)'
-                    : 'var(--sx-brand)',
-                  color: isSold ? 'var(--sx-ink-muted)' : '#FFFFFF',
-                  fontSize: '14px',
-                  fontWeight: 800,
-                  cursor: isSold
-                    ? 'not-allowed'
-                    : chatBusy
-                      ? 'wait'
-                      : 'pointer',
-                }}
+                aria-busy={chatBusy}
               >
-                {isSold
-                  ? 'Sold Out'
-                  : chatBusy
-                    ? 'Opening Chat…'
-                    : '💬 Chat / Make Offer'}
+                <SxIcon name="chat" size={18} />
+                {t('listingChatWithSeller')}
               </button>
             </div>
           ) : null}
@@ -1360,6 +1500,7 @@ export function ListingInteractiveActions({
               aria-modal="true"
               aria-labelledby="report-ad-modal-title"
               data-testid="report-ad-modal"
+              className="sx-listing-report"
               onClick={(e) => {
                 if (e.target === e.currentTarget) {
                   setReportModalOpen(false);
@@ -1409,10 +1550,18 @@ export function ListingInteractiveActions({
                       color: 'var(--sx-ink)',
                     }}
                   >
-                    🚩 Report Ad
+                    <ListingSwapText
+                      desktop="🚩 Report Ad"
+                      mobile={t(
+                        reportResult
+                          ? 'listingReportSubmittedTitle'
+                          : 'listingReport',
+                      )}
+                    />
                   </h3>
                   <button
                     type="button"
+                    className="sx-desktop-only"
                     aria-label="Close report modal"
                     onClick={() => setReportModalOpen(false)}
                     style={{
@@ -1494,8 +1643,10 @@ export function ListingInteractiveActions({
                       }}
                     >
                       <strong>
-                        Report received — this listing has been hidden from your
-                        feed.
+                        <ListingSwapText
+                          desktop="Report received — this listing has been hidden from your feed."
+                          mobile={t('listingReportSubmittedHiddenBody')}
+                        />
                       </strong>
                       {reportResult.quarantined ? (
                         <div
@@ -1505,8 +1656,10 @@ export function ListingInteractiveActions({
                             color: 'var(--sx-warning)',
                           }}
                         >
-                          This ad has been temporarily suspended for safety
-                          review.
+                          <ListingSwapText
+                            desktop="This ad has been temporarily suspended for safety review."
+                            mobile={t('listingReportQuarantinedBody')}
+                          />
                         </div>
                       ) : null}
                     </div>
@@ -1566,7 +1719,10 @@ export function ListingInteractiveActions({
                               cursor: blockBusy ? 'wait' : 'pointer',
                             }}
                           >
-                            {blockBusy ? 'Blocking…' : 'Block Seller'}
+                            <ListingSwapText
+                              desktop={blockBusy ? 'Blocking…' : 'Block Seller'}
+                              mobile={t('listingBlockSeller')}
+                            />
                           </button>
                         )}
                       </div>
@@ -1600,7 +1756,7 @@ export function ListingInteractiveActions({
                           cursor: 'pointer',
                         }}
                       >
-                        Done
+                        <ListingSwapText desktop="Done" mobile={t('listingDone')} />
                       </button>
                     </div>
                   </div>
@@ -1619,13 +1775,21 @@ export function ListingInteractiveActions({
                         color: 'var(--sx-ink-secondary)',
                       }}
                     >
-                      Select the reason for reporting <strong>{title}</strong> (
-                      {publicCode}):
+                      <ListingSwapText
+                        desktop={
+                          <>
+                            Select the reason for reporting{' '}
+                            <strong>{title}</strong> ({publicCode}):
+                          </>
+                        }
+                        mobile={t('listingReportSheetSubtitle')}
+                      />
                     </div>
 
                     <div
                       role="radiogroup"
                       aria-label="Report reason"
+                      className="sx-listing-report-reasons"
                       style={{
                         display: 'grid',
                         gridTemplateColumns:
@@ -1638,6 +1802,7 @@ export function ListingInteractiveActions({
                         return (
                           <label
                             key={opt.value}
+                            data-selected={selected}
                             style={{
                               display: 'flex',
                               alignItems: 'center',
@@ -1665,7 +1830,10 @@ export function ListingInteractiveActions({
                               checked={selected}
                               onChange={() => setReportReason(opt.value)}
                             />
-                            <span>{opt.label}</span>
+                            <ListingSwapText
+                              desktop={opt.label}
+                              mobile={t(opt.arbKey)}
+                            />
                           </label>
                         );
                       })}
@@ -1686,7 +1854,10 @@ export function ListingInteractiveActions({
                           color: 'var(--sx-ink-secondary)',
                         }}
                       >
-                        Additional details (optional)
+                        <ListingSwapText
+                          desktop="Additional details (optional)"
+                          mobile={t('listingDetailsOptional')}
+                        />
                       </label>
                       <textarea
                         id={`report-details-${listingId}`}
@@ -1742,7 +1913,10 @@ export function ListingInteractiveActions({
                           cursor: 'pointer',
                         }}
                       >
-                        Cancel
+                        <ListingSwapText
+                          desktop="Cancel"
+                          mobile={t('listingCancel')}
+                        />
                       </button>
                       <button
                         type="submit"
@@ -1758,7 +1932,10 @@ export function ListingInteractiveActions({
                           cursor: reportBusy ? 'wait' : 'pointer',
                         }}
                       >
-                        {reportBusy ? 'Submitting…' : 'Submit Report'}
+                        <ListingSwapText
+                          desktop={reportBusy ? 'Submitting…' : 'Submit Report'}
+                          mobile={t('listingSubmit')}
+                        />
                       </button>
                     </div>
                   </form>
@@ -1776,7 +1953,34 @@ export function ListingInteractiveActions({
       {showSecondary ? (
         <>
           {/* 2. Live Fair-Price IQR Gauge */}
+          {askingPriceInr > 0 ? (
+            <ListingMobileFairPrice
+              priceInr={askingPriceInr}
+              data={{
+                p25: gaugeData?.p25 ?? null,
+                p75: gaugeData?.p75 ?? null,
+                median: gaugeData?.median ?? null,
+                verdict:
+                  gaugeData?.verdict ??
+                  priceInsight?.verdict ??
+                  initialFairPriceBand?.verdict ??
+                  'UNKNOWN',
+                deltaPct: gaugeData?.deltaPct ?? null,
+                sampleCount:
+                  gaugeData?.sampleCount ?? priceInsight?.sampleCount ?? 0,
+                radiusKm: gaugeData?.radiusKm ?? priceInsight?.radiusKm ?? 15,
+                windowDays:
+                  gaugeData?.windowDays ?? priceInsight?.windowDays ?? 60,
+                summary:
+                  gaugeData?.summary ??
+                  priceInsight?.summaryText ??
+                  initialFairPriceBand?.explanation ??
+                  t('shellFairPriceUnknown'),
+              }}
+            />
+          ) : null}
           <section
+            className="sx-desktop-only"
             aria-labelledby="live-fair-price-iqr-heading"
             style={{
               backgroundColor: 'var(--sx-surface)',
@@ -1937,7 +2141,11 @@ export function ListingInteractiveActions({
           </section>
 
           {/* 2b. Collapsible Price History Timeline */}
+          {askingPriceInr > 0 ? (
+            <ListingMobilePriceHistory events={mobilePriceEvents} />
+          ) : null}
           <section
+            className="sx-desktop-only"
             data-testid="price-history-section"
             aria-labelledby="price-history-heading"
             style={{
@@ -2096,6 +2304,7 @@ export function ListingInteractiveActions({
           {publicPoint ? (
             <section
               data-testid="safe-meet-spots-strip"
+              className="sx-listing-extra sx-listing-spots"
               aria-labelledby="safe-meet-spots-heading"
               style={{
                 backgroundColor: 'var(--sx-surface)',
@@ -2123,7 +2332,10 @@ export function ListingInteractiveActions({
                     color: 'var(--sx-ink)',
                   }}
                 >
-                  🛡️ Nearby Verified SafeMeetSpots
+                  <ListingSwapText
+                    desktop="🛡️ Nearby Verified SafeMeetSpots"
+                    mobile={t('exploreSafeMeetSpotHeader')}
+                  />
                 </h2>
                 {safeSpotsLoading ? (
                   <span
@@ -2290,6 +2502,8 @@ export function ListingInteractiveActions({
           {/* 3. Partner Quote Estimator */}
           <section
             aria-labelledby="partner-quote-estimator-heading"
+            className="sx-listing-extra sx-listing-partner"
+            data-open={partnerOpen}
             style={{
               backgroundColor: 'var(--sx-surface)',
               border: '1px solid var(--sx-border)',
@@ -2306,7 +2520,31 @@ export function ListingInteractiveActions({
                 color: 'var(--sx-ink)',
               }}
             >
-              Partner Quote Estimator ({district})
+              <ListingSwapText
+                desktop={<>Partner Quote Estimator ({district})</>}
+                mobile={
+                  <button
+                    type="button"
+                    className="sx-listing-partner-toggle"
+                    aria-expanded={partnerOpen}
+                    onClick={() => setPartnerOpen((prev) => !prev)}
+                  >
+                    <SxIcon
+                      name="handshake"
+                      size={18}
+                      color="var(--sx-mode-primary)"
+                    />
+                    <span>Partner Quote Estimator</span>
+                    <SxIcon
+                      name="chevron_down"
+                      size={20}
+                      style={{
+                        transform: partnerOpen ? 'rotate(180deg)' : undefined,
+                      }}
+                    />
+                  </button>
+                }
+              />
             </h2>
             <p
               style={{
@@ -2700,7 +2938,28 @@ export function ListingInteractiveActions({
           </section>
 
           {/* 4. Public Q&A Section */}
+          <ListingMobileQa
+            assistantHref={assistantHref}
+            questions={questions}
+            total={questionsTotal}
+            isOwner={isOwner}
+            error={qaError}
+            askBusy={askBusy}
+            askBody={newQuestionBody}
+            onAskBodyChange={setNewQuestionBody}
+            askAnonymous={askAnonymous}
+            onAskAnonymousChange={setAskAnonymous}
+            onAsk={handleAskQuestion}
+            onRequireSession={requireSession}
+            answerDrafts={answerDrafts}
+            onAnswerDraftChange={(questionId, next) =>
+              setAnswerDrafts((prev) => ({ ...prev, [questionId]: next }))
+            }
+            answeringId={answeringId}
+            onAnswer={(questionId) => void handleAnswerQuestion(questionId)}
+          />
           <section
+            className="sx-desktop-only"
             aria-labelledby="public-listing-qa-heading"
             style={{
               backgroundColor: 'var(--sx-surface)',
@@ -2986,7 +3245,9 @@ export function ListingInteractiveActions({
           </section>
 
           {/* 5. Similar Listings Rail */}
+          <ListingMobileSimilar items={similarListings} />
           <section
+            className="sx-desktop-only"
             data-testid="similar-listings-rail"
             aria-labelledby="similar-listings-heading"
             style={{

@@ -1,13 +1,49 @@
 'use client';
 
-import type { ModeKey, PublicListingDto } from '@sellox/contracts';
-import { useEffect, useState } from 'react';
+import type { ModeKey, PublicListingDto, WatchlistItemDto } from '@sellox/contracts';
+import Link from 'next/link';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { apiFetch, readWebSession } from '../lib/consumerApi';
 import { getLocalizedModeLabel, type SupportedWebLocale } from '../lib/seoMetadata';
-import { ListingCard } from './ListingCard';
+import { ListingCard, VerdictTag, formatCardPrice } from './ListingCard';
+import { useT } from './LocaleProvider';
+import { SxIcon } from './SxIcon';
 
 export type ListingViewMode = 'large' | 'grid' | 'compact' | 'list';
 
 const VIEW_STORAGE_KEY = 'sellox_listing_view_v1';
+const VIEW_EVENT = 'sellox:listing-view-changed';
+
+function readListingView(): ListingViewMode {
+  try {
+    const saved = window.localStorage.getItem(VIEW_STORAGE_KEY);
+    if (saved === 'large' || saved === 'compact' || saved === 'list') {
+      return saved;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return 'grid';
+}
+
+function subscribeListingView(listener: () => void): () => void {
+  window.addEventListener(VIEW_EVENT, listener);
+  return () => window.removeEventListener(VIEW_EVENT, listener);
+}
+
+/** Saved card layout, shared by the board and the mobile filter rail. */
+export function useListingView(): ListingViewMode {
+  return useSyncExternalStore(subscribeListingView, readListingView, () => 'grid');
+}
+
+export function saveListingView(next: ListingViewMode): void {
+  try {
+    window.localStorage.setItem(VIEW_STORAGE_KEY, next);
+  } catch {
+    // ignore storage errors
+  }
+  window.dispatchEvent(new Event(VIEW_EVENT));
+}
 
 export interface HomeListingsBoardProps {
   readonly listings: readonly PublicListingDto[];
@@ -110,33 +146,15 @@ export function HomeListingsBoard({
   activeMode,
   inspectedLabel,
 }: HomeListingsBoardProps) {
-  const [viewMode, setViewMode] = useState<ListingViewMode>('grid');
-
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(VIEW_STORAGE_KEY);
-      if (saved === 'large' || saved === 'grid' || saved === 'compact' || saved === 'list') {
-        setViewMode(saved);
-      }
-    } catch {
-      // ignore storage errors
-    }
-  }, []);
-
-  const handleChangeView = (next: ListingViewMode) => {
-    setViewMode(next);
-    try {
-      window.localStorage.setItem(VIEW_STORAGE_KEY, next);
-    } catch {
-      // ignore storage errors
-    }
-  };
+  const viewMode = useListingView();
 
   const cardVariant = viewMode === 'list' ? 'list' : 'grid';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+      <SavedSuggestionsRail listings={listings} />
       <div
+        className="sx-home-view-row"
         style={{
           display: 'flex',
           justifyContent: 'flex-end',
@@ -145,6 +163,7 @@ export function HomeListingsBoard({
         }}
       >
         <span
+          className="sx-desktop-only"
           style={{
             fontSize: '12px',
             fontWeight: 600,
@@ -185,7 +204,8 @@ export function HomeListingsBoard({
                 key={opt.id}
                 type="button"
                 aria-pressed={active}
-                onClick={() => handleChangeView(opt.id)}
+                aria-label={opt.label}
+                onClick={() => saveListingView(opt.id)}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -206,7 +226,7 @@ export function HomeListingsBoard({
                 }}
               >
                 {opt.icon(active)}
-                <span>{opt.label}</span>
+                <span className="sx-desktop-only">{opt.label}</span>
               </button>
             );
           })}
@@ -233,3 +253,115 @@ export function HomeListingsBoard({
   );
 }
 
+
+/** Feed listings in the categories the visitor has saved, as on the app's Browse screen. */
+function SavedSuggestionsRail({
+  listings,
+}: {
+  readonly listings: readonly PublicListingDto[];
+}) {
+  const t = useT();
+  const [saved, setSaved] = useState<readonly WatchlistItemDto[]>([]);
+
+  useEffect(() => {
+    // Only the mobile layout shows the rail, so desktop skips the request.
+    if (!window.matchMedia('(max-width: 900px)').matches || !readWebSession()) {
+      return;
+    }
+    let cancelled = false;
+    apiFetch<WatchlistItemDto[]>('/v1/watchlist')
+      .then((items) => {
+        if (!cancelled && Array.isArray(items)) setSaved(items);
+      })
+      .catch(() => {
+        // Optional rail: hide it rather than disturb the feed.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const suggestions = useMemo(() => {
+    const savedIds = new Set(saved.map((item) => item.listingId));
+    const categories = new Set(saved.map((item) => item.listing.categoryKey));
+    return listings
+      .filter((item) => categories.has(item.categoryKey) && !savedIds.has(item.id))
+      .slice(0, 4);
+  }, [listings, saved]);
+
+  if (suggestions.length < 2) {
+    return null;
+  }
+
+  return (
+    <section className="sx-home-mobile-only sx-home-saved" aria-labelledby="home-saved-heading">
+      <h2 id="home-saved-heading">{t('browseRailBecauseYouSaved')}</h2>
+      <div className="sx-home-saved-rail">
+        {suggestions.map((item) => (
+          <Link
+            key={item.id}
+            href={`/listing/${encodeURIComponent(item.id)}`}
+            className="sx-home-saved-card"
+          >
+            <span className="sx-home-saved-title">{item.title}</span>
+            <span className="sx-home-saved-price">
+              <strong className="sx-tabular">{formatCardPrice(item, t)}</strong>
+              <VerdictTag verdict={item.fairPriceVerdict} />
+            </span>
+            <span className="sx-home-saved-place">{item.localityName}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Mobile empty and error states of the feed (app Browse screen). */
+export function HomeFeedNotice({
+  failed,
+  areaLabel,
+  widenHref,
+  clearHref,
+}: {
+  readonly failed: boolean;
+  readonly areaLabel: string | null;
+  readonly widenHref: string | null;
+  readonly clearHref: string;
+}) {
+  const t = useT();
+  return (
+    <div className="sx-home-mobile-only sx-home-notice" role="status">
+      <SxIcon name={failed ? 'error' : 'search_off'} size={failed ? 40 : 48} />
+      <p className="sx-home-notice-title">
+        {t(failed ? 'browseErrorLoading' : 'browseEmptyTitle')}
+      </p>
+      {failed ? (
+        <button
+          type="button"
+          className="sx-home-btn"
+          onClick={() => window.location.reload()}
+        >
+          {t('browseRetry')}
+        </button>
+      ) : (
+        <>
+          <p className="sx-home-notice-text">
+            {t('browseEmptySubtitleForArea', {
+              areaLabel: areaLabel ?? t('browseAllIndiaLabel'),
+            })}
+          </p>
+          <div className="sx-home-notice-actions">
+            {widenHref ? (
+              <a href={widenHref} className="sx-home-btn">
+                {t('browseWidenRadius')}
+              </a>
+            ) : null}
+            <a href={clearHref} className="sx-home-btn sx-home-btn-outline">
+              {t('browseClearFilters')}
+            </a>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

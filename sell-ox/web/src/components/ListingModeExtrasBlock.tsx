@@ -3,6 +3,9 @@
 import type { ModeKey } from '@sellox/contracts';
 import { useMemo, useState } from 'react';
 import { formatCompactInr, formatInr } from '../lib/consumerApi';
+import { ListingSwapText } from './ListingMobileSections';
+import { useT } from './LocaleProvider';
+import { SxIcon } from './SxIcon';
 
 export interface ListingModeExtrasBlockProps {
   readonly modeKey: ModeKey;
@@ -81,6 +84,8 @@ function RealEstateAreaConverter({
   readonly initialSqft: number;
   readonly priceInr: number;
 }) {
+  const t = useT();
+  const [converterOpen, setConverterOpen] = useState<boolean>(false);
   const [unit, setUnit] = useState<AreaUnitKey>(() =>
     initialSqft >= SQFT_PER_ACRE
       ? 'acres'
@@ -117,6 +122,8 @@ function RealEstateAreaConverter({
   return (
     <section
       data-testid="mode-extras-real-estate"
+      className="sx-listing-extras"
+      data-open={converterOpen}
       aria-labelledby="area-converter-heading"
       style={{
         marginTop: '20px',
@@ -147,10 +154,27 @@ function RealEstateAreaConverter({
             color: 'var(--sx-ink)',
           }}
         >
-          📐 Area &amp; Price Converter
+          <ListingSwapText
+            desktop={<>📐 Area &amp; Price Converter</>}
+            mobile={t('listingAreaConverterTitle')}
+          />
         </h2>
         <button
           type="button"
+          className="sx-listing-m sx-listing-converter-toggle"
+          aria-label={t('listingAreaConverterTitle')}
+          aria-expanded={converterOpen}
+          onClick={() => setConverterOpen((prev) => !prev)}
+        >
+          <SxIcon
+            name="chevron_down"
+            size={20}
+            style={{ transform: converterOpen ? 'rotate(180deg)' : undefined }}
+          />
+        </button>
+        <button
+          type="button"
+          className="sx-listing-converter-reset"
           onClick={() => setSqft(initialSqft)}
           style={{
             padding: '4px 10px',
@@ -169,6 +193,7 @@ function RealEstateAreaConverter({
 
       {/* Interactive Unit Switcher & Input */}
       <div
+        className="sx-listing-converter-row"
         style={{
           display: 'flex',
           flexWrap: 'wrap',
@@ -233,6 +258,7 @@ function RealEstateAreaConverter({
 
       {/* Synchronized Metric Pills */}
       <div
+        className="sx-listing-metrics"
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(112px, 1fr))',
@@ -261,9 +287,10 @@ function RealEstateAreaConverter({
   );
 }
 
-const TENURE_OPTIONS = [24, 36, 48, 60] as const;
+const TENURE_OPTIONS = [12, 24, 36, 48, 60] as const;
 
 function MotorsEmiCalculator({ priceInr }: { readonly priceInr: number }) {
+  const t = useT();
   const [downPct, setDownPct] = useState<number>(20);
   const [annualRate, setAnnualRate] = useState<number>(9.5);
   const [tenureMonths, setTenureMonths] = useState<number>(36);
@@ -297,6 +324,7 @@ function MotorsEmiCalculator({ priceInr }: { readonly priceInr: number }) {
   return (
     <section
       data-testid="mode-extras-motors"
+      className="sx-listing-extras"
       aria-labelledby="vehicle-emi-heading"
       style={{
         marginTop: '20px',
@@ -310,6 +338,7 @@ function MotorsEmiCalculator({ priceInr }: { readonly priceInr: number }) {
       }}
     >
       <div
+        className="sx-listing-emi-head"
         style={{
           display: 'flex',
           justifyContent: 'space-between',
@@ -327,7 +356,10 @@ function MotorsEmiCalculator({ priceInr }: { readonly priceInr: number }) {
             color: 'var(--sx-ink)',
           }}
         >
-          🚗 Vehicle EMI Calculator
+          <ListingSwapText
+            desktop="🚗 Vehicle EMI Calculator"
+            mobile={t('listingEmiEstimatorTitle')}
+          />
         </h2>
         <span
           data-testid="emi-monthly-value"
@@ -338,6 +370,7 @@ function MotorsEmiCalculator({ priceInr }: { readonly priceInr: number }) {
             fontVariantNumeric: 'tabular-nums',
           }}
         >
+          <span className="sx-listing-m">{t('listingEmiMonthlyLabel')}: </span>
           {formatInr(calc.monthlyEmi)} / mo
         </span>
       </div>
@@ -353,7 +386,12 @@ function MotorsEmiCalculator({ priceInr }: { readonly priceInr: number }) {
             fontWeight: 600,
           }}
         >
-          <label htmlFor="emi-down-slider">Down Payment</label>
+          <label htmlFor="emi-down-slider">
+            <ListingSwapText
+              desktop="Down Payment"
+              mobile={t('listingDownPaymentLabel')}
+            />
+          </label>
           <strong style={{ color: 'var(--sx-ink)', fontVariantNumeric: 'tabular-nums' }}>
             {downPct}% ({formatCompactInr(calc.downPayment)})
           </strong>
@@ -381,7 +419,12 @@ function MotorsEmiCalculator({ priceInr }: { readonly priceInr: number }) {
             fontWeight: 600,
           }}
         >
-          <label htmlFor="emi-rate-slider">Interest Rate (p.a.)</label>
+          <label htmlFor="emi-rate-slider">
+            <ListingSwapText
+              desktop="Interest Rate (p.a.)"
+              mobile={t('listingInterestRateLabel')}
+            />
+          </label>
           <strong style={{ color: 'var(--sx-ink)', fontVariantNumeric: 'tabular-nums' }}>
             {annualRate.toFixed(1)}%
           </strong>
@@ -414,7 +457,7 @@ function MotorsEmiCalculator({ priceInr }: { readonly priceInr: number }) {
             color: 'var(--sx-ink-secondary)',
           }}
         >
-          Tenure:
+          <ListingSwapText desktop="Tenure" mobile={t('listingTenureLabel')} />:
         </span>
         {TENURE_OPTIONS.map((months) => {
           const active = tenureMonths === months;
@@ -422,6 +465,10 @@ function MotorsEmiCalculator({ priceInr }: { readonly priceInr: number }) {
             <button
               key={months}
               type="button"
+              className={
+                // 12 months is offered by the app only.
+                months === 12 ? 'sx-listing-m sx-listing-tenure' : 'sx-listing-tenure'
+              }
               aria-pressed={active}
               onClick={() => setTenureMonths(months)}
               style={{
@@ -439,7 +486,7 @@ function MotorsEmiCalculator({ priceInr }: { readonly priceInr: number }) {
                 cursor: 'pointer',
               }}
             >
-              {months} mo
+              <ListingSwapText desktop={`${months} mo`} mobile={`${months}m`} />
             </button>
           );
         })}
@@ -447,6 +494,7 @@ function MotorsEmiCalculator({ priceInr }: { readonly priceInr: number }) {
 
       {/* Loan Summary Metrics */}
       <div
+        className="sx-desktop-only"
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
@@ -476,6 +524,7 @@ function SpecCalloutsCard({
 }: {
   readonly attributes: Readonly<Record<string, unknown>>;
 }) {
+  const t = useT();
   const batteryRaw =
     toPositiveNumber(attributes['battery_health_pct']) ??
     toPositiveNumber(attributes['batteryHealthPct']);
@@ -527,6 +576,7 @@ function SpecCalloutsCard({
   return (
     <section
       data-testid="mode-extras-callouts"
+      className="sx-listing-extras"
       aria-labelledby="item-highlights-heading"
       style={{
         marginTop: '20px',
@@ -548,7 +598,10 @@ function SpecCalloutsCard({
           color: 'var(--sx-ink)',
         }}
       >
-        ✨ Condition &amp; Included Highlights
+        <ListingSwapText
+          desktop={<>✨ Condition &amp; Included Highlights</>}
+          mobile={t('listingGadgetCalloutsTitle')}
+        />
       </h2>
 
       {batteryPct !== null ? (
@@ -562,7 +615,12 @@ function SpecCalloutsCard({
               color: 'var(--sx-ink)',
             }}
           >
-            <span>🔋 Battery Health</span>
+            <span>
+              <ListingSwapText
+                desktop="🔋 Battery Health"
+                mobile={t('listingBatteryHealth')}
+              />
+            </span>
             <span style={{ color: batteryColor, fontVariantNumeric: 'tabular-nums' }}>
               {batteryPct}%
             </span>
@@ -593,11 +651,33 @@ function SpecCalloutsCard({
       ) : null}
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-        {hasBill ? <HighlightChip icon="🧾" label="Original Bill Available" /> : null}
-        {hasBox ? <HighlightChip icon="📦" label="Original Box Included" /> : null}
-        {warranty ? <HighlightChip icon="🛡️" label={`Warranty: ${warranty}`} /> : null}
+        {hasBill ? (
+          <HighlightChip
+            icon="🧾"
+            label="Original Bill Available"
+            mobileLabel={t('listingBillAvailable')}
+          />
+        ) : null}
+        {hasBox ? (
+          <HighlightChip
+            icon="📦"
+            label="Original Box Included"
+            mobileLabel={t('listingBoxAvailable')}
+          />
+        ) : null}
+        {warranty ? (
+          <HighlightChip
+            icon="🛡️"
+            label={`Warranty: ${warranty}`}
+            mobileLabel={`${t('listingWarrantyLabel')}: ${warranty}`}
+          />
+        ) : null}
         {pickupLabel ? (
-          <HighlightChip icon="🚚" label={`Pickup: ${pickupLabel}`} />
+          <HighlightChip
+            icon="🚚"
+            label={`Pickup: ${pickupLabel}`}
+            mobileLabel={`${t('listingPickupSizeLabel')}: ${pickupLabel}`}
+          />
         ) : null}
       </div>
     </section>
@@ -615,6 +695,7 @@ function MetricPill({
 }) {
   return (
     <div
+      className="sx-listing-metric"
       style={{
         padding: '9px 11px',
         borderRadius: '10px',
@@ -649,12 +730,15 @@ function MetricPill({
 function HighlightChip({
   icon,
   label,
+  mobileLabel,
 }: {
   readonly icon: string;
   readonly label: string;
+  readonly mobileLabel: string;
 }) {
   return (
     <span
+      className="sx-listing-highlight"
       style={{
         display: 'inline-flex',
         alignItems: 'center',
@@ -669,7 +753,7 @@ function HighlightChip({
       }}
     >
       <span aria-hidden="true">{icon}</span>
-      <span>{label}</span>
+      <ListingSwapText desktop={label} mobile={mobileLabel} />
     </span>
   );
 }

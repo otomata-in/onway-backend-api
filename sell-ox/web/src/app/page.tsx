@@ -8,7 +8,7 @@ import type {
 } from '@sellox/contracts';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { HomeListingsBoard } from '../components/HomeListingsBoard';
+import { HomeFeedNotice, HomeListingsBoard } from '../components/HomeListingsBoard';
 import { HomeSearchBar } from '../components/HomeSearchBar';
 import { MODE_THEMES } from '../lib/consumerApi';
 import {
@@ -62,6 +62,8 @@ export interface MarketplaceHomeViewProps {
   readonly listings?: readonly PublicListingDto[];
   readonly modes?: readonly ModeSummaryDto[];
   readonly dataSource?: 'live_api' | 'ssr_fallback';
+  /** `/?focus=search`, the app's Search screen on mobile. */
+  readonly searchView?: boolean;
 }
 
 function firstParam(
@@ -128,6 +130,7 @@ export function MarketplaceHomeView({
   listings = FALLBACK_PUBLIC_LISTINGS,
   modes = FALLBACK_PUBLIC_MODES,
   dataSource = 'ssr_fallback',
+  searchView = false,
 }: MarketplaceHomeViewProps) {
   const activeModeTheme = MODE_THEMES[activeMode] ?? MODE_THEMES.all;
   const switcher = buildLocaleSwitcherModel({
@@ -162,19 +165,47 @@ export function MarketplaceHomeView({
     city: activeCity,
     ...(hasGpsFilter ? { lat, lng } : {}),
     q: searchQuery,
-    sort,
+    sort: searchQuery && sort === 'relevance' ? 'newest' : sort,
     minPriceInr,
     maxPriceInr,
   });
 
+  const langQuery = locale !== 'en' ? `lang=${locale}` : '';
+  const clearHref = langQuery ? `/?${langQuery}` : '/';
+  const widenHref = (() => {
+    if (!activePanCity && !hasGpsFilter) {
+      return null;
+    }
+    const sp = new URLSearchParams(langQuery);
+    if (activeMode !== 'all') sp.set('mode', activeMode);
+    if (searchQuery) sp.set('q', searchQuery);
+    if (sort !== (searchQuery ? 'relevance' : 'newest')) sp.set('sort', sort);
+    if (minPriceInr !== undefined) sp.set('minPrice', String(minPriceInr));
+    if (maxPriceInr !== undefined) sp.set('maxPrice', String(maxPriceInr));
+    if (listingType !== 'ALL') sp.set('listingType', listingType);
+    if (condition !== 'ALL') sp.set('condition', condition);
+    if (inspectedOnly) sp.set('inspectedOnly', 'true');
+    const qs = sp.toString();
+    return qs ? `/?${qs}` : '/';
+  })();
+  // Client navigation (mode sheet, back button) keeps the page mounted; a new key
+  // makes the search bar start from the filters in the URL again.
+  const filterKey = [
+    activeMode, activeCity, lat, lng, searchQuery, sort, minPriceInr, maxPriceInr,
+    listingType, condition, inspectedOnly,
+  ].join('|');
+
   return (
     <div
+      className="sx-home-page"
+      data-search-view={searchView}
       lang={switcher.activeMetadata.bcp47}
       dir={switcher.activeMetadata.dir}
       style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}
     >
       {/* Compact Header + 2-Row Unified Search Capsule & Filter Strip */}
       <section
+        className="sx-home-controls"
         aria-labelledby="marketplace-hero-heading"
         style={{
           display: 'flex',
@@ -183,6 +214,7 @@ export function MarketplaceHomeView({
         }}
       >
         <div
+          className="sx-page-heading"
           style={{
             display: 'flex',
             alignItems: 'baseline',
@@ -238,6 +270,9 @@ export function MarketplaceHomeView({
         </div>
 
         <HomeSearchBar
+          key={filterKey}
+          searchView={searchView}
+          {...(dataSource === 'live_api' ? { resultCount: listings.length } : {})}
           locale={locale}
           activeMode={activeMode}
           activeCity={activeCity}
@@ -267,6 +302,7 @@ export function MarketplaceHomeView({
       {/* Optional Map Preview Panel (only when ?view=map is explicitly visited) */}
       {viewMode === 'map' ? (
         <section
+          className={searchView ? 'sx-desktop-only' : undefined}
           aria-labelledby="neighbourhood-map-preview-heading"
           style={{
             backgroundColor: 'var(--sx-surface, #FFFFFF)',
@@ -397,8 +433,12 @@ export function MarketplaceHomeView({
       ) : null}
 
       {/* Listing Cards Grid — Immediately Above the Fold */}
-      <section aria-labelledby="active-listings-heading">
+      <section
+        className={searchView ? 'sx-desktop-only' : undefined}
+        aria-labelledby="active-listings-heading"
+      >
         <div
+          className="sx-page-heading"
           style={{
             display: 'flex',
             justifyContent: 'space-between',
@@ -447,7 +487,17 @@ export function MarketplaceHomeView({
         </div>
 
         {listings.length === 0 ? (
+          <>
+          <HomeFeedNotice
+            failed={dataSource !== 'live_api'}
+            areaLabel={
+              hasGpsFilter ? (localityLabel ?? null) : (activePanCity?.label ?? null)
+            }
+            widenHref={widenHref}
+            clearHref={clearHref}
+          />
           <div
+            className="sx-desktop-only"
             style={{
               padding: '32px',
               borderRadius: '14px',
@@ -474,6 +524,7 @@ export function MarketplaceHomeView({
               </Link>
             </p>
           </div>
+          </>
         ) : (
           <HomeListingsBoard
             listings={listings}
@@ -486,6 +537,7 @@ export function MarketplaceHomeView({
 
       {/* Localized Trust & Safety Banner */}
       <aside
+        className="sx-desktop-only"
         aria-label="Marketplace Safety and Compliance Notice"
         style={{
           backgroundColor: 'var(--sx-surface-elevated, #F1F5F9)',
@@ -574,7 +626,9 @@ export default async function MarketplaceHomePage({
   const sort: SortOrder =
     rawSort && (validSorts as readonly string[]).includes(rawSort)
       ? (rawSort as SortOrder)
-      : 'newest';
+      : searchQuery
+        ? 'relevance' // The API ignores the search text under any other sort.
+        : 'newest';
   const rawMinPrice = Number(firstParam(sp['minPrice']));
   const minPriceInr =
     Number.isFinite(rawMinPrice) && rawMinPrice > 0
@@ -675,6 +729,7 @@ export default async function MarketplaceHomePage({
         listings={filteredListings}
         modes={discovery.modes}
         dataSource={discovery.source}
+        searchView={firstParam(sp['focus']) === 'search'}
       />
     </>
   );

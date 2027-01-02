@@ -48,6 +48,8 @@ export interface ListingThumbnailBadge {
   readonly color: string;
   readonly bg: string;
   readonly border?: string;
+  /** Replaces the badge in the mobile layout. */
+  readonly mobile?: ReactNode;
 }
 
 export interface ListingThumbnailProps {
@@ -160,6 +162,7 @@ export function ListingThumbnail({
         readonly color: string;
         readonly border?: string;
         readonly star?: boolean;
+        readonly isMode?: boolean;
       }
     | null = null;
 
@@ -188,6 +191,7 @@ export function ListingThumbnail({
       label: modeBadge.label,
       bg: modeBadge.bg,
       color: modeBadge.color,
+      isMode: true,
       ...(modeBadge.border ? { border: `1px solid ${modeBadge.border}` } : {}),
     };
   }
@@ -255,6 +259,7 @@ export function ListingThumbnail({
       {/* Top-Left Status / Promoted / Mode Badge */}
       {topLeftBadge ? (
         <span
+          className={topLeftBadge.isMode ? 'sx-home-thumb-mode' : undefined}
           style={{
             position: 'absolute',
             top: '8px',
@@ -281,13 +286,18 @@ export function ListingThumbnail({
           }}
         >
           {topLeftBadge.star ? <span aria-hidden="true">★</span> : null}
-          <span>{topLeftBadge.label}</span>
+          <span
+            style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}
+          >
+            {topLeftBadge.label}
+          </span>
         </span>
       ) : null}
 
       {/* Top-Right Overlay Slot (e.g., Watchlist Heart) */}
       {children ? (
         <div
+          className="sx-home-thumb-action"
           style={{
             position: 'absolute',
             top: '6px',
@@ -300,8 +310,14 @@ export function ListingThumbnail({
       ) : null}
 
       {/* Bottom-Left Fair-Price Verdict Badge */}
+      {showVerdict && verdictBadge.mobile ? (
+        <span className="sx-home-mobile-only sx-home-thumb-verdict">
+          {verdictBadge.mobile}
+        </span>
+      ) : null}
       {showVerdict ? (
         <span
+          className={verdictBadge.mobile ? 'sx-desktop-only' : undefined}
           style={{
             position: 'absolute',
             bottom: '8px',
@@ -332,6 +348,7 @@ export function ListingThumbnail({
       {/* Bottom-Right Media Count Pill */}
       {typeof mediaCount === 'number' && mediaCount > 1 ? (
         <span
+          className="sx-home-thumb-count"
           aria-label={`${mediaCount} photos`}
           style={{
             position: 'absolute',

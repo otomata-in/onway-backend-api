@@ -57,7 +57,7 @@ const CHROME_KEY_TO_ARB: Readonly<Record<WebUiChromeKey, string>> = {
   signOut: 'settingsLogOut',
   notifications: 'notifTitle',
   settings: 'settingsTitle',
-  saved: 'savedTitle',
+  saved: 'meTileSaved',
   alerts: 'alertsTitle',
   selectMode: 'shellSwitchMode',
   language: 'sectionLanguage',

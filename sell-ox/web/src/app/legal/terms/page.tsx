@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { MobileBarTitle } from '../../../components/MobileBarSlot';
 import { SELLOX_CANONICAL_ORIGIN } from '../../../lib/seoMetadata';
 
 type LegalLang = 'en' | 'ml';
@@ -160,6 +161,7 @@ export default async function TermsOfUsePage({
   return (
     <article
       lang={isMl ? 'ml' : 'en'}
+      className="sx-info-page sx-info-legal"
       style={{
         maxWidth: '960px',
         margin: '0 auto',
@@ -168,45 +170,49 @@ export default async function TermsOfUsePage({
         gap: '24px',
       }}
     >
+      <MobileBarTitle title={isMl ? 'ഉപയോഗ നിബന്ധനകൾ' : 'Terms of Use'} />
       {/* Top Nav & Language Toggle */}
       <div
+        className="sx-info-legal-nav"
         style={{
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
           flexWrap: 'wrap',
           gap: '12px',
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '12px',
           padding: '12px 16px',
         }}
       >
         <nav
           aria-label="Legal policies navigation"
+          className="sx-info-tabs"
           style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', fontSize: '13.5px' }}
         >
           <Link
             href={`/legal/privacy?lang=${lang}`}
-            style={{ color: '#334155', fontWeight: 600, textDecoration: 'none' }}
+            style={{ color: 'var(--sx-ink-secondary)', fontWeight: 600, textDecoration: 'none' }}
           >
             {isMl ? 'സ്വകാര്യതാ നയം' : 'Privacy Policy'}
           </Link>
           <Link
             href={`/legal/terms?lang=${lang}`}
-            style={{ color: '#5B3FC0', fontWeight: 800, textDecoration: 'underline' }}
+            aria-current="page"
+            style={{ color: 'var(--sx-brand-hover)', fontWeight: 800, textDecoration: 'underline' }}
           >
             {isMl ? 'ഉപയോഗ നിബന്ധനകൾ' : 'Terms of Use'}
           </Link>
           <Link
             href={`/legal/prohibited-items?lang=${lang}`}
-            style={{ color: '#334155', fontWeight: 600, textDecoration: 'none' }}
+            style={{ color: 'var(--sx-ink-secondary)', fontWeight: 600, textDecoration: 'none' }}
           >
             {isMl ? 'നിരോധിത ഉൽപ്പന്നങ്ങൾ' : 'Prohibited Items'}
           </Link>
           <Link
             href="/account/delete"
-            style={{ color: '#B91C1C', fontWeight: 700, textDecoration: 'none' }}
+            style={{ color: 'var(--sx-info-red)', fontWeight: 700, textDecoration: 'none' }}
           >
             {isMl ? 'അക്കൗണ്ട് ഇല്ലാതാക്കുക' : 'Account Deletion'}
           </Link>
@@ -226,9 +232,9 @@ export default async function TermsOfUsePage({
               fontSize: '13px',
               fontWeight: 700,
               textDecoration: 'none',
-              backgroundColor: !isMl ? '#7459D9' : '#F1F5F9',
-              color: !isMl ? '#FFFFFF' : '#334155',
-              border: !isMl ? '1px solid #7459D9' : '1px solid #CBD5E1',
+              backgroundColor: !isMl ? '#7459D9' : 'var(--sx-surface-elevated)',
+              color: !isMl ? '#FFFFFF' : 'var(--sx-ink-secondary)',
+              border: !isMl ? '1px solid #7459D9' : '1px solid var(--sx-border)',
             }}
           >
             English
@@ -242,9 +248,9 @@ export default async function TermsOfUsePage({
               fontSize: '13px',
               fontWeight: 700,
               textDecoration: 'none',
-              backgroundColor: isMl ? '#7459D9' : '#F1F5F9',
-              color: isMl ? '#FFFFFF' : '#334155',
-              border: isMl ? '1px solid #7459D9' : '1px solid #CBD5E1',
+              backgroundColor: isMl ? '#7459D9' : 'var(--sx-surface-elevated)',
+              color: isMl ? '#FFFFFF' : 'var(--sx-ink-secondary)',
+              border: isMl ? '1px solid #7459D9' : '1px solid var(--sx-border)',
             }}
           >
             മലയാളം
@@ -253,6 +259,7 @@ export default async function TermsOfUsePage({
       </div>
 
       <header
+        className="sx-info-legal-intro"
         style={{
           backgroundColor: '#0F172A',
           color: '#F8FAFC',
@@ -290,8 +297,8 @@ export default async function TermsOfUsePage({
           key={sec.id}
           id={sec.id}
           style={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #CBD5E1',
+            backgroundColor: 'var(--sx-surface)',
+            border: '1px solid var(--sx-border)',
             borderRadius: '16px',
             padding: '24px',
           }}
@@ -305,7 +312,7 @@ export default async function TermsOfUsePage({
               style={{
                 margin: idx === sec.body.length - 1 ? 0 : '0 0 12px',
                 fontSize: '14.5px',
-                color: '#334155',
+                color: 'var(--sx-ink-secondary)',
               }}
             >
               {paragraph}
@@ -316,19 +323,19 @@ export default async function TermsOfUsePage({
 
       <section
         style={{
-          backgroundColor: '#F8FAFC',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface-subtle)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '16px',
           padding: '20px 24px',
           fontSize: '13.5px',
-          color: '#334155',
+          color: 'var(--sx-ink-secondary)',
         }}
       >
         <strong>
           {isMl ? 'ഗ്രീവൻസ് & നിയമ ബന്ധപ്പെടൽ:' : 'Grievance & Legal Notices:'}
         </strong>{' '}
         Grievance Officer — Sell-Ox India ·{' '}
-        <a href="mailto:wavelet.in@gmail.com" style={{ color: '#5B3FC0', fontWeight: 700 }}>
+        <a href="mailto:wavelet.in@gmail.com" style={{ color: 'var(--sx-brand-hover)', fontWeight: 700 }}>
           wavelet.in@gmail.com
         </a>{' '}
         · Sell-Ox Trust &amp; Legal Operations, Technopark Campus, Kazhakkoottam,

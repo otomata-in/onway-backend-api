@@ -13,6 +13,9 @@ import {
   subscribeWebSession,
   type WebAuthSession,
 } from '../../../lib/consumerApi';
+import { MobileLoadingState } from './MobileLoadingState';
+import { MobileSignInState } from './MobileSignInState';
+import { SavedMobileView } from './SavedMobileView';
 
 type ViewMode = 'grid' | 'list';
 
@@ -226,15 +229,21 @@ export default function WatchlistPage() {
 
   if (!hydrated) {
     return (
-      <div style={{ padding: '32px', color: 'var(--sx-ink-secondary)', fontSize: '15px' }}>
-        {t('statusLoading')}
-      </div>
+      <>
+        <MobileLoadingState />
+        <div className="sx-desktop-only" style={{ padding: '32px', color: 'var(--sx-ink-secondary)', fontSize: '15px' }}>
+          {t('statusLoading')}
+        </div>
+      </>
     );
   }
 
   if (!session) {
     return (
+      <>
+      <MobileSignInState icon="favorite" text={t('savedEmptySubtitle')} from="/me/saved" />
       <section
+        className="sx-desktop-only"
         style={{
           backgroundColor: 'var(--sx-surface)',
           border: '1px solid var(--sx-border)',
@@ -264,13 +273,45 @@ export default function WatchlistPage() {
           {t('actionSignIn')}
         </Link>
       </section>
+      </>
     );
   }
 
   const priceDropsCount = items.filter((i) => i.priceDropInr > 0).length;
 
+  const findSimilarHref = (item: WatchlistItemDto) =>
+    `/explore?mode=${encodeURIComponent(item.listing.modeKey)}&q=${encodeURIComponent(
+      item.listing.title.split(/\s+/).slice(0, 3).join(' '),
+    )}`;
+
+  const toggleCompareMode = () => {
+    setCompareMode((prev) => {
+      if (prev) setSelectedCompareIds([]);
+      return !prev;
+    });
+  };
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', paddingBottom: compareMode ? '72px' : '0' }}>
+    <>
+    <SavedMobileView
+      items={items}
+      loading={loading}
+      error={errorMsg}
+      viewMode={viewMode}
+      compareMode={compareMode}
+      selectedIds={selectedCompareIds}
+      removingId={removingId}
+      undoVisible={undoItem !== null}
+      undoBusy={restoringUndo}
+      findSimilarHref={findSimilarHref}
+      onToggleView={() => setViewMode((mode) => (mode === 'grid' ? 'list' : 'grid'))}
+      onToggleCompareMode={toggleCompareMode}
+      onToggleCompare={toggleCompareSelection}
+      onRemove={(item) => void handleRemove(item)}
+      onUndo={() => void handleUndoRemove()}
+      onRetry={() => void loadWatchlist()}
+    />
+    <div className="sx-desktop-only" style={{ display: 'flex', flexDirection: 'column', gap: '20px', paddingBottom: compareMode ? '72px' : '0' }}>
       <header
         style={{
           backgroundColor: 'var(--sx-surface)',
@@ -345,12 +386,7 @@ export default function WatchlistPage() {
           {items.length >= 2 && (
             <button
               type="button"
-              onClick={() => {
-                setCompareMode((prev) => {
-                  if (prev) setSelectedCompareIds([]);
-                  return !prev;
-                });
-              }}
+              onClick={toggleCompareMode}
               style={{
                 padding: '9px 13px',
                 borderRadius: '8px',
@@ -490,7 +526,6 @@ export default function WatchlistPage() {
             const isUnavailable =
               item.listing.status === 'SOLD' || item.listing.status === 'EXPIRED';
             const isSelectedForCompare = selectedCompareIds.includes(item.listingId);
-            const similarQuery = item.listing.title.split(/\s+/).slice(0, 3).join(' ');
 
             return (
               <article
@@ -753,7 +788,7 @@ export default function WatchlistPage() {
 
                       {isUnavailable && (
                         <Link
-                          href={`/explore?mode=${encodeURIComponent(item.listing.modeKey)}&q=${encodeURIComponent(similarQuery)}`}
+                          href={findSimilarHref(item)}
                           style={{
                             padding: '8px 13px',
                             borderRadius: '8px',
@@ -916,5 +951,6 @@ export default function WatchlistPage() {
         </div>
       )}
     </div>
+    </>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { MobileBarTitle } from '../../../components/MobileBarSlot';
 import { SELLOX_CANONICAL_ORIGIN } from '../../../lib/seoMetadata';
 
 type LegalLang = 'en' | 'ml';
@@ -160,6 +161,7 @@ export default async function ProhibitedItemsPage({
   return (
     <article
       lang={isMl ? 'ml' : 'en'}
+      className="sx-info-page sx-info-legal"
       style={{
         maxWidth: '960px',
         margin: '0 auto',
@@ -168,45 +170,49 @@ export default async function ProhibitedItemsPage({
         gap: '24px',
       }}
     >
+      <MobileBarTitle title={isMl ? 'നിരോധിത ഉൽപ്പന്നങ്ങൾ' : 'Prohibited Items'} />
       {/* Top Nav & Language Toggle */}
       <div
+        className="sx-info-legal-nav"
         style={{
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
           flexWrap: 'wrap',
           gap: '12px',
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '12px',
           padding: '12px 16px',
         }}
       >
         <nav
           aria-label="Legal policies navigation"
+          className="sx-info-tabs"
           style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', fontSize: '13.5px' }}
         >
           <Link
             href={`/legal/privacy?lang=${lang}`}
-            style={{ color: '#334155', fontWeight: 600, textDecoration: 'none' }}
+            style={{ color: 'var(--sx-ink-secondary)', fontWeight: 600, textDecoration: 'none' }}
           >
             {isMl ? 'സ്വകാര്യതാ നയം' : 'Privacy Policy'}
           </Link>
           <Link
             href={`/legal/terms?lang=${lang}`}
-            style={{ color: '#334155', fontWeight: 600, textDecoration: 'none' }}
+            style={{ color: 'var(--sx-ink-secondary)', fontWeight: 600, textDecoration: 'none' }}
           >
             {isMl ? 'ഉപയോഗ നിബന്ധനകൾ' : 'Terms of Use'}
           </Link>
           <Link
             href={`/legal/prohibited-items?lang=${lang}`}
-            style={{ color: '#5B3FC0', fontWeight: 800, textDecoration: 'underline' }}
+            aria-current="page"
+            style={{ color: 'var(--sx-brand-hover)', fontWeight: 800, textDecoration: 'underline' }}
           >
             {isMl ? 'നിരോധിത ഉൽപ്പന്നങ്ങൾ' : 'Prohibited Items'}
           </Link>
           <Link
             href="/account/delete"
-            style={{ color: '#B91C1C', fontWeight: 700, textDecoration: 'none' }}
+            style={{ color: 'var(--sx-info-red)', fontWeight: 700, textDecoration: 'none' }}
           >
             {isMl ? 'അക്കൗണ്ട് ഇല്ലാതാക്കുക' : 'Account Deletion'}
           </Link>
@@ -226,9 +232,9 @@ export default async function ProhibitedItemsPage({
               fontSize: '13px',
               fontWeight: 700,
               textDecoration: 'none',
-              backgroundColor: !isMl ? '#7459D9' : '#F1F5F9',
-              color: !isMl ? '#FFFFFF' : '#334155',
-              border: !isMl ? '1px solid #7459D9' : '1px solid #CBD5E1',
+              backgroundColor: !isMl ? '#7459D9' : 'var(--sx-surface-elevated)',
+              color: !isMl ? '#FFFFFF' : 'var(--sx-ink-secondary)',
+              border: !isMl ? '1px solid #7459D9' : '1px solid var(--sx-border)',
             }}
           >
             English
@@ -242,9 +248,9 @@ export default async function ProhibitedItemsPage({
               fontSize: '13px',
               fontWeight: 700,
               textDecoration: 'none',
-              backgroundColor: isMl ? '#7459D9' : '#F1F5F9',
-              color: isMl ? '#FFFFFF' : '#334155',
-              border: isMl ? '1px solid #7459D9' : '1px solid #CBD5E1',
+              backgroundColor: isMl ? '#7459D9' : 'var(--sx-surface-elevated)',
+              color: isMl ? '#FFFFFF' : 'var(--sx-ink-secondary)',
+              border: isMl ? '1px solid #7459D9' : '1px solid var(--sx-border)',
             }}
           >
             മലയാളം
@@ -253,6 +259,7 @@ export default async function ProhibitedItemsPage({
       </div>
 
       <header
+        className="sx-info-legal-intro"
         style={{
           backgroundColor: '#7F1D1D',
           color: '#FEF2F2',
@@ -290,7 +297,7 @@ export default async function ProhibitedItemsPage({
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(380px, 100%), 1fr))',
           gap: '16px',
         }}
       >
@@ -298,8 +305,8 @@ export default async function ProhibitedItemsPage({
           <section
             key={cat.code}
             style={{
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #CBD5E1',
+              backgroundColor: 'var(--sx-surface)',
+              border: '1px solid var(--sx-border)',
               borderRadius: '16px',
               padding: '22px',
             }}
@@ -308,7 +315,7 @@ export default async function ProhibitedItemsPage({
               style={{
                 fontSize: '12px',
                 fontWeight: 800,
-                color: '#B91C1C',
+                color: 'var(--sx-info-red)',
                 textTransform: 'uppercase',
                 letterSpacing: '0.03em',
                 marginBottom: '6px',
@@ -316,10 +323,10 @@ export default async function ProhibitedItemsPage({
             >
               {cat.code}
             </div>
-            <h2 style={{ margin: '0 0 8px', fontSize: '18px', fontWeight: 800, color: '#0F172A' }}>
+            <h2 style={{ margin: '0 0 8px', fontSize: '18px', fontWeight: 800, color: 'var(--sx-ink)' }}>
               {cat.title}
             </h2>
-            <p style={{ margin: 0, fontSize: '14px', color: '#334155' }}>
+            <p style={{ margin: 0, fontSize: '14px', color: 'var(--sx-ink-secondary)' }}>
               {cat.details}
             </p>
           </section>
@@ -329,8 +336,8 @@ export default async function ProhibitedItemsPage({
       {/* Reporting & Enforcement */}
       <section
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '16px',
           padding: '24px',
         }}
@@ -340,7 +347,7 @@ export default async function ProhibitedItemsPage({
             ? 'ലംഘനങ്ങൾ എങ്ങനെ റിപ്പോർട്ട് ചെയ്യാം?'
             : 'How to Report a Prohibited Listing or Safety Threat'}
         </h2>
-        <p style={{ margin: 0, fontSize: '14.5px', color: '#334155' }}>
+        <p style={{ margin: 0, fontSize: '14.5px', color: 'var(--sx-ink-secondary)' }}>
           {isMl
             ? 'ഏതൊരു പരസ്യത്തിലെയും അല്ലെങ്കിൽ ചാറ്റിലെയും "Report" ബട്ടൺ (POST /v1/reports) ഉപയോഗിച്ച് ഉടനടി റിപ്പോർട്ട് ചെയ്യുക, അല്ലെങ്കിൽ wavelet.in@gmail.com എന്ന വിലാസത്തിൽ ഗ്രീവൻസ് ഓഫീസറെ അറിയിക്കുക. NCII / CSAM / ഗുരുതര സുരക്ഷാ പരാതികളിൽ <= 24 മണിക്കൂറിനുള്ളിൽ നടപടി സ്വീകരിക്കും.'
             : 'Tap "Report" on any listing, profile, or chat thread (POST /v1/reports) to route the item immediately to our MODERATOR triage queue, block the user (POST /v1/me/blocks), or email our Grievance Officer at wavelet.in@gmail.com. Severe violations and NCII/CSAM reports are removed within <= 24 hours.'}

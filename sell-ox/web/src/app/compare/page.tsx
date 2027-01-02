@@ -6,8 +6,11 @@ import type {
   ListingDetailDto,
 } from '@sellox/contracts';
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useT } from '../../components/LocaleProvider';
+import { MobileBarActions } from '../../components/MobileBarSlot';
+import { SxIcon } from '../../components/SxIcon';
+import { SxLoadingMark } from '../../components/SxLoadingMark';
 import {
   ConsumerApiError,
   MODE_THEMES,
@@ -18,7 +21,9 @@ import {
   subscribeCompareIds,
   toggleCompareId,
 } from '../../lib/consumerApi';
+import { useMobileBarTitle } from '../../lib/mobileBar';
 import { FALLBACK_PUBLIC_LISTINGS } from '../../lib/webApiClient';
+import { CompareMobileMatrix } from './CompareMobileMatrix';
 
 const INTERNAL_COMPARE_HIDDEN_KEYS = new Set([
   'area_sqft_normalized',
@@ -171,6 +176,7 @@ export interface CompareMatrixViewProps {
   readonly data: CompareListingsResponse;
   readonly onRemoveListing?: (listingId: string) => void;
   readonly onClearAll?: () => void;
+  readonly mobileAddForm?: ReactNode;
 }
 
 function resolveThumbnailUrl(
@@ -250,12 +256,37 @@ export function CompareMatrixView({
   data,
   onRemoveListing,
   onClearAll,
+  mobileAddForm,
 }: CompareMatrixViewProps) {
   const t = useT();
   const { listings, attributeRows, priceComparison } = data;
+  const mobileAttributeRows = attributeRows
+    .filter((row) => !INTERNAL_COMPARE_HIDDEN_KEYS.has(row.key))
+    .map((row) => ({
+      key: row.key,
+      label: row.label,
+      bestListingId: row.bestListingId,
+      values: Object.fromEntries(
+        listings.map((item) => [
+          item.id,
+          // No digit grouping: years must not read "2,022".
+          typeof row.values[item.id] === 'number'
+            ? `${String(row.values[item.id])}${row.unit ? ` ${row.unit}` : ''}`
+            : formatAttributeCell(row.values[item.id], row.unit),
+        ]),
+      ),
+    }));
 
   return (
+    <>
+    <CompareMobileMatrix
+      data={data}
+      attributeRows={mobileAttributeRows}
+      onRemoveListing={onRemoveListing}
+      addForm={mobileAddForm}
+    />
     <section
+      className="sx-desktop-only"
       aria-labelledby="compare-matrix-heading"
       style={{
         backgroundColor: 'var(--sx-surface)',
@@ -701,6 +732,7 @@ export function CompareMatrixView({
         </tbody>
       </table>
     </section>
+    </>
   );
 }
 
@@ -723,6 +755,7 @@ const cellStyle = {
 export default function CompareListingsPage() {
   const t = useT();
   const [ids, setIds] = useState<string[]>([]);
+  const [idsRead, setIdsRead] = useState<boolean>(false);
   const [addCodeInput, setAddCodeInput] = useState<string>('');
   const [compareData, setCompareData] =
     useState<CompareListingsResponse | null>(null);
@@ -743,6 +776,7 @@ export default function CompareListingsPage() {
   }, []);
 
   useEffect(() => {
+    setIdsRead(true);
     if (typeof window !== 'undefined') {
       const sp = new URLSearchParams(window.location.search);
       const rawParam = sp.get('ids');
@@ -848,9 +882,55 @@ export default function CompareListingsPage() {
     setAddCodeInput('');
   };
 
+  useMobileBarTitle(t('compareTitleWithCount', { count: ids.length }));
+
+  // A shared link must not flash "nothing selected" before its ids are read.
+  const mobileLoading =
+    !compareData && !errorMsg && (!idsRead || ids.length >= 2);
+
+  const mobileAddForm =
+    ids.length < 4 ? (
+      <form
+        onSubmit={handleAddByCode}
+        className="sx-listing-m sx-listing-compare-form"
+      >
+        <input
+          type="text"
+          className="sx-listing-field"
+          value={addCodeInput}
+          onChange={(e) => setAddCodeInput(e.target.value)}
+          placeholder="SX-…"
+          aria-label="Add listing ID or public code to compare"
+          autoCapitalize="characters"
+        />
+        <button
+          type="submit"
+          className="sx-listing-btn"
+          aria-label={t('savedCompareToggle')}
+        >
+          <SxIcon name="add" size={22} />
+        </button>
+      </form>
+    ) : null;
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+    <div
+      className="sx-listing-compare-page"
+      style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}
+    >
+      {ids.length > 0 ? (
+        <MobileBarActions>
+          <button
+            type="button"
+            className="sx-listing-text-btn"
+            onClick={handleClear}
+          >
+            {t('compareClearTray')}
+          </button>
+        </MobileBarActions>
+      ) : null}
       <section
+        className="sx-desktop-only"
         style={{
           backgroundColor: 'var(--sx-surface)',
           border: '1px solid var(--sx-border)',
@@ -918,8 +998,14 @@ export default function CompareListingsPage() {
         </form>
       </section>
 
+      {mobileLoading ? (
+        <div className="sx-listing-m sx-listing-compare-state">
+          <SxLoadingMark label={t('statusLoading')} />
+        </div>
+      ) : null}
       {loading ? (
         <div
+          className="sx-desktop-only"
           style={{
             padding: '28px',
             borderRadius: '16px',
@@ -937,6 +1023,7 @@ export default function CompareListingsPage() {
       {errorMsg ? (
         <div
           role="alert"
+          className="sx-desktop-only"
           style={{
             padding: '16px 20px',
             borderRadius: '14px',
@@ -956,9 +1043,35 @@ export default function CompareListingsPage() {
           data={compareData}
           onRemoveListing={handleRemove}
           onClearAll={handleClear}
+          mobileAddForm={mobileAddForm}
         />
       ) : !loading ? (
+        <>
+        {errorMsg ? (
+          <div className="sx-listing-m sx-listing-compare-state" role="alert">
+            <strong>{t('compareLoadError')}</strong>
+            <button
+              type="button"
+              className="sx-listing-btn"
+              data-primary="true"
+              onClick={() => setIds((prev) => [...prev])}
+            >
+              {t('compareRetry')}
+            </button>
+          </div>
+        ) : mobileLoading ? null : (
+          <div className="sx-listing-m sx-listing-compare-state">
+            <SxIcon name="compare_arrows" size={48} strokeWidth={1.6} />
+            <strong>{t('compareEmptyTitle')}</strong>
+            <span>{t('compareEmptySubtitle')}</span>
+            <Link href="/" className="sx-listing-btn" data-primary="true">
+              {t('compareBrowseListings')}
+            </Link>
+            {mobileAddForm}
+          </div>
+        )}
         <section
+          className="sx-desktop-only"
           style={{
             backgroundColor: 'var(--sx-surface)',
             border: '1px solid var(--sx-border)',
@@ -1035,6 +1148,7 @@ export default function CompareListingsPage() {
             </Link>
           </div>
         </section>
+        </>
       ) : null}
     </div>
   );

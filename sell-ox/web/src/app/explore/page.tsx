@@ -24,9 +24,17 @@ import {
   type SortOrder,
 } from '@sellox/contracts';
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useT } from '../../components/LocaleProvider';
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { useT, useWebLocale } from '../../components/LocaleProvider';
 import { MapPricePin, ModePinIcon } from '../../components/MapPricePin';
+import { SxIcon } from '../../components/SxIcon';
 import {
   ConsumerApiError,
   MODE_THEMES,
@@ -48,6 +56,13 @@ import {
   resolvePanIndiaCity,
   type PanIndiaCityPreset,
 } from '../../lib/webApiClient';
+import {
+  ExploreDistanceSheet,
+  ExploreMobileChrome,
+  ExploreModeSync,
+  type AreaSelection,
+  type PeekEntry,
+} from './ExploreMobile';
 
 // ============================================================================
 // Pure Web Mercator (EPSG:3857) Slippy-Tile & Viewport Math (`z = 5..16`)
@@ -626,6 +641,31 @@ function getVerdictChip(
   }
 }
 
+/** Card date as in the app: relative for a week, then a calendar date. */
+function formatPeekDate(
+  isoDate: string | null | undefined,
+  t: TranslateFn,
+  locale: string,
+): string {
+  const ts = isoDate ? Date.parse(isoDate) : Number.NaN;
+  if (Number.isNaN(ts)) return '';
+  if (Date.now() - ts < 7 * 86_400_000) return formatRelativeTime(isoDate, t);
+  const date = new Date(ts);
+  return date.toLocaleDateString(locale === 'en' ? 'en-IN' : `${locale}-IN`, {
+    day: 'numeric',
+    month: 'short',
+    ...(date.getFullYear() === new Date().getFullYear()
+      ? {}
+      : { year: 'numeric' }),
+    timeZone: 'Asia/Kolkata',
+  });
+}
+
+/** For event handlers only; layout differences live in mobile-explore.css. */
+function isMobileLayout(): boolean {
+  return window.matchMedia('(max-width: 900px)').matches;
+}
+
 interface SpiderfyState {
   readonly center: GeoPoint;
   readonly pins: readonly MapPinDto[];
@@ -633,6 +673,7 @@ interface SpiderfyState {
 
 export default function ExploreMapPage() {
   const t = useT();
+  const { locale } = useWebLocale();
   const defaultHub = MULTI_CITY_HUBS[0]!;
 
   // Filter & NL Search State
@@ -665,6 +706,9 @@ export default function ExploreMapPage() {
   // Mobile Ergonomics State (<= 900px)
   const [mobileView, setMobileView] = useState<'map' | 'list'>('map');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState<boolean>(false);
+  const [distanceSheetOpen, setDistanceSheetOpen] = useState<boolean>(false);
+  const [emptyDismissed, setEmptyDismissed] = useState<boolean>(false);
+  const [extraPeekId, setExtraPeekId] = useState<string | null>(null);
   const [listViewMode, setListViewMode] = useState<'list' | 'grid' | 'large'>('list');
 
   useEffect(() => {
@@ -718,17 +762,43 @@ export default function ExploreMapPage() {
     readonly width: number;
     readonly height: number;
   }>({ width: 820, height: 540 });
-  const [committedViewport, setCommittedViewport] = useState<{
+  const [committedState, setCommittedViewport] = useState<{
+    readonly seq: number;
     readonly center: GeoPoint;
     readonly zoom: number;
     readonly width: number;
     readonly height: number;
   }>({
+    seq: 0,
     center: defaultHub.locality.center,
     zoom: 13,
     width: 820,
     height: 540,
   });
+  const commitSeqRef = useRef<number>(0);
+  // React may replay a pending updater on every render, giving an equal but new object each
+  // time; keyed on values, that no longer refetches in an endless loop. `seq` still lets an
+  // explicit commit of the same area refetch.
+  const committedViewport = useMemo(
+    () => ({
+      center: {
+        lat: committedState.center.lat,
+        lng: committedState.center.lng,
+      } satisfies GeoPoint,
+      zoom: committedState.zoom,
+      width: committedState.width,
+      height: committedState.height,
+      seq: committedState.seq,
+    }),
+    [
+      committedState.center.lat,
+      committedState.center.lng,
+      committedState.zoom,
+      committedState.width,
+      committedState.height,
+      committedState.seq,
+    ],
+  );
   const [pendingIdleSearch, setPendingIdleSearch] = useState<boolean>(false);
   const [tooManyDismissed, setTooManyDismissed] = useState<boolean>(false);
   const [hoveredPolygonId, setHoveredPolygonId] = useState<string | null>(null);
@@ -741,7 +811,6 @@ export default function ExploreMapPage() {
   const [brokenImgMap, setBrokenImgMap] = useState<Record<string, true>>({});
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
-  const peekCardRefs = useRef<Record<string, HTMLElement | null>>({});
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wheelAccumRef = useRef<number>(0);
   const latestViewportRef = useRef({ center, zoom, viewportSize });
@@ -761,6 +830,8 @@ export default function ExploreMapPage() {
     startY: number;
     startCenter: GeoPoint;
     moved: boolean;
+    /** Touch began on a pin: stays a tap until the finger really moves. */
+    onPin: boolean;
   } | null>(null);
 
   const cancelIdleTimer = useCallback(() => {
@@ -775,9 +846,12 @@ export default function ExploreMapPage() {
     (overrideCenter?: GeoPoint, overrideZoom?: number) => {
       cancelIdleTimer();
       setTooManyDismissed(false);
+      setEmptyDismissed(false);
       setSpiderfyState(null);
       const latest = latestViewportRef.current;
+      commitSeqRef.current += 1;
       setCommittedViewport({
+        seq: commitSeqRef.current,
         center: overrideCenter ?? latest.center,
         zoom: overrideZoom ?? latest.zoom,
         width: latest.viewportSize.width,
@@ -863,7 +937,9 @@ export default function ExploreMapPage() {
       setPendingIdleSearch(false);
       setTooManyDismissed(false);
       const latest = latestViewportRef.current;
+      commitSeqRef.current += 1;
       setCommittedViewport({
+        seq: commitSeqRef.current,
         center: latest.center,
         zoom: latest.zoom,
         width: latest.viewportSize.width,
@@ -885,7 +961,7 @@ export default function ExploreMapPage() {
   const [clusters, setClusters] = useState<readonly MapClusterDto[]>([]);
   const [totalInViewport, setTotalInViewport] = useState<number>(0);
   const [listItems, setListItems] = useState<readonly ListingCardDto[]>([]);
-  const [loadingViewport, setLoadingViewport] = useState<boolean>(false);
+  const [loadingViewport, setLoadingViewport] = useState<boolean>(true);
   const [apiOfflineFallback, setApiOfflineFallback] = useState<boolean>(false);
 
   // Optional Overlays
@@ -996,6 +1072,36 @@ export default function ExploreMapPage() {
     return () => {
       unsub();
     };
+  }, []);
+
+  // The mobile bar's mode pill shows `?mode=`, so mode changes made on the page go there too.
+  const syncModeToUrl = useCallback(
+    (mode: ModeKey) => {
+      if (!isMobileLayout()) return;
+      const params = new URLSearchParams(window.location.search);
+      params.delete('category');
+      if (mode === 'all') {
+        params.delete('mode');
+      } else {
+        params.set('mode', mode);
+      }
+      const query = params.toString();
+      // Next.js keeps useSearchParams() in step with replaceState().
+      window.history.replaceState(null, '', query ? `/explore?${query}` : '/explore');
+    },
+    [],
+  );
+
+  const handleModeParam = useCallback((param: string | null) => {
+    const nextMode = param ? resolveModeKey(param) : 'all';
+    setActiveMode((prev) => {
+      if (prev !== nextMode) {
+        setSelectedCategoryKey(null);
+        setSelectedPinId(null);
+        setSpiderfyState(null);
+      }
+      return nextMode;
+    });
   }, []);
 
   // Close open toolbar popovers on outside click or Escape key
@@ -1142,18 +1248,14 @@ export default function ExploreMapPage() {
     };
   }, [cancelIdleTimer, scheduleIdleSearch, mobileView]);
 
-  // Sync mobile Bottom Peek Carousel scroll when a pin is selected
   useEffect(() => {
-    if (!selectedPinId) return;
-    const node = peekCardRefs.current[selectedPinId];
-    if (node && typeof node.scrollIntoView === 'function') {
-      node.scrollIntoView({
-        behavior: 'smooth',
-        inline: 'center',
-        block: 'nearest',
-      });
-    }
-  }, [selectedPinId]);
+    if (!mobileFiltersOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileFiltersOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [mobileFiltersOpen]);
 
   const minPriceNum = useMemo(() => {
     const n = Number(minPriceStr);
@@ -1481,6 +1583,7 @@ export default function ExploreMapPage() {
         setCenter(gpsPoint);
         setZoom(targetZoom);
         setLocationMenuOpen(false);
+        setMobileFiltersOpen(false);
         commitViewportNow(gpsPoint, targetZoom);
         setLocatingGps(false);
       },
@@ -1498,6 +1601,7 @@ export default function ExploreMapPage() {
     setSelectedLocalityLabel(null);
     setLocalityQuery('');
     setLocationMenuOpen(false);
+    setMobileFiltersOpen(false);
     setDistanceScope('viewport');
     setSelectedState('');
     setDistanceAnchor(null);
@@ -1512,6 +1616,7 @@ export default function ExploreMapPage() {
     setLocalityQuery(`${loc.name}, ${loc.district}`);
     setSelectedLocalityLabel(loc.name);
     setLocationMenuOpen(false);
+    setMobileFiltersOpen(false);
     setActiveCity('');
     setDistanceScope('viewport');
     setSelectedState('');
@@ -1604,6 +1709,17 @@ export default function ExploreMapPage() {
     handleDistanceSelection(String(DISTANCE_RADIUS_STEPS[currentIndex]));
   };
 
+  const handleApplyArea = (selection: AreaSelection) => {
+    setDistanceSheetOpen(false);
+    if (selection.scope === 'state') {
+      handleSelectStateScope(selection.state);
+    } else if (selection.scope === 'radius') {
+      handleDistanceSelection(String(selection.km));
+    } else {
+      handleDistanceSelection(selection.scope);
+    }
+  };
+
   const handleParseNaturalLanguage = async (e: React.FormEvent) => {
     e.preventDefault();
     setParseError(null);
@@ -1646,6 +1762,7 @@ export default function ExploreMapPage() {
       const pf = parsedRes.parsed;
       if (pf.mode) {
         setActiveMode(pf.mode);
+        syncModeToUrl(pf.mode);
       }
       if (pf.priceMin !== undefined && pf.priceMin !== null) {
         setMinPriceStr(String(pf.priceMin));
@@ -1665,6 +1782,7 @@ export default function ExploreMapPage() {
         commitViewportNow(loc, 13);
       }
       setKeywordQuery(pf.remainingTextQuery || trimmed);
+      setMobileFiltersOpen(false);
     } catch (err) {
       setKeywordQuery(trimmed);
       setParseError(
@@ -1681,6 +1799,7 @@ export default function ExploreMapPage() {
     setParsedChips((prev) => prev.filter((c) => c.key !== chip.key));
     if (chip.kind === 'mode') {
       setActiveMode('all');
+      syncModeToUrl('all');
     } else if (chip.kind === 'price') {
       setMinPriceStr('');
       setMaxPriceStr('');
@@ -1722,14 +1841,18 @@ export default function ExploreMapPage() {
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement;
-    if (target.closest('button') || target.closest('a')) {
+    const onPin = target.closest('button') !== null;
+    // Pins cover most of a phone screen, so a touch on one must still be able to pan the map.
+    if (target.closest('a') || (onPin && e.pointerType === 'mouse')) {
       return;
     }
     cancelIdleTimer();
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      // Ignore capture errors on synthetic events
+    if (!onPin) {
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore capture errors on synthetic events
+      }
     }
 
     activePointersRef.current.set(e.pointerId, {
@@ -1754,6 +1877,7 @@ export default function ExploreMapPage() {
       startY: e.clientY,
       startCenter: center,
       moved: false,
+      onPin,
     };
   };
 
@@ -1788,6 +1912,17 @@ export default function ExploreMapPage() {
     }
     const dx = e.clientX - st.startX;
     const dy = e.clientY - st.startY;
+    if (st.onPin && !st.moved) {
+      if (Math.hypot(dx, dy) < 8) {
+        return;
+      }
+      try {
+        // Takes the touch away from the pin, so lifting the finger does not select it.
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore capture errors on synthetic events
+      }
+    }
     if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
       st.moved = true;
       setSpiderfyState(null);
@@ -1927,6 +2062,15 @@ export default function ExploreMapPage() {
 
   const handlePinSelect = useCallback(
     (pin: MapPinDto) => {
+      // As in the app, tapping the selected pin again opens the listing.
+      if (selectedPinId === pin.listingId && isMobileLayout()) {
+        document
+          .querySelector<HTMLAnchorElement>(
+            `.sx-explore-peek-card[data-id="${CSS.escape(pin.listingId)}"] a`,
+          )
+          ?.click();
+        return;
+      }
       // At zoom >= 13, if >= 2 other pins are co-located within 16px, offer radial spiderfy
       if (zoom >= 13 && !spiderfyPinIds.has(pin.listingId)) {
         const clickedPx = projectGeoToViewport(
@@ -1959,7 +2103,15 @@ export default function ExploreMapPage() {
       setSelectedPinId(pin.listingId);
       setSelectedSafeSpot(null);
     },
-    [center, spiderfyPinIds, viewportSize.height, viewportSize.width, visiblePins, zoom],
+    [
+      center,
+      selectedPinId,
+      spiderfyPinIds,
+      viewportSize.height,
+      viewportSize.width,
+      visiblePins,
+      zoom,
+    ],
   );
 
   const showTooManyBanner =
@@ -2091,6 +2243,7 @@ export default function ExploreMapPage() {
 
   const handleResetAllFilters = () => {
     setActiveMode('all');
+    syncModeToUrl('all');
     setSelectedCategoryKey(null);
     setDistanceScope('viewport');
     setSelectedState('');
@@ -2113,33 +2266,75 @@ export default function ExploreMapPage() {
     setOverlaysMenuOpen(false);
   };
 
-  const peekEntries = useMemo(() => {
-    if (listItems.length > 0) {
-      return listItems.slice(0, 20).map((card) => ({
-        id: card.id,
-        card,
-        pin: visiblePins.find((p) => p.listingId === card.id) ?? null,
-      }));
+  // The list holds 20 cards but the map up to 100 pins, so a tapped pin may have no card yet.
+  useEffect(() => {
+    if (selectedPinId && !cardsById.has(selectedPinId)) {
+      setExtraPeekId(selectedPinId);
     }
-    return visiblePins.slice(0, 20).map((pin) => ({
-      id: pin.listingId,
-      card: cardsById.get(pin.listingId) ?? null,
-      pin,
-    }));
-  }, [cardsById, listItems, visiblePins]);
+  }, [cardsById, selectedPinId]);
+
+  const peekEntries = useMemo<readonly PeekEntry[]>(() => {
+    const pinsById = new Map(visiblePins.map((p) => [p.listingId, p]));
+    const toEntry = (
+      id: string,
+      card: ListingCardDto | null,
+      pin: MapPinDto | null,
+    ): PeekEntry => {
+      const point = card?.publicPoint ?? pin?.publicLocation ?? null;
+      return {
+        id,
+        card,
+        pin,
+        metaLine: [
+          card?.localityName ?? '',
+          formatDistanceBadge(
+            card?.distanceMeters ?? pin?.distanceMeters,
+            t,
+            userLocation,
+            point,
+          ),
+          formatPeekDate(card?.publishedAt, t, locale),
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      };
+    };
+    if (listItems.length === 0) {
+      return visiblePins
+        .slice(0, 20)
+        .map((pin) => toEntry(pin.listingId, null, pin));
+    }
+    const entries = listItems
+      .slice(0, 20)
+      .map((card) => toEntry(card.id, card, pinsById.get(card.id) ?? null));
+    const extraPin = extraPeekId ? pinsById.get(extraPeekId) : undefined;
+    return extraPin && !cardsById.has(extraPin.listingId)
+      ? [toEntry(extraPin.listingId, null, extraPin), ...entries]
+      : entries;
+  }, [cardsById, extraPeekId, listItems, locale, t, userLocation, visiblePins]);
+
+  const selectedEntry = peekEntries.find((e) => e.id === selectedPinId) ?? null;
+  const selectedEntryPoint =
+    selectedEntry?.pin?.publicLocation ?? selectedEntry?.card?.publicPoint ?? null;
+  const selectedIsPlot =
+    (selectedEntry?.pin?.modeKey ?? selectedEntry?.card?.modeKey) ===
+      'real_estate' || Boolean(selectedEntry?.pin?.hasBoundary);
+
+  const nextWiderKm = [25, 50, 100, 200].find((km) => radiusKm < km) ?? null;
+  const widenToIndia =
+    distanceScope === 'state' ||
+    (distanceScope === 'radius' && nextWiderKm === null);
+  const browseHref =
+    activeMode === 'all' ? '/' : `/?mode=${encodeURIComponent(activeMode)}`;
 
   const resultsCount = listItems.length > 0 ? listItems.length : visiblePins.length;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+    <div className="sx-explore-page">
+      <Suspense fallback={null}>
+        <ExploreModeSync onModeParam={handleModeParam} />
+      </Suspense>
       <style>{`
-        .sx-explore-mobile-bar {
-          display: none;
-          align-items: center;
-          justify-content: space-between;
-          gap: 8px;
-          width: 100%;
-        }
         .sx-explore-filters-body {
           display: flex;
           flex-wrap: wrap;
@@ -2151,9 +2346,6 @@ export default function ExploreMapPage() {
         }
         .sx-explore-desktop-preview {
           display: block;
-        }
-        .sx-explore-mobile-peek {
-          display: none;
         }
         .sx-toolbar-select {
           height: 32px;
@@ -2192,40 +2384,20 @@ export default function ExploreMapPage() {
           box-shadow: var(--sx-shadow-lg, 0 14px 36px rgba(15, 23, 42, 0.18));
           padding: 10px;
         }
-        @media (max-width: 900px) {
-          .sx-explore-mobile-bar {
-            display: flex;
-          }
-          .sx-explore-filters-body[data-open="false"] {
-            display: none;
-          }
-          .sx-explore-filters-body[data-open="true"] {
-            padding-top: 8px;
-            border-top: 1px solid var(--sx-border-subtle);
-          }
-          .sx-explore-grid {
-            grid-template-columns: 1fr !important;
-          }
-          .sx-explore-map-pane[data-mobile-hidden="true"] {
-            display: none !important;
-          }
-          .sx-explore-list-pane[data-mobile-hidden="true"] {
-            display: none !important;
-          }
-          .sx-explore-map-canvas {
-            height: min(68vh, 520px);
-          }
-          .sx-explore-desktop-preview {
-            display: none !important;
-          }
-          .sx-explore-mobile-peek {
-            display: flex;
-          }
-        }
       `}</style>
 
-      {/* Compact 2-Row Explore Toolbar */}
+      {mobileFiltersOpen ? (
+        <div
+          className="sx-explore-scrim sx-explore-filters-scrim"
+          aria-hidden="true"
+          onClick={() => setMobileFiltersOpen(false)}
+        />
+      ) : null}
+
+      {/* Compact 2-Row Explore Toolbar; on mobile this is the Filters bottom sheet */}
       <section
+        className="sx-explore-toolbar"
+        data-open={mobileFiltersOpen ? 'true' : 'false'}
         aria-labelledby="explore-map-heading"
         style={{
           backgroundColor: 'var(--sx-surface)',
@@ -2255,6 +2427,18 @@ export default function ExploreMapPage() {
           {t('navExplore')}
         </h1>
 
+        <div className="sx-explore-toolbar-head">
+          <strong>{t('actionFilter')}</strong>
+          <button
+            type="button"
+            className="sx-explore-icon-btn"
+            aria-label={t('actionClose')}
+            onClick={() => setMobileFiltersOpen(false)}
+          >
+            <SxIcon name="close" size={20} />
+          </button>
+        </div>
+
         {/* ROW 1: Unified Location Dropdown + AI NL Search Bar + Compare Tray + Mobile Controls */}
         <div
           style={{
@@ -2265,7 +2449,11 @@ export default function ExploreMapPage() {
           }}
         >
           {/* Unified Location Dropdown Pill */}
-          <div ref={locationMenuRef} style={{ position: 'relative' }}>
+          <div
+            ref={locationMenuRef}
+            className="sx-explore-menu-slot"
+            style={{ position: 'relative' }}
+          >
             <button
               type="button"
               aria-haspopup="dialog"
@@ -2551,6 +2739,7 @@ export default function ExploreMapPage() {
           {compareIds.length > 0 ? (
             <Link
               href={`/compare?ids=${encodeURIComponent(compareIds.join(','))}`}
+              className="sx-desktop-only"
               style={{
                 height: '36px',
                 padding: '0 12px',
@@ -2568,115 +2757,6 @@ export default function ExploreMapPage() {
               {t('compareTitleWithCount', { count: compareIds.length })} →
             </Link>
           ) : null}
-
-          {/* Mobile Compact Controls (<= 900px): [Map | List] + [Filters (N)] */}
-          <div
-            className="sx-explore-mobile-bar"
-            role="region"
-            aria-label="Mobile Explore Controls"
-          >
-            <div
-              role="group"
-              aria-label="Map or List view toggle"
-              style={{
-                display: 'inline-flex',
-                padding: '2px',
-                borderRadius: '999px',
-                backgroundColor: 'var(--sx-surface-elevated)',
-                border: '1px solid var(--sx-border)',
-              }}
-            >
-              <button
-                type="button"
-                aria-pressed={mobileView === 'map'}
-                onClick={() => setMobileView('map')}
-                style={{
-                  padding: '5px 12px',
-                  borderRadius: '999px',
-                  border: 'none',
-                  backgroundColor:
-                    mobileView === 'map' ? activeTheme.accent : 'transparent',
-                  color:
-                    mobileView === 'map' ? '#FFFFFF' : 'var(--sx-ink-secondary)',
-                  fontSize: '12px',
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                }}
-              >
-                🗺 {t('actionMapView')}
-              </button>
-              <button
-                type="button"
-                aria-pressed={mobileView === 'list'}
-                onClick={() => setMobileView('list')}
-                style={{
-                  padding: '5px 12px',
-                  borderRadius: '999px',
-                  border: 'none',
-                  backgroundColor:
-                    mobileView === 'list' ? activeTheme.accent : 'transparent',
-                  color:
-                    mobileView === 'list' ? '#FFFFFF' : 'var(--sx-ink-secondary)',
-                  fontSize: '12px',
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                }}
-              >
-                ☰ {t('exploreListView')} ({resultsCount})
-              </button>
-            </div>
-
-            <button
-              type="button"
-              aria-expanded={mobileFiltersOpen}
-              onClick={() => setMobileFiltersOpen((v) => !v)}
-              style={{
-                padding: '6px 11px',
-                borderRadius: '999px',
-                border: `1px solid ${
-                  mobileFiltersOpen || activeFilterCount > 0
-                    ? activeTheme.accent
-                    : 'var(--sx-border)'
-                }`,
-                backgroundColor: mobileFiltersOpen
-                  ? 'var(--sx-brand-soft)'
-                  : 'var(--sx-surface-subtle)',
-                color: mobileFiltersOpen
-                  ? activeTheme.accent
-                  : 'var(--sx-ink)',
-                fontSize: '12px',
-                fontWeight: 800,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '5px',
-              }}
-            >
-              <span>⚙ {t('actionFilter')}</span>
-              {activeFilterCount > 0 ? (
-                <span
-                  style={{
-                    minWidth: '17px',
-                    height: '17px',
-                    padding: '0 4px',
-                    borderRadius: '999px',
-                    backgroundColor: activeTheme.accent,
-                    color: '#FFFFFF',
-                    fontSize: '10.5px',
-                    fontWeight: 800,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  {activeFilterCount}
-                </span>
-              ) : null}
-              <span style={{ fontSize: '9px' }}>
-                {mobileFiltersOpen ? '▲' : '▼'}
-              </span>
-            </button>
-          </div>
         </div>
 
         {/* Compact Parsed NL Filter Chips (only shown when active) */}
@@ -2760,7 +2840,6 @@ export default function ExploreMapPage() {
         {/* ROW 2: Compact Dropdown Filter Strip (Single row on desktop, collapsible on mobile) */}
         <div
           className="sx-explore-filters-body"
-          data-open={mobileFiltersOpen ? 'true' : 'false'}
           role="region"
           aria-label="Explore Filters"
         >
@@ -2771,6 +2850,7 @@ export default function ExploreMapPage() {
             value={activeMode}
             onChange={(e) => {
               setActiveMode(e.target.value as ModeKey);
+              syncModeToUrl(e.target.value as ModeKey);
               setSelectedCategoryKey(null);
               setSelectedPinId(null);
               setSpiderfyState(null);
@@ -2860,6 +2940,13 @@ export default function ExploreMapPage() {
             }}
           >
             <option value="viewport">{t('exploreOffMapArea')}</option>
+            {/* The mobile sheet can set any radius from 1 to 200 km. */}
+            {distanceScope === 'radius' &&
+            !DISTANCE_RADIUS_STEPS.some((km) => km === radiusKm) ? (
+              <option value={String(radiusKm)}>
+                {t('exploreRadiusKm', { km: radiusKm })}
+              </option>
+            ) : null}
             {DISTANCE_RADIUS_STEPS.map((km) => (
               <option key={km} value={String(km)}>
                 {t('exploreRadiusKm', { km })}
@@ -2894,7 +2981,11 @@ export default function ExploreMapPage() {
           ) : null}
 
           {/* Price Popover Pill */}
-          <div ref={priceMenuRef} style={{ position: 'relative' }}>
+          <div
+            ref={priceMenuRef}
+            className="sx-explore-menu-slot"
+            style={{ position: 'relative' }}
+          >
             <button
               type="button"
               aria-haspopup="dialog"
@@ -3057,7 +3148,11 @@ export default function ExploreMapPage() {
           </select>
 
           {/* Overlays Popover Pill */}
-          <div ref={overlaysMenuRef} style={{ position: 'relative' }}>
+          <div
+            ref={overlaysMenuRef}
+            className="sx-explore-menu-slot"
+            style={{ position: 'relative' }}
+          >
             <button
               type="button"
               aria-haspopup="dialog"
@@ -3067,7 +3162,7 @@ export default function ExploreMapPage() {
                 setLocationMenuOpen(false);
                 setPriceMenuOpen(false);
               }}
-              className="sx-toolbar-pill"
+              className="sx-toolbar-pill sx-desktop-only"
               style={{
                 borderColor:
                   activeOverlaysCount > 0 || overlaysMenuOpen
@@ -3093,7 +3188,7 @@ export default function ExploreMapPage() {
               role="dialog"
               aria-label="Map overlays and alerts"
               hidden={!overlaysMenuOpen}
-              className="sx-toolbar-popover"
+              className="sx-toolbar-popover sx-explore-overlays-menu"
               style={{
                 right: 0,
                 width: '236px',
@@ -3189,9 +3284,20 @@ export default function ExploreMapPage() {
           ) : null}
         </div>
 
+        <div className="sx-explore-toolbar-foot">
+          <button
+            type="button"
+            className="sx-explore-btn sx-explore-btn-primary"
+            onClick={() => setMobileFiltersOpen(false)}
+          >
+            {t('actionDone')}
+          </button>
+        </div>
+
         {watchlistNotice || gpsStatusNotice || alertNotice ? (
           <div
             role="status"
+            className="sx-desktop-only"
             style={{
               padding: '7px 11px',
               borderRadius: '8px',
@@ -3220,7 +3326,6 @@ export default function ExploreMapPage() {
         {/* Interactive OpenStreetMap Slippy-Tile Viewport Canvas */}
         <section
           className="sx-explore-map-pane"
-          data-mobile-hidden={mobileView === 'list' ? 'true' : 'false'}
           aria-label="Interactive OpenStreetMap Viewport"
           style={{
             backgroundColor: 'var(--sx-surface-elevated)',
@@ -3903,6 +4008,7 @@ export default function ExploreMapPage() {
 
             {/* Top-Left Status Badge */}
             <div
+              className="sx-desktop-only"
               style={{
                 position: 'absolute',
                 top: '12px',
@@ -3929,6 +4035,7 @@ export default function ExploreMapPage() {
               <button
                 type="button"
                 onClick={() => commitViewportNow()}
+                className="sx-desktop-only"
                 style={{
                   position: 'absolute',
                   top: '12px',
@@ -3954,6 +4061,7 @@ export default function ExploreMapPage() {
             {showTooManyBanner ? (
               <div
                 role="status"
+                className="sx-desktop-only"
                 aria-label="Wide area density notice"
                 style={{
                   position: 'absolute',
@@ -4029,6 +4137,7 @@ export default function ExploreMapPage() {
             {showEmptyDistanceCard ? (
               <div
                 role="status"
+                className="sx-desktop-only"
                 aria-label="No listings in selected distance"
                 style={{
                   position: 'absolute',
@@ -4099,6 +4208,7 @@ export default function ExploreMapPage() {
 
             {/* Top-Right Zoom (`5..16`), GPS "My Location" & Pan Controls */}
             <div
+              className="sx-desktop-only"
               aria-label="Map Zoom and Pan Controls"
               style={{
                 position: 'absolute',
@@ -4312,7 +4422,7 @@ export default function ExploreMapPage() {
 
                   return (
                     <div
-                      className="sx-explore-desktop-preview"
+                      className="sx-explore-desktop-preview sx-desktop-only"
                       role="dialog"
                       aria-label="Selected Map Listing Preview"
                       style={{
@@ -4730,6 +4840,7 @@ export default function ExploreMapPage() {
             {selectedSafeSpot ? (
               <div
                 role="dialog"
+                className="sx-desktop-only"
                 aria-label="SafeMeetSpot Details"
                 style={{
                   position: 'absolute',
@@ -4789,298 +4900,9 @@ export default function ExploreMapPage() {
               </div>
             ) : null}
 
-            {/* Mobile Horizontal Swipeable Bottom Peek Carousel (SxMapPeekCarousel parity) */}
-            {peekEntries.length > 0 ? (
-              <div
-                className="sx-explore-mobile-peek"
-                aria-label="Map Peek Listings Carousel"
-                style={{
-                  position: 'absolute',
-                  left: 0,
-                  right: 0,
-                  bottom: '26px',
-                  gap: '10px',
-                  padding: '0 12px',
-                  overflowX: 'auto',
-                  scrollSnapType: 'x mandatory',
-                  WebkitOverflowScrolling: 'touch',
-                  zIndex: 32,
-                }}
-              >
-                {peekEntries.map(({ id, card, pin }) => {
-                  const modeKey = card?.modeKey ?? pin?.modeKey ?? 'all';
-                  const theme = MODE_THEMES[modeKey] ?? MODE_THEMES.all;
-                  const isSel = selectedPinId === id;
-                  const thumbUrl =
-                    resolveCardThumbUrl(card) ?? pin?.thumbnailUrl ?? null;
-                  const isBroken = Boolean(brokenImgMap[id]);
-                  const isWatched = Boolean(watchedMap[id]);
-                  const title =
-                    card?.title ?? pin?.title ?? pin?.publicCode ?? 'Listing';
-                  const priceStr = card
-                    ? card.price.shortFormatted
-                    : pin
-                      ? pin.shortPrice || formatCompactInr(pin.priceInr)
-                      : '';
-                  const specs = (card?.cardSpecs ?? []).slice(0, 2);
-
-                  return (
-                    <article
-                      key={`peek-${id}`}
-                      ref={(el) => {
-                        peekCardRefs.current[id] = el;
-                      }}
-                      onClick={() => {
-                        setSelectedPinId(id);
-                        setSelectedSafeSpot(null);
-                        const pt = card?.publicPoint ?? pin?.publicLocation;
-                        if (pt) {
-                          setCenter(pt);
-                        }
-                      }}
-                      style={{
-                        flex: '0 0 278px',
-                        scrollSnapAlign: 'center',
-                        backgroundColor: 'var(--sx-surface)',
-                        border: `2px solid ${isSel ? theme.accent : 'var(--sx-border)'}`,
-                        borderRadius: '14px',
-                        padding: '10px',
-                        boxShadow: 'var(--sx-shadow-lg)',
-                        display: 'flex',
-                        gap: '10px',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <div
-                        style={{
-                          position: 'relative',
-                          width: '74px',
-                          height: '74px',
-                          borderRadius: '10px',
-                          overflow: 'hidden',
-                          flexShrink: 0,
-                          background: blurHashToGradient(
-                            card?.thumbnail?.blurHash,
-                            theme.accent,
-                          ),
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                      >
-                        {thumbUrl && !isBroken ? (
-                          <img
-                            src={thumbUrl}
-                            alt={title}
-                            onError={() =>
-                              setBrokenImgMap((prev) => ({ ...prev, [id]: true }))
-                            }
-                            style={{
-                              width: '100%',
-                              height: '100%',
-                              objectFit: 'cover',
-                              display: 'block',
-                            }}
-                          />
-                        ) : (
-                          <ModePinIcon
-                            modeKey={modeKey}
-                            color={theme.accent}
-                            size={24}
-                          />
-                        )}
-                        <button
-                          type="button"
-                          aria-label={
-                            isWatched
-                              ? 'Remove from watchlist'
-                              : 'Save to watchlist'
-                          }
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            void handleToggleWatchlist(id);
-                          }}
-                          style={{
-                            position: 'absolute',
-                            top: '4px',
-                            right: '4px',
-                            width: '22px',
-                            height: '22px',
-                            borderRadius: '999px',
-                            border: 'none',
-                            backgroundColor: 'rgba(15, 23, 42, 0.7)',
-                            color: isWatched ? '#F43F5E' : '#FFFFFF',
-                            fontSize: '11.5px',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}
-                        >
-                          {isWatched ? '♥' : '♡'}
-                        </button>
-                      </div>
-
-                      <div
-                        style={{
-                          flex: 1,
-                          minWidth: 0,
-                          display: 'flex',
-                          flexDirection: 'column',
-                          justifyContent: 'space-between',
-                          gap: '3px',
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            gap: '4px',
-                          }}
-                        >
-                          <span
-                            style={{
-                              fontSize: '15px',
-                              fontWeight: 800,
-                              color: 'var(--sx-ink)',
-                              fontVariantNumeric: 'tabular-nums',
-                            }}
-                          >
-                            {priceStr}
-                          </span>
-                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                            <button
-                              type="button"
-                              data-testid="mobile-peek-zoom-btn"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                const targetPt =
-                                  pin?.publicLocation ?? card?.publicPoint;
-                                if (targetPt) {
-                                  handleZoomToListing(id, targetPt, {
-                                    isRealEstate:
-                                      (pin?.modeKey ?? card?.modeKey) ===
-                                      'real_estate',
-                                    hasBoundary: Boolean(
-                                      pin?.hasBoundary || pin?.boundary,
-                                    ),
-                                    boundary: pin?.boundary ?? null,
-                                  });
-                                }
-                              }}
-                              style={{
-                                padding: '3px 7px',
-                                borderRadius: '6px',
-                                border: '1px solid var(--sx-success, #059669)',
-                                backgroundColor: 'rgba(5, 150, 105, 0.12)',
-                                color: 'var(--sx-success, #047857)',
-                                fontSize: '10.5px',
-                                fontWeight: 800,
-                                cursor: 'pointer',
-                                whiteSpace: 'nowrap',
-                              }}
-                            >
-                              {(pin?.modeKey ?? card?.modeKey) === 'real_estate' ||
-                              pin?.hasBoundary
-                                ? '📐 Plot'
-                                : '🔍 Zoom'}
-                            </button>
-                            {preZoomCamera ? (
-                              <button
-                                type="button"
-                                data-testid="mobile-peek-zoom-back-btn"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleZoomBack();
-                                }}
-                                style={{
-                                  padding: '3px 7px',
-                                  borderRadius: '6px',
-                                  border: '1px solid var(--sx-border)',
-                                  backgroundColor: 'var(--sx-surface-elevated)',
-                                  color: 'var(--sx-ink)',
-                                  fontSize: '10.5px',
-                                  fontWeight: 700,
-                                  cursor: 'pointer',
-                                  whiteSpace: 'nowrap',
-                                }}
-                              >
-                                ↩ {t('actionBack')}
-                              </button>
-                            ) : null}
-                            <Link
-                              href={`/listing/${encodeURIComponent(id)}`}
-                              onClick={(e) => e.stopPropagation()}
-                              style={{
-                                fontSize: '11px',
-                                fontWeight: 800,
-                                color: 'var(--sx-brand)',
-                                textDecoration: 'none',
-                              }}
-                            >
-                              {t('assistantViewListing')} →
-                            </Link>
-                          </div>
-                        </div>
-                        <div
-                          style={{
-                            fontSize: '12.5px',
-                            fontWeight: 700,
-                            color: 'var(--sx-ink)',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {title}
-                        </div>
-                        {specs.length > 0 ? (
-                          <div
-                            style={{
-                              display: 'flex',
-                              gap: '4px',
-                              overflow: 'hidden',
-                            }}
-                          >
-                            {specs.map((sp) => (
-                              <span
-                                key={sp.key}
-                                style={{
-                                  fontSize: '10px',
-                                  fontWeight: 600,
-                                  padding: '1px 5px',
-                                  borderRadius: '5px',
-                                  backgroundColor: 'var(--sx-surface-elevated)',
-                                  color: 'var(--sx-ink-secondary)',
-                                  whiteSpace: 'nowrap',
-                                }}
-                              >
-                                {sp.valueText}
-                              </span>
-                            ))}
-                          </div>
-                        ) : (
-                          <div
-                            style={{
-                              fontSize: '11px',
-                              color: 'var(--sx-ink-muted)',
-                            }}
-                          >
-                            {card
-                              ? `${card.localityName}, ${card.district}`
-                              : theme.label}
-                          </div>
-                        )}
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            ) : null}
-
             {/* Proper OpenStreetMap Attribution */}
             <div
+              className="sx-desktop-only"
               style={{
                 position: 'absolute',
                 right: '8px',
@@ -5110,6 +4932,137 @@ export default function ExploreMapPage() {
           </div>
         </section>
 
+        <ExploreMobileChrome
+          activeMode={activeMode}
+          modeLabelKeys={MODE_I18N_KEYS}
+          categories={activeModeCategories}
+          selectedCategoryKey={selectedCategoryKey}
+          onSelectMode={(mode) => {
+            setActiveMode(mode);
+            setSelectedCategoryKey(null);
+            setSelectedPinId(null);
+            setSpiderfyState(null);
+            syncModeToUrl(mode);
+          }}
+          onSelectCategory={(key) => {
+            setSelectedCategoryKey(key);
+            setSelectedPinId(null);
+          }}
+          areaScope={distanceScope}
+          areaLabel={
+            distanceScope === 'viewport'
+              ? t('exploreDistance')
+              : distanceScope === 'india'
+                ? t('exploreAllIndiaLabel')
+                : distanceScope === 'state'
+                  ? selectedState || t('exploreStateScopeLabel')
+                  : t('exploreRadiusKm', { km: radiusKm })
+          }
+          onOpenDistance={() => setDistanceSheetOpen(true)}
+          loading={loadingViewport}
+          failed={apiOfflineFallback}
+          totalInView={totalInViewport}
+          shownCount={visiblePins.length}
+          heatmapOn={showHeatmap}
+          heatmapThreshold={heatmapKThreshold}
+          onToggleHeatmap={() => setShowHeatmap((v) => !v)}
+          safeSpotsOn={showSafeSpots}
+          safeSpotsCount={safeSpots.length}
+          onToggleSafeSpots={() => setShowSafeSpots((v) => !v)}
+          filterCount={
+            (activeMode !== 'all' ? 1 : 0) +
+            (selectedCategoryKey ? 1 : 0) +
+            (minPriceStr || maxPriceStr ? 1 : 0) +
+            (keywordQuery ? 1 : 0) +
+            (Object.keys(parsedAttributes).length > 0 ? 1 : 0)
+          }
+          onOpenFilters={() => setMobileFiltersOpen(true)}
+          compareIds={compareIds}
+          notice={alertNotice ?? watchlistNotice ?? gpsStatusNotice}
+          showTooMany={showTooManyBanner && !loadingViewport}
+          canZoomIn={zoom < MAX_EXPLORE_ZOOM}
+          onZoomIn={() => {
+            const nextZoom = clampExploreZoom(zoom + 2);
+            setZoom(nextZoom);
+            commitViewportNow(center, nextZoom);
+          }}
+          onDismissTooMany={() => setTooManyDismissed(true)}
+          browseHref={browseHref}
+          showEmpty={
+            peekEntries.length === 0 &&
+            clusters.length === 0 &&
+            !loadingViewport &&
+            !emptyDismissed &&
+            (apiOfflineFallback || hasActiveFilters)
+          }
+          widenLabel={
+            distanceScope === 'india'
+              ? null
+              : widenToIndia || nextWiderKm === null
+                ? t('exploreSearchAllIndia')
+                : t('exploreWidenToKm', { km: nextWiderKm })
+          }
+          onWiden={() =>
+            handleDistanceSelection(
+              widenToIndia || nextWiderKm === null ? 'india' : String(nextWiderKm),
+            )
+          }
+          onClearFilters={handleResetAllFilters}
+          onDismissEmpty={() => setEmptyDismissed(true)}
+          onRetry={() => commitViewportNow()}
+          showSearchThisArea={pendingIdleSearch && !loadingViewport}
+          onSearchThisArea={() => commitViewportNow()}
+          canZoomBack={preZoomCamera !== null}
+          onZoomBack={handleZoomBack}
+          zoomTarget={
+            selectedEntryPoint && zoom < MAX_EXPLORE_ZOOM
+              ? selectedIsPlot
+                ? 'plot'
+                : 'ad'
+              : null
+          }
+          onZoomToTarget={() => {
+            if (!selectedEntry || !selectedEntryPoint) return;
+            handleZoomToListing(selectedEntry.id, selectedEntryPoint, {
+              isRealEstate: selectedIsPlot,
+              hasBoundary: Boolean(selectedEntry.pin?.hasBoundary),
+              boundary: selectedEntry.pin?.boundary ?? null,
+            });
+          }}
+          hasGps={userLocation !== null}
+          locating={locatingGps}
+          onLocate={handleLocateMe}
+          onOpenList={() => setMobileView('list')}
+          entries={peekEntries}
+          selectedId={selectedPinId}
+          onSettleEntry={(entry) => {
+            setSelectedPinId(entry.id);
+            setSelectedSafeSpot(null);
+            const point = entry.card?.publicPoint ?? entry.pin?.publicLocation;
+            if (point) {
+              setCenter(point);
+            }
+          }}
+          watchedMap={watchedMap}
+          brokenImgMap={brokenImgMap}
+          onImageError={(id) =>
+            setBrokenImgMap((prev) => ({ ...prev, [id]: true }))
+          }
+          onToggleWatch={(id) => void handleToggleWatchlist(id)}
+          safeSpot={selectedSafeSpot}
+          onCloseSafeSpot={() => setSelectedSafeSpot(null)}
+          attribution={
+            <a
+              className="sx-explore-attribution"
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              © OpenStreetMap contributors
+            </a>
+          }
+        />
+
         {/* Right Side Panel: Synchronized Viewport Listings with Real Thumbnails */}
         <section
           className="sx-explore-list-pane"
@@ -5129,6 +5082,7 @@ export default function ExploreMapPage() {
           }}
         >
           <div
+            className="sx-explore-list-head"
             style={{
               display: 'flex',
               justifyContent: 'space-between',
@@ -5144,10 +5098,20 @@ export default function ExploreMapPage() {
                 color: 'var(--sx-ink)',
               }}
             >
-              {t('exploreListingsInView', { count: resultsCount })}
+              <span className="sx-desktop-only">
+                {t('exploreListingsInView', { count: resultsCount })}
+              </span>
+              <span className="sx-explore-mobile-only">
+                {t('exploreListingsInView', {
+                  count: Math.max(totalInViewport, resultsCount),
+                })}
+              </span>
             </h2>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '11.5px', color: 'var(--sx-ink-muted)' }}>
+              <span
+                className="sx-desktop-only"
+                style={{ fontSize: '11.5px', color: 'var(--sx-ink-muted)' }}
+              >
                 Click card to focus pin
               </span>
               <div
@@ -5189,11 +5153,32 @@ export default function ExploreMapPage() {
                         color: active ? 'var(--sx-brand)' : 'var(--sx-ink-muted)',
                       }}
                     >
-                      {mode === 'list' ? 'List' : mode === 'grid' ? 'Grid' : 'Large'}
+                      <span className="sx-desktop-only">
+                        {mode === 'list' ? 'List' : mode === 'grid' ? 'Grid' : 'Large'}
+                      </span>
+                      <SxIcon
+                        className="sx-explore-mobile-only"
+                        name={
+                          mode === 'list'
+                            ? 'list'
+                            : mode === 'grid'
+                              ? 'grid_view'
+                              : 'view_agenda'
+                        }
+                        size={18}
+                      />
                     </button>
                   );
                 })}
               </div>
+              <button
+                type="button"
+                className="sx-explore-btn sx-explore-mobile-only"
+                onClick={() => setMobileView('map')}
+              >
+                <SxIcon name="map" size={18} />
+                {t('browseMapView')}
+              </button>
             </div>
           </div>
 
@@ -5223,6 +5208,7 @@ export default function ExploreMapPage() {
               return (
                 <article
                   key={card.id}
+                  className="sx-explore-list-card"
                   onClick={() => {
                     setSelectedPinId(card.id);
                     setSelectedSafeSpot(null);
@@ -5343,6 +5329,7 @@ export default function ExploreMapPage() {
                       }}
                     >
                       <span
+                        className="sx-explore-list-mode"
                         style={{
                           fontSize: '10.5px',
                           fontWeight: 700,
@@ -5411,6 +5398,8 @@ export default function ExploreMapPage() {
                       >
                         {verdictChip ? (
                           <span
+                            className="sx-explore-list-verdict"
+                            data-verdict={card.fairPriceVerdict}
                             style={{
                               fontSize: '10px',
                               fontWeight: 800,
@@ -5571,6 +5560,7 @@ export default function ExploreMapPage() {
               return (
                 <article
                   key={pin.listingId}
+                  className="sx-explore-list-card"
                   onClick={() => setSelectedPinId(pin.listingId)}
                   style={{
                     padding: '10px',
@@ -5755,8 +5745,26 @@ export default function ExploreMapPage() {
               {t('exploreEmptyTitle')}
             </p>
           )}
+          {totalInViewport > resultsCount ? (
+            <Link
+              href={browseHref}
+              className="sx-explore-btn sx-explore-mobile-only sx-explore-list-more"
+            >
+              {t('searchOpenInBrowse')}
+            </Link>
+          ) : null}
         </section>
       </div>
+
+      {distanceSheetOpen ? (
+        <ExploreDistanceSheet
+          initialScope={distanceScope}
+          initialRadiusKm={radiusKm}
+          initialState={selectedState}
+          onApply={handleApplyArea}
+          onClose={() => setDistanceSheetOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

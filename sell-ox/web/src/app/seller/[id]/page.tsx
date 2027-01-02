@@ -26,6 +26,7 @@ import {
   type WebAuthSession,
 } from '../../../lib/consumerApi';
 import { FALLBACK_PUBLIC_LISTINGS } from '../../../lib/webApiClient';
+import { SellerMobileView } from './SellerMobileView';
 
 const SELLER_REPORT_REASON_KEYS: readonly {
   readonly value: ReportReason;
@@ -263,6 +264,7 @@ export interface SellerProfileViewProps {
   readonly profile: PublicUserProfileDto;
   readonly listings: readonly ListingCardDto[];
   readonly reviews: readonly DealReviewDto[];
+  readonly listingsLoading?: boolean;
   readonly listingStatusTab?: PublicUserListingsStatus;
   readonly onChangeStatusTab?: (status: PublicUserListingsStatus) => void;
   readonly compareIds?: readonly string[];
@@ -273,6 +275,7 @@ export function SellerProfileView({
   profile,
   listings,
   reviews,
+  listingsLoading = false,
   listingStatusTab = 'ACTIVE',
   onChangeStatusTab,
   compareIds = [],
@@ -403,10 +406,39 @@ export function SellerProfileView({
     }
   };
 
+  const openReportFromMenu = () => {
+    if (!readWebSession()) {
+      window.location.assign(`/login?from=${encodeURIComponent(`/seller/${profile.id}`)}`);
+      return;
+    }
+    setReportError(null);
+    setReportModalOpen(true);
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
+      <SellerMobileView
+        profile={profile}
+        listings={listings}
+        listingsLoading={listingsLoading}
+        reviews={reviews}
+        statusTab={listingStatusTab}
+        onChangeStatusTab={onChangeStatusTab}
+        isOwnProfile={isOwnProfile}
+        isSignedIn={session !== null}
+        isBlocked={sellerBlocked}
+        blockBusy={blockBusy}
+        notice={blockError ?? shareToast}
+        onShare={() => void handleShareProfile()}
+        onReport={openReportFromMenu}
+        onBlock={handleBlockSeller}
+        formatVerification={(code) => formatSellerVerification(code, t)}
+        formatReviewTag={(tag) => formatReviewTagLabel(tag, t)}
+      />
+
       {/* Seller Trust & Rating Header (Zero PII) */}
       <section
+        className="sx-desktop-only"
         aria-labelledby="public-seller-name"
         style={{
           backgroundColor: 'var(--sx-surface)',
@@ -806,6 +838,7 @@ export function SellerProfileView({
       {/* Report Seller Modal */}
       {reportModalOpen && !isOwnProfile ? (
         <div
+          className="sx-lists-modal"
           role="dialog"
           aria-modal="true"
           aria-labelledby="report-seller-modal-title"
@@ -991,6 +1024,7 @@ export function SellerProfileView({
 
       {/* Zero-PII Privacy Banner */}
       <aside
+        className="sx-desktop-only"
         aria-label="Zero PII Seller Privacy Guarantee"
         style={{
           padding: '12px 16px',
@@ -1007,7 +1041,7 @@ export function SellerProfileView({
       </aside>
 
       {/* Active / Sold Listings Grid */}
-      <section aria-labelledby="seller-listings-heading">
+      <section className="sx-desktop-only" aria-labelledby="seller-listings-heading">
         <div
           style={{
             display: 'flex',
@@ -1299,6 +1333,7 @@ export function SellerProfileView({
 
       {/* Verified Post-Deal Buyer/Seller Reviews */}
       <section
+        className="sx-desktop-only"
         aria-labelledby="seller-verified-reviews-heading"
         style={{
           backgroundColor: 'var(--sx-surface)',
@@ -1470,6 +1505,7 @@ export default function PublicSellerProfilePage({
   const [loading, setLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [reloadCount, setReloadCount] = useState<number>(0);
 
   useEffect(() => {
     setCompareIds(readCompareIds());
@@ -1523,29 +1559,52 @@ export default function PublicSellerProfilePage({
     return () => {
       cancelled = true;
     };
-  }, [id, statusTab]);
+  }, [id, statusTab, reloadCount]);
 
   if (loading && !profile) {
     return (
-      <div
-        style={{
-          padding: '32px',
-          borderRadius: '16px',
-          backgroundColor: 'var(--sx-surface)',
-          border: '1px solid var(--sx-border)',
-          textAlign: 'center',
-          fontSize: '14px',
-          color: 'var(--sx-ink-muted)',
-        }}
-      >
-        {t('statusLoading')}
-      </div>
+      <>
+        <div className="sx-lists-m">
+          <div className="sx-lists-state">
+            <span className="sx-lists-spinner" role="status" aria-label={t('statusLoading')} />
+          </div>
+        </div>
+        <div
+          className="sx-desktop-only"
+          style={{
+            padding: '32px',
+            borderRadius: '16px',
+            backgroundColor: 'var(--sx-surface)',
+            border: '1px solid var(--sx-border)',
+            textAlign: 'center',
+            fontSize: '14px',
+            color: 'var(--sx-ink-muted)',
+          }}
+        >
+          {t('statusLoading')}
+        </div>
+      </>
     );
   }
 
   if (errorMsg || !profile) {
     return (
+      <>
+      <div className="sx-lists-m">
+        <div className="sx-lists-state" role="alert">
+          <h1 className="sx-lists-state-title">{errorMsg ?? t('sellerUnavailableTitle')}</h1>
+          <button
+            type="button"
+            className="sx-lists-btn"
+            data-kind="outline"
+            onClick={() => setReloadCount((count) => count + 1)}
+          >
+            {t('sellerRetry')}
+          </button>
+        </div>
+      </div>
       <div
+        className="sx-desktop-only"
         role="alert"
         style={{
           padding: '28px',
@@ -1572,6 +1631,7 @@ export default function PublicSellerProfilePage({
           ← {t('actionBack')} · {t('appTitle')}
         </Link>
       </div>
+      </>
     );
   }
 
@@ -1580,6 +1640,7 @@ export default function PublicSellerProfilePage({
       profile={profile}
       listings={listings}
       reviews={reviews}
+      listingsLoading={loading}
       listingStatusTab={statusTab}
       onChangeStatusTab={setStatusTab}
       compareIds={compareIds}

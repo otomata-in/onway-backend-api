@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   SELLOX_MODE_THEMES,
   getModeTheme,
@@ -28,7 +29,7 @@ export function ModeSelectorSheet({
 }: ModeSelectorSheetProps) {
   const pathname = usePathname() ?? '/';
   const router = useRouter();
-  const { locale, t } = useWebLocale();
+  const { locale, t, tArb } = useWebLocale();
   const activeTheme = getModeTheme(activeModeKey);
 
   useEffect(() => {
@@ -61,7 +62,8 @@ export function ModeSelectorSheet({
     router.push(`/explore?mode=${encodeURIComponent(modeKey)}`);
   };
 
-  return (
+  // Rendered on the body: inside the sticky header it would sit under the bottom navigation.
+  return createPortal(
     <div
       className="sx-mode-sheet-backdrop"
       role="dialog"
@@ -94,6 +96,7 @@ export function ModeSelectorSheet({
               {t('selectMode')}
             </div>
             <div
+              className="sx-desktop-only"
               style={{
                 fontSize: '12.5px',
                 color: 'var(--sx-ink-muted)',
@@ -136,6 +139,7 @@ export function ModeSelectorSheet({
                 type="button"
                 onClick={() => handleSelect(mode.key)}
                 aria-pressed={isActive}
+                className="sx-mode-tile"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -170,7 +174,7 @@ export function ModeSelectorSheet({
                   <SxIcon name={mode.icon} size={20} color={palette.primary} />
                 </span>
 
-                <span style={{ flex: 1, minWidth: 0 }}>
+                <span className="sx-mode-tile-text" style={{ flex: 1, minWidth: 0 }}>
                   <span
                     style={{
                       display: 'flex',
@@ -212,12 +216,16 @@ export function ModeSelectorSheet({
                   >
                     {mode.description}
                   </span>
+                  <span className="sx-mode-tile-radius">
+                    {tArb('shellRadiusKmShort', { km: mode.defaultRadiusKm })}
+                  </span>
                 </span>
               </button>
             );
           })}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

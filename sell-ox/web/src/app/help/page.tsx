@@ -1,7 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
 import { useT } from '../../components/LocaleProvider';
+import { SxIcon } from '../../components/SxIcon';
 
 interface FaqItem {
   readonly id: string;
@@ -30,11 +32,15 @@ const FAQ_ITEMS: readonly FaqItem[] = [
 
 export default function HelpPage() {
   const t = useT();
+  // The first answer starts open on desktop. The app starts with all answers closed, so CSS
+  // hides it on mobile until this is cleared by the first tap on its question.
+  const [firstUntouched, setFirstUntouched] = useState<boolean>(true);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
+    <div className="sx-info-page sx-info-help" style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
       {/* Header */}
       <header
+        className="sx-desktop-only"
         style={{
           backgroundColor: 'var(--sx-surface)',
           border: '1px solid var(--sx-border)',
@@ -98,6 +104,7 @@ export default function HelpPage() {
       {/* FAQ Accordion */}
       <section
         aria-labelledby="faq-list-heading"
+        className="sx-info-faq"
         style={{
           backgroundColor: 'var(--sx-surface)',
           border: '1px solid var(--sx-border)',
@@ -110,6 +117,7 @@ export default function HelpPage() {
       >
         <h2
           id="faq-list-heading"
+          className="sx-page-heading"
           style={{
             margin: '0 0 4px',
             fontSize: '18px',
@@ -125,6 +133,7 @@ export default function HelpPage() {
             key={item.id}
             id={item.id}
             open={idx === 0}
+            data-untouched={idx === 0 && firstUntouched ? 'true' : undefined}
             style={{
               border: '1px solid var(--sx-border-subtle)',
               borderRadius: '12px',
@@ -133,6 +142,14 @@ export default function HelpPage() {
             }}
           >
             <summary
+              onClick={
+                idx === 0 && firstUntouched
+                  ? (e) => {
+                      if (window.matchMedia('(max-width: 900px)').matches) e.preventDefault();
+                      setFirstUntouched(false);
+                    }
+                  : undefined
+              }
               style={{
                 cursor: 'pointer',
                 fontSize: '15px',
@@ -142,6 +159,7 @@ export default function HelpPage() {
               }}
             >
               {t(item.questionKey)}
+              <SxIcon name="chevron_down" size={22} className="sx-info-faq-chevron" />
             </summary>
             <p
               style={{
@@ -158,7 +176,18 @@ export default function HelpPage() {
       </section>
 
       {/* Support & Grievance Footer */}
+      <div className="sx-info-help-contact">
+        <Link href="/me/settings#support-about" className="sx-info-pill">
+          <SxIcon name="feedback" size={20} />
+          {t('settingsHelpFooterButton')}
+        </Link>
+        <p>
+          {t('settingsHelpGrievanceLabel')}:{' '}
+          <a href="mailto:grievance@onwaymarket.in">grievance@onwaymarket.in</a>
+        </p>
+      </div>
       <footer
+        className="sx-desktop-only"
         style={{
           backgroundColor: 'var(--sx-surface)',
           border: '1px solid var(--sx-border)',

@@ -157,7 +157,7 @@ const REFERRAL_TIERS = [
     rewardTitle: '+5 Ads / Month per friend',
     description:
       'Start with 5 free ads a month; every friend who verifies their phone adds 5 more for a full year.',
-    accentBg: '#EFF6FF',
+    accentBg: 'var(--sx-fp-fair-price-soft)',
     accentBorder: '#93C5FD',
     badgeBg: '#7459D9',
   },
@@ -167,7 +167,7 @@ const REFERRAL_TIERS = [
     rewardTitle: '3 Free 5-Day Ad Boosts',
     description:
       'Get 3 zero-cost 5-day spotlight boosts at friends 3, 6, 9 and onward (₹0 Free) to pin your listings at the top of neighbourhood map & search feeds.',
-    accentBg: '#FFFBEB',
+    accentBg: 'var(--sx-fp-slightly-high-soft)',
     accentBorder: '#F59E0B',
     badgeBg: '#B45309',
   },
@@ -177,7 +177,7 @@ const REFERRAL_TIERS = [
     rewardTitle: '255 Ads / Month at the top',
     description:
       'Reach 50 referrals for the maximum 255 monthly ads — 100% earned through community referrals.',
-    accentBg: '#ECFDF5',
+    accentBg: 'var(--sx-fp-great-deal-soft)',
     accentBorder: '#6EE7B7',
     badgeBg: '#047857',
   },
@@ -193,6 +193,7 @@ export function InviteLandingView({ lookup }: InviteLandingViewProps) {
 
   return (
     <div
+      className="sx-info-page sx-info-invite"
       style={{
         maxWidth: '920px',
         margin: '12px auto 44px',
@@ -206,6 +207,7 @@ export function InviteLandingView({ lookup }: InviteLandingViewProps) {
       {/* Hero Invite Card */}
       <section
         aria-labelledby="invite-hero-heading"
+        className="sx-info-invite-hero"
         style={{
           background:
             'linear-gradient(135deg, #0F172A 0%, #1E3A8A 62%, #065F46 100%)',
@@ -245,6 +247,7 @@ export function InviteLandingView({ lookup }: InviteLandingViewProps) {
           </span>
 
           <span
+            className="sx-desktop-only"
             style={{
               padding: '5px 12px',
               borderRadius: '999px',
@@ -289,6 +292,7 @@ export function InviteLandingView({ lookup }: InviteLandingViewProps) {
 
         {/* Invite Code Pill + Primary CTAs */}
         <div
+          className="sx-info-invite-cta"
           style={{
             backgroundColor: 'rgba(15, 23, 42, 0.55)',
             border: '1px solid rgba(148, 163, 184, 0.35)',
@@ -301,7 +305,7 @@ export function InviteLandingView({ lookup }: InviteLandingViewProps) {
             gap: '14px',
           }}
         >
-          <div>
+          <div className="sx-info-invite-code">
             <div
               style={{
                 fontSize: '11.5px',
@@ -330,6 +334,7 @@ export function InviteLandingView({ lookup }: InviteLandingViewProps) {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
             <Link
               href={loginHref}
+              className="sx-info-pill"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -349,6 +354,7 @@ export function InviteLandingView({ lookup }: InviteLandingViewProps) {
 
             <Link
               href="/explore"
+              className="sx-info-pill-outlined"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -372,9 +378,10 @@ export function InviteLandingView({ lookup }: InviteLandingViewProps) {
       {/* 3-Tier Referral & Free Boost Program */}
       <section
         aria-labelledby="referral-tiers-heading"
+        className="sx-info-invite-tiers"
         style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '18px',
           padding: '26px',
         }}
@@ -385,9 +392,9 @@ export function InviteLandingView({ lookup }: InviteLandingViewProps) {
               display: 'inline-block',
               padding: '3px 10px',
               borderRadius: '999px',
-              backgroundColor: '#ECFDF5',
-              border: '1px solid #6EE7B7',
-              color: '#065F46',
+              backgroundColor: 'var(--sx-fp-great-deal-soft)',
+              border: '1px solid var(--sx-info-green-border)',
+              color: 'var(--sx-info-green)',
               fontSize: '12px',
               fontWeight: 800,
               marginBottom: '8px',
@@ -401,12 +408,12 @@ export function InviteLandingView({ lookup }: InviteLandingViewProps) {
               margin: '0 0 6px',
               fontSize: '22px',
               fontWeight: 900,
-              color: '#0F172A',
+              color: 'var(--sx-ink)',
             }}
           >
             Unlock Free 5-Day Ad Boosts &amp; Up to 60 Ads / Month
           </h2>
-          <p style={{ margin: 0, fontSize: '14px', color: '#475569' }}>
+          <p style={{ margin: 0, fontSize: '14px', color: 'var(--sx-info-note)' }}>
             Once you sign in with phone verification, you immediately get your own{' '}
             <code>SX-XXXXXX</code> invite link to unlock 3 milestone tiers:
           </p>
@@ -456,7 +463,7 @@ export function InviteLandingView({ lookup }: InviteLandingViewProps) {
                   style={{
                     fontSize: '12.5px',
                     fontWeight: 800,
-                    color: '#1E293B',
+                    color: 'var(--sx-info-body)',
                   }}
                 >
                   {item.friendsLabel}
@@ -468,7 +475,7 @@ export function InviteLandingView({ lookup }: InviteLandingViewProps) {
                   margin: '4px 0 0',
                   fontSize: '18px',
                   fontWeight: 900,
-                  color: '#0F172A',
+                  color: 'var(--sx-ink)',
                 }}
               >
                 {item.rewardTitle}
@@ -478,7 +485,7 @@ export function InviteLandingView({ lookup }: InviteLandingViewProps) {
                 style={{
                   margin: 0,
                   fontSize: '13.5px',
-                  color: '#334155',
+                  color: 'var(--sx-ink-secondary)',
                   lineHeight: 1.5,
                 }}
               >
@@ -493,8 +500,8 @@ export function InviteLandingView({ lookup }: InviteLandingViewProps) {
       <section
         aria-label="Why buyers and sellers choose Sell-Ox"
         style={{
-          backgroundColor: '#F8FAFC',
-          border: '1px solid #CBD5E1',
+          backgroundColor: 'var(--sx-surface-subtle)',
+          border: '1px solid var(--sx-border)',
           borderRadius: '16px',
           padding: '20px 24px',
           display: 'flex',
@@ -505,16 +512,16 @@ export function InviteLandingView({ lookup }: InviteLandingViewProps) {
         }}
       >
         <div style={{ flex: 1, minWidth: '260px' }}>
-          <strong style={{ display: 'block', fontSize: '15px', color: '#0F172A' }}>
+          <strong style={{ display: 'block', fontSize: '15px', color: 'var(--sx-ink)' }}>
             Private by Default · Zero Spam Calls · Map-First Discovery
           </strong>
-          <span style={{ fontSize: '13.5px', color: '#475569' }}>
+          <span style={{ fontSize: '13.5px', color: 'var(--sx-info-note)' }}>
             Your phone number stays 100% private. Connect through structured in-app
             offers, Scam Shield chat protection, and verified SafeMeetSpots.
           </span>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+        <div className="sx-desktop-only" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
           <Link
             href={loginHref}
             style={{
@@ -534,9 +541,9 @@ export function InviteLandingView({ lookup }: InviteLandingViewProps) {
             style={{
               padding: '10px 16px',
               borderRadius: '10px',
-              border: '1px solid #CBD5E1',
-              backgroundColor: '#FFFFFF',
-              color: '#0F172A',
+              border: '1px solid var(--sx-border)',
+              backgroundColor: 'var(--sx-surface)',
+              color: 'var(--sx-ink)',
               fontSize: '13.5px',
               fontWeight: 700,
               textDecoration: 'none',

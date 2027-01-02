@@ -3,6 +3,7 @@ import {
   type PublicListingDto,
 } from '@sellox/contracts';
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
@@ -11,6 +12,8 @@ import {
 } from '../../../components/ListingInteractiveActions';
 import { ListingModeExtrasBlock } from '../../../components/ListingModeExtrasBlock';
 import { ListingPhotoGallery } from '../../../components/ListingPhotoGallery';
+import { MobileBarTitle } from '../../../components/MobileBarSlot';
+import { SxIcon } from '../../../components/SxIcon';
 import { MODE_THEMES } from '../../../lib/consumerApi';
 import {
   buildCanonicalListingUrl,
@@ -104,6 +107,87 @@ function formatRelativePublishedAt(
     year: 'numeric',
   });
 }
+
+/** Same rule as `IstDateFormatter.formatRelative`: a calendar date after 7 days. */
+function formatMobilePostedAt(
+  publishedAt: string | null,
+  locale: SupportedWebLocale,
+  t: WebTranslateFn,
+): string | null {
+  if (!publishedAt) return null;
+  const parsed = new Date(publishedAt);
+  if (Number.isNaN(parsed.getTime())) return null;
+  const minutes = Math.floor((Date.now() - parsed.getTime()) / 60_000);
+  if (minutes >= 0 && minutes < 1) return t('timeJustNow');
+  if (minutes >= 0 && minutes < 60) return t('timeMinutesAgo', { minutes });
+  if (minutes >= 0 && minutes < 24 * 60) {
+    return t('timeHoursAgo', { hours: Math.floor(minutes / 60) });
+  }
+  if (minutes >= 0 && minutes < 7 * 24 * 60) {
+    return t('timeDaysAgo', { days: Math.floor(minutes / (24 * 60)) });
+  }
+  return parsed.toLocaleDateString(locale === 'ml' ? 'ml-IN' : 'en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  });
+}
+
+const ML_UNIT_WORDS: Readonly<Record<string, string>> = {
+  cent: 'സെന്റ്',
+  acre: 'ഏക്കർ',
+  sqft: 'ച.അടി',
+  sqm: 'ച.മീ',
+  piece: 'എണ്ണം',
+  pack: 'പായ്ക്ക്',
+  box: 'ബോക്സ്',
+  kg: 'കി.ഗ്രാം',
+  ton: 'ടൺ',
+  litre: 'ലിറ്റർ',
+  meter: 'മീറ്റർ',
+};
+
+/** Exact unit rate and total, worded like the app (`₹8,00,000 / cent`). */
+function buildMobilePrice(
+  listing: PublicListingDto,
+  locale: SupportedWebLocale,
+  t: WebTranslateFn,
+): {
+  readonly hero: string;
+  readonly pill: string | null;
+  readonly pillIsTotal: boolean;
+} {
+  const perUnit = listing.price.pricePerUnit;
+  if (!perUnit || perUnit.value <= 0) {
+    return { hero: listing.price.formatted, pill: null, pillIsTotal: false };
+  }
+  const mlWord = locale === 'ml' ? ML_UNIT_WORDS[perUnit.unit] : undefined;
+  const rate = `₹${Math.round(perUnit.value).toLocaleString('en-IN')} / ${mlWord ?? perUnit.unit}`;
+  if (listing.categoryKey !== 'real_estate.land') {
+    return { hero: listing.price.formatted, pill: rate, pillIsTotal: false };
+  }
+  const quantity =
+    Math.round((listing.price.amountInr / perUnit.value) * 100) / 100;
+  const quantityText = `${quantity.toLocaleString('en-IN')} ${
+    mlWord ?? (quantity === 1 ? perUnit.unit : `${perUnit.unit}s`)
+  }`;
+  return {
+    hero: rate,
+    pill: t('listingTotalPriceForQty', {
+      exactTotal: listing.price.formatted,
+      qty: quantityText,
+    }),
+    pillIsTotal: true,
+  };
+}
+
+const VERIFICATION_ICONS: Readonly<Record<string, string>> = {
+  PHONE: 'smartphone',
+  EMAIL: 'verified',
+  GOVT_ID: 'shield',
+  DEALER_GST: 'storefront',
+};
 
 function describeFairPriceVerdict(
   verdict: PublicListingDto['fairPriceVerdict'],
@@ -445,6 +529,13 @@ export function ListingDetailView({
       String(val) !== '',
   );
   const relativePosted = formatRelativePublishedAt(listing.publishedAt, t);
+  const mobilePosted = formatMobilePostedAt(listing.publishedAt, locale, t);
+  const mobilePrice = buildMobilePrice(listing, locale, t);
+  const inspectionPartner =
+    typeof listing.attributes?.partnerName === 'string'
+      ? listing.attributes.partnerName
+      : null;
+  const osmUrl = `https://www.openstreetmap.org/?mlat=${osmMap.centerLat}&mlon=${osmMap.centerLng}#map=${osmMap.zoom}/${osmMap.centerLat}/${osmMap.centerLng}`;
   const hasRiskBanner =
     Boolean(listing.riskNotice) ||
     Boolean(listing.riskSignals && listing.riskSignals.length > 0);
@@ -454,6 +545,7 @@ export function ListingDetailView({
   return (
     <article
       lang={switcher.activeMetadata.bcp47}
+      className="sx-listing-page"
       style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}
     >
       <style>{`
@@ -479,11 +571,6 @@ export function ListingDetailView({
             position: static;
           }
         }
-        @media (max-width: 767px) {
-          .sx-detail-grid {
-            padding-bottom: 76px;
-          }
-        }
       `}</style>
 
       <script
@@ -493,8 +580,11 @@ export function ListingDetailView({
         }}
       />
 
+      <MobileBarTitle title={listing.publicCode} />
+
       {/* Breadcrumb */}
       <div
+        className="sx-desktop-only"
         style={{
           display: 'flex',
           justifyContent: 'space-between',
@@ -542,14 +632,18 @@ export function ListingDetailView({
       </div>
 
       {/* Responsive 65/35 Desktop 2-Column Grid */}
-      <div className="sx-detail-grid">
+      <div className="sx-detail-grid sx-listing-grid">
         {/* ================= LEFT COLUMN (65%) ================= */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+        <div
+          className="sx-listing-col"
+          style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}
+        >
           {/* SOLD / RESERVED Amber Status Banner */}
           {showStatusBanner ? (
             <div
               role="status"
               data-testid="listing-status-banner"
+              className="sx-listing-status"
               style={{
                 padding: '14px 16px',
                 borderRadius: '14px',
@@ -563,7 +657,11 @@ export function ListingDetailView({
                 fontWeight: 700,
               }}
             >
-              <span aria-hidden="true" style={{ fontSize: '18px' }}>
+              <span
+                aria-hidden="true"
+                className="sx-desktop-only"
+                style={{ fontSize: '18px' }}
+              >
                 ⚠️
               </span>
               <span>
@@ -579,6 +677,7 @@ export function ListingDetailView({
             <aside
               role="alert"
               data-testid="listing-risk-banner"
+              className="sx-listing-risk"
               style={{
                 padding: '14px 16px',
                 borderRadius: '14px',
@@ -650,6 +749,7 @@ export function ListingDetailView({
           {externalVideo ? (
             <section
               aria-labelledby="listing-video-heading"
+              className="sx-listing-video"
               style={{
                 backgroundColor: 'var(--sx-surface)',
                 border: '1px solid var(--sx-border)',
@@ -804,6 +904,7 @@ export function ListingDetailView({
           {/* Main Details Card: Title, Pills, Highlights, Mode Extras, Description, Full Specs */}
           <section
             aria-labelledby="listing-detail-title"
+            className="sx-listing-details"
             style={{
               backgroundColor: 'var(--sx-surface)',
               border: '1px solid var(--sx-border)',
@@ -812,6 +913,7 @@ export function ListingDetailView({
             }}
           >
             <div
+              className="sx-desktop-only"
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -886,6 +988,7 @@ export function ListingDetailView({
 
             <h1
               id="listing-detail-title"
+              className="sx-listing-title"
               style={{
                 margin: 0,
                 fontSize: '25px',
@@ -897,7 +1000,29 @@ export function ListingDetailView({
               {listing.title}
             </h1>
 
+            <p className="sx-listing-m sx-listing-place">
+              {[listing.localityName, mobilePosted].filter(Boolean).join(' · ')}
+            </p>
+            {listing.isInspected ? (
+              <div className="sx-listing-m sx-listing-card sx-listing-inspected">
+                <span className="sx-listing-verified-pill">
+                  <SxIcon name="checklist" size={14} strokeWidth={2.2} />
+                  {t('listingInspectedBadge')}
+                </span>
+                {inspectionPartner && listing.publishedAt ? (
+                  <strong>
+                    {t('listingInspectedPartnerDate', {
+                      partnerName: inspectionPartner,
+                      date: listing.publishedAt.slice(0, 10),
+                    })}
+                  </strong>
+                ) : null}
+                <span>{catalog['chrome.inspectedBadge']}</span>
+              </div>
+            ) : null}
+
             <div
+              className="sx-desktop-only"
               style={{
                 marginTop: '8px',
                 display: 'flex',
@@ -917,6 +1042,7 @@ export function ListingDetailView({
             {listing.cardSpecs.length > 0 ? (
               <section
                 aria-labelledby="listing-specs-heading"
+                className="sx-desktop-only"
                 style={{ marginTop: '20px' }}
               >
                 <h2
@@ -983,6 +1109,7 @@ export function ListingDetailView({
             {/* Description */}
             <section
               aria-labelledby="listing-description-heading"
+              className="sx-listing-description"
               style={{ marginTop: '20px' }}
             >
               <h2
@@ -1014,6 +1141,7 @@ export function ListingDetailView({
             {attributeEntries.length > 0 ? (
               <section
                 aria-labelledby="listing-schema-attributes-heading"
+                className="sx-listing-specs"
                 style={{ marginTop: '20px' }}
               >
                 <h2
@@ -1093,15 +1221,29 @@ export function ListingDetailView({
             initialFairPriceBand={listing.fairPriceBand ?? null}
             status={listing.status}
             publicPoint={listing.publicPoint}
+            publishedAt={listing.publishedAt}
             section="secondary"
           />
         </div>
 
         {/* ================= RIGHT STICKY COLUMN (35%) ================= */}
         <div className="sx-detail-sticky-col">
+          <div className="sx-listing-m sx-listing-price">
+            <span className="sx-listing-price-hero">{mobilePrice.hero}</span>
+            {mobilePrice.pill ? (
+              <span
+                className="sx-listing-price-pill"
+                data-total={mobilePrice.pillIsTotal}
+              >
+                {mobilePrice.pill}
+              </span>
+            ) : null}
+          </div>
+
           {/* Hero Price + Fair-Price Badge Card */}
           <section
             aria-label="Listing Price and Verdict"
+            className="sx-desktop-only"
             style={{
               backgroundColor: 'var(--sx-surface)',
               border: '1px solid var(--sx-border)',
@@ -1255,11 +1397,56 @@ export function ListingDetailView({
             initialFairPriceBand={listing.fairPriceBand ?? null}
             status={listing.status}
             publicPoint={listing.publicPoint}
+            negotiable={listing.price.negotiable}
+            openToExchange={listing.openToExchange}
             section="primary"
           />
 
+          <Link
+            href={`/seller/${encodeURIComponent(listing.seller.id)}`}
+            className="sx-listing-m sx-listing-card sx-listing-seller"
+          >
+            <span className="sx-listing-seller-avatar" aria-hidden="true">
+              {listing.seller.avatarUrl ? (
+                <img src={listing.seller.avatarUrl} alt="" />
+              ) : (
+                (listing.seller.displayName.trim()[0] ?? 'S')
+              )}
+            </span>
+            <span className="sx-listing-seller-body">
+              <span className="sx-listing-seller-name">
+                {listing.seller.displayName}
+                {listing.seller.isProSeller ? (
+                  <span className="sx-listing-pro">PRO</span>
+                ) : null}
+              </span>
+              {listing.seller.ratingAvg !== null ? (
+                <span className="sx-listing-seller-meta">
+                  ★ {listing.seller.ratingAvg.toFixed(1)} (
+                  {listing.seller.ratingCount})
+                </span>
+              ) : null}
+              {listing.seller.verifications.map((v) => (
+                <span key={v} className="sx-listing-verified-pill">
+                  <SxIcon
+                    name={VERIFICATION_ICONS[v.toUpperCase()] ?? 'verified'}
+                    size={12}
+                    strokeWidth={2.2}
+                  />
+                  {v.toUpperCase() === 'DEALER_GST'
+                    ? t('listingVerifiedDealer')
+                    : formatVerificationBadge(v, t)}
+                </span>
+              ))}
+            </span>
+            <span className="sx-listing-seller-view">
+              {t('listingViewProfile')}
+            </span>
+          </Link>
+
           {/* Seller Trust Card (Zero PII) */}
           <section
+            className="sx-desktop-only"
             aria-labelledby="seller-trust-heading"
             style={{
               backgroundColor: 'var(--sx-surface)',
@@ -1380,6 +1567,7 @@ export function ListingDetailView({
           <section
             aria-labelledby="fuzzed-neighbourhood-heading"
             data-testid="listing-osm-map-card"
+            className="sx-listing-map"
             style={{
               backgroundColor: 'var(--sx-surface)',
               border: '1px solid var(--sx-border)',
@@ -1387,7 +1575,10 @@ export function ListingDetailView({
               overflow: 'hidden',
             }}
           >
-            <div style={{ padding: '16px 18px 12px' }}>
+            <div
+              className="sx-desktop-only"
+              style={{ padding: '16px 18px 12px' }}
+            >
               <div
                 style={{
                   display: 'flex',
@@ -1445,12 +1636,14 @@ export function ListingDetailView({
             </div>
 
             <div
+              className="sx-listing-map-frame"
               style={{
                 position: 'relative',
                 backgroundColor: 'var(--sx-surface-elevated)',
               }}
             >
               <svg
+                preserveAspectRatio="xMidYMid slice"
                 role="img"
                 aria-label={
                   osmMap.polygonPoints
@@ -1543,9 +1736,24 @@ export function ListingDetailView({
               >
                 © OpenStreetMap contributors
               </span>
+              <a
+                href={osmUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="sx-listing-m sx-listing-map-link"
+                aria-label="Open area in OpenStreetMap"
+              />
             </div>
+            <p className="sx-listing-m sx-listing-map-caption">
+              {listing.locationPrecision === 'APPROXIMATE'
+                ? `${t('listingApproxLocationCaption')} (~${radiusMeters}m)`
+                : osmMap.polygonPoints
+                  ? t('listingPlotBoundaryCaption')
+                  : t('sellPrecisionExact')}
+            </p>
 
             <div
+              className="sx-desktop-only"
               style={{
                 padding: '12px 18px 16px',
                 display: 'flex',
@@ -1569,7 +1777,7 @@ export function ListingDetailView({
                 {catalog['safety.approximateLocationNotice']}
               </p>
               <a
-                href={`https://www.openstreetmap.org/?mlat=${osmMap.centerLat}&mlon=${osmMap.centerLng}#map=${osmMap.zoom}/${osmMap.centerLat}/${osmMap.centerLng}`}
+                href={osmUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{
@@ -1588,6 +1796,7 @@ export function ListingDetailView({
           {/* Compact Secondary "Open in Sell-Ox App" Card (Demoted Below Primary Actions) */}
           <section
             aria-labelledby="app-deeplink-cta-heading"
+            className="sx-listing-extra sx-listing-openapp"
             style={{
               backgroundColor: 'var(--sx-surface)',
               border: '1px solid var(--sx-border)',
@@ -1658,6 +1867,7 @@ export function ListingDetailView({
           {/* Localized Safety Checklist */}
           <aside
             aria-label="Buyer Safety Checklist"
+            className="sx-listing-extra sx-listing-safety"
             style={{
               backgroundColor: 'rgba(217, 119, 6, 0.1)',
               border: '1px solid rgba(217, 119, 6, 0.45)',
@@ -1717,7 +1927,10 @@ export default async function ListingDetailPage({
 }) {
   const { id } = await params;
   const sp = await searchParams;
-  const locale = normalizeWebLocale(firstParam(sp['lang']));
+  // The language picker stores its choice in a cookie, not in the address.
+  const locale = normalizeWebLocale(
+    firstParam(sp['lang']) ?? (await cookies()).get('sellox_lang')?.value,
+  );
   const client = createWebApiClient();
   const [{ listing }, messages] = await Promise.all([
     client.loadListingDetail(id, locale),

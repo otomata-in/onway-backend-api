@@ -20,6 +20,7 @@ import {
   writeWebSession,
   type WebAuthSession,
 } from '../../../lib/consumerApi';
+import { useMobileBarTitle } from '../../../lib/mobileBar';
 
 function normalizePhoneToE164(rawInput: string, countryPrefix: string): string {
   const compact = rawInput.replace(/[\s\-().]/g, '');
@@ -51,6 +52,7 @@ const COUNTRY_PREFIX_OPTIONS: ReadonlyArray<{
 
 export default function AccountDeletePage() {
   const t = useT();
+  useMobileBarTitle(t('settingsDeleteAccountTitle'));
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [authStep, setAuthStep] = useState<'PHONE' | 'OTP'>('PHONE');
 
@@ -237,6 +239,7 @@ export default function AccountDeletePage() {
 
   return (
     <div
+      className="sx-info-page sx-info-delete"
       style={{
         maxWidth: '940px',
         margin: '0 auto',
@@ -248,6 +251,7 @@ export default function AccountDeletePage() {
       {/* Top Legal Links */}
       <nav
         aria-label="Legal and privacy links"
+        className="sx-info-tabs"
         style={{
           display: 'flex',
           gap: '14px',
@@ -277,13 +281,14 @@ export default function AccountDeletePage() {
         >
           {t('settingsProhibitedTitle')}
         </Link>
-        <span style={{ color: 'var(--sx-danger)', fontWeight: 800, textDecoration: 'underline' }}>
+        <span aria-current="page" style={{ color: 'var(--sx-danger)', fontWeight: 800, textDecoration: 'underline' }}>
           {t('settingsDeleteAccountTitle')}
         </span>
       </nav>
 
       {/* Header */}
       <header
+        className="sx-info-legal-intro"
         style={{
           backgroundColor: 'var(--sx-surface-elevated)',
           color: 'var(--sx-ink)',
@@ -432,6 +437,7 @@ export default function AccountDeletePage() {
         </h2>
         <div style={{ overflowX: 'auto' }}>
           <table
+            className="sx-info-stack-table"
             style={{
               width: '100%',
               borderCollapse: 'collapse',
@@ -540,6 +546,7 @@ export default function AccountDeletePage() {
       {/* Self-Service Deletion Execution Card */}
       <section
         aria-labelledby="execute-deletion-heading"
+        className="sx-info-delete-form"
         style={{
           backgroundColor: 'var(--sx-surface)',
           border: '2px solid rgba(220, 38, 38, 0.45)',
@@ -654,7 +661,10 @@ export default function AccountDeletePage() {
                 >
                   {t('authMobileNumberLabel')}
                 </label>
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
+                <div
+                  className="sx-info-stack"
+                  style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}
+                >
                   <select
                     aria-label="Country Calling Code"
                     value={countryPrefix}
@@ -734,7 +744,10 @@ export default function AccountDeletePage() {
                 >
                   {t('authOtpSentTo', { phone: challenge?.maskedPhone ?? normalizedPhoneE164 })}
                 </label>
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                <div
+                  className="sx-info-stack"
+                  style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}
+                >
                   <input
                     id="delete-otp-input"
                     type="text"

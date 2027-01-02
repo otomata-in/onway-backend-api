@@ -28,6 +28,14 @@ import {
   type SupportedWebLocale,
 } from '../lib/seoMetadata';
 import { useWebLocale, type WebUiChromeKey } from './LocaleProvider';
+import {
+  isMobileSearchView,
+  isMobileTabRoot,
+  mobileParentPath,
+  mobileTitleKeyFor,
+  useMobileBarTitleValue,
+} from '../lib/mobileBar';
+import { MOBILE_BAR_ACTIONS_ID } from './MobileBarSlot';
 import { ModeSelectorSheet } from './ModeSelectorSheet';
 import { SxIcon, type SxIconName } from './SxIcon';
 import { SxLoadingMark } from './SxLoadingMark';
@@ -232,7 +240,29 @@ export function WebTopNav() {
   const pathname = usePathname() ?? '/';
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { locale, setLocale, t } = useWebLocale();
+  const { locale, setLocale, t, tArb } = useWebLocale();
+
+  const isTabRoot = isMobileTabRoot(pathname, searchParams);
+  const pageBarTitle = useMobileBarTitleValue();
+  const mobileTitleKey = isMobileSearchView(pathname, searchParams)
+    ? 'actionSearch'
+    : mobileTitleKeyFor(pathname);
+  const mobileTitle = pageBarTitle ?? (mobileTitleKey ? tArb(mobileTitleKey) : 'Sell-Ox');
+
+  // Counts in-app navigations so Back never leaves the site on a direct visit.
+  const navigationCountRef = useRef<number>(-1);
+  useEffect(() => {
+    navigationCountRef.current += 1;
+  }, [pathname]);
+
+  const handleMobileBack = () => {
+    // An open chat replaces the inbox URL, so its parent is always the inbox.
+    if (pathname !== '/deals' && navigationCountRef.current > 0) {
+      router.back();
+    } else {
+      router.push(mobileParentPath(pathname));
+    }
+  };
 
   const urlModeParam = searchParams?.get('mode');
   const [activeModeKey, setActiveModeKey] = useState<SellOxModeKey>('all');
@@ -517,10 +547,10 @@ export function WebTopNav() {
   const activePalette = theme === 'dark' ? activeMode.dark : activeMode.light;
   const localizedActiveModeLabel =
     activeModeKey === 'all'
-      ? t('allModes')
+      ? tArb('modeAll')
       : getLocalizedModeLabel(activeModeKey, locale) || activeMode.label;
 
-  const renderModeSwitcherPill = (compact = false) => (
+  const renderModeSwitcherPill = () => (
     <button
       type="button"
       onClick={() => setModeSheetOpen(true)}
@@ -530,21 +560,21 @@ export function WebTopNav() {
       style={{
         display: 'inline-flex',
         alignItems: 'center',
-        gap: compact ? '5px' : '6px',
-        padding: compact ? '6px 10px' : '7px 11px',
+        gap: '6px',
+        padding: '7px 11px',
         borderRadius: '999px',
         border: `1px solid ${activePalette.primary}44`,
         backgroundColor: activePalette.soft,
         color: activePalette.badge,
-        fontSize: compact ? '12.5px' : '13px',
+        fontSize: '13px',
         fontWeight: 700,
         cursor: 'pointer',
         whiteSpace: 'nowrap',
         flexShrink: 0,
       }}
     >
-      <SxIcon name={activeMode.icon} size={compact ? 15 : 16} color={activePalette.primary} />
-      <span>{compact ? activeMode.shortLabel : localizedActiveModeLabel}</span>
+      <SxIcon name={activeMode.icon} size={16} color={activePalette.primary} />
+      <span>{localizedActiveModeLabel}</span>
       <SxIcon name="chevron_down" size={14} color={activePalette.primary} />
     </button>
   );
@@ -568,17 +598,14 @@ export function WebTopNav() {
     </svg>
   );
 
-  const renderLanguagePill = (variant: 'desktop' | 'mobile' | 'drawer') => {
-    const isMobile = variant === 'mobile';
+  const renderLanguagePill = (variant: 'desktop' | 'drawer') => {
     const isDrawer = variant === 'drawer';
     const activeMeta = WEB_LOCALE_METADATA[locale];
     const displayLabel = isDrawer
       ? `${activeMeta.nativeName} — ${activeMeta.englishName}`
-      : isMobile
-        ? locale.toUpperCase()
-        : locale === 'en'
-          ? 'EN'
-          : activeMeta.nativeName;
+      : locale === 'en'
+        ? 'EN'
+        : activeMeta.nativeName;
 
     return (
       <div
@@ -587,17 +614,15 @@ export function WebTopNav() {
           display: 'inline-flex',
           alignItems: 'center',
           justifyContent: isDrawer ? 'space-between' : 'center',
-          gap: isMobile ? '4px' : '5px',
+          gap: '5px',
           padding: isDrawer
             ? '8px 14px'
-            : isMobile
-              ? '6px 9px'
-              : '7px 11px',
+            : '7px 11px',
           borderRadius: '999px',
           border: '1px solid var(--sx-border)',
           backgroundColor: 'var(--sx-surface-elevated)',
           color: 'var(--sx-ink)',
-          fontSize: isDrawer ? '13px' : isMobile ? '12.5px' : '13px',
+          fontSize: '13px',
           fontWeight: 700,
           lineHeight: 1.2,
           whiteSpace: 'nowrap',
@@ -611,17 +636,17 @@ export function WebTopNav() {
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: isMobile ? '4px' : '5px',
+            gap: '5px',
             minWidth: 0,
             pointerEvents: 'none',
           }}
         >
           <span style={{ color: 'var(--sx-ink-muted)', display: 'inline-flex' }}>
-            {renderGlobeIcon(isMobile ? 14 : 15)}
+            {renderGlobeIcon(15)}
           </span>
           <span
             style={{
-              maxWidth: isDrawer ? 'none' : isMobile ? '32px' : '76px',
+              maxWidth: isDrawer ? 'none' : '76px',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',
@@ -1009,7 +1034,7 @@ export function WebTopNav() {
             padding: 0,
           }}
         >
-          <li>{renderModeSwitcherPill(false)}</li>
+          <li>{renderModeSwitcherPill()}</li>
 
           <li>{renderLanguagePill('desktop')}</li>
 
@@ -1255,91 +1280,97 @@ export function WebTopNav() {
           )}
         </ul>
 
-        {/* Mobile Compact ModeTopBar (<900px) */}
+        {/* Mobile bar (<=900px): mode bar on tab roots, back + title elsewhere */}
         <div className="sx-nav-mobile-actions">
-          {renderModeSwitcherPill(true)}
-
-          {renderLanguagePill('mobile')}
-
-          <Link
-            href="/assistant"
-            aria-label="AI Assistant"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: '32px',
-              height: '32px',
-              borderRadius: '9px',
-              border: '1px solid var(--sx-border)',
-              backgroundColor: 'var(--sx-surface-elevated)',
-              color: 'var(--sx-mode-primary)',
-              textDecoration: 'none',
-              flexShrink: 0,
-            }}
-          >
-            <SxIcon name="auto_awesome" size={16} />
-          </Link>
-
-          {session && (
-            <Link
-              href="/notifications"
-              aria-label={
-                unreadCount > 0
-                  ? `Notifications (${unreadCount} unread)`
-                  : 'Notifications'
-              }
-              style={{
-                position: 'relative',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: '36px',
-                height: '36px',
-                borderRadius: '10px',
-                border: '1px solid var(--sx-border)',
-                backgroundColor: 'var(--sx-surface-elevated)',
-                color: 'var(--sx-ink)',
-                textDecoration: 'none',
-              }}
-            >
-              <SxIcon name="notifications" size={18} />
-              {unreadCount > 0 && (
-                <span
-                  className="sx-tabular"
-                  style={{
-                    position: 'absolute',
-                    top: '-4px',
-                    right: '-4px',
-                    minWidth: '17px',
-                    height: '17px',
-                    padding: '0 4px',
-                    borderRadius: '999px',
-                    backgroundColor: '#DC2626',
-                    color: '#FFFFFF',
-                    fontSize: '10px',
-                    fontWeight: 800,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  {unreadCount > 99 ? '99+' : unreadCount}
+          {isTabRoot ? (
+            <>
+              <button
+                type="button"
+                className="sx-mobile-mode-pill"
+                onClick={() => setModeSheetOpen(true)}
+                aria-label={`Switch marketplace mode (current: ${localizedActiveModeLabel})`}
+                aria-haspopup="dialog"
+                aria-expanded={modeSheetOpen}
+              >
+                <span className="sx-mobile-mode-pill-icon" aria-hidden="true">
+                  <SxIcon
+                    name={activeModeKey === 'all' ? 'category' : activeMode.icon}
+                    size={15}
+                    color="#FFFFFF"
+                  />
                 </span>
-              )}
-            </Link>
-          )}
+                <span className="sx-mobile-mode-pill-label">{localizedActiveModeLabel}</span>
+                <SxIcon name="chevron_down" size={18} color="currentColor" />
+              </button>
 
-          {renderThemeToggle()}
+              <Link
+                href="/?focus=search"
+                className="sx-mobile-bar-btn"
+                aria-label={tArb('actionSearch')}
+              >
+                <SxIcon name="search" size={22} />
+              </Link>
+
+              <Link
+                href="/assistant"
+                className="sx-mobile-bar-btn"
+                aria-label={t('aiAssistant')}
+                style={{ color: 'var(--sx-mode-primary)' }}
+              >
+                <SxIcon name="auto_awesome" size={22} />
+              </Link>
+
+              {pathname === '/deals' && (
+                <Link
+                  href="/inbox/agent-actions"
+                  className="sx-mobile-bar-btn"
+                  aria-label={tArb('agentActionsAppBarTitle')}
+                  style={{ color: 'var(--sx-mode-primary)' }}
+                >
+                  <SxIcon name="checklist" size={22} />
+                </Link>
+              )}
+
+              <Link
+                href="/notifications"
+                className="sx-mobile-bar-btn"
+                aria-label={
+                  unreadCount > 0
+                    ? `${t('notifications')} (${unreadCount})`
+                    : t('notifications')
+                }
+              >
+                <SxIcon name="notifications" size={22} />
+                {session && unreadCount > 0 && (
+                  <span className="sx-mobile-bar-badge sx-tabular">
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                )}
+              </Link>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="sx-mobile-bar-btn"
+                onClick={handleMobileBack}
+                aria-label={tArb('actionBack')}
+              >
+                <SxIcon name="arrow_back" size={22} />
+              </button>
+              <span className="sx-mobile-bar-title">{mobileTitle}</span>
+              <span id={MOBILE_BAR_ACTIONS_ID} className="sx-mobile-bar-actions" />
+            </>
+          )}
 
           <button
             type="button"
-            className="sx-nav-mobile-toggle"
+            className="sx-nav-mobile-toggle sx-mobile-bar-btn"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
           >
-            <SxIcon name={mobileOpen ? 'close' : 'menu'} size={18} />
+            <SxIcon name={mobileOpen ? 'close' : 'menu'} size={22} />
           </button>
         </div>
 
@@ -1364,6 +1395,22 @@ export function WebTopNav() {
               </span>
               {renderLanguagePill('drawer')}
             </div>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="sx-mobile-drawer-row"
+            >
+              <SxIcon
+                name={theme === 'dark' ? 'light_mode' : 'dark_mode'}
+                size={18}
+                color="var(--sx-ink-muted)"
+              />
+              <span>{tArb('settingsThemeTitle')}</span>
+              <span className="sx-mobile-drawer-row-value">
+                {tArb(theme === 'dark' ? 'settingsThemeDark' : 'settingsThemeLight')}
+              </span>
+            </button>
 
             {compareCount > 0 && (
               <Link
@@ -1484,6 +1531,20 @@ export function WebTopNav() {
                   <span>{t('signIn')}</span>
                 </Link>
               )}
+            </div>
+
+            <div className="sx-mobile-drawer-legal">
+              {[
+                { href: '/help', label: tArb('settingsHelpFaqTitle') },
+                { href: '/partners', label: 'Partners' },
+                { href: '/legal/privacy', label: 'Privacy' },
+                { href: '/legal/terms', label: 'Terms' },
+                { href: '/legal/prohibited-items', label: 'Prohibited Items' },
+              ].map((item) => (
+                <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)}>
+                  {item.label}
+                </Link>
+              ))}
             </div>
           </div>
         </div>

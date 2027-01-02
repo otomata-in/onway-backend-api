@@ -30,6 +30,7 @@
   /* Mode-Reactive Tokens (Default: All Modes) */
   --sx-mode-primary: #4F46E5;
   --sx-mode-cta: #4F46E5;
+  --sx-mode-on-cta: #FFFFFF;
   --sx-mode-soft: #EEF2FF;
   --sx-mode-badge: #3730A3;
 
@@ -187,6 +188,14 @@ body {
   background-color: var(--sx-canvas);
   color: var(--sx-ink);
   transition: background-color 150ms ease, color 150ms ease;
+}
+
+/* Form controls use the browser font unless told otherwise. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
 }
 
 .sx-tabular {
@@ -428,14 +437,6 @@ body {
   .sx-deals-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  .sx-site-header {
-    padding: 8px 12px;
-  }
-
-  #main-content {
-    padding: 16px 14px 84px !important;
-  }
 }
 
 /* ============================================================================
@@ -583,6 +584,10 @@ body {
   animation: sxSlideDown 150ms ease-out;
 }
 
+.sx-mode-tile-radius {
+  display: none;
+}
+
 .sx-mode-sheet-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -608,6 +613,48 @@ body {
   .sx-mode-sheet-grid {
     padding: 12px 14px 16px;
     gap: 8px;
+  }
+
+  /* App tile: icon, full name, description and default radius stacked. */
+  .sx-mode-tile {
+    position: relative;
+    flex-direction: column;
+    align-items: flex-start !important;
+    justify-content: flex-start;
+    gap: 8px !important;
+  }
+
+  .sx-mode-tile-text {
+    width: 100%;
+  }
+
+  .sx-mode-tile-text > span,
+  .sx-mode-tile-text strong {
+    overflow: visible !important;
+    font-size: 12px;
+    white-space: normal !important;
+  }
+
+  .sx-mode-tile-text strong {
+    font-size: 15px !important;
+    line-height: 1.35;
+  }
+
+  .sx-mode-tile-text > span:first-child > svg {
+    position: absolute;
+    top: 20px;
+    right: 14px;
+  }
+
+  .sx-mode-tile-text .sx-mode-tile-radius {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background-color: var(--sx-surface-elevated);
+    color: var(--sx-ink-secondary);
+    font-size: 11px;
+    font-weight: 600;
   }
 }
 
@@ -653,37 +700,224 @@ body {
   display: none;
 }
 
+/* Content only shown by the desktop layout, or replaced by the mobile bar. */
 @media (max-width: 900px) {
+  /*
+   * App buttons in the dark theme are the light accent with dark text. The mode
+   * theme sets these variables inline, hence !important.
+   */
+  :root[data-theme="dark"] {
+    --sx-mode-cta: var(--sx-mode-primary) !important;
+    --sx-mode-on-cta: #0B1020;
+  }
+
+  .sx-site-header {
+    padding: 0 12px;
+    background-color: var(--sx-surface);
+    background-image: linear-gradient(
+      color-mix(in srgb, var(--sx-mode-primary) 6%, transparent),
+      color-mix(in srgb, var(--sx-mode-primary) 6%, transparent)
+    );
+    border-bottom-color: color-mix(in srgb, var(--sx-mode-primary) 24%, var(--sx-border-subtle));
+  }
+
   .sx-site-header-inner {
-    padding: 8px 10px;
-    gap: 6px;
+    min-height: 56px;
   }
 
-  .sx-nav-desktop {
-    display: none;
-  }
-
-  .sx-nav-mobile-actions {
-    display: inline-flex;
-    gap: 5px;
-    flex-shrink: 1;
+  .sx-site-header-inner > nav {
+    flex: 1;
     min-width: 0;
   }
 
-  .sx-nav-mobile-toggle {
-    display: inline-flex;
-    width: 32px;
-    height: 32px;
-    border-radius: 9px;
-    flex-shrink: 0;
-  }
-
-  .sx-brand-subtitle {
+  .sx-brand-link,
+  .sx-site-footer,
+  .sx-desktop-only,
+  .sx-nav-desktop {
     display: none !important;
   }
 
+  /* The mobile bar shows the title; keep the heading for assistive technology. */
+  .sx-page-heading {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .sx-nav-mobile-actions {
+    display: flex;
+    flex: 1;
+    gap: 0;
+    min-width: 0;
+  }
+
+  .sx-mobile-mode-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    height: 42px;
+    margin-right: auto;
+    padding: 0 10px 0 8px;
+    border: 1.5px solid color-mix(in srgb, var(--sx-mode-primary) 36%, transparent);
+    border-radius: 999px;
+    background-color: var(--sx-mode-soft);
+    color: var(--sx-mode-badge);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .sx-mobile-mode-pill-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    background-color: var(--sx-mode-cta);
+  }
+
+  .sx-mobile-mode-pill-label,
+  .sx-mobile-bar-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sx-mobile-bar-title {
+    flex: 1;
+    padding-left: 4px;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--sx-ink);
+  }
+
+  .sx-mobile-bar-actions {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+  }
+
+  .sx-mobile-bar-btn {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 48px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--sx-ink);
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  /* Deals has one more action; keep room for the category name. */
+  @media (max-width: 400px) {
+    .sx-nav-mobile-actions:has(> :nth-child(6)) .sx-mobile-bar-btn {
+      width: 37px;
+    }
+  }
+
+  @media (max-width: 345px) {
+    .sx-nav-mobile-actions > a[href="/inbox/agent-actions"] {
+      display: none;
+    }
+  }
+
+  .sx-mobile-bar-btn:first-child:not(:only-child) {
+    margin-left: -8px;
+  }
+
+  .sx-mobile-bar-btn:last-child {
+    margin-right: -8px;
+  }
+
+  .sx-mobile-bar-badge {
+    position: absolute;
+    top: 7px;
+    right: 3px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background-color: #DC2626;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
   main {
-    padding: 14px 12px 84px !important;
+    padding: 12px 12px calc(84px + env(safe-area-inset-bottom)) !important;
+  }
+
+  /* Pages without bottom navigation do not reserve space for it. */
+  body:has(.sx-mobile-bottom-nav[data-hidden="true"]) main {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important;
+  }
+
+  body:has(.sx-mobile-bottom-nav[data-hidden="true"]) .sx-mobile-sticky-cta {
+    bottom: 0;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+
+  /* iOS zooms the page when a focused field is smaller than 16px. */
+  main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  main select,
+  main textarea {
+    font-size: 16px !important;
+  }
+
+  .sx-mobile-drawer-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--sx-border-subtle);
+    border-radius: 10px;
+    background-color: var(--sx-surface-elevated);
+    color: var(--sx-ink);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .sx-mobile-drawer-row-value {
+    margin-left: auto;
+    color: var(--sx-ink-muted);
+  }
+
+  .sx-mobile-drawer-legal {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 14px;
+  }
+
+  .sx-mobile-drawer-legal a {
+    padding: 8px 0;
+    color: var(--sx-ink-secondary);
+    font-size: 12.5px;
+    text-decoration: none;
   }
 
   .sx-nav-mobile-drawer[data-open="true"] {
@@ -691,7 +925,9 @@ body {
     position: absolute;
     left: 0;
     right: 0;
-    top: calc(100% + 10px);
+    top: calc(100% + 6px);
+    max-height: calc(100dvh - 76px);
+    overflow-y: auto;
     background-color: var(--sx-surface);
     border: 1px solid var(--sx-border);
     border-radius: 14px;
@@ -712,8 +948,13 @@ body {
     z-index: 95;
     background-color: var(--sx-surface);
     border-top: 1px solid var(--sx-border);
-    padding: 6px 8px max(8px, env(safe-area-inset-bottom));
+    min-height: 64px;
+    padding: 4px 4px max(4px, env(safe-area-inset-bottom));
     box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.08);
+  }
+
+  .sx-mobile-bottom-nav[data-hidden="true"] {
+    display: none;
   }
 
   .sx-mobile-sticky-cta {
@@ -729,17 +970,6 @@ body {
     background-color: var(--sx-surface);
     border-top: 1px solid var(--sx-border);
     box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.08);
-  }
-}
-
-@media (max-width: 480px) {
-  .sx-brand-title {
-    display: none !important;
-  }
-
-  .sx-nav-mobile-actions a,
-  .sx-nav-mobile-actions button {
-    min-width: 32px;
   }
 }
 

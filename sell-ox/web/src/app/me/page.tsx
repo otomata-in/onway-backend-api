@@ -27,7 +27,8 @@ import type {
 } from '@sellox/contracts';
 import Link from 'next/link';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
-import { useT } from '../../components/LocaleProvider';
+import { useT, useWebLocale } from '../../components/LocaleProvider';
+import { SxIcon } from '../../components/SxIcon';
 import {
   ConsumerApiError,
   MODE_THEMES,
@@ -40,6 +41,17 @@ import {
   writeWebSession,
   type WebAuthSession,
 } from '../../lib/consumerApi';
+import {
+  GovtIdHeader,
+  GovtIdPicker,
+  LiveRewards,
+  MeOverview,
+  MilestoneBody,
+  MyListingsSummary,
+  ReferralHero,
+  TrustScoreCard,
+  VerificationStep,
+} from './_components/MobileMe';
 
 interface ExtendedUserMe extends UserMeDto {
   readonly quotas: UserMeDto['quotas'] & {
@@ -149,6 +161,7 @@ function InventoryListingThumbnail({
     return (
       <div
         aria-hidden="true"
+        className="sx-account-thumb"
         style={{
           width: '88px',
           height: '72px',
@@ -166,13 +179,17 @@ function InventoryListingThumbnail({
           padding: '4px',
         }}
       >
-        {modeLabel}
+        <span className="sx-desktop-only">{modeLabel}</span>
+        <span className="sx-account-only">
+          <SxIcon name="image" size={26} />
+        </span>
       </div>
     );
   }
 
   return (
     <div
+      className="sx-account-thumb"
       style={{
         width: '88px',
         height: '72px',
@@ -200,6 +217,10 @@ function InventoryListingThumbnail({
 
 export default function AccountDashboardPage() {
   const t = useT();
+  const { locale } = useWebLocale();
+  const [mobileSheet, setMobileSheet] = useState<'edit' | 'phone' | 'email' | 'dealer' | null>(
+    null,
+  );
   const [session, setSession] = useState<WebAuthSession | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
@@ -464,6 +485,7 @@ export default function AccountDashboardPage() {
           },
         });
       }
+      setMobileSheet(null);
       setSuccessMsg('Profile preferences updated.');
     } catch (err) {
       setErrorMsg(
@@ -791,6 +813,7 @@ export default function AccountDashboardPage() {
           },
         });
       }
+      setMobileSheet(null);
       setSuccessMsg('Phone number verified and linked to your Sell-Ox account!');
       await loadProfileAndVerifications();
     } catch (err) {
@@ -885,6 +908,7 @@ export default function AccountDashboardPage() {
       );
       setDealerStatus(res);
       setShowDealerResubmitForm(false);
+      setMobileSheet(null);
       setSuccessMsg(
         res.status === 'VERIFIED'
           ? 'Dealer GST / RERA verification is already verified on your account.'
@@ -947,6 +971,7 @@ export default function AccountDashboardPage() {
       });
       setEmailChallenge(null);
       setEmailOtpCode('');
+      setMobileSheet(null);
       setSuccessMsg('Email verified! Trust badge added to your seller profile.');
       await loadProfileAndVerifications();
     } catch (err) {
@@ -1060,7 +1085,9 @@ export default function AccountDashboardPage() {
 
   if (!session) {
     return (
+      <>
       <section
+        className="sx-account-guest"
         style={{
           backgroundColor: 'var(--sx-surface)',
           border: '1px solid var(--sx-border)',
@@ -1069,6 +1096,9 @@ export default function AccountDashboardPage() {
           textAlign: 'center',
         }}
       >
+        <span className="sx-account-only sx-account-guest-icon">
+          <SxIcon name="person" size={30} />
+        </span>
         <h1 style={{ margin: '0 0 8px', fontSize: '24px', fontWeight: 800, color: 'var(--sx-ink)' }}>
           {t('meGuestTitle')}
         </h1>
@@ -1087,9 +1117,19 @@ export default function AccountDashboardPage() {
             textDecoration: 'none',
           }}
         >
+          <span className="sx-account-only">
+            <SxIcon name="login" size={20} />
+          </span>
           {t('meSignInCta')}
         </Link>
       </section>
+      <Link href="/me/settings" className="sx-account-only sx-account-tile sx-account-guest-tile">
+        <span className="sx-account-tile-icon">
+          <SxIcon name="settings" size={20} />
+        </span>
+        <span>{t('meTileSettings')}</span>
+      </Link>
+      </>
     );
   }
 
@@ -1141,6 +1181,7 @@ export default function AccountDashboardPage() {
       key: 'views',
       label: t('meFunnelStageViews'),
       count: analytics?.views ?? 0,
+      pct: null,
       color: '#5B3FC0',
       sub: 'Session-deduplicated impressions',
     },
@@ -1148,6 +1189,7 @@ export default function AccountDashboardPage() {
       key: 'saves',
       label: t('meFunnelStageSaves'),
       count: analytics?.saves ?? 0,
+      pct: analytics?.conversionRates?.viewToSavePct ?? 0,
       color: '#4338CA',
       sub: `${analytics?.conversionRates?.viewToSavePct ?? 0}% of views`,
     },
@@ -1155,6 +1197,7 @@ export default function AccountDashboardPage() {
       key: 'chats',
       label: t('meFunnelStageChats'),
       count: analytics?.chats ?? 0,
+      pct: analytics?.conversionRates?.viewToChatPct ?? 0,
       color: '#0369A1',
       sub: `${analytics?.conversionRates?.viewToChatPct ?? 0}% of views`,
     },
@@ -1162,6 +1205,7 @@ export default function AccountDashboardPage() {
       key: 'offers',
       label: t('meFunnelStageOffers'),
       count: analytics?.offers ?? 0,
+      pct: analytics?.conversionRates?.chatToOfferPct ?? 0,
       color: '#B45309',
       sub: `${analytics?.conversionRates?.chatToOfferPct ?? 0}% of chats`,
     },
@@ -1169,6 +1213,7 @@ export default function AccountDashboardPage() {
       key: 'deals',
       label: t('meFunnelStageDeals'),
       count: analytics?.deals ?? 0,
+      pct: analytics?.conversionRates?.offerToDealPct ?? 0,
       color: '#047857',
       sub: `${analytics?.conversionRates?.offerToDealPct ?? 0}% of offers`,
     },
@@ -1190,6 +1235,11 @@ export default function AccountDashboardPage() {
     profile?.verifications.find((v) => v.type === 'GOVT_ID');
   const resolvedGovtIdStatus: VerificationStatus | 'UNVERIFIED' =
     govtIdStatus?.status ?? govtIdRecord?.status ?? 'UNVERIFIED';
+
+  const maskedTargetOf = (type: 'PHONE' | 'EMAIL'): string | null =>
+    verifications.find((v) => v.type === type)?.maskedTarget ?? null;
+  const phoneMaskedTarget = maskedTargetOf('PHONE') ?? profile?.phoneMasked ?? null;
+  const emailMaskedTarget = maskedTargetOf('EMAIL');
 
   const dealerRecord =
     verifications.find((v) => v.type === 'DEALER_GST') ??
@@ -1299,6 +1349,9 @@ export default function AccountDashboardPage() {
       : trustScore >= 60
         ? 'Verified Member'
         : 'Build Your Trust';
+  const activeListingsUsed =
+    sellerStats?.activeCount || (profile?.quotas.activeListingsUsed ?? 0);
+  const activeListingsLimit = profile?.quotas.activeListingsLimit ?? 20;
   const avgReplyLabel =
     sellerStats?.avgResponseTimeMinutes != null
       ? sellerStats.avgResponseTimeMinutes < 60
@@ -1307,9 +1360,47 @@ export default function AccountDashboardPage() {
       : '—';
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+    <div className="sx-account-page" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      <MeOverview
+        displayName={displayName}
+        avatarUrl={avatarFailed ? null : (profile?.avatarUrl ?? null)}
+        onAvatarError={() => setAvatarFailed(true)}
+        phoneMasked={profile?.phoneMasked ?? null}
+        phoneVerified={isPhoneVerified}
+        emailVerified={isEmailVerified}
+        govtIdVerified={resolvedGovtIdStatus === 'VERIFIED'}
+        isPro={profile?.isProSeller === true}
+        sellerId={publicSellerId}
+        activeUsed={activeListingsUsed}
+        activeLimit={activeListingsLimit}
+        monthlyAdsLimit={monthlyAdsLimit}
+        boostCredits={boostCreditsAvailable}
+        soldCount={sellerStats?.soldCount ?? 0}
+        ratingAvg={sellerStats?.ratingAvg ?? null}
+        avgReply={avgReplyLabel}
+        analyticsWindow={analyticsWindow}
+        onAnalyticsWindow={setAnalyticsWindow}
+        analyticsBusy={loadingAnalytics}
+        funnel={funnelStages}
+        onEdit={() => setMobileSheet('edit')}
+      />
+
+      {mobileSheet || boostTargetListing ? (
+        <div
+          className="sx-account-only sx-account-scrim"
+          aria-hidden="true"
+          onClick={() => {
+            setMobileSheet(null);
+            setBoostTargetListing(null);
+            setBoostCheckoutResult(null);
+            setRedeemedBoostResult(null);
+          }}
+        />
+      ) : null}
+
       {/* Hero & Profile Header */}
       <section
+        className="sx-desktop-only"
         style={{
           backgroundColor: '#0F172A',
           color: '#F8FAFC',
@@ -1582,7 +1673,9 @@ export default function AccountDashboardPage() {
 
       {errorMsg && (
         <div
+          key={errorMsg}
           role="alert"
+          className="sx-account-toast"
           style={{
             backgroundColor: 'var(--sx-danger-soft)',
             border: '1px solid var(--sx-danger)',
@@ -1599,7 +1692,9 @@ export default function AccountDashboardPage() {
 
       {successMsg && (
         <div
+          key={successMsg}
           role="status"
+          className="sx-account-toast"
           style={{
             backgroundColor: 'rgba(16, 185, 129, 0.12)',
             border: '1px solid var(--sx-success)',
@@ -1616,6 +1711,8 @@ export default function AccountDashboardPage() {
 
       {/* Prominent Viral Referral & Free Ad Boosts Dashboard Section */}
       <section
+        id="referrals"
+        className="sx-account-section sx-account-o3"
         aria-labelledby="referrals-free-boosts-heading"
         style={{
           background: 'linear-gradient(135deg, #0F172A 0%, #1E3A8A 65%, #065F46 100%)',
@@ -1628,7 +1725,29 @@ export default function AccountDashboardPage() {
           boxShadow: '0 8px 24px rgba(15, 23, 42, 0.12)',
         }}
       >
+        <h2 className="sx-account-only sx-account-heading">{t('meTileReferrals')}</h2>
+        <ReferralHero
+          code={referralCode}
+          codeCopied={copiedCodeNotice}
+          linkCopied={copiedInviteNotice}
+          onCopyCode={() => void handleCopyReferralCode(referralCode)}
+          onShareLink={() => void handleCopyInviteLink(referralShareUrl)}
+          whatsappHref={whatsappShareHref}
+        />
+        <LiveRewards
+          referrals={referrals}
+          monthlyAdsLimit={monthlyAdsLimit}
+          boostDays={boostDurationDays}
+          boostAvailable={boostCreditsAvailable}
+          boostTotal={boostCreditsTotal}
+        />
+        {referrals?.referredByCode ? (
+          <span className="sx-account-only sx-account-badge" data-tone="success">
+            {t('meReferralReferredWith', { code: referrals.referredByCode })}
+          </span>
+        ) : null}
         <div
+          className="sx-desktop-only"
           style={{
             display: 'flex',
             justifyContent: 'space-between',
@@ -1711,6 +1830,7 @@ export default function AccountDashboardPage() {
 
         {/* Invite Code + Share URL + Copy & WhatsApp Buttons */}
         <div
+          className="sx-desktop-only"
           style={{
             backgroundColor: 'rgba(15, 23, 42, 0.55)',
             border: '1px solid rgba(148, 163, 184, 0.35)',
@@ -1833,7 +1953,11 @@ export default function AccountDashboardPage() {
         </div>
 
         {/* 3 Milestone Progress Cards */}
+        <h3 className="sx-account-only sx-account-heading sx-account-milestones-title">
+          {t('meReferralMilestonesTitle')}
+        </h3>
         <div
+          className="sx-account-milestones"
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
@@ -1862,6 +1986,7 @@ export default function AccountDashboardPage() {
             return (
               <div
                 key={m.key}
+                className="sx-account-milestone-card"
                 style={{
                   backgroundColor: 'var(--sx-surface)',
                   color: 'var(--sx-ink)',
@@ -1877,7 +2002,17 @@ export default function AccountDashboardPage() {
                   gap: '6px',
                 }}
               >
+                <MilestoneBody
+                  tier={m.tier}
+                  status={isUnlocked ? 'UNLOCKED' : isInProgress ? 'IN_PROGRESS' : 'LOCKED'}
+                  title={locale === 'ml' ? m.title.ml : m.title.en}
+                  description={locale === 'ml' ? m.description.ml : m.description.en}
+                  current={m.currentProgress}
+                  required={m.requiredReferrals}
+                  expiresAt={m.expiresAt ?? null}
+                />
                 <div
+                  className="sx-desktop-only"
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
@@ -1904,10 +2039,16 @@ export default function AccountDashboardPage() {
                   </span>
                 </div>
 
-                <strong style={{ fontSize: '15px', fontWeight: 900, color: 'var(--sx-ink)' }}>
+                <strong
+                  className="sx-desktop-only"
+                  style={{ fontSize: '15px', fontWeight: 900, color: 'var(--sx-ink)' }}
+                >
                   {m.title.en}
                 </strong>
-                <span style={{ fontSize: '12.5px', color: 'var(--sx-ink-secondary)', lineHeight: 1.45 }}>
+                <span
+                  className="sx-desktop-only"
+                  style={{ fontSize: '12.5px', color: 'var(--sx-ink-secondary)', lineHeight: 1.45 }}
+                >
                   {m.description.en}
                 </span>
               </div>
@@ -1918,6 +2059,7 @@ export default function AccountDashboardPage() {
         {/* Recent Referrals List */}
         {referrals?.recentReferrals && referrals.recentReferrals.length > 0 && (
           <div
+            className="sx-account-recent"
             style={{
               backgroundColor: 'rgba(15, 23, 42, 0.5)',
               border: '1px solid rgba(148, 163, 184, 0.3)',
@@ -1977,6 +2119,7 @@ export default function AccountDashboardPage() {
         {/* Optional Claim Code Bar when canClaimCode === true */}
         {referrals?.canClaimCode && referrals.referredByCode === null && (
           <form
+            className="sx-account-claim"
             onSubmit={(e) => void handleClaimReferralCode(e)}
             style={{
               backgroundColor: 'rgba(255, 255, 255, 0.1)',
@@ -2046,6 +2189,7 @@ export default function AccountDashboardPage() {
 
       {/* Profile Edit + Verification & DPDP Grid */}
       <div
+        className="sx-account-contents"
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
@@ -2054,6 +2198,8 @@ export default function AccountDashboardPage() {
       >
         {/* Profile Summary & Edit */}
         <section
+          className="sx-account-sheet"
+          data-open={mobileSheet === 'edit'}
           aria-labelledby="profile-edit-heading"
           style={{
             backgroundColor: 'var(--sx-surface)',
@@ -2092,7 +2238,10 @@ export default function AccountDashboardPage() {
               />
             </label>
 
-            <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
+            <label
+              className="sx-desktop-only"
+              style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}
+            >
               Preferred Language
               <select
                 value={languageInput}
@@ -2111,14 +2260,29 @@ export default function AccountDashboardPage() {
               </select>
             </label>
 
-            <div style={{ fontSize: '12.5px', color: 'var(--sx-ink-muted)' }}>
+            <div
+              className="sx-desktop-only"
+              style={{ fontSize: '12.5px', color: 'var(--sx-ink-muted)' }}
+            >
               Default Privacy Precision:{' '}
               <strong>{profile?.preferences.defaultLocationPrecision ?? 'APPROXIMATE'}</strong> (250–600m fuzzed neighbourhood pin)
             </div>
 
-            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '4px' }}>
+            <div
+              className="sx-account-sheet-actions"
+              style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '4px' }}
+            >
+              <button
+                type="button"
+                className="sx-account-only sx-account-textbtn"
+                onClick={() => setMobileSheet(null)}
+              >
+                {t('meCancel')}
+              </button>
               <button
                 type="submit"
+                className="sx-account-pill"
+                data-kind="primary"
                 disabled={savingProfile}
                 style={{
                   padding: '9px 16px',
@@ -2136,6 +2300,7 @@ export default function AccountDashboardPage() {
 
               <button
                 type="button"
+                className="sx-desktop-only"
                 disabled={exportingData}
                 onClick={() => void handleExportMyData()}
                 style={{
@@ -2157,6 +2322,8 @@ export default function AccountDashboardPage() {
 
         {/* Verification Centre (4 Interactive Verifications) */}
         <section
+          id="verification"
+          className="sx-account-section sx-account-o2"
           aria-labelledby="verification-centre-heading"
           style={{
             backgroundColor: 'var(--sx-surface)',
@@ -2179,11 +2346,15 @@ export default function AccountDashboardPage() {
           >
             <h2
               id="verification-centre-heading"
+              className="sx-account-heading"
               style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--sx-ink)' }}
             >
               {t('verificationAppBarTitle')}
             </h2>
-            <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--sx-ink-muted)' }}>
+            <span
+              className="sx-desktop-only"
+              style={{ fontSize: '12px', fontWeight: 700, color: 'var(--sx-ink-muted)' }}
+            >
               {[
                 isPhoneVerified,
                 isEmailVerified,
@@ -2194,8 +2365,11 @@ export default function AccountDashboardPage() {
             </span>
           </div>
 
+          <TrustScoreCard score={trustScore} phoneVerified={isPhoneVerified} />
+
           {/* 4-Badge Overview Row */}
           <div
+            className="sx-desktop-only"
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))',
@@ -2299,6 +2473,7 @@ export default function AccountDashboardPage() {
 
           {/* 1. Phone Verification / Link */}
           <div
+            className="sx-account-card sx-account-verify"
             style={{
               backgroundColor: isPhoneVerified ? '#ECFDF5' : '#F8FAFC',
               border: `1px solid ${isPhoneVerified ? '#6EE7B7' : '#E2E8F0'}`,
@@ -2309,7 +2484,15 @@ export default function AccountDashboardPage() {
               gap: '8px',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+            <VerificationStep
+              icon="smartphone"
+              title={t('verificationPhoneTitle')}
+              subtitle={phoneMaskedTarget ?? t('verificationPhoneSubtitle')}
+              status={isPhoneVerified ? 'VERIFIED' : (phoneRecord?.status ?? 'UNVERIFIED')}
+              actionLabel={isPhoneVerified ? null : t('verificationVerifyPhoneCta')}
+              onAction={() => setMobileSheet('phone')}
+            />
+            <div className="sx-desktop-only" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
               <strong style={{ fontSize: '13.5px', color: isPhoneVerified ? '#065F46' : '#0F172A' }}>
                 1. Phone Verification / Link
               </strong>
@@ -2325,14 +2508,20 @@ export default function AccountDashboardPage() {
             </div>
 
             {isPhoneVerified ? (
-              <div style={{ fontSize: '12.5px', color: '#065F46', fontWeight: 600 }}>
+              <div
+                className="sx-desktop-only"
+                style={{ fontSize: '12.5px', color: '#065F46', fontWeight: 600 }}
+              >
                 Phone verified{profile?.phoneMasked ? ` (${profile.phoneMasked})` : ''}. Your verified phone badge is active.
               </div>
             ) : !phoneChallenge ? (
               <form
+                className="sx-account-sheet"
+                data-open={mobileSheet === 'phone'}
                 onSubmit={(e) => void handleRequestPhoneOtp(e)}
                 style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}
               >
+                <h3 className="sx-account-only sx-account-sheet-title">{t('verificationVerifyPhoneCta')}</h3>
                 <input
                   type="tel"
                   required
@@ -2369,9 +2558,12 @@ export default function AccountDashboardPage() {
               </form>
             ) : (
               <form
+                className="sx-account-sheet"
+                data-open={mobileSheet === 'phone'}
                 onSubmit={(e) => void handleVerifyPhoneOtp(e)}
                 style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}
               >
+                <h3 className="sx-account-only sx-account-sheet-title">{t('verificationVerifyPhoneCta')}</h3>
                 <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#5B3FC0' }}>
                   Enter 6-digit SMS OTP sent to {phoneChallenge.maskedPhone}
                 </div>
@@ -2433,9 +2625,21 @@ export default function AccountDashboardPage() {
           </div>
 
           {/* 2. Email OTP Verification */}
+          <div className="sx-account-only sx-account-card sx-account-verify">
+            <VerificationStep
+              icon="mail"
+              title={t('verificationEmailTitle')}
+              subtitle={emailMaskedTarget ?? t('verificationEmailSubtitle')}
+              status={isEmailVerified ? 'VERIFIED' : 'UNVERIFIED'}
+              actionLabel={isEmailVerified ? null : t('verificationVerifyEmailCta')}
+              onAction={() => setMobileSheet('email')}
+            />
+          </div>
           {!isEmailVerified ? (
             !emailChallenge ? (
               <form
+                className="sx-account-sheet"
+                data-open={mobileSheet === 'email'}
                 onSubmit={(e) => void handleRequestEmailOtp(e)}
                 style={{
                   display: 'flex',
@@ -2447,7 +2651,11 @@ export default function AccountDashboardPage() {
                   border: '1px solid var(--sx-border-subtle)',
                 }}
               >
-                <div style={{ fontSize: '13.5px', fontWeight: 800, color: 'var(--sx-ink)' }}>
+                <h3 className="sx-account-only sx-account-sheet-title">{t('verificationVerifyEmailCta')}</h3>
+                <div
+                  className="sx-desktop-only"
+                  style={{ fontSize: '13.5px', fontWeight: 800, color: 'var(--sx-ink)' }}
+                >
                   2. Verify Email via 6-Digit OTP
                 </div>
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
@@ -2488,6 +2696,8 @@ export default function AccountDashboardPage() {
               </form>
             ) : (
               <form
+                className="sx-account-sheet"
+                data-open={mobileSheet === 'email'}
                 onSubmit={(e) => void handleVerifyEmailOtp(e)}
                 style={{
                   display: 'flex',
@@ -2499,6 +2709,7 @@ export default function AccountDashboardPage() {
                   border: '1px solid #C4B5FD',
                 }}
               >
+                <h3 className="sx-account-only sx-account-sheet-title">{t('verificationVerifyEmailCta')}</h3>
                 <div style={{ fontSize: '13px', fontWeight: 700, color: '#5B3FC0' }}>
                   2. Enter 6-digit code sent to {emailChallenge.maskedEmail}
                 </div>
@@ -2559,6 +2770,7 @@ export default function AccountDashboardPage() {
             )
           ) : (
             <div
+              className="sx-desktop-only"
               style={{
                 padding: '12px 14px',
                 borderRadius: '12px',
@@ -2575,6 +2787,7 @@ export default function AccountDashboardPage() {
 
           {/* 3. Govt ID / DigiLocker KYC */}
           <div
+            className="sx-account-card sx-account-verify"
             style={{
               backgroundColor:
                 resolvedGovtIdStatus === 'VERIFIED'
@@ -2600,7 +2813,8 @@ export default function AccountDashboardPage() {
               gap: '8px',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <GovtIdHeader status={resolvedGovtIdStatus} />
+            <div className="sx-desktop-only" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <strong style={{ fontSize: '13.5px', color: 'var(--sx-ink)' }}>
                 3. Govt ID / DigiLocker KYC
               </strong>
@@ -2660,7 +2874,16 @@ export default function AccountDashboardPage() {
                   </div>
                 )}
 
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                <GovtIdPicker
+                  value={govtIdDocType}
+                  busy={initiatingGovtId}
+                  onChange={setGovtIdDocType}
+                  onVerify={() => void handleInitGovtIdKyc()}
+                />
+                <div
+                  className="sx-desktop-only"
+                  style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}
+                >
                   <select
                     aria-label="Government ID document type"
                     value={govtIdDocType}
@@ -2708,6 +2931,7 @@ export default function AccountDashboardPage() {
 
           {/* 4. Dealer GST / RERA Verification */}
           <div
+            className="sx-account-card sx-account-verify"
             style={{
               backgroundColor:
                 resolvedDealerStatus === 'VERIFIED'
@@ -2733,7 +2957,24 @@ export default function AccountDashboardPage() {
               gap: '9px',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <VerificationStep
+              icon="storefront"
+              title={t('verificationDealerGstTitle')}
+              subtitle={dealerStatus?.maskedTarget ?? t('verificationDealerGstSubtitle')}
+              status={resolvedDealerStatus}
+              actionLabel={
+                resolvedDealerStatus === 'REJECTED'
+                  ? t('verificationDealerResubmit')
+                  : resolvedDealerStatus === 'UNVERIFIED'
+                    ? t('verificationDealerVerifyCta')
+                    : null
+              }
+              onAction={() => {
+                if (resolvedDealerStatus === 'REJECTED') setShowDealerResubmitForm(true);
+                setMobileSheet('dealer');
+              }}
+            />
+            <div className="sx-desktop-only" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <strong style={{ fontSize: '13.5px', color: 'var(--sx-ink)' }}>
                 4. Dealer GST / RERA Verification
               </strong>
@@ -2781,7 +3022,10 @@ export default function AccountDashboardPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => setShowDealerResubmitForm(true)}
+                      onClick={() => {
+                        setShowDealerResubmitForm(true);
+                        setMobileSheet('dealer');
+                      }}
                       style={{
                         padding: '5px 10px',
                         borderRadius: '7px',
@@ -2817,6 +3061,7 @@ export default function AccountDashboardPage() {
                     {!showDealerResubmitForm && (
                       <button
                         type="button"
+                        className="sx-desktop-only"
                         onClick={() => setShowDealerResubmitForm(true)}
                         style={{
                           padding: '6px 12px',
@@ -2837,9 +3082,12 @@ export default function AccountDashboardPage() {
 
                 {(resolvedDealerStatus === 'UNVERIFIED' || showDealerResubmitForm) && (
                   <form
+                    className="sx-account-sheet"
+                    data-open={mobileSheet === 'dealer'}
                     onSubmit={(e) => void handleSubmitDealerVerification(e)}
                     style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}
                   >
+                    <h3 className="sx-account-only sx-account-sheet-title">{t('verificationDealerSheetTitle')}</h3>
                     {!isPhoneVerified && (
                       <div style={{ fontSize: '11.5px', color: '#B45309', fontWeight: 600 }}>
                         Note: Verify your phone number above first before submitting dealer credentials.
@@ -2926,7 +3174,10 @@ export default function AccountDashboardPage() {
                       {showDealerResubmitForm && (
                         <button
                           type="button"
-                          onClick={() => setShowDealerResubmitForm(false)}
+                          onClick={() => {
+                            setShowDealerResubmitForm(false);
+                            setMobileSheet(null);
+                          }}
                           style={{
                             padding: '8px 11px',
                             borderRadius: '8px',
@@ -2952,6 +3203,7 @@ export default function AccountDashboardPage() {
 
       {/* Sleek Broker Pro Workspace CTA Banner */}
       <section
+        className="sx-account-broker sx-account-o4"
         aria-labelledby="broker-pro-cta-heading"
         style={{
           background: 'linear-gradient(135deg, #1E1B4B 0%, #312E81 50%, #0F766E 100%)',
@@ -2992,7 +3244,10 @@ export default function AccountDashboardPage() {
           >
             Scale Faster with Sell-Ox Broker Pro Workspace
           </h2>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '2px' }}>
+          <div
+            className="sx-desktop-only"
+            style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '2px' }}
+          >
             {[
               '200 Active Listings',
               'Bulk CSV / AI Upload',
@@ -3043,6 +3298,7 @@ export default function AccountDashboardPage() {
 
       {/* Seller Funnel Analytics */}
       <section
+        className="sx-desktop-only"
         aria-labelledby="funnel-analytics-heading"
         style={{
           backgroundColor: 'var(--sx-surface)',
@@ -3163,6 +3419,8 @@ export default function AccountDashboardPage() {
       {/* Boost Drawer / Modal (Free 5-Day Referral Boost by default; Paid Boost behind referrals?.paidBoostsEnabled === true) */}
       {boostTargetListing && (
         <section
+          className="sx-account-sheet sx-account-boost"
+          data-open="true"
           aria-labelledby="boost-checkout-heading"
           style={{
             backgroundColor: paidBoostsEnabled ? '#FFFBEB' : '#ECFDF5',
@@ -3180,8 +3438,17 @@ export default function AccountDashboardPage() {
               marginBottom: '12px',
             }}
           >
+            <div className="sx-account-only sx-account-grow">
+              <h3 className="sx-account-name">
+                {paidBoostsEnabled
+                  ? t('meBoostListing')
+                  : t('meReferralBoostTitle', { days: boostDurationDays })}
+              </h3>
+              <div className="sx-account-sub">{boostTargetListing.title}</div>
+            </div>
             <h2
               id="boost-checkout-heading"
+              className="sx-desktop-only"
               style={{
                 margin: 0,
                 fontSize: '18px',
@@ -3429,6 +3696,9 @@ export default function AccountDashboardPage() {
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
                 <button
+                  className="sx-account-pill"
+                  data-kind="primary"
+                  data-block="true"
                   type="button"
                   disabled={redeemingReferralBoost}
                   onClick={() => void handleRedeemReferralBoost()}
@@ -3510,6 +3780,8 @@ export default function AccountDashboardPage() {
 
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   <button
+                    className="sx-account-pill"
+                    data-kind="primary"
                     type="button"
                     onClick={() => void handleCopyInviteLink(referralShareUrl)}
                     style={{
@@ -3527,6 +3799,7 @@ export default function AccountDashboardPage() {
                   </button>
 
                   <a
+                    className="sx-account-pill"
                     href={whatsappShareHref}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -3553,6 +3826,8 @@ export default function AccountDashboardPage() {
 
       {/* My Listings Inventory */}
       <section
+        id="my-listings"
+        className="sx-account-section sx-account-o6"
         aria-labelledby="inventory-heading"
         style={{
           backgroundColor: 'var(--sx-surface)',
@@ -3562,6 +3837,7 @@ export default function AccountDashboardPage() {
         }}
       >
         <div
+          className="sx-account-inventory-head"
           style={{
             display: 'flex',
             justifyContent: 'space-between',
@@ -3571,17 +3847,33 @@ export default function AccountDashboardPage() {
             marginBottom: '16px',
           }}
         >
-          <h2 id="inventory-heading" style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}>
+          <h2
+            id="inventory-heading"
+            className="sx-account-heading"
+            style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}
+          >
             {t('meMyListingsTitle')}
           </h2>
+          <MyListingsSummary
+            used={activeListingsUsed}
+            limit={activeListingsLimit}
+            views={sellerStats?.totalViews ?? 0}
+            chats={sellerStats?.totalChats ?? 0}
+            sold={sellerStats?.soldCount ?? 0}
+          />
 
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+          <div
+            className="sx-account-chiprow sx-scrollbar-hidden"
+            style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}
+          >
             {INVENTORY_TABS.map((tab) => {
               const active = inventoryTab === tab;
               return (
                 <button
                   key={tab}
                   type="button"
+                  className="sx-account-chip"
+                  aria-pressed={active}
                   onClick={() => setInventoryTab(tab)}
                   style={{
                     padding: '7px 13px',
@@ -3607,6 +3899,7 @@ export default function AccountDashboardPage() {
           </div>
         ) : listings.length === 0 ? (
           <div
+            className="sx-account-empty"
             style={{
               padding: '28px',
               textAlign: 'center',
@@ -3616,7 +3909,20 @@ export default function AccountDashboardPage() {
               fontSize: '14px',
             }}
           >
+            <span className="sx-account-only">
+              <SxIcon name="inventory" size={48} color="var(--sx-ink-muted)" />
+            </span>
             {inventoryEmptyLabel(inventoryTab)}
+            {inventoryTab === 'ACTIVE' || inventoryTab === 'DRAFT' ? (
+              <Link
+                href="/sell"
+                className="sx-account-only sx-account-pill"
+                data-kind="primary"
+              >
+                <SxIcon name="add" size={20} />
+                {t('meNewListing')}
+              </Link>
+            ) : null}
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -3633,6 +3939,7 @@ export default function AccountDashboardPage() {
               return (
                 <article
                   key={item.id}
+                  className="sx-account-card sx-account-listing"
                   style={{
                     border: '1px solid var(--sx-border)',
                     backgroundColor: 'var(--sx-surface)',
@@ -3645,14 +3952,24 @@ export default function AccountDashboardPage() {
                     gap: '14px',
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '14px', flex: 1, minWidth: '270px' }}>
+                  <div
+                    className="sx-account-listing-main"
+                    style={{ display: 'flex', alignItems: 'flex-start', gap: '14px', flex: 1, minWidth: '270px' }}
+                  >
                     <Link href={`/listing/${item.id}`} style={{ textDecoration: 'none', flexShrink: 0 }}>
                       <InventoryListingThumbnail item={item} modeLabel={theme.label} />
                     </Link>
 
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', flex: 1, minWidth: '180px' }}>
+                    <div
+                      className="sx-account-listing-info"
+                      style={{ display: 'flex', flexDirection: 'column', gap: '6px', flex: 1, minWidth: '180px' }}
+                    >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <span className="sx-account-only sx-account-badge" data-tone="primary">
+                          {inventoryTabLabel(item.status as InventoryTab)}
+                        </span>
                         <span
+                          className="sx-desktop-only"
                           style={{
                             padding: '2px 9px',
                             borderRadius: '999px',
@@ -3665,7 +3982,10 @@ export default function AccountDashboardPage() {
                         >
                           {theme.label}
                         </span>
-                        <code style={{ fontSize: '12px', color: 'var(--sx-ink-secondary)' }}>
+                        <code
+                          className="sx-desktop-only"
+                          style={{ fontSize: '12px', color: 'var(--sx-ink-secondary)' }}
+                        >
                           {item.publicCode}
                         </code>
                         {item.isPromoted && (
@@ -3701,6 +4021,7 @@ export default function AccountDashboardPage() {
 
                       <Link
                         href={`/listing/${item.id}`}
+                        className="sx-account-listing-title"
                         style={{
                           fontSize: '16px',
                           fontWeight: 800,
@@ -3712,11 +4033,19 @@ export default function AccountDashboardPage() {
                       </Link>
 
                       <div style={{ fontSize: '13.5px', color: 'var(--sx-ink-secondary)' }}>
-                        <strong>{item.price.formatted}</strong> · {item.localityName}, {item.district}
+                        <strong className="sx-account-listing-price">{item.price.formatted}</strong>
+                        <span className="sx-account-only sx-account-listing-code">{item.publicCode}</span>
+                        <span className="sx-desktop-only">
+                          {' '}
+                          · {item.localityName}, {item.district}
+                        </span>
                       </div>
 
                       {item.sellerStats && (
-                        <div style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}>
+                        <div
+                          className="sx-desktop-only"
+                          style={{ fontSize: '12px', color: 'var(--sx-ink-muted)' }}
+                        >
                           Views: <strong>{item.sellerStats.views}</strong> · Saves:{' '}
                           <strong>{item.sellerStats.saves}</strong> · Chats:{' '}
                           <strong>{item.sellerStats.chats}</strong> · Pending Offers:{' '}
@@ -3727,10 +4056,40 @@ export default function AccountDashboardPage() {
                     </div>
                   </div>
 
+                  {item.sellerStats ? (
+                    <div className="sx-account-only sx-account-metrics sx-tabular">
+                      <span aria-label={`${t('meStatViews')}: ${item.sellerStats.views}`}>
+                        <SxIcon name="visibility" size={15} />
+                        {item.sellerStats.views}
+                      </span>
+                      <span aria-label={`${t('meFunnelStageSaves')}: ${item.sellerStats.saves}`}>
+                        <SxIcon name="favorite" size={15} />
+                        {item.sellerStats.saves}
+                      </span>
+                      <span aria-label={`${t('meStatChats')}: ${item.sellerStats.chats}`}>
+                        <SxIcon name="chat" size={15} />
+                        {item.sellerStats.chats}
+                      </span>
+                      {item.sellerStats.pendingOffers > 0 ? (
+                        <span
+                          aria-label={`${t('meFunnelStageOffers')}: ${item.sellerStats.pendingOffers}`}
+                        >
+                          <SxIcon name="local_offer" size={15} />
+                          {item.sellerStats.pendingOffers}
+                        </span>
+                      ) : null}
+                    </div>
+                  ) : null}
+
                   {/* 1-Click Lifecycle & Boost Actions */}
-                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <div
+                    className="sx-account-actions"
+                    style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}
+                  >
                     {item.status !== 'SOLD' && (
                       <Link
+                        className="sx-account-pill"
+                        data-act="edit"
                         href={`/sell?edit=${encodeURIComponent(item.id)}`}
                         style={{
                           padding: '8px 13px',
@@ -3743,12 +4102,18 @@ export default function AccountDashboardPage() {
                           textDecoration: 'none',
                         }}
                       >
+                        <span className="sx-account-only">
+                          <SxIcon name="edit" size={18} />
+                        </span>
                         {t('meActionEdit')}
                       </Link>
                     )}
 
                     {item.status === 'DRAFT' && (
                       <button
+                        className="sx-account-pill"
+                        data-act="publish"
+                        data-kind="primary"
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleListingLifecycle(item, 'publish')}
@@ -3763,6 +4128,9 @@ export default function AccountDashboardPage() {
                           cursor: isBusy ? 'not-allowed' : 'pointer',
                         }}
                       >
+                        <span className="sx-account-only">
+                          <SxIcon name="publish" size={18} />
+                        </span>
                         {t('meActionPublish')}
                       </button>
                     )}
@@ -3770,6 +4138,9 @@ export default function AccountDashboardPage() {
                     {item.status === 'ACTIVE' && (
                       <>
                         <button
+                          className="sx-account-pill"
+                          data-act="boost"
+                          data-kind="primary"
                           type="button"
                           disabled={isBusy}
                           onClick={() => {
@@ -3792,9 +4163,14 @@ export default function AccountDashboardPage() {
                             cursor: isBusy ? 'not-allowed' : 'pointer',
                           }}
                         >
+                          <span className="sx-account-only">
+                            <SxIcon name="rocket_launch" size={18} />
+                          </span>
                           {t('meActionBoost')}
                         </button>
                         <button
+                          className="sx-account-pill"
+                          data-act="reserve"
                           type="button"
                           disabled={isBusy}
                           onClick={() => void handleReserveOrRelease(item)}
@@ -3809,9 +4185,14 @@ export default function AccountDashboardPage() {
                             cursor: isBusy ? 'not-allowed' : 'pointer',
                           }}
                         >
+                          <span className="sx-account-only">
+                            <SxIcon name="bookmark" size={18} />
+                          </span>
                           {t('meActionReserve')}
                         </button>
                         <button
+                          className="sx-account-pill"
+                          data-act="pause"
                           type="button"
                           disabled={isBusy}
                           onClick={() => void handleListingLifecycle(item, 'pause')}
@@ -3826,9 +4207,14 @@ export default function AccountDashboardPage() {
                             cursor: isBusy ? 'not-allowed' : 'pointer',
                           }}
                         >
+                          <span className="sx-account-only">
+                            <SxIcon name="pause_circle" size={18} />
+                          </span>
                           {t('meActionPause')}
                         </button>
                         <button
+                          className="sx-account-pill"
+                          data-act="renew"
                           type="button"
                           disabled={isBusy}
                           onClick={() => void handleListingLifecycle(item, 'renew')}
@@ -3843,6 +4229,9 @@ export default function AccountDashboardPage() {
                             cursor: isBusy ? 'not-allowed' : 'pointer',
                           }}
                         >
+                          <span className="sx-account-only">
+                            <SxIcon name="autorenew" size={18} />
+                          </span>
                           {t('meActionRenew')}
                         </button>
                       </>
@@ -3850,6 +4239,9 @@ export default function AccountDashboardPage() {
 
                     {item.status === 'RESERVED' && (
                       <button
+                        className="sx-account-pill"
+                        data-act="release"
+                        data-kind="primary"
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleReserveOrRelease(item)}
@@ -3864,12 +4256,18 @@ export default function AccountDashboardPage() {
                           cursor: isBusy ? 'not-allowed' : 'pointer',
                         }}
                       >
+                        <span className="sx-account-only">
+                          <SxIcon name="lock_open" size={18} />
+                        </span>
                         {t('meActionReleaseReservation')}
                       </button>
                     )}
 
                     {(item.status === 'PAUSED' || item.status === 'EXPIRED') && (
                       <button
+                        className="sx-account-pill"
+                        data-act="resume"
+                        data-kind="primary"
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleListingLifecycle(item, 'renew')}
@@ -3884,6 +4282,9 @@ export default function AccountDashboardPage() {
                           cursor: isBusy ? 'not-allowed' : 'pointer',
                         }}
                       >
+                        <span className="sx-account-only">
+                          <SxIcon name={item.status === 'PAUSED' ? 'play_circle' : 'autorenew'} size={18} />
+                        </span>
                         {item.status === 'PAUSED' ? t('meActionResume') : t('meActionRenew')}
                       </button>
                     )}
@@ -3892,6 +4293,9 @@ export default function AccountDashboardPage() {
                       item.status === 'RESERVED' ||
                       item.status === 'PAUSED') && (
                       <button
+                        className="sx-account-pill"
+                        data-act="sold"
+                        data-kind="primary"
                         type="button"
                         disabled={isBusy}
                         onClick={() => {
@@ -3912,11 +4316,16 @@ export default function AccountDashboardPage() {
                           cursor: isBusy ? 'not-allowed' : 'pointer',
                         }}
                       >
+                        <span className="sx-account-only">
+                          <SxIcon name="check_circle" size={18} />
+                        </span>
                         {t('meActionMarkSold')}
                       </button>
                     )}
 
                     <Link
+                      className="sx-account-pill"
+                      data-act="duplicate"
                       href={`/sell?duplicate=${encodeURIComponent(item.id)}`}
                       style={{
                         padding: '8px 13px',
@@ -3929,12 +4338,18 @@ export default function AccountDashboardPage() {
                         textDecoration: 'none',
                       }}
                     >
+                      <span className="sx-account-only">
+                        <SxIcon name="copy" size={18} />
+                      </span>
                       {item.status === 'SOLD' || item.status === 'EXPIRED'
                         ? t('meActionRelist')
                         : t('meActionDuplicate')}
                     </Link>
 
                     <button
+                      className="sx-account-pill"
+                      data-act="delete"
+                      data-kind="danger"
                       type="button"
                       disabled={isBusy}
                       onClick={() => void handleDeleteListing(item)}
@@ -3949,6 +4364,9 @@ export default function AccountDashboardPage() {
                         cursor: isBusy ? 'not-allowed' : 'pointer',
                       }}
                     >
+                      <span className="sx-account-only">
+                        <SxIcon name="delete" size={18} />
+                      </span>
                       {t('meActionDelete')}
                     </button>
                   </div>
@@ -3964,6 +4382,7 @@ export default function AccountDashboardPage() {
         <div
           role="dialog"
           aria-modal="true"
+          className="sx-account-modal"
           aria-labelledby="mark-sold-modal-heading"
           style={{
             position: 'fixed',
@@ -3978,6 +4397,7 @@ export default function AccountDashboardPage() {
           }}
         >
           <div
+            className="sx-account-modal-panel"
             style={{
               width: 'min(480px, 100%)',
               backgroundColor: 'var(--sx-surface)',
@@ -4092,6 +4512,7 @@ export default function AccountDashboardPage() {
       <section
         aria-labelledby="moderation-appeals-heading"
         data-testid="moderation-appeals-card"
+        className="sx-account-section sx-account-o5"
         style={{
           backgroundColor: 'var(--sx-surface)',
           border: '1px solid var(--sx-border)',
@@ -4114,16 +4535,21 @@ export default function AccountDashboardPage() {
           <div>
             <h2
               id="moderation-appeals-heading"
+              className="sx-account-heading"
               style={{ margin: 0, fontSize: '19px', fontWeight: 800, color: 'var(--sx-ink)' }}
             >
               Moderation &amp; Appeals
             </h2>
-            <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--sx-ink-secondary)' }}>
+            <p
+              className="sx-desktop-only"
+              style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--sx-ink-secondary)' }}
+            >
               Track listings under safety review or removed, and follow the status of your submitted appeals.
             </p>
           </div>
           <Link
             href="/legal/prohibited-items"
+            className="sx-account-link"
             style={{
               fontSize: '12.5px',
               fontWeight: 700,

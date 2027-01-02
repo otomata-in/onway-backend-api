@@ -18,7 +18,9 @@ import {
   type FormEvent,
 } from 'react';
 import { PENDING_REFERRAL_STORAGE_KEY } from '../../components/InviteReferralPersister';
-import { useT } from '../../components/LocaleProvider';
+import { useT, useWebLocale } from '../../components/LocaleProvider';
+import { MobileBarActions } from '../../components/MobileBarSlot';
+import { SxIcon } from '../../components/SxIcon';
 import {
   ConsumerApiError,
   apiFetch,
@@ -27,6 +29,7 @@ import {
   writeWebSession,
   type WebAuthSession,
 } from '../../lib/consumerApi';
+import { useMobileBarTitle } from '../../lib/mobileBar';
 
 const GOOGLE_CLIENT_ID = (process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? '').trim();
 
@@ -117,8 +120,16 @@ const COUNTRY_PREFIX_OPTIONS: ReadonlyArray<{
   { prefix: '+61', label: '🇦🇺 +61 (AU)' },
 ];
 
+/** Same sign-in reason the app shows when a protected page sent the visitor here. */
+function signInReasonKey(from: string): string {
+  if (from.startsWith('/deals')) return 'authReasonDeals';
+  if (from.startsWith('/sell')) return 'authReasonSell';
+  return 'authReasonDefault';
+}
+
 function LoginContent() {
   const t = useT();
+  const { locale, setLocale } = useWebLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTarget = useMemo(
@@ -128,12 +139,14 @@ function LoginContent() {
 
   const [existingSession, setExistingSession] = useState<WebAuthSession | null>(null);
   const [step, setStep] = useState<'PHONE' | 'OTP'>('PHONE');
+  useMobileBarTitle(step === 'PHONE' ? t('actionSignIn') : t('authOtpTitle'));
 
   // Step 1 state
   const [countryPrefix, setCountryPrefix] = useState<string>('+91');
   const [phoneInput, setPhoneInput] = useState<string>('');
   const [normalizedPhoneE164, setNormalizedPhoneE164] = useState<string>('');
   const [referralCodeInput, setReferralCodeInput] = useState<string>('');
+  const [referralExpanded, setReferralExpanded] = useState<boolean>(false);
 
   // Step 2 state
   const [challenge, setChallenge] = useState<OtpRequestResponse | null>(null);
@@ -164,6 +177,7 @@ function LoginContent() {
     if (queryRef) {
       const normalized = queryRef.toUpperCase();
       setReferralCodeInput(normalized);
+      setReferralExpanded(true);
       if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
         try {
           window.localStorage.setItem(PENDING_REFERRAL_STORAGE_KEY, normalized);
@@ -179,6 +193,7 @@ function LoginContent() {
         const storedRef = window.localStorage.getItem(PENDING_REFERRAL_STORAGE_KEY)?.trim();
         if (storedRef) {
           setReferralCodeInput((prev) => prev || storedRef.toUpperCase());
+          setReferralExpanded(true);
         }
       } catch {
         // Ignore storage errors
@@ -284,11 +299,14 @@ function LoginContent() {
         },
         auto_select: false,
       });
+      // Google draws this button in an iframe, so CSS cannot give it the mobile look.
+      const isMobile = window.matchMedia('(max-width: 900px)').matches;
+      const isDark = document.documentElement.dataset.theme === 'dark';
       gsi.renderButton(container, {
-        theme: 'outline',
+        theme: isMobile && isDark ? 'filled_black' : 'outline',
         size: 'large',
         text: 'continue_with',
-        shape: 'rectangular',
+        shape: isMobile ? 'pill' : 'rectangular',
         width: Math.min(440, Math.max(260, container.clientWidth || 380)),
       });
       setGoogleSdkReady(true);
@@ -384,8 +402,14 @@ function LoginContent() {
     }
   }, [t]);
 
+  const phoneIncomplete = phoneInput.trim().length < 6;
+
   const handleRequestSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (phoneIncomplete) {
+      setErrorMessage(t('authMobileNumberInvalid'));
+      return;
+    }
     const candidate = normalizePhoneToE164(phoneInput, countryPrefix);
     await requestOtpChallenge(candidate);
   };
@@ -447,12 +471,27 @@ function LoginContent() {
 
   return (
     <div
+      className="sx-info-login"
+      data-step={step}
       style={{
         maxWidth: '520px',
         margin: '16px auto 40px',
       }}
     >
+      {step === 'PHONE' && (
+        <MobileBarActions>
+          <button
+            type="button"
+            className="sx-mobile-bar-btn sx-info-lang-toggle"
+            onClick={() => setLocale(locale === 'ml' ? 'en' : 'ml')}
+          >
+            <SxIcon name="translate" size={18} />
+            <span>{locale === 'ml' ? t('languageEnglish') : t('languageMalayalam')}</span>
+          </button>
+        </MobileBarActions>
+      )}
       <div
+        className="sx-info-login-card"
         style={{
           backgroundColor: 'var(--sx-surface)',
           border: '1px solid var(--sx-border)',
@@ -461,7 +500,16 @@ function LoginContent() {
           boxShadow: 'var(--sx-shadow-md)',
         }}
       >
+        <img
+          className="sx-info-login-logo"
+          src="/sellox-mark.png"
+          alt=""
+          width={96}
+          height={96}
+        />
+
         <div
+          className="sx-desktop-only"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -480,6 +528,7 @@ function LoginContent() {
         </div>
 
         <h1
+          className="sx-info-login-title"
           style={{
             margin: '0 0 8px',
             fontSize: '24px',
@@ -491,6 +540,7 @@ function LoginContent() {
           {step === 'PHONE' ? t('authSignInTitle') : t('authOtpTitle')}
         </h1>
         <p
+          className="sx-info-login-subtitle"
           style={{
             margin: '0 0 20px',
             fontSize: '14px',
@@ -502,8 +552,16 @@ function LoginContent() {
             : t('authOtpSentTo', { phone: challenge?.maskedPhone ?? normalizedPhoneE164 })}
         </p>
 
+        {redirectTarget !== '/' && step === 'PHONE' && (
+          <div className="sx-info-reason">
+            <SxIcon name="lock" size={20} />
+            <span>{t(signInReasonKey(redirectTarget))}</span>
+          </div>
+        )}
+
         {redirectTarget !== '/' && (
           <div
+            className="sx-desktop-only"
             style={{
               padding: '10px 12px',
               borderRadius: '10px',
@@ -531,6 +589,7 @@ function LoginContent() {
 
         {existingSession && step === 'PHONE' && (
           <div
+            className="sx-info-session"
             style={{
               padding: '14px 16px',
               borderRadius: '12px',
@@ -589,6 +648,7 @@ function LoginContent() {
         {/* Step Indicator */}
         <div
           aria-label="Sign-in steps"
+          className="sx-desktop-only"
           style={{
             display: 'grid',
             gridTemplateColumns: '1fr 1fr',
@@ -649,6 +709,7 @@ function LoginContent() {
         {statusNotice && !errorMessage && (
           <div
             role="status"
+            className="sx-desktop-only"
             style={{
               padding: '12px 14px',
               borderRadius: '10px',
@@ -669,6 +730,7 @@ function LoginContent() {
             <form onSubmit={(e) => void handleRequestSubmit(e)}>
               <label
                 htmlFor="phone-e164-input"
+                className="sx-info-label"
                 style={{
                   display: 'block',
                   fontSize: '13.5px',
@@ -687,31 +749,37 @@ function LoginContent() {
                   marginBottom: '8px',
                 }}
               >
-                <select
-                  aria-label="Country Calling Code"
-                  value={countryPrefix}
-                  onChange={(e) => setCountryPrefix(e.target.value)}
-                  disabled={submitting || googleSubmitting || phoneInput.trim().startsWith('+')}
-                  style={{
-                    padding: '11px 10px',
-                    borderRadius: '10px',
-                    border: '1px solid var(--sx-border)',
-                    backgroundColor: 'var(--sx-surface-subtle)',
-                    color: 'var(--sx-ink)',
-                    fontSize: '13.5px',
-                    fontWeight: 600,
-                    minWidth: '140px',
-                  }}
-                >
-                  {COUNTRY_PREFIX_OPTIONS.map((opt) => (
-                    <option key={opt.prefix} value={opt.prefix}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                <span className="sx-info-dial">
+                  <span className="sx-info-dial-label" aria-hidden="true">
+                    {(COUNTRY_PREFIX_OPTIONS.find((opt) => opt.prefix === countryPrefix)?.label ?? '').replace(/ \(.*$/, '')}
+                  </span>
+                  <select
+                    aria-label="Country Calling Code"
+                    value={countryPrefix}
+                    onChange={(e) => setCountryPrefix(e.target.value)}
+                    disabled={submitting || googleSubmitting || phoneInput.trim().startsWith('+')}
+                    style={{
+                      padding: '11px 10px',
+                      borderRadius: '10px',
+                      border: '1px solid var(--sx-border)',
+                      backgroundColor: 'var(--sx-surface-subtle)',
+                      color: 'var(--sx-ink)',
+                      fontSize: '13.5px',
+                      fontWeight: 600,
+                      minWidth: '140px',
+                    }}
+                  >
+                    {COUNTRY_PREFIX_OPTIONS.map((opt) => (
+                      <option key={opt.prefix} value={opt.prefix}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </span>
 
                 <input
                   id="phone-e164-input"
+                  className="sx-info-field"
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel"
@@ -735,6 +803,7 @@ function LoginContent() {
               </div>
 
               <div
+                className="sx-desktop-only"
                 style={{
                   fontSize: '12px',
                   color: 'var(--sx-ink-muted)',
@@ -749,7 +818,23 @@ function LoginContent() {
                 </code>
               </div>
 
-              <div style={{ marginBottom: '18px' }}>
+              <button
+                type="button"
+                className="sx-info-referral-toggle"
+                aria-expanded={referralExpanded}
+                aria-controls="login-referral-section"
+                onClick={() => setReferralExpanded((prev) => !prev)}
+              >
+                <SxIcon name={referralExpanded ? 'chevron_down' : 'card_giftcard'} size={18} />
+                {t('shellReferralPrompt')}
+              </button>
+
+              <div
+                id="login-referral-section"
+                className="sx-info-referral"
+                data-open={referralExpanded}
+                style={{ marginBottom: '18px' }}
+              >
                 <label
                   htmlFor="referral-code-input"
                   style={{
@@ -764,6 +849,7 @@ function LoginContent() {
                 </label>
                 <input
                   id="referral-code-input"
+                  className="sx-info-field"
                   type="text"
                   maxLength={24}
                   placeholder="SX-XXXXXX"
@@ -784,6 +870,7 @@ function LoginContent() {
                   }}
                 />
                 <div
+                  className="sx-desktop-only"
                   style={{
                     marginTop: '4px',
                     fontSize: '11.5px',
@@ -797,21 +884,23 @@ function LoginContent() {
 
               <button
                 type="submit"
-                disabled={submitting || googleSubmitting || phoneInput.trim().length < 6}
+                className="sx-info-cta sx-info-send-otp"
+                data-incomplete={phoneIncomplete}
+                disabled={submitting || googleSubmitting}
                 style={{
                   width: '100%',
                   padding: '12px 18px',
                   borderRadius: '10px',
                   border: 'none',
                   backgroundColor:
-                    submitting || googleSubmitting || phoneInput.trim().length < 6
+                    submitting || googleSubmitting || phoneIncomplete
                       ? 'var(--sx-ink-muted)'
                       : 'var(--sx-brand)',
                   color: '#FFFFFF',
                   fontSize: '15px',
                   fontWeight: 700,
                   cursor:
-                    submitting || googleSubmitting || phoneInput.trim().length < 6
+                    submitting || googleSubmitting || phoneIncomplete
                       ? 'not-allowed'
                       : 'pointer',
                 }}
@@ -823,13 +912,16 @@ function LoginContent() {
             {/* Divider + Continue with Google */}
             <div
               data-testid="google-signin-section"
+              className="sx-info-google"
               style={{
                 marginTop: '20px',
                 paddingTop: '18px',
                 borderTop: '1px solid var(--sx-border-subtle)',
               }}
             >
+              <div className="sx-info-or">{t('authOr')}</div>
               <div
+                className="sx-desktop-only"
                 style={{
                   textAlign: 'center',
                   fontSize: '12px',
@@ -884,6 +976,7 @@ function LoginContent() {
                 </div>
               ) : (
                 <div
+                  className="sx-info-google-off"
                   style={{
                     padding: '10px 14px',
                     borderRadius: '10px',
@@ -919,7 +1012,13 @@ function LoginContent() {
           </>
         ) : (
           <form onSubmit={(e) => void handleVerifySubmit(e)}>
+            <p className="sx-info-otp-expiry">
+              {challenge && Date.parse(challenge.expiresAt) <= Date.now()
+                ? t('authOtpExpired')
+                : t('authOtpExpiresIn', { time: formatMmSs(expirySecondsLeft) })}
+            </p>
             <div
+              className="sx-desktop-only"
               style={{
                 padding: '12px 14px',
                 borderRadius: '10px',
@@ -956,6 +1055,7 @@ function LoginContent() {
 
             <label
               htmlFor="otp-code-input"
+              className="sx-page-heading"
               style={{
                 display: 'block',
                 fontSize: '13.5px',
@@ -968,6 +1068,7 @@ function LoginContent() {
             </label>
             <input
               id="otp-code-input"
+              className="sx-info-otp-field"
               type="text"
               inputMode="numeric"
               autoComplete="one-time-code"
@@ -995,7 +1096,7 @@ function LoginContent() {
               }}
             />
 
-            <div style={{ marginBottom: '16px' }}>
+            <div className="sx-desktop-only" style={{ marginBottom: '16px' }}>
               <label
                 htmlFor="otp-referral-code-input"
                 style={{
@@ -1033,6 +1134,7 @@ function LoginContent() {
 
             <button
               type="submit"
+              className="sx-info-cta"
               disabled={submitting || otpCode.length !== 6 || expirySecondsLeft === 0}
               style={{
                 width: '100%',
@@ -1057,6 +1159,7 @@ function LoginContent() {
             </button>
 
             <div
+              className="sx-info-otp-actions"
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -1116,6 +1219,7 @@ function LoginContent() {
         )}
 
         <div
+          className="sx-info-login-terms"
           style={{
             marginTop: '18px',
             paddingTop: '14px',
@@ -1131,6 +1235,7 @@ function LoginContent() {
           <span>{t('authDpdpNotice')}</span>
           <Link
             href="/"
+            className="sx-desktop-only"
             style={{ color: 'var(--sx-brand)', fontWeight: 600, textDecoration: 'none', whiteSpace: 'nowrap' }}
           >
             {t('actionBack')} · {t('navBrowse')}

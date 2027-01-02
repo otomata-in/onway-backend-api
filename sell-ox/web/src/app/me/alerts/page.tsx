@@ -9,6 +9,7 @@ import type {
 import Link from 'next/link';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { useT } from '../../../components/LocaleProvider';
+import { SxIcon } from '../../../components/SxIcon';
 import {
   ConsumerApiError,
   MODE_THEMES,
@@ -17,6 +18,9 @@ import {
   subscribeWebSession,
   type WebAuthSession,
 } from '../../../lib/consumerApi';
+import { MobileLoadingState } from '../saved/MobileLoadingState';
+import { MobileSignInState } from '../saved/MobileSignInState';
+import { AlertsMobileView } from './AlertsMobileView';
 
 interface CorridorCityOption {
   readonly key: string;
@@ -53,6 +57,26 @@ const MODE_KEYS: readonly ModeKey[] = [
   'free',
 ];
 
+function savedSearchHrefs(item: SavedSearchDto): { readonly browse: string; readonly map: string } {
+  const baseQuery = new URLSearchParams();
+  baseQuery.set('mode', item.modeKey);
+  if (item.queryText) baseQuery.set('q', item.queryText);
+
+  const mapQuery = new URLSearchParams(baseQuery);
+  mapQuery.set('view', 'map');
+  if (item.center) {
+    mapQuery.set('lat', String(item.center.lat));
+    mapQuery.set('lng', String(item.center.lng));
+  }
+  if (item.radiusKm !== null) {
+    mapQuery.set('radiusKm', String(item.radiusKm));
+  }
+  return {
+    browse: `/explore?${baseQuery.toString()}`,
+    map: `/explore?${mapQuery.toString()}`,
+  };
+}
+
 const FREQUENCIES: readonly AlertFrequency[] = ['INSTANT', 'DAILY', 'WEEKLY', 'OFF'];
 
 export default function SavedSearchesAlertsPage() {
@@ -73,6 +97,7 @@ export default function SavedSearchesAlertsPage() {
   const [radiusKm, setRadiusKm] = useState<number>(10);
   const [alertFrequency, setAlertFrequency] = useState<AlertFrequency>('INSTANT');
   const [creating, setCreating] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   // Inline rename state
@@ -141,6 +166,7 @@ export default function SavedSearchesAlertsPage() {
         },
       });
       setAlerts((prev) => [created, ...prev]);
+      setFormOpen(false);
       setName('');
       setQueryText('');
       setSuccessMsg(`Created alert "${created.name}" (${created.alertFrequency}).`);
@@ -259,15 +285,21 @@ export default function SavedSearchesAlertsPage() {
 
   if (!hydrated) {
     return (
-      <div style={{ padding: '32px', color: 'var(--sx-ink-secondary)', fontSize: '15px' }}>
-        {t('statusLoading')}
-      </div>
+      <>
+        <MobileLoadingState />
+        <div className="sx-desktop-only" style={{ padding: '32px', color: 'var(--sx-ink-secondary)', fontSize: '15px' }}>
+          {t('statusLoading')}
+        </div>
+      </>
     );
   }
 
   if (!session) {
     return (
+      <>
+      <MobileSignInState icon="notifications" text={t('alertsEmptySubtitle')} from="/me/alerts" />
       <section
+        className="sx-desktop-only"
         style={{
           backgroundColor: 'var(--sx-surface)',
           border: '1px solid var(--sx-border)',
@@ -297,6 +329,7 @@ export default function SavedSearchesAlertsPage() {
           {t('actionSignIn')}
         </Link>
       </section>
+      </>
     );
   }
 
@@ -322,7 +355,31 @@ export default function SavedSearchesAlertsPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
+      <AlertsMobileView
+        alerts={alerts}
+        limit={savedSearchLimit}
+        loading={loading}
+        error={errorMsg}
+        busyId={busyId}
+        renamingId={renamingId}
+        renameDraft={renameDraft}
+        hrefsFor={savedSearchHrefs}
+        onRetry={() => void loadAlerts()}
+        onDismissError={() => setErrorMsg(null)}
+        onFrequency={(item, frequency) => void handleChangeFrequency(item, frequency)}
+        onTogglePause={(item) => void handleTogglePause(item)}
+        onRenameStart={(item) => {
+          setRenamingId(item.id);
+          setRenameDraft(item.name);
+        }}
+        onRenameDraft={setRenameDraft}
+        onRenameCancel={() => setRenamingId(null)}
+        onRenameSave={(item) => void handleSaveRename(item)}
+        onDelete={(item) => void handleDelete(item)}
+      />
+
       <header
+        className="sx-desktop-only"
         style={{
           backgroundColor: 'var(--sx-surface)',
           border: '1px solid var(--sx-border)',
@@ -426,6 +483,7 @@ export default function SavedSearchesAlertsPage() {
 
       {errorMsg && (
         <div
+          className="sx-desktop-only"
           role="alert"
           style={{
             backgroundColor: 'var(--sx-danger-soft)',
@@ -443,6 +501,7 @@ export default function SavedSearchesAlertsPage() {
 
       {successMsg && (
         <div
+          className="sx-desktop-only"
           role="status"
           style={{
             backgroundColor: 'rgba(16, 185, 129, 0.12)',
@@ -460,6 +519,8 @@ export default function SavedSearchesAlertsPage() {
 
       {/* Create Saved Search Alert Form */}
       <section
+        className="sx-lists-create"
+        data-open={formOpen}
         aria-labelledby="create-alert-heading"
         style={{
           backgroundColor: 'var(--sx-surface)',
@@ -468,7 +529,17 @@ export default function SavedSearchesAlertsPage() {
           padding: '22px 24px',
         }}
       >
+        <button
+          type="button"
+          className="sx-lists-create-toggle"
+          aria-expanded={formOpen}
+          onClick={() => setFormOpen((open) => !open)}
+        >
+          Create New Search Alert
+          <SxIcon name="chevron_down" size={20} />
+        </button>
         <h2
+          className="sx-desktop-only"
           id="create-alert-heading"
           style={{ margin: '0 0 14px', fontSize: '18px', fontWeight: 800, color: 'var(--sx-ink)' }}
         >
@@ -636,6 +707,7 @@ export default function SavedSearchesAlertsPage() {
 
       {/* Existing Saved Searches List */}
       <section
+        className="sx-desktop-only"
         aria-labelledby="saved-alerts-list-heading"
         style={{
           backgroundColor: 'var(--sx-surface)',
@@ -724,21 +796,7 @@ export default function SavedSearchesAlertsPage() {
               const isBusy = busyId === item.id;
               const isRenaming = renamingId === item.id;
 
-              const baseQuery = new URLSearchParams();
-              baseQuery.set('mode', item.modeKey);
-              if (item.queryText) baseQuery.set('q', item.queryText);
-              const browseHref = `/explore?${baseQuery.toString()}`;
-
-              const mapQuery = new URLSearchParams(baseQuery);
-              mapQuery.set('view', 'map');
-              if (item.center) {
-                mapQuery.set('lat', String(item.center.lat));
-                mapQuery.set('lng', String(item.center.lng));
-              }
-              if (item.radiusKm !== null) {
-                mapQuery.set('radiusKm', String(item.radiusKm));
-              }
-              const mapHref = `/explore?${mapQuery.toString()}`;
+              const { browse: browseHref, map: mapHref } = savedSearchHrefs(item);
 
               return (
                 <article
