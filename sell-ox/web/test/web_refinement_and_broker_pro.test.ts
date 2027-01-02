@@ -761,6 +761,6 @@ describe('@sellox/web — Static Parity Contract Invariants (Phase 1 & Phase 2)'
 
     // MCP hub
     expect(broker).toContain('/v1/me/mcp-status');
-    expect(broker).toContain('200 AI (MCP) calls a day');
+    expect(broker).toContain('200 MCP calls a day, up to 1,000 records a call');
   });
 });

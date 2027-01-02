@@ -17,8 +17,8 @@ In **Phase 1 (`FEATURE_MCP_WRITES=false`)**, the Sell-Ox MCP server is **read-on
 
 | Tier | Auth | Daily / Hourly Quota | Burst Guard | Export Cap |
 |---|---|---|---|---|
-| **Anonymous** | None (omit `Authorization` / `SELLOX_PAT`) | `30` tool calls / hour per IP | `10` calls / min | Disabled |
-| **Free PAT** | `Bearer sx_pat_*` | `50` tool calls / day per user | `60` calls / min | `<= 200` rows/call (`2,000`/day) |
+| **Anonymous** | None (omit `Authorization` / `SELLOX_PAT`) | `5` tool calls / hour per IP | `10` calls / min | Disabled |
+| **Free PAT** | `Bearer sx_pat_*` | `50` tool calls / day per user | `60` calls / min | `<= 100` rows/call (`2,000`/day) |
 | **Pro PAT** | `Bearer sx_pat_*` | `200` tool calls / day per user | `180` calls / min | `<= 1,000` rows/call (`20,000`/day) |
 
 ---
@@ -45,7 +45,7 @@ In **Phase 1 (`FEATURE_MCP_WRITES=false`)**, the Sell-Ox MCP server is **read-on
 
 ## 3. Client Connection Snippets
 
-Replace `<YOUR_SELLOX_PAT>` with your `sx_pat_*` token (or omit `SELLOX_PAT` / `Authorization` to test anonymous discovery at `30 calls/hr`).
+Replace `<YOUR_SELLOX_PAT>` with your `sx_pat_*` token (or omit `SELLOX_PAT` / `Authorization` to test anonymous discovery at `5 calls/hr`).
 
 ### 3.1 Claude Desktop (`@sellox/mcp-stdio`)
 
@@ -158,6 +158,6 @@ Uses `${input:sellox_pat}` so plaintext tokens are never committed to Git:
 | `401 UNAUTHORIZED` | Expired/revoked `sx_pat_*` or missing `Bearer ` prefix | Verify token in `/me/ai`; regenerate and ensure no trailing newline. |
 | `403 INSUFFICIENT_SCOPE` | Token lacks required `McpScope` | Mint a new PAT with the needed scope (`listings:read`, `market:read`, `account:read`). |
 | `403 FORBIDDEN` on write tools | Expected in Phase 1 (`FEATURE_MCP_WRITES=false`) | Wait for Phase 2 or use the Sell-Ox mobile app for writes. |
-| `429 RATE_LIMITED` / `QUOTA_EXCEEDED` | Hit `30/hr` anon IP limit or `50/day` Free PAT limit | Authenticate with a PAT, or wait until the `RateLimit-Reset` / `Retry-After` timestamp. |
+| `429 RATE_LIMITED` / `QUOTA_EXCEEDED` | Hit `5/hr` anon IP limit or `50/day` Free PAT limit | Authenticate with a PAT, or wait until the `RateLimit-Reset` / `Retry-After` timestamp. |
 | `SyntaxError: Unexpected token` in Claude Desktop | Shell startup scripts printing to `stdout` | Ensure non-interactive `.bashrc`/`.zshrc` emits zero output; `@sellox/mcp-stdio` logs strictly to `stderr`. |
 | Local dev connection refused | Local MCP server not running on port `4200` | Start MCP locally and set `SELLOX_MCP_URL` / `url` to `http://localhost:4200/mcp`. |

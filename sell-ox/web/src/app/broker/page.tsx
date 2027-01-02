@@ -303,7 +303,7 @@ const BROKER_PLANS = [
     features: [
       '+5 ads a month for each friend who joins and verifies their phone (up to 50 friends)',
       '3 free boosts for every 3rd friend, 5 days each',
-      '50 AI (MCP) calls a day',
+      '50 MCP calls a day, up to 100 records a call',
       'CSV and WhatsApp import, up to 50 drafts at a time',
       'Lead list with notes and bulk price tools',
     ],
@@ -317,7 +317,7 @@ const BROKER_PLANS = [
     features: [
       'Verified dealer badge on your profile',
       '3 free boosts for every 3rd friend, 5 days each',
-      '200 AI (MCP) calls a day, on AI keys made after you are verified',
+      '200 MCP calls a day, up to 1,000 records a call, on MCP keys made after you are verified',
       'CSV and WhatsApp import, up to 50 drafts at a time',
       'Lead list with notes and bulk price tools',
     ],
@@ -3148,6 +3148,10 @@ export default function BrokerProWorkspacePage() {
                   <p style={{ margin: '4px 0 0', fontSize: '13.5px', color: 'var(--bk-muted)' }}>
                     Both accounts are free, and there is no paid plan. <strong>0% commission</strong>, and
                     buyers contact you directly. We never resell your leads to other brokers.
+                  </p>
+                  <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: 'var(--bk-muted)' }}>
+                    MCP limits are only for outside AI apps that you connect, such as Claude. The AI inside Sell-Ox is
+                    separate and does not use them.
                   </p>
                 </div>
 

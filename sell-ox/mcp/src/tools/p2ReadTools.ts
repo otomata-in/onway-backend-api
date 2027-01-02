@@ -3,7 +3,7 @@
  *   - `search_listings_nl`
  *   - `search_in_area`
  *   - `find_similar` (with SSRF guard rejecting private/link-local IPs)
- *   - `export_results` (`200` free / `1000` pro row caps + CSV formula escaping)
+ *   - `export_results` (`100` free / `1000` pro row caps + CSV formula escaping)
  *   - `estimate_price`
  *   - `price_trend`
  *   - `area_heatmap` (k-anonymous cells)
@@ -11,6 +11,7 @@
  *   - `rank_best_value`
  */
 
+import { RATE_LIMITS } from '@sellox/config';
 import net from 'node:net';
 import { z } from 'zod';
 import { escapeCsvCell, wrapUntrustedContent } from '../redact/sanitizer.js';
@@ -26,8 +27,8 @@ import {
   toSafeMcpListingCard,
 } from './registry.js';
 
-export const EXPORT_ROW_CAP_FREE = 200 as const;
-export const EXPORT_ROW_CAP_PRO = 1_000 as const;
+export const EXPORT_ROW_CAP_FREE = RATE_LIMITS.MCP_FREE_EXPORT_CALL;
+export const EXPORT_ROW_CAP_PRO = RATE_LIMITS.MCP_PRO_EXPORT_CALL;
 export const HEATMAP_MIN_K_ANONYMITY = 5 as const;
 
 export interface McpPriceEstimateResult {
@@ -510,11 +511,11 @@ export function registerPhase2ReadTools(
     },
   });
 
-  // 4. export_results (200/1000 row caps + CSV formula escaping)
+  // 4. export_results (100/1000 row caps + CSV formula escaping)
   registerMcpTool(registry, {
     name: 'export_results',
     description:
-      'Exports redacted marketplace listings as CSV or JSON with tier row caps (200 Free / 1000 Pro) and CSV formula injection escaping.',
+      'Exports redacted marketplace listings as CSV or JSON with row caps per call (100 on a free account, 1000 for a verified dealer) and CSV formula injection escaping.',
     phase: 2,
     isWrite: false,
     allowAnonymous: false,

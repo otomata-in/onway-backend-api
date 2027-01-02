@@ -661,13 +661,13 @@ export function DeveloperPortalView({
                         fontSize: '11px',
                         fontWeight: 800,
                         backgroundColor:
-                          tool.access === 'Public (30/hr anon)'
+                          tool.access === 'Public (5/hr anon)'
                             ? 'var(--sx-fp-great-deal-soft)'
                             : tool.access === 'HITL Gated'
                               ? 'var(--sx-gold-soft)'
                               : 'var(--sx-brand-soft)',
                         color:
-                          tool.access === 'Public (30/hr anon)'
+                          tool.access === 'Public (5/hr anon)'
                             ? 'var(--sx-success)'
                             : tool.access === 'HITL Gated'
                               ? 'var(--sx-gold)'

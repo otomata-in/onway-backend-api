@@ -1219,7 +1219,7 @@ sequenceDiagram
 | State | Visual & Interactive Behaviour |
 |---|---|
 | **Loading** | Quota meter shimmer + 2 token card shimmers + 4 audit row shimmers. |
-| **No Tokens Yet** | Prominent Hero CTA `"+ Generate Your First PAT"` + anonymous try-out tip (`30 calls/hr`). |
+| **No Tokens Yet** | Prominent Hero CTA `"+ Generate Your First PAT"` + anonymous try-out tip (`5 calls/hr`). |
 | **Show-Once Token Active** | Highlighted green/amber callout card with raw `sx_pat_*`, copy button, and auto-injected config snippets. |
 | **Audit Log Empty** | `"No AI tool activity yet — copy a config above and ask your AI about Sell-Ox!"` |
 | **Quota Near / Exceeded** | Meter turns amber (`>= 80%`) or red (`100%`) showing exact reset countdown (`05:30 IST`) + P2 Pro upgrade (`200/day`). |

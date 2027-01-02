@@ -876,7 +876,7 @@ stateDiagram-v2
 ### 17.1 Canonical Alignment
 - **Canonical Enums (`00 §5`):** `TokenKind = PAT | OAUTH_ACCESS`; `McpScope = listings:read | market:read | account:read | listings:write | alerts:write | offers:write | chats:read | chats:write`.
 - **Models (`00 §6` & `03 §3`):** `ApiToken` (`api_tokens`), `McpClient` (`mcp_clients`), `OAuthAuthorizationCode` (`oauth_authorization_codes`), `OAuthRefreshToken` (`oauth_refresh_tokens` `[Proposed in 03]`), `OAuthConsent` (`oauth_consents` `[Proposed in 03]`), `McpAuditLog` (`mcp_audit_logs`).
-- **Quotas (`00 §14`):** Anonymous = `30 calls/hr/IP` (export disabled); Free (`PAT`/`OAuth`) = `50 calls/day`, export `<= 200 rows/call`, `2,000 rows/day`; Pro = `200 calls/day`, export `<= 1,000 rows/call`, `20,000 rows/day`.
+- **Quotas (`00 §14`):** Anonymous = `5 calls/hr/IP` (export disabled); Free (`PAT`/`OAuth`) = `50 calls/day`, export `<= 100 rows/call`, `2,000 rows/day`; Pro = `200 calls/day`, export `<= 1,000 rows/call`, `20,000 rows/day`.
 
 ### 17.2 State Diagrams
 

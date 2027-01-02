@@ -285,7 +285,7 @@ All tests below fire real parallel HTTP/DB calls via `Promise.allSettled` agains
   2. Seller publishes matching plot inside polygon → `alerts.match` inserts `(savedSearchId, listingId)` in `saved_search_matches` and emits `NEW_MATCH`.
   3. Verify: (a) editing the listing's description does **not** fire a duplicate `NEW_MATCH`; (b) seller's own saved search never notifies the seller; (c) blocked seller never triggers match for blocker.
 - **`J-13` — MCP Tier 0/1 PAT Creation & External Read Client:**
-  1. Anonymous client calls `POST /mcp` (`search_listings`) → succeeds up to 30 calls/hr; 31st call returns `429 RATE_LIMITED`; `export_results` returns `UNAUTHORIZED`.
+  1. Anonymous client calls `POST /mcp` (`search_listings`) → succeeds up to 5 calls/hr; 6th call returns `429 RATE_LIMITED`; `export_results` returns `UNAUTHORIZED`.
   2. User creates read-scoped PAT (`sx_pat_...`, `["listings:read", "market:read"]`) in `/me/ai` (`POST /v1/me/api-tokens`); verify Phase 1 rejects minting `offers:write` (`403 FORBIDDEN`).
   3. Connect `@sellox/mcp-stdio` and HTTP client with PAT → run `search_listings` + `compare_listings` → verify valid `content` + `structuredContent`, `stdout` contains pure JSON-RPC only, and `GET /v1/me/mcp-activity` shows `McpAuditLog` rows with zero leaked args/PII.
 - **`J-14` — MCP Write HITL Lifecycle & Stale-Price Rejection:**

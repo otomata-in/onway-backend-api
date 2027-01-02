@@ -296,7 +296,7 @@ export class McpStdioBridge {
     if (!this.pat) {
       writeStderr(
         this.stderr,
-        'SELLOX_PAT is not set; running in Tier 0 Anonymous mode (30 calls/hr/IP).',
+        'SELLOX_PAT is not set; running in Tier 0 Anonymous mode (5 calls/hr/IP).',
       );
     }
 

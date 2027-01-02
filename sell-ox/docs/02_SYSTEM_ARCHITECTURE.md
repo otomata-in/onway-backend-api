@@ -374,7 +374,7 @@ flowchart TB
 #### Key Design Decisions Inside `mcp/`
 
 1. **Token Resolution & Scopes:**
-   - **Anonymous:** No `Authorization` header → principal `{ kind: 'ANONYMOUS', scopes: ['listings:read', 'market:read'], tier: 'ANON' }`. Only read/discovery/analysis tools without export (`export_results` blocked) are allowed; rate limited to `30 calls/hour/IP`.
+   - **Anonymous:** No `Authorization` header → principal `{ kind: 'ANONYMOUS', scopes: ['listings:read', 'market:read'], tier: 'ANON' }`. Only read/discovery/analysis tools without export (`export_results` blocked) are allowed; rate limited to `5 calls/hour/IP`.
    - **PAT (Phase 1+):** `Bearer sx_pat_...` → SHA-256 hashed → lookup in Redis cache (`auth:pat:{hash}`, 60s TTL) falling back to `api_tokens` (`kind = PAT`). Checks `revokedAt IS NULL`, `expiresAt > now`, user `status = ACTIVE`.
    - **OAuth 2.1 + PKCE (Phase 2):** Implements RFC 9728 (`/.well-known/oauth-protected-resource`), RFC 8414 (`/.well-known/oauth-authorization-server`), Dynamic Client Registration (`POST /oauth/register` → `mcp_clients`), authorization endpoint (`GET /oauth/authorize` delegating login/consent to Sell-Ox auth UI), and PKCE `S256` token exchange (`POST /oauth/token` → `oauth_authorization_codes` → `api_tokens` with `kind = OAUTH_ACCESS`).
 2. **Shared `@sellox/domain` Reads vs Internal Service Writes (No Raw Public Loopback):**
@@ -387,7 +387,7 @@ flowchart TB
    - On invocation, `api/` creates an `AgentAction` (`status = PENDING`, `expiresAt = now + 24h`, `payloadSnapshot`, localized summary) and emits `agent_action:new` + push notification.
    - If the MCP client supports **MCP Elicitation**, `mcp/` may request synchronous inline confirmation (`elicitation/create`) and immediately finalize if confirmed; otherwise `mcp/` returns a structured payload (`status: "pending_user_approval"`, `code: "APPROVAL_REQUIRED"`, `actionId`, `summary`, `expiresAt`) so the AI client instructs the user to check Sell-Ox's Agent Action Inbox and polls `get_action_status`.
 4. **Rate Limiter & Audit Writer:**
-   - Redis atomic counters enforce tier limits (`ANON`: 30/hr; `FREE`: 50/day, export ≤ 200 rows/call & 2,000 rows/day; `PRO`: 200/day, export ≤ 1,000 rows/call & 20,000 rows/day).
+   - Redis atomic counters enforce tier limits (`ANON`: 5/hr; `FREE`: 50/day, export ≤ 100 rows/call & 2,000 rows/day; `PRO`: 200/day, export ≤ 1,000 rows/call & 20,000 rows/day).
    - Every tool, resource, and prompt call records a `McpAuditLog` row (`userId`, `clientId`, `tokenId`, `tool`, `scopes`, `status`, `durationMs`, `resultCount`, `requestId`) asynchronously via a bounded in-memory batch buffer (flushed every 500 ms or 50 records, drained on `SIGTERM`).
 
 ---

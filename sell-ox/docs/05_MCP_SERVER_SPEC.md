@@ -66,7 +66,7 @@ Instead of brittle HTML scraping or unauthorized bots:
 
 | Phase | Capabilities Live | Auth & Quotas (`00 §14`) | Tools / Resources / Prompts Enabled |
 |---|---|---|---|
-| **Phase 1 — MVP** | Remote Streamable HTTP `/mcp` + `packages/mcp-stdio` bridge; `/me/ai` "Connect Your AI" page with copyable client configs + live `McpAuditLog` (`GET /v1/me/mcp-activity`). **Zero MCP writes (`00 D-14`).** | • **Tier 0 Anonymous:** `30 calls/hr/IP`, export disabled.<br>• **Tier 1 PAT (`sx_pat_*`):** `50 calls/day` Free. Phase 1 PAT creation allows only read scopes `listings:read`, `market:read`, `account:read`. | **7 core read tools** (`get_modes`, `get_category_schema`, `search_listings`, `nearby_listings`, `get_listing`, `compare_listings`, `market_stats`) + `list_my_listings` when `account:read` PAT is present (`01 US-14.01`, `US-14.02`). Write tools unlisted/blocked (`FORBIDDEN`). |
+| **Phase 1 — MVP** | Remote Streamable HTTP `/mcp` + `packages/mcp-stdio` bridge; `/me/ai` "Connect Your AI" page with copyable client configs + live `McpAuditLog` (`GET /v1/me/mcp-activity`). **Zero MCP writes (`00 D-14`).** | • **Tier 0 Anonymous:** `5 calls/hr/IP`, export disabled.<br>• **Tier 1 PAT (`sx_pat_*`):** `50 calls/day` Free. Phase 1 PAT creation allows only read scopes `listings:read`, `market:read`, `account:read`. | **7 core read tools** (`get_modes`, `get_category_schema`, `search_listings`, `nearby_listings`, `get_listing`, `compare_listings`, `market_stats`) + `list_my_listings` when `account:read` PAT is present (`01 US-14.01`, `US-14.02`). Write tools unlisted/blocked (`FORBIDDEN`). |
 | **Phase 2 — AI & Trust** | Full OAuth 2.1 + PKCE (`S256`) + Dynamic Client Registration (DCR); Agent Action Inbox (`/inbox/agent-actions`); optional MCP Elicitation; in-app assistant dogfooding; fair-price, heatmaps, semantic/NL search. | • **Tier 2 OAuth 2.1 + PKCE** (`OAUTH_ACCESS` 1h + rotating refresh token).<br>• **Pro MCP Tier:** `200 calls/day`, export `<= 1,000 rows/call`, `20,000 rows/day`.<br>• All 8 `McpScope` values active. | **All 33 canonical tools**, **all 4 canonical Resources**, **all 5 canonical Prompts**. Direct low-risk writes (`create_listing_draft`, `save_search`, `watch_listing`) execute immediately if scoped; 6 public/contact writes require HITL `AgentAction`. |
 | **Phase 3 — Deals & Scale** | Per-client approval/denial policies (`OAuthConsent`, `PATCH /v1/me/mcp-clients/:id`); dealer batch drafting (up to 50 drafts per call); Next.js Admin MCP governance console (`/v1/admin/mcp-usage`). | Same quotas + per-client policy filter (`never_allow` / `always_ask` / `auto_allow` for low-risk non-financial actions). | Optional `send_message` tool (`PCC-05`, matching `AgentActionKind.SEND_MESSAGE` in `00 §5`) + batch array mode on `create_listing_draft`. |
 
@@ -273,7 +273,7 @@ During `initialize`:
 ```mermaid
 flowchart LR
     REQ["POST / GET /mcp"] --> HDR{"Authorization Bearer header?"}
-    HDR -->|"None"| ANON["Tier 0 Anonymous: listings:read and market:read, 30/hr per IP"]
+    HDR -->|"None"| ANON["Tier 0 Anonymous: listings:read and market:read, 5/hr per IP"]
     HDR -->|"sx_pat_*"| PAT["Tier 1 PAT Phase 1+: SHA-256 Redis 60s -> api_tokens + scopes"]
     HDR -->|"sx_oat_*"| OAUTH["Tier 2 OAuth 2.1 Phase 2+: McpClient + OAuthConsent + scopes"]
     ANON --> QUOTA["Redis Atomic Quota & RPM Check"]
@@ -317,8 +317,8 @@ All numeric limits below follow [00_FOUNDATION_DECISIONS.md §14](./00_FOUNDATIO
 
 | Tier | Primary Window Quota (`00 §14`) | Export Cap (`00 §14`) | Burst RPM Guard | Redis Key Pattern |
 |---|---|---|---|---|
-| **Anonymous (`TIER_ANON`)** | **`30` tool calls / hour** per IP | **Export disabled** (`export_results` → `UNAUTHORIZED`) | `10` calls / min per IP | `mcp:rl:anon:hr:{ipHash}` (`3600s`) + `mcp:rl:anon:min:{ipHash}` (`60s`) |
-| **Free PAT / OAuth (`TIER_FREE`)** | **`50` tool calls / day** per user | **`<= 200` rows / call** and **`2,000` rows / day** per user | `60` calls / min per user | `mcp:quota:calls:{userId}:{YYYYMMDD}` (`172800s`) + `mcp:quota:export:{userId}:{YYYYMMDD}` |
+| **Anonymous (`TIER_ANON`)** | **`5` tool calls / hour** per IP | **Export disabled** (`export_results` → `UNAUTHORIZED`) | `10` calls / min per IP | `mcp:rl:anon:hr:{ipHash}` (`3600s`) + `mcp:rl:anon:min:{ipHash}` (`60s`) |
+| **Free PAT / OAuth (`TIER_FREE`)** | **`50` tool calls / day** per user | **`<= 100` rows / call** and **`2,000` rows / day** per user | `60` calls / min per user | `mcp:quota:calls:{userId}:{YYYYMMDD}` (`172800s`) + `mcp:quota:export:{userId}:{YYYYMMDD}` |
 | **Pro PAT / OAuth (`TIER_PRO`)** | **`200` tool calls / day** per user | **`<= 1,000` rows / call** and **`20,000` rows / day** per user | `180` calls / min per user | Same keys with `200` / `20000` limits |
 
 **Metering Rules:**
@@ -387,7 +387,7 @@ Because listing `title`, `description`, `attributes` text values, `ListingQuesti
   - `search_listings`, `search_listings_nl`, `nearby_listings`, `search_in_area`, `find_similar`, `rank_best_value`, `list_my_listings`: default `limit = 10`, **hard max `20` items per call**.
   - Search/list calls omit full `description` (max 4,000 chars), full `media[]` arrays, and Q&A—returning only compact summary cards (`id`, `publicCode`, `title` ≤ 120 chars, `price`, `fairPriceVerdict`, `cardSpecs[]`, `publicLocation`, `distanceMeters`, `thumbnailUrl`, `sellerSummary`, `publishedAt`). Full details require `get_listing`.
   - `get_listings_batch`: hard max **`20` IDs** per call; `compare_listings`: **`2..6` IDs**.
-  - `export_results`: flat column-projected tabular rows (`<= 200` Free / `<= 1,000` Pro per call), capped string lengths (`title <= 100`), never includes `description`.
+  - `export_results`: flat column-projected tabular rows (`<= 100` Free / `<= 1,000` Pro per call), capped string lengths (`title <= 100`), never includes `description`.
 - **Dual MCP Output Format (MCP 2025 Spec):**
   Every tool response populates **both**:
   - `content: [{ type: "text", text: summaryText }]` — clean Markdown table/bullets capped well within token budgets (ideal for clients displaying tool text directly).
@@ -740,7 +740,7 @@ Because listing `title`, `description`, `attributes` text values, `ListingQuesti
 - **Error Codes:** `VALIDATION_ERROR`, `NOT_FOUND`, `UPSTREAM_UNAVAILABLE`, `RATE_LIMITED`.
 
 #### 8. `export_results`
-- **Phase:** `P2` · **Required Scope:** `listings:read` (**Authenticated PAT/OAuth ONLY — disabled for Anonymous per `00 §14`**) · **Approval:** `None (Read)` · **Quota:** `1` call + **N export rows** (`Free: <= 200 rows/call, 2,000/day`; `Pro: <= 1,000 rows/call, 20,000/day`)
+- **Phase:** `P2` · **Required Scope:** `listings:read` (**Authenticated PAT/OAuth ONLY — disabled for Anonymous per `00 §14`**) · **Approval:** `None (Read)` · **Quota:** `1` call + **N export rows** (`Free: <= 100 rows/call, 2,000/day`; `Pro: <= 1,000 rows/call, 20,000/day`)
 - **Description:** Exports structured tabular rows (`json_rows` or `csv`) matching a search specification for spreadsheet analysis, property shortlists, or dealer inventory comparison. Long descriptions and private PII are never exported.
 - **Input JSON Schema:**
   ```json
@@ -774,7 +774,7 @@ Because listing `title`, `description`, `attributes` text values, `ListingQuesti
         "maxItems": 20,
         "description": "Column whitelist: publicCode, title, categoryKey, priceInr, negotiable, fairPriceVerdict, condition, localityName, district, publicLat, publicLng, publishedAt, or 'attr.<key>'."
       },
-      "maxRows": { "type": "integer", "minimum": 1, "maximum": 1000, "default": 100, "description": "Enforced <= 200 on Free tier, <= 1000 on Pro tier (00 §14)." }
+      "maxRows": { "type": "integer", "minimum": 1, "maximum": 1000, "default": 100, "description": "Enforced <= 100 on Free tier, <= 1000 on Pro tier (00 §14)." }
     }
   }
   ```
@@ -793,7 +793,7 @@ Because listing `title`, `description`, `attributes` text values, `ListingQuesti
   ```
   *(When `format === "csv"`, `csvText` is returned with RFC 4180 escaping AND CSV formula-injection prefixing `'` on leading `=`, `+`, `-`, `@` characters in untrusted `title` cells.)*
 - **Execution Semantics:** Rejects anonymous callers with `UNAUTHORIZED` (`00 §14`). Validates `maxRows` against `principal.quotaTier` (`200` Free / `1,000` Pro). Atomically checks `mcp:quota:export:{userId}:{YYYYMMDD}` in Redis against `2,000` (Free) or `20,000` (Pro), then decrements/refunds unused delta if fewer rows matched!
-- **Error Codes:** `UNAUTHORIZED` (anonymous), `INSUFFICIENT_SCOPE`, `VALIDATION_ERROR` (disallowed column like `sellerPhone`), `QUOTA_EXCEEDED` (per-call > 200/1000 or daily rows exhausted).
+- **Error Codes:** `UNAUTHORIZED` (anonymous), `INSUFFICIENT_SCOPE`, `VALIDATION_ERROR` (disallowed column like `sellerPhone`), `QUOTA_EXCEEDED` (per-call > 100/1000 or daily rows exhausted).
 
 ---
 
@@ -1953,7 +1953,7 @@ All 5 canonical prompts (`00 §11`) are exposed via `prompts/list` and `prompts/
 ---
 ## 9. Client Connection Blueprints ("Connect Your AI")
 
-All snippets below match what the Flutter `/me/ai` ("Connect Your AI") screen generates for users (`01 US-14.02`, `INITIAL_PLAN §5.7`). Replace `<YOUR_SELLOX_PAT>` with a scoped token generated via `POST /v1/me/api-tokens` (or omit `SELLOX_PAT` / `Authorization` to test Phase 1 Anonymous discovery up to `30 calls/hr`).
+All snippets below match what the Flutter `/me/ai` ("Connect Your AI") screen generates for users (`01 US-14.02`, `INITIAL_PLAN §5.7`). Replace `<YOUR_SELLOX_PAT>` with a scoped token generated via `POST /v1/me/api-tokens` (or omit `SELLOX_PAT` / `Authorization` to test Phase 1 Anonymous discovery up to `5 calls/hr`).
 
 ### 9.1 Claude Desktop (`claude_desktop_config.json`)
 
@@ -2058,7 +2058,7 @@ Uses `${input:sellox_pat}` so developers never accidentally commit plaintext `sx
 | `401 UNAUTHORIZED` immediately on `tools/call` | Expired/revoked `sx_pat_*` or mistyped `Bearer ` prefix | Verify token in `/me/ai`; regenerate if revoked; check no trailing newline in `SELLOX_PAT`. |
 | `403 INSUFFICIENT_SCOPE` | Token lacks required `McpScope` (e.g., `market:read` or `offers:write`) | Mint a new PAT with needed scope, or re-consent via OAuth in `/me/ai`. |
 | `403 FORBIDDEN` on write tools | Server running in Phase 1 (`FEATURE_MCP_WRITES=false`) or user per-client policy blocked tool | Expected in Phase 1 (`00 D-14`). In Phase 2+, check `/me/ai` client rules. |
-| `429 RATE_LIMITED` / `QUOTA_EXCEEDED` | Anonymous `30 calls/hr/IP` hit, or Free `50/day` / `2000 export rows/day` hit | Authenticate with PAT/OAuth to raise limit from `30/hr` to `50/day`, or wait until `RateLimit-Reset`. |
+| `429 RATE_LIMITED` / `QUOTA_EXCEEDED` | Anonymous `5 calls/hr/IP` hit, or Free `50/day` / `2000 export rows/day` hit | Authenticate with PAT/OAuth to raise limit from `5/hr` to `50/day`, or wait until `RateLimit-Reset`. |
 | `SyntaxError: Unexpected token` in Claude Desktop | Local wrapper or shell profile printing to `stdout` | Check shell `.bashrc`/`.zshrc` produces zero `echo` on non-interactive launch; `mcp-stdio` logs solely to `stderr`. |
 | Write action never finishes in chat | Client lacks `elicitation`; action is waiting in **Sell-Ox Agent Action Inbox** | Open **Sell-Ox App → Deals → Agent Actions** (`/inbox/agent-actions`), tap **Approve**, then ask AI to check status (`get_action_status`). |
 

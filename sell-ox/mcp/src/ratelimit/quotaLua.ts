@@ -15,14 +15,14 @@ export interface McpTierQuotaConfig {
 
 /**
  * Canonical MCP tier quotas & burst RPM guards (`00 §14`, `05 §3.3`):
- * - Tier 0 Anonymous: `30 calls/hr/IP`, `10 RPM`, export disabled (`0`)
- * - Tier 1 Free PAT: `50 calls/day/user`, `60 RPM`, export `<= 200/call`, `2,000/day`
+ * - Tier 0 Anonymous: `5 calls/hr/IP`, `10 RPM`, export disabled (`0`)
+ * - Tier 1 Free PAT: `50 calls/day/user`, `60 RPM`, export `<= 100/call`, `2,000/day`
  * - Tier 1 Pro PAT: `200 calls/day/user`, `120 RPM`, export `<= 1,000/call`, `20,000/day`
  */
 export const MCP_TIER_QUOTAS: Readonly<Record<McpQuotaTier, McpTierQuotaConfig>> = Object.freeze({
   ANON: {
     tier: 'ANON',
-    callLimit: RATE_LIMITS.MCP_ANON_RPH, // 30 / hour / IP
+    callLimit: RATE_LIMITS.MCP_ANON_RPH, // 5 / hour / IP
     callWindowSec: 3_600,
     rpmLimit: 10,
     exportRowsPerCallLimit: 0,
@@ -33,7 +33,7 @@ export const MCP_TIER_QUOTAS: Readonly<Record<McpQuotaTier, McpTierQuotaConfig>>
     callLimit: RATE_LIMITS.MCP_FREE_RPD, // 50 / day / user
     callWindowSec: 86_400,
     rpmLimit: 60,
-    exportRowsPerCallLimit: RATE_LIMITS.MCP_FREE_EXPORT_CALL, // 200
+    exportRowsPerCallLimit: RATE_LIMITS.MCP_FREE_EXPORT_CALL, // 100
     exportRowsDailyLimit: RATE_LIMITS.MCP_FREE_EXPORT_DAY, // 2,000
   },
   PRO: {
@@ -48,7 +48,7 @@ export const MCP_TIER_QUOTAS: Readonly<Record<McpQuotaTier, McpTierQuotaConfig>>
 
 /**
  * Atomic Redis Lua script checking and metering BOTH:
- * 1) Primary window call quota (`30/hr/IP` Anon, `50/day/user` Free, `200/day/user` Pro)
+ * 1) Primary window call quota (`5/hr/IP` Anon, `50/day/user` Free, `200/day/user` Pro)
  * 2) Per-minute burst RPM guard (`10 RPM` Anon, `60 RPM` Free, `120 RPM` Pro)
  *
  * Neither counter is incremented if either limit would be exceeded.
@@ -601,7 +601,7 @@ export class McpQuotaMeter {
   }
 
   /**
-   * Atomically checks and consumes export rows for `export_results` (`<= 200` Free / `<= 1,000` Pro per call;
+   * Atomically checks and consumes export rows for `export_results` (`<= 100` Free / `<= 1,000` Pro per call;
    * `2,000/day` Free / `20,000/day` Pro).
    */
   public async checkAndConsumeExportRows(

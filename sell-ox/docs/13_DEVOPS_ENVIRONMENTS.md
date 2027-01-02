@@ -1640,7 +1640,7 @@ Distributed tracing (`@opentelemetry/sdk-node`, `@opentelemetry/auto-instrumenta
   2. Inspect Cloudflare Analytics / WAF logs for distributed IP pools hitting `mcp.sellox.app`.
 - **Mitigation & Recovery:**
   1. **Revoke Abusive Tokens/Clients:** Call `DELETE /v1/admin/api-tokens/:id` (or update `api_tokens.revoked_at = now()` + `DEL auth:pat:{hash}` in Redis so revocation takes effect in `< 1 s` instead of waiting for the 60 s PAT cache TTL).
-  2. **Block/Throttle at Edge:** Enable Cloudflare WAF Rate Limiting rule on `mcp.sellox.app/mcp` (e.g., temporary challenge or drop above anonymous threshold `30 req/hr/IP`) and disable anonymous MCP access temporarily if severe (`MCP_ALLOW_ANONYMOUS=false` emergency switch).
+  2. **Block/Throttle at Edge:** Enable Cloudflare WAF Rate Limiting rule on `mcp.sellox.app/mcp` (e.g., temporary challenge or drop above anonymous threshold `5 req/hr/IP`) and disable anonymous MCP access temporarily if severe (`MCP_ALLOW_ANONYMOUS=false` emergency switch).
   3. **Audit Data Safety:** Confirm `public_location` fuzzing and PII stripping remained 100% intact across all returned responses (`02 §6.2`).
 - **Verification:** `sellox-mcp` DB load normalizes and legitimate PAT/OAuth clients resume `< 350 ms` p95.
 

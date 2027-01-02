@@ -9,7 +9,7 @@ const BODY = `# Sell-Ox / OnWay Market
 - Endpoint: \`https://mcp.onwaymarket.in/mcp\`
 - Transport: Streamable HTTP (MCP 2025-03-26)
 - Authentication:
-  - Anonymous discovery: 30 calls/hour (no token required for the 21 public read & AI tools)
+  - Anonymous discovery: 5 calls/hour (no token required for the 21 public read & AI tools)
   - Personal Access Token (PAT \`sx_pat_*\`): Bearer auth for read-only & higher daily quotas (mint at ${O}/me/ai)
   - OAuth 2.1 + PKCE (S256): Full authenticated reads & Human-in-the-Loop (HITL) gated write proposals
 - Write Safety: High-impact mutations queue an \`AgentAction\` with a SHA-256 payload digest and 24-hour TTL for explicit user approval in ${O}/inbox/agent-actions.
@@ -41,7 +41,7 @@ const BODY = `# Sell-Ox / OnWay Market
 
 ### Authenticated & HITL Write Tools (18)
 - \`list_my_listings\`: List authenticated seller active, draft, paused, and sold inventory (\`account:read\`)
-- \`export_results\`: Export structured search results as tabular rows (\`listings:read\`, PAT/OAuth only)
+- \`export_results\`: Export search results as rows, up to 100 per call or 1,000 for verified dealers (\`listings:read\`, PAT/OAuth only)
 - \`create_listing_draft\`: Create a single private listing draft (\`listings:write\`)
 - \`create_listing_drafts\`: Batch-create multiple private listing drafts (\`listings:write\`)
 - \`publish_listing\`: Propose publishing a draft listing — HITL approval gated (\`listings:write\`)

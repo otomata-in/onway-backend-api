@@ -279,18 +279,14 @@ describe('P1-QA-04 — MCP Phase 1 Full HTTP Suite (FEATURE_MCP_WRITES=false)', 
     ]);
   });
 
-  it('enforces anonymous 30/hr cap (31st request returns 429 QUOTA_EXCEEDED)', async () => {
+  it('enforces anonymous 5/hr cap (6th request returns 429 QUOTA_EXCEEDED)', async () => {
     const anonSid = await initSession({ 'X-Forwarded-For': '203.0.113.42' });
-    // Advance past initialize's RPM slot so all 3 batches of 10 tools/call fit cleanly in 10 RPM
+    // Advance past initialize's RPM slot so the 6 tools/call fit cleanly in 10 RPM
     redis.advanceTimeMs(61_000);
     let lastStatus = 0;
     let sawRateLimitLimit = '';
 
-    for (let i = 1; i <= 31; i += 1) {
-      // Advance simulated clock past the 10 RPM burst window between batches of 10 calls
-      if (i > 1 && (i - 1) % 10 === 0) {
-        redis.advanceTimeMs(61_000);
-      }
+    for (let i = 1; i <= 6; i += 1) {
       const resp = await postMcp(
         { jsonrpc: '2.0', id: i + 1, method: 'tools/call', params: { name: 'get_modes', arguments: {} } },
         { 'Mcp-Session-Id': anonSid, 'X-Forwarded-For': '203.0.113.42' },
@@ -299,7 +295,7 @@ describe('P1-QA-04 — MCP Phase 1 Full HTTP Suite (FEATURE_MCP_WRITES=false)', 
       if (i === 1) {
         sawRateLimitLimit = resp.headers.get('ratelimit-limit') ?? '';
       }
-      if (i <= 30) {
+      if (i <= 5) {
         expect(resp.status).toBe(200);
       } else {
         expect(resp.status).toBe(429);
@@ -308,7 +304,7 @@ describe('P1-QA-04 — MCP Phase 1 Full HTTP Suite (FEATURE_MCP_WRITES=false)', 
       }
     }
 
-    expect(sawRateLimitLimit).toBe('30');
+    expect(sawRateLimitLimit).toBe('5');
     expect(lastStatus).toBe(429);
   });
 

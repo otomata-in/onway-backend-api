@@ -428,8 +428,8 @@ App build-time (`--dart-define`): `API_BASE_URL`, `RT_BASE_URL`, `MCP_PUBLIC_BAS
 | New-account posting limit | 3 listings in first 24 h |
 | Messages | 60/min per user; new conversations 20/day for accounts < 7 days old |
 | REST rate limit (authenticated) | 120 req/min per user; anonymous 60 req/min per IP |
-| MCP anonymous | 30 tool calls/hour per IP, export disabled |
-| MCP free (PAT/OAuth) | 50 tool calls/day, export ≤ 200 rows/call, 2,000 rows/day |
+| MCP anonymous | 5 tool calls/hour per IP, export disabled |
+| MCP free (PAT/OAuth) | 50 tool calls/day, export ≤ 100 rows/call, 2,000 rows/day |
 | MCP pro | 200 tool calls/day, export ≤ 1,000 rows/call, 20,000 rows/day |
 | Agent action expiry | 24 h |
 | Offer expiry | 48 h |
@@ -450,3 +450,4 @@ App build-time (`--dart-define`): `API_BASE_URL`, `RT_BASE_URL`, `MCP_PUBLIC_BAS
 | 1.0 | 2026-12-13 | Initial canonical contract; defaults for INITIAL_PLAN §17 decisions. |
 | 1.1 | 2026-12-13 | Pre-`W0` Architect ratification (`DEC-001` in `docs/execution/DECISIONS.md`): adopted `full_1440.webp` (`REC-01`), Saved Search quota `25 Free / 100 Pro` (`REC-02`), `/v1/verification/*` + `GET /v1/me/verifications` (`REC-03`), `sellox.app` + `app.sellox.android` / `app.sellox.ios` (`REC-04`), `ListingStatus.PAUSED` + `POST /v1/listings/:id/pause` (`REC-05`), canonical `packages/contracts/openapi.json` (`REC-06`), env-parameterized local Docker host ports (`SELLOX_PG_PORT`, `SELLOX_REDIS_PORT`, `SELLOX_MINIO_PORT`), and approved `PCC-*` extensions across specs `01`–`14`. |
 | 1.2 | 2027-01-02 | `§14`: MCP daily tool calls are now 50 for free accounts (was 600) and 200 for Pro accounts and verified dealers (was 10,000). Export limits are unchanged. Product owner decision `DEC-004`. |
+| 1.3 | 2027-01-02 | `§14`: MCP calls without signing in are now 5 an hour per IP (was 30), and a free account can export 100 rows a call (was 200). Pro accounts and verified dealers stay at 1,000. Product owner decision `DEC-005`. |

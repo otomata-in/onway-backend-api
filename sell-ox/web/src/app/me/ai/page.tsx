@@ -1657,7 +1657,7 @@ export default function ConnectYourAiPage() {
               39 Live MCP Tools, 4 Resources &amp; 5 Prompts Catalog
             </h2>
             <p style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
-              21 Public Read &amp; AI tools (30/hr anonymous) · 18 Auth &amp; HITL Write tools · 4 <code>sellox://</code> resources · 5 prompts
+              21 Public Read &amp; AI tools (5/hr anonymous) · 18 Auth &amp; HITL Write tools · 4 <code>sellox://</code> resources · 5 prompts
             </p>
           </div>
           <button
@@ -1934,7 +1934,7 @@ export default function ConnectYourAiPage() {
             Sign in to mint PATs, manage OAuth AI clients &amp; issue Public API keys
           </h2>
           <p style={{ margin: '0 0 18px', color: 'var(--sx-ink-secondary)', fontSize: '14px' }}>
-            Anonymous MCP discovery supports 30 calls/hour. Sign in to get 50 MCP calls a day, or 200 as a verified dealer.
+            Without signing in, MCP allows 5 calls an hour. Sign in for 50 a day and up to 100 records a call. Verified dealers get 200 a day and up to 1,000 records a call. These limits are only for AI apps connected through MCP. The AI inside Sell-Ox is separate.
           </p>
           <Link
             className="sx-account-pill"

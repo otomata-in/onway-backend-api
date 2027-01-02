@@ -355,8 +355,8 @@ describe('P1-MCP-01 — Streamable HTTP /mcp Host, Session Store, PAT Auth & Lua
     expect(response.status).toBe(200);
     expect(sessionId).toMatch(/^mcpsess_[\da-f]{32}$/);
     expect(response.headers.get('x-request-id')).toBe('req_init_test_01');
-    expect(response.headers.get('ratelimit-limit')).toBe('30');
-    expect(response.headers.get('ratelimit-remaining')).toBe('30'); // initialize is exempt from consuming call quota
+    expect(response.headers.get('ratelimit-limit')).toBe('5');
+    expect(response.headers.get('ratelimit-remaining')).toBe('5'); // initialize is exempt from consuming call quota
     expect(body).toMatchObject({
       jsonrpc: '2.0',
       id: 1,
@@ -560,12 +560,12 @@ describe('P1-MCP-01 — Streamable HTTP /mcp Host, Session Store, PAT Auth & Lua
     expect(suspendedResp.body).toMatchObject({ error: { code: 'FORBIDDEN' } });
   });
 
-  it('enforces Tier 0 Anonymous 10 RPM & 30 calls/hr/IP atomic Lua quotas + RateLimit-* headers', async () => {
+  it('enforces Tier 0 Anonymous 10 RPM & 5 calls/hr/IP atomic Lua quotas + RateLimit-* headers', async () => {
     const clientIp = '203.0.113.77';
     const { sessionId } = await initializeSession({ 'X-Forwarded-For': clientIp }); // RPM=1, CallQuota=0
 
-    // Make 9 tool calls in minute 1 (total RPM = 10, CallQuota = 9)
-    for (let i = 1; i <= 9; i += 1) {
+    // 5 tool calls use up the hourly quota (RPM = 6)
+    for (let i = 1; i <= 5; i += 1) {
       const resp = await postMcp(
         {
           jsonrpc: '2.0',
@@ -576,50 +576,31 @@ describe('P1-MCP-01 — Streamable HTTP /mcp Host, Session Store, PAT Auth & Lua
         { 'Mcp-Session-Id': sessionId, 'X-Forwarded-For': clientIp },
       );
       expect(resp.status).toBe(200);
-      expect(resp.headers.get('ratelimit-limit')).toBe('30');
-      expect(resp.headers.get('ratelimit-remaining')).toBe(String(30 - i));
+      expect(resp.headers.get('ratelimit-limit')).toBe('5');
+      expect(resp.headers.get('ratelimit-remaining')).toBe(String(5 - i));
+    }
+
+    // Exempt calls do not use the hourly quota but still count for the 10 RPM burst guard (RPM = 10)
+    const listTools = (id: number) =>
+      postMcp(
+        { jsonrpc: '2.0', id, method: 'tools/list', params: {} },
+        { 'Mcp-Session-Id': sessionId, 'X-Forwarded-For': clientIp },
+      );
+    for (let i = 0; i < 4; i += 1) {
+      expect((await listTools(50 + i)).status).toBe(200);
     }
 
     // 11th HTTP request within the same 60s window hits 10 RPM burst guard -> 429 RATE_LIMITED
-    const burstBlocked = await postMcp(
-      {
-        jsonrpc: '2.0',
-        id: 99,
-        method: 'tools/call',
-        params: { name: 'get_modes', arguments: {} },
-      },
-      { 'Mcp-Session-Id': sessionId, 'X-Forwarded-For': clientIp },
-    );
+    const burstBlocked = await listTools(99);
     expect(burstBlocked.status).toBe(429);
     expect(burstBlocked.headers.get('retry-after')).toBeTruthy();
     expect(await burstBlocked.json()).toMatchObject({
       error: { code: 'RATE_LIMITED' },
     });
 
-    // Consume remaining 21 hourly calls across subsequent minutes (total = 30 calls/hr)
-    let callsCompleted = 9;
-    while (callsCompleted < 30) {
-      redis.advanceTimeMs(61_000); // Advance 1 min to reset RPM window while staying inside 1-hour window
-      const batchSize = Math.min(10, 30 - callsCompleted);
-      for (let j = 0; j < batchSize; j += 1) {
-        callsCompleted += 1;
-        const okResp = await postMcp(
-          {
-            jsonrpc: '2.0',
-            id: 100 + callsCompleted,
-            method: 'tools/call',
-            params: { name: 'get_modes', arguments: {} },
-          },
-          { 'Mcp-Session-Id': sessionId, 'X-Forwarded-For': clientIp },
-        );
-        expect(okResp.status).toBe(200);
-        expect(okResp.headers.get('ratelimit-remaining')).toBe(String(30 - callsCompleted));
-      }
-    }
-
-    // Advance 1 minute so RPM is clean; 31st tool call within the hour must return 429 QUOTA_EXCEEDED!
+    // Advance 1 minute so RPM is clean; 6th tool call within the hour must return 429 QUOTA_EXCEEDED!
     redis.advanceTimeMs(61_000);
-    const call31 = await postMcp(
+    const call6 = await postMcp(
       {
         jsonrpc: '2.0',
         id: 999,
@@ -628,12 +609,12 @@ describe('P1-MCP-01 — Streamable HTTP /mcp Host, Session Store, PAT Auth & Lua
       },
       { 'Mcp-Session-Id': sessionId, 'X-Forwarded-For': clientIp },
     );
-    expect(call31.status).toBe(429);
-    expect(call31.headers.get('ratelimit-limit')).toBe('30');
-    expect(call31.headers.get('ratelimit-remaining')).toBe('0');
-    expect(Number(call31.headers.get('ratelimit-reset'))).toBeGreaterThan(0);
-    expect(Number(call31.headers.get('retry-after'))).toBeGreaterThan(0);
-    expect(await call31.json()).toMatchObject({
+    expect(call6.status).toBe(429);
+    expect(call6.headers.get('ratelimit-limit')).toBe('5');
+    expect(call6.headers.get('ratelimit-remaining')).toBe('0');
+    expect(Number(call6.headers.get('ratelimit-reset'))).toBeGreaterThan(0);
+    expect(Number(call6.headers.get('retry-after'))).toBeGreaterThan(0);
+    expect(await call6.json()).toMatchObject({
       error: { code: 'QUOTA_EXCEEDED' },
     });
   });

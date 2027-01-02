@@ -278,7 +278,7 @@ describe('P2-MCP-02 & P2-MCP-03: Phase 2 Read/Analysis Tools, Resources, Prompts
       expect(ssrfToolResult.isError).toBe(true);
       expect(ssrfToolResult.content[0]!.text).toContain('FORBIDDEN');
 
-      // Export Free cap = 200 & formula escaped
+      // Export Free cap = 100 & formula escaped
       const exportRes = await rpcPost(
         bound.url,
         {
@@ -293,6 +293,7 @@ describe('P2-MCP-02 & P2-MCP-03: Phase 2 Read/Analysis Tools, Resources, Prompts
       expect(exportSc.rowCount).toBe(EXPORT_ROW_CAP_FREE);
       expect(exportSc.truncated).toBe(true);
       expect(String(exportSc.csv)).toContain("'=1+1");
+      expect(EXPORT_ROW_CAP_FREE).toBe(100);
       expect(EXPORT_ROW_CAP_PRO).toBe(1000);
 
       // Heatmap k-anonymity suppresses count < 5

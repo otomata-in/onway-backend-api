@@ -379,34 +379,34 @@ export function getComplianceReservationPolicySummary(): ComplianceReservationPo
 export interface McpToolReferenceItem {
   readonly name: string;
   readonly category: 'PUBLIC_READ_AI' | 'AUTH_HITL_WRITE';
-  readonly access: 'Public (30/hr anon)' | 'Auth Read' | 'Auth Write' | 'HITL Gated';
+  readonly access: 'Public (5/hr anon)' | 'Auth Read' | 'Auth Write' | 'HITL Gated';
   readonly scope: string;
   readonly description: string;
 }
 
 export const LIVE_MCP_TOOLS: readonly McpToolReferenceItem[] = [
   // 21 Public Read & AI Tools
-  { name: 'get_modes', category: 'PUBLIC_READ_AI', access: 'Public (30/hr anon)', scope: 'listings:read', description: 'List all 11 marketplace modes with localized labels and default search radii.' },
-  { name: 'get_category_schema', category: 'PUBLIC_READ_AI', access: 'Public (30/hr anon)', scope: 'listings:read', description: 'Fetch structured attribute schemas and validation rules for any category.' },
-  { name: 'search_listings', category: 'PUBLIC_READ_AI', access: 'Public (30/hr anon)', scope: 'listings:read', description: 'Filter and sort zero-PII pan-India listings by mode, city, price, and attributes.' },
-  { name: 'nearby_listings', category: 'PUBLIC_READ_AI', access: 'Public (30/hr anon)', scope: 'listings:read', description: 'Hyperlocal radius search around coordinates or an Indian locality.' },
-  { name: 'get_listing', category: 'PUBLIC_READ_AI', access: 'Public (30/hr anon)', scope: 'listings:read', description: 'Retrieve full redacted listing details, specs, fair-price verdict, and seller trust.' },
-  { name: 'compare_listings', category: 'PUBLIC_READ_AI', access: 'Public (30/hr anon)', scope: 'listings:read', description: 'Side-by-side specification and price-value comparison for 2–4 listings.' },
-  { name: 'market_stats', category: 'PUBLIC_READ_AI', access: 'Public (30/hr anon)', scope: 'market:read', description: 'Local median price, IQR fair-price bands, and active inventory counts.' },
-  { name: 'search_listings_nl', category: 'PUBLIC_READ_AI', access: 'Public (30/hr anon)', scope: 'listings:read', description: 'Natural-language search across English and Indian languages.' },
-  { name: 'search_in_area', category: 'PUBLIC_READ_AI', access: 'Public (30/hr anon)', scope: 'listings:read', description: 'Spatial bounding-box or GeoJSON polygon search for listings.' },
-  { name: 'find_similar', category: 'PUBLIC_READ_AI', access: 'Public (30/hr anon)', scope: 'listings:read', description: 'Find semantically and attribute-similar listings to a reference item.' },
-  { name: 'estimate_price', category: 'PUBLIC_READ_AI', access: 'Public (30/hr anon)', scope: 'market:read', description: 'Fair-price INR estimate with P25/median/P75 confidence band.' },
-  { name: 'price_trend', category: 'PUBLIC_READ_AI', access: 'Public (30/hr anon)', scope: 'market:read', description: 'Historical local price trend series across 30/90-day windows.' },
-  { name: 'area_heatmap', category: 'PUBLIC_READ_AI', access: 'Public (30/hr anon)', scope: 'market:read', description: 'Spatial neighbourhood price heatmap across localities and districts.' },
-  { name: 'assess_listing_risk', category: 'PUBLIC_READ_AI', access: 'Public (30/hr anon)', scope: 'listings:read', description: 'Buyer safety and scam-signal risk assessment for a listing.' },
-  { name: 'rank_best_value', category: 'PUBLIC_READ_AI', access: 'Public (30/hr anon)', scope: 'listings:read', description: 'Composite value-for-money ranker across shortlisted listings.' },
-  { name: 'ai_draft_listing', category: 'PUBLIC_READ_AI', access: 'Public (30/hr anon)', scope: 'listings:read', description: 'AI photo/text-to-listing draft generator with category auto-detection.' },
-  { name: 'get_ai_draft_status', category: 'PUBLIC_READ_AI', access: 'Public (30/hr anon)', scope: 'listings:read', description: 'Poll status and structured output of an async AI listing draft job.' },
-  { name: 'ask_ai', category: 'PUBLIC_READ_AI', access: 'Public (30/hr anon)', scope: 'listings:read', description: 'Ask the Sell-Ox AI marketplace advisor with grounded listing citations.' },
-  { name: 'find_safe_meet_spots', category: 'PUBLIC_READ_AI', access: 'Public (30/hr anon)', scope: 'listings:read', description: 'Discover verified public SafeMeetSpots near a listing or locality.' },
-  { name: 'get_listing_price_insight', category: 'PUBLIC_READ_AI', access: 'Public (30/hr anon)', scope: 'market:read', description: 'Deep fair-price breakdown and negotiation guidance for a listing.' },
-  { name: 'search_localities', category: 'PUBLIC_READ_AI', access: 'Public (30/hr anon)', scope: 'listings:read', description: 'Search pan-India localities, cities, districts, and pin codes.' },
+  { name: 'get_modes', category: 'PUBLIC_READ_AI', access: 'Public (5/hr anon)', scope: 'listings:read', description: 'List all 11 marketplace modes with localized labels and default search radii.' },
+  { name: 'get_category_schema', category: 'PUBLIC_READ_AI', access: 'Public (5/hr anon)', scope: 'listings:read', description: 'Fetch structured attribute schemas and validation rules for any category.' },
+  { name: 'search_listings', category: 'PUBLIC_READ_AI', access: 'Public (5/hr anon)', scope: 'listings:read', description: 'Filter and sort zero-PII pan-India listings by mode, city, price, and attributes.' },
+  { name: 'nearby_listings', category: 'PUBLIC_READ_AI', access: 'Public (5/hr anon)', scope: 'listings:read', description: 'Hyperlocal radius search around coordinates or an Indian locality.' },
+  { name: 'get_listing', category: 'PUBLIC_READ_AI', access: 'Public (5/hr anon)', scope: 'listings:read', description: 'Retrieve full redacted listing details, specs, fair-price verdict, and seller trust.' },
+  { name: 'compare_listings', category: 'PUBLIC_READ_AI', access: 'Public (5/hr anon)', scope: 'listings:read', description: 'Side-by-side specification and price-value comparison for 2–4 listings.' },
+  { name: 'market_stats', category: 'PUBLIC_READ_AI', access: 'Public (5/hr anon)', scope: 'market:read', description: 'Local median price, IQR fair-price bands, and active inventory counts.' },
+  { name: 'search_listings_nl', category: 'PUBLIC_READ_AI', access: 'Public (5/hr anon)', scope: 'listings:read', description: 'Natural-language search across English and Indian languages.' },
+  { name: 'search_in_area', category: 'PUBLIC_READ_AI', access: 'Public (5/hr anon)', scope: 'listings:read', description: 'Spatial bounding-box or GeoJSON polygon search for listings.' },
+  { name: 'find_similar', category: 'PUBLIC_READ_AI', access: 'Public (5/hr anon)', scope: 'listings:read', description: 'Find semantically and attribute-similar listings to a reference item.' },
+  { name: 'estimate_price', category: 'PUBLIC_READ_AI', access: 'Public (5/hr anon)', scope: 'market:read', description: 'Fair-price INR estimate with P25/median/P75 confidence band.' },
+  { name: 'price_trend', category: 'PUBLIC_READ_AI', access: 'Public (5/hr anon)', scope: 'market:read', description: 'Historical local price trend series across 30/90-day windows.' },
+  { name: 'area_heatmap', category: 'PUBLIC_READ_AI', access: 'Public (5/hr anon)', scope: 'market:read', description: 'Spatial neighbourhood price heatmap across localities and districts.' },
+  { name: 'assess_listing_risk', category: 'PUBLIC_READ_AI', access: 'Public (5/hr anon)', scope: 'listings:read', description: 'Buyer safety and scam-signal risk assessment for a listing.' },
+  { name: 'rank_best_value', category: 'PUBLIC_READ_AI', access: 'Public (5/hr anon)', scope: 'listings:read', description: 'Composite value-for-money ranker across shortlisted listings.' },
+  { name: 'ai_draft_listing', category: 'PUBLIC_READ_AI', access: 'Public (5/hr anon)', scope: 'listings:read', description: 'AI photo/text-to-listing draft generator with category auto-detection.' },
+  { name: 'get_ai_draft_status', category: 'PUBLIC_READ_AI', access: 'Public (5/hr anon)', scope: 'listings:read', description: 'Poll status and structured output of an async AI listing draft job.' },
+  { name: 'ask_ai', category: 'PUBLIC_READ_AI', access: 'Public (5/hr anon)', scope: 'listings:read', description: 'Ask the Sell-Ox AI marketplace advisor with grounded listing citations.' },
+  { name: 'find_safe_meet_spots', category: 'PUBLIC_READ_AI', access: 'Public (5/hr anon)', scope: 'listings:read', description: 'Discover verified public SafeMeetSpots near a listing or locality.' },
+  { name: 'get_listing_price_insight', category: 'PUBLIC_READ_AI', access: 'Public (5/hr anon)', scope: 'market:read', description: 'Deep fair-price breakdown and negotiation guidance for a listing.' },
+  { name: 'search_localities', category: 'PUBLIC_READ_AI', access: 'Public (5/hr anon)', scope: 'listings:read', description: 'Search pan-India localities, cities, districts, and pin codes.' },
   // 18 Authenticated & HITL Write Tools
   { name: 'list_my_listings', category: 'AUTH_HITL_WRITE', access: 'Auth Read', scope: 'account:read', description: 'List authenticated seller active, draft, paused, and sold inventory.' },
   { name: 'export_results', category: 'AUTH_HITL_WRITE', access: 'Auth Read', scope: 'listings:read', description: 'Export structured search results as tabular rows (PAT/OAuth only).' },
