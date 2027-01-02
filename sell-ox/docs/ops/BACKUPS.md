@@ -14,12 +14,21 @@ after the new one is uploaded and checked, and by count, so the last good copies
 
 The Drive step is skipped until `/etc/sellox-backup/rclone.conf` exists.
 
-**Is it working?** `LAST-BACKUP.txt` in the Drive folder shows the last good backup. Nothing sends an
-alert on failure; the log is `/var/log/sellox-backup.log`.
+**Is it working?** `LAST-BACKUP.txt` in the Drive folder shows the last good backup; the log is
+`/var/log/sellox-backup.log`. The owner's computer also shows a warning, see below.
 
 Each run uploads everything again. When a file grows past about 1 GB, switch media to incremental copies.
 
-**Limit:** the server can delete its own files in Drive, so an attacker with root could delete these too.
+## Copy on the owner's computer
+
+The server can delete its own files in Drive, so an attacker with root could delete those too. For that case
+the owner's computer fetches one backup a day into `~/sellox-backups/`; the server has no access to it.
+It keeps the last 7 days and the first copy of each of the last 8 weeks (at most 15 files), and keeps a file
+only if it opens with the password and its checksums match.
+
+Script `infra/vps/pull-backup.sh`, installed as `~/.local/bin/sellox-pull-backup`, run every hour by the
+systemd user timer `sellox-pull-backup.timer` while the computer is on. It shows a desktop warning if the
+newest backup in Drive is over 3 hours old or cannot be opened. Log: `journalctl --user -u sellox-pull-backup`.
 
 ## What is inside
 
