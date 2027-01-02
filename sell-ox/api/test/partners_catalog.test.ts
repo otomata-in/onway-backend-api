@@ -50,6 +50,7 @@ interface StoredDealerLead {
   lat: number | null;
   lng: number | null;
   phone: string | null;
+  altPhones: string[];
   websiteUrl: string | null;
   source: string;
   externalRef: string;
@@ -208,6 +209,7 @@ function createInMemoryPartnerPrisma() {
           lat: data.lat ?? null,
           lng: data.lng ?? null,
           phone: data.phone ?? null,
+          altPhones: data.altPhones ?? [],
           websiteUrl: data.websiteUrl ?? null,
           source: data.source ?? 'OSM',
           externalRef: data.externalRef ?? '',
@@ -1053,6 +1055,37 @@ describe('7. End-to-End Partner Discovery & Authorized Catalog Sync Routes', () 
     });
     expect(patchResp.statusCode).toBe(200);
     expect(patchResp.json().data.stage).toBe('CONSENTED');
+
+    // Admin saves a phone number: stored in one format, and refused when unreadable
+    const savePhone = (phone: string | null) =>
+      app.inject({
+        method: 'PATCH',
+        url: `/v1/admin/partners/leads/${leadId}`,
+        headers: { Authorization: `Bearer ${adminToken}` },
+        payload: { phone },
+      });
+    for (const typed of ['98470 12345', '098470-12345', '+91 98470 12345']) {
+      const saved = await savePhone(typed);
+      expect(saved.statusCode).toBe(200);
+      expect(saved.json().data.phone).toBe('+919847012345');
+    }
+    for (const bad of ['12345', 'call later', '98470 12345, 98470 12346']) {
+      expect((await savePhone(bad)).statusCode).toBe(400);
+    }
+
+    // Discovering the district again keeps the number saved by hand
+    const rediscoverResp = await app.inject({
+      method: 'POST',
+      url: '/v1/admin/partners/discover',
+      headers: { Authorization: `Bearer ${adminToken}` },
+      payload: { district: 'Thrissur', state: 'Kerala' },
+    });
+    expect(rediscoverResp.json().data).toMatchObject({ createdCount: 0, updatedCount: 1 });
+    expect(rediscoverResp.json().data.items[0].phone).toBe('+919847012345');
+
+    const clearedPhone = await savePhone('');
+    expect(clearedPhone.statusCode).toBe(200);
+    expect(clearedPhone.json().data.phone).toBeNull();
 
     // Authenticated user parses WhatsApp broadcast
     const waResp = await app.inject({

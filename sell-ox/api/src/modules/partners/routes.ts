@@ -15,6 +15,7 @@ import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ApiHttpError } from '../../plugins/error-handler.js';
+import { otherPhones, readPhones } from '../dealers/sheetRows.js';
 import {
   authenticateAndRateLimitPublicKey,
   getAuthenticatedPublicApiKey,
@@ -80,6 +81,22 @@ const PatchDealerLeadBodySchema = z.object({
   phone: z.string().max(40).nullable().optional(),
   websiteUrl: z.string().max(500).nullable().optional(),
 });
+
+/** One phone number in the format the dealer portal stores, or null when cleared. */
+function parseLeadPhone(value: string | null): string | null {
+  if (value === null || value.trim() === '') {
+    return null;
+  }
+  const { phones, unreadable } = readPhones(value);
+  const [phone] = phones;
+  if (phone === undefined || phones.length > 1 || unreadable.length > 0) {
+    throw new ApiHttpError(
+      'VALIDATION_ERROR',
+      'Enter one 10-digit phone number, for example 98470 12345',
+    );
+  }
+  return phone;
+}
 
 const WhatsappParseBodySchema = z.object({
   text: z.string().min(1).max(50_000),
@@ -425,7 +442,8 @@ const partnersRoutes: FastifyPluginAsync<PartnersRoutesOptions> = async (
               address: lead.address ?? existing.address,
               lat: lead.lat ?? existing.lat,
               lng: lead.lng ?? existing.lng,
-              phone: lead.phone ?? existing.phone,
+              // A number saved by hand wins over the one on the map.
+              phone: existing.phone ?? lead.phone,
               websiteUrl: lead.websiteUrl ?? existing.websiteUrl,
               version: { increment: 1 },
             },
@@ -552,12 +570,15 @@ const partnersRoutes: FastifyPluginAsync<PartnersRoutesOptions> = async (
         throw new ApiHttpError('NOT_FOUND', 'Dealer lead not found');
       }
 
+      const phone = req.body.phone === undefined ? undefined : parseLeadPhone(req.body.phone);
       const updated = await app.prisma.dealerLead.update({
         where: { id: req.params.id },
         data: {
           ...(req.body.stage !== undefined ? { stage: req.body.stage } : {}),
           ...(req.body.notes !== undefined ? { notes: req.body.notes } : {}),
-          ...(req.body.phone !== undefined ? { phone: req.body.phone } : {}),
+          ...(phone !== undefined
+            ? { phone, altPhones: otherPhones(phone, existing.altPhones) }
+            : {}),
           ...(req.body.websiteUrl !== undefined ? { websiteUrl: req.body.websiteUrl } : {}),
           version: { increment: 1 },
         },

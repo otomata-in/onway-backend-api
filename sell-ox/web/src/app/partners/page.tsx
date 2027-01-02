@@ -304,6 +304,9 @@ export default function PartnersPortalPage() {
   const [discoverResult, setDiscoverResult] =
     useState<DiscoverPartnerDealersResponse | null>(null);
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
+  // Only rows being edited have a draft; the others show the saved number.
+  const [phoneDrafts, setPhoneDrafts] = useState<Record<string, string>>({});
+  const [phoneErrors, setPhoneErrors] = useState<Record<string, string>>({});
   const [savingLeadId, setSavingLeadId] = useState<string | null>(null);
   const [leadFeedback, setLeadFeedback] = useState<string | null>(null);
 
@@ -482,6 +485,36 @@ export default function PartnersPortalPage() {
       setLeadFeedback(`Saved CRM notes for "${updated.name}".`);
     } catch (err) {
       setLeadsError(formatErrorMessage(err));
+    } finally {
+      setSavingLeadId(null);
+    }
+  };
+
+  const handlePhoneDraftChange = (leadId: string, value: string) => {
+    setPhoneDrafts((prev) => ({ ...prev, [leadId]: value }));
+    setPhoneErrors(({ [leadId]: _cleared, ...rest }) => rest);
+  };
+
+  const handleSavePhone = async (lead: DealerLeadDto) => {
+    const phone = (phoneDrafts[lead.id] ?? lead.phone ?? '').trim();
+    setSavingLeadId(lead.id);
+    setPhoneErrors(({ [lead.id]: _cleared, ...rest }) => rest);
+    setLeadFeedback(null);
+    try {
+      const updated = await updatePartnerLead(lead.id, { phone: phone || null });
+      setLeads((prev) => prev.map((item) => (item.id === lead.id ? updated : item)));
+      setPhoneDrafts(({ [lead.id]: _saved, ...rest }) => rest);
+      setLeadFeedback(
+        updated.phone
+          ? `Saved ${updated.phone} for "${updated.name}".`
+          : `Removed the phone number of "${updated.name}".`,
+      );
+    } catch (err) {
+      // Shown in the row: the page's own error banner can be far above it.
+      setPhoneErrors((prev) => ({
+        ...prev,
+        [lead.id]: err instanceof Error ? err.message : formatErrorMessage(err),
+      }));
     } finally {
       setSavingLeadId(null);
     }
@@ -1302,6 +1335,9 @@ export default function PartnersPortalPage() {
                     leads.map((lead) => {
                       const isSaving = savingLeadId === lead.id;
                       const draftNote = noteDrafts[lead.id] ?? lead.notes ?? '';
+                      const draftPhone = phoneDrafts[lead.id] ?? lead.phone ?? '';
+                      const phoneChanged = draftPhone.trim() !== (lead.phone ?? '');
+                      const phoneError = phoneErrors[lead.id];
                       return (
                         <tr
                           key={lead.id}
@@ -1359,7 +1395,7 @@ export default function PartnersPortalPage() {
                             )}
                           </td>
 
-                          <td style={{ padding: '12px 8px', minWidth: '150px' }}>
+                          <td style={{ padding: '12px 8px', minWidth: '215px' }}>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                               {lead.phone ? (
                                 <a
@@ -1373,9 +1409,40 @@ export default function PartnersPortalPage() {
                                 >
                                   📞 {lead.phone}
                                 </a>
-                              ) : (
-                                <span style={{ color: 'var(--sx-ink-muted)', fontSize: '12px' }}>
-                                  No phone listed
+                              ) : null}
+                              <form
+                                onSubmit={(e) => {
+                                  e.preventDefault();
+                                  void handleSavePhone(lead);
+                                }}
+                                style={{ display: 'flex', gap: '6px' }}
+                              >
+                                <input
+                                  type="tel"
+                                  aria-label={`Phone number for ${lead.name}`}
+                                  aria-invalid={phoneError !== undefined}
+                                  value={draftPhone}
+                                  maxLength={40}
+                                  onChange={(e) => handlePhoneDraftChange(lead.id, e.target.value)}
+                                  placeholder="Add phone number"
+                                  style={{ ...inputStyle, padding: '6px 9px', fontSize: '12px' }}
+                                />
+                                <button
+                                  type="submit"
+                                  disabled={isSaving || !phoneChanged}
+                                  style={{
+                                    ...secondaryButtonStyle,
+                                    padding: '6px 10px',
+                                    fontSize: '12px',
+                                    opacity: phoneChanged ? 1 : 0.5,
+                                  }}
+                                >
+                                  {isSaving ? '...' : t('actionSave')}
+                                </button>
+                              </form>
+                              {phoneError && (
+                                <span role="alert" style={{ color: 'var(--sx-danger)', fontSize: '12px' }}>
+                                  {phoneError}
                                 </span>
                               )}
 

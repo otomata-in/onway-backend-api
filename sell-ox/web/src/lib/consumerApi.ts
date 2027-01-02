@@ -1009,7 +1009,7 @@ export async function updatePartnerLead(
   body: {
     readonly stage?: string;
     readonly notes?: string;
-    readonly phone?: string;
+    readonly phone?: string | null;
     readonly websiteUrl?: string;
   },
 ): Promise<DealerLeadDto> {
