@@ -56,6 +56,6 @@ check_and_heal() {
 
 check_and_heal sellox-api   "http://127.0.0.1:4100/healthz" "200"
 check_and_heal sellox-mcp   "http://127.0.0.1:4200/mcp"     "200 400 401 404 405 406"
-check_and_heal sellox-web   "http://127.0.0.1:4300/"        "200 301 302 307 308"
-check_and_heal sellox-admin "http://127.0.0.1:4400/"        "200 301 302 307 308 401"
+check_and_heal sellox-web   "http://127.0.0.1:4400/"        "200 301 302 307 308"
+check_and_heal sellox-admin "http://127.0.0.1:4300/"        "200 301 302 307 308 401"
 

@@ -98,14 +98,67 @@ describe('session routes', () => {
 
   it('turns an ordinary account away and ends the session it just created', async () => {
     const { accessToken, response } = session('USER');
-    fetchMock.mockResolvedValueOnce(response).mockResolvedValueOnce(json(200, {}));
+    fetchMock
+      .mockResolvedValueOnce(response)
+      .mockResolvedValueOnce(json(403, {}))
+      .mockResolvedValueOnce(json(200, {}));
 
     const res = await signIn(request({ body: { challengeId: CHALLENGE, otp: '123456' } }));
 
     expect(res.status).toBe(403);
     expect(res.headers.get('set-cookie')).toBeNull();
     expect(JSON.stringify(await res.json())).not.toContain(accessToken);
-    expect(calledPaths()).toEqual(['/v1/auth/otp/verify', '/v1/auth/logout']);
+    expect(calledPaths()).toEqual([
+      '/v1/auth/otp/verify',
+      '/v1/admin/dealers/me',
+      '/v1/auth/logout',
+    ]);
+  });
+
+  it('lets a dealer team member in, and passes on the visitor address', async () => {
+    const { accessToken, response } = session('USER');
+    fetchMock.mockResolvedValueOnce(response).mockResolvedValueOnce(json(200, { data: {} }));
+    const req = request({ body: { challengeId: CHALLENGE, otp: '123456' } });
+    req.headers.set('x-forwarded-for', '203.0.113.9');
+
+    const res = await signIn(req);
+
+    expect(await res.json()).toEqual({ data: { accessToken } });
+    const [verify, check] = fetchMock.mock.calls.map(([, init]) => init);
+    expect(new Headers(verify?.headers).get('X-Forwarded-For')).toBe('203.0.113.9');
+    expect(check?.method).toBe('GET');
+    expect(check?.body).toBeUndefined();
+  });
+
+  it('does not sign anyone in when the access check cannot be made', async () => {
+    fetchMock.mockResolvedValueOnce(session('USER').response).mockResolvedValueOnce(json(500, {}));
+    const res = await signIn(request({ body: { challengeId: CHALLENGE, otp: '123456' } }));
+    expect(res.status).toBe(502);
+    expect(res.headers.get('set-cookie')).toBeNull();
+  });
+
+  it('on refresh, ends the session of a removed member but survives a failed check', async () => {
+    const rotated = () =>
+      json(200, {
+        data: {
+          accessToken: jwt('USER'),
+          refreshToken: 'refresh-token-number-two-000000000002',
+          expiresInSec: 900,
+        },
+        meta: { requestId: 'r1' },
+      });
+    fetchMock
+      .mockResolvedValueOnce(rotated())
+      .mockResolvedValueOnce(json(403, {}))
+      .mockResolvedValueOnce(json(200, {}));
+    const removed = await refresh(request({ cookie: 'old' }));
+    expect(removed.status).toBe(401);
+    expect(removed.headers.get('set-cookie')).toContain('Max-Age=0');
+
+    fetchMock.mockResolvedValueOnce(rotated()).mockRejectedValueOnce(new TypeError('down'));
+    const kept = await refresh(request({ cookie: 'old' }));
+    expect(kept.status).toBe(200);
+    expect(kept.headers.get('set-cookie')).toContain('refresh-token-number-two');
   });
 
   it('passes a wrong-code answer through and refuses non-JSON posts', async () => {

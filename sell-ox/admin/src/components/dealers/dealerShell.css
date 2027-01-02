@@ -1,0 +1,141 @@
+.ds-root {
+  --login-field-bg: #ffffff;
+  --login-field-border: #94a3b8;
+  --login-field-ink: #0f172a;
+  --login-primary: #0f766e;
+  --login-disabled: #64748b;
+  --login-link: #0f766e;
+  --login-muted: #475569;
+  --login-error: #b91c1c;
+  min-height: 100vh;
+  background: #f6f7f9;
+  color: #0f172a;
+}
+.ds-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+}
+.ds-bar-inner {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+.ds-brand {
+  padding: 16px 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ds-brand span {
+  color: #0f766e;
+}
+.ds-bar nav {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+}
+.ds-bar nav a {
+  padding: 16px 12px 13px;
+  border-bottom: 3px solid transparent;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ds-bar nav a:hover {
+  color: #0f172a;
+}
+.ds-bar nav a[aria-current='page'] {
+  border-color: #0f766e;
+  color: #0f172a;
+}
+.ds-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  color: #475569;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.ds-root .ds-user button,
+.ds-root .ds-message button {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0f172a;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ds-root a:focus-visible,
+.ds-root button:focus-visible,
+.ds-root input:focus-visible {
+  outline: 3px solid #5eead4;
+  outline-offset: 2px;
+}
+.ds-main {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px 20px 64px;
+}
+.ds-message {
+  margin: 64px auto;
+  text-align: center;
+  color: #475569;
+}
+.ds-signin {
+  max-width: 380px;
+  margin: 48px auto;
+  padding: 28px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #ffffff;
+}
+.ds-signin h1 {
+  margin: 0 0 6px;
+  font-size: 22px;
+}
+.ds-signin > p {
+  margin: 0 0 20px;
+  color: #475569;
+  font-size: 14px;
+}
+@media (max-width: 760px) {
+  .ds-bar-inner {
+    flex-wrap: wrap;
+    gap: 0 12px;
+    padding: 0 16px;
+  }
+  .ds-brand {
+    padding: 12px 0 6px;
+  }
+  .ds-bar nav {
+    order: 3;
+    flex-basis: 100%;
+    margin: 0 -12px;
+    overflow-x: auto;
+  }
+  .ds-bar nav a {
+    padding: 10px 12px;
+  }
+  .ds-user span {
+    overflow: hidden;
+    max-width: 110px;
+    text-overflow: ellipsis;
+  }
+  .ds-main {
+    padding: 16px 16px 48px;
+  }
+}

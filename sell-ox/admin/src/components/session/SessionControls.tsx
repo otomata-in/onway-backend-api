@@ -18,6 +18,8 @@ const control: CSSProperties = {
   cursor: 'pointer',
 };
 
+const ROLE_NAMES: Readonly<Record<string, string>> = { ADMIN: 'admin', MODERATOR: 'moderator' };
+
 /** Opens the sign-in page and comes back to this page afterwards. */
 export function SignInLink() {
   const pathname = usePathname();
@@ -84,7 +86,7 @@ export function SessionBadge() {
         </span>
       ) : null}
       <span style={{ color: '#CBD5E1' }}>
-        Signed in as {actor?.role === 'ADMIN' ? 'admin' : 'moderator'}
+        Signed in as {ROLE_NAMES[actor?.role ?? ''] ?? 'dealer team'}
       </span>
       <button type="button" disabled={busy} onClick={() => void signOut()} style={control}>
         {busy ? 'Signing out...' : 'Sign out'}

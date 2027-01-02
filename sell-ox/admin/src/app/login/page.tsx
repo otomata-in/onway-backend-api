@@ -32,7 +32,7 @@ export function AdminLoginView({
         Staff sign-in
       </h1>
       <p style={{ margin: '0 0 20px', fontSize: '14px', color: '#94A3B8' }}>
-        For moderators and admins. We text a code to your registered number.
+        We text a code to your registered number.
       </p>
 
       {decision && !decision.allowed ? (

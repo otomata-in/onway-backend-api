@@ -1,4 +1,10 @@
-import { HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { MEDIA_LIMITS } from '@sellox/config';
 import type { FastifyInstance } from 'fastify';
@@ -30,11 +36,34 @@ export interface HeadObjectResult {
   readonly lastModified?: Date;
 }
 
+export interface CreatePresignedFilePutUrlParams {
+  readonly key: string;
+  readonly contentType: string;
+  readonly contentLength: number;
+  readonly expiresInSec: number;
+}
+
+export interface CreatePresignedGetUrlParams {
+  readonly key: string;
+  /** Name the browser saves the file under. */
+  readonly fileName: string;
+  /** Sent as the response type whatever type the uploader stored. */
+  readonly contentType: string;
+  /** Open in the browser instead of downloading. */
+  readonly inline: boolean;
+  readonly expiresInSec: number;
+}
+
 export interface S3Service {
   readonly client: S3Client | null;
   readonly bucket: string;
   readonly cdnBaseUrl: string;
   createPresignedPutUrl(params: CreatePresignedPutUrlParams): Promise<PresignedPutUrlResult>;
+  /** Like `createPresignedPutUrl` for documents: the caller checks the type and size. */
+  createPresignedFilePutUrl(params: CreatePresignedFilePutUrlParams): Promise<PresignedPutUrlResult>;
+  createPresignedGetUrl(params: CreatePresignedGetUrlParams): Promise<string>;
+  /** Succeeds when the object is already gone. */
+  deleteObject(key: string): Promise<void>;
   headObject(key: string, bucket?: string): Promise<HeadObjectResult>;
   getPublicUrl(key: string): string;
   destroy(): void;
@@ -103,6 +132,17 @@ export function validatePresignMediaConstraints(
   }
 
   return normalizedMime;
+}
+
+/** `Content-Disposition` for any file name, in any script (RFC 6266, RFC 5987). */
+export function contentDisposition(fileName: string, inline: boolean): string {
+  const wellFormed = fileName.replace(/[\uD800-\uDFFF]/gu, '_');
+  const ascii = wellFormed.replace(/[^\x20-\x7e]|["\\%]/g, '_');
+  const encoded = encodeURIComponent(wellFormed).replace(
+    /['()*]/g,
+    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+  return `${inline ? 'inline' : 'attachment'}; filename="${ascii}"; filename*=UTF-8''${encoded}`;
 }
 
 function isS3NotFoundError(err: unknown): boolean {
@@ -182,6 +222,30 @@ export function createInMemoryS3Service(options?: {
             : {}),
         },
       };
+    },
+    async createPresignedFilePutUrl(
+      params: CreatePresignedFilePutUrlParams,
+    ): Promise<PresignedPutUrlResult> {
+      const key = params.key.replace(/^\/+/, '');
+      return {
+        uploadUrl: `${endpoint}/${bucket}/${encodeURI(key)}?X-Amz-Expires=${params.expiresInSec}&X-Amz-Signature=mock-sig`,
+        bucket,
+        key,
+        expiresInSec: params.expiresInSec,
+        headers: { 'Content-Type': params.contentType },
+      };
+    },
+    async createPresignedGetUrl(params: CreatePresignedGetUrlParams): Promise<string> {
+      const query = new URLSearchParams({
+        'X-Amz-Expires': String(params.expiresInSec),
+        'X-Amz-Signature': 'mock-sig',
+        'response-content-type': params.contentType,
+        'response-content-disposition': contentDisposition(params.fileName, params.inline),
+      });
+      return `${endpoint}/${bucket}/${encodeURI(params.key.replace(/^\/+/, ''))}?${query}`;
+    },
+    async deleteObject(key: string): Promise<void> {
+      objects.delete(key.replace(/^\/+/, ''));
     },
     async headObject(key: string): Promise<HeadObjectResult> {
       const cleanKey = key.replace(/^\/+/, '');
@@ -287,6 +351,49 @@ const s3Plugin = fp<S3PluginOptions>(
               : {}),
           },
         };
+      },
+
+      async createPresignedFilePutUrl(
+        params: CreatePresignedFilePutUrlParams,
+      ): Promise<PresignedPutUrlResult> {
+        const key = params.key.replace(/^\/+/, '');
+        const uploadUrl = await getSignedUrl(
+          s3Client,
+          new PutObjectCommand({
+            Bucket: opts.bucket,
+            Key: key,
+            ContentType: params.contentType,
+            ContentLength: params.contentLength,
+          }),
+          { expiresIn: params.expiresInSec },
+        );
+        return {
+          uploadUrl,
+          bucket: opts.bucket,
+          key,
+          expiresInSec: params.expiresInSec,
+          // Browsers set Content-Length themselves and refuse to let a page do it.
+          headers: { 'Content-Type': params.contentType },
+        };
+      },
+
+      async createPresignedGetUrl(params: CreatePresignedGetUrlParams): Promise<string> {
+        return getSignedUrl(
+          s3Client,
+          new GetObjectCommand({
+            Bucket: opts.bucket,
+            Key: params.key.replace(/^\/+/, ''),
+            ResponseContentType: params.contentType,
+            ResponseContentDisposition: contentDisposition(params.fileName, params.inline),
+          }),
+          { expiresIn: params.expiresInSec },
+        );
+      },
+
+      async deleteObject(key: string): Promise<void> {
+        await s3Client.send(
+          new DeleteObjectCommand({ Bucket: opts.bucket, Key: key.replace(/^\/+/, '') }),
+        );
       },
 
       async headObject(key: string, bucketOverride?: string): Promise<HeadObjectResult> {

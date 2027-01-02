@@ -81,6 +81,12 @@ import { z } from 'zod';
 
 export const DEFAULT_ADMIN_API_BASE_URL = 'http://localhost:4100';
 
+/** On a public address nginx serves the API from the same origin. Tunnels and local runs use localhost. */
+function publicSiteOrigin(): string | undefined {
+  const location = globalThis.location as Location | undefined;
+  return location?.protocol === 'https:' ? location.origin : undefined;
+}
+
 export const AdminLocalityPatchBodySchema = z.object({
   name: z.string().trim().min(1).max(120).optional(),
   names: LocalizedTextSchema.optional(),
@@ -382,6 +388,7 @@ export class AdminApiClient {
       options.baseUrl ??
       process.env['NEXT_PUBLIC_API_BASE_URL'] ??
       process.env['SELLOX_API_BASE_URL'] ??
+      publicSiteOrigin() ??
       DEFAULT_ADMIN_API_BASE_URL;
     this.baseUrl = rawBase.replace(/\/+$/, '');
     this.tokenSource = options.accessToken;
@@ -416,7 +423,8 @@ export class AdminApiClient {
     return url.toString();
   }
 
-  private async requestJson<T>(params: {
+  /** For typed endpoint groups kept in their own file, such as `dealersApi.ts`. */
+  public async requestJson<T>(params: {
     method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
     path: string;
     query?: Readonly<Record<string, string | number | boolean | undefined>>;

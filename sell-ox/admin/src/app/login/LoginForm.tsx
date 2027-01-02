@@ -20,9 +20,9 @@ const field: CSSProperties = {
   marginTop: '6px',
   padding: '11px 12px',
   borderRadius: '8px',
-  border: '1px solid #475569',
-  backgroundColor: '#0F172A',
-  color: '#F8FAFC',
+  border: '1px solid var(--login-field-border, #475569)',
+  backgroundColor: 'var(--login-field-bg, #0F172A)',
+  color: 'var(--login-field-ink, #F8FAFC)',
   fontSize: '16px',
 };
 const form: CSSProperties = { display: 'flex', flexDirection: 'column', gap: '14px' };
@@ -31,7 +31,7 @@ const primary = (disabled: boolean): CSSProperties => ({
   padding: '11px 16px',
   borderRadius: '8px',
   border: 'none',
-  backgroundColor: disabled ? '#334155' : '#0369A1',
+  backgroundColor: disabled ? 'var(--login-disabled, #334155)' : 'var(--login-primary, #0369A1)',
   color: '#FFFFFF',
   fontWeight: 700,
   fontSize: '14px',
@@ -41,12 +41,13 @@ const textButton = (disabled: boolean): CSSProperties => ({
   padding: '6px 0',
   border: 'none',
   background: 'none',
-  color: disabled ? '#94A3B8' : '#7DD3FC',
+  color: disabled ? 'var(--login-muted, #94A3B8)' : 'var(--login-link, #7DD3FC)',
   fontSize: '13px',
   cursor: disabled ? 'default' : 'pointer',
 });
 
-export function LoginForm({ next }: { readonly next: string | null }) {
+/** Without `next` the form stays on the page, which then shows its signed-in view. */
+export function LoginForm({ next }: { readonly next?: string | null }) {
   const session = useOperatorSession();
   const [phone, setPhone] = useState('');
   const [challenge, setChallenge] = useState<OtpRequestResponse | null>(null);
@@ -111,21 +112,23 @@ export function LoginForm({ next }: { readonly next: string | null }) {
       }
       const { data } = payload as { data: { accessToken: string } };
       writeOperatorToken(data.accessToken);
-      window.location.replace(safeNextPath(next));
+      if (next !== undefined) {
+        window.location.replace(safeNextPath(next));
+      }
     });
   };
 
   if (session.signedIn) {
     return (
       <p style={{ margin: 0, fontSize: '14px' }}>
-        You are signed in as {session.role === 'ADMIN' ? 'an admin' : 'a moderator'}. To use another
+        You are signed in. To use another
         account, sign out at the top of the page.
       </p>
     );
   }
 
   const alert = error ? (
-    <div role="alert" style={{ color: '#FCA5A5', fontSize: '13px' }}>
+    <div role="alert" style={{ color: 'var(--login-error, #FCA5A5)', fontSize: '13px' }}>
       {error}
     </div>
   ) : null;

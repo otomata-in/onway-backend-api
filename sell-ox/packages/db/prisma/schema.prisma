@@ -369,6 +369,7 @@ enum DealerLeadSource {
   OSM
   GOOGLE_PLACES
   MANUAL
+  SHEET
 }
 
 enum DealerLeadStage {
@@ -377,6 +378,16 @@ enum DealerLeadStage {
   CONSENTED
   LIVE_SYNCING
   REJECTED
+  NO_ANSWER
+  CALLBACK_WAITING
+  IN_PROGRESS
+  WRONG_NUMBER
+}
+
+enum DealerCatalogStatus {
+  NOT_ASKED
+  ASKED
+  RECEIVED
 }
 
 enum DealerCatalogSourceType {
@@ -1788,8 +1799,96 @@ model DealerLead {
   createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
+  // Invite campaign (docs/17_DEALER_CAMPAIGN_PORTAL.md, DEC-003)
+  altPhones       String[]            @default([]) @map("alt_phones")
+  whatsapp        String?
+  email           String?
+  catalogStatus   DealerCatalogStatus @default(NOT_ASKED) @map("catalog_status")
+  callbackAt      DateTime?           @map("callback_at") @db.Timestamptz(6)
+  lastContactedAt DateTime?           @map("last_contacted_at") @db.Timestamptz(6)
+  assigneeId      String?             @map("assignee_id") @db.Uuid
+  importId        String?             @map("import_id") @db.Uuid
+  sheetData       Json?               @map("sheet_data") // Sheet columns without a field of their own
+  version         Int                 @default(1)
+
+  assignee   DealerTeamMember?    @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+  import     DealerLeadImport?    @relation(fields: [importId], references: [id], onDelete: SetNull)
+  activities DealerLeadActivity[]
+  files      DealerLeadFile[]
+
   @@index([district, stage])
+  @@index([phone])
+  @@index([callbackAt])
+  @@index([importId])
   @@map("dealer_leads")
+}
+
+/// People who may use the dealer portal without being moderators. Matched to a user by phone.
+model DealerTeamMember {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  phoneE164 String   @unique @map("phone_e164")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  leads DealerLead[]
+
+  @@map("dealer_team_members")
+}
+
+model DealerLeadImport {
+  id            String    @id @default(uuid()) @db.Uuid
+  fileName      String    @map("file_name")
+  createdById   String?   @map("created_by_id") @db.Uuid
+  createdByName String    @map("created_by_name")
+  createdCount  Int       @default(0) @map("created_count")
+  updatedCount  Int       @default(0) @map("updated_count")
+  skippedCount  Int       @default(0) @map("skipped_count")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  undoneAt      DateTime? @map("undone_at") @db.Timestamptz(6)
+
+  leads DealerLead[]
+
+  @@index([createdAt(sort: Desc)])
+  @@map("dealer_lead_imports")
+}
+
+model DealerLeadActivity {
+  id        String           @id @default(uuid()) @db.Uuid
+  leadId    String           @map("lead_id") @db.Uuid
+  actorId   String?          @map("actor_id") @db.Uuid
+  actorName String           @map("actor_name") // As it was then, so the history stays readable
+  kind      String // DealerActivityKindSchema
+  fromStage DealerLeadStage? @map("from_stage")
+  toStage   DealerLeadStage? @map("to_stage")
+  note      String?
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  lead DealerLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, createdAt(sort: Desc)])
+  @@map("dealer_lead_activities")
+}
+
+model DealerLeadFile {
+  id          String    @id @default(uuid()) @db.Uuid
+  leadId      String    @map("lead_id") @db.Uuid
+  isCatalog   Boolean   @map("is_catalog")
+  name        String
+  storageKey  String?   @map("storage_key") // Uploaded files: private object under dealer-files/
+  linkUrl     String?   @map("link_url")
+  contentType String?   @map("content_type")
+  sizeBytes   Int?      @map("size_bytes")
+  addedById   String?   @map("added_by_id") @db.Uuid
+  addedByName String    @map("added_by_name")
+  readyAt     DateTime? @map("ready_at") @db.Timestamptz(6) // Null until the upload is confirmed
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  lead DealerLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, createdAt(sort: Desc)])
+  @@map("dealer_lead_files")
 }
 
 model DealerCatalogSource {

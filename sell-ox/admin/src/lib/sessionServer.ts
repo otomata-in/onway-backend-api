@@ -53,22 +53,33 @@ function callApi(
 ): Promise<Response> {
   const base = (process.env['SELLOX_API_BASE_URL'] ?? DEFAULT_ADMIN_API_BASE_URL).replace(/\/+$/, '');
   const userAgent = req.headers.get('user-agent');
+  // nginx sets this to the visitor's address. Without it all sign-ins would share one rate limit.
+  const visitor = req.headers.get('x-forwarded-for');
   return fetch(`${base}${path}`, {
-    method: 'POST',
+    method: body === undefined ? 'GET' : 'POST',
     headers: {
-      'Content-Type': 'application/json',
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       Accept: 'application/json',
+      ...(visitor ? { 'X-Forwarded-For': visitor } : {}),
       ...(userAgent ? { 'User-Agent': userAgent } : {}),
       ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
     },
-    body: JSON.stringify(body),
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     cache: 'no-store',
     signal: AbortSignal.timeout(API_TIMEOUT_MS),
   });
 }
 
-function isStaffToken(accessToken: string): boolean {
-  return evaluateAdminAccess(decodeActorFromBearerToken(accessToken)).allowed;
+/** Moderators, admins, and people on the dealer calling team. The API checks again on every call. */
+async function hasAccess(req: NextRequest, accessToken: string): Promise<boolean> {
+  if (evaluateAdminAccess(decodeActorFromBearerToken(accessToken)).allowed) {
+    return true;
+  }
+  const res = await callApi(req, '/v1/admin/dealers/me', undefined, accessToken);
+  if (res.status !== 403 && !res.ok) {
+    throw new Error(`Access check answered ${res.status}`);
+  }
+  return res.ok;
 }
 
 async function revoke(req: NextRequest, accessToken: string, refreshToken: string): Promise<void> {
@@ -86,7 +97,7 @@ function tokenResponse(req: NextRequest, accessToken: string, refreshToken: stri
   return res;
 }
 
-/** Checks the OTP and starts a session, for moderators and admins only. */
+/** Checks the OTP and starts a session, for people with access only. */
 export async function signIn(req: NextRequest): Promise<NextResponse> {
   if (!isJsonRequest(req)) {
     return errorResponse(415, 'VALIDATION_ERROR', 'Send JSON');
@@ -111,9 +122,13 @@ export async function signIn(req: NextRequest): Promise<NextResponse> {
         : unavailable();
     }
     const { accessToken, refreshToken } = SessionEnvelopeSchema.parse(payload).data;
-    if (!isStaffToken(accessToken)) {
+    if (!(await hasAccess(req, accessToken))) {
       await revoke(req, accessToken, refreshToken);
-      return errorResponse(403, 'FORBIDDEN', 'This number is not a moderator or admin account.');
+      return errorResponse(
+        403,
+        'FORBIDDEN',
+        'This number does not have access. Ask an admin to add it.',
+      );
     }
     return tokenResponse(req, accessToken, refreshToken);
   } catch {
@@ -144,7 +159,8 @@ export async function refresh(req: NextRequest): Promise<NextResponse> {
       return ended();
     }
     const { accessToken, refreshToken } = RefreshEnvelopeSchema.parse(await upstream.json()).data;
-    if (!isStaffToken(accessToken)) {
+    // If the check itself fails, keep the new token: the old one is already used up.
+    if (!(await hasAccess(req, accessToken).catch(() => true))) {
       await revoke(req, accessToken, refreshToken);
       return ended();
     }

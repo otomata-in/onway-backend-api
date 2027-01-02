@@ -1,5 +1,6 @@
 import {
   CreatePartnerBookingRequestSchema,
+  DealerStageSchema,
   ListingIdOrCodeParamSchema,
   PartnerBookingDtoSchema,
   PartnerQuoteRequestSchema,
@@ -49,14 +50,6 @@ import {
 const TEST_DEFAULT_PARTNER_WEBHOOK_SECRET =
   'test-partner-webhook-secret-min-32-chars!!';
 
-const DealerLeadStageSchema = z.enum([
-  'DISCOVERED',
-  'CONTACTED',
-  'CONSENTED',
-  'LIVE_SYNCING',
-  'REJECTED',
-]);
-
 const DealerCatalogSourceTypeSchema = z.enum([
   'GOOGLE_SHEET',
   'CSV',
@@ -72,7 +65,7 @@ const DiscoverPartnersBodySchema = z.object({
 
 const ListDealerLeadsQuerySchema = z.object({
   district: z.string().trim().min(1).max(80).optional(),
-  stage: DealerLeadStageSchema.optional(),
+  stage: DealerStageSchema.optional(),
   q: z.string().trim().min(1).max(120).optional(),
   limit: z.coerce.number().int().min(1).max(2000).default(100),
 });
@@ -82,7 +75,7 @@ const UuidIdParamSchema = z.object({
 });
 
 const PatchDealerLeadBodySchema = z.object({
-  stage: DealerLeadStageSchema.optional(),
+  stage: DealerStageSchema.optional(),
   notes: z.string().max(2000).nullable().optional(),
   phone: z.string().max(40).nullable().optional(),
   websiteUrl: z.string().max(500).nullable().optional(),
@@ -434,6 +427,7 @@ const partnersRoutes: FastifyPluginAsync<PartnersRoutesOptions> = async (
               lng: lead.lng ?? existing.lng,
               phone: lead.phone ?? existing.phone,
               websiteUrl: lead.websiteUrl ?? existing.websiteUrl,
+              version: { increment: 1 },
             },
           });
           updatedCount++;
@@ -513,10 +507,14 @@ const partnersRoutes: FastifyPluginAsync<PartnersRoutesOptions> = async (
 
       const summary = {
         DISCOVERED: 0,
+        NO_ANSWER: 0,
         CONTACTED: 0,
+        CALLBACK_WAITING: 0,
+        IN_PROGRESS: 0,
         CONSENTED: 0,
         LIVE_SYNCING: 0,
         REJECTED: 0,
+        WRONG_NUMBER: 0,
         total: 0,
       };
       for (const row of stageCounts) {
@@ -561,6 +559,7 @@ const partnersRoutes: FastifyPluginAsync<PartnersRoutesOptions> = async (
           ...(req.body.notes !== undefined ? { notes: req.body.notes } : {}),
           ...(req.body.phone !== undefined ? { phone: req.body.phone } : {}),
           ...(req.body.websiteUrl !== undefined ? { websiteUrl: req.body.websiteUrl } : {}),
+          version: { increment: 1 },
         },
       });
 

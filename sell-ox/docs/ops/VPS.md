@@ -12,7 +12,7 @@ Set up 2026-12-23. **No passwords or secrets belong in this file or anywhere in 
 | Access | `ssh sellox-vps` (alias in the owner's `~/.ssh/config`, key `~/.ssh/id_sellox_vps`) |
 | Root password | Held by the owner only |
 | Stage | **Staging** (mock AI, push and payments), HTTPS on `onwaymarket.in` |
-| Domain | `onwaymarket.in`, `www`, `api`, `mcp`; DNS at Hostinger. No mail (null MX) |
+| Domain | `onwaymarket.in`, `www`, `api`, `mcp`, `partners`, `dealers`; DNS at Hostinger. No mail (null MX) |
 
 On another machine: add that machine's public key to `/root/.ssh/authorized_keys`, then add the alias.
 Hostinger's `monarx-agent` (malware scanner) was preinstalled and is left running.
@@ -102,7 +102,8 @@ To add a hostname, create its DNS record, then list every name again (one certif
 
 ```bash
 certbot certonly --webroot -w /var/www/acme --cert-name onwaymarket.in --expand \
-  -d onwaymarket.in -d api.onwaymarket.in -d mcp.onwaymarket.in -d www.onwaymarket.in -d partners.onwaymarket.in
+  -d onwaymarket.in -d api.onwaymarket.in -d mcp.onwaymarket.in -d www.onwaymarket.in -d partners.onwaymarket.in \
+  -d dealers.onwaymarket.in
 systemctl reload nginx
 ```
 
@@ -111,6 +112,12 @@ systemctl reload nginx
 Same website and API as the main domain, opening on `/partners`. Dealer discovery needs a `MODERATOR` or `ADMIN` account.
 The API re-syncs link-based catalogs (Google Sheet, CSV link, website feed) every `syncIntervalHours`, checked every
 10 minutes, once the dealer has synced the source by hand. An empty or unreadable feed is `FAILED` and changes nothing.
+
+## Dealer invite campaign (`dealers.onwaymarket.in`)
+
+Part of the admin app (`:4300`), see `docs/17_DEALER_CAMPAIGN_PORTAL.md`. nginx passes on only the portal's own paths;
+never add `location /` to `:4300` there, it would publish the admin console. Admins add people on the Team page.
+Dealer files sit in storage under `dealer-files/`, which anonymous visitors cannot read.
 
 ## Website reads and rate limits
 

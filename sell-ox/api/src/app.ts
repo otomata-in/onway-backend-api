@@ -53,6 +53,7 @@ import {
   isVersionBelowMinimum,
   matchesIfNoneMatch,
 } from './modules/config/service.js';
+import dealersRoutes from './modules/dealers/routes.js';
 import healthRoutes from './modules/health/routes.js';
 import {
   PHASE1_MODULE_NAMES,
@@ -459,6 +460,7 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<FastifyInsta
     await registerPhase2Modules(app, opts.phase2Modules ?? {});
     await registerPhase3Modules(app, opts.phase3Modules ?? {});
     await registerPhase4Modules(app, opts.phase4Modules ?? {});
+    await app.register(dealersRoutes);
   } else {
     app.decorate('realtimeBroadcaster', null);
   }
