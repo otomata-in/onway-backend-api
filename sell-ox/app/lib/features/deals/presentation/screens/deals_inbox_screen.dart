@@ -19,6 +19,7 @@ import 'package:sellox/features/deals/application/deals_inbox_controller.dart';
 import 'package:sellox/features/deals/application/focus_deals_provider.dart';
 import 'package:sellox/features/deals/domain/deals_models.dart';
 import 'package:sellox/features/deals/presentation/deals_strings.dart';
+import 'package:sellox/features/deals/presentation/widgets/deal_listing_thumb.dart';
 
 /// Unified All / Buying / Selling Deals Hub (`/deals`, `P1-APP-16`, `09 §2`).
 class DealsInboxScreen extends ConsumerStatefulWidget {
@@ -681,19 +682,7 @@ class _ConversationTile extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: SizedBox(
-                  width: 56,
-                  height: 56,
-                  child: listing.thumbUrl != null
-                      ? Image.network(listing.thumbUrl!, fit: BoxFit.cover)
-                      : ColoredBox(
-                          color: ext.primarySoft,
-                          child: Icon(Icons.image_outlined, color: ext.badgeText),
-                        ),
-                ),
-              ),
+              DealListingThumb(url: listing.thumbUrl, size: 56, radius: 10),
               const SizedBox(width: SellOxSpacing.sm + 4),
               Expanded(
                 child: Column(

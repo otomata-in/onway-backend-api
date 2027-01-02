@@ -29,6 +29,7 @@ import 'package:sellox/features/deals/deals_p2_exports.dart';
 import 'package:sellox/features/deals/deals_p3_exports.dart';
 import 'package:sellox/features/deals/domain/deals_models.dart';
 import 'package:sellox/features/deals/presentation/deals_strings.dart';
+import 'package:sellox/features/deals/presentation/widgets/deal_listing_thumb.dart';
 import 'package:sellox/features/explore/explore_p3_exports.dart';
 
 /// Realtime Chat Thread & Deal Workspace (`/deals/:conversationId`, `P1-APP-16`, `09 §3`).
@@ -847,19 +848,7 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
                 ),
                 child: Row(
                   children: <Widget>[
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: SizedBox(
-                        width: 44,
-                        height: 44,
-                        child: conv.listing.thumbUrl != null
-                            ? Image.network(conv.listing.thumbUrl!, fit: BoxFit.cover)
-                            : ColoredBox(
-                                color: ext.primarySoft,
-                                child: Icon(Icons.image_outlined, color: ext.badgeText),
-                              ),
-                      ),
-                    ),
+                    DealListingThumb(url: conv.listing.thumbUrl, size: 44),
                     const SizedBox(width: SellOxSpacing.sm),
                     Expanded(
                       child: Column(

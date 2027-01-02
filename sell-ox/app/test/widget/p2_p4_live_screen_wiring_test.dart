@@ -731,10 +731,6 @@ void main() {
           publicLat: 8.5581,
           publicLng: 76.8816,
           localityName: 'Kazhakkoottam',
-          attributes: <String, Object?>{
-            'isInspected': true,
-            'partnerName': 'AutoCheck Kerala',
-          },
           seller: ListingSellerSummary(
             id: 'seller_9',
             displayName: 'Meera Nair',
@@ -750,6 +746,12 @@ void main() {
               listingRepositoryProvider.overrideWithValue(mockRepo),
               listingDetailProvider('lst_live_1')
                   .overrideWith((ref) async => detail),
+              listingInspectionProvider('lst_live_1').overrideWith(
+                (ref) async => PartnerInspectionSummary(
+                  partnerName: 'AutoCheck Kerala',
+                  inspectedAt: DateTime.utc(2026, 12, 20),
+                ),
+              ),
               listingSimilarProvider('lst_live_1')
                   .overrideWith((ref) async => const <SimilarListingItem>[]),
               listingPriceInsightProvider((

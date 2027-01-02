@@ -109,6 +109,109 @@ void main() {
     );
   }
 
+  group('API payload parsing', () {
+    // Shape returned by GET /v1/conversations (packages/contracts dto/deals.ts).
+    Map<String, Object?> apiConversation() => <String, Object?>{
+          'id': 'c1',
+          'listing': <String, Object?>{
+            'id': 'l1',
+            'publicCode': 'SX-AG776B',
+            'title': 'Samsung Galaxy S22',
+            'price': <String, Object?>{
+              'amountInr': 51000,
+              'formatted': '₹51,000',
+              'shortFormatted': '₹51k',
+              'negotiable': true,
+              'listingType': 'RENT',
+            },
+            'status': 'RESERVED',
+            'thumbnail': <String, Object?>{
+              'id': 'm1',
+              'type': 'IMAGE',
+              'variants': <String, Object?>{
+                'thumb320': null,
+                'card720': 'https://cdn.example/card.jpg',
+                'full1440': 'https://cdn.example/full.jpg',
+              },
+            },
+            'modeKey': 'gadgets',
+            'categoryKey': 'gadgets.mobile',
+          },
+          'buyerId': 'me',
+          'sellerId': 'seller_1',
+          'counterpart': <String, Object?>{
+            'id': 'seller_1',
+            'displayName': 'Faisal Rahman Motors',
+            'avatarUrl': 'https://cdn.example/faisal.webp',
+            'verifications': <String>['PHONE', 'GOVT_ID'],
+            'lastActiveAt': '2026-12-22T13:31:36.434Z',
+          },
+          'status': 'OPEN',
+          'dealStage': 'NEGOTIATION',
+          'unreadCount': 2,
+          'lastMessage': <String, Object?>{'type': 'TEXT', 'body': 'Hi'},
+          'activeOffer': <String, Object?>{'id': 'o1', 'amountInr': 48000},
+          'lastMessageAt': '2026-12-22T12:56:36.041Z',
+        };
+
+    void expectParsed(ConversationSummary conv) {
+      expect(conv.counterparty.id, 'seller_1');
+      expect(conv.counterparty.displayName, 'Faisal Rahman Motors');
+      expect(conv.counterparty.avatarUrl, 'https://cdn.example/faisal.webp');
+      expect(conv.counterparty.phoneVerified, isTrue);
+      expect(conv.counterparty.govtIdVerified, isTrue);
+      expect(conv.counterparty.lastActiveAt, isNotNull);
+      expect(conv.listing.priceInr, 51000);
+      expect(conv.listing.listingType, ListingType.rent);
+      expect(conv.listing.status, ListingStatus.reserved);
+      expect(conv.listing.thumbUrl, 'https://cdn.example/card.jpg');
+      expect(conv.activeOfferAmountInr, 48000);
+      expect(conv.lastMessagePreview, 'Hi');
+      expect(conv.unreadCount, 2);
+    }
+
+    test('conversation reads name, price, photo and offer, also from cache', () {
+      final conv = ConversationSummary.fromJson(apiConversation());
+      expectParsed(conv);
+      expectParsed(ConversationSummary.fromJson(conv.toJson()));
+    });
+
+    test('conversation without offer or photo stays empty', () {
+      final json = apiConversation()..['activeOffer'] = null;
+      (json['listing']! as Map<String, Object?>)['thumbnail'] = null;
+      final conv = ConversationSummary.fromJson(json);
+      expect(conv.activeOfferAmountInr, isNull);
+      expect(conv.listing.thumbUrl, isNull);
+    });
+
+    test('message reads photo and risk warning objects, also from cache', () {
+      final message = ChatMessage.fromJson(const <String, Object?>{
+        'id': 'm1',
+        'conversationId': 'c1',
+        'senderId': 'seller_1',
+        'type': 'IMAGE',
+        'body': null,
+        'media': <String, Object?>{
+          'variants': <String, Object?>{
+            'card720': 'https://cdn.example/chat.jpg',
+          },
+        },
+        'riskWarnings': <Object?>[
+          <String, Object?>{
+            'signal': 'ADVANCE_PAYMENT',
+            'bannerText': 'Never pay before you see the item.',
+          },
+        ],
+        'createdAt': '2026-12-22T12:56:36.041Z',
+      });
+      expect(message.mediaUrl, 'https://cdn.example/chat.jpg');
+      expect(message.riskWarnings, <String>['ADVANCE_PAYMENT']);
+      final cached = ChatMessage.fromJson(message.toJson());
+      expect(cached.mediaUrl, message.mediaUrl);
+      expect(cached.riskWarnings, message.riskWarnings);
+    });
+  });
+
   group('dealsRoutes & DealsStrings', () {
     test('exports canonical /deals and /deals/:conversationId routes', () {
       final paths = dealsRoutes.map((r) => r.path).toList();

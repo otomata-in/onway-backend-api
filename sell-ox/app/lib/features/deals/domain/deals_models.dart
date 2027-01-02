@@ -98,6 +98,17 @@ class DealCounterparty {
       };
 }
 
+/// First available URL among [preferred] in an API media object's `variants`.
+String? _mediaVariantUrl(Object? media, List<String> preferred) {
+  final variants = media is Map<Object?, Object?> ? media['variants'] : null;
+  if (variants is! Map<Object?, Object?>) return null;
+  for (final key in preferred) {
+    final url = variants[key]?.toString().trim() ?? '';
+    if (url.isNotEmpty) return url;
+  }
+  return null;
+}
+
 /// Embedded listing context shown inside inbox tiles and chat header.
 @immutable
 class DealListingSummary {
@@ -137,18 +148,27 @@ class DealListingSummary {
     );
   }
 
+  /// Reads the API shape (nested `price` and `thumbnail`) and the flat shape
+  /// written by [toJson].
   factory DealListingSummary.fromJson(Map<String, Object?> json) {
-    final lt = ListingType.fromJson(json['listingType']);
+    final rawPrice = json['price'];
+    final price =
+        rawPrice is Map<Object?, Object?> ? rawPrice : const <Object?, Object?>{};
+    final lt = ListingType.fromJson(price['listingType'] ?? json['listingType']);
     final st = ListingStatus.fromJson(json['status']);
     return DealListingSummary(
       id: (json['id'] ?? '').toString(),
       publicCode: json['publicCode']?.toString(),
       title: (json['title'] ?? '').toString(),
-      priceInr: (json['priceInr'] as num?)?.toInt() ?? 0,
+      priceInr: ((price['amountInr'] ?? json['priceInr']) as num?)?.toInt() ?? 0,
       listingType: lt.isUnknown ? ListingType.sale : lt,
       status: st.isUnknown ? ListingStatus.active : st,
       modeKey: (json['modeKey'] ?? 'all').toString(),
-      thumbUrl: (json['thumbUrl'] ?? json['coverUrl'])?.toString(),
+      thumbUrl: _mediaVariantUrl(
+            json['thumbnail'],
+            const <String>['thumb320', 'card720', 'full1440'],
+          ) ??
+          (json['thumbUrl'] ?? json['coverUrl'])?.toString(),
       locality: json['locality']?.toString(),
     );
   }
@@ -235,7 +255,15 @@ class ChatMessage {
     final readRaw = json['readAt']?.toString();
     final rawWarnings = json['riskWarnings'];
     final warnings = rawWarnings is List<Object?>
-        ? rawWarnings.map((e) => e.toString()).toList(growable: false)
+        ? rawWarnings
+            .map(
+              (e) => (e is Map<Object?, Object?> ? e['signal'] : e)
+                      ?.toString()
+                      .trim() ??
+                  '',
+            )
+            .where((signal) => signal.isNotEmpty)
+            .toList(growable: false)
         : const <String>[];
 
     return ChatMessage(
@@ -245,7 +273,11 @@ class ChatMessage {
       type: typeParsed.isUnknown ? MessageType.text : typeParsed,
       body: json['body']?.toString(),
       mediaId: json['mediaId']?.toString(),
-      mediaUrl: (json['mediaUrl'] ?? json['imageUrl'])?.toString(),
+      mediaUrl: _mediaVariantUrl(
+            json['media'],
+            const <String>['card720', 'full1440', 'thumb320'],
+          ) ??
+          (json['mediaUrl'] ?? json['imageUrl'])?.toString(),
       clientTempId: json['clientTempId']?.toString(),
       deliveryStatus:
           readRaw != null ? MessageDeliveryStatus.read : MessageDeliveryStatus.sent,
@@ -331,7 +363,10 @@ class ConversationSummary {
 
   factory ConversationSummary.fromJson(Map<String, Object?> json) {
     final rawListing = json['listing'];
-    final rawCounterparty = json['counterparty'] ?? json['otherUser'];
+    // The API sends `counterpart`; [toJson] writes `counterparty`.
+    final rawCounterparty =
+        json['counterpart'] ?? json['counterparty'] ?? json['otherUser'];
+    final rawOffer = json['activeOffer'];
     final lastAtRaw = (json['lastMessageAt'] ?? json['updatedAt'])?.toString();
     final st = ConversationStatus.fromJson(json['status']);
     final stage = DealStage.fromJson(json['dealStage']);
@@ -360,7 +395,10 @@ class ConversationSummary {
           lastAtRaw != null ? DateTime.tryParse(lastAtRaw)?.toUtc() : null,
       unreadCount: (json['unreadCount'] as num?)?.toInt() ?? 0,
       isBlockedByMe: json['isBlockedByMe'] == true,
-      activeOfferAmountInr: (json['activeOfferAmountInr'] as num?)?.toInt(),
+      activeOfferAmountInr: ((rawOffer is Map<Object?, Object?>
+              ? rawOffer['amountInr']
+              : json['activeOfferAmountInr']) as num?)
+          ?.toInt(),
     );
   }
 

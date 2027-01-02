@@ -7,6 +7,7 @@ import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/core/api/generated/models.dart';
 import 'package:sellox/features/listing/domain/listing_models.dart';
 import 'package:sellox/features/listing/domain/listing_p2_models.dart';
+import 'package:sellox/features/listing/domain/partner_inspection.dart';
 
 /// Structured result returned by `POST /v1/reports`.
 @immutable
@@ -119,6 +120,18 @@ class ListingRepository {
           .toList(growable: false);
     }
     return const <SimilarListingItem>[];
+  }
+
+  /// Partner inspection badge, or null when the listing was not inspected.
+  Future<PartnerInspectionSummary?> fetchInspection(
+    String id, {
+    CancelToken? cancelToken,
+  }) async {
+    final response = await _dio.get<Object?>(
+      Endpoints.listingInspection(id),
+      cancelToken: cancelToken,
+    );
+    return PartnerInspectionSummary.fromStatusJson(_unwrapMap(response.data));
   }
 
   Future<void> trackView(String id) async {

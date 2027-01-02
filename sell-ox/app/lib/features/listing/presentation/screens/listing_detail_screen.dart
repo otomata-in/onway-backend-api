@@ -199,40 +199,6 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     await context.push(uri.toString());
   }
 
-  PartnerInspectionSummary? _resolveInspection(ListingDetailModel listing) {
-    final attrs = listing.attributes;
-    final explicitlyInspected = attrs['isInspected'] == true ||
-        attrs['inspected'] == true ||
-        attrs['partnerName'] != null;
-    final hasVerifiedSeller = listing.seller.verifications.any(
-      (v) =>
-          v.toUpperCase() == 'GOVT_ID' ||
-          v.toUpperCase() == 'DEALER_GST',
-    );
-    if (!explicitlyInspected && !hasVerifiedSeller) {
-      return null;
-    }
-    final partnerName = (attrs['partnerName'] ??
-            (listing.modeKey == 'motors'
-                ? 'Sell-Ox Certified Vehicle Check'
-                : 'Sell-Ox Trust & Provenance Check'))
-        .toString();
-    return PartnerInspectionSummary(
-      partnerName: partnerName,
-      inspectedAt: listing.createdAt ?? DateTime.now().toUtc(),
-      checkpointsPassed: (attrs['checkpointsPassed'] as num?)?.toInt() ??
-          (explicitlyInspected ? 138 : null),
-      totalCheckpoints: (attrs['totalCheckpoints'] as num?)?.toInt() ??
-          (explicitlyInspected ? 140 : null),
-      summaryNoteEn: explicitlyInspected
-          ? 'Partner checkpoint inspection completed.'
-          : 'Seller identity & listing provenance verified.',
-      summaryNoteMl: explicitlyInspected
-          ? 'പങ്കാളി പരിശോധന പൂർത്തിയായി.'
-          : 'വിൽപ്പനക്കാരന്റെ തിരിച്ചറിയലും വിവരങ്ങളും സ്ഥിരീകരിച്ചു.',
-    );
-  }
-
   Future<void> _openAskQuestionDialog(
     ListingDetailModel listing,
     Locale locale,
@@ -716,7 +682,8 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
             : listing.description;
         final targetNativeName =
             SellOxLanguages.byCode(langCode)?.nativeName ?? langCode;
-        final inspection = _resolveInspection(listing);
+        final inspection =
+            ref.watch(listingInspectionProvider(listing.id)).valueOrNull;
         final insightAsync = ref.watch(
           listingPriceInsightProvider((
             id: listing.id,

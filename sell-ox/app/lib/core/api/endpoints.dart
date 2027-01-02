@@ -99,6 +99,8 @@ abstract final class Endpoints {
       '/v1/listings/${_seg(id)}/release-reservation';
   static String listingRenew(String id) => '/v1/listings/${_seg(id)}/renew';
   static String listingSimilar(String id) => '/v1/listings/${_seg(id)}/similar';
+  static String listingInspection(String id) =>
+      '/v1/listings/${_seg(id)}/inspection';
   static String listingPriceHistory(String id) =>
       '/v1/listings/${_seg(id)}/price-history';
   static String listingPriceInsight(String id) =>

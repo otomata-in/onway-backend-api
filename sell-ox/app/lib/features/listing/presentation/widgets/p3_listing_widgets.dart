@@ -3,35 +3,9 @@ import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/theme/sellox_colors.dart';
 import 'package:sellox/core/theme/sellox_mode_theme_extension.dart';
 import 'package:sellox/core/theme/sellox_typography.dart';
+import 'package:sellox/features/listing/domain/partner_inspection.dart';
 
-/// Partner inspection metadata for listing detail trust attribution (`P3-APP-03`).
-@immutable
-class PartnerInspectionSummary {
-  const PartnerInspectionSummary({
-    required this.partnerName,
-    required this.inspectedAt,
-    this.reportId,
-    this.checkpointsPassed,
-    this.totalCheckpoints,
-    this.summaryNoteEn,
-    this.summaryNoteMl,
-  });
-
-  final String partnerName;
-  final DateTime inspectedAt;
-  final String? reportId;
-  final int? checkpointsPassed;
-  final int? totalCheckpoints;
-  final String? summaryNoteEn;
-  final String? summaryNoteMl;
-
-  String? localizedNote(AppLocalizations l) =>
-      l.localeName.startsWith('ml') &&
-              summaryNoteMl != null &&
-              summaryNoteMl!.trim().isNotEmpty
-          ? summaryNoteMl
-          : summaryNoteEn;
-}
+export 'package:sellox/features/listing/domain/partner_inspection.dart';
 
 /// Partner `"Inspected"` trust badge widget for listing detail (`P3-APP-03`).
 ///

@@ -4,6 +4,7 @@ import 'package:sellox/core/api/generated/models.dart';
 import 'package:sellox/features/listing/data/listing_repository.dart';
 import 'package:sellox/features/listing/domain/listing_models.dart';
 import 'package:sellox/features/listing/domain/listing_p2_models.dart';
+import 'package:sellox/features/listing/domain/partner_inspection.dart';
 
 /// Tracks which listing IDs have already fired `POST /v1/listings/:id/view`
 /// during the current app session (`1x/session`).
@@ -55,6 +56,19 @@ final listingSimilarProvider =
     final cancelToken = CancelToken();
     ref.onDispose(cancelToken.cancel);
     return ref.watch(listingRepositoryProvider).fetchSimilar(
+          id,
+          cancelToken: cancelToken,
+        );
+  },
+);
+
+/// Partner inspection badge for a listing; null when it was not inspected.
+final listingInspectionProvider =
+    FutureProvider.autoDispose.family<PartnerInspectionSummary?, String>(
+  (ref, id) async {
+    final cancelToken = CancelToken();
+    ref.onDispose(cancelToken.cancel);
+    return ref.watch(listingRepositoryProvider).fetchInspection(
           id,
           cancelToken: cancelToken,
         );
