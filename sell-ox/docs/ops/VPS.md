@@ -85,6 +85,17 @@ ssh sellox-vps 'docker exec -i sellox-postgres pg_restore -U sellox -d sellox --
 - Do not run the full `pnpm db:seed` here: it creates demo users and API tokens. Deploys load reference data only.
 - Keep `LOCATION_FUZZ_SECRET` and the peppers stable; changing them breaks existing data or sessions.
 
+## Logging in (two-factor)
+
+SSH accepts either a registered key, or the password **plus** a 6-digit code from the owner's authenticator
+app. Keys need no code, so deploys are not affected. `/root/.google_authenticator` holds the secret.
+
+- Settings: `/etc/ssh/sshd_config.d/00-sellox-2fa.conf` and the `pam_google_authenticator.so` line in
+  `/etc/pam.d/sshd` (package `libpam-google-authenticator`). `provision.sh` does not set this up.
+- Phone lost: use the key, or an emergency code from `~/tokensandmcp/vps/`. New phone: run
+  `google-authenticator` on the server as root.
+- Undo: `/root/ssh-before-2fa/restore.sh`. Test a new login before closing the one you have.
+
 ## SMS OTP (Twilio Verify)
 
 - `OTP_PROVIDER=twilio` with `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` in `/etc/sellox/sellox.env`.
@@ -130,6 +141,6 @@ Search engine indexing stays off until `SEO_INDEXING=true` is set there.
 1. Set up mail for the domain and update the `@sellox.app` contact addresses in app and web.
 2. Gemini key, FCM credentials, payment provider; then `NODE_ENV=production`
    (the app refuses to start in production while any mock provider is set).
-3. Rotate the root password and set `PasswordAuthentication no` once key login is confirmed.
+3. Rotate the root password (it has been shared in chat).
 4. Connect Google Drive so backups leave the server ([BACKUPS.md](BACKUPS.md)).
 5. Workers only register the media processor; the other queues have no production processor in code yet.
