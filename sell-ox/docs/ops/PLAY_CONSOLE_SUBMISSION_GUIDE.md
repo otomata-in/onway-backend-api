@@ -176,7 +176,7 @@ Google Play enforces distinct production-access gates depending on the Play Cons
 
 ### Staged Production Rollout (`10% -> 50% -> 100%`)
 1. **`10%` Rollout (24–48 h soak):**
-   - Paste `v1.0.0` bilingual release notes (`<en-IN>` & `<ml-IN>` from `en-IN.md` / `ml-IN.md`) and submit for Google Play review at **`10%` user fraction**.
+   - Paste the new version's bilingual release notes (`<en-IN>` & `<ml-IN>` from `en-IN.md` / `ml-IN.md`) and submit for Google Play review at **`10%` user fraction**.
    - Monitor **Android vitals** (User-perceived crash rate `< 0.5%` / Sentry crash-free sessions `>= 99.5%`, ANR rate `< 0.47%`) and API `/readyz` + moderation queue latency.
 2. **`50%` Rollout (24 h soak):**
    - Click **Update rollout -> `50%`** once 24–48 h vitals are clean. Verify OTP conversion, FCM delivery, and search P95 latency under expanded Kerala traffic.

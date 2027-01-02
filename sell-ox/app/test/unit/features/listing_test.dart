@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:sellox/core/api/generated/enums.dart';
 import 'package:sellox/features/listing/application/listing_providers.dart';
 import 'package:sellox/features/listing/data/listing_repository.dart';
 import 'package:sellox/features/listing/domain/listing_models.dart';
@@ -40,6 +41,67 @@ void main() {
       );
       expect(zeroRate.monthlyEmi, 10000);
       expect(zeroRate.totalInterest, 0);
+    });
+  });
+
+  group('fetchPriceInsight', () {
+    Map<String, Object?> insight({required bool suppressed}) =>
+        <String, Object?>{
+          'verdict': suppressed ? 'UNKNOWN' : 'GOOD',
+          'suggestedMinInr': null,
+          'suggestedMaxInr': null,
+          'medianInr': suppressed ? null : 67000,
+          'p25Inr': suppressed ? null : 62000,
+          'p75Inr': suppressed ? null : 72000,
+          'deltaPct': suppressed ? null : -4.2,
+          'sampleCount': suppressed ? 2 : 14,
+          'suppressed': suppressed,
+          'confidence': 0.7,
+          'radiusKm': 25,
+          'windowDays': 90,
+          'summaryText': 'From the server',
+        };
+
+    ListingRepository repositoryReturning(Map<String, Object?> data) {
+      final dio = _MockDio();
+      when(
+        () => dio.get<Object?>(any(), cancelToken: any(named: 'cancelToken')),
+      ).thenAnswer(
+        (_) async => Response<Object?>(
+          requestOptions: RequestOptions(),
+          data: <String, Object?>{'data': data},
+        ),
+      );
+      return ListingRepository(dio);
+    }
+
+    test('uses the range and count from the server', () async {
+      final band = await repositoryReturning(insight(suppressed: false))
+          .fetchPriceInsight('lst-1');
+      expect(band.bandMinInr, 62000);
+      expect(band.bandMaxInr, 72000);
+      expect(band.comparableCount, 14);
+      expect(band.verdict, PriceVerdict.good);
+    });
+
+    test('shows no range or verdict when there are too few listings', () async {
+      final band = await repositoryReturning(insight(suppressed: true))
+          .fetchPriceInsight('lst-1');
+      expect(band.bandMinInr, isNull);
+      expect(band.bandMaxInr, isNull);
+      expect(band.comparableCount, 2);
+      expect(band.verdict, PriceVerdict.unknown);
+    });
+
+    test('fails instead of inventing a range', () async {
+      final dio = _MockDio();
+      when(
+        () => dio.get<Object?>(any(), cancelToken: any(named: 'cancelToken')),
+      ).thenThrow(DioException(requestOptions: RequestOptions()));
+      await expectLater(
+        ListingRepository(dio).fetchPriceInsight('lst-1'),
+        throwsA(isA<DioException>()),
+      );
     });
   });
 

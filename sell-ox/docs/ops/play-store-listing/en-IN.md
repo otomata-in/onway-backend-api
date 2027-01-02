@@ -81,7 +81,22 @@ SUPPORT, GRIEVANCE REDRESSAL & DATA CONTROL
 
 ---
 
-## 4. `v1.0.0` What's New — Release Notes (`<= 500` characters)
+## 4. What's New — Release Notes (`<= 500` characters)
+
+### `v1.1.1` (build 7)
+
+```text
+Your chats and AI, fixed up:
+• Photos in chat now reach the other person
+• Price ranges come only from real nearby listings; no range shows when there are too few
+• Chats show the other person's name, the item's photo and its price
+• Partner inspection reports show on listings
+• Claude keys work again in Connect AI
+• Better keyword search when you sort by price, date or distance
+```
+*(Exact length: `381` / `500` characters)*
+
+### `v1.0.0`
 
 ```text
 Welcome to Sell-Ox v1.0.0 — Thiruvananthapuram Launch!

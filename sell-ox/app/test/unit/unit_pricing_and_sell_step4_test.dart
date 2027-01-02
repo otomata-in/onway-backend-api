@@ -594,11 +594,7 @@ void main() {
                 .overrideWith((ref) async => landDetail),
             listingSimilarProvider('lst_plot_6')
                 .overrideWith((ref) async => const <SimilarListingItem>[]),
-            listingPriceInsightProvider((
-              id: 'lst_plot_6',
-              priceInr: 4500000,
-              priceVerdict: null,
-            )).overrideWith(
+            listingPriceInsightProvider('lst_plot_6').overrideWith(
               (ref) async => const FairPriceBand(
                 bandMinInr: 4200000,
                 bandMaxInr: 4800000,

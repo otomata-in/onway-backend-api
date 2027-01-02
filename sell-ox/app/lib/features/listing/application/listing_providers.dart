@@ -75,24 +75,15 @@ final listingInspectionProvider =
   },
 );
 
-typedef ListingInsightQuery = ({
-  String id,
-  int priceInr,
-  String? priceVerdict,
-});
-
-/// Fetches fair-price IQR band for a listing with fallback safety (`P2-APP-03`).
+/// Fetches the fair-price band for a listing (`P2-APP-03`).
 final listingPriceInsightProvider =
-    FutureProvider.autoDispose.family<FairPriceBand, ListingInsightQuery>(
-  (ref, query) async {
+    FutureProvider.autoDispose.family<FairPriceBand, String>(
+  (ref, id) async {
     final cancelToken = CancelToken();
     ref.onDispose(cancelToken.cancel);
-    return ref.watch(listingRepositoryProvider).fetchPriceInsight(
-          query.id,
-          fallbackPriceInr: query.priceInr,
-          fallbackVerdict: query.priceVerdict,
-          cancelToken: cancelToken,
-        );
+    return ref
+        .watch(listingRepositoryProvider)
+        .fetchPriceInsight(id, cancelToken: cancelToken);
   },
 );
 

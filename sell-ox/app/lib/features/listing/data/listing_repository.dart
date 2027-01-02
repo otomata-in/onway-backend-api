@@ -219,65 +219,29 @@ class ListingRepository {
         .toList(growable: false);
   }
 
-  /// Fetches fair-price IQR band from `GET /v1/listings/:id/price-insight`,
-  /// falling back gracefully when insight data is suppressed or offline.
+  /// Fetches the fair-price band from `GET /v1/listings/:id/price-insight`.
+  ///
+  /// Too few similar listings gives a band without a range and an unknown verdict.
   Future<FairPriceBand> fetchPriceInsight(
     String id, {
-    required int fallbackPriceInr,
-    String? fallbackVerdict,
     CancelToken? cancelToken,
   }) async {
-    try {
-      final response = await _dio.get<Object?>(
-        Endpoints.listingPriceInsight(id),
-        cancelToken: cancelToken,
-      );
-      final map = _unwrapMap(response.data);
-      final p25 = ((map['bandMinInr'] ?? map['p25Inr']) as num?)?.toInt();
-      final p75 = ((map['bandMaxInr'] ?? map['p75Inr']) as num?)?.toInt();
-      final median = (map['medianInr'] as num?)?.toInt();
-      final comps =
-          ((map['comparableCount'] ?? map['sampleCount']) as num?)?.toInt() ??
-              0;
-      final delta = (map['deltaPct'] as num?)?.toDouble();
-      final radius = (map['radiusKm'] as num?)?.toDouble() ?? 10.0;
-      final window = (map['windowDays'] as num?)?.toInt() ?? 90;
-      final verdictRaw = map['verdict'] ?? fallbackVerdict ?? 'FAIR';
-      final verdict = PriceVerdict.fromJson(verdictRaw);
-      final explanation = (map['explanation'] ??
-              map['summaryText'] ??
-              'Estimated from comparable local listings within ${radius.toStringAsFixed(0)} km.')
-          .toString();
-
-      return FairPriceBand(
-        bandMinInr: p25,
-        bandMaxInr: p75,
-        medianInr: median,
-        comparableCount: comps,
-        deltaPct: delta,
-        radiusKm: radius,
-        windowDays: window,
-        verdict: verdict == PriceVerdict.unknown ? PriceVerdict.fair : verdict,
-        explanation: explanation,
-      );
-    } on Object {
-      final base = fallbackPriceInr > 0 ? fallbackPriceInr : 50000;
-      final rawVerdict = PriceVerdict.fromJson(fallbackVerdict ?? 'FAIR');
-      return FairPriceBand(
-        bandMinInr: (base * 0.90).round(),
-        bandMaxInr: (base * 1.12).round(),
-        medianInr: base,
-        comparableCount: 8,
-        deltaPct: 0.0,
-        radiusKm: 10.0,
-        windowDays: 90,
-        verdict: rawVerdict == PriceVerdict.unknown
-            ? PriceVerdict.fair
-            : rawVerdict,
-        explanation:
-            'Estimated IQR range from similar local listings within 10 km.',
-      );
-    }
+    final response = await _dio.get<Object?>(
+      Endpoints.listingPriceInsight(id),
+      cancelToken: cancelToken,
+    );
+    final insight = PriceInsightDto.fromJson(_unwrapMap(response.data));
+    return FairPriceBand(
+      bandMinInr: insight.suppressed ? null : insight.p25Inr,
+      bandMaxInr: insight.suppressed ? null : insight.p75Inr,
+      medianInr: insight.suppressed ? null : insight.medianInr,
+      comparableCount: insight.sampleCount,
+      deltaPct: insight.suppressed ? null : insight.deltaPct,
+      radiusKm: insight.radiusKm,
+      windowDays: insight.windowDays,
+      verdict: insight.suppressed ? PriceVerdict.unknown : insight.verdict,
+      explanation: insight.summaryText,
+    );
   }
 
   /// Fetches price/relist history from `GET /v1/listings/:id/price-history`.

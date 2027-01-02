@@ -7,7 +7,6 @@ import 'package:sellox/core/ai/byo_ai_gate.dart';
 import 'package:sellox/core/ai/byo_ai_models.dart';
 import 'package:sellox/core/ai/byo_ai_service.dart';
 import 'package:sellox/core/api/generated/enums.dart';
-import 'package:sellox/core/api/generated/models.dart';
 import 'package:sellox/core/auth/auth_state_provider.dart';
 import 'package:sellox/core/l10n/generated/app_localizations.dart';
 import 'package:sellox/core/l10n/locale_provider.dart';
@@ -684,13 +683,8 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
             SellOxLanguages.byCode(langCode)?.nativeName ?? langCode;
         final inspection =
             ref.watch(listingInspectionProvider(listing.id)).valueOrNull;
-        final insightAsync = ref.watch(
-          listingPriceInsightProvider((
-            id: listing.id,
-            priceInr: listing.priceInr,
-            priceVerdict: listing.priceVerdict,
-          )),
-        );
+        final priceBand =
+            ref.watch(listingPriceInsightProvider(listing.id)).valueOrNull;
         final historyAsync = ref.watch(
           listingPriceHistoryProvider((
             id: listing.id,
@@ -699,21 +693,6 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
           )),
         );
         final questionsAsync = ref.watch(listingQuestionsProvider(listing.id));
-        final fallbackBand = FairPriceBand(
-          bandMinInr:
-              listing.priceInr > 0 ? (listing.priceInr * 0.9).round() : null,
-          bandMaxInr:
-              listing.priceInr > 0 ? (listing.priceInr * 1.12).round() : null,
-          medianInr: listing.priceInr > 0 ? listing.priceInr : null,
-          comparableCount: 8,
-          radiusKm: 10,
-          windowDays: 90,
-          verdict: PriceVerdict.fromJson(listing.priceVerdict ?? 'FAIR') ==
-                  PriceVerdict.unknown
-              ? PriceVerdict.fair
-              : PriceVerdict.fromJson(listing.priceVerdict ?? 'FAIR'),
-          explanation: l.listingFallbackBandExplanation,
-        );
         final serverQuestions =
             questionsAsync.valueOrNull ?? const <ListingQaItem>[];
         final mergedQuestions = <ListingQaItem>[
@@ -1036,11 +1015,11 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                         locale: locale,
                       ),
                     ],
-                    if (listing.priceInr > 0) ...<Widget>[
+                    if (listing.priceInr > 0 && priceBand != null) ...<Widget>[
                       const SizedBox(height: 12),
                       SxFairPriceIqrBar(
                         listingPriceInr: listing.priceInr,
-                        band: insightAsync.valueOrNull ?? fallbackBand,
+                        band: priceBand,
                         locale: locale,
                       ),
                     ],
