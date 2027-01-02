@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { CANONICAL_MODES, createLogger, parseEnv } from '@sellox/config';
+import { CANONICAL_MODES, createLogger, PAGINATION, parseEnv } from '@sellox/config';
 import { disconnectDb, getPrismaClient } from '@sellox/db';
 import {
   McpAuditWriter,
@@ -28,6 +28,7 @@ import {
   registerPhase1McpTools,
 } from './tools/registry.js';
 import {
+  McpExportIncompleteError,
   type McpHeatmapCell,
   type McpPhase2ReadDataSource,
   type McpPriceEstimateResult,
@@ -534,6 +535,7 @@ export function createPhase1McpDataSource(
           nextCursor: null,
           hasMore: false,
           totalApprox: 0,
+          failedStatus: res.status,
         };
       }
 
@@ -881,7 +883,7 @@ export function createPhase2McpDataSource(
       let cursor: string | undefined;
 
       while (collected.length < maxRows) {
-        const pageSize = Math.min(20, maxRows - collected.length);
+        const pageSize = Math.min(PAGINATION.MAX_LIMIT, maxRows - collected.length);
         const page = await dataSource.searchListings({
           mode: mode ?? 'all',
           categoryKey,
@@ -892,6 +894,10 @@ export function createPhase2McpDataSource(
           viewerId,
           lang: 'en',
         });
+        if (page.failedStatus !== undefined) {
+          // A missing page must not look like the end of the results
+          throw new McpExportIncompleteError(page.failedStatus);
+        }
         collected.push(...page.items);
         if (!page.hasMore || !page.nextCursor || page.items.length === 0) {
           break;

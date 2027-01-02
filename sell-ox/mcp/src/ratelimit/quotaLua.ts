@@ -157,6 +157,18 @@ end
 return { 1, 'OK', dailyLimit, math.max(0, dailyLimit - nextVal), math.max(1, resetFallback) }
 `.trim();
 
+/** Daily export rows held for one `export_results` call. */
+export interface ExportRowReservation {
+  /** Rows this call may return. `0` when the daily limit is used up. */
+  readonly granted: number;
+  readonly dailyLimit: number;
+  /** Rows left today after this reservation. */
+  readonly remaining: number;
+  readonly retryAfterSec: number;
+  /** Gives back rows that were reserved but not delivered. */
+  readonly refund: (rows: number) => Promise<void>;
+}
+
 export interface McpRedisLike {
   ping(): Promise<string>;
   get(key: string): Promise<string | null>;
@@ -685,6 +697,38 @@ export class McpQuotaMeter {
         resetSec,
         retryAfterSec,
       }),
+    };
+  }
+  /**
+   * Reserves daily export rows before they are fetched. When fewer rows are left than asked for, it
+   * reserves what is left. Call `refund` with the rows that were not delivered.
+   */
+  public async reserveExportRows(
+    subject: QuotaCheckSubject,
+    requestedRows: number,
+  ): Promise<ExportRowReservation> {
+    const exportKey = `mcp:quota:export:${subject.userId ?? ''}:${formatUtcDayBucket(this.nowFn()).yyyymmdd}`;
+    let granted = Math.max(0, Math.floor(requestedRows));
+    let check = await this.checkAndConsumeExportRows(subject, granted);
+    if (!check.allowed && check.remaining > 0) {
+      granted = Math.min(granted, check.remaining);
+      check = await this.checkAndConsumeExportRows(subject, granted);
+    }
+    if (!check.allowed) {
+      granted = 0;
+    }
+
+    return {
+      granted,
+      dailyLimit: this.tiers[subject.tier].exportRowsDailyLimit,
+      remaining: check.remaining,
+      retryAfterSec: check.retryAfterSec,
+      refund: async (rows) => {
+        const unused = Math.min(granted, Math.max(0, Math.floor(rows)));
+        if (unused > 0) {
+          await this.redis.incrby(exportKey, -unused);
+        }
+      },
     };
   }
 }

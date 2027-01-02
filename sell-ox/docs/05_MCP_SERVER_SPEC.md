@@ -783,7 +783,7 @@ Because listing `title`, `description`, `attributes` text values, `ListingQuesti
   {
     "format": "json_rows",
     "rowCount": 42,
-    "tierCapRowsPerCall": 200,
+    "tierCapRowsPerCall": 100,
     "dailyExportRowsRemaining": 1958,
     "columns": ["publicCode", "title", "priceInr", "fairPriceVerdict", "localityName", "attr.area_value", "attr.area_unit"],
     "rows": [
@@ -792,7 +792,7 @@ Because listing `title`, `description`, `attributes` text values, `ListingQuesti
   }
   ```
   *(When `format === "csv"`, `csvText` is returned with RFC 4180 escaping AND CSV formula-injection prefixing `'` on leading `=`, `+`, `-`, `@` characters in untrusted `title` cells.)*
-- **Execution Semantics:** Rejects anonymous callers with `UNAUTHORIZED` (`00 §14`). Validates `maxRows` against `principal.quotaTier` (`200` Free / `1,000` Pro). Atomically checks `mcp:quota:export:{userId}:{YYYYMMDD}` in Redis against `2,000` (Free) or `20,000` (Pro), then decrements/refunds unused delta if fewer rows matched!
+- **Execution Semantics:** Rejects anonymous callers with `UNAUTHORIZED` (`00 §14`). Validates `maxRows` against `principal.quotaTier` (`100` Free / `1,000` Pro). Atomically checks `mcp:quota:export:{userId}:{YYYYMMDD}` in Redis against `2,000` (Free) or `20,000` (Pro), then refunds the unused delta if fewer rows matched. When fewer rows are left today than asked for, the call returns what is left.
 - **Error Codes:** `UNAUTHORIZED` (anonymous), `INSUFFICIENT_SCOPE`, `VALIDATION_ERROR` (disallowed column like `sellerPhone`), `QUOTA_EXCEEDED` (per-call > 100/1000 or daily rows exhausted).
 
 ---

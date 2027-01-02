@@ -303,7 +303,7 @@ const BROKER_PLANS = [
     features: [
       '+5 ads a month for each friend who joins and verifies their phone (up to 50 friends)',
       '3 free boosts for every 3rd friend, 5 days each',
-      '50 MCP calls a day, up to 100 records a call',
+      '50 MCP calls a day, up to 100 records a call and 2,000 a day',
       'CSV and WhatsApp import, up to 50 drafts at a time',
       'Lead list with notes and bulk price tools',
     ],
@@ -317,7 +317,7 @@ const BROKER_PLANS = [
     features: [
       'Verified dealer badge on your profile',
       '3 free boosts for every 3rd friend, 5 days each',
-      '200 MCP calls a day, up to 1,000 records a call, on MCP keys made after you are verified',
+      '200 MCP calls a day, up to 1,000 records a call and 20,000 a day, on MCP keys made after you are verified',
       'CSV and WhatsApp import, up to 50 drafts at a time',
       'Lead list with notes and bulk price tools',
     ],

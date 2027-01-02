@@ -147,6 +147,8 @@ export interface McpSearchListingsResult {
   readonly resolvedLocality?: McpResolvedLocality | null;
   readonly nextCursor: string | null;
   readonly hasMore: boolean;
+  /** HTTP status when the page could not be loaded. `items` is then empty. */
+  readonly failedStatus?: number;
   readonly totalApprox: number;
 }
 

@@ -4,7 +4,7 @@ import { DEFAULT_LANGUAGE, type Logger } from '@sellox/config';
 import type { ErrorCode, Language, McpScope } from '@sellox/contracts/core';
 import { type ZodType, z } from 'zod';
 import { McpHttpError, type McpPrincipal, type PatAuthenticator } from '../auth/patAuth.js';
-import type { McpQuotaMeter } from '../ratelimit/quotaLua.js';
+import type { ExportRowReservation, McpQuotaMeter } from '../ratelimit/quotaLua.js';
 import {
   McpLogLevelSchema,
   type McpSessionRecord,
@@ -64,6 +64,8 @@ export interface McpToolExecutionContext {
   readonly requestId: string;
   readonly language: Language;
   readonly logger: Logger;
+  /** Holds rows against the caller's daily export limit. */
+  readonly reserveExportRows?: (rows: number) => Promise<ExportRowReservation>;
 }
 
 export interface McpToolDefinition<TArgs = unknown> {
@@ -1254,6 +1256,11 @@ export class StreamableHttpTransport {
         session: ctx.session,
         requestId: ctx.requestId,
         language: ctx.language,
+        reserveExportRows: (rows) =>
+          this.quotaMeter.reserveExportRows(
+            { tier: ctx.principal.quotaTier, userId: ctx.principal.userId, ipHash: ctx.principal.ipHash },
+            rows,
+          ),
         logger: this.logger.child({
           requestId: ctx.requestId,
           mcpTool: name,

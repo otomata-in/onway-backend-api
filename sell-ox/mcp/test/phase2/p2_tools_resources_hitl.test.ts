@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PatTokenRepository } from '../../src/auth/patAuth.js';
 import { createInternalMcpBridgeClient } from '../../src/bridge/internalClient.js';
 import { tryElicitationOrFallback } from '../../src/elicitation/index.js';
-import { createPhase1McpDataSource } from '../../src/index.js';
+import { createPhase1McpDataSource, createPhase2McpDataSource } from '../../src/index.js';
 import { registerSelloxPrompts } from '../../src/prompts/index.js';
 import { registerSelloxResources, SELLOX_RESOURCE_URIS } from '../../src/resources/index.js';
 import { createMcpHttpServer } from '../../src/server.js';
@@ -220,6 +220,114 @@ describe('P2-MCP-02 & P2-MCP-03: Phase 2 Read/Analysis Tools, Resources, Prompts
     } finally {
       await server.close();
     }
+  });
+
+  it('stops export_results at the daily record limit and counts only delivered records', async () => {
+    const registry = new McpToolRegistry();
+    const all = Array.from({ length: 250 }, (_, i) => makeFakeListing({ id: `lst-${i}` }));
+    let available = 30;
+    let fail = false;
+    registerPhase2ReadTools(registry, {
+      dataSource: createPhase1McpDataSource(),
+      p2DataSource: {
+        exportListings: async ({ maxRows }) => {
+          if (fail) throw new Error('search is down');
+          return all.slice(0, Math.min(maxRows, available));
+        },
+      },
+    });
+    const server = createMcpHttpServer({
+      patRepository: makePatRepo('FREE'),
+      registry,
+      featureMcpWrites: true,
+    });
+    const bound = await server.listen(0, '127.0.0.1');
+    const token = 'sx_pat_7f3a9c1b_9X2kLmNpQrStUvWxYz0123456789abcd';
+
+    try {
+      const init = await rpcPost(
+        bound.url,
+        { method: 'initialize', params: { protocolVersion: '2025-03-26' } },
+        { token },
+      );
+      const exportRows = async () => {
+        const res = await rpcPost(
+          bound.url,
+          {
+            method: 'tools/call',
+            params: { name: 'export_results', arguments: { format: 'json', limit: 100 } },
+          },
+          { sessionId: init.sessionId!, token },
+        );
+        return res.json.result as {
+          isError: boolean;
+          structuredContent: {
+            rowCount?: number;
+            dailyRowsRemaining?: number;
+            truncated?: boolean;
+            error?: { code: string };
+          };
+        };
+      };
+
+      // 100 reserved, 30 delivered: only 30 count
+      expect((await exportRows()).structuredContent).toMatchObject({
+        rowCount: 30,
+        dailyRowsRemaining: 1970,
+      });
+      // A failed fetch costs nothing
+      fail = true;
+      expect((await exportRows()).isError).toBe(true);
+      fail = false;
+      available = 250;
+      for (let i = 1; i <= 19; i += 1) {
+        expect((await exportRows()).structuredContent).toMatchObject({
+          rowCount: 100,
+          dailyRowsRemaining: 1970 - i * 100,
+        });
+      }
+      // 70 left: the next call returns those 70, then the limit is reached
+      expect((await exportRows()).structuredContent).toMatchObject({
+        rowCount: 70,
+        dailyRowsRemaining: 0,
+        truncated: true,
+      });
+      const blocked = await exportRows();
+      expect(blocked.isError).toBe(true);
+      expect(blocked.structuredContent.error?.code).toBe('QUOTA_EXCEEDED');
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('never returns an export with a missing page as if it were complete', async () => {
+    const pageSizes: string[] = [];
+    let blockFrom = Number.POSITIVE_INFINITY;
+    const fetchImpl = (async (url: string) => {
+      const limit = new URL(url).searchParams.get('limit')!;
+      pageSizes.push(limit);
+      if (pageSizes.length >= blockFrom) {
+        return new Response('{}', { status: 429 });
+      }
+      const data = Array.from({ length: Number(limit) }, (_, i) => ({
+        id: `lst-${pageSizes.length}-${i}`,
+      }));
+      return new Response(
+        JSON.stringify({ data, meta: { hasMore: true, nextCursor: `c${pageSizes.length}` } }),
+      );
+    }) as unknown as typeof fetch;
+    const options = { baseUrl: 'http://api.test', fetchImpl };
+    const p2 = createPhase2McpDataSource(createPhase1McpDataSource(options), options);
+
+    expect(await p2.exportListings!({ maxRows: 120, viewerId: null })).toHaveLength(120);
+    expect(pageSizes).toEqual(['50', '50', '20']);
+
+    pageSizes.length = 0;
+    blockFrom = 2;
+    await expect(p2.exportListings!({ maxRows: 120, viewerId: null })).rejects.toMatchObject({
+      name: 'McpExportIncompleteError',
+      status: 429,
+    });
   });
 
   it('enforces find_similar SSRF block, export caps, k-anonymous heatmap, and risk redaction', async () => {

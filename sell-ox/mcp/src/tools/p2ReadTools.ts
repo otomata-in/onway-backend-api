@@ -66,6 +66,14 @@ export interface McpRiskAssessmentResult {
   readonly [extra: string]: unknown;
 }
 
+/** Thrown when part of an export could not be loaded, so an incomplete file is never returned. */
+export class McpExportIncompleteError extends Error {
+  constructor(public readonly status: number) {
+    super(`Export page failed with status ${status}`);
+    this.name = 'McpExportIncompleteError';
+  }
+}
+
 export interface McpSearchNlResult {
   readonly items: readonly McpRawListingRecord[];
   readonly parsedFilters?: Record<string, unknown>;
@@ -553,17 +561,57 @@ export function registerPhase2ReadTools(
         deps,
         args,
         async run() {
-          const rows = p2?.exportListings
-            ? await p2.exportListings({
-                mode: args.mode,
-                categoryKey: args.categoryKey,
-                locality: args.locality,
-                maxRows: effectiveLimit,
-                viewerId: ctx.principal.userId,
-              })
-            : [];
-          const cappedRows = rows.slice(0, effectiveLimit);
-          const truncated = rows.length > effectiveLimit || requestedLimit > cap;
+          const reservation = await ctx.reserveExportRows?.(effectiveLimit);
+          if (reservation && reservation.granted === 0) {
+            return {
+              resultCount: 0,
+              statusCode: 'QUOTA_EXCEEDED',
+              errorCode: 'QUOTA_EXCEEDED',
+              result: buildMcpToolErrorResult({
+                code: 'QUOTA_EXCEEDED',
+                message: `Daily limit of ${reservation.dailyLimit} exported records reached. Try again after 00:00 UTC (05:30 IST).`,
+                details: { retryAfterSec: reservation.retryAfterSec },
+                requestId: ctx.requestId,
+              }),
+            };
+          }
+          const allowedRows = reservation?.granted ?? effectiveLimit;
+
+          let rows: readonly McpRawListingRecord[] = [];
+          try {
+            rows = p2?.exportListings
+              ? await p2.exportListings({
+                  mode: args.mode,
+                  categoryKey: args.categoryKey,
+                  locality: args.locality,
+                  maxRows: allowedRows,
+                  viewerId: ctx.principal.userId,
+                })
+              : [];
+          } catch (err) {
+            if (!(err instanceof McpExportIncompleteError) || err.status !== 429) {
+              throw err;
+            }
+            return {
+              resultCount: 0,
+              statusCode: 'ERROR',
+              errorCode: 'RATE_LIMITED',
+              result: buildMcpToolErrorResult({
+                code: 'RATE_LIMITED',
+                message:
+                  'Too many records requested in one minute. Nothing was counted against the daily record limit. Try again in a minute.',
+                details: { retryAfterSec: 60 },
+                requestId: ctx.requestId,
+              }),
+            };
+          } finally {
+            await reservation?.refund(allowedRows - Math.min(rows.length, allowedRows));
+          }
+          const cappedRows = rows.slice(0, allowedRows);
+          const dailyRowsRemaining = reservation
+            ? reservation.remaining + (allowedRows - cappedRows.length)
+            : undefined;
+          const truncated = rows.length > allowedRows || requestedLimit > cap || allowedRows < effectiveLimit;
 
           if (args.format === 'csv') {
             const csv = buildSafeListingsCsv(cappedRows);
@@ -576,6 +624,7 @@ export function registerPhase2ReadTools(
                   format: 'csv',
                   rowCount: cappedRows.length,
                   rowCap: cap,
+                  dailyRowsRemaining,
                   truncated,
                   csv,
                 },
@@ -593,6 +642,7 @@ export function registerPhase2ReadTools(
                 format: 'json',
                 rowCount: items.length,
                 rowCap: cap,
+                dailyRowsRemaining,
                 truncated,
                 exportedItems: items,
               },

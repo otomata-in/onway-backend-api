@@ -341,7 +341,7 @@ export class AiConnectService {
       Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0),
     );
 
-    const [user, activePatCount, dailyUsed] = await Promise.all([
+    const [user, activePatCount, dailyUsed, exportedToday] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
         select: { id: true, quotaTier: true, isDealer: true },
@@ -354,6 +354,14 @@ export class AiConnectService {
           userId,
           createdAt: { gte: startOfUtcDay },
         },
+      }),
+      this.prisma.mcpAuditLog.aggregate({
+        where: {
+          userId,
+          toolName: 'export_results',
+          createdAt: { gte: startOfUtcDay },
+        },
+        _sum: { resultCount: true },
       }),
     ]);
 
@@ -380,7 +388,7 @@ export class AiConnectService {
         tier,
         dailyUsed,
         dailyLimit,
-        exportsUsedRows: 0,
+        exportsUsedRows: exportedToday._sum.resultCount ?? 0,
         exportsDailyLimitRows,
         resetAt: nextUtcMidnightIso(now),
       },
