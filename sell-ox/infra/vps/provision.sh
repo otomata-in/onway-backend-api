@@ -141,6 +141,9 @@ install -m 755 "$HERE/backup.sh" /usr/local/sbin/sellox-backup
 install -m 755 "$HERE/drive-backup.sh" /usr/local/sbin/sellox-drive-backup
 install -d -m 700 /etc/sellox-backup
 # Google Drive copy: starts once rclone is connected, see docs/ops/BACKUPS.md
-echo '30 2 * * * root { /usr/local/sbin/sellox-backup && { [ ! -s /etc/sellox-backup/rclone.conf ] || /usr/local/sbin/sellox-drive-backup; }; } >> /var/log/sellox-backup.log 2>&1' > /etc/cron.d/sellox-backup
+cat > /etc/cron.d/sellox-backup <<'E'
+30 2 * * * root /usr/local/sbin/sellox-backup >> /var/log/sellox-backup.log 2>&1
+5 * * * * root [ ! -s /etc/sellox-backup/rclone.conf ] || nice -n 10 /usr/local/sbin/sellox-drive-backup >> /var/log/sellox-backup.log 2>&1
+E
 systemctl daemon-reload
 echo PROVISION OK

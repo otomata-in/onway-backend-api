@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
-# Copies the newest local backup (see backup.sh) plus config and code to Google Drive, encrypted.
-#   sellox-drive-backup           upload; keeps KEEP_DAILY daily and KEEP_WEEKLY weekly files
+# Hourly: database, media, config and code to Google Drive in one encrypted file.
+#   sellox-drive-backup           upload; the first of each day and week is also kept longer
 #   sellox-drive-backup verify    download the newest file and restore it into a scratch database
 # Setup, restore steps: docs/ops/BACKUPS.md
 set -Eeuo pipefail
 umask 077
 
 REMOTE="${REMOTE:-gdrive:Sell-Ox Backups}"
+# At least 2 of each: with 1, every copy would be fresh right after a new day or week starts.
+KEEP_HOURLY="${KEEP_HOURLY:-2}"
 KEEP_DAILY="${KEEP_DAILY:-2}"
-KEEP_WEEKLY="${KEEP_WEEKLY:-4}"
+KEEP_WEEKLY="${KEEP_WEEKLY:-2}"
 PASS_FILE="${PASS_FILE:-/etc/sellox-backup/password}"
 LOCAL=/var/backups/sellox
+MEDIA=/var/lib/docker/volumes/sellox_storage_data/_data
 export RCLONE_CONFIG="${RCLONE_CONFIG:-/etc/sellox-backup/rclone.conf}"
 
 exec 9>/run/lock/sellox-drive-backup.lock
@@ -24,7 +27,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'echo "$(date -u +%FT%TZ) drive $0 ${1:-upload} FAILED at line $LINENO" >&2' ERR
 
-rc() { rclone --retries 5 --low-level-retries 10 --drive-use-trash=false "$@"; }
+rc() { rclone --quiet --retries 5 --low-level-retries 10 --drive-use-trash=false "$@"; }
 decrypt() { gpg --batch --quiet --pinentry-mode loopback --passphrase-file "$PASS_FILE" --decrypt "$1"; }
 # Newest first. Only names this script writes, so nothing else in the folder is ever touched.
 list() { rc lsf --files-only "$REMOTE/$1" | { grep -E '^sellox-[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4}\.tar\.gpg$' || true; } | sort -r; }
@@ -37,19 +40,40 @@ row_counts() {
     WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY 1"
 }
 
+# Copies this run's file to FOLDER unless one from the same day or week (UTC) is there.
+# A missed run is made up by the next good one.
+promote() { # folder, date format
+  local existing wanted
+  wanted=$(date -u -d "${stamp%_*}" "$2")
+  rc mkdir "$REMOTE/$1"
+  for existing in $(list "$1"); do
+    existing=${existing#sellox-}
+    if [ "$(date -u -d "${existing%%_*}" "$2")" = "$wanted" ]; then return 0; fi
+  done
+  send "$1"
+}
+send() { # folder
+  rc copyto "$work/$name" "$REMOTE/$1/$name"
+  rc check --one-way "$work" "$REMOTE/$1" --include "$name"
+}
+# By count, not age: if backups ever stop, the last good ones stay.
+prune() { # folder, how many to keep
+  local old
+  for old in $(list "$1" | tail -n +$(($2 + 1))); do rc deletefile "$REMOTE/$1/$old"; done
+}
+
 upload() {
-  local db ts stamp name old
-  db=$(find "$LOCAL" -maxdepth 1 -name 'db-*.dump' -mmin -180 | sort | tail -1)
-  [ -n "$db" ] || { echo "no local backup from the last 3 hours; run sellox-backup first" >&2; false; }
-  ts=${db##*/db-}; ts=${ts%.dump}
-  stamp=$(date -u -r "$db" +%F_%H%M)
+  local tar_status=0
+  stamp=$(date -u +%F_%H%M)
   name="sellox-$stamp.tar.gpg"
 
   mkdir "$work/pack"
-  cp "$db" "$work/pack/db.dump"
-  cp "$LOCAL/media-$ts.tar.gz" "$work/pack/media.tar.gz"
+  # Database first: every photo it mentions is then already in the media archive.
+  docker exec sellox-postgres pg_dump -U sellox -Fc sellox > "$work/pack/db.dump"
   docker exec -i sellox-postgres pg_restore -l < "$work/pack/db.dump" > /dev/null
-  gzip -t "$work/pack/media.tar.gz"
+  # Status 1 only means a file changed while it was read.
+  tar -C "$MEDIA" -czf "$work/pack/media.tar.gz" . || tar_status=$?
+  [ "$tar_status" -le 1 ]
   # The password is left out: a copy locked inside the file it opens is no use.
   tar -C / --exclude=etc/sellox-backup/password -czf "$work/pack/config.tar.gz" \
     etc/sellox etc/sellox-backup opt/sellox etc/nginx etc/letsencrypt etc/cron.d \
@@ -67,32 +91,18 @@ upload() {
   (cd "$work/check" && sha256sum --quiet -c SHA256SUMS)
   rm -rf "$work/check"
 
-  rc copyto "$work/$name" "$REMOTE/daily/$name"
-  rc check --one-way "$work" "$REMOTE/daily" --include "$name"
-
-  # One file per ISO week (from Monday). A missed Monday is made up by the next good run.
-  rc mkdir "$REMOTE/weekly"
-  local week existing have=""
-  week=$(date -u -d "${stamp%_*}" +%G-%V)
-  while read -r existing; do
-    [ -n "$existing" ] || continue
-    old=${existing#sellox-}
-    if [ "$(date -u -d "${old%%_*}" +%G-%V)" = "$week" ]; then have=1; fi
-  done <<< "$(list weekly)"
-  if [ -z "$have" ]; then
-    rc copyto "$work/$name" "$REMOTE/weekly/$name"
-    rc check --one-way "$work" "$REMOTE/weekly" --include "$name"
-  fi
-
-  # By count, not age: if backups ever stop, the last good ones stay.
-  list daily | tail -n +$((KEEP_DAILY + 1)) | while read -r old; do rc deletefile "$REMOTE/daily/$old"; done
-  list weekly | tail -n +$((KEEP_WEEKLY + 1)) | while read -r old; do rc deletefile "$REMOTE/weekly/$old"; done
+  send hourly
+  promote daily +%F
+  promote weekly +%G-%V
+  prune hourly "$KEEP_HOURLY"
+  prune daily "$KEEP_DAILY"
+  prune weekly "$KEEP_WEEKLY"
 
   {
     echo "Last good backup: $(TZ=Asia/Kolkata date -r "$work/$name" '+%d %b %Y, %I:%M %p') India time"
-    echo "File: daily/$name ($(du -h "$work/$name" | cut -f1))"
+    echo "File: hourly/$name ($(du -h "$work/$name" | cut -f1))"
     echo
-    echo "This should be from today or yesterday. If it is older, backups have stopped."
+    echo "This should be from the last 2 hours. If it is older, backups have stopped."
     echo "The files are locked with the backup password. Restore steps: sell-ox/docs/ops/BACKUPS.md"
   } | rc rcat "$REMOTE/LAST-BACKUP.txt"
   echo "$(date -u +%FT%TZ) drive backup ok: $name"
@@ -100,9 +110,9 @@ upload() {
 
 verify() {
   local name
-  name=$(list daily | head -1)
+  name=$(list hourly | head -1)
   [ -n "$name" ] || { echo "no backup found" >&2; false; }
-  rc copyto "$REMOTE/daily/$name" "$work/$name"
+  rc copyto "$REMOTE/hourly/$name" "$work/$name"
   mkdir "$work/out"
   decrypt "$work/$name" | tar -C "$work/out" -xf -
   (cd "$work/out" && sha256sum --quiet -c SHA256SUMS)

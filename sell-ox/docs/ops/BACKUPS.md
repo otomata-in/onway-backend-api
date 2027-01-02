@@ -1,18 +1,25 @@
 # Backups
 
-Every night at 02:30 UTC (8:00 AM India time), `/etc/cron.d/sellox-backup` runs two scripts on the server:
+`/etc/cron.d/sellox-backup` runs two independent scripts on the server:
 
-| Script | Writes | Keeps |
-|---|---|---|
-| `sellox-backup` (`infra/vps/backup.sh`) | database dump and media archive in `/var/backups/sellox/`, same disk | 14 days |
-| `sellox-drive-backup` (`infra/vps/drive-backup.sh`) | one encrypted file in Google Drive, folder `Sell-Ox Backups` | last 2 in `daily/`, last 4 in `weekly/` |
+| Script | When | Writes | Keeps |
+|---|---|---|---|
+| `sellox-drive-backup` (`infra/vps/drive-backup.sh`) | every hour, at 5 past | one encrypted file in Google Drive, folder `Sell-Ox Backups` | last 2 in `hourly/`, 2 in `daily/`, 2 in `weekly/` |
+| `sellox-backup` (`infra/vps/backup.sh`) | 02:30 UTC (8:00 AM India time) | database dump and media archive in `/var/backups/sellox/`, same disk | 14 days |
 
-The Drive step is skipped until `/etc/sellox-backup/rclone.conf` exists. The first good backup of each
-week (from Monday) also goes to `weekly/`. Old files are removed only after the new one is uploaded and
-checked, and by count, so the last good copies stay if backups ever stop.
+About one hour of data is lost at most if the server is lost. The first good backup of each day (UTC, so
+5:35 AM India time) also goes to `daily/`, and the first of each week (Monday) to `weekly/`. Two are kept
+because with one, every copy would be fresh right after a new day or week starts. Old files are removed only
+after the new one is uploaded and checked, and by count, so the last good copies stay if backups ever stop.
+
+The Drive step is skipped until `/etc/sellox-backup/rclone.conf` exists.
 
 **Is it working?** `LAST-BACKUP.txt` in the Drive folder shows the last good backup. Nothing sends an
 alert on failure; the log is `/var/log/sellox-backup.log`.
+
+Each run uploads everything again. When a file grows past about 1 GB, switch media to incremental copies.
+
+**Limit:** the server can delete its own files in Drive, so an attacker with root could delete these too.
 
 ## What is inside
 
@@ -29,8 +36,8 @@ owner's computer. Keep a third copy somewhere else. Changing it does not change 
 ## Commands
 
 ```bash
-ssh sellox-vps 'sellox-backup && sellox-drive-backup'   # back up now
-ssh sellox-vps sellox-drive-backup verify               # restore the newest file into a scratch database
+ssh sellox-vps sellox-drive-backup          # back up to Drive now
+ssh sellox-vps sellox-drive-backup verify   # restore the newest file into a scratch database
 ```
 
 ## Restore
