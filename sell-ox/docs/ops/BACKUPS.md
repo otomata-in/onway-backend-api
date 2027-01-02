@@ -1,0 +1,70 @@
+# Backups
+
+Every night at 02:30 UTC (8:00 AM India time), `/etc/cron.d/sellox-backup` runs two scripts on the server:
+
+| Script | Writes | Keeps |
+|---|---|---|
+| `sellox-backup` (`infra/vps/backup.sh`) | database dump and media archive in `/var/backups/sellox/`, same disk | 14 days |
+| `sellox-drive-backup` (`infra/vps/drive-backup.sh`) | one encrypted file in Google Drive, folder `Sell-Ox Backups` | last 2 in `daily/`, last 4 in `weekly/` |
+
+The Drive step is skipped until `/etc/sellox-backup/rclone.conf` exists. The first good backup of each
+week (from Monday) also goes to `weekly/`. Old files are removed only after the new one is uploaded and
+checked, and by count, so the last good copies stay if backups ever stop.
+
+**Is it working?** `LAST-BACKUP.txt` in the Drive folder shows the last good backup. Nothing sends an
+alert on failure; the log is `/var/log/sellox-backup.log`.
+
+## What is inside
+
+`sellox-DATE_TIME.tar.gpg` holds `db.dump`, `media.tar.gz` (photos and uploads), `config.tar.gz`
+(`sellox.env`, Docker, nginx, certificates, systemd, cron), `code.tar.gz` (deployed source) and `SHA256SUMS`.
+Not included: Redis (sessions and queues) and the Android signing key, which is not on the server.
+
+## The password
+
+The files are encrypted (GPG, AES-256). **Without the password they cannot be opened by anyone.**
+It is in `/etc/sellox-backup/password` on the server and in `~/tokensandmcp/google-drive/` on the
+owner's computer. Keep a third copy somewhere else. Changing it does not change older files.
+
+## Commands
+
+```bash
+ssh sellox-vps 'sellox-backup && sellox-drive-backup'   # back up now
+ssh sellox-vps sellox-drive-backup verify               # restore the newest file into a scratch database
+```
+
+## Restore
+
+On a new server, run `infra/vps/provision.sh` first. Download the file from Drive, then:
+
+```bash
+mkdir restore
+gpg --decrypt sellox-DATE_TIME.tar.gpg | tar -C restore -xf -
+cd restore && sha256sum -c SHA256SUMS
+
+systemctl stop sellox-watchdog.timer sellox-api sellox-web sellox-admin sellox-workers sellox-mcp
+
+# Database
+docker exec -i sellox-postgres pg_restore -U sellox -d sellox --clean --if-exists < db.dump
+
+# Photos and uploads (the old folder is kept beside it)
+docker stop sellox-storage
+v=/var/lib/docker/volumes/sellox_storage_data; mv $v/_data $v/_data.old; mkdir $v/_data
+tar -C $v/_data -xzf media.tar.gz
+docker start sellox-storage
+
+systemctl start sellox-api sellox-web sellox-admin sellox-workers sellox-mcp sellox-watchdog.timer
+```
+
+Settings are in `config.tar.gz`; unpack it in a separate folder and copy back what is needed. On a new
+server `sellox.env` must come from the backup, because new secrets break existing data and sessions. Its
+database, Redis and storage passwords must match `/opt/sellox/`, so restore both together, before the
+containers are first created.
+
+## Connecting Google Drive
+
+Rclone uses our own Google OAuth client (desktop app, published, scope `drive.file`), so the server can
+only see files it created. Removing access: Google Account → Security → third-party connections.
+To connect again: `RCLONE_CONFIG=/etc/sellox-backup/rclone.conf rclone config reconnect gdrive:` over an SSH
+tunnel (`ssh -L localhost:53682:localhost:53682 sellox-vps`). With a different OAuth client the server cannot
+see the old files, so delete those by hand.

@@ -39,7 +39,7 @@ Anonymous users can read only `sellox-media/listings/*`.
 | `/srv/sellox/app` | deployed code (owned by user `sellox`) |
 | `/etc/sellox/sellox.env` | app environment and secrets, generated on the server |
 | `/opt/sellox/` | compose file, `data.env` (DB/Redis passwords), `s3.json` |
-| `/var/backups/sellox/` | nightly backups |
+| `/var/backups/sellox/` | nightly backups, copied to Google Drive: see [BACKUPS.md](BACKUPS.md) |
 
 Scripts live in [`infra/vps/`](../../infra/vps/).
 
@@ -131,5 +131,5 @@ Search engine indexing stays off until `SEO_INDEXING=true` is set there.
 2. Gemini key, FCM credentials, payment provider; then `NODE_ENV=production`
    (the app refuses to start in production while any mock provider is set).
 3. Rotate the root password and set `PasswordAuthentication no` once key login is confirmed.
-4. Copy backups off the server. They currently sit on the same disk as the data.
+4. Connect Google Drive so backups leave the server ([BACKUPS.md](BACKUPS.md)).
 5. Workers only register the media processor; the other queues have no production processor in code yet.

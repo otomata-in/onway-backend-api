@@ -138,6 +138,9 @@ unit mcp mcp "/usr/bin/node dist/index.js" ""
 unit web web "/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 4400" "Environment=NODE_ENV=production"
 unit admin admin "/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 4300" "Environment=NODE_ENV=production"
 install -m 755 "$HERE/backup.sh" /usr/local/sbin/sellox-backup
-echo '30 2 * * * root /usr/local/sbin/sellox-backup >> /var/log/sellox-backup.log 2>&1' > /etc/cron.d/sellox-backup
+install -m 755 "$HERE/drive-backup.sh" /usr/local/sbin/sellox-drive-backup
+install -d -m 700 /etc/sellox-backup
+# Google Drive copy: starts once rclone is connected, see docs/ops/BACKUPS.md
+echo '30 2 * * * root { /usr/local/sbin/sellox-backup && { [ ! -s /etc/sellox-backup/rclone.conf ] || /usr/local/sbin/sellox-drive-backup; }; } >> /var/log/sellox-backup.log 2>&1' > /etc/cron.d/sellox-backup
 systemctl daemon-reload
 echo PROVISION OK
