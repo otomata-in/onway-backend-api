@@ -15,6 +15,7 @@ import { getPrismaClient } from '../client.js';
 import {
   buildAttributeFilterSql,
   buildBidirectionalBlockExclusionSql,
+  buildListingTextFilterSql,
   type AttrFilterClause,
   type BrowseListingRow,
   type BrowseListingsResult,
@@ -39,6 +40,8 @@ export interface BrowseCursorPayload {
 }
 
 export interface BrowseListingsInput {
+  /** Keeps only listings that match these search words; the order still follows `sort`. */
+  readonly queryText?: string | undefined;
   readonly modeKey?: string | undefined;
   readonly categoryKey?: string | undefined;
   readonly listingType?: ListingType | undefined;
@@ -319,6 +322,7 @@ export async function browseListings(
     : Prisma.sql`NULL::int`;
 
   const attrSql = buildAttributeFilterSql(input.attrFilters);
+  const textSql = buildListingTextFilterSql(input.queryText);
   const blockSql = buildBidirectionalBlockExclusionSql(input.viewerId);
   const viewerUuid = input.viewerId ?? null;
 
@@ -443,6 +447,7 @@ export async function browseListings(
         ${condSql}
         ${spatialSql}
         ${attrSql}
+        ${textSql}
         ${blockSql}
     ),
     ranked AS (

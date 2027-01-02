@@ -138,6 +138,7 @@ export class SearchApiService {
     }
 
     const browseInput: BrowseListingsInput = {
+      ...(hasKeyword ? { queryText: query.q!.trim() } : {}),
       modeKey: query.mode,
       ...(query.category !== undefined ? { categoryKey: query.category } : {}),
       ...(query.listingType !== undefined ? { listingType: query.listingType } : {}),

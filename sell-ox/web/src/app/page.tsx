@@ -627,7 +627,7 @@ export default async function MarketplaceHomePage({
     rawSort && (validSorts as readonly string[]).includes(rawSort)
       ? (rawSort as SortOrder)
       : searchQuery
-        ? 'relevance' // The API ignores the search text under any other sort.
+        ? 'relevance'
         : 'newest';
   const rawMinPrice = Number(firstParam(sp['minPrice']));
   const minPriceInr =

@@ -20,6 +20,7 @@ import {
   type RiskLevel,
   type VerificationType,
 } from '@prisma/client';
+import { normalizePublicCode } from '../utils/publicCode.js';
 
 /**
  * Minimal Prisma executor contract supporting both root `PrismaClient`
@@ -204,6 +205,53 @@ export function buildBidirectionalBlockExclusionSql(
     FROM public.blocks b
     WHERE (b.blocker_id = ${viewerId}::uuid AND b.blocked_id = l.seller_id)
        OR (b.blocker_id = l.seller_id AND b.blocked_id = ${viewerId}::uuid)
+  )`;
+}
+
+/** Lowest trigram similarity accepted by the typo fallback in {@link buildListingTextFilterSql}. */
+const TEXT_FILTER_TYPO_SIMILARITY = 0.4 as const;
+
+/**
+ * Keyword filter for listings (alias `l`) ordered by something other than relevance.
+ *
+ * Relevance search can accept loose matches because they rank last. Under a price, date or distance
+ * sort they would come first, so this needs a full-text, title-substring or public-code match.
+ * Similar spellings count only when no active listing matches exactly ("aktiva" finds Activas).
+ */
+export function buildListingTextFilterSql(queryText: string | undefined): Prisma.Sql {
+  const text = queryText?.trim();
+  if (!text) {
+    return Prisma.empty;
+  }
+  const norm = Prisma.sql`LOWER(public.sellox_unaccent(${text}))`;
+  const tsQuery = Prisma.sql`(
+    websearch_to_tsquery('english', public.sellox_unaccent(${text}))
+    || websearch_to_tsquery('simple', public.sellox_unaccent(${text}))
+  )`;
+  const publicCode = normalizePublicCode(text);
+  const exactMatch = (alias: 'l' | 'tl'): Prisma.Sql => {
+    const t = Prisma.raw(alias);
+    return Prisma.sql`(
+      ${t}.search_tsv @@ ${tsQuery}
+      OR STRPOS(LOWER(public.sellox_unaccent(${t}.title)), ${norm}) > 0
+      ${publicCode ? Prisma.sql`OR ${t}.public_code = ${publicCode}` : Prisma.empty}
+    )`;
+  };
+  return Prisma.sql`AND (
+    ${exactMatch('l')}
+    OR (
+      GREATEST(
+        word_similarity(${norm}, LOWER(public.sellox_unaccent(l.title))),
+        word_similarity(${norm}, LOWER(public.sellox_unaccent(l.locality_name)))
+      ) >= ${TEXT_FILTER_TYPO_SIMILARITY}
+      AND NOT EXISTS (
+        SELECT 1
+        FROM public.listings tl
+        WHERE tl.status = 'ACTIVE'
+          AND tl.deleted_at IS NULL
+          AND ${exactMatch('tl')}
+      )
+    )
   )`;
 }
 
