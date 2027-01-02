@@ -2179,7 +2179,7 @@ export function createSellOxOpenApiRegistry(): OpenAPIRegistry {
     operationId: 'getMcpStatus',
     tags: ['AI Connect'],
     security: [{ bearerAuth: [] }],
-    summary: 'Fetch MCP endpoint URL, server health, active PAT count, and daily call quota (600 Free / 10000 Pro)',
+    summary: 'Fetch MCP endpoint URL, server health, active PAT count, and daily call quota (50 Free / 200 Pro)',
     responses: {
       200: jsonResponse(
         'MCP status and caller quota summary',

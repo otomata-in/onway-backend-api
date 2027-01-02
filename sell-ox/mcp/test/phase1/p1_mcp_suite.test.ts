@@ -312,16 +312,16 @@ describe('P1-QA-04 — MCP Phase 1 Full HTTP Suite (FEATURE_MCP_WRITES=false)', 
     expect(lastStatus).toBe(429);
   });
 
-  it('advertises PAT FREE tier 600/day limit and enforces instant eviction on revoke', async () => {
+  it('advertises PAT FREE tier 50/day limit and enforces instant eviction on revoke', async () => {
     const patSid = await initSession({ Authorization: `Bearer ${RAW_PAT_ACCT}` });
     const first = await postMcp(
       { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'get_modes', arguments: {} } },
       { 'Mcp-Session-Id': patSid, Authorization: `Bearer ${RAW_PAT_ACCT}` },
     );
     expect(first.status).toBe(200);
-    expect(first.headers.get('ratelimit-limit')).toBe('600');
-    // initialize is exempt (callCost=0), so 1st tools/call leaves 599
-    expect(Number(first.headers.get('ratelimit-remaining'))).toBe(599);
+    expect(first.headers.get('ratelimit-limit')).toBe('50');
+    // initialize is exempt (callCost=0), so 1st tools/call leaves 49
+    expect(Number(first.headers.get('ratelimit-remaining'))).toBe(49);
 
     // Simulate DELETE /v1/me/api-tokens/:id -> mark revoked in repo + evict Redis cache immediately
     const tokenHash = hashPatToken(RAW_PAT_ACCT);

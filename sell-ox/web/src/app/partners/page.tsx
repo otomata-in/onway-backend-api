@@ -131,12 +131,12 @@ function buildWhatsappPitchUrl(lead: DealerLeadDto): string {
   const text = [
     `Hello ${showroomName} team,`,
     '',
-    `You are invited as a Founding Verified Broker on Sell-Ox (Onway Market) for ${district} with 60-Day Free Pro access!`,
+    `You are invited to join Sell-Ox (Onway Market) as a verified dealer in ${district}. It is free: 200 ads every month and 0% commission.`,
     'Sync your used-car stock effortlessly via Google Sheets, WhatsApp stock forwards, or your showroom website — with automatic sold-car updates and direct zero-commission buyer leads.',
-    'Activate your Founding Verified Broker profile: https://onwaymarket.in/broker',
+    'Start here and send your GST number for a quick check: https://onwaymarket.in/broker',
     '',
     `നമസ്കാരം ${showroomName} ടീം,`,
-    `${district}-ലെ ഫൗണ്ടിംഗ് വെരിഫൈഡ് ബ്രോക്കർ ആയി Sell-Ox (Onway Market)-ലേക്ക് സ്വാഗതം! 60 ദിവസത്തെ സൗജന്യ Pro ആക്സസ് നേടൂ.`,
+    `${district}-ലെ വെരിഫൈഡ് ഡീലർ ആയി Sell-Ox (Onway Market)-ലേക്ക് സ്വാഗതം! മാസം 200 പരസ്യം സൗജന്യം, കമ്മീഷൻ ഇല്ല.`,
     'Google Sheets, WhatsApp സ്റ്റോക്ക് മെസ്സേജ്, അല്ലെങ്കിൽ നിങ്ങളുടെ ഷോറൂം വെബ്സൈറ്റ് വഴി കാർ സ്റ്റോക്ക് എളുപ്പത്തിൽ സിങ്ക് ചെയ്യാം: https://onwaymarket.in/broker',
   ].join('\n');
 

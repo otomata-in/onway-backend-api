@@ -638,13 +638,13 @@ describe('P1-MCP-01 — Streamable HTTP /mcp Host, Session Store, PAT Auth & Lua
     });
   });
 
-  it('enforces Tier 1 Free 600/day across all PATs owned by the same userId and Tier 1 Pro 10,000/day', async () => {
-    // Pro PAT advertises 10,000 daily limit
+  it('enforces Tier 1 Free 50/day across all PATs owned by the same userId and Tier 1 Pro 200/day', async () => {
+    // Pro PAT advertises 200 daily limit
     const { sessionId: proSession, response: proInit } = await initializeSession({
       Authorization: `Bearer ${RAW_PAT_USER_B_PRO}`,
     });
-    expect(proInit.headers.get('ratelimit-limit')).toBe('10000');
-    expect(proInit.headers.get('ratelimit-remaining')).toBe('10000');
+    expect(proInit.headers.get('ratelimit-limit')).toBe('200');
+    expect(proInit.headers.get('ratelimit-remaining')).toBe('200');
 
     const proCall = await postMcp(
       {
@@ -659,9 +659,9 @@ describe('P1-MCP-01 — Streamable HTTP /mcp Host, Session Store, PAT Auth & Lua
       },
     );
     expect(proCall.status).toBe(200);
-    expect(proCall.headers.get('ratelimit-remaining')).toBe('9999');
+    expect(proCall.headers.get('ratelimit-remaining')).toBe('199');
 
-    // Free PAT user A: consume 600 tool calls across two distinct PATs owned by USER_A_ID
+    // Free PAT user A: consume 50 tool calls across two distinct PATs owned by USER_A_ID
     const { sessionId: sessA1 } = await initializeSession({
       Authorization: `Bearer ${RAW_PAT_USER_A}`,
     });
@@ -669,14 +669,14 @@ describe('P1-MCP-01 — Streamable HTTP /mcp Host, Session Store, PAT Auth & Lua
       Authorization: `Bearer ${RAW_PAT_USER_A_SECOND}`,
     });
 
-    // Use JSON-RPC batches of 50 tool calls per HTTP request (12 requests = 600 calls, well under 60 RPM)
-    for (let batchIdx = 0; batchIdx < 12; batchIdx += 1) {
-      const useSecondToken = batchIdx >= 6;
+    // Use JSON-RPC batches of 10 tool calls per HTTP request (5 requests = 50 calls, well under 60 RPM)
+    for (let batchIdx = 0; batchIdx < 5; batchIdx += 1) {
+      const useSecondToken = batchIdx >= 3;
       const token = useSecondToken ? RAW_PAT_USER_A_SECOND : RAW_PAT_USER_A;
       const sid = useSecondToken ? sessA2 : sessA1;
-      const batch = Array.from({ length: 50 }, (_, k) => ({
+      const batch = Array.from({ length: 10 }, (_, k) => ({
         jsonrpc: '2.0' as const,
-        id: batchIdx * 50 + k + 1,
+        id: batchIdx * 10 + k + 1,
         method: 'tools/call',
         params: { name: 'get_modes', arguments: {} },
       }));
@@ -686,15 +686,15 @@ describe('P1-MCP-01 — Streamable HTTP /mcp Host, Session Store, PAT Auth & Lua
         Authorization: `Bearer ${token}`,
       });
       expect(resp.status).toBe(200);
-      expect(resp.headers.get('ratelimit-limit')).toBe('600');
-      expect(resp.headers.get('ratelimit-remaining')).toBe(String(600 - (batchIdx + 1) * 50));
+      expect(resp.headers.get('ratelimit-limit')).toBe('50');
+      expect(resp.headers.get('ratelimit-remaining')).toBe(String(50 - (batchIdx + 1) * 10));
     }
 
-    // 601st call on either PAT owned by USER_A_ID fails with 429 QUOTA_EXCEEDED
-    const call601 = await postMcp(
+    // 51st call on either PAT owned by USER_A_ID fails with 429 QUOTA_EXCEEDED
+    const call51 = await postMcp(
       {
         jsonrpc: '2.0',
-        id: 601,
+        id: 51,
         method: 'tools/call',
         params: { name: 'get_modes', arguments: {} },
       },
@@ -703,11 +703,11 @@ describe('P1-MCP-01 — Streamable HTTP /mcp Host, Session Store, PAT Auth & Lua
         Authorization: `Bearer ${RAW_PAT_USER_A}`,
       },
     );
-    expect(call601.status).toBe(429);
-    expect(call601.headers.get('ratelimit-limit')).toBe('600');
-    expect(call601.headers.get('ratelimit-remaining')).toBe('0');
-    expect(call601.headers.get('retry-after')).toBeTruthy();
-    expect(await call601.json()).toMatchObject({
+    expect(call51.status).toBe(429);
+    expect(call51.headers.get('ratelimit-limit')).toBe('50');
+    expect(call51.headers.get('ratelimit-remaining')).toBe('0');
+    expect(call51.headers.get('retry-after')).toBeTruthy();
+    expect(await call51.json()).toMatchObject({
       error: { code: 'QUOTA_EXCEEDED' },
     });
   });

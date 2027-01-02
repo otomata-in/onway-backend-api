@@ -859,10 +859,10 @@ Default behaviours applying to every story unless stated otherwise:
 #### US-14.02 — "Connect Your AI" Page, Personal Access Tokens & Audit Log
 - **Story:** As a developer or AI user (P-5 / P-2), I want a one-stop `/me/ai` page to generate scoped Personal Access Tokens (PATs), copy ready-made configs for Claude, Gemini CLI, ChatGPT, Cursor, and VS Code, see my MCP audit log, and revoke tokens anytime.
 - **Priority:** P0 | **Phase:** 1 | **Personas:** P-5, P-2
-- **Linkage:** Route `/me/ai`; `GET/POST/DELETE /v1/me/api-tokens`, `GET /v1/me/mcp-activity`; `ApiToken (TokenKind.PAT)`, `McpAuditLog`, `McpScope`; `00 §5`, `00 §7`, `00 §14` (600 calls/day free).
+- **Linkage:** Route `/me/ai`; `GET/POST/DELETE /v1/me/api-tokens`, `GET /v1/me/mcp-activity`; `ApiToken (TokenKind.PAT)`, `McpAuditLog`, `McpScope`; `00 §5`, `00 §7`, `00 §14` (50 calls/day free).
 - **Acceptance Criteria:**
   1. **Given** a signed-in user opens `/me/ai`, **When** they tap *Create Token*, name it, and select `McpScope` checkboxes (in Phase 1 only `listings:read`, `market:read`, `account:read` are enabled), **Then** `POST /v1/me/api-tokens` generates a PAT, stores only its hash in `api_tokens`, and displays the plaintext token **once** alongside one-tap copyable MCP configs for Claude Desktop, Claude.ai, Gemini CLI, ChatGPT, Cursor, VS Code, and generic Streamable HTTP + `Try it` example prompts.
-  2. **Given** an AI client calls MCP tools using a valid PAT, **When** each tool executes, **Then** quota tracks against `600 tool calls/day` (free) or `10,000/day` (Pro), and `mcp_audit_logs` records tool, scopes, client metadata, duration, and result count—visible live in `/me/ai` (`GET /v1/me/mcp-activity`).
+  2. **Given** an AI client calls MCP tools using a valid PAT, **When** each tool executes, **Then** quota tracks against `50 tool calls/day` (free) or `200/day` (Pro), and `mcp_audit_logs` records tool, scopes, client metadata, duration, and result count—visible live in `/me/ai` (`GET /v1/me/mcp-activity`).
   3. **Given** the user taps *Revoke* on a PAT (`DELETE /v1/me/api-tokens/:id`), **When** revoked, **Then** the next MCP request using that token fails immediately with `401 UNAUTHORIZED`.
 
 #### US-14.03 — OAuth 2.1 + PKCE, Dynamic Client Registration & Connected Clients
@@ -1082,11 +1082,11 @@ Default behaviours applying to every story unless stated otherwise:
   3. **Given** a boosted listing is marked `SOLD` or `REMOVED` early, **When** status changes, **Then** promotion stops immediately; if rejected by moderation for policy breach, boost eligibility is revoked per terms.
 
 #### US-20.02 — Pro Seller & Pro MCP Quota Tier Upgrades
-- **Story:** As a dealer or heavy AI developer (P-4 / P-5), I want to upgrade to a Pro plan via checkout so that my active listing cap expands from 20 to 200 and my MCP quota expands to 10,000 calls/day and larger exports.
+- **Story:** As a dealer or heavy AI developer (P-4 / P-5), I want to upgrade to a Pro plan via checkout so that my active listing cap expands from 20 to 200 and my MCP quota expands to 200 calls/day and larger exports.
 - **Priority:** P1 | **Phase:** 2 | **Personas:** P-4, P-5
-- **Linkage:** `POST /v1/payments/webhook`; `00 §14` (Pro: 200 active listings; MCP Pro: 10,000 calls/day, 1,000 rows/call, 20,000 rows/day).
+- **Linkage:** `POST /v1/payments/webhook`; `00 §14` (Pro: 200 active listings; MCP Pro: 200 calls/day, 1,000 rows/call, 20,000 rows/day).
 - **Acceptance Criteria:**
-  1. **Given** a user upgrades to Pro via checkout webhook confirmation, **When** active, **Then** seller active listing cap increases from `20` to `200`, and all existing/new `ApiToken` credentials for that user automatically inherit MCP Pro quotas (`10,000` calls/day, `1,000` rows/call, `20,000` rows/day).
+  1. **Given** a user upgrades to Pro via checkout webhook confirmation, **When** active, **Then** seller active listing cap increases from `20` to `200`, and all existing/new `ApiToken` credentials for that user automatically inherit MCP Pro quotas (`200` calls/day, `1,000` rows/call, `20,000` rows/day).
   2. **Given** a Pro subscription expires without renewal while the seller has > 20 `ACTIVE` listings, **When** downgraded, **Then** existing active listings remain live until their `expiresAt`, while publishing *new* listings is blocked until active count drops below `20`.
 
 ---

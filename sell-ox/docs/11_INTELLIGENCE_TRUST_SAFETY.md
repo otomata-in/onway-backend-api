@@ -1075,7 +1075,7 @@ Every PR touching `mcp/` or `packages/intelligence/` runs an automated 8-scenari
 
 ### 9.3 Anti-Scraping & `RATE_MCP_QUOTA` Anomaly Detection (`00 §14`)
 
-Beyond hard rate limits (**Anonymous:** `30 calls/hr/IP`, export disabled; **Free PAT/OAuth:** `600 calls/day` summed per `userId`, `<= 200 rows/call`, `2,000 rows/day`; **Pro:** `10,000 calls/day`, `<= 1,000 rows/call`, `20,000 rows/day`), `mcp/` tracks real-time Redis sliding windows (`mcp:anom:*`):
+Beyond hard rate limits (**Anonymous:** `30 calls/hr/IP`, export disabled; **Free PAT/OAuth:** `50 calls/day` summed per `userId`, `<= 200 rows/call`, `2,000 rows/day`; **Pro:** `200 calls/day`, `<= 1,000 rows/call`, `20,000 rows/day`), `mcp/` tracks real-time Redis sliding windows (`mcp:anom:*`):
 
 | Anomaly Pattern | Trigger Condition | Automated Mitigation |
 |---|---|---|

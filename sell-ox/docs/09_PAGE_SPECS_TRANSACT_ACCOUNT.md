@@ -739,7 +739,7 @@ MeDashboardScreen (ConsumerWidget — Shell Branch 4)
         ├── TrustAndActivityStatsRow (4 compact metric tiles: Active | Sold | Rating ★ | Avg Reply)
         ├── VerifyPhoneNudgeBanner (shown only if Google-only user has phoneVerified == false)
         ├── AiConnectionStatusPillCard (mode-tinted surfaceMuted card -> /me/ai)
-        │   ├── StatusDot ("MCP Online · 2 PATs · 48/600 calls today")
+        │   ├── StatusDot ("MCP Online · 2 PATs · 18/50 calls today")
         │   └── PendingAgentActionBadge (P2: if pending > 0 -> tap straight to /inbox/agent-actions)
         └── MeQuickGrid (2-column responsive Grid / Wrap, minHeight 84dp per tile for ml safety)
             ├── QuickTile("My Listings", badge: activeCount/quota) -> /me/listings
@@ -763,7 +763,7 @@ MeDashboardScreen (ConsumerWidget — Shell Branch 4)
 
 1. **Auth-Aware Boot:** Watches `authStateProvider`. If `AuthGuest`, renders `GuestProfileTeaserCard` + Settings shortcut. If `AuthAuthenticated`, renders cached `/v1/me` profile immediately while refreshing `GET /v1/me`, `GET /v1/me/stats`, `GET /v1/me/mcp-status`, and `GET /v1/notifications/unread-count` in parallel.
 2. **Inline Profile & Avatar Editing:** Tapping `"Edit"` opens `EditProfileSheet` (`displayName` `2..60` chars + avatar picker). Picking an avatar invokes `PresignedUploadManager` (`POST /v1/media/upload-url` `purpose: 'AVATAR'` -> R2 PUT -> `POST /v1/media/:id/complete`), then saves `PATCH /v1/me { displayName, avatarMediaId }`.
-3. **AI Connection Status Pill:** Reads `GET /v1/me/mcp-status` and displays connection state (`0 PATs — Tap to connect Claude/Gemini` vs `2 Active PATs · 48/600 calls today`) + P2 pending `AgentAction` pill (`"1 pending approval"`).
+3. **AI Connection Status Pill:** Reads `GET /v1/me/mcp-status` and displays connection state (`0 PATs — Tap to connect Claude/Gemini` vs `2 Active PATs · 18/50 calls today`) + P2 pending `AgentAction` pill (`"1 pending approval"`).
 4. **Mode Accent Continuity:** Switching active mode via top-bar `SxModeSwitcherBar` smoothly animates icon wells (`mode.primarySoft`), badge tints (`mode.ctaBg`), and tile highlights (`280 ms` `AnimatedTheme`) without resetting scroll position.
 
 ### 5.5 API / Socket / Telemetry Bindings
@@ -1084,14 +1084,14 @@ AlertSettingsScreen (ConsumerWidget — Root Navigator)
 - **Canonical Route (`00 §12`):** `/me/ai` (`sellox://me/ai`).
 - **Redirect Alias (`07 §4.2`):** `/me/connect-ai` → redirects via `GoRouter` to `/me/ai`.
 - **Phase Rollout:**
-  - **Phase 1 (MVP):** Hero onboarding explainer (`"Ask Claude or Gemini about plots near Technopark"`), Create PAT (`sx_pat_*`) with label + read scopes (`listings:read`, `market:read`, `account:read`) + expiry (`7..365 days`) + show-once copy banner, One-Tap Config Snippets (`Claude Desktop`, `Claude.ai`, `Gemini CLI`, `ChatGPT`, `Cursor`, `VS Code`, Generic HTTP + `npx @sellox/mcp-stdio`), daily quota meter (`600/day` Free, `10,000/day` Pro), MCP Audit Log viewer (`GET /v1/me/mcp-activity`), Revoke single PAT + **Revoke All** panic button.
+  - **Phase 1 (MVP):** Hero onboarding explainer (`"Ask Claude or Gemini about plots near Technopark"`), Create PAT (`sx_pat_*`) with label + read scopes (`listings:read`, `market:read`, `account:read`) + expiry (`7..365 days`) + show-once copy banner, One-Tap Config Snippets (`Claude Desktop`, `Claude.ai`, `Gemini CLI`, `ChatGPT`, `Cursor`, `VS Code`, Generic HTTP + `npx @sellox/mcp-stdio`), daily quota meter (`50/day` Free, `200/day` Pro), MCP Audit Log viewer (`GET /v1/me/mcp-activity`), Revoke single PAT + **Revoke All** panic button.
   - **Phase 2:** OAuth 2.1 + PKCE Connected Clients management (`GET /v1/me/mcp-clients`, `DELETE /v1/me/mcp-clients/:id`), write scopes (`listings:write`, `alerts:write`, `offers:write`, `chats:read`, `chats:write`), optional inline MCP elicitation policy toggle (`05 §6.1`).
   - **Phase 3:** Per-client granular tool policies (`PATCH /v1/me/mcp-clients/:id`: `blockedTools`, `alwaysAskTools` per `05 §6.3`).
 
 ### 9.2 Entry / Exit
 
 - **Entry Points:** `/me` `"Connect Your AI"` tile or `AiConnectionStatusPill`, `/onboarding` `"Learn about AI Connect"` card, `/inbox/agent-actions` settings shortcut, `05 §9.7` troubleshooting deep link.
-- **Exit Points:** Back to `/me`; tapping `"Agent Action Inbox"` link pushes `/inbox/agent-actions`; tapping `"Upgrade to Pro (10,000/day)"` opens Pro checkout (P2).
+- **Exit Points:** Back to `/me`; tapping `"Agent Action Inbox"` link pushes `/inbox/agent-actions`; tapping `"Upgrade to Pro (200/day)"` opens Pro checkout (P2).
 
 ### 9.3 Component & Provider Tree
 
@@ -1105,7 +1105,7 @@ ConnectAiScreen (ConsumerStatefulWidget — Root Navigator)
     │   └── TryAskingPromptCarousel (tap to copy: "Find best-value plots near Technopark...", etc.)
     ├── McpStatusAndQuotaCard (from GET /v1/me/mcp-status)
     │   ├── EndpointCopyRow ("https://mcp.sellox.app/mcp" + Online Green Dot + [Copy URL])
-    │   ├── DailyCallsMeter ("48 / 600 calls today (Free)" or "10,000 (Pro)" + IST reset countdown)
+    │   ├── DailyCallsMeter ("18 / 50 calls today (Free)" or "200 (Pro)" + IST reset countdown)
     │   └── ExportRowsMeter (P2: "0 / 2,000 export rows today")
     ├── ShowOncePatBanner (visible ONLY immediately after POST /v1/me/api-tokens)
     │   ├── SecurityWarning ("Copy this token now — it won't be shown again")
@@ -1150,7 +1150,7 @@ sequenceDiagram
             APP->>API: "GET /v1/me/mcp-clients"
         end
     end
-    API-->>APP: "Endpoint URL, Quota (used/600 or 10000), PAT prefixes, Audit rows"
+    API-->>APP: "Endpoint URL, Quota (used/50 or 200), PAT prefixes, Audit rows"
 
     U->>APP: "Tap + Generate PAT (label='Claude Laptop', scopes=['listings:read','market:read'], 90d)"
     APP->>API: "POST /v1/me/api-tokens"
@@ -1179,7 +1179,7 @@ sequenceDiagram
 
 1. **Onboarding Explainer & Quota Meter:**
    - Hero section explains what connecting an AI unlocks (`"Ask Claude or Gemini about plots near Technopark, compare 6 bikes, or track price trends"`) with 1-tap copyable starter prompts (`Try it`).
-   - `McpStatusAndQuotaCard` renders live server health (`ONLINE`), copyable endpoint URL (`https://mcp.sellox.app/mcp`), and daily usage meter (`dailyUsed / 600` Free or `dailyUsed / 10,000` Pro) plus UTC midnight reset time converted to `Asia/Kolkata` (`05:30 AM IST`).
+   - `McpStatusAndQuotaCard` renders live server health (`ONLINE`), copyable endpoint URL (`https://mcp.sellox.app/mcp`), and daily usage meter (`dailyUsed / 50` Free or `dailyUsed / 200` Pro) plus UTC midnight reset time converted to `Asia/Kolkata` (`05:30 AM IST`).
 2. **Create Personal Access Token (`sx_pat_*`) + Show-Once Copy Banner:**
    - Tapping `"+ Generate PAT"` opens `CreatePatSheet`:
      - **Label (`name`):** `2..60` chars (e.g. `"Claude Desktop Home"`).
@@ -1222,7 +1222,7 @@ sequenceDiagram
 | **No Tokens Yet** | Prominent Hero CTA `"+ Generate Your First PAT"` + anonymous try-out tip (`30 calls/hr`). |
 | **Show-Once Token Active** | Highlighted green/amber callout card with raw `sx_pat_*`, copy button, and auto-injected config snippets. |
 | **Audit Log Empty** | `"No AI tool activity yet — copy a config above and ask your AI about Sell-Ox!"` |
-| **Quota Near / Exceeded** | Meter turns amber (`>= 80%`) or red (`100%`) showing exact reset countdown (`05:30 IST`) + P2 Pro upgrade (`10,000/day`). |
+| **Quota Near / Exceeded** | Meter turns amber (`>= 80%`) or red (`100%`) showing exact reset countdown (`05:30 IST`) + P2 Pro upgrade (`200/day`). |
 | **Offline** | `SxOfflineBanner`; cached snippets remain copyable, token creation & revocation disabled until online. |
 
 ### 9.7 Edge Cases

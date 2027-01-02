@@ -196,7 +196,7 @@ export interface PublishListingServiceInput {
   readonly listingId: string;
   readonly expectedVersion?: number;
   readonly quotaTier?: QuotaTier;
-  /** Optional custom monthly & concurrent active listing limit unlocked via referrals (`20` -> `50` -> `60`). */
+  /** Optional custom monthly & concurrent active listing limit (5 free, up to 255 with referrals, 200 for dealers). */
   readonly activeListingsLimit?: number;
   readonly requiresMandatoryReview?: boolean;
   readonly prePublishRiskScore?: number;
@@ -600,7 +600,7 @@ export class ListingService {
         const publishesInLast30d = await tx.countPublishesInLast24h(current.sellerId, since30d);
         if (publishesInLast30d >= input.activeListingsLimit) {
           throw DomainError.quotaExceeded(
-            `Monthly listing limit (${input.activeListingsLimit}/month) reached. Invite friends on Sell-Ox to unlock up to 60 ads/month!`,
+            `Monthly listing limit (${input.activeListingsLimit}/month) reached. On a free account, each friend who joins and verifies their phone adds 5 ads a month, up to 255.`,
           );
         }
       }

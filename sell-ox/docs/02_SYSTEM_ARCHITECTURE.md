@@ -387,7 +387,7 @@ flowchart TB
    - On invocation, `api/` creates an `AgentAction` (`status = PENDING`, `expiresAt = now + 24h`, `payloadSnapshot`, localized summary) and emits `agent_action:new` + push notification.
    - If the MCP client supports **MCP Elicitation**, `mcp/` may request synchronous inline confirmation (`elicitation/create`) and immediately finalize if confirmed; otherwise `mcp/` returns a structured payload (`status: "pending_user_approval"`, `code: "APPROVAL_REQUIRED"`, `actionId`, `summary`, `expiresAt`) so the AI client instructs the user to check Sell-Ox's Agent Action Inbox and polls `get_action_status`.
 4. **Rate Limiter & Audit Writer:**
-   - Redis atomic counters enforce tier limits (`ANON`: 30/hr; `FREE`: 600/day, export ≤ 200 rows/call & 2,000 rows/day; `PRO`: 10,000/day, export ≤ 1,000 rows/call & 20,000 rows/day).
+   - Redis atomic counters enforce tier limits (`ANON`: 30/hr; `FREE`: 50/day, export ≤ 200 rows/call & 2,000 rows/day; `PRO`: 200/day, export ≤ 1,000 rows/call & 20,000 rows/day).
    - Every tool, resource, and prompt call records a `McpAuditLog` row (`userId`, `clientId`, `tokenId`, `tool`, `scopes`, `status`, `durationMs`, `resultCount`, `requestId`) asynchronously via a bounded in-memory batch buffer (flushed every 500 ms or 50 records, drained on `SIGTERM`).
 
 ---

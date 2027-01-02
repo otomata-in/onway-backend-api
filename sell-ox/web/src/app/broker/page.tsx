@@ -289,66 +289,38 @@ Asking 6.45 Lakh only
 1150 sqft, lift + power backup
 Rent 26k per month`;
 
-const PRICING_TIERS = [
+/**
+ * The two account types that exist. Both are free and there is no paid plan.
+ * Limits follow `REFERRAL_REWARD_CONSTANTS` (domain) and `ACTIVE_LISTING_LIMITS` / `RATE_LIMITS` (config).
+ */
+const BROKER_PLANS = [
   {
     id: 'free',
-    name: 'Individual Free',
-    priceLabel: '₹0',
-    period: 'forever',
+    name: 'Free account',
+    badge: 'For everyone',
     highlight: false,
-    badge: 'Standard',
-    activeAds: '10 Active Ads',
-    boostCredits: 'Earn via Referrals',
-    mcpQuota: '100 MCP calls/day',
-    teamSeats: '1 Seat',
-    importer: 'Single listing flow',
-    crm: 'Standard Deal Chat',
-    commission: '0% Commission · Exclusive 1-to-1 Leads',
+    headline: '5 free ads every month',
+    features: [
+      '+5 ads a month for each friend who joins and verifies their phone (up to 50 friends)',
+      '3 free boosts for every 3rd friend, 5 days each',
+      '50 AI (MCP) calls a day',
+      'CSV and WhatsApp import, up to 50 drafts at a time',
+      'Lead list with notes and bulk price tools',
+    ],
   },
   {
-    id: 'starter',
-    name: 'Broker Starter',
-    priceLabel: '₹499',
-    period: '/month',
-    highlight: false,
-    badge: 'Growing',
-    activeAds: '50 Active Ads',
-    boostCredits: '3 Boost Credits / mo',
-    mcpQuota: '1,000 MCP calls/day',
-    teamSeats: '2 Team Seats',
-    importer: 'CSV & WhatsApp Importer (25/batch)',
-    crm: 'Unified Lead CRM + Notes',
-    commission: '0% Commission · Exclusive 1-to-1 Leads',
-  },
-  {
-    id: 'pro',
-    name: 'Broker Pro',
-    priceLabel: '₹1,499',
-    period: '/month',
+    id: 'dealer',
+    name: 'Verified dealer',
+    badge: 'Free after GST or RERA check',
     highlight: true,
-    badge: '60 Days Free on GST/RERA Verification',
-    activeAds: '200 Active Ads',
-    boostCredits: '10 Boost Credits / mo',
-    mcpQuota: '10,000 MCP calls/day',
-    teamSeats: '5 Team Seats',
-    importer: 'Bulk CSV + WhatsApp Importer (50/batch)',
-    crm: 'Full Lead CRM + Bulk Price Tools',
-    commission: '0% Commission · Exclusive 1-to-1 Leads',
-  },
-  {
-    id: 'agency',
-    name: 'Agency',
-    priceLabel: '₹3,999',
-    period: '/month',
-    highlight: false,
-    badge: 'Enterprise Desk',
-    activeAds: 'Unlimited Active Ads',
-    boostCredits: '30 Boost Credits / mo',
-    mcpQuota: '50,000 MCP calls/day',
-    teamSeats: '20 Team Seats',
-    importer: 'Dedicated API + Webhooks + Batch Sync',
-    crm: 'Multi-Agent CRM & Priority Support',
-    commission: '0% Commission · Exclusive 1-to-1 Leads',
+    headline: '200 free ads every month',
+    features: [
+      'Verified dealer badge on your profile',
+      '3 free boosts for every 3rd friend, 5 days each',
+      '200 AI (MCP) calls a day, on AI keys made after you are verified',
+      'CSV and WhatsApp import, up to 50 drafts at a time',
+      'Lead list with notes and bulk price tools',
+    ],
   },
 ] as const;
 
@@ -1421,7 +1393,7 @@ export default function BrokerProWorkspacePage() {
   const handleCopyBrokerReferral = async () => {
     const code = referrals?.referralCode ?? 'SELLOXPRO';
     const url = referrals?.shareUrl ?? `https://onwaymarket.in/login?ref=${code}`;
-    const msg = `Join Sell-Ox as a Verified Broker — 60 days Pro free, 0% commission, exclusive 1-to-1 leads! Use my invite code ${code}: ${url}`;
+    const msg = `Join me on Sell-Ox. Free ads every month, 0% commission, and 200 free ads a month for verified dealers! Use my invite code ${code}: ${url}`;
     if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
       try {
         await navigator.clipboard.writeText(msg);
@@ -1480,7 +1452,7 @@ export default function BrokerProWorkspacePage() {
               marginBottom: '14px',
             }}
           >
-            Founding Verified Broker Offer · 60 Days Free Pro
+            Free for brokers and dealers · 0% commission
           </div>
 
           <h1
@@ -1507,7 +1479,7 @@ export default function BrokerProWorkspacePage() {
             Built for high-velocity real estate brokers, used car dealers, and regional agencies.
             Upload up to 50 listings in seconds from CSV or WhatsApp forwards, track every offer and
             site visit in one CRM, price with k-anonymous market intelligence, and connect AI agents
-            with a 10,000/day MCP quota.
+            with up to 200 MCP calls a day once you are verified.
           </p>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
@@ -1553,8 +1525,8 @@ export default function BrokerProWorkspacePage() {
         <div className="sx-broker-kpi-grid" style={{ marginBottom: '20px' }}>
           {[
             {
-              title: '60-Day Free Pro on GST/RERA',
-              body: 'Verify your GSTIN or RERA registration once and unlock 200 active listings, 10 monthly boosts, and Verified Broker trust badges free for 60 days.',
+              title: '200 Free Ads a Month for Verified Dealers',
+              body: 'Send your GSTIN or RERA number once. After our team checks it, you can post 200 ads a month free, with a verified dealer badge.',
             },
             {
               title: '0% Commission · Exclusive Leads',
@@ -1565,8 +1537,8 @@ export default function BrokerProWorkspacePage() {
               body: 'Paste 50 WhatsApp property or car forwards at once or drop a CSV file. Auto-extract prices in Lakhs/Crores, categories, and localities into drafts.',
             },
             {
-              title: '10,000/day AI & MCP Automation',
-              body: 'Connect Claude, Cursor, or your agency CRM via Model Context Protocol (MCP) and Public REST APIs with strict human-in-the-loop approvals.',
+              title: 'Connect Your Own AI (MCP)',
+              body: 'Connect Claude, Cursor, or your agency CRM through MCP and our public API. Nothing is sent to a buyer until you approve it. Verified dealers get 200 calls a day.',
             },
           ].map((feat) => (
             <article key={feat.title} className="sx-broker-card">
@@ -1581,9 +1553,9 @@ export default function BrokerProWorkspacePage() {
         <section className="sx-broker-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
             <div>
-              <h2 style={{ margin: '0 0 4px', fontSize: '18px' }}>Transparent Broker Plans</h2>
+              <h2 style={{ margin: '0 0 4px', fontSize: '18px' }}>Free for Every Broker</h2>
               <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--bk-muted)' }}>
-                Start free or unlock Broker Pro (₹1,499/mo) free for 60 days upon GST/RERA verification.
+                5 free ads a month for everyone, more when you invite friends. 200 a month for verified dealers. There is no paid plan.
               </p>
             </div>
             <Link href="/login?from=/broker" className="sx-broker-btn sx-broker-btn-primary">
@@ -1599,15 +1571,12 @@ export default function BrokerProWorkspacePage() {
   // Render: Authenticated Broker Pro Workspace
   // ============================================================================
 
-  const activeQuotaUsed =
-    analytics?.activeListingsUsed ??
-    stats?.activeCount ??
-    profile?.quotas.activeListingsUsed ??
-    0;
-  const activeQuotaLimit =
-    isDealer
-      ? Math.max(200, profile?.quotas.activeListingsLimit ?? 200)
-      : (profile?.quotas.activeListingsLimit ?? 200);
+  const monthlyAdsUsed =
+    profile?.quotas.monthlyListingsUsed ?? profile?.quotas.activeListingsUsed ?? 0;
+  const monthlyAdsLimit =
+    profile?.quotas.monthlyListingsLimit ??
+    profile?.quotas.activeListingsLimit ??
+    (isDealer ? 200 : 5);
   const activeBoostsCount = listings.filter((l) => Boolean(l.isPromoted || l.boostPlan)).length;
 
   const funnelStages = [
@@ -1737,7 +1706,7 @@ export default function BrokerProWorkspacePage() {
                   color: isDealer ? 'var(--bk-emerald)' : 'var(--bk-amber)',
                 }}
               >
-                {isDealer ? 'VERIFIED PRO' : 'FREE TIER'}
+                {isDealer ? 'VERIFIED DEALER' : 'FREE ACCOUNT'}
               </span>
             </div>
             <div style={{ fontSize: '12.5px', color: 'var(--bk-muted)', marginTop: '4px' }}>
@@ -1875,14 +1844,14 @@ export default function BrokerProWorkspacePage() {
                         color: '#a7f3d0',
                       }}
                     >
-                      Founding Verified Broker Program
+                      Verified Dealer
                     </div>
                     <h2 style={{ margin: '4px 0 6px', fontSize: '20px' }}>
-                      Claim 60 Days of Broker Pro Free (₹2,998 Value)
+                      Get 200 Free Ads Every Month
                     </h2>
                     <p style={{ margin: 0, fontSize: '13.5px', color: '#ecfdf5' }}>
-                      Complete 1-step GSTIN or RERA verification to unlock 200 active listings,
-                      10,000/day MCP quota, 0% commission exclusive leads, and a Verified Broker badge.
+                      Send your GSTIN or RERA number. After our team checks it, you get 200 ads a month,
+                      200 AI (MCP) calls a day and a verified dealer badge. It is free.
                     </p>
                   </div>
                   <Link
@@ -1949,10 +1918,10 @@ export default function BrokerProWorkspacePage() {
                     }}
                   >
                     <div style={{ fontSize: '12px', color: 'var(--bk-muted)', fontWeight: 600 }}>
-                      Active Listing Quota
+                      Ads in the Last 30 Days
                     </div>
                     <div style={{ fontSize: '24px', fontWeight: 800, margin: '4px 0' }}>
-                      {activeQuotaUsed} / {activeQuotaLimit}
+                      {monthlyAdsUsed} / {monthlyAdsLimit}
                     </div>
                     <div
                       style={{
@@ -1965,7 +1934,7 @@ export default function BrokerProWorkspacePage() {
                       <div
                         style={{
                           height: '100%',
-                          width: `${Math.min(100, Math.round((activeQuotaUsed / Math.max(1, activeQuotaLimit)) * 100))}%`,
+                          width: `${Math.min(100, Math.round((monthlyAdsUsed / Math.max(1, monthlyAdsLimit)) * 100))}%`,
                           background: 'var(--bk-accent)',
                         }}
                       />
@@ -3177,8 +3146,8 @@ export default function BrokerProWorkspacePage() {
                 <div style={{ marginBottom: '16px' }}>
                   <h1 style={{ margin: 0, fontSize: '21px' }}>Broker Plans &amp; Privileges</h1>
                   <p style={{ margin: '4px 0 0', fontSize: '13.5px', color: 'var(--bk-muted)' }}>
-                    Every tier includes our <strong>0% Commission Exclusive 1-to-1 Lead Guarantee</strong> —
-                    leads are never resold to multiple competing brokers.
+                    Both accounts are free, and there is no paid plan. <strong>0% commission</strong>, and
+                    buyers contact you directly. We never resell your leads to other brokers.
                   </p>
                 </div>
 
@@ -3190,7 +3159,7 @@ export default function BrokerProWorkspacePage() {
                     marginBottom: '20px',
                   }}
                 >
-                  {PRICING_TIERS.map((tier) => (
+                  {BROKER_PLANS.map((tier) => (
                     <article
                       key={tier.id}
                       style={{
@@ -3223,8 +3192,7 @@ export default function BrokerProWorkspacePage() {
                         </span>
                         <h2 style={{ margin: '0 0 4px', fontSize: '17px' }}>{tier.name}</h2>
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px', marginBottom: '12px' }}>
-                          <span style={{ fontSize: '26px', fontWeight: 800 }}>{tier.priceLabel}</span>
-                          <span style={{ fontSize: '12.5px', color: 'var(--bk-muted)' }}>{tier.period}</span>
+                          <span style={{ fontSize: '26px', fontWeight: 800 }}>₹0</span>
                         </div>
                         <ul
                           style={{
@@ -3236,27 +3204,26 @@ export default function BrokerProWorkspacePage() {
                             gap: '6px',
                           }}
                         >
-                          <li><strong>{tier.activeAds}</strong></li>
-                          <li>{tier.boostCredits}</li>
-                          <li>{tier.mcpQuota}</li>
-                          <li>{tier.teamSeats}</li>
-                          <li>{tier.importer}</li>
-                          <li>{tier.crm}</li>
-                          <li style={{ color: 'var(--bk-emerald)', fontWeight: 700 }}>{tier.commission}</li>
+                          <li><strong>{tier.headline}</strong></li>
+                          {tier.features.map((feature) => (
+                            <li key={feature}>{feature}</li>
+                          ))}
                         </ul>
                       </div>
 
-                      <Link
-                        href="/me#verification"
-                        className={`sx-broker-btn ${tier.highlight ? 'sx-broker-btn-primary' : ''}`}
-                        style={{ width: '100%' }}
-                      >
-                        {tier.highlight
-                          ? 'Verify GST/RERA for 60 Days Free'
-                          : tier.id === 'free'
-                            ? 'Current Base Plan'
-                            : `Choose ${tier.name}`}
-                      </Link>
+                      {(tier.id === 'dealer') === isDealer ? (
+                        <strong style={{ fontSize: '13px', textAlign: 'center', color: 'var(--bk-emerald)' }}>
+                          ✓ Your account now
+                        </strong>
+                      ) : tier.id === 'dealer' ? (
+                        <Link
+                          href="/me#verification"
+                          className="sx-broker-btn sx-broker-btn-primary"
+                          style={{ width: '100%' }}
+                        >
+                          Verify GST / RERA, free
+                        </Link>
+                      ) : null}
                     </article>
                   ))}
                 </div>
@@ -3290,7 +3257,7 @@ export default function BrokerProWorkspacePage() {
                       {t('meReferralHeroTitle')}
                     </h3>
                     <p style={{ margin: '0 0 8px', fontSize: '13px', color: 'var(--bk-muted)' }}>
-                      &ldquo;Join Sell-Ox as a Verified Broker — 60 days Pro free, 0% commission, exclusive 1-to-1 leads!&rdquo;
+                      &ldquo;Join me on Sell-Ox. Free ads every month, 0% commission, and 200 free ads a month for verified dealers!&rdquo;
                     </p>
                     <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', fontSize: '12.5px', fontWeight: 700 }}>
                       <span>
@@ -3396,10 +3363,10 @@ export default function BrokerProWorkspacePage() {
                       </div>
                       <div style={{ fontSize: '20px', fontWeight: 800, margin: '4px 0' }}>
                         {(mcpStatus?.quota.dailyUsed ?? 0).toLocaleString('en-IN')} /{' '}
-                        {(mcpStatus?.quota.dailyLimit ?? (isDealer ? 10_000 : 100)).toLocaleString('en-IN')}
+                        {(mcpStatus?.quota.dailyLimit ?? (isDealer ? 200 : 50)).toLocaleString('en-IN')}
                       </div>
                       <div style={{ fontSize: '12px', color: 'var(--bk-muted)' }}>
-                        Broker Pro unlocks 10,000 calls/day
+                        Verified dealers get 200 calls a day
                       </div>
                     </div>
 

@@ -727,7 +727,7 @@ describe('@sellox/web — Static Parity Contract Invariants (Phase 1 & Phase 2)'
     expect(notif).toContain('sellox:notifications-updated');
   });
 
-  it('broker/page.tsx includes all 6 workspace tabs, Founding 60-Day Free Pro offer, CSV & WhatsApp importers, bulk actions, Lead CRM, Market Intel, and MCP 10,000/day hub', () => {
+  it('broker/page.tsx includes all 6 workspace tabs, free broker plans, CSV & WhatsApp importers, bulk actions, Lead CRM, Market Intel, and MCP hub', () => {
     const broker = readWebFile('src/app/broker/page.tsx');
 
     // All 6 workspace tabs
@@ -735,9 +735,10 @@ describe('@sellox/web — Static Parity Contract Invariants (Phase 1 & Phase 2)'
       "type BrokerTab = 'dashboard' | 'inventory' | 'crm' | 'intel' | 'plans' | 'ai'",
     );
 
-    // Founding 60-Day Free Pro offer
-    expect(broker).toContain('Founding Verified Broker');
-    expect(broker).toContain('60 Days');
+    // Both account types are free: no paid plan, no trial offer
+    expect(broker).toContain('5 free ads every month');
+    expect(broker).toContain('200 free ads every month');
+    expect(broker).not.toMatch(/₹(499|1,499|2,998|3,999)|60[- ]Days?|Team Seat/i);
 
     // CSV & WhatsApp-Forward importers
     expect(broker).toContain('parseCsvDrafts');
@@ -758,8 +759,8 @@ describe('@sellox/web — Static Parity Contract Invariants (Phase 1 & Phase 2)'
     expect(broker).toContain('/v1/intel/price-trend');
     expect(broker).toContain('/v1/map/heatmap');
 
-    // MCP 10,000/day hub
+    // MCP hub
     expect(broker).toContain('/v1/me/mcp-status');
-    expect(broker).toContain('10,000');
+    expect(broker).toContain('200 AI (MCP) calls a day');
   });
 });

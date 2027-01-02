@@ -195,7 +195,7 @@ Rate limiting is enforced in Fastify via Redis (`rl:{bucket}:{identifier}`) usin
 | `RATE_AI` | `1 min` & `24 h` | `10` / min; `30` / day free (`200` Pro) | `userId` | `POST /v1/ai/*`, `POST /v1/search/parse` (LLM path), `POST /v1/search/image`, `POST /v1/intel/price-estimate` |
 | `RATE_REPORT` | `1 hour` | `10` / user | `userId` | `POST /v1/reports`, `POST /v1/users/:id/block` |
 | `RATE_DEFAULT` | `1 min` | `120` / user (`60` / IP anon) (`00 §14`) | `userId` or IP | All remaining REST endpoints |
-| `RATE_MCP_QUOTA` | `1 h` / `24 h` | Anon `30/hr`; PAT Free `600/day`; Pro `10k/day` | Token ID or IP | Calls authenticated via PAT/OAuth or MCP internal proxy |
+| `RATE_MCP_QUOTA` | `1 h` / `24 h` | Anon `30/hr`; PAT Free `50/day`; Pro `200/day` | Token ID or IP | Calls authenticated via PAT/OAuth or MCP internal proxy |
 
 ### 1.7 Core Shared TypeScript DTO & Zod Contracts (`@sellox/contracts`)
 
@@ -2415,7 +2415,7 @@ Per [00_FOUNDATION_DECISIONS.md §7](./00_FOUNDATION_DECISIONS.md#7-api-surface-
     "writesEnabled": false,
     "activePatCount": 2,
     "connectedOauthClientsCount": 0,
-    "quota": { "tier": "FREE", "dailyUsed": 48, "dailyLimit": 600, "exportsUsedRows": 0, "exportsDailyLimitRows": 2000, "resetAt": "2026-12-14T00:00:00.000Z" }
+    "quota": { "tier": "FREE", "dailyUsed": 18, "dailyLimit": 50, "exportsUsedRows": 0, "exportsDailyLimitRows": 2000, "resetAt": "2026-12-14T00:00:00.000Z" }
   }
 }
 ```

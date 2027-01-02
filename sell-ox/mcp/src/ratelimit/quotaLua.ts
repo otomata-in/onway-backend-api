@@ -16,8 +16,8 @@ export interface McpTierQuotaConfig {
 /**
  * Canonical MCP tier quotas & burst RPM guards (`00 §14`, `05 §3.3`):
  * - Tier 0 Anonymous: `30 calls/hr/IP`, `10 RPM`, export disabled (`0`)
- * - Tier 1 Free PAT: `600 calls/day/user`, `60 RPM`, export `<= 200/call`, `2,000/day`
- * - Tier 1 Pro PAT: `10,000 calls/day/user`, `120 RPM`, export `<= 1,000/call`, `20,000/day`
+ * - Tier 1 Free PAT: `50 calls/day/user`, `60 RPM`, export `<= 200/call`, `2,000/day`
+ * - Tier 1 Pro PAT: `200 calls/day/user`, `120 RPM`, export `<= 1,000/call`, `20,000/day`
  */
 export const MCP_TIER_QUOTAS: Readonly<Record<McpQuotaTier, McpTierQuotaConfig>> = Object.freeze({
   ANON: {
@@ -30,7 +30,7 @@ export const MCP_TIER_QUOTAS: Readonly<Record<McpQuotaTier, McpTierQuotaConfig>>
   },
   FREE: {
     tier: 'FREE',
-    callLimit: RATE_LIMITS.MCP_FREE_RPD, // 600 / day / user
+    callLimit: RATE_LIMITS.MCP_FREE_RPD, // 50 / day / user
     callWindowSec: 86_400,
     rpmLimit: 60,
     exportRowsPerCallLimit: RATE_LIMITS.MCP_FREE_EXPORT_CALL, // 200
@@ -38,7 +38,7 @@ export const MCP_TIER_QUOTAS: Readonly<Record<McpQuotaTier, McpTierQuotaConfig>>
   },
   PRO: {
     tier: 'PRO',
-    callLimit: RATE_LIMITS.MCP_PRO_RPD, // 10,000 / day / user
+    callLimit: RATE_LIMITS.MCP_PRO_RPD, // 200 / day / user
     callWindowSec: 86_400,
     rpmLimit: 120,
     exportRowsPerCallLimit: RATE_LIMITS.MCP_PRO_EXPORT_CALL, // 1,000
@@ -48,7 +48,7 @@ export const MCP_TIER_QUOTAS: Readonly<Record<McpQuotaTier, McpTierQuotaConfig>>
 
 /**
  * Atomic Redis Lua script checking and metering BOTH:
- * 1) Primary window call quota (`30/hr/IP` Anon, `600/day/user` Free, `10,000/day/user` Pro)
+ * 1) Primary window call quota (`30/hr/IP` Anon, `50/day/user` Free, `200/day/user` Pro)
  * 2) Per-minute burst RPM guard (`10 RPM` Anon, `60 RPM` Free, `120 RPM` Pro)
  *
  * Neither counter is incremented if either limit would be exceeded.

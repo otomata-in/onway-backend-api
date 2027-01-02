@@ -126,7 +126,7 @@ class MeMcpStatus {
     this.activePatCount = 0,
     this.connectedOauthClientsCount = 0,
     this.dailyUsed = 0,
-    this.dailyLimit = 600,
+    this.dailyLimit = 50,
     this.pendingAgentActions = 0,
   });
 
@@ -142,7 +142,7 @@ class MeMcpStatus {
       dailyUsed: _readInt(quotaMap['dailyUsed'] ?? json['dailyUsed']),
       dailyLimit: _readInt(
         quotaMap['dailyLimit'] ?? json['dailyLimit'],
-        fallback: 600,
+        fallback: 50,
       ),
       pendingAgentActions: _readInt(json['pendingAgentActions']),
     );

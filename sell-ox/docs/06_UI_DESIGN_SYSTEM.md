@@ -1088,7 +1088,7 @@ Step 4: SxBoundaryDrawerCanvas (Real Estate Polygon Mode)
 ├──────────────────────────────────────────────────────────┤
 │ ┌─ MCP Endpoint · ONLINE ──────────────────────────────┐ │
 │ │ https://mcp.sellox.app/mcp               [📋 Copy]   │ │
-│ │ Quota: 48 / 600 calls today (Free Tier)              │ │
+│ │ Quota: 18 / 50 calls today (Free Tier)               │ │
 │ │ ██████░░░░░░░░░░░░░░░░░░░░░░░░░░░  8% used           │ │
 │ └──────────────────────────────────────────────────────┘ │
 │ One-Tap Setup Guides                                     │

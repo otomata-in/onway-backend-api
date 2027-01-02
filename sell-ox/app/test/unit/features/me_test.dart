@@ -55,21 +55,21 @@ void main() {
         'connectedOauthClientsCount': 1,
         'quota': <String, Object?>{
           'dailyUsed': 48,
-          'dailyLimit': 600,
+          'dailyLimit': 50,
         },
         'pendingAgentActions': 1,
       });
       expect(status.isConnected, isTrue);
       expect(status.activePatCount, 2);
       expect(status.dailyUsed, 48);
-      expect(status.dailyLimit, 600);
+      expect(status.dailyLimit, 50);
       expect(status.pendingAgentActions, 1);
     });
 
     test('defaults to disconnected when counts are zero', () {
       final status = MeMcpStatus.fromJson(const <String, Object?>{});
       expect(status.isConnected, isFalse);
-      expect(status.dailyLimit, 600);
+      expect(status.dailyLimit, 50);
     });
   });
 

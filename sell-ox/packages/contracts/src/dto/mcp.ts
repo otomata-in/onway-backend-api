@@ -29,8 +29,8 @@ export type Phase1McpReadScope = z.infer<typeof Phase1McpReadScopeSchema>;
 export const Phase1McpReadScope = Phase1McpReadScopeSchema.enum;
 
 export const MCP_HOURLY_CALL_LIMIT_ANON = 30;
-export const MCP_DAILY_CALL_LIMIT_FREE = 600;
-export const MCP_DAILY_CALL_LIMIT_PRO = 10_000;
+export const MCP_DAILY_CALL_LIMIT_FREE = 50;
+export const MCP_DAILY_CALL_LIMIT_PRO = 200;
 export const MCP_DAILY_EXPORT_ROWS_FREE = 2_000;
 export const MCP_DAILY_EXPORT_ROWS_PRO = 20_000;
 export const MAX_ACTIVE_PATS_PER_USER = 10;

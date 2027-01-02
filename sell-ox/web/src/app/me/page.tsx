@@ -1482,7 +1482,7 @@ export default function AccountDashboardPage() {
                 5-Day Boost Credits: <strong>{boostCreditsAvailable}</strong> available · Saved Searches:{' '}
                 <strong>{profile?.quotas.savedSearchesUsed ?? 0}</strong> /{' '}
                 {profile?.quotas.savedSearchesLimit ?? 25} · MCP Daily Cap:{' '}
-                <strong>{(profile?.quotas.mcpDailyCallsLimit ?? 600).toLocaleString('en-IN')}</strong> calls/day
+                <strong>{(profile?.quotas.mcpDailyCallsLimit ?? 50).toLocaleString('en-IN')}</strong> calls/day
               </p>
 
               {/* Trust Score 0-100 Progress Bar */}
@@ -3232,7 +3232,7 @@ export default function AccountDashboardPage() {
                 letterSpacing: '0.04em',
               }}
             >
-              ★ 60-DAY FREE FOUNDING OFFER
+              ★ 200 FREE ADS A MONTH
             </span>
             <span style={{ fontSize: '12px', color: '#A7F3D0', fontWeight: 700 }}>
               Verified Broker &amp; Dealer Privileges
@@ -3249,11 +3249,11 @@ export default function AccountDashboardPage() {
             style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '2px' }}
           >
             {[
-              '200 Active Listings',
+              '200 Free Ads a Month',
               'Bulk CSV / AI Upload',
               'Lead CRM',
               'Market Heatmap',
-              '60-Day Free Founding Offer',
+              'No Paid Plan',
             ].map((perk) => (
               <span
                 key={perk}

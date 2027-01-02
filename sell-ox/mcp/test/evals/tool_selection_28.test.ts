@@ -863,9 +863,9 @@ describe('P2-QA-04 — MCP 28-Prompt Tool-Selection & 200+ Schema Boundary Fuzz 
       featureMcpWrites: true,
       // High test quota override so 250+ fuzz calls in one run never hit free-tier RPM throttling
       quotaTierOverrides: {
-        ANON: { dailyLimit: 5_000, rpmLimit: 5_000 },
-        FREE: { dailyLimit: 5_000, rpmLimit: 5_000 },
-        PRO: { dailyLimit: 10_000, rpmLimit: 10_000 },
+        ANON: { callLimit: 5_000, rpmLimit: 5_000 },
+        FREE: { callLimit: 5_000, rpmLimit: 5_000 },
+        PRO: { callLimit: 10_000, rpmLimit: 10_000 },
       },
     });
 

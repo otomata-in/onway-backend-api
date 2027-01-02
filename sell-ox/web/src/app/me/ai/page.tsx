@@ -1934,7 +1934,7 @@ export default function ConnectYourAiPage() {
             Sign in to mint PATs, manage OAuth AI clients &amp; issue Public API keys
           </h2>
           <p style={{ margin: '0 0 18px', color: 'var(--sx-ink-secondary)', fontSize: '14px' }}>
-            Anonymous MCP discovery supports 30 calls/hour. Sign in to unlock 600 Free / 10,000 Pro daily MCP calls.
+            Anonymous MCP discovery supports 30 calls/hour. Sign in to get 50 MCP calls a day, or 200 as a verified dealer.
           </p>
           <Link
             className="sx-account-pill"

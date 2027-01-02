@@ -1480,7 +1480,7 @@ describe('P0-API-02 & P0-API-03: Health, Meta, Modes/Categories/Localities, Auth
     expect(meParsed.displayName).toBe('Anjali Menon');
     expect(meParsed.quotas.activeListingsLimit).toBe(5);
     expect(meParsed.quotas.savedSearchesLimit).toBe(25);
-    expect(meRaw.quotas.mcpDailyCallsLimit).toBe(600);
+    expect(meRaw.quotas.mcpDailyCallsLimit).toBe(50);
 
     // 3. PATCH /v1/me updates displayName, preferredLang, defaultLocationPrecision, quietHours, and alertPrefs
     const patchMeRes = await app.inject({
