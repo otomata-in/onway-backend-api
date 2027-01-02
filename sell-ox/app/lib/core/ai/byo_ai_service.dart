@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -42,6 +43,9 @@ class ByoAiService {
   static const String configPrefKey = 'byo_ai_config_v1';
   static const String txCachePrefKey = 'byo_ai_tx_cache_v1';
   static const int maxCacheEntries = 100;
+
+  /// Claude may think before it answers, and thinking counts towards the limit.
+  static const int _anthropicMinMaxTokens = 4096;
 
   final Dio _dio;
   final FlutterSecureStorage _secureStorage;
@@ -778,7 +782,7 @@ class ByoAiService {
             url,
             data: <String, Object?>{
               'model': model,
-              'max_tokens': maxTokens,
+              'max_tokens': math.max(maxTokens, _anthropicMinMaxTokens),
               'system': systemPrompt,
               'messages': <Map<String, Object?>>[
                 <String, Object?>{'role': 'user', 'content': contentParts},
@@ -922,8 +926,8 @@ class ByoAiService {
             url,
             data: <String, Object?>{
               'model': model,
-              'max_tokens': maxTokens,
-              'temperature': temperature,
+              // No `temperature`: current Claude models reject it.
+              'max_tokens': math.max(maxTokens, _anthropicMinMaxTokens),
               'system': systemPrompt,
               'messages': anthropicMessages,
             },

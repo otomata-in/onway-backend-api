@@ -19,7 +19,7 @@ enum ByoAiProvider {
   anthropic(
     id: 'anthropic',
     displayName: 'Anthropic',
-    defaultModel: 'claude-3-5-haiku-latest',
+    defaultModel: 'claude-haiku-5-5',
     defaultBaseUrl: 'https://api.anthropic.com',
     apiKeyHint: 'sk-ant-...',
   ),
@@ -127,7 +127,10 @@ class ByoAiConfig {
     return ByoAiConfig(
       enabled: json['enabled'] == true,
       provider: provider,
-      model: rawModel.isNotEmpty ? rawModel : provider.defaultModel,
+      // The former Anthropic default has been shut down.
+      model: rawModel.isNotEmpty && rawModel != 'claude-3-5-haiku-latest'
+          ? rawModel
+          : provider.defaultModel,
       baseUrl: rawBaseUrl.isNotEmpty ? rawBaseUrl : provider.defaultBaseUrl,
       autoTranslateListings: json['autoTranslateListings'] == true,
       hasApiKey: json['hasApiKey'] == true,

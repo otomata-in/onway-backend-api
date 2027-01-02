@@ -23,6 +23,19 @@ import { useT } from '../../../components/LocaleProvider';
 import { MobileBarActions } from '../../../components/MobileBarSlot';
 import { SxIcon } from '../../../components/SxIcon';
 import {
+  BYO_AI_PROVIDERS,
+  BYO_AI_STORAGE_KEY,
+  type ByoAiConfigV1,
+  ByoAiError,
+  type ByoAiProviderId,
+  clearByoAiConfig,
+  generateByoAiText,
+  getByoAiProviderMeta,
+  readByoAiConfig,
+  saveByoAiConfig,
+  validateByoAiConfig,
+} from '../../../lib/byoAi';
+import {
   ConsumerApiError,
   apiFetch,
   readWebSession,
@@ -74,56 +87,7 @@ type SnippetHost =
   | 'cursor'
   | 'vscode';
 
-type ByoAiProviderId = 'gemini' | 'openai' | 'anthropic' | 'custom_https';
-
-interface ByoAiConfigV1 {
-  readonly provider: ByoAiProviderId;
-  readonly apiKey: string;
-  readonly model: string;
-  readonly customBaseUrl?: string;
-  readonly autoTranslateListings: boolean;
-  readonly savedAt: string;
-}
-
-const BYO_AI_STORAGE_KEY = 'sellox_byo_ai_config_v1';
 const DEFAULT_MCP_ENDPOINT_URL = 'https://mcp.onwaymarket.in/mcp';
-
-const BYO_AI_PROVIDERS: readonly {
-  readonly id: ByoAiProviderId;
-  readonly label: string;
-  readonly defaultModel: string;
-  readonly keyPlaceholder: string;
-  readonly keyPrefixHint: string;
-}[] = [
-  {
-    id: 'gemini',
-    label: 'Gemini',
-    defaultModel: 'gemini-3.5-flash-lite',
-    keyPlaceholder: 'AIzaSy…',
-    keyPrefixHint: 'Google AI Studio key (starts with AIza)',
-  },
-  {
-    id: 'openai',
-    label: 'OpenAI',
-    defaultModel: 'gpt-4o-mini',
-    keyPlaceholder: 'sk-…',
-    keyPrefixHint: 'OpenAI API key (starts with sk-)',
-  },
-  {
-    id: 'anthropic',
-    label: 'Anthropic',
-    defaultModel: 'claude-3-5-haiku-latest',
-    keyPlaceholder: 'sk-ant-…',
-    keyPrefixHint: 'Anthropic API key (starts with sk-ant-)',
-  },
-  {
-    id: 'custom_https',
-    label: 'Custom HTTPS (OpenAI-compatible)',
-    defaultModel: 'llama-3.3-70b-versatile',
-    keyPlaceholder: 'gsk_… or bearer key',
-    keyPrefixHint: 'OpenAI-compatible HTTPS endpoint (Groq, Together, OpenRouter, etc.)',
-  },
-];
 
 const AUDIT_QUICK_FILTERS: readonly { readonly label: string; readonly value: string }[] = [
   { label: 'All', value: '' },
@@ -197,10 +161,6 @@ const MCP_PROMPTS_LIST: readonly { readonly name: string; readonly summary: stri
   { name: 'draft_seller_reply', summary: 'Draft a buyer/seller reply or counter-offer' },
   { name: 'check_scam_signals', summary: 'Audit listing & notes for scam signals' },
 ];
-
-function getProviderMeta(id: ByoAiProviderId) {
-  return BYO_AI_PROVIDERS.find((p) => p.id === id) ?? BYO_AI_PROVIDERS[0]!;
-}
 
 /** The three starter prompts of the app's hero card. */
 const HERO_PROMPTS = [
@@ -289,7 +249,7 @@ export default function ConnectYourAiPage() {
   const [byoProvider, setByoProvider] = useState<ByoAiProviderId>('gemini');
   const [byoApiKey, setByoApiKey] = useState('');
   const [byoShowKey, setByoShowKey] = useState(false);
-  const [byoModel, setByoModel] = useState('gemini-3.5-flash-lite');
+  const [byoModel, setByoModel] = useState(BYO_AI_PROVIDERS[0]!.defaultModel);
   const [byoCustomBaseUrl, setByoCustomBaseUrl] = useState('');
   const [byoAutoTranslate, setByoAutoTranslate] = useState(false);
   const [byoSavedConfig, setByoSavedConfig] = useState<ByoAiConfigV1 | null>(null);
@@ -348,41 +308,14 @@ export default function ConnectYourAiPage() {
   const liveMcpEndpointUrl = mcpStatus?.mcpEndpointUrl || DEFAULT_MCP_ENDPOINT_URL;
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(BYO_AI_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<ByoAiConfigV1>;
-        if (
-          parsed &&
-          typeof parsed.provider === 'string' &&
-          BYO_AI_PROVIDERS.some((p) => p.id === parsed.provider) &&
-          typeof parsed.apiKey === 'string' &&
-          parsed.apiKey.trim().length > 0
-        ) {
-          const validProvider = parsed.provider as ByoAiProviderId;
-          const config: ByoAiConfigV1 = {
-            provider: validProvider,
-            apiKey: parsed.apiKey,
-            model:
-              typeof parsed.model === 'string' && parsed.model.trim()
-                ? parsed.model.trim()
-                : getProviderMeta(validProvider).defaultModel,
-            customBaseUrl:
-              typeof parsed.customBaseUrl === 'string' ? parsed.customBaseUrl : '',
-            autoTranslateListings: Boolean(parsed.autoTranslateListings),
-            savedAt:
-              typeof parsed.savedAt === 'string' ? parsed.savedAt : new Date().toISOString(),
-          };
-          setByoSavedConfig(config);
-          setByoProvider(config.provider);
-          setByoApiKey(config.apiKey);
-          setByoModel(config.model);
-          setByoCustomBaseUrl(config.customBaseUrl ?? '');
-          setByoAutoTranslate(config.autoTranslateListings);
-        }
-      }
-    } catch {
-      // Ignore malformed localStorage
+    const savedConfig = readByoAiConfig();
+    if (savedConfig) {
+      setByoSavedConfig(savedConfig);
+      setByoProvider(savedConfig.provider);
+      setByoApiKey(savedConfig.apiKey);
+      setByoModel(savedConfig.model);
+      setByoCustomBaseUrl(savedConfig.customBaseUrl ?? '');
+      setByoAutoTranslate(savedConfig.autoTranslateListings);
     }
     setSession(readWebSession());
     setHydrated(true);
@@ -392,8 +325,8 @@ export default function ConnectYourAiPage() {
   }, []);
 
   const handleSelectByoProvider = (nextProvider: ByoAiProviderId) => {
-    const prevDefault = getProviderMeta(byoProvider).defaultModel;
-    const nextDefault = getProviderMeta(nextProvider).defaultModel;
+    const prevDefault = getByoAiProviderMeta(byoProvider).defaultModel;
+    const nextDefault = getByoAiProviderMeta(nextProvider).defaultModel;
     setByoProvider(nextProvider);
     if (!byoModel.trim() || byoModel.trim() === prevDefault) {
       setByoModel(nextDefault);
@@ -401,97 +334,47 @@ export default function ConnectYourAiPage() {
     setByoStatusMsg(null);
   };
 
-  const validateByoInputs = (): string | null => {
-    const key = byoApiKey.trim();
-    if (key.length < 12) {
-      return 'Enter a valid API key (at least 12 characters).';
-    }
-    if (byoProvider === 'openai' && !key.startsWith('sk-')) {
-      return 'OpenAI API keys typically start with "sk-".';
-    }
-    if (byoProvider === 'anthropic' && !key.startsWith('sk-ant-')) {
-      return 'Anthropic API keys typically start with "sk-ant-".';
-    }
-    if (byoProvider === 'gemini' && !key.startsWith('AIza')) {
-      return 'Google Gemini API keys typically start with "AIza".';
-    }
-    if (byoProvider === 'custom_https') {
-      const url = byoCustomBaseUrl.trim();
-      if (!url.startsWith('https://')) {
-        return 'Custom OpenAI-compatible provider requires an HTTPS base URL (https://…).';
-      }
-      try {
-        new URL(url);
-      } catch {
-        return 'Enter a valid HTTPS base URL for your custom provider.';
-      }
-    }
-    if (!byoModel.trim()) {
-      return 'Model ID is required.';
-    }
-    return null;
-  };
+  /** The settings as entered, saved or not. */
+  const enteredByoConfig = (): ByoAiConfigV1 => ({
+    provider: byoProvider,
+    apiKey: byoApiKey.trim(),
+    model: byoModel.trim(),
+    ...(byoProvider === 'custom_https'
+      ? { customBaseUrl: byoCustomBaseUrl.trim().replace(/\/+$/, '') }
+      : {}),
+    autoTranslateListings: byoAutoTranslate,
+    savedAt: new Date().toISOString(),
+  });
 
   const handleTestByoConnection = async () => {
-    const validationErr = validateByoInputs();
+    const config = enteredByoConfig();
+    const validationErr = validateByoAiConfig(config);
     if (validationErr) {
       setByoStatusMsg({ tone: 'error', text: validationErr });
       return;
     }
 
-    const key = byoApiKey.trim();
+    const label = getByoAiProviderMeta(config.provider).label;
     setByoTesting(true);
-    setByoStatusMsg({ tone: 'info', text: `Testing ${getProviderMeta(byoProvider).label} endpoint…` });
-
+    setByoStatusMsg({ tone: 'info', text: `Asking ${label} (${config.model}) for a short reply…` });
     try {
-      let res: Response;
-      if (byoProvider === 'gemini') {
-        res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`,
-          { method: 'GET' },
-        );
-      } else if (byoProvider === 'openai') {
-        res = await fetch('https://api.openai.com/v1/models', {
-          method: 'GET',
-          headers: { Authorization: `Bearer ${key}` },
-        });
-      } else if (byoProvider === 'anthropic') {
-        res = await fetch('https://api.anthropic.com/v1/models', {
-          method: 'GET',
-          headers: {
-            'x-api-key': key,
-            'anthropic-version': '2023-06-01',
-            'anthropic-dangerous-direct-browser-access': 'true',
-          },
-        });
-      } else {
-        const base = byoCustomBaseUrl.trim().replace(/\/+$/, '');
-        res = await fetch(`${base}/models`, {
-          method: 'GET',
-          headers: { Authorization: `Bearer ${key}` },
-        });
-      }
-
-      if (res.ok) {
-        setByoStatusMsg({
-          tone: 'success',
-          text: `Connection verified (${res.status} OK) for ${getProviderMeta(byoProvider).label} · ${byoModel.trim()}.`,
-        });
-      } else if (res.status === 401 || res.status === 403) {
-        setByoStatusMsg({
-          tone: 'error',
-          text: `Authentication rejected (HTTP ${res.status}). Check your ${getProviderMeta(byoProvider).label} API key.`,
-        });
-      } else {
-        setByoStatusMsg({
-          tone: 'error',
-          text: `Provider responded with HTTP ${res.status}. Verify your key, model, and endpoint URL.`,
-        });
-      }
-    } catch {
+      await generateByoAiText({
+        config,
+        system: 'You are a connectivity check.',
+        message: 'Reply OK',
+      });
       setByoStatusMsg({
-        tone: 'info',
-        text: `Format validated for ${getProviderMeta(byoProvider).label} (browser CORS blocked direct probe — you can still save on this browser).`,
+        tone: 'success',
+        text: `${label} answered with ${config.model}. ${
+          byoSavedConfig?.apiKey === config.apiKey && byoSavedConfig.model === config.model
+            ? 'Your key works.'
+            : 'Your key works. Save it to start using it.'
+        }`,
+      });
+    } catch (err) {
+      setByoStatusMsg({
+        tone: 'error',
+        text: err instanceof ByoAiError ? err.message : 'The connection test failed. Try again.',
       });
     } finally {
       setByoTesting(false);
@@ -500,35 +383,25 @@ export default function ConnectYourAiPage() {
 
   const handleSaveByoConfig = (e: FormEvent) => {
     e.preventDefault();
-    const validationErr = validateByoInputs();
+    const nextConfig = enteredByoConfig();
+    const validationErr = validateByoAiConfig(nextConfig);
     if (validationErr) {
       setByoStatusMsg({ tone: 'error', text: validationErr });
       return;
     }
 
-    const nextConfig: ByoAiConfigV1 = {
-      provider: byoProvider,
-      apiKey: byoApiKey.trim(),
-      model: byoModel.trim(),
-      ...(byoProvider === 'custom_https'
-        ? { customBaseUrl: byoCustomBaseUrl.trim().replace(/\/+$/, '') }
-        : {}),
-      autoTranslateListings: byoAutoTranslate,
-      savedAt: new Date().toISOString(),
-    };
-
     try {
-      window.localStorage.setItem(BYO_AI_STORAGE_KEY, JSON.stringify(nextConfig));
+      saveByoAiConfig(nextConfig);
       setByoSavedConfig(nextConfig);
       setByoConfirmRemove(false);
       setByoStatusMsg({
         tone: 'success',
-        text: `Saved ${getProviderMeta(nextConfig.provider).label} (${nextConfig.model}) on this browser only.`,
+        text: `Saved ${getByoAiProviderMeta(nextConfig.provider).label} (${nextConfig.model}) on this browser only.`,
       });
     } catch {
       setByoStatusMsg({
         tone: 'error',
-        text: 'Could not persist BYO-AI settings to localStorage.',
+        text: 'This browser did not allow saving the key. Check its private mode or storage settings.',
       });
     }
   };
@@ -541,7 +414,7 @@ export default function ConnectYourAiPage() {
         autoTranslateListings: checked,
       };
       try {
-        window.localStorage.setItem(BYO_AI_STORAGE_KEY, JSON.stringify(updated));
+        saveByoAiConfig(updated);
         setByoSavedConfig(updated);
       } catch {
         // Ignore storage errors
@@ -550,11 +423,7 @@ export default function ConnectYourAiPage() {
   };
 
   const handleRemoveByoKey = () => {
-    try {
-      window.localStorage.removeItem(BYO_AI_STORAGE_KEY);
-    } catch {
-      // Ignore
-    }
+    clearByoAiConfig();
     setByoSavedConfig(null);
     setByoApiKey('');
     setByoCustomBaseUrl('');
@@ -1149,7 +1018,7 @@ export default function ConnectYourAiPage() {
               Bring Your Own AI Key (BYO-AI)
             </h2>
             <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--sx-ink-muted)' }}>
-              Use your own Gemini, OpenAI, Anthropic, or OpenAI-compatible HTTPS key for Sell-Ox AI drafting, advisor chat, and listing translation.
+              Use your own Gemini, OpenAI, Anthropic, or OpenAI-compatible HTTPS key on this website for the AI assistant, selling auto-fill, meeting-place suggestions, and listing translation.
             </p>
           </div>
 
@@ -1165,7 +1034,7 @@ export default function ConnectYourAiPage() {
                 color: 'var(--sx-success)',
               }}
             >
-              ● Connected · {getProviderMeta(byoSavedConfig.provider).label} · ••••
+              ● Connected · {getByoAiProviderMeta(byoSavedConfig.provider).label} · ••••
               {byoSavedConfig.apiKey.slice(-4)}
             </span>
           )}
@@ -1183,8 +1052,12 @@ export default function ConnectYourAiPage() {
             fontWeight: 600,
           }}
         >
-          🔒 On-Device Privacy: Your BYO-AI API key is saved exclusively in this browser&apos;s{' '}
-          <code>localStorage</code> (<code>{BYO_AI_STORAGE_KEY}</code>) and is never persisted on Sell-Ox servers.
+          🔒 Your key is stored only in this browser (<code>localStorage</code>,{' '}
+          <code>{BYO_AI_STORAGE_KEY}</code>) and is never sent to Sell-Ox servers. Your questions, and the
+          listing or chat text needed to answer them, go straight from this browser to your AI provider.
+          <br />
+          📱 Already added a key in the mobile app? It does not come across automatically. Add it here once
+          for this browser.
         </div>
 
         {/* Provider Selector Pills */}
@@ -1236,13 +1109,13 @@ export default function ConnectYourAiPage() {
             }}
           >
             <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', fontWeight: 700, color: 'var(--sx-ink)' }}>
-              API Key ({getProviderMeta(byoProvider).label})
+              API Key ({getByoAiProviderMeta(byoProvider).label})
               <div style={{ display: 'flex', gap: '6px' }}>
                 <input
                   type={byoShowKey ? 'text' : 'password'}
                   value={byoApiKey}
                   onChange={(e) => setByoApiKey(e.target.value)}
-                  placeholder={getProviderMeta(byoProvider).keyPlaceholder}
+                  placeholder={getByoAiProviderMeta(byoProvider).keyPlaceholder}
                   autoComplete="off"
                   spellCheck={false}
                   style={{
@@ -1276,7 +1149,7 @@ export default function ConnectYourAiPage() {
                 </button>
               </div>
               <span style={{ fontSize: '11.5px', fontWeight: 500, color: 'var(--sx-ink-muted)' }}>
-                {getProviderMeta(byoProvider).keyPrefixHint}
+                {getByoAiProviderMeta(byoProvider).keyPrefixHint}
               </span>
             </label>
 
@@ -1286,7 +1159,7 @@ export default function ConnectYourAiPage() {
                 type="text"
                 value={byoModel}
                 onChange={(e) => setByoModel(e.target.value)}
-                placeholder={getProviderMeta(byoProvider).defaultModel}
+                placeholder={getByoAiProviderMeta(byoProvider).defaultModel}
                 style={{
                   padding: '8px 11px',
                   borderRadius: '8px',
@@ -1297,7 +1170,7 @@ export default function ConnectYourAiPage() {
                 }}
               />
               <span style={{ fontSize: '11.5px', fontWeight: 500, color: 'var(--sx-ink-muted)' }}>
-                Default: <code>{getProviderMeta(byoProvider).defaultModel}</code>
+                Default: <code>{getByoAiProviderMeta(byoProvider).defaultModel}</code>
               </span>
             </label>
 
@@ -1898,7 +1771,7 @@ export default function ConnectYourAiPage() {
                 <Link
                   className="sx-account-pill"
                   data-kind="primary"
-                  href={`/assistant?prompt=${encodeURIComponent(card.prompt)}`}
+                  href={`/assistant?q=${encodeURIComponent(card.prompt)}`}
                   style={{
                     padding: '6px 11px',
                     borderRadius: '7px',

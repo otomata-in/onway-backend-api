@@ -25,6 +25,18 @@ import { MobileBarActions } from '../../components/MobileBarSlot';
 import { SxIcon } from '../../components/SxIcon';
 import { useChatViewport } from '../../components/useChatViewport';
 import {
+  ASSISTANT_TOOLS,
+  buildAssistantSystemPrompt,
+  executeAssistantTool,
+} from '../../lib/assistantTools';
+import {
+  type ByoAiConfigV1,
+  generateByoAiToolReply,
+  getByoAiProviderMeta,
+  readByoAiConfig,
+  useByoAiConfig,
+} from '../../lib/byoAi';
+import {
   ConsumerApiError,
   MODE_THEMES,
   apiFetch,
@@ -120,9 +132,6 @@ const APP_PROMPT_CHIPS: readonly { readonly labelKey: string; readonly promptKey
   },
 ];
 
-/** Written by the "Connect your AI" page (`/me/ai`). */
-const BYO_AI_STORAGE_KEY = 'sellox_byo_ai_config_v1';
-
 const MODE_LISTING_PROMPT_CHIPS: Readonly<Partial<Record<ModeKey, readonly string[]>>> = {
   real_estate: [
     'Is this price fair per cent / sq ft for the area?',
@@ -169,6 +178,7 @@ const MAX_ROLLING_SUMMARY_CHARS = 1400;
 const MAX_ENTITY_LEDGER_ITEMS = 12;
 const MAX_TIER3_HISTORY_CHARS = 6000;
 const MAX_HISTORY_MESSAGES = 16;
+const MAX_TURN_LISTING_CARDS = 12;
 
 interface ToolCallBadge {
   readonly callId: string;
@@ -1032,10 +1042,8 @@ function compactSessionMemory(
   };
 }
 
-/**
- * Tier 3: Token-budgeted recent turns combined with Tier 1 Entity Ledger + Tier 2 Rolling Summary.
- */
-function buildThreeTierHistory(session: StoredChatSession): AiChatHistoryMessage[] {
+/** Tier 1 Entity Ledger + Tier 2 Rolling Summary. */
+function buildMemoryBlock(session: StoredChatSession): string {
   const ledger = buildEntityLedgerText(
     session.referencedListings,
     session.scopedListingId,
@@ -1051,15 +1059,19 @@ function buildThreeTierHistory(session: StoredChatSession): AiChatHistoryMessage
     memoryParts.push(`[Referenced Listings Entity Ledger]\n${ledger}`);
   }
 
-  const memoryBlock = memoryParts.join('\n\n').slice(0, 1950);
-  const prefixMessages: AiChatHistoryMessage[] =
-    memoryBlock.length > 0 ? [{ role: 'assistant', content: memoryBlock }] : [];
+  return memoryParts.join('\n\n').slice(0, 1950);
+}
 
+/** Tier 3: Token-budgeted recent turns that fit next to the memory block. */
+function buildRecentHistory(
+  session: StoredChatSession,
+  memoryBlock: string,
+): AiChatHistoryMessage[] {
   const remainingBudgetChars = Math.max(
     1200,
     MAX_TIER3_HISTORY_CHARS - memoryBlock.length,
   );
-  const maxRecentMsgs = MAX_HISTORY_MESSAGES - prefixMessages.length;
+  const maxRecentMsgs = MAX_HISTORY_MESSAGES - (memoryBlock.length > 0 ? 1 : 0);
 
   const recentCandidates = session.turns
     .slice(session.summarizedUpToIdx)
@@ -1082,7 +1094,25 @@ function buildThreeTierHistory(session: StoredChatSession): AiChatHistoryMessage
     usedChars += content.length;
   }
 
-  return [...prefixMessages, ...selectedRecent];
+  return selectedRecent;
+}
+
+function buildThreeTierHistory(session: StoredChatSession): AiChatHistoryMessage[] {
+  const memoryBlock = buildMemoryBlock(session);
+  return [
+    ...(memoryBlock.length > 0 ? [{ role: 'assistant' as const, content: memoryBlock }] : []),
+    ...buildRecentHistory(session, memoryBlock),
+  ];
+}
+
+/** Settles as soon as the user presses Stop, even while `work` is still running. */
+function untilAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(new DOMException('Aborted', 'AbortError'));
+    if (signal.aborted) abort();
+    signal.addEventListener('abort', abort, { once: true });
+    work.then(resolve, reject);
+  });
 }
 
 function isSameCalendarDay(iso: string, refDate: Date): boolean {
@@ -1141,7 +1171,12 @@ function InAppAssistantContent() {
   // The phone history sheet is separate: it starts closed while the sidebar starts open.
   const [historyOpen, setHistoryOpen] = useState(false);
   const [isPhone, setIsPhone] = useState(false);
-  const [byoAiConnected, setByoAiConnected] = useState(false);
+  const byoAiConfig = useByoAiConfig();
+  const byoAiKeyLabel = !byoAiConfig
+    ? null
+    : byoAiConfig.provider === 'custom_https'
+      ? 'own AI key'
+      : `${getByoAiProviderMeta(byoAiConfig.provider).label} key`;
   const [searchFilter, setSearchFilter] = useState('');
   const [renamingSessionId, setRenamingSessionId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
@@ -1169,11 +1204,6 @@ function InAppAssistantContent() {
   useEffect(() => {
     setAuthSession(readWebSession());
     setHydrated(true);
-    try {
-      setByoAiConnected(Boolean(window.localStorage.getItem(BYO_AI_STORAGE_KEY)));
-    } catch {
-      // Storage blocked: keep offering the connect card.
-    }
     return subscribeWebSession(() => {
       setAuthSession(readWebSession());
     });
@@ -1437,8 +1467,6 @@ function InAppAssistantContent() {
         summarizedUpToIdx: compactedBeforeSend.summarizedUpToIdx,
       };
 
-      const history = buildThreeTierHistory(sessionForContext);
-
       const userTurnId = `user-${Date.now()}`;
       const assistantTurnId = `assistant-${Date.now() + 1}`;
 
@@ -1518,13 +1546,107 @@ function InAppAssistantContent() {
         });
       };
 
-      try {
-        const base = resolveConsumerApiBaseUrl();
-        const validListingId =
-          baseSession.scopedListingId && UUID_REGEX.test(baseSession.scopedListingId)
-            ? baseSession.scopedListingId
-            : undefined;
+      const showToolBadge = (badge: ToolCallBadge) => {
+        updateAssistantTurn((prev) => {
+          const exists = prev.toolCalls.some((c) => c.callId === badge.callId);
+          return {
+            ...prev,
+            toolCalls: exists
+              ? prev.toolCalls.map((c) => (c.callId === badge.callId ? badge : c))
+              : [...prev.toolCalls, badge],
+          };
+        });
+      };
 
+      const validListingId =
+        baseSession.scopedListingId && UUID_REGEX.test(baseSession.scopedListingId)
+          ? baseSession.scopedListingId
+          : undefined;
+
+      /** Answers in the browser with the user's own key instead of the server's assistant. */
+      const answerWithOwnKey = async (config: ByoAiConfigV1) => {
+        const memory = buildMemoryBlock(sessionForContext);
+        let callCount = 0;
+
+        const reply = await generateByoAiToolReply({
+          config,
+          system: buildAssistantSystemPrompt({
+            locale: activeLocale,
+            modeKey: activeMode,
+            location: activeGps ?? (city.key === 'all' ? null : city),
+            ...(validListingId
+              ? {
+                  scopedListing: {
+                    id: validListingId,
+                    ...(baseSession.scopedListingTitle
+                      ? { title: baseSession.scopedListingTitle }
+                      : {}),
+                  },
+                }
+              : {}),
+            memory,
+          }),
+          message: trimmed,
+          history: buildRecentHistory(sessionForContext, memory),
+          tools: ASSISTANT_TOOLS,
+          signal: controller.signal,
+          onToolCall: async (tool, args) => {
+            callCount += 1;
+            const callId = `${assistantTurnId}-${callCount}`;
+            showToolBadge({ callId, tool, status: 'STARTED' });
+            try {
+              const outcome = await untilAborted(
+                executeAssistantTool(tool, args),
+                controller.signal,
+              );
+              showToolBadge({
+                callId,
+                tool,
+                status: outcome.ok ? 'SUCCEEDED' : 'FAILED',
+                summary: outcome.summary,
+              });
+              if (outcome.listings.length > 0) {
+                const newIds = new Set(outcome.listings.map((card) => card.id));
+                updateAssistantTurn(
+                  (prev) => ({
+                    ...prev,
+                    listings: [
+                      ...prev.listings.filter((card) => !newIds.has(card.id)),
+                      ...outcome.listings,
+                    ].slice(-MAX_TURN_LISTING_CARDS),
+                  }),
+                  (prevSession) => ({
+                    referencedListings: mergeReferencedListings(
+                      prevSession.referencedListings,
+                      outcome.listings,
+                    ),
+                  }),
+                  true,
+                );
+              }
+              return outcome.result;
+            } catch (err) {
+              showToolBadge({ callId, tool, status: 'FAILED', summary: 'Cancelled' });
+              throw err;
+            }
+          },
+        });
+
+        updateAssistantTurn(
+          (prev) => ({ ...prev, text: reply, streaming: false }),
+          undefined,
+          true,
+        );
+      };
+
+      try {
+        const ownKeyConfig = readByoAiConfig();
+        if (ownKeyConfig) {
+          await answerWithOwnKey(ownKeyConfig);
+          return;
+        }
+
+        const base = resolveConsumerApiBaseUrl();
         const res = await fetch(`${base}/v1/ai/chat`, {
           method: 'POST',
           headers: {
@@ -1538,7 +1660,7 @@ function InAppAssistantContent() {
               ? { sessionId: baseSession.serverSessionId }
               : {}),
             message: trimmed,
-            history,
+            history: buildThreeTierHistory(sessionForContext),
             locale: activeLocale,
             modeKey: activeMode,
             point: resolvedPoint,
@@ -1620,15 +1742,7 @@ function InAppAssistantContent() {
                   ? { summary: payload.summary }
                   : {}),
               };
-              updateAssistantTurn((prev) => {
-                const exists = prev.toolCalls.some((c) => c.callId === badge.callId);
-                return {
-                  ...prev,
-                  toolCalls: exists
-                    ? prev.toolCalls.map((c) => (c.callId === badge.callId ? badge : c))
-                    : [...prev.toolCalls, badge],
-                };
-              });
+              showToolBadge(badge);
               break;
             }
 
@@ -2194,6 +2308,17 @@ function InAppAssistantContent() {
         >
           <SxIcon name={gpsLocating ? 'hourglass' : 'my_location'} size={16} />
         </button>
+        {byoAiKeyLabel && (
+          <Link
+            href="/me/ai"
+            className="sx-chat-pill"
+            aria-label={`Using your ${byoAiKeyLabel}`}
+            style={{ textDecoration: 'none' }}
+          >
+            <SxIcon name="key" size={14} />
+            <span>Your {byoAiKeyLabel}</span>
+          </Link>
+        )}
         {memoryActive && (
           <button
             type="button"
@@ -3025,6 +3150,7 @@ function InAppAssistantContent() {
               <div style={{ fontSize: '11.5px', color: 'var(--sx-ink-muted)', fontWeight: 600 }}>
                 {activeSession.turns.length} turn{activeSession.turns.length === 1 ? '' : 's'}
                 {memoryActive ? ' · Rolling memory active' : ''}
+                {byoAiKeyLabel ? ` · Using your ${byoAiKeyLabel}` : ''}
               </div>
             </div>
 
@@ -3043,7 +3169,7 @@ function InAppAssistantContent() {
             >
               {activeSession.turns.length === 0 && (
                 <div className="sx-chat-mobile sx-chat-ai-start">
-                  {!byoAiConnected && (
+                  {byoAiConfig === null && (
                     <div className="sx-chat-connect">
                       <strong>
                         <SxIcon name="key" size={18} />

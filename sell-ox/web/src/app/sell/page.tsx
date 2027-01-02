@@ -58,6 +58,18 @@ import {
   subscribeWebSession,
   type WebAuthSession,
 } from '../../lib/consumerApi';
+import {
+  ByoAiError,
+  generateByoAiText,
+  parseByoAiJson,
+  readByoAiConfig,
+} from '../../lib/byoAi';
+import {
+  buildDraftSuggestion,
+  buildListingDraftPrompt,
+  pickDraftCategoryKey,
+  readPhotoForAi,
+} from '../../lib/byoAiFeatures';
 import { useWebLocale } from '../../components/LocaleProvider';
 import { MobileBarActions } from '../../components/MobileBarSlot';
 import { SxIcon } from '../../components/SxIcon';
@@ -2292,6 +2304,121 @@ export default function SellWizardPage() {
     };
   }, [draftListingId, photos]);
 
+  const applyAiSuggestion = (sug: NonNullable<AiDraftJobDto['suggestion']>) => {
+    const suggestedCategoryKey =
+      (sug as { suggestedCategoryKey?: string }).suggestedCategoryKey ??
+      sug.categoryKey;
+    const derivedModeFromCat = suggestedCategoryKey?.split('.')[0];
+    const detectedModeRaw =
+      sug.modeKey && sug.modeKey !== 'all' ? sug.modeKey : derivedModeFromCat;
+    const detectedMode = CONCRETE_MODES_ORDER.includes(
+      detectedModeRaw as ConcreteModeKey,
+    )
+      ? (detectedModeRaw as ConcreteModeKey)
+      : null;
+
+    const nextBadges = new Set<string>(aiSuggestedFields);
+
+    if (sug.title?.en) {
+      setTitle(sug.title.en.slice(0, 120));
+      nextBadges.add('title');
+    }
+    if (sug.description?.en) {
+      setDescription(sug.description.en.slice(0, 4000));
+      nextBadges.add('description');
+    }
+
+    const hasModeConflict =
+      Boolean(detectedMode) &&
+      detectedMode !== selectedMode &&
+      !isFreeMode;
+
+    if (hasModeConflict && detectedMode && suggestedCategoryKey) {
+      // Hold mode/category/spec changes until seller confirms Switch Mode vs Keep Current
+      setPendingAiModeConflict({
+        detectedMode,
+        detectedCategoryKey: suggestedCategoryKey,
+        suggestion: sug,
+      });
+      setAiSuggestedFields(nextBadges);
+      return;
+    }
+
+    setPendingAiModeConflict(null);
+    if (!isRealEstate && sug.condition) {
+      setCondition(sug.condition);
+      nextBadges.add('condition');
+    }
+    if (!isFreeMode && sug.suggestedPriceInr !== null && sug.suggestedPriceInr > 0) {
+      const targetCat = suggestedCategoryKey ?? selectedCategoryKey;
+      const targetType = sug.listingType ?? listingType;
+      if (classifyCategoryPricingKind(targetCat, targetType) === 'PRIMARY_UNIT') {
+        setPricingBasis('TOTAL');
+      }
+      setPriceInrInput(String(sug.suggestedPriceInr));
+      nextBadges.add('priceInr');
+    }
+    if (!isFreeMode && sug.listingType) {
+      setListingType(sug.listingType);
+    }
+    if (suggestedCategoryKey && !isFreeMode) {
+      setSelectedCategoryKey(suggestedCategoryKey);
+    }
+    if (sug.attributes && typeof sug.attributes === 'object') {
+      const merged: Record<string, unknown> = { ...attributes };
+      for (const [k, v] of Object.entries(sug.attributes)) {
+        if (v !== undefined && v !== null) {
+          merged[k] = v;
+          nextBadges.add(`attr:${k}`);
+        }
+      }
+      setAttributes(merged);
+    }
+    setAiSuggestedFields(nextBadges);
+  };
+
+  /** Drafts the listing with the seller's own AI key, straight from this browser. */
+  const suggestWithOwnAi = async () => {
+    const readablePhotos = photos.filter(
+      (p) => p.status !== 'FAILED' && (p.file || p.previewUrl),
+    );
+    if (readablePhotos.length === 0) {
+      throw new ByoAiError('Your photos are not ready yet. Wait a moment and try again.');
+    }
+    const images = await Promise.all(readablePhotos.slice(0, 3).map(readPhotoForAi));
+
+    // A free or published listing keeps its category, so the AI gets no other choice there.
+    const categoryKeys =
+      isFreeMode || isCategoryLocked
+        ? [selectedCategoryKey]
+        : (await apiFetch<CategoryNodeDto[]>('/v1/categories', { auth: false }))
+            .filter(
+              (c) => c.enabled && CONCRETE_MODES_ORDER.includes(c.modeKey as ConcreteModeKey),
+            )
+            .map((c) => c.key);
+
+    const answer = parseByoAiJson(
+      await generateByoAiText({
+        ...buildListingDraftPrompt({
+          categoryKeys,
+          currentCategoryKey: selectedCategoryKey,
+          fields: categorySchema?.fields ?? [],
+          note: aiUserNote,
+        }),
+        images,
+      }),
+    );
+    const categoryKey = pickDraftCategoryKey(answer, categoryKeys, selectedCategoryKey);
+    const schema =
+      categorySchema?.categoryKey === categoryKey
+        ? categorySchema
+        : await apiFetch<CategorySchemaDto>(
+            `/v1/categories/${encodeURIComponent(categoryKey)}/schema`,
+            { auth: false },
+          );
+    return buildDraftSuggestion(answer, schema, isFreeMode ? 'GIVEAWAY' : listingType);
+  };
+
   const handleAutoFillWithAi = async () => {
     if (uploadedMediaIds.length === 0) {
       setErrorMessage('Upload at least 1 photo before running Auto-Fill with AI.');
@@ -2301,6 +2428,22 @@ export default function SellWizardPage() {
     setAiPolling(true);
 
     try {
+      if (readByoAiConfig()) {
+        const suggestion = await suggestWithOwnAi();
+        const now = new Date().toISOString();
+        // The suggestion chips below the button read from the job.
+        setAiJob({
+          id: 'own-ai-key',
+          status: 'SUCCEEDED',
+          mediaIds: uploadedMediaIds.slice(0, 12),
+          suggestion,
+          createdAt: now,
+          updatedAt: now,
+        });
+        applyAiSuggestion(suggestion);
+        return;
+      }
+
       const createdJob = await apiFetch<AiDraftJobDto>('/v1/ai/listing-draft', {
         method: 'POST',
         timeoutMs: 12000,
@@ -2337,81 +2480,13 @@ export default function SellWizardPage() {
       }
 
       if (current.status === 'SUCCEEDED' && current.suggestion) {
-        const sug = current.suggestion;
-        const suggestedCategoryKey =
-          (sug as { suggestedCategoryKey?: string }).suggestedCategoryKey ??
-          sug.categoryKey;
-        const derivedModeFromCat = suggestedCategoryKey?.split('.')[0];
-        const detectedModeRaw =
-          sug.modeKey && sug.modeKey !== 'all' ? sug.modeKey : derivedModeFromCat;
-        const detectedMode = CONCRETE_MODES_ORDER.includes(
-          detectedModeRaw as ConcreteModeKey,
-        )
-          ? (detectedModeRaw as ConcreteModeKey)
-          : null;
-
-        const nextBadges = new Set<string>(aiSuggestedFields);
-
-        if (sug.title?.en) {
-          setTitle(sug.title.en.slice(0, 120));
-          nextBadges.add('title');
-        }
-        if (sug.description?.en) {
-          setDescription(sug.description.en.slice(0, 4000));
-          nextBadges.add('description');
-        }
-
-        const hasModeConflict =
-          Boolean(detectedMode) &&
-          detectedMode !== selectedMode &&
-          !isFreeMode;
-
-        if (hasModeConflict && detectedMode && suggestedCategoryKey) {
-          // Hold mode/category/spec changes until seller confirms Switch Mode vs Keep Current
-          setPendingAiModeConflict({
-            detectedMode,
-            detectedCategoryKey: suggestedCategoryKey,
-            suggestion: sug,
-          });
-          setAiSuggestedFields(nextBadges);
-          return;
-        }
-
-        setPendingAiModeConflict(null);
-        if (!isRealEstate && sug.condition) {
-          setCondition(sug.condition);
-          nextBadges.add('condition');
-        }
-        if (!isFreeMode && sug.suggestedPriceInr !== null && sug.suggestedPriceInr > 0) {
-          const targetCat = suggestedCategoryKey ?? selectedCategoryKey;
-          const targetType = sug.listingType ?? listingType;
-          if (classifyCategoryPricingKind(targetCat, targetType) === 'PRIMARY_UNIT') {
-            setPricingBasis('TOTAL');
-          }
-          setPriceInrInput(String(sug.suggestedPriceInr));
-          nextBadges.add('priceInr');
-        }
-        if (!isFreeMode && sug.listingType) {
-          setListingType(sug.listingType);
-        }
-        if (suggestedCategoryKey && !isFreeMode) {
-          setSelectedCategoryKey(suggestedCategoryKey);
-        }
-        if (sug.attributes && typeof sug.attributes === 'object') {
-          const merged: Record<string, unknown> = { ...attributes };
-          for (const [k, v] of Object.entries(sug.attributes)) {
-            if (v !== undefined && v !== null) {
-              merged[k] = v;
-              nextBadges.add(`attr:${k}`);
-            }
-          }
-          setAttributes(merged);
-        }
-        setAiSuggestedFields(nextBadges);
+        applyAiSuggestion(current.suggestion);
       }
     } catch (err) {
       if (err instanceof ConsumerApiError) {
         setErrorMessage(`AI Auto-Fill error: ${err.message} (${err.code})`);
+      } else if (err instanceof ByoAiError) {
+        setErrorMessage(err.message);
       } else {
         setErrorMessage('Could not complete AI Auto-Fill right now.');
       }

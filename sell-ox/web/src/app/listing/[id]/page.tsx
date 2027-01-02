@@ -12,6 +12,7 @@ import {
 } from '../../../components/ListingInteractiveActions';
 import { ListingModeExtrasBlock } from '../../../components/ListingModeExtrasBlock';
 import { ListingPhotoGallery } from '../../../components/ListingPhotoGallery';
+import { ListingTranslation } from '../../../components/ListingTranslation';
 import { MobileBarTitle } from '../../../components/MobileBarSlot';
 import { SxIcon } from '../../../components/SxIcon';
 import { MODE_THEMES } from '../../../lib/consumerApi';
@@ -1123,18 +1124,15 @@ export function ListingDetailView({
               >
                 {t('listingDescriptionTitle')}
               </h2>
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: '15px',
-                  color: 'var(--sx-ink-secondary)',
-                  lineHeight: 1.65,
-                  whiteSpace: 'pre-line',
-                }}
-              >
-                {listing.description ??
-                  `${listing.title} available in ${listing.localityName}, ${listing.district}.`}
-              </p>
+              <ListingTranslation
+                key={listing.id}
+                listingId={listing.id}
+                title={listing.title}
+                description={
+                  listing.description ??
+                  `${listing.title} available in ${listing.localityName}, ${listing.district}.`
+                }
+              />
             </section>
 
             {/* Full Category Specifications */}

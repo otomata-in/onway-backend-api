@@ -894,7 +894,7 @@ void main() {
           const ByoAiConfig(
             enabled: true,
             provider: ByoAiProvider.anthropic,
-            model: 'claude-3-5-haiku-latest',
+            model: 'claude-haiku-5-5',
             baseUrl: 'https://api.anthropic.com',
           ),
           apiKey: 'sk-ant-test-5678',
@@ -922,7 +922,7 @@ void main() {
         expect(req.headers['anthropic-version'], '2023-06-01');
 
         final body = req.data as Map<String, Object?>;
-        expect(body['model'], 'claude-3-5-haiku-latest');
+        expect(body['model'], 'claude-haiku-5-5');
         expect(body['system'], 'You are Sell-Ox Assistant.');
 
         final messages = body['messages'] as List<Object?>;
