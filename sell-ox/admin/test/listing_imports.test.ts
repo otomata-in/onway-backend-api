@@ -436,7 +436,7 @@ describe('text shown to staff', () => {
         details: [{ message: 'Load it again.' }, { message: 'This row was changed.' }],
       });
     expect(describeError(http(409))).toBe('This row was changed. Load it again.');
-    expect(describeError(http(401))).toContain('operator token');
+    expect(describeError(http(401))).toContain('Sign in again');
     expect(describeError(new TypeError('Failed to fetch'))).toContain(
       'Could not reach the server',
     );

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { SessionBadge } from '../components/session/SessionControls';
 import {
   FALLBACK_ADMIN_METRICS,
   evaluateModerationSlaTicker,
@@ -21,7 +22,6 @@ const NAV_LINKS = [
   { href: '/geography', label: 'Geography & Boundaries', badge: 'ADMIN' },
   { href: '/schemas', label: 'Category Schemas', badge: 'P3 Modes' },
   { href: '/mcp', label: 'MCP Governance', badge: 'Kill Switch' },
-  { href: '/login', label: 'Operator Session', badge: null },
 ] as const;
 
 export default function RootLayout({
@@ -193,18 +193,7 @@ export default function RootLayout({
                   fontSize: '12px',
                 }}
               >
-                <span style={{ color: '#94A3B8' }}>RBAC Gate:</span>
-                <span
-                  style={{
-                    padding: '3px 8px',
-                    borderRadius: '6px',
-                    backgroundColor: '#1E3A8A',
-                    color: '#BFDBFE',
-                    fontWeight: 600,
-                  }}
-                >
-                  MODERATOR | ADMIN
-                </span>
+                <SessionBadge />
               </div>
             </header>
 

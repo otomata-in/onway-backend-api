@@ -59,6 +59,9 @@ ssh sellox-vps 'systemctl restart sellox-api sellox-workers sellox-mcp'
 # Admin console: tunnel the page and the API, then open http://localhost:4300
 # (stop a local API on :4100 first)
 ssh -L 4300:127.0.0.1:4300 -L 4100:127.0.0.1:4100 sellox-vps
+# Sign in there with the phone number of a MODERATOR or ADMIN account (SMS code). You stay signed in
+# until you sign out or stay away for 30 days. To make an account staff, sign up in the app first, then in the database shell:
+#   update users set role = 'MODERATOR' where phone_e164 = '+91...';
 
 # Database shell
 ssh -t sellox-vps 'docker exec -it sellox-postgres psql -U sellox sellox'

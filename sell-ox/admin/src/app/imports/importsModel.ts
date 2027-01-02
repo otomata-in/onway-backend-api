@@ -186,7 +186,7 @@ export function describeEvent(event: ListingImportEventDto): string {
 export function describeError(error: unknown): string {
   if (error instanceof AdminApiHttpError) {
     if (error.status === 401) {
-      return 'Your session has ended or is missing. Set your operator token again.';
+      return 'Your session has ended. Sign in again.';
     }
     const extra = error.details
       .map((detail) => detail.message)

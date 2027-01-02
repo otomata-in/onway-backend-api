@@ -27,20 +27,19 @@ import {
   wrapRow,
 } from '../importsStyles';
 import { uploadImportPhoto } from '../photoUpload';
-import { useOperatorSession } from '../useOperatorSession';
+import { useOperatorSession } from '../../../lib/useOperatorSession';
 import { ActionBar, type ActionExtras } from './ActionBar';
 import { BatchHeader, StatusFilterBar, type StatusFilter } from './BatchHeader';
 import { HistoryList } from './HistoryList';
 import { ItemsTable } from './ItemsTable';
-import { OperatorTokenBar } from './OperatorTokenBar';
+import { SignedOutNotice } from '../../../components/session/SessionControls';
 
 const PHOTO_POLL_MS = 5_000;
 const MAX_FAILED_POLLS = 5;
 const NO_IDS: ReadonlySet<string> = new Set();
 
 export function ImportDetailClient({ batchId }: { readonly batchId: string }) {
-  const session = useOperatorSession();
-  const { client, ready, token, role } = session;
+  const { client, ready, signedIn, role } = useOperatorSession();
 
   const [detail, setDetail] = useState<ListingImportDetailDto | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -88,19 +87,19 @@ export function ImportDetailClient({ batchId }: { readonly batchId: string }) {
   );
 
   useEffect(() => {
-    if (!ready || !token) {
+    if (!signedIn) {
       return;
     }
     void load();
     return () => {
       revisionRef.current += 1;
     };
-  }, [load, ready, token]);
+  }, [load, signedIn]);
 
   // Runs again after each answer or failed poll, and only while photos are being processed.
   useEffect(() => {
     if (
-      !token ||
+      !signedIn ||
       busy ||
       failedPolls >= MAX_FAILED_POLLS ||
       !hasProcessingPhotos(detail)
@@ -109,7 +108,7 @@ export function ImportDetailClient({ batchId }: { readonly batchId: string }) {
     }
     const timer = setTimeout(() => void load(true), PHOTO_POLL_MS);
     return () => clearTimeout(timer);
-  }, [busy, detail, failedPolls, load, token]);
+  }, [busy, detail, failedPolls, load, signedIn]);
 
   /** One change at a time. Returns true when the request worked. */
   const mutate = async (
@@ -262,14 +261,13 @@ export function ImportDetailClient({ batchId }: { readonly batchId: string }) {
         <div style={wrapRow(8)}>
           <button
             type="button"
-            disabled={loading || busy || !token}
+            disabled={loading || busy || !signedIn}
             onClick={() => void load()}
-            style={button('plain', loading || busy || !token)}
+            style={button('plain', loading || busy || !signedIn)}
           >
             {loading ? 'Loading...' : 'Refresh'}
           </button>
         </div>
-        <OperatorTokenBar session={session} />
       </div>
 
       {loadError ? (
@@ -278,10 +276,12 @@ export function ImportDetailClient({ batchId }: { readonly batchId: string }) {
         </div>
       ) : null}
 
-      {!token ? (
-        <div style={emptyState}>
-          {ready ? 'Set your operator token to see this import.' : 'Loading...'}
-        </div>
+      {!signedIn ? (
+        ready ? (
+          <SignedOutNotice purpose="see this import" />
+        ) : (
+          <div style={emptyState}>Loading...</div>
+        )
       ) : !detail ? (
         loadError ? null : (
           <div role="status" style={emptyState}>

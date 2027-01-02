@@ -16,15 +16,14 @@ import {
   stack,
   wrapRow,
 } from '../importsStyles';
-import { useOperatorSession } from '../useOperatorSession';
+import { useOperatorSession } from '../../../lib/useOperatorSession';
 import { BatchList } from './BatchList';
 import { NewImportForm } from './NewImportForm';
-import { OperatorTokenBar } from './OperatorTokenBar';
+import { SignedOutNotice } from '../../../components/session/SessionControls';
 
 export function ImportsListClient() {
   const router = useRouter();
-  const session = useOperatorSession();
-  const { client, ready, token } = session;
+  const { client, ready, signedIn } = useOperatorSession();
 
   const [batches, setBatches] = useState<readonly ListingImportBatchDto[] | null>(
     null,
@@ -67,14 +66,14 @@ export function ImportsListClient() {
   );
 
   useEffect(() => {
-    if (!ready || !token) {
+    if (!signedIn) {
       return;
     }
     void load();
     return () => {
       requestRef.current += 1;
     };
-  }, [load, ready, token]);
+  }, [load, signedIn]);
 
   const create = async (body: CreateListingImportBody) => {
     const detail = await client.createListingImport(body);
@@ -91,10 +90,9 @@ export function ImportsListClient() {
             batches, and undo a batch if needed.
           </p>
         </div>
-        <OperatorTokenBar session={session} />
       </div>
 
-      {token ? (
+      {signedIn ? (
         <>
           <div style={wrapRow(8)}>
             <button
@@ -153,10 +151,10 @@ export function ImportsListClient() {
             </div>
           ) : null}
         </>
+      ) : ready ? (
+        <SignedOutNotice purpose="see imports" />
       ) : (
-        <div style={emptyState}>
-          {ready ? 'Set your operator token to see imports.' : 'Loading...'}
-        </div>
+        <div style={emptyState}>Loading...</div>
       )}
     </div>
   );

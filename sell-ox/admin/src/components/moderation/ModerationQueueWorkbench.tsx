@@ -9,16 +9,13 @@ import type {
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AdminApiHttpError,
-  createAdminApiClient,
 } from '../../lib/apiClient';
+import { useOperatorSession } from '../../lib/useOperatorSession';
+import { SignedOutNotice } from '../session/SessionControls';
 import {
   evaluateAdminAccess,
   type AdminActorIdentity,
 } from '../../lib/authGuard';
-import {
-  ADMIN_TOKEN_STORAGE_KEY,
-  decodeActorFromBearerToken,
-} from '../../lib/operatorSession';
 import { DuplicatePhotoClusterViewer } from './DuplicatePhotoClusterViewer';
 import {
   MODERATION_REASON_TEMPLATES,
@@ -116,9 +113,7 @@ export function ModerationQueueWorkbench({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
 
-  const [accessToken, setAccessToken] = useState<string>('');
-  const [tokenInput, setTokenInput] = useState<string>('');
-  const [showTokenBar, setShowTokenBar] = useState<boolean>(false);
+  const { ready, signedIn, actor: sessionActor, client: apiClient } = useOperatorSession();
 
   const [reasonCode, setReasonCode] = useState<string>(
     MODERATION_REASON_TEMPLATES[0].code,
@@ -126,24 +121,12 @@ export function ModerationQueueWorkbench({
   const [moderatorNote, setModeratorNote] = useState<string>('');
   const [suspendDuration, setSuspendDuration] = useState<string>('14');
 
-  useEffect(() => {
-    if (typeof window === 'undefined') {
-      return;
-    }
-    const stored = window.localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY) ?? '';
-    if (stored.trim().length > 0) {
-      setAccessToken(stored.trim());
-      setTokenInput(stored.trim());
-    }
-  }, []);
-
   const resolvedActor = useMemo<AdminActorIdentity | null>(() => {
     if (actor !== undefined) {
       return actor;
     }
-    const decoded = decodeActorFromBearerToken(accessToken);
-    if (decoded) {
-      return decoded;
+    if (sessionActor) {
+      return sessionActor;
     }
     // Live mode relies on the API bearer token for RBAC; keep UI accessible
     // so operators can paste their Bearer token and load the live queue.
@@ -152,17 +135,9 @@ export function ModerationQueueWorkbench({
       displayName: 'Operator Session',
       role: 'MODERATOR',
     };
-  }, [actor, accessToken]);
+  }, [actor, sessionActor]);
 
   const access = evaluateAdminAccess(resolvedActor);
-
-  const apiClient = useMemo(
-    () =>
-      createAdminApiClient({
-        accessToken: () => accessToken.trim() || null,
-      }),
-    [accessToken],
-  );
 
   const loadQueue = useCallback(async () => {
     if (!liveFetch) {
@@ -197,10 +172,14 @@ export function ModerationQueueWorkbench({
   }, [apiClient, filterKind, modeFilter, liveFetch]);
 
   useEffect(() => {
-    if (liveFetch) {
+    if (liveFetch && signedIn) {
       void loadQueue();
     }
-  }, [liveFetch, loadQueue]);
+  }, [liveFetch, signedIn, loadQueue]);
+
+  if (liveFetch && ready && !signedIn) {
+    return <SignedOutNotice purpose="see the moderation queue" />;
+  }
 
   if (!access.allowed) {
     return (
@@ -230,24 +209,6 @@ export function ModerationQueueWorkbench({
     ranked.find((item) => item.listing.id === selectedListingId) ?? ranked[0];
   const activePhashHex =
     selectedListingPhashHex ?? extractSourcePhashHex(activeCase);
-
-  const handleSaveToken = () => {
-    const trimmed = tokenInput.trim();
-    setAccessToken(trimmed);
-    if (typeof window !== 'undefined') {
-      if (trimmed.length > 0) {
-        window.localStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, trimmed);
-      } else {
-        window.localStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
-      }
-    }
-    setShowTokenBar(false);
-    setNoticeMessage(
-      trimmed.length > 0
-        ? 'Operator bearer token updated. Refreshing moderation queue...'
-        : 'Operator bearer token cleared.',
-    );
-  };
 
   const handleModerateListing = async (action: ListingModerationAction) => {
     if (!activeCase) {
@@ -371,23 +332,6 @@ export function ModerationQueueWorkbench({
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
           <button
             type="button"
-            onClick={() => setShowTokenBar((prev) => !prev)}
-            style={{
-              padding: '8px 12px',
-              borderRadius: '8px',
-              border: '1px solid #334155',
-              backgroundColor: '#0F172A',
-              color: '#CBD5E1',
-              fontSize: '12px',
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
-          >
-            {accessToken ? 'Operator Token Set' : 'Set Operator Token'}
-          </button>
-
-          <button
-            type="button"
             onClick={() => void loadQueue()}
             disabled={loading}
             style={{
@@ -405,55 +349,6 @@ export function ModerationQueueWorkbench({
           </button>
         </div>
       </div>
-
-      {showTokenBar ? (
-        <section
-          aria-label="Operator API Token Configuration"
-          style={{
-            padding: '14px 16px',
-            borderRadius: '10px',
-            backgroundColor: '#1E293B',
-            border: '1px solid #334155',
-            display: 'flex',
-            gap: '10px',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-          }}
-        >
-          <input
-            type="password"
-            value={tokenInput}
-            onChange={(e) => setTokenInput(e.target.value)}
-            placeholder="Paste MODERATOR / ADMIN Bearer JWT..."
-            aria-label="Operator Bearer JWT"
-            style={{
-              flex: '1 1 300px',
-              padding: '9px 12px',
-              borderRadius: '8px',
-              border: '1px solid #475569',
-              backgroundColor: '#0F172A',
-              color: '#F8FAFC',
-              fontSize: '13px',
-            }}
-          />
-          <button
-            type="button"
-            onClick={handleSaveToken}
-            style={{
-              padding: '9px 14px',
-              borderRadius: '8px',
-              border: 'none',
-              backgroundColor: '#0284C7',
-              color: '#FFFFFF',
-              fontSize: '12px',
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
-          >
-            Save &amp; Reload
-          </button>
-        </section>
-      ) : null}
 
       <section
         aria-label="Moderation Queue Filters"

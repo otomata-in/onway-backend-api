@@ -1,10 +1,16 @@
 import { evaluateAdminAccess, type AdminActorIdentity } from '../../lib/authGuard';
+import { LoginForm } from './LoginForm';
 
 export interface AdminLoginViewProps {
   readonly currentActor?: AdminActorIdentity | null;
+  /** Where to go after signing in. */
+  readonly next?: string | null;
 }
 
-export function AdminLoginView({ currentActor = null }: AdminLoginViewProps) {
+export function AdminLoginView({
+  currentActor = null,
+  next = null,
+}: AdminLoginViewProps) {
   const decision = currentActor ? evaluateAdminAccess(currentActor) : null;
 
   return (
@@ -23,11 +29,10 @@ export function AdminLoginView({ currentActor = null }: AdminLoginViewProps) {
         id="admin-login-heading"
         style={{ margin: '0 0 8px', fontSize: '22px', fontWeight: 700 }}
       >
-        Moderator &amp; Admin Sign-In
+        Staff sign-in
       </h1>
       <p style={{ margin: '0 0 20px', fontSize: '14px', color: '#94A3B8' }}>
-        Authenticate via Phone OTP or Google Workspace SSO. Standard{' '}
-        <code>USER</code> tokens are rejected with <code>403 FORBIDDEN</code>.
+        For moderators and admins. We text a code to your registered number.
       </p>
 
       {decision && !decision.allowed ? (
@@ -50,74 +55,16 @@ export function AdminLoginView({ currentActor = null }: AdminLoginViewProps) {
         </div>
       ) : null}
 
-      <form
-        action="/api/session"
-        method="post"
-        style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
-      >
-        <label style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <span style={{ fontSize: '13px', fontWeight: 600 }}>
-            Verified Operator Phone (E.164)
-          </span>
-          <input
-            type="tel"
-            name="phone"
-            placeholder="+919876543210"
-            required
-            style={{
-              padding: '10px 12px',
-              borderRadius: '8px',
-              border: '1px solid #475569',
-              backgroundColor: '#0F172A',
-              color: '#F8FAFC',
-              fontSize: '14px',
-            }}
-          />
-        </label>
-
-        <label style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <span style={{ fontSize: '13px', fontWeight: 600 }}>
-            6-Digit OTP Code
-          </span>
-          <input
-            type="text"
-            name="otpCode"
-            inputMode="numeric"
-            pattern="[0-9]{6}"
-            placeholder="000000"
-            required
-            style={{
-              padding: '10px 12px',
-              borderRadius: '8px',
-              border: '1px solid #475569',
-              backgroundColor: '#0F172A',
-              color: '#F8FAFC',
-              fontSize: '14px',
-            }}
-          />
-        </label>
-
-        <button
-          type="submit"
-          style={{
-            marginTop: '6px',
-            padding: '11px 16px',
-            borderRadius: '8px',
-            border: 'none',
-            backgroundColor: '#0284C7',
-            color: '#FFFFFF',
-            fontWeight: 700,
-            fontSize: '14px',
-            cursor: 'pointer',
-          }}
-        >
-          Verify Operator Role (MODERATOR / ADMIN)
-        </button>
-      </form>
+      <LoginForm next={next} />
     </section>
   );
 }
 
-export default function AdminLoginPage() {
-  return <AdminLoginView />;
+export default async function AdminLoginPage({
+  searchParams,
+}: {
+  readonly searchParams: Promise<{ readonly next?: string | string[] }>;
+}) {
+  const { next } = await searchParams;
+  return <AdminLoginView next={typeof next === 'string' ? next : null} />;
 }

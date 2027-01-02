@@ -24,6 +24,8 @@ import {
   ModerationAppealDtoSchema,
   ModerationQueueItemDtoSchema,
   ModerationQueueQuerySchema,
+  OtpRequestBodySchema,
+  OtpRequestResponseSchema,
   PaginationMetaSchema,
   PublishListingImportBodySchema,
   QuotaTierSchema,
@@ -58,6 +60,7 @@ import {
   type ModerationAppealDto,
   type ModerationQueueItemDto,
   type ModerationQueueQuery,
+  type OtpRequestResponse,
   type PaginationMeta,
   type PublishListingImportBody,
   type RevokePatTokenResponse,
@@ -349,9 +352,15 @@ export type FetchLike = (
   init?: RequestInit,
 ) => Promise<Response>;
 
+export type AccessTokenSource =
+  | string
+  | (() => string | null | undefined | Promise<string | null>);
+
 export interface AdminApiClientOptions {
   readonly baseUrl?: string;
-  readonly accessToken?: string | (() => string | null | undefined);
+  readonly accessToken?: AccessTokenSource;
+  /** Called once per request when the API answers 401. A new token makes the client try again. */
+  readonly onUnauthorized?: (rejectedToken: string) => Promise<string | null>;
   readonly fetchImpl?: FetchLike;
 }
 
@@ -364,10 +373,8 @@ function createIdempotencyKey(): string {
 
 export class AdminApiClient {
   private readonly baseUrl: string;
-  private readonly tokenSource:
-    | string
-    | (() => string | null | undefined)
-    | undefined;
+  private readonly tokenSource: AccessTokenSource | undefined;
+  private readonly onUnauthorized: AdminApiClientOptions['onUnauthorized'];
   private readonly fetchImpl: FetchLike;
 
   public constructor(options: AdminApiClientOptions = {}) {
@@ -378,16 +385,17 @@ export class AdminApiClient {
       DEFAULT_ADMIN_API_BASE_URL;
     this.baseUrl = rawBase.replace(/\/+$/, '');
     this.tokenSource = options.accessToken;
+    this.onUnauthorized = options.onUnauthorized;
     // Browsers reject `fetch` when it is called as a method of another object.
     this.fetchImpl = options.fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
   }
 
-  private resolveToken(): string | null {
+  private async resolveToken(): Promise<string | null> {
     if (!this.tokenSource) {
       return null;
     }
     if (typeof this.tokenSource === 'function') {
-      return this.tokenSource() ?? null;
+      return (await this.tokenSource()) ?? null;
     }
     return this.tokenSource;
   }
@@ -420,10 +428,7 @@ export class AdminApiClient {
       Accept: 'application/json',
     };
 
-    const token = this.resolveToken();
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
+    const token = await this.resolveToken();
 
     if (params.body !== undefined) {
       headers['Content-Type'] = 'application/json';
@@ -433,17 +438,25 @@ export class AdminApiClient {
       headers['Idempotency-Key'] = params.idempotencyKey ?? createIdempotencyKey();
     }
 
-    const response = await this.fetchImpl(
-      this.buildUrl(params.path, params.query),
-      {
+    const send = (bearer: string | null): Promise<Response> =>
+      this.fetchImpl(this.buildUrl(params.path, params.query), {
         method: params.method,
-        headers,
+        headers: bearer
+          ? { ...headers, Authorization: `Bearer ${bearer}` }
+          : headers,
         cache: 'no-store',
         ...(params.body !== undefined
           ? { body: JSON.stringify(params.body) }
           : {}),
-      },
-    );
+      });
+
+    let response = await send(token);
+    if (response.status === 401 && token && this.onUnauthorized) {
+      const renewed = await this.onUnauthorized(token);
+      if (renewed) {
+        response = await send(renewed);
+      }
+    }
 
     const rawText = await response.text();
     let parsedJson: unknown = null;
@@ -669,6 +682,15 @@ export class AdminApiClient {
             : raw;
         return parseAppealItemLenient(payload);
       },
+    });
+  }
+
+  public async requestSignInCode(phone: string): Promise<OtpRequestResponse> {
+    return this.requestJson({
+      method: 'POST',
+      path: '/v1/auth/otp/request',
+      body: OtpRequestBodySchema.parse({ phone }),
+      parse: (raw) => apiSuccessSchema(OtpRequestResponseSchema).parse(raw).data,
     });
   }
 
