@@ -383,6 +383,31 @@ describe('P1-WRK-02 — Workers Media Pipeline (mediaProcess, mediaGc, pHash, sh
       expect(result.riskScanTriggered).toBe(false);
       expect(enqueueRiskScan).not.toHaveBeenCalled();
     });
+
+    it('processes a CHAT photo without a database row and removes the original', async () => {
+      const s3 = createInMemoryWorkerS3Adapter();
+      const rawKey = `raw/${USER_ID}/${MEDIA_ID}.png`;
+      s3.putRawObject(rawKey, await createStructuredImageBuffer(800, 600, 'png', 'A'), 'image/png');
+      const { repo, readyUpdates, rejectedUpdates } = createFakeMediaProcessRepo('ACTIVE');
+      const job = {
+        mediaId: MEDIA_ID,
+        listingId: null,
+        userId: USER_ID,
+        purpose: 'CHAT' as const,
+        objectKey: rawKey,
+        type: 'IMAGE' as const,
+      };
+
+      const result = await processMediaJob(job, { s3, repo });
+      expect(result.status === 'READY' && result.variantKeys).toEqual(
+        ['thumb_320', 'card_720', 'full_1440'].map((v) => `uploads/${USER_ID}/${MEDIA_ID}/${v}.webp`),
+      );
+      expect(s3.inspectObject(rawKey)).toBeUndefined();
+
+      s3.putRawObject(rawKey, Buffer.from('not a photo'), 'image/png');
+      expect((await processMediaJob(job, { s3, repo })).status).toBe('REJECTED');
+      expect([...readyUpdates, ...rejectedUpdates]).toEqual([]);
+    });
   });
 
   describe('64-bit DCT perceptual hash (pHash)', () => {

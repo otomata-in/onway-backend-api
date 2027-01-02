@@ -56,6 +56,8 @@ import {
   subscribeWebSession,
   type WebAuthSession,
 } from '../../lib/consumerApi';
+import { generateByoAiText, readByoAiConfig } from '../../lib/byoAi';
+import { buildSafeSpotsPrompt } from '../../lib/byoAiFeatures';
 import { useT } from '../../components/LocaleProvider';
 import { MobileBarActions } from '../../components/MobileBarSlot';
 import { SxIcon } from '../../components/SxIcon';
@@ -1027,6 +1029,18 @@ function DealsContent() {
         const areaText = targetLocality
           ? `${targetLocality} (${targetCoords.lat.toFixed(4)}, ${targetCoords.lng.toFixed(4)})`
           : `${targetCoords.lat.toFixed(4)}, ${targetCoords.lng.toFixed(4)}`;
+
+        if (readByoAiConfig()) {
+          const answer = await generateByoAiText(buildSafeSpotsPrompt(areaText));
+          const spots = parseAiSafeSpotLines(answer, targetLocality, targetCoords);
+          // The parser returns the fallback list when it finds no usable line.
+          if (!spots[0]?.id.startsWith('ai-spot-')) throw new Error('No usable AI answer');
+          setAiSuggestedSpots(spots);
+          setAiSpotsNotice(
+            'AI suggested nearby public landmarks — tap any spot to select it.',
+          );
+          return;
+        }
 
         const headers: Record<string, string> = {
           'Content-Type': 'application/json',

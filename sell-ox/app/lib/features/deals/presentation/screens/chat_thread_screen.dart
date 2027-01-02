@@ -1262,6 +1262,22 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
   }
 }
 
+/// Holds a photo's place while it loads, or when it can't be loaded.
+class _PhotoPlaceholder extends StatelessWidget {
+  const _PhotoPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    final ext = SellOxModeThemeExtension.of(context);
+    return Container(
+      width: 220,
+      height: 165,
+      color: ext.surfaceMuted,
+      child: Icon(Icons.image_outlined, color: ext.inkMuted),
+    );
+  }
+}
+
 class _ChatBubbleRow extends StatelessWidget {
   const _ChatBubbleRow({
     required this.message,
@@ -1373,6 +1389,10 @@ class _ChatBubbleRow extends StatelessWidget {
                       message.mediaUrl!,
                       width: 220,
                       fit: BoxFit.cover,
+                      semanticLabel: strings.photoLabel,
+                      frameBuilder: (_, child, frame, __) =>
+                          frame == null ? const _PhotoPlaceholder() : child,
+                      errorBuilder: (_, __, ___) => const _PhotoPlaceholder(),
                     ),
                   )
                 else

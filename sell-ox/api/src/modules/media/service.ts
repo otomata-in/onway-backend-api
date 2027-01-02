@@ -18,6 +18,7 @@ import crypto from 'node:crypto';
 import { ApiHttpError } from '../../plugins/error-handler.js';
 import type { QueueRegistry } from '../../plugins/queues.js';
 import type { S3Service } from '../../plugins/s3.js';
+import { completeChatPhoto } from './chatMedia.js';
 
 export const PRESIGN_PUT_TTL_SEC = 600; // 10 minutes per P1-API-01 acceptance criteria
 
@@ -340,7 +341,7 @@ export class MediaService {
     });
 
     if (!media) {
-      throw new ApiHttpError('NOT_FOUND', 'Media item not found');
+      return completeChatPhoto({ s3: this.s3, queues: this.queues }, userId, mediaId);
     }
     if (media.listing.sellerId !== userId) {
       throw new ApiHttpError(

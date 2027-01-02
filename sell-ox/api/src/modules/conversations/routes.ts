@@ -60,6 +60,7 @@ const conversationsRoutes: FastifyPluginAsync<ConversationsRoutesOptions> = asyn
     prisma: app.prisma,
     conversationService: domainService,
     queues: app.queues,
+    s3: app.s3,
     ...(opts.broadcaster !== undefined ? { broadcaster: opts.broadcaster } : {}),
     ...(opts.now !== undefined ? { now: opts.now } : {}),
   });

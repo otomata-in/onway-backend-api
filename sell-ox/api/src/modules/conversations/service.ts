@@ -13,13 +13,16 @@ import {
 } from '@sellox/domain';
 import { ApiHttpError } from '../../plugins/error-handler.js';
 import type { QueueRegistry } from '../../plugins/queues.js';
+import type { S3Service } from '../../plugins/s3.js';
 import type { Broadcaster } from '../../realtime/broadcaster.js';
+import { isChatPhotoReady, mapChatPhoto } from '../media/chatMedia.js';
 import { dispatchNotification } from '../notifications/dispatcher.js';
 
 export interface ConversationsServiceDeps {
   readonly prisma: PrismaClient;
   readonly conversationService: ConversationService;
   readonly queues: QueueRegistry;
+  readonly s3: S3Service;
   readonly broadcaster?: Broadcaster;
   readonly now?: () => Date;
 }
@@ -212,6 +215,7 @@ type HydratedConversationRow = Awaited<
     senderId: string | null;
     type: 'TEXT' | 'IMAGE' | 'OFFER' | 'VISIT' | 'SYSTEM';
     body: string | null;
+    mediaUrl: string | null;
     riskFlags: string[];
     clientMsgId: string | null;
     createdAt: Date;
@@ -241,32 +245,28 @@ type HydratedConversationRow = Awaited<
   }>;
 };
 
-function mapMessageRow(msg: {
-  id: string;
-  conversationId: string;
-  senderId: string | null;
-  type: 'TEXT' | 'IMAGE' | 'OFFER' | 'VISIT' | 'SYSTEM';
-  body: string | null;
-  riskFlags: string[];
-  clientMsgId: string | null;
-  createdAt: Date;
-}): MessageDto {
+async function mapMessageRow(
+  msg: Omit<NonNullable<NonNullable<HydratedConversationRow>['lastMessage']>, 'riskFlags'>,
+  s3: S3Service,
+): Promise<MessageDto> {
   return {
     id: msg.id,
     conversationId: msg.conversationId,
     senderId: msg.senderId,
     type: msg.type,
     body: msg.body,
+    ...(msg.type === 'IMAGE' ? { media: await mapChatPhoto(s3, msg) } : {}),
     riskWarnings: [],
     clientTempId: msg.clientMsgId,
     createdAt: msg.createdAt.toISOString(),
   };
 }
 
-function mapConversationRow(
+async function mapConversationRow(
   row: NonNullable<HydratedConversationRow>,
   viewerId: string,
-): ConversationDetailDto {
+  s3: S3Service,
+): Promise<ConversationDetailDto> {
   const isBuyer = row.buyerId === viewerId;
   const counterpart = isBuyer ? row.seller : row.buyer;
   const thumb = row.listing.media[0] ?? null;
@@ -325,7 +325,7 @@ function mapConversationRow(
     unreadCount: isBuyer ? row.buyerUnreadCount : row.sellerUnreadCount,
     isArchived: isBuyer ? row.buyerArchived : row.sellerArchived,
     isMuted: isBuyer ? row.buyerMuted : row.sellerMuted,
-    lastMessage: row.lastMessage ? mapMessageRow(row.lastMessage) : null,
+    lastMessage: row.lastMessage ? await mapMessageRow(row.lastMessage, s3) : null,
     activeOffer: activeOffer
       ? {
           id: activeOffer.id,
@@ -379,6 +379,7 @@ export class ConversationsApiService {
   private readonly prisma: PrismaClient;
   private readonly conversationService: ConversationService;
   private readonly queues: QueueRegistry;
+  private readonly s3: S3Service;
   private readonly broadcaster?: Broadcaster;
   private readonly getNow: () => Date;
 
@@ -386,6 +387,7 @@ export class ConversationsApiService {
     this.prisma = deps.prisma;
     this.conversationService = deps.conversationService;
     this.queues = deps.queues;
+    this.s3 = deps.s3;
     if (deps.broadcaster !== undefined) {
       this.broadcaster = deps.broadcaster;
     }
@@ -440,7 +442,7 @@ export class ConversationsApiService {
     if (row.buyerId !== viewerId && row.sellerId !== viewerId) {
       throw new ApiHttpError('FORBIDDEN', 'You are not a participant in this conversation');
     }
-    return mapConversationRow(row, viewerId);
+    return mapConversationRow(row, viewerId, this.s3);
   }
 
   private async emitMessageSideEffects(input: {
@@ -607,7 +609,9 @@ export class ConversationsApiService {
       hasMore && lastRow ? encodeCursor(lastRow.lastMessageAt, lastRow.id) : null;
 
     return {
-      data: pageRows.map((row) => mapConversationRow(row, input.userId)),
+      data: await Promise.all(
+        pageRows.map((row) => mapConversationRow(row, input.userId, this.s3)),
+      ),
       cursor: input.cursor ?? null,
       nextCursor,
       hasMore,
@@ -644,16 +648,7 @@ export class ConversationsApiService {
         buyerId: result.conversation.buyerId,
         sellerId: result.conversation.sellerId,
         senderId: input.userId,
-        message: {
-          id: result.message.id,
-          conversationId: result.message.conversationId,
-          senderId: result.message.senderId,
-          type: result.message.type,
-          body: result.message.body,
-          riskWarnings: [],
-          clientTempId: result.message.clientMsgId,
-          createdAt: result.message.createdAt.toISOString(),
-        },
+        message: await mapMessageRow(result.message, this.s3),
         dealStage: result.conversation.dealStage,
         buyerUnreadCount: result.conversation.buyerUnreadCount,
         sellerUnreadCount: result.conversation.sellerUnreadCount,
@@ -717,7 +712,7 @@ export class ConversationsApiService {
       const hasMore = rows.length > input.limit;
       const pageRows = hasMore ? rows.slice(0, input.limit) : rows;
       return {
-        data: pageRows.map(mapMessageRow),
+        data: await Promise.all(pageRows.map((row) => mapMessageRow(row, this.s3))),
         cursor: input.after,
         nextCursor: hasMore && pageRows.length > 0 ? pageRows[pageRows.length - 1]!.id : null,
         hasMore,
@@ -749,7 +744,7 @@ export class ConversationsApiService {
     const nextCursor = hasMore && lastRow ? encodeCursor(lastRow.createdAt, lastRow.id) : null;
 
     return {
-      data: pageRows.map(mapMessageRow),
+      data: await Promise.all(pageRows.map((row) => mapMessageRow(row, this.s3))),
       cursor: input.cursor ?? null,
       nextCursor,
       hasMore,
@@ -764,6 +759,12 @@ export class ConversationsApiService {
     readonly mediaId?: string;
     readonly clientTempId?: string;
   }): Promise<MessageDto> {
+    if (input.mediaId && !(await isChatPhotoReady(this.s3, input.senderId, input.mediaId))) {
+      throw new ApiHttpError(
+        'VALIDATION_ERROR',
+        'The photo is not ready yet. Wait a moment and try again.',
+      );
+    }
     const ctx = await this.loadActorContext(input.senderId);
     let result;
     try {
@@ -786,14 +787,8 @@ export class ConversationsApiService {
     }
 
     const dto: MessageDto = {
-      id: result.message.id,
-      conversationId: result.message.conversationId,
-      senderId: result.message.senderId,
-      type: result.message.type,
-      body: result.message.body,
-      riskWarnings: [],
+      ...(await mapMessageRow(result.message, this.s3)),
       clientTempId: result.message.clientMsgId ?? input.clientTempId ?? null,
-      createdAt: result.message.createdAt.toISOString(),
     };
 
     if (result.created) {

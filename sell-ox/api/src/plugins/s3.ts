@@ -52,6 +52,8 @@ export interface CreatePresignedGetUrlParams {
   /** Open in the browser instead of downloading. */
   readonly inline: boolean;
   readonly expiresInSec: number;
+  /** When the link's lifetime starts; the same moment gives the same link. Defaults to now. */
+  readonly signingDate?: Date;
 }
 
 export interface S3Service {
@@ -386,7 +388,10 @@ const s3Plugin = fp<S3PluginOptions>(
             ResponseContentType: params.contentType,
             ResponseContentDisposition: contentDisposition(params.fileName, params.inline),
           }),
-          { expiresIn: params.expiresInSec },
+          {
+            expiresIn: params.expiresInSec,
+            ...(params.signingDate ? { signingDate: params.signingDate } : {}),
+          },
         );
       },
 

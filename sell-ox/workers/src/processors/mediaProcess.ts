@@ -484,11 +484,13 @@ async function rejectMedia(
   deps: MediaProcessDeps,
   now: Date,
 ): Promise<MediaProcessRejectedResult> {
-  await deps.repo.markRejected({
-    mediaId: payload.mediaId,
-    reason,
-    processedAt: now,
-  });
+  if (payload.listingId) {
+    await deps.repo.markRejected({
+      mediaId: payload.mediaId,
+      reason,
+      processedAt: now,
+    });
+  }
 
   let deletedRaw = false;
   try {
@@ -684,20 +686,28 @@ export async function processMediaJob(
   const phash = phashHexToBigInt(phashHex);
   const phashBands = splitPhashSignedBands(phash);
 
-  const readyOutcome = await deps.repo.markReady({
-    mediaId: payload.mediaId,
-    urlThumb,
-    urlCard,
-    urlFull,
-    width: outWidth,
-    height: outHeight,
-    phash,
-    phashHex,
-    phashBands,
-    blurhash,
-    capturedAt,
-    processedAt: now,
-  });
+  // Chat photos have no database row: the API waits for the variants written above. The raw file
+  // may hold GPS data and nothing needs it any more.
+  if (!payload.listingId) {
+    await deps.s3.deleteObjects([payload.objectKey]);
+  }
+
+  const readyOutcome = payload.listingId
+    ? await deps.repo.markReady({
+        mediaId: payload.mediaId,
+        urlThumb,
+        urlCard,
+        urlFull,
+        width: outWidth,
+        height: outHeight,
+        phash,
+        phashHex,
+        phashBands,
+        blurhash,
+        capturedAt,
+        processedAt: now,
+      })
+    : null;
 
   const isActiveListing = payload.listingId !== null && readyOutcome?.listingStatus === 'ACTIVE';
   let riskScanPayload: ListingRiskScanJobPayload | null = null;
